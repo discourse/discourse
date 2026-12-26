@@ -87,6 +87,19 @@ class ApiKeyScope < ActiveRecord::Base
             actions: %w[posts#latest],
           },
         },
+        private_messages: {
+          list: {
+            actions: %w[
+              list#private_messages
+              list#private_messages_sent
+              list#private_messages_unread
+              list#private_messages_new
+              list#private_messages_archive
+            ],
+            path_params: %i[username],
+            required_params_for_all_users: %i[username],
+          },
+        },
         revisions: {
           read: {
             actions: %w[posts#latest_revision posts#revisions],
@@ -413,9 +426,19 @@ class ApiKeyScope < ActiveRecord::Base
   def permits?(env)
     return false if mapping.nil?
 
-    RouteMatcher.new(**mapping.except(:urls), allowed_param_values: allowed_parameters).match?(
-      env: env,
-    )
+    RouteMatcher.new(
+      **mapping.except(:urls, :required_params_for_all_users),
+      allowed_param_values: allowed_parameters,
+    ).match?(env: env)
+  end
+
+  # Parameters this scope must restrict when its key can act as any user.
+  def missing_required_params_for_all_users
+    restricted = (allowed_parameters || {}).with_indifferent_access
+
+    Array(mapping&.dig(:required_params_for_all_users)).reject do |param|
+      Array(restricted[param]).any?(&:present?)
+    end
   end
 
   private

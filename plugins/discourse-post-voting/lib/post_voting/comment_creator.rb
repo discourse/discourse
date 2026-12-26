@@ -6,6 +6,8 @@ module PostVoting
       comment = PostVotingComment.new(attributes)
 
       ActiveRecord::Base.transaction do
+        Post.where(id: comment.post_id).lock.pick(:id) if comment.post_id.present?
+
         if comment.save
           create_commented_notification(comment)
 
@@ -32,6 +34,9 @@ module PostVoting
 
     def self.create_commented_notification(comment)
       return if comment.user_id == comment.post.user_id
+
+      author = comment.post.user
+      return if author.blank? || !author.guardian.can_receive_post_notifications?(comment.post)
 
       Notification.create!(
         notification_type: Notification.types[:question_answer_user_commented],

@@ -35,6 +35,8 @@ module JsonApiKit
 
         def pointer = path.map { "/#{it.to_s.gsub("~", "~0").gsub("/", "~1")}" }.join
 
+        def source = { pointer: }
+
         private
 
         attr_reader :document, :path

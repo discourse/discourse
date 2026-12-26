@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
@@ -9,9 +7,15 @@ import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const INDEX_KEY = "@index";
+
+/** A choice as the add picker's record. */
+function choiceRecord(choice) {
+  return { id: choice, name: choice };
+}
 
 // args: onChange, inputDelimiter, values, allowAny, choices
 /**
@@ -27,7 +31,8 @@ export default class SimpleList extends Component {
 
   @tracked newValue = "";
 
-  valueLabel = (value) => value;
+  valueLabel = (value) =>
+    this.args.namedChoices?.find(({ id }) => id === value)?.name ?? value;
 
   @cached
   get collection() {
@@ -39,11 +44,31 @@ export default class SimpleList extends Component {
   }
 
   get isPredefinedList() {
-    return !this.args.allowAny && this.args.choices?.length > 0;
+    return (
+      !!this.args.namedChoices ||
+      (!this.args.allowAny && this.args.choices?.length > 0)
+    );
   }
 
   get validValues() {
+    if (this.args.namedChoices) {
+      return this.args.namedChoices.filter(
+        ({ id }) => !this.collection.includes(id)
+      );
+    }
     return this.args.choices?.filter((name) => !this.collection.includes(name));
+  }
+
+  get addOptions() {
+    // Named choices are records already; plain choices are strings.
+    return this.args.namedChoices
+      ? this.validValues
+      : this.validValues.map(choiceRecord);
+  }
+
+  get addTexts() {
+    const prompt = i18n("admin.site_settings.simple_list.add_item");
+    return { ariaLabel: prompt, placeholder: prompt };
   }
 
   @action
@@ -119,13 +144,11 @@ export default class SimpleList extends Component {
         <DReorderableList
           class="values"
           @items={{this.collection}}
-          @itemTag="div"
           @key={{INDEX_KEY}}
           @label={{this.valueLabel}}
           @onMove={{this.handleMove}}
           @onRemove={{this.removeValue}}
           @rowClass="value"
-          @tag="div"
         >
           <:row as |value controls|>
             {{#if this.isPredefinedList}}
@@ -133,8 +156,8 @@ export default class SimpleList extends Component {
                 choices and can only be reordered or removed. }}
               <span
                 class="value-input --readonly"
-                title={{value}}
-              >{{value}}</span>
+                title={{this.valueLabel value}}
+              >{{this.valueLabel value}}</span>
             {{else}}
               <input
                 class="value-input"
@@ -157,13 +180,20 @@ export default class SimpleList extends Component {
                   @icon="xmark"
                 />
 
-                <input
-                  class="value-input"
-                  title={{value}}
-                  type="text"
-                  value={{value}}
-                  {{on "focusout" (fn this.changeValue index)}}
-                />
+                {{#if this.isPredefinedList}}
+                  <span
+                    class="value-input --readonly"
+                    title={{this.valueLabel value}}
+                  >{{this.valueLabel value}}</span>
+                {{else}}
+                  <input
+                    class="value-input"
+                    title={{value}}
+                    type="text"
+                    value={{value}}
+                    {{on "focusout" (fn this.changeValue index)}}
+                  />
+                {{/if}}
 
                 {{#if (gt this.collection.length 1)}}
                   <DButton
@@ -185,17 +215,39 @@ export default class SimpleList extends Component {
 
       <div class="simple-list-input">
         {{#if this.isPredefinedList}}
-          {{#if this.validValues}}
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            {{#if this.validValues}}
+              <DSelect
+                class="add-value-input"
+                @onChange={{this.addValue}}
+                @options={{this.addOptions}}
+                @texts={{this.addTexts}}
+                @value={{null}}
+              >
+                <:empty as |state|>
+                  {{#if state.appliedFilter}}
+                    {{i18n
+                      "admin.site_settings.value_list.not_a_choice"
+                      value=state.appliedFilter
+                    }}
+                  {{/if}}
+                </:empty>
+              </DSelect>
+            {{/if}}
+          {{else if this.validValues}}
             <ComboBox
               class="add-value-input"
               @content={{this.validValues}}
-              @nameProperty={{null}}
+              @nameProperty={{if @namedChoices "name" null}}
               @onChange={{this.addValue}}
               {{! Without an empty-selection label the closed-set picker renders
                 as an empty box under the reorderable list. The free-text branch
                 below shows the same string as its placeholder. }}
               @options={{if
-                this.siteSettings.enable_new_reordering_controls
+                (or
+                  @namedChoices this.siteSettings.enable_new_reordering_controls
+                )
                 (hash
                   castInteger=true
                   allowAny=false
@@ -204,7 +256,7 @@ export default class SimpleList extends Component {
                 (hash castInteger=true allowAny=false)
               }}
               @value={{this.newValue}}
-              @valueProperty={{null}}
+              @valueProperty={{if @namedChoices "id" null}}
             />
           {{/if}}
         {{else}}

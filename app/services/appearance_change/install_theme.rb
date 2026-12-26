@@ -9,8 +9,9 @@
 # used as it is, never installed a second time, and stays when the change is
 # removed. A change already saved for it and not yet made live is reused.
 #
-# It can also switch the site to one of the core themes it has, such as
-# Horizon, which are never installed.
+# It can also switch the site to a theme it already has, either one of the
+# core themes, such as Horizon, or any other theme by id, which are never
+# installed.
 class AppearanceChange::InstallTheme
   include Service::Base
 
@@ -19,21 +20,22 @@ class AppearanceChange::InstallTheme
   params do
     attribute :remote_url, :string
     attribute :core_theme, :string
+    attribute :theme_id, :integer
     attribute :approved_target, :string
 
     validates :core_theme, inclusion: { in: CORE_THEMES.keys }, allow_nil: true
-    validate :remote_url_or_core_theme
+    validate :one_theme
 
     private
 
-    def remote_url_or_core_theme
-      errors.add(:remote_url, :blank) if remote_url.present? == core_theme.present?
+    def one_theme
+      errors.add(:remote_url, :blank) if [remote_url, core_theme, theme_id].count(&:present?) != 1
     end
   end
 
   only_if(:popular_theme_requested) { model :popular_theme }
   model :installed_theme, optional: true
-  only_if(:core_theme_requested) { policy :core_theme_exists }
+  only_if(:site_theme_requested) { policy :site_theme_exists }
   policy :approved_target_matches
 
   only_if(:needs_install) do
@@ -55,8 +57,9 @@ class AppearanceChange::InstallTheme
     params.remote_url.present?
   end
 
-  def core_theme_requested(params:)
-    params.core_theme.present?
+  # a theme the site has, which is never installed
+  def site_theme_requested(params:)
+    params.core_theme.present? || params.theme_id.present?
   end
 
   def fetch_popular_theme(params:)
@@ -67,6 +70,7 @@ class AppearanceChange::InstallTheme
     if params.core_theme.present?
       return Theme.find_by(id: CORE_THEMES.fetch(params.core_theme), component: false)
     end
+    return Theme.find_by(id: params.theme_id, component: false) if params.theme_id.present?
 
     url = context[:popular_theme][:remote_url].downcase
     Theme
@@ -77,7 +81,7 @@ class AppearanceChange::InstallTheme
       .first
   end
 
-  def core_theme_exists(installed_theme:)
+  def site_theme_exists(installed_theme:)
     installed_theme.present?
   end
 

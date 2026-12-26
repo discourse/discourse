@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { array, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import { schedule } from "@ember/runloop";
@@ -18,6 +16,7 @@ import DHighlightedCode from "discourse/ui-kit/d-highlighted-code";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import BlogThemeFields from "./blog-theme-fields.gjs";
 import BlogThemePreview from "./modal/blog-theme-preview.gjs";
@@ -39,6 +38,59 @@ const PAGE_FOR_TEMPLATE = {
   template_about: "about",
   template_not_found: "not_found",
 };
+
+/** Groups the themes a new theme can start from: included ones, then saved drafts. */
+function startFromGroup(theme) {
+  return theme.preset ? "included" : "drafts";
+}
+
+function startFromGroupHeader(key) {
+  return key === "included"
+    ? i18n("blog.admin.start_from_included")
+    : i18n("blog.admin.start_from_drafts");
+}
+
+// Interpolated labels need arguments a template cannot pass.
+function hiddenVariable(prefix, value) {
+  return (
+    prefix === "labels" && typeof value === "string" && value.includes("%{")
+  );
+}
+
+function describeVariable(path, value) {
+  if (Array.isArray(value)) {
+    return {
+      type: i18n("blog.admin.array_value"),
+      example: JSON.stringify(value).slice(0, 350),
+    };
+  }
+
+  if (value && typeof value === "object") {
+    return {};
+  }
+
+  return {
+    type: path.endsWith("_html")
+      ? i18n("blog.admin.trusted_html")
+      : i18n("blog.admin.escaped_text"),
+    example: String(value ?? "").slice(0, 350),
+  };
+}
+
+function describeCompletion(path, value, { variable }) {
+  if (!variable && hiddenVariable(path.slice(0, -1).join("."), value)) {
+    return null;
+  }
+
+  const { example } = describeVariable(path.join("."), value);
+  return {
+    detail: Array.isArray(value) ? i18n("blog.admin.array_value") : undefined,
+    info: example || undefined,
+  };
+}
+
+const ASSET_IN_CSS = 'url("assets/…")';
+const ASSET_IN_TEMPLATE = '{{ assets["…"] }}';
 
 export default class BlogThemeEditor extends Component {
   @service router;
@@ -65,6 +117,9 @@ export default class BlogThemeEditor extends Component {
   @tracked pendingStartFrom = null;
   #catalogSequence = 0;
   #previewSequence = 0;
+  #templateView = null;
+  // Until the author places it, the cursor sits at the start of the template.
+  #templateFocused = false;
 
   @cached
   get state() {
@@ -85,6 +140,28 @@ export default class BlogThemeEditor extends Component {
 
   get draftSources() {
     return (this.args.model.sources ?? []).filter((theme) => !theme.preset);
+  }
+
+  get startFromOptions() {
+    return [...this.includedSources, ...this.draftSources];
+  }
+
+  get previewPageOptions() {
+    return [
+      { id: "index", name: i18n("blog.admin.preview_home") },
+      { id: "archive", name: i18n("blog.admin.preview_archive") },
+      { id: "article", name: i18n("blog.admin.preview_article") },
+      { id: "page", name: i18n("blog.admin.template_page") },
+      { id: "about", name: i18n("blog.admin.template_about") },
+      { id: "not_found", name: i18n("blog.admin.template_not_found") },
+    ];
+  }
+
+  get previewSizeOptions() {
+    return [
+      { id: "desktop", name: i18n("blog.admin.desktop") },
+      { id: "mobile", name: i18n("blog.admin.mobile") },
+    ];
   }
 
   get exportUrl() {
@@ -172,19 +249,14 @@ export default class BlogThemeEditor extends Component {
     const rows = [];
     const visit = (object, prefix = "") => {
       for (const [key, value] of Object.entries(object || {})) {
-        if (
-          prefix === "labels" &&
-          typeof value === "string" &&
-          value.includes("%{")
-        ) {
+        if (hiddenVariable(prefix, value)) {
           continue;
         }
         const path = prefix ? `${prefix}.${key}` : key;
         if (Array.isArray(value)) {
           rows.push({
             path,
-            type: i18n("blog.admin.array_value"),
-            example: JSON.stringify(value).slice(0, 350),
+            ...describeVariable(path, value),
             snippet: `{% for item in ${path} %}{{ item.${key === "tags" ? "name" : "title"} }}{% endfor %}`,
           });
         } else if (value && typeof value === "object") {
@@ -192,23 +264,13 @@ export default class BlogThemeEditor extends Component {
         } else {
           rows.push({
             path,
-            type: path.endsWith("_html")
-              ? i18n("blog.admin.trusted_html")
-              : i18n("blog.admin.escaped_text"),
-            example: String(value ?? "").slice(0, 350),
+            ...describeVariable(path, value),
             snippet: `{{ ${path} }}`,
           });
         }
       }
     };
-    const sample = this.catalog?.variables || {};
-    visit({
-      site: sample.site,
-      article: sample.article,
-      articles: sample.articles,
-      page: sample.page,
-      labels: sample.labels,
-    });
+    visit(this.#sampleVariables);
     rows.unshift({
       path: "content_html",
       type: i18n("blog.admin.trusted_html"),
@@ -218,6 +280,34 @@ export default class BlogThemeEditor extends Component {
     return rows.filter((row) =>
       row.path.toLowerCase().includes(this.variableQuery.toLowerCase())
     );
+  }
+
+  // The editor watches this by identity, so it only changes with the catalog.
+  @cached
+  get liquidOptions() {
+    const scope = {
+      ...this.#sampleVariables,
+      content_html: i18n("blog.admin.layout_content"),
+    };
+    return {
+      scope,
+      // Standard Liquid would offer tags the strict renderer rejects.
+      tags: this.catalog?.tags ?? [],
+      filters: this.catalog?.filters ?? [],
+      describe: describeCompletion,
+    };
+  }
+
+  get #sampleVariables() {
+    const sample = this.catalog?.variables || {};
+    return {
+      site: sample.site,
+      article: sample.article,
+      articles: sample.articles,
+      related_articles: sample.related_articles,
+      page: sample.page,
+      labels: sample.labels,
+    };
   }
 
   @action
@@ -343,8 +433,50 @@ export default class BlogThemeEditor extends Component {
   }
 
   @action
+  templateFocused() {
+    this.#templateFocused = true;
+  }
+
+  @action
+  templateExtensions({ cmView }) {
+    return cmView.ViewPlugin.define((view) => {
+      this.#templateView = view;
+      this.#templateFocused = false;
+      return {
+        update: (update) => {
+          // Placing the cursor counts even when the window does not have focus.
+          if (update.transactions.some((tr) => tr.isUserEvent("select"))) {
+            this.#templateFocused = true;
+          }
+        },
+        destroy: () => {
+          this.#templateView = null;
+        },
+      };
+    });
+  }
+
+  @action
   insertVariable(variable) {
     if (!this.currentTemplate) {
+      return;
+    }
+
+    const view = this.#templateView;
+    if (view?.dom.isConnected) {
+      let edit;
+      if (this.#templateFocused) {
+        edit = view.state.replaceSelection(variable.snippet);
+      } else {
+        const end = view.state.doc.length;
+        const newline = end && view.state.sliceDoc(end - 1) !== "\n";
+        const insert = `${newline ? "\n" : ""}${variable.snippet}`;
+        edit = {
+          changes: { from: end, insert },
+          selection: { anchor: end + insert.length },
+        };
+      }
+      view.dispatch(edit, { scrollIntoView: true, userEvent: "input" });
       return;
     }
 
@@ -385,6 +517,7 @@ export default class BlogThemeEditor extends Component {
           type: "POST",
           data: {
             theme,
+            theme_id: this.state.draft.id ?? this.args.model.from,
             page: this.previewPage,
             article_id: this.selectedArticle,
           },
@@ -427,6 +560,7 @@ export default class BlogThemeEditor extends Component {
     const theme = await this.#request(id ? `/${id}` : "", id ? "PUT" : "POST", {
       theme: data,
       revision: this.state.draft.revision,
+      assets_from: id ? undefined : this.args.model.from,
     });
     if (theme) {
       this.formApi.commit();
@@ -515,33 +649,48 @@ export default class BlogThemeEditor extends Component {
 
       {{#if @model.sources}}
         <div class="blog-theme-editor__start-from">
-          <label for="blog-theme-start-from">{{i18n
-              "blog.admin.start_from"
-            }}</label>
-          <DNativeSelect
-            id="blog-theme-start-from"
-            @includeNone={{false}}
-            @onChange={{this.changeStartFrom}}
-            @value={{this.startFrom}}
-            as |select|
-          >
-            <optgroup label={{i18n "blog.admin.start_from_included"}}>
-              {{#each this.includedSources as |theme|}}
-                <select.Option
-                  @value={{theme.id}}
-                >{{theme.name}}</select.Option>
-              {{/each}}
-            </optgroup>
-            {{#if this.draftSources.length}}
-              <optgroup label={{i18n "blog.admin.start_from_drafts"}}>
-                {{#each this.draftSources as |theme|}}
+          <label
+            for="blog-theme-start-from"
+            id="blog-theme-start-from-label"
+          >{{i18n "blog.admin.start_from"}}</label>
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @ariaLabelledBy="blog-theme-start-from-label"
+              @clearMode="never"
+              @groupBy={{startFromGroup}}
+              @groupHeader={{startFromGroupHeader}}
+              @id="blog-theme-start-from"
+              @onChange={{this.changeStartFrom}}
+              @options={{this.startFromOptions}}
+              @value={{this.startFrom}}
+            />
+          {{else}}
+            <DNativeSelect
+              id="blog-theme-start-from"
+              @includeNone={{false}}
+              @onChange={{this.changeStartFrom}}
+              @value={{this.startFrom}}
+              as |select|
+            >
+              <optgroup label={{i18n "blog.admin.start_from_included"}}>
+                {{#each this.includedSources as |theme|}}
                   <select.Option
                     @value={{theme.id}}
                   >{{theme.name}}</select.Option>
                 {{/each}}
               </optgroup>
-            {{/if}}
-          </DNativeSelect>
+              {{#if this.draftSources.length}}
+                <optgroup label={{i18n "blog.admin.start_from_drafts"}}>
+                  {{#each this.draftSources as |theme|}}
+                    <select.Option
+                      @value={{theme.id}}
+                    >{{theme.name}}</select.Option>
+                  {{/each}}
+                </optgroup>
+              {{/if}}
+            </DNativeSelect>
+          {{/if}}
         </div>
       {{/if}}
 
@@ -635,10 +784,13 @@ export default class BlogThemeEditor extends Component {
                       name={{field.name}}
                       @describedBy={{field.describedBy}}
                       @disabled={{field.disabled}}
+                      @extensions={{this.templateExtensions}}
                       @inputId={{field.id}}
                       @invalid={{if field.error true}}
-                      @language="html"
+                      @language="liquid"
+                      @languageOptions={{this.liquidOptions}}
                       @onChange={{field.set}}
+                      @onFocusIn={{this.templateFocused}}
                       @resizable={{true}}
                       @value={{field.value}}
                     />
@@ -706,6 +858,21 @@ export default class BlogThemeEditor extends Component {
               @disabled={{or this.actionsDisabled this.customLocked}}
               @label="blog.admin.pull_git"
             />
+          </details>
+        {{/if}}
+        {{#if draft.assets.length}}
+          <details class="blog-theme-editor__assets">
+            <summary>{{i18n "blog.admin.theme_assets"}}</summary>
+            <p>{{i18n
+                "blog.admin.theme_assets_hint"
+                css=ASSET_IN_CSS
+                liquid=ASSET_IN_TEMPLATE
+              }}</p>
+            <ul>
+              {{#each draft.assets as |path|}}
+                <li><code>assets/{{path}}</code></li>
+              {{/each}}
+            </ul>
           </details>
         {{/if}}
       {{/let}}

@@ -28,10 +28,13 @@ module DiscourseAi
                     :bypass_response_format,
                     :mcp_state,
                     :guardian,
+                    :forum_read_guardian,
                     :reviewable_id,
                     :server_owned_tools,
                     :runtime_tools,
                     :runtime_tools_llm_model_id,
+                    :allow_tool_discovery,
+                    :tool_discovery,
                     :admin_assistant_tool_groups,
                     :authorized_image_upload_ids,
                     :view_image_invocations,
@@ -46,10 +49,15 @@ module DiscourseAi
                     :user_turn_count,
                     :protected_message_count,
                     :history_snapshot,
+                    :parent_history_snapshot,
                     :partial_raw_context,
+                    :whisper_reply,
                     # Called with (tool, progress) whenever a tool reports progress, even when
                     # skip_show_thinking hides the placeholders that would otherwise show it.
-                    :tool_progress_callback
+                    :tool_progress_callback,
+                    # Called with the tool just before it runs, even when skip_show_thinking
+                    # hides the placeholder that would otherwise announce it.
+                    :tool_started_callback
       def initialize(
         post: nil,
         topic: nil,
@@ -73,7 +81,9 @@ module DiscourseAi
         format_dates: false,
         bypass_response_format: false,
         guardian: nil,
+        forum_read_guardian: nil,
         server_owned_tools: true,
+        allow_tool_discovery: false,
         execution_context: nil,
         subagent_execution_state: nil,
         subagent_depth: 0,
@@ -109,7 +119,9 @@ module DiscourseAi
         @mcp_state = {}
 
         @guardian = guardian
+        @forum_read_guardian = forum_read_guardian
         @server_owned_tools = server_owned_tools
+        @allow_tool_discovery = allow_tool_discovery
         @execution_context = execution_context
         @subagent_execution_state = subagent_execution_state
         @subagent_depth = subagent_depth
@@ -214,6 +226,16 @@ module DiscourseAi
 
       def private_message?
         @private_message
+      end
+
+      # Tool selection asks this once for each tool, so the answer is kept until the user,
+      # topic or channel changes. A new reader is caught by the check again in invoke.
+      def private_conversation_for_tools?
+        key = [user&.id, topic_id, channel_id, private_message]
+        if @private_conversation_for_tools&.first != key
+          @private_conversation_for_tools = [key, McpAppSetup.private_conversation?(self)]
+        end
+        @private_conversation_for_tools.last
       end
 
       def username

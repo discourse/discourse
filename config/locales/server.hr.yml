@@ -47,6 +47,7 @@ hr:
       date_only: "%B %Y %-d"
       long: "%B %Y %H:%M %-d"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Z %Y-%m-%d"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -370,7 +371,6 @@ hr:
   removed_direct_reply_full_quotes: "Automatski uklonjen citat cijelog prethodnog posta."
   watched_words_auto_tag: "Automatski označena tema"
   create_pm_on_existing_topic: "Nažalost, ne možete stvoriti PM na postojeću temu."
-  slow_mode_enabled: "Ova je tema u usporenom načinu rada."
   just_posted_that: "je pre slično nečemu što ste nedavno objavili"
   invalid_characters: "sadrži nevažeće znakove"
   is_invalid: "čini se nejasno, jeste li napisali potpunu rečenicu?"
@@ -461,17 +461,6 @@ hr:
     default_descriptions:
       admins: "Odgovorni za konfiguriranje i održavanje ove stranice, s pristupom svim podacima o članovima i aktivnostima"
       moderators: "Odgovorni za odgovaranje na oznake, moderiranje rasprava i pomoć članovima s njihovim računima"
-  education:
-    until_posts:
-      one: "%{count} objava"
-      few: "%{count} objava"
-      other: "%{count} objava"
-    "new-topic": |
-      Hvala na doprinosu u %{site_name}!
-
-      Prije nego što objavite, odaberite kategoriju ili oznaku kako biste grupirali ovu temu s povezanim raspravama kako bi je drugi lakše pronašli.
-
-      Za više savjeta i uputa o sudjelovanju u našoj zajednici, [pogledajte naše smjernice zajednice](%{base_path}/smjernice).
   activerecord:
     attributes:
       category:
@@ -480,6 +469,8 @@ hr:
         title: "Naslov"
         category_id: "Kategorija"
       post:
+        raw: "Tijelo"
+      post_localization:
         raw: "Tijelo"
       user_profile:
         bio_raw: "O meni"
@@ -531,6 +522,10 @@ hr:
           attributes:
             execute_at:
               in_the_past: "mora biti u budućnosti."
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "mora biti u budućnosti."
       <<: *errors
   uncategorized_category_name: "Nekategorizirano"
   general_category_name: "Općenito"
@@ -555,7 +550,6 @@ hr:
       > Ako vam je potrebna pomoć ili imate prijedlog, slobodno pitajte u %{feedback_category} ili [kontaktirajte administratore](%{base_path}/about).
   category:
     topic_prefix: "O %{category} kategoriji"
-    post_template: "%{replace_paragraph}\n\nKoristite sljedeće odlomke za dulji opis ili za postavljanje smjernica ili pravila kategorije:\n\n- Zašto bi ljudi trebali koristiti ovu kategoriju? Čemu služi?\n\n- Po čemu se točno ovo razlikuje od ostalih kategorija koje već imamo?\n\n- Što bi teme u ovoj kategoriji općenito trebale sadržavati?\n\n- Trebamo li ovu kategoriju? Možemo li se spojiti s drugom kategorijom ili potkategorijom?\n"
     errors:
       not_found: "Kategorija nije pronađena!"
       uncategorized_parent: "Nekategorizirano ne može imati nadkategoriju"
@@ -847,30 +841,14 @@ hr:
   unsubscribed:
     description: "Ažurirane su postavke e-pošte za <b>%{email}</b> . Za promjenu postavki e-pošte <a href='%{url}'>posjetite svoje korisničke postavke</a>."
     topic_description: "Za ponovno pretplatu na %{link}, upotrijebite kontrolu obavijesti pri dnu ili desno od teme."
-    private_topic_description: "Da biste se ponovno pretplatili, koristite kontrolu obavijesti pri dnu ili desno od teme."
   unsubscribe:
     unsubscribe: "Odjava"
-    stop_watching_topic: "Prestanite pratiti ovu temu, %{link}"
-    mute_topic: "Prigušite sve obavijesti za ovu temu, %{link}"
     unwatch_category: "Prestani pratiti sve teme u %{category}"
-    mailing_list_mode: "Isključite način popisa za slanje e-pošte"
     all: "Ne šalji mi nikakvu poštu od %{sitename}"
     different_user_description: "Trenutno ste prijavljeni kao drugi korisnik od onog kojem smo poslali e-poštu. Odjavite se ili uđite u anonimni način rada i pokušajte ponovno."
     not_found_description: "Nažalost, nismo mogli pronaći tu pretplatu. Moguće je da je poveznica u vašoj e-pošti prestara i da je istekla?"
     user_not_found_description: "Nažalost, nismo mogli pronaći korisnika za ovu pretplatu. Vjerojatno pokušavate otkazati pretplatu na račun koji više ne postoji."
     log_out: "Odjava"
-    submit: "Spremite postavke"
-    digest_frequency:
-      title: "Primate e-poštu sa sažetkom %{frequency}"
-      never_title: "Ne primate e-poruke sa sažetkom"
-      select_title: "Postavite učestalost e-pošte sa sažetkom na:"
-      never: "nikad"
-      every_30_minutes: "svakih 30 minuta"
-      every_hour: "svaki sat"
-      daily: "dnevno"
-      weekly: "tjedno"
-      every_month: "svaki mjesec"
-      every_six_months: "svakih šest mjeseci"
   user_api_key:
     authorize: "Odobriti"
     deny: "Odustani"
@@ -1251,7 +1229,6 @@ hr:
       unreachable_themes: "Nismo uspjeli provjeriti ima li ažuriranja sljedećih tema:%{themes_list}"
   site_settings:
     disabled: "onemogućen"
-    allow_user_locale: "Dopustite korisnicima da odaberu vlastite postavke jezika sučelja"
     support_mixed_text_direction: "Podržava mješoviti smjer teksta slijeva nadesno i zdesna nalijevo"
     prevent_uploads_only_posts: "Ne uračunavaj kod za markdown prilikom provjere minimalne duljine objave"
     min_personal_message_post_length: "Minimalna dopuštena duljina objave u znakovima za poruke (i prvu objavu i odgovore)"
@@ -1275,7 +1252,6 @@ hr:
     allow_uncategorized_topics: "Dopusti stvaranje tema bez kategorije. UPOZORENJE: Ako postoje nekategorizirane teme, morate ih ponovno kategorizirati prije nego što ovo isključite."
     allow_duplicate_topic_titles: "Dopusti teme s identičnim, dvostrukim naslovima."
     unique_posts_mins: "Koliko minuta prije nego što korisnik može ponovno objaviti objavu s istim sadržajem"
-    educate_until_posts: "Kada korisnik počne tipkati svojih prvih (n) novih postova, prikaži skočnu ploču za obrazovanje novog korisnika u sastavljaču."
     site_description: "Opišite ovo mjesto jednom rečenicom. Vidljivo svim posjetiteljima uključujući anonimne korisnike."
     short_site_description: "Kratak opis u nekoliko riječi. Vidljivo svim posjetiteljima uključujući anonimne korisnike."
     contact_email: "Adresa e-pošte ključnog kontakta odgovornog za ovu stranicu. Koristi se za kritične obavijesti, a također se prikazuje na <a href='%{base_path}/about' target='_blank'>/oko</a>. Vidljivo anonimnim korisnicima na javnim stranicama."
@@ -1531,7 +1507,6 @@ hr:
     share_quote_buttons: "Odredite koje se stavke pojavljuju u widgetu za dijeljenje ponuda i kojim redoslijedom."
     share_quote_visibility: "Odredite kada prikazati gumbe za dijeljenje ponuda: nikada, samo anonimnim korisnicima ili svim korisnicima. "
     allow_changing_staged_user_tracking: "Dopustite korisniku administratoru da promijeni postavke obavijesti o kategorijama i oznakama postupnog korisnika."
-    suggest_weekends_in_date_pickers: "Uključite vikende (subota i nedjelja) u prijedloge za odabir datuma (onemogućite ovo ako Discourse koristite samo radnim danima, od ponedjeljka do petka)."
     errors:
       invalid_css_color: "Nevažeća boja. Unesite naziv boje ili hex vrijednost."
       invalid_email: "Nevažeća adresa e-pošte."
@@ -1838,6 +1813,16 @@ hr:
       (Ako *niste* zatražili ovo preuzimanje, trebali biste biti ozbiljno zabrinuti - netko ima administratorski pristup vašoj stranici.)
     no_token: |
       Nažalost, ova veza za preuzimanje sigurnosne kopije već je korištena ili je istekla.
+  bot_roles:
+    timeframes:
+      forever: "zauvijek"
+    confirm:
+      grant: "Dozvolite administratorski pristup"
+      cancel: "Odustani"
+    audit:
+      active: "aktivno"
+      revoked: "opoziv"
+      expired: "isteklo"
   system_messages:
     reviewables_reminder:
       subject_template: "U redu za pregled postoje stavke koje je potrebno pregledati"

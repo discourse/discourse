@@ -7,8 +7,6 @@
 he:
   site_settings:
     chat_separate_sidebar_mode: "הצגת מצבי סרגל צד נפרדים עבור פורום וצ׳אט."
-    chat_enabled: "הפעלת צ׳אט."
-    enable_public_channels: "הפעלת ערוצים ציבוריים על בסיס קטגוריות."
     chat_dm_retention_days: "הודעות הצ׳אט בערוצי הצ׳אט האישיים ישמרו למשך כמות כזאת של ימים. הגדרה לאפס תשמור את ההודעות לעד."
     chat_auto_silence_duration: "מספר הדקות שבמהלכן שמשתמשים יושתקו כאשר הם חורגים ממגבלת קצב יצירת הודעת בצ׳אט. 0 משבית את ההשתקה האוטומטית."
     chat_allowed_messages_for_trust_level_0: "מספר ההודעות שמשתמשים בדרגת אמון 0 רשאים לשלוח תוך 30 שניות. ‚0’ כדי להשבית את המגבלה."
@@ -16,8 +14,6 @@ he:
     chat_silence_user_sensitivity: "הסבירות שמשתמש שסומן בצ׳אט יושתק אוטומטית."
     chat_auto_silence_from_flags_duration: "מספר דקות השתקת המשתמשים כאשר הם מושתקים אוטומטית עקב הודעות צ׳אט מסומנות."
     chat_duplicate_message_sensitivity: "הסבירות שהודעה כפולה מאותו שולח תיחסם תוך זמן קצר. מספר עשרוני בין 0 ל־1.0, כאשר 1.0 הוא ההגדרה הגבוהה ביותר (חוסם הודעות בתדירות גבוהה יותר בפרק זמן קצר יותר). ‚0’ כדי לאפשר הודעות כפולות."
-    chat_minimum_message_length: "מספר התווים המזערי להודעת צ׳אט."
-    chat_allow_uploads: "לאפשר העלאות בערוצי צ׳אט ציבוריים ובערוצי הודעות ישירות."
     chat_archive_destination_topic_status: "המצב בו נושא היעד צריך להיות לאחר שהעברת ערוץ לארכיון הושלמה. חל רק כאשר נושא היעד הוא נושא חדש ולא קיים."
     direct_message_enabled_groups: "לאפשר למשתמשים בקבוצות אלה ליצור צ׳אטים אישיים בין המשתמשים לבין עצמם. הערה: הסגל תמיד יכול ליצור צ׳אטים אישיים, ומשתמשים יוכלו להשיב לצ׳אטים אישיים שיזמו משתמשים שיש להם הרשאה ליצור אותם."
     chat_message_flag_allowed_groups: "משתמשים בקבוצות האלו רשאים לסמן הודעות צ׳אט. כדאי לשים לב שמנהלי מערכת ומפקחים יכולים תמיד לסמן הודעות צ׳אט."
@@ -28,7 +24,6 @@ he:
     chat_editing_grace_period_max_diff_low_trust: "מספר שינויים התווים המרבי המותר במהלך זמן החסד של עריכת צ׳אט, אם השתנו יותר, להציג את התגית (נערך) ליד הודעת הצ׳אט (דרגות אמון 0 ו־1)."
     chat_editing_grace_period_max_diff_high_trust: "מספר שינויים התווים המרבי המותר במהלך זמן החסד של עריכת צ׳אט, אם השתנו יותר, להציג את התגית (נערך) ליד הודעת הצ׳אט (דרגות אמון 2 ומעלה)."
     chat_preferred_index: "לשונית מועדפת בעת טעינת ‎/chat."
-    chat_search_enabled: "הפעלת ההגדרה הזאת תאפשר למשתמשים לחפש הודעות צ׳אט."
     errors:
       chat_default_channel: "ערוץ הצ׳אט כברירת המחדל חייב להיות ערוץ ציבורי."
       direct_message_enabled_groups_invalid: "יש לציין לפחות קבוצה אחת בהגדרה הזאת. כדי למנוע מכולם לשלוח הודעות ישירות למעט הסגל, יש לבחור בקבוצת הסגל."
@@ -212,7 +207,6 @@ he:
       notification_title_direct_message: "הודעה עם %{channel_name}"
     personal_chat: "צ׳אט אישי"
     onebox:
-      inline_to_message: "הודעה מס׳ %{message_id} מאת ‎%{username}‏ – ‎#%{chat_channel}"
       inline_to_channel: "צ׳אט מס׳ %{chat_channel}"
       inline_to_topic_channel: "צ׳אט לנושא %{topic_title}"
       inline_to_thread: "%{thread_title} - ‎#%{chat_channel}"
@@ -291,7 +285,6 @@ he:
         chat_channel_2: "[%{site_name}] הודעה חדשה בערוץ %{channel_1} ובערוץ %{channel_2}"
         chat_channel_and_dm: "[%{site_name}] הודעות חדשות בערוץ %{channel} וגם מאת %{name}"
       unsubscribe: "סיכום צ׳אט זה נשלח מהאתר %{site_link} כשנעדרת ממנו. ניתן לשנות את %{email_preferences_link} שלך או %{unsubscribe_link} כדי להפסיק לקבל הודעות."
-      unsubscribe_no_link: "סיכום צ׳אט זה נשלח מהאתר %{site_link} כשנעדרת ממנו. ניתן לשנות את %{email_preferences_link} שלך."
       view_messages:
         one: "הצגת הודעה"
         two: "הצגת %{count} הודעות"
@@ -301,11 +294,6 @@ he:
         two: "הצגת %{count} הודעות נוספות"
         other: "הצגת %{count} הודעות נוספות"
       your_chat_settings: "העדפת דוא״ל צ׳אט"
-  unsubscribe:
-    chat_summary:
-      select_title: "הגדרת הודעות תקציר צ׳אט אל:"
-      never: לעולם לא
-      when_away: רק כשלא במערכת
   category:
     cannot_delete:
       has_chat_channels: "לא ניתן למחוק את הקטגוריה הזו כי יש לה ערוצי צ׳אט."

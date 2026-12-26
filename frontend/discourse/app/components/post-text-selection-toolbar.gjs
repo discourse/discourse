@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -94,7 +92,6 @@ export default class PostTextSelectionToolbar extends Component {
     <div class={{dConcatClass "quote-button" "visible"}}>
       <div class="buttons">
         <PluginOutlet
-          @defaultGlimmer={{true}}
           @name="post-text-buttons"
           @outletArgs={{lazyHash data=@data post=this.post}}
         >
@@ -132,7 +129,6 @@ export default class PostTextSelectionToolbar extends Component {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="span"
             @name="quote-share-buttons-before"
             @outletArgs={{lazyHash data=@data}}
           />
@@ -148,7 +144,6 @@ export default class PostTextSelectionToolbar extends Component {
             {{/each}}
 
             <PluginOutlet
-              @connectorTagName="span"
               @name="quote-share-buttons-after"
               @outletArgs={{lazyHash data=@data}}
             />
@@ -157,7 +152,7 @@ export default class PostTextSelectionToolbar extends Component {
       </div>
 
       <div class="extra">
-        <PluginOutlet @connectorTagName="div" @name="quote-button-after" />
+        <PluginOutlet @name="quote-button-after" />
       </div>
     </div>
   </template>

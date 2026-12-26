@@ -110,7 +110,7 @@ module DiscourseChatIntegration
         http = FinalDestination::HTTP.new(uri.host, uri.port)
         http.use_ssl = true
 
-        req = Net::HTTP::Post.new(uri, "Content-Type" => "application/json")
+        req = FinalDestination::HTTP::Post.new(uri, "Content-Type" => "application/json")
         req.body = message.to_json
 
         begin
@@ -133,7 +133,7 @@ module DiscourseChatIntegration
 
         I18n.t(
           "chat_integration.provider.telegram.message",
-          user: display_name,
+          user: CGI.escapeHTML(display_name),
           post_url: post.full_url,
           title: CGI.escapeHTML(topic.title),
           post_excerpt:

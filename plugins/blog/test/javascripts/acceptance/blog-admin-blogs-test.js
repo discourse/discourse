@@ -3,6 +3,7 @@ import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const PLUGIN = {
   id: "blog",
@@ -26,6 +27,7 @@ function blogFixture(overrides = {}) {
     category_id: null,
     path_format: "/{slug}",
     posts_per_page: 10,
+    show_discussion: true,
     is_default: true,
     published: true,
     base_url: "https://blog.example.com",
@@ -183,6 +185,39 @@ acceptance("Blog admin with one blog", function (needs) {
       ["/{year}/{month}/{slug}", "/news/{slug}"],
       "presets and custom formats are saved as templates"
     );
+  });
+
+  test("saves whether the blog's articles show the discussion", async function (assert) {
+    let saved;
+    pretender.put("/admin/plugins/blog/blogs/1.json", (request) => {
+      saved = new URLSearchParams(request.requestBody).get(
+        "blog[show_discussion]"
+      );
+      return response(blog);
+    });
+
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    await formKit(".blog-settings").field("show_discussion").toggle();
+    await formKit(".blog-settings").submit();
+
+    assert.strictEqual(saved, "false", "the toggle starts on");
+  });
+
+  test("says when articles can only link to their discussion", async function (assert) {
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    assert.dom(".blog-settings__full-app-hint").doesNotExist();
+
+    blog = { ...blog, discussion_needs_full_app: true };
+    await visit("/admin/plugins/blog/blogs");
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    assert
+      .dom(".blog-settings__full-app-hint a")
+      .hasAttribute("href", "/admin/customize/embedding/settings");
+
+    await formKit(".blog-settings").field("show_discussion").toggle();
+    assert
+      .dom(".blog-settings__full-app-hint")
+      .doesNotExist("the hint goes once the discussion is turned off");
   });
 
   test("offers a custom domain only where the site allows it", async function (assert) {
@@ -489,6 +524,35 @@ acceptance("Blog admin with several blogs", function (needs) {
     assert
       .dom(".blog-settings .form-kit__field[data-name='category_id']")
       .includesText("cannot be changed", "with the reason beneath it");
+  });
+
+  test("locks the discussion category with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    engineering = { ...engineering, category_locked: true };
+
+    await visit("/admin/plugins/blog/blogs/2/settings");
+
+    assert.dom(".blog-settings .select-kit").doesNotExist();
+    assert.dSelect(".blog-settings__category").isDisabled();
+  });
+
+  test("saves the discussion category with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    let saved;
+    pretender.put("/admin/plugins/blog/blogs/2.json", (request) => {
+      saved = new URLSearchParams(request.requestBody);
+      return response(engineering);
+    });
+
+    await visit("/admin/plugins/blog/blogs/2/settings");
+    const category = dSelect(".blog-settings__category");
+    await category.open();
+    assert.dSelect(category).hasNoNoneOption();
+
+    await category.select(2);
+    await formKit(".blog-settings").submit();
+
+    assert.strictEqual(saved.get("blog[category_id]"), "2");
   });
 
   test("greys out Delete while a blog has articles", async function (assert) {

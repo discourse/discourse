@@ -48,6 +48,7 @@ ro:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -375,11 +376,6 @@ ro:
       moderators: "Responsabil pentru a răspunde la semnalări, a modera discuțiile și a ajuta membrii cu conturile lor"
       trust_level_0: "Membrii noi cu abilități limitate, care învață normele și funcționalitatea comunității"
       trust_level_1: "Membri cu mai multă încredere, care au demonstrat un angajament inițial prin lectură și pot accesa acum mai multe funcții. Toți membrii acestui grup sunt, de asemenea, membri ai grupului trust_level_0."
-  education:
-    until_posts:
-      one: "o postare"
-      few: "%{count} postări"
-      other: "%{count} de postări"
   activerecord:
     attributes:
       category:
@@ -389,6 +385,8 @@ ro:
         featured_link: "Link promovat"
         category_id: "Categorie"
       post:
+        raw: "Corp"
+      post_localization:
         raw: "Corp"
       user_profile:
         bio_raw: "Despre mine"
@@ -450,6 +448,9 @@ ro:
             base:
               invalid_html: "HTML poate fi folosit doar pentru înlocuire"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "trebuie să fie în viitor."
           base:
             at_least_one_granular_scope: "trebuie selectat cel puțin unul"
       <<: *errors
@@ -461,7 +462,6 @@ ro:
   staff_category_description: "Categorie privată pentru discuțiile personalului. Subiectele sunt vizibile numai pentru admini și moderatori."
   category:
     topic_prefix: "Despre categoria %{category}"
-    post_template: "%{replace_paragraph}\n\nFolosește următoarele paragrafe pentru a scrie o descriere mai lungă sau pentru a seta regulile ori îndreptarul categoriei:\n\n- De ce să folosească lumea această categorie? Care e destinația ei?\n\n- Prin ce anume se deosebește de alte categorii pe care le avem deja?\n\n- Ce ar trebui să conțină, în general, subiectele din această categorie?\n\n- Chiar avem nevoie de aceasta categorie? N-am putea-o combina cu o altă categorie sau subcategorie deja existentă?\n"
     errors:
       uncategorized_parent: "Necategorizate nu pot avea categorie părinte"
       self_parent: "O subcategorie nu poate fi propriul ei părinte"
@@ -677,20 +677,9 @@ ro:
     topic_description: "Pentru a te abona din nou la %{link}, folosește controlul de notificări din partea dreaptă-jos a subiectului"
   unsubscribe:
     unsubscribe: "Dezabonare"
-    stop_watching_topic: "Încetează să urmărești activ acest subiect, %{link}"
-    mute_topic: "Setează pe silențios toate notificările cu privire la acest subiect, %{link}"
     unwatch_category: "Încetează să urmărești activ toate subiectele din categoria %{category}"
-    mailing_list_mode: "Dezactivează modul mailing list"
     different_user_description: "Pe moment, ești înregistrat cu un nume de utilizator diferit de cel căruia i-am trimis email. Te rugăm sa ieși sau să intri în modul anonim, și apoi să încerci din nou."
     log_out: "Ieșire"
-    digest_frequency:
-      never: "niciodată"
-      every_30_minutes: "La fiecare 30 de minute"
-      every_hour: "în fiecare oră"
-      daily: "Zilnic"
-      weekly: "Săptămânal"
-      every_month: "în fiecare lună"
-      every_six_months: "la fiecare șase luni"
   user_api_key:
     authorize: "Autorizează"
     deny: "Anulează"
@@ -1041,7 +1030,6 @@ ro:
     disabled: "dezactivat"
     censored_words: "Cuvintele vor fi înlocuite automat cu &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "șterge automat toate postările ascunse care stau ascunse mai mult de 30 de zile."
-    allow_user_locale: "Permite utilizatorilor să-și aleagă singuri limba pentru interfață"
     set_locale_from_accept_language_header: "Setează limba interfeței pentru utilizatorii anonimi din anteturile de limbă ale navigatorului lor web"
     set_locale_from_cookie: "Permite setarea localei unui utilizator anonim prin intermediul localei din cookie-ului navigatorului"
     set_locale_from_param: "Permite setarea localei unui utilizator anonim prin parametrul URL „tl”, de exemplu ?tl=es"
@@ -1059,7 +1047,6 @@ ro:
     allow_uncategorized_topics: "Permite crearea de subiecte fără categorie. ATENȚIE: Dacă o să ai postări fără categorie, va trebui să le identifici înainte să poți dezactiva din nou această setare."
     allow_duplicate_topic_titles: "Permite subiecte cu titluri duplicat sau identice."
     unique_posts_mins: "Câte minute până ce un utilizator poate posta din nou o postare cu același conținut"
-    educate_until_posts: "Când utilizatorul începe să scrie primele (n) postări, arată panelul de instruire în spațiul pentru scris postarea."
     title: "Numele acestui site. Vizibil pentru toți vizitatorii, inclusiv utilizatorii anonimi. Reține că schimbarea acestui titlu poate trimite o solicitare utilizatorilor PWA, solicitându-le fie să actualizeze, fie să dezinstaleze aplicația."
     crawl_images: "Recuperează imaginile din URL-uri la distanță pentru a insera dimensiunile corecte de înălțime și lățime."
     download_remote_images_threshold: "Spațiul minim necesar pentru descărcarea imaginilor la distanță pe local (în procente)"
@@ -1071,7 +1058,6 @@ ro:
     show_pinned_excerpt_mobile: "Arată fragmente din subiectele fixate în vizualizarea de mobil."
     show_pinned_excerpt_desktop: "Arată fragmente din subiectele fixate în vizualizarea de desktop."
     post_onebox_maxlength: "Lungimea maximă a unei postări afișate în Onebox (în caractere)"
-    onebox_locale: "Locala trimisă furnizorilor onebox. Dacă este lăsată necompletat, se va folosi locala implicită"
     notification_email: "Adresă expeditor: adresa de email folosită când se trimit toate emailurile esențiale ale sistemului. Domeniul specificat aici trebuie să aibă setate corect SPF, DKIM și reverse PTR pentru ca emailul să poată fi livrat."
     force_https: "Forțează site-ul să folosească exclusiv HTTPS. ATENȚIE: NU activa această opțiune până nu ai verificat dacă HTTPS este configurat în întregime și funcționează absolut peste tot. Ai verificat, de asemenea, dacă și CND-ul, toate autentificările cu cont pe rețele de socializaer și toate logo-urile și dependențele externe sunt compatibile cu HTTPS?"
     summary_score_threshold: "Scorul minim necesar pentru ca o postare să fie inclusă în 'Rezumă acest subiect'"
@@ -1381,7 +1367,6 @@ ro:
       pop3_polling_password_is_empty: "Trebuie să setezi „parola pe serverul POP3” înainte să poți activa retragerea de emailuri prin POP3."
       pop3_polling_authentication_failed: "Autentificarea POP3 a eșuat. Te rugăm să verifici datele de conectare POP3."
       reply_by_email_address_is_empty: "Trebuie să setezi o adresă pentru „răspunde prin email” înainte să poți activa răspunsul prin email."
-      user_locale_not_enabled: "Trebuie să activezi întâi „permite locale utilizator” înainte de activa această setare."
       invalid_regex: "Regex invalid sau nepermis."
       content_localization_locale_limit: "Numărul de locale acceptate nu poate depăși %{max}."
       mediaconvert_role_arn_required: "Rolul AWS IAM ARN este necesar atunci când utilizezi AWS MediaConvert pentru conversia video."
@@ -1598,6 +1583,16 @@ ro:
     subject_template: "Confirmă că nu mai vrei să primești actualizări pe email de la %{site_title}"
   invite_password_instructions:
     subject_template: "Setează parolă pentru contul tău %{site_name}"
+  bot_roles:
+    timeframes:
+      forever: "pentru totdeanua"
+    confirm:
+      grant: "Acordă titlu de admin"
+      cancel: "Anulează"
+    audit:
+      active: "activ"
+      revoked: "revocat"
+      expired: "expirate"
   flag_reasons:
     off_topic: "Postarea ta a fost marcată cu marcaj de avertizare **în afara subiectului**: comunitatea simte că nu se potrivește subiectului, așa cum e el momentan definit de titlu și de prima postare."
     illegal: "Articolul tău a fost marcat ca fiind **ilegal**: comunitatea consideră că ar putea încălca legea."

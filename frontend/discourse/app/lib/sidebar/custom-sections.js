@@ -8,7 +8,6 @@ import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import { defaultHomepage } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import AdminSidebarPanel from "./admin-sidebar.js";
-import UserNavSidebarPanel from "./user-nav-sidebar.js";
 
 class MainSidebarPanel extends BaseCustomSidebarPanel {
   scrollActiveLinkIntoView = true;
@@ -156,10 +155,6 @@ export function resetPanelSections(
 }
 
 export function resetSidebarPanels() {
-  customPanels = [
-    new MainSidebarPanel(),
-    new AdminSidebarPanel(),
-    new UserNavSidebarPanel(),
-  ];
+  customPanels = [new MainSidebarPanel(), new AdminSidebarPanel()];
   currentPanelKey = MAIN_PANEL;
 }

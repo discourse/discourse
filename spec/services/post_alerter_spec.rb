@@ -179,7 +179,7 @@ RSpec.describe PostAlerter do
 
     context "with group inboxes" do
       fab!(:user1, :user)
-      fab!(:user2, :user)
+      fab!(:user2) { Fabricate(:user, refresh_auto_groups: true) }
       fab!(:group) do
         Fabricate(:group, users: [user2], name: "TestGroup", default_notification_level: 2)
       end
@@ -313,9 +313,7 @@ RSpec.describe PostAlerter do
             .data
 
         expect(Notification.where(user: user2).count).to eq(1)
-        expect(message_data.dig(:last_notification, :notification, :data, :inbox_count)).to eq(
-          starting_count + 1,
-        )
+        expect(Notification.find_by(user: user2).data_hash[:inbox_count]).to eq(starting_count + 1)
         expect(message_data[:unread_notifications]).to eq(1)
       end
 
@@ -1493,6 +1491,14 @@ RSpec.describe PostAlerter do
       expect(events.find { |event| event[:event_name] == :push_notification }).not_to be_present
     end
 
+    it "does not trigger the push notification event for deactivated users" do
+      evil_trout.update!(active: false)
+
+      events = DiscourseEvent.track_events(:push_notification) { mention_post }
+
+      expect(events).to be_empty
+    end
+
     it "pushes nothing when the user is in 'do not disturb'" do
       Fabricate(
         :do_not_disturb_timing,
@@ -1686,6 +1692,22 @@ RSpec.describe PostAlerter do
       expect(messages.size).to eq(1)
       expect(messages.first.data[:username]).to eq("username")
       expect(messages.first.data[:post_url]).to eq(post.url)
+    end
+
+    it "publishes a private live alert for an interactive bot that has never visited" do
+      bot = Fabricate(:bot, interactive_bot: true, last_seen_at: nil)
+
+      alerts =
+        MessageBus.track_publish("/notification-alert/#{bot.id}") do
+          PostAlerter.create_notification_alert(
+            user: bot,
+            post: post,
+            notification_type: Notification.types[:mentioned],
+          )
+        end
+
+      expect(alerts.sole.user_ids).to eq([bot.id])
+      expect(alerts.sole.data).to include(topic_id: post.topic_id, post_id: post.id)
     end
 
     let(:modifier_block) do
@@ -2496,12 +2518,11 @@ RSpec.describe PostAlerter do
       end
 
       it "notifies staff about whispered post" do
-        topic = Fabricate(:topic, category: category)
+        topic = Fabricate(:topic_with_op, category: category)
         level = CategoryUser.notification_levels[:watching]
         CategoryUser.set_notification_level_for_category(admin, level, category.id)
         CategoryUser.set_notification_level_for_category(user, level, category.id)
-        whispered_post =
-          Fabricate(:post, user: Fabricate(:admin), topic: topic, post_type: Post.types[:whisper])
+        whispered_post = Fabricate(:whisper, user: Fabricate(:admin), topic: topic)
         expect { PostAlerter.post_created(whispered_post) }.to add_notification(
           admin,
           :watching_category_or_tag,
@@ -3156,6 +3177,21 @@ RSpec.describe PostAlerter do
       expect(email.subject).to eq("Re: #{topic.title}")
     end
 
+    it "sends a group smtp email via another allowed SMTP group when the incoming email group is no longer allowed on the topic" do
+      topic = incoming_email_post.topic
+      other_allowed_group = Fabricate(:smtp_group)
+      TopicAllowedGroup.create!(group: other_allowed_group, topic: topic)
+      TopicAllowedGroup.create!(group: Fabricate(:group), topic: topic)
+      TopicAllowedGroup.find_by!(group: group, topic: topic).destroy!
+      post = Fabricate(:post, topic: topic)
+
+      expect { PostAlerter.new.after_save_post(post, true) }.to change {
+        ActionMailer::Base.deliveries.size
+      }.by(1)
+
+      expect(ActionMailer::Base.deliveries.last.from).to include(other_allowed_group.email_username)
+    end
+
     it "does not send a group smtp email if smtp is not enabled for the group" do
       group.update!(smtp_enabled: false)
       topic = incoming_email_post.topic
@@ -3194,6 +3230,7 @@ RSpec.describe PostAlerter do
           post_id: post.id,
           email: topic.reload.topic_allowed_users.order(:created_at).first.user.email,
           cc_emails: %w[bar@discourse.org jim@othersite.com],
+          recipient_user_ids: topic.reload.topic_allowed_users.order(:created_at).pluck(:user_id),
         },
         at: Time.zone.now + SiteSetting.personal_email_time_window_seconds.seconds,
       ) { PostAlerter.post_created(post) }

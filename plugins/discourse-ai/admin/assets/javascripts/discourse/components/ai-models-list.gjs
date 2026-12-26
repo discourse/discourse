@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
@@ -21,12 +21,21 @@ export function modelTypes() {
   return ["llm", "embedding", "decision"];
 }
 
-function llmDescription(llm) {
-  const key = `discourse_ai.llms.model_description.${llm.provider}-${llm.name}`;
+export function llmPresetDescription(id) {
+  const key = `discourse_ai.llms.model_description.${id.replace(/[.:\/]/g, "-")}`;
+  return I18n.lookup(key, { ignoreMissing: true }) ? i18n(key) : "";
+}
+
+function llmDescription(llm, presets) {
+  const preset = presets.find(
+    (item) =>
+      item.provider === llm.provider &&
+      item.models?.some((model) => model.name === llm.name)
+  );
   const parts = [];
 
-  if (I18n.lookup(key, { ignoreMissing: true })) {
-    parts.push(i18n(key));
+  if (preset) {
+    parts.push(llmPresetDescription(`${preset.id}-${llm.name}`));
   }
   if (llm.id < 0) {
     parts.push(
@@ -53,6 +62,13 @@ export default class AiModelsList extends Component {
     return this.types.includes(this.args.type) ? this.args.type : ALL;
   }
 
+  get showsDefaultLlmSelector() {
+    return (
+      this.args.llms.content.length > 0 &&
+      (this.selectedType === ALL || this.selectedType === "llm")
+    );
+  }
+
   get typeOptions() {
     return [
       { value: ALL, label: i18n("discourse_ai.models.filters.all") },
@@ -70,7 +86,7 @@ export default class AiModelsList extends Component {
       dataId: llm.name,
       name: llm.display_name,
       provider: i18n(`discourse_ai.llms.providers.${llm.provider}`),
-      description: llmDescription(llm),
+      description: llmDescription(llm, this.args.llms.resultSetMeta.presets),
       editRoute: "adminPlugins.show.discourse-ai-llms.edit",
       editModel: llm.id,
       creditAllocation: llm.llm_credit_allocation,
@@ -187,7 +203,7 @@ export default class AiModelsList extends Component {
           />
         </div>
 
-        {{#if (eq this.selectedType "llm")}}
+        {{#if this.showsDefaultLlmSelector}}
           <AiDefaultLlmSelector />
         {{/if}}
 

@@ -185,6 +185,9 @@ ja:
     emotion_surprise:
       title: "😲 驚き"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "招待のみ"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -198,6 +201,10 @@ ja:
     unknown_model: "不明な AI モデル"
     tools:
       custom_name: "%{name} (カスタム)"
+      catalog_names:
+        delete_category: "カテゴリを削除する"
+        list_categories: "カテゴリをリスト表示"
+        list_tags: "タグをリスト"
       presets:
         browse_web_jina:
           name: "ウェブを閲覧 (jina.ai)"
@@ -209,8 +216,6 @@ ja:
           name: "画像の生成..."
         image_generation_custom:
           name: "カスタム"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -296,11 +301,8 @@ ja:
           text_color: "テキストの色"
         approve_label: "はい"
         reject_label: "いいえ"
-        category_access_levels:
-          readonly: "閲覧"
         empty_value: "空"
       agents:
-        cannot_have_duplicate_tools: "重複するツールは使用できません"
         github_helper:
           name: "GitHub ヘルパー"
           description: "GitHub 関連タスクと質問の支援を専門とする AI ボット"
@@ -429,11 +431,9 @@ ja:
         read:
           read_private:
             name: "非公開を読み取る"
-            description: "ユーザーがアクセスできるすべてのトピックへのアクセスを許可します (デフォルトでは公開トピックのみが含まれます)"
         search:
           search_private:
             name: "非公開を検索"
-            description: "検索結果にユーザーがアクセスできるすべてのトピックを含めます (デフォルトでは公開トピックのみが含まれます)"
           max_results:
             name: "結果の最大件数"
             description: "検索に含める結果の最大件数 - 空白の場合はデフォルトのルールが使用され、件数は使用されるモデルに応じて調整されます。最高値は 100 です。"
@@ -658,6 +658,11 @@ ja:
       errors:
         disabled: "AI 翻訳機能が完全に構成されていません。"
         all_posts_translated: "このトピックの投稿はすべて翻訳済みです。"
+    concepts:
+      activity_report:
+        metrics:
+          views: "ビュー"
+          posts: "投稿"
     llm_credit_allocation:
       limit_exceeded_user: "このコミュニティーは今日の AI クレジット上限に達しました。%{reset_time} 以降にもう一度お試しいただくか、詳細についてサイト管理者にお問い合わせください。"
       limit_exceeded_admin: "AI クレジットの上限に達しました。%{reset_time} 以降にもう一度お試しください。"

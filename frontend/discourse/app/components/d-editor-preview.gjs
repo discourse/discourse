@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -54,11 +52,7 @@ export default class DEditorPreview extends Component {
         @html={{trustHTML @preview}}
       />
       <span class="d-editor-plugin">
-        <PluginOutlet
-          @connectorTagName="div"
-          @name="editor-preview"
-          @outletArgs={{@outletArgs}}
-        />
+        <PluginOutlet @name="editor-preview" @outletArgs={{@outletArgs}} />
       </span>
     </div>
   </template>

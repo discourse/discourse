@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import ScreenedIpAddressForm from "discourse/admin/components/screened-ip-address-form";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";

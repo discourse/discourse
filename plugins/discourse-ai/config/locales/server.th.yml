@@ -43,8 +43,6 @@ th:
           color: "สี"
         approve_label: "ใช่"
         reject_label: "ไม่ใช่"
-        category_access_levels:
-          readonly: "ดู"
       tool_summary:
         search: "ค้นหา"
         time: "เวลา"
@@ -66,3 +64,8 @@ th:
           title: "ละทิ้ง"
     ai_staff_action_logger:
       updated: "อัปเดตแล้ว"
+    concepts:
+      activity_report:
+        metrics:
+          views: "ดู"
+          posts: "โพส"

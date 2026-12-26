@@ -37,3 +37,6 @@ ro:
           edit: "Editează"
           tabs:
             settings: "Setări"
+        dfp_settings:
+          category: "Categorie"
+          save: "Salvează"

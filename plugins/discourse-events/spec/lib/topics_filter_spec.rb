@@ -167,10 +167,36 @@ RSpec.describe TopicsFilter do
   end
 
   describe ".option_info" do
-    it "includes the event filters" do
-      names = described_class.option_info(Guardian.new).map { |option| option[:name] }
+    it "offers members their own attendance as a shortcut" do
+      options = described_class.option_info(plain_topic.user.guardian)
+      attending = options.find { |option| option[:name] == "event-attending:" }
+      expect(attending.fetch(:extra_entries)).to contain_exactly(include(name: "me"))
+    end
 
-      expect(names).to include(
+    it "includes the event filters" do
+      options = described_class.option_info(Guardian.new).index_by { |option| option[:name] }
+      expect(options.fetch("event:")[:icon]).to eq("calendar-day")
+      expect(options.fetch("event:")[:chip_merge]).to eq(
+        mode: "any",
+        only: %w[any upcoming ongoing past],
+        wildcard: "any",
+      )
+      expect(options.fetch("event-attending:")).to include(
+        chip_merge: {
+          mode: "any",
+        },
+        extra_entries: [],
+      )
+      %w[event-after: event-before:].each do |name|
+        expect(options.fetch(name)).to include(
+          type: "absolute_date",
+          chip_merge: {
+            mode: "replace",
+          },
+        )
+      end
+
+      expect(options.keys).to include(
         "event:",
         "event:upcoming",
         "event-after:",

@@ -74,6 +74,101 @@ after_initialize do
     availability: -> { SiteSetting.data_explorer_enabled },
   )
 
+  query_properties = {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 255,
+      pattern: "\\S",
+    },
+    sql: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100_000,
+      pattern: "\\S",
+    },
+    description: {
+      type: "string",
+      maxLength: 10_000,
+    },
+    group_ids: {
+      type: "array",
+      maxItems: 100,
+      uniqueItems: true,
+      items: {
+        type: "integer",
+        minimum: 0,
+      },
+    },
+    confirm_save: {
+      const: true,
+    },
+  }
+  {
+    "discourse_create_query" => {
+      title: "Create Data Explorer query",
+      description:
+        "Saves a query without running its SQL. Group access allows members to run the query and read its results. Requires an admin account and explicit confirmation.",
+      implementation: DiscourseDataExplorer::McpTools::CreateQuery,
+      properties: query_properties,
+      required: %w[name sql confirm_save],
+      destructive: false,
+      idempotent: false,
+    },
+    "discourse_update_query" => {
+      title: "Update Data Explorer query",
+      description:
+        "Updates only supplied fields without running SQL. Group access allows members to read query results; an empty group_ids array removes group access. Requires an admin account and explicit confirmation.",
+      implementation: DiscourseDataExplorer::McpTools::UpdateQuery,
+      properties: query_properties.merge(id: { type: "integer", minimum: 1 }),
+      required: %w[id confirm_save],
+      destructive: true,
+      idempotent: true,
+    },
+    "discourse_delete_query" => {
+      title: "Delete Data Explorer query",
+      description:
+        "Hides a saved query and removes it from the admin dashboard. Requires an admin account and explicit confirmation.",
+      implementation: DiscourseDataExplorer::McpTools::DeleteQuery,
+      properties: {
+        id: {
+          type: "integer",
+          minimum: 1,
+        },
+        confirm_delete: {
+          const: true,
+        },
+      },
+      required: %w[id confirm_delete],
+      destructive: true,
+      idempotent: false,
+    },
+  }.each do |identifier, config|
+    implementation = config.fetch(:implementation)
+    register_mcp_tool(
+      identifier,
+      title: config.fetch(:title),
+      description: config.fetch(:description),
+      implementation:,
+      input_schema: {
+        type: "object",
+        properties: config.fetch(:properties),
+        required: config.fetch(:required),
+        additionalProperties: false,
+      },
+      output_schema: implementation::OUTPUT_SCHEMA,
+      required_scopes: implementation::REQUIRED_SCOPES,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: config.fetch(:destructive),
+        idempotentHint: config.fetch(:idempotent),
+        openWorldHint: false,
+      },
+      risk: :administration,
+      availability: -> { SiteSetting.data_explorer_enabled },
+    )
+  end
+
   GlobalSetting.add_default(:max_data_explorer_api_reqs_per_10_seconds, 2)
 
   # Available options:
@@ -125,6 +220,30 @@ after_initialize do
         actions: %w[discourse_data_explorer/query#run discourse_data_explorer/query#public_run],
         path_params: %i[id],
       },
+      manage_queries: {
+        actions: %w[
+          discourse_data_explorer/query#index
+          discourse_data_explorer/query#show
+          discourse_data_explorer/query#create
+          discourse_data_explorer/query#update
+          discourse_data_explorer/query#destroy
+          discourse_data_explorer/query#preview
+          discourse_data_explorer/query#schema
+          discourse_data_explorer/query#tags
+          discourse_data_explorer/query#groups
+          discourse_data_explorer/queries#index
+          discourse_data_explorer/queries#show
+          discourse_data_explorer/queries#create
+          discourse_data_explorer/queries#update
+          discourse_data_explorer/queries#destroy
+          discourse_data_explorer/queries#restore
+          discourse_data_explorer/query_group_relationships#show
+          discourse_data_explorer/query_group_relationships#create
+          discourse_data_explorer/query_group_relationships#update
+          discourse_data_explorer/query_group_relationships#destroy
+          discourse_data_explorer/query_related_resources#index
+        ],
+      },
     },
   )
 
@@ -157,7 +276,25 @@ after_initialize do
         triggerables [:recurring]
 
         script do |_, fields, automation|
-          recipients = Array(fields.dig("recipients", "value")).uniq
+          recipients_field = fields["recipients"] || {}
+          recipient_values = Array(recipients_field["value"])
+          recipient_ids = recipients_field["user_ids"]
+          recipient_ids = nil unless recipient_ids.is_a?(Array) &&
+            recipient_ids.length == recipient_values.length
+
+          recipient_user_ids = []
+          recipients = []
+          recipient_values.each_with_index do |entry, index|
+            id = recipient_ids ? recipient_ids[index].to_i : 0
+            if id != 0
+              recipient_user_ids << id
+            elsif entry.present?
+              recipients << entry
+            end
+          end
+          recipient_user_ids.uniq!
+          recipients.uniq!
+
           query_id = fields.dig("query_id", "value")
           query_params = fields.dig("query_params", "value") || {}
           skip_empty = fields.dig("skip_empty", "value") || false
@@ -169,7 +306,7 @@ after_initialize do
             next
           end
 
-          if recipients.blank?
+          if recipients.blank? && recipient_user_ids.blank?
             Rails.logger.warn "#{DiscourseDataExplorer::PLUGIN_NAME} - couldn't find any recipients for automation #{automation.id}"
             next
           end
@@ -179,7 +316,13 @@ after_initialize do
               query_id,
               query_params,
               recipients,
-              { skip_empty:, users_from_group:, attach_csv:, render_url_columns: true },
+              {
+                skip_empty:,
+                users_from_group:,
+                attach_csv:,
+                render_url_columns: true,
+                recipient_user_ids: recipient_user_ids,
+              },
             )
             .each do |pm|
               utils.send_pm(pm, automation_id: automation.id)
@@ -253,18 +396,29 @@ after_initialize do
     require_relative "lib/discourse_data_explorer/ai_query_generator"
     require_relative "lib/discourse_data_explorer/query_generation"
     require_relative "lib/discourse_data_explorer/admin_assistant/capability"
-    require_relative "lib/discourse_data_explorer/admin_assistant/query_draft"
     require_relative "lib/discourse_data_explorer/admin_assistant/generate_query"
-    require_relative "lib/discourse_data_explorer/admin_assistant/create_query"
+    require_relative "lib/discourse_data_explorer/agent_tools"
 
     admin_assistant_tools = [
       DiscourseDataExplorer::AdminAssistant::GenerateQuery,
-      DiscourseDataExplorer::AdminAssistant::CreateQuery,
+      DiscourseDataExplorer::AgentTools::CreateQuery,
     ]
 
     register_modifier(:admin_assistant_tools) { |tools, _agent| tools + admin_assistant_tools }
+    DiscourseAi.register_admin_assistant_unavailable_explanation do |context|
+      DiscourseDataExplorer::AdminAssistant::Capability.unavailable_explanation(context&.user)
+    end
 
-    DiscourseAi.register_tools(admin_assistant_tools, plugin: self)
+    DiscourseAi.register_tools(
+      [
+        *admin_assistant_tools,
+        DiscourseDataExplorer::AgentTools::GetQuery,
+        DiscourseDataExplorer::AgentTools::RunQuery,
+        DiscourseDataExplorer::AgentTools::UpdateQuery,
+        DiscourseDataExplorer::AgentTools::DeleteQuery,
+      ],
+      plugin: self,
+    )
 
     DiscourseAi.register_feature(
       module_name: :data_explorer,

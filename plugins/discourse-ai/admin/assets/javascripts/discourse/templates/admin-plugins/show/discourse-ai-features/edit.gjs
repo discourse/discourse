@@ -1,4 +1,4 @@
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import BackButton from "discourse/components/back-button";
@@ -8,8 +8,9 @@ import { i18n } from "discourse-i18n";
 
 export default <template>
   <BackButton
-    @label="discourse_ai.features.back"
-    @route="adminPlugins.show.discourse-ai-features"
+    @label={{@controller.backLink.label}}
+    @query={{@controller.backLink.query}}
+    @route={{@controller.backLink.route}}
   />
   <div class="admin-config-area">
     <div class="admin-config-area__primary-content admin-ai-features-edit">
@@ -135,6 +136,21 @@ export default <template>
                     />
                   {{/if}}
                 {{/each}}
+              {{/if}}
+              {{#if (@controller.canRescanUncertain data)}}
+                <form.Field
+                  @name="rescanUncertain"
+                  @title={{i18n
+                    "discourse_ai.review_scan.admin.rescan_uncertain"
+                    count=@controller.uncertainCount
+                  }}
+                  @type="checkbox"
+                  as |field|
+                >
+                  <field.Control>
+                    {{i18n "discourse_ai.review_scan.admin.rescan_description"}}
+                  </field.Control>
+                </form.Field>
               {{/if}}
               <form.Actions>
                 <form.Submit />

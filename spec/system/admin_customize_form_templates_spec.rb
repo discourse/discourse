@@ -1,8 +1,14 @@
 # frozen_string_literal: true
 
 describe "Admin Customize Form Templates" do
+  with_select_controls(false)
+
   let(:form_template_page) { PageObjects::Pages::FormTemplate.new }
-  let(:code_editor) { PageObjects::Components::CodeEditor.new }
+  let(:structure_editor) do
+    PageObjects::Components::CodeEditor.new(".form-templates__structure-editor")
+  end
+  let(:output_editor) { PageObjects::Components::CodeEditor.new(".form-templates__output-editor") }
+  let(:toasts) { PageObjects::Components::Toasts.new }
 
   fab!(:admin)
   fab!(:form_template)
@@ -51,10 +57,31 @@ describe "Admin Customize Form Templates" do
   end
 
   describe "when visiting the page to edit a form template" do
+    it "omits partial tags from output template autocomplete" do
+      visit("/admin/customize/form-templates/#{form_template.id}")
+
+      suggestions = output_editor.completions_for("{% ")
+      expect(suggestions).to include("assign")
+      expect(suggestions).not_to include("include", "render")
+    end
+
+    it "saves a new name and output template and stays on the edit page" do
+      visit("/admin/customize/form-templates/#{form_template.id}")
+      output = "## Report\n{{ answers.name }}"
+      output_editor.set_input(output)
+      form_template_page.type_in_template_name("Renamed template")
+      form_template_page.click_save_button
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+      expect(form_template_page).to have_header_title("Renamed template")
+      visit("/admin/customize/form-templates/#{form_template.id}")
+      expect(output_editor).to have_value(output)
+    end
+
     it "prefills the form data" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(form_template_page).to have_name_value(form_template.name)
-      expect(code_editor).to have_value(form_template.template)
+      expect(structure_editor).to have_value(form_template.template)
     end
   end
 
@@ -70,11 +97,11 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_save_button_with_state(disabled: true)
       expect(form_template_page).to have_preview_button_with_state(disabled: true)
 
-      code_editor.type_input("- type: input")
+      structure_editor.type_input("- type: input")
       expect(form_template_page).to have_save_button_with_state(disabled: false)
       expect(form_template_page).to have_preview_button_with_state(disabled: false)
 
-      code_editor.type_input("\n  id: name")
+      structure_editor.type_input("\n  id: name")
 
       form_template_page.click_preview_button
       expect(form_template_page).to have_preview_modal
@@ -84,9 +111,8 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_no_preview_modal
 
       form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
-      expect(form_template_page).to have_form_template_table
-      expect(form_template_page).to have_form_template(sample_name)
+      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(form_template_page).to have_name_value(sample_name)
     end
 
     it "shows the validation options and lets the admin save without previewing" do
@@ -98,11 +124,10 @@ describe "Admin Customize Form Templates" do
 
       sample_name = "My First Template"
       form_template_page.type_in_template_name(sample_name)
-      code_editor.type_input("- type: input\n  id: name")
+      structure_editor.type_input("- type: input\n  id: name")
       form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
-      expect(form_template_page).to have_form_template_table
-      expect(form_template_page).to have_form_template(sample_name)
+      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(form_template_page).to have_name_value(sample_name)
     end
 
     it "renders every input type in the preview" do
@@ -130,7 +155,7 @@ describe "Admin Customize Form Templates" do
           tag_group: "#{tag_group.name}"
       YAML
 
-      code_editor.type_input(template)
+      structure_editor.type_input(template)
       form_template_page.click_preview_button
 
       YAML
@@ -174,9 +199,9 @@ describe "Admin Customize Form Templates" do
               # enter validations here
         YAML
       }.each do |field_type, snippet|
-        code_editor.set_input("")
+        structure_editor.set_input("")
         form_template_page.click_quick_insert(field_type)
-        expect(code_editor).to have_value_including(snippet)
+        expect(structure_editor).to have_value_including(snippet)
       end
     end
 
@@ -222,10 +247,67 @@ describe "Admin Customize Form Templates" do
               # enter validations here
         YAML
       }.each do |field_type, snippet|
-        code_editor.set_input("")
+        structure_editor.set_input("")
         form_template_page.click_quick_insert(field_type)
-        expect(code_editor).to have_value_including(snippet)
+        expect(structure_editor).to have_value_including(snippet)
       end
+    end
+  end
+
+  describe "when translating a form template" do
+    let(:translations_page) { PageObjects::Pages::FormTemplateTranslations.new }
+    let(:dialog) { PageObjects::Components::Dialog.new }
+
+    fab!(:bug_report) { Fabricate(:form_template, name: "Bug report", template: <<~YAML) }
+          - type: dropdown
+            id: platform
+            attributes:
+              label: Platform
+            choices: [PC]
+        YAML
+
+    before do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "en|fr"
+    end
+
+    it "lets the admin translate, preview, save, and review texts whose original changed" do
+      form_template_page.visit_edit(bug_report).click_translate_tab
+      translations_page
+        .select_language("fr")
+        .fill_in_translation("Platform", "Plateforme")
+        .fill_in_translation("PC", "Ordinateur")
+        .preview
+      expect(translations_page).to have_preview_label("Plateforme")
+
+      translations_page.close_preview.save
+      expect(translations_page).to have_language_option("2 of 3")
+
+      bug_report.update!(template: bug_report.template.sub("label: Platform", "label: Device"))
+      page.refresh
+
+      expect(translations_page).to have_review_note("Platform")
+      translations_page.keep_translation.save
+      expect(translations_page).to have_no_review_note
+      expect(translations_page).to have_translation("Device", "Plateforme")
+
+      form_template_page.visit_edit(bug_report)
+      structure_editor.set_input(bug_report.reload.template.sub("[PC]", "[Mac, Linux]"))
+      form_template_page.click_save_button
+      expect(dialog).to have_content(
+        I18n.t(
+          "admin_js.admin.form_templates.translation_removal_confirm",
+          count: 1,
+          languages: "French (Français)",
+        ),
+      )
+      dialog.click_yes
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/admin/customize/form-templates/#{bug_report.id}")
+      form_template_page.click_translate_tab
+      expect(page).to have_current_path(
+        "/admin/customize/form-templates/#{bug_report.id}/translations",
+      )
     end
   end
 end

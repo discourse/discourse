@@ -5,17 +5,13 @@ module PageObjects
     class ViewTranslationsModal < PageObjects::Modals::Base
       MODAL_SELECTOR = ".post-translations-modal"
 
-      def select_post_language(language)
-        within(full_modal_selector) do
-          select(language, from: I18n.t("js.post.localizations.modal.post_language"))
-        end
+      def select_post_language(locale)
+        language_field("post").select(locale)
         self
       end
 
-      def select_topic_language(language)
-        within(full_modal_selector) do
-          select(language, from: I18n.t("js.post.localizations.modal.topic_language"))
-        end
+      def select_topic_language(locale)
+        language_field("topic").select(locale)
         self
       end
 
@@ -29,12 +25,12 @@ module PageObjects
         self
       end
 
-      def has_post_language?(language)
-        has_select?(I18n.t("js.post.localizations.modal.post_language"), selected: language)
+      def has_post_language?(locale)
+        language_field("post").has_value?(locale)
       end
 
-      def has_topic_language?(language)
-        has_select?(I18n.t("js.post.localizations.modal.topic_language"), selected: language)
+      def has_topic_language?(locale)
+        language_field("topic").has_value?(locale)
       end
 
       def has_language_notice?
@@ -46,6 +42,14 @@ module PageObjects
 
       def has_translation_language?(language)
         has_css?("#{full_modal_selector} .post-translations-modal__locale", text: language)
+      end
+
+      private
+
+      def language_field(kind)
+        PageObjects::Components::FormKit.new(
+          "#{full_modal_selector} .post-translations-modal__#{kind}-language",
+        ).field("locale")
       end
     end
   end

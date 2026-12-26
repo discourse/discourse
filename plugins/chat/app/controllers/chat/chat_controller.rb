@@ -107,6 +107,9 @@ module Chat
           @chat_channel,
           current_user,
           messages_or_ids: message_ids,
+          opts: {
+            nested_transcripts: true,
+          },
         ).generate_markdown
       render json: success_json.merge(markdown: markdown)
     end
@@ -155,7 +158,9 @@ module Chat
       channels =
         Chat::CategoryChannel.joins(
           "INNER JOIN categories ON categories.id = chat_channels.chatable_id",
-        ).where(chatable_id: Category.secured(Guardian.new).select(:id))
+        ).where(
+          "chat_channels.id IN (#{Chat::ChannelFetcher.generate_allowed_channel_ids_sql(Guardian.new, exclude_dm_channels: true)})",
+        )
 
       page = [params[:page].to_s.to_i, 1].max
       total_pages = [(channels.count.to_f / DIRECTORY_PAGE_SIZE).ceil, 1].max

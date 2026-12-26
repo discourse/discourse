@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -103,13 +102,7 @@ export default class LiveInviteAgentModal extends Component {
                 as |field|
               >
                 <div class="live-invite-agent-modal__picker">
-                  <field.Control as |select|>
-                    {{#each this.agents as |agent|}}
-                      <select.Option @value={{agent.name}}>
-                        {{agent.name}}
-                      </select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control @options={{this.agents}} @valueField="name" />
                   <DButton
                     class="btn-flat live-invite-agent-modal__toggle"
                     @action={{this.toggleTyping}}

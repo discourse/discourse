@@ -18,13 +18,11 @@ describe "Live subtitles" do
   end
 
   def stub_webgpu
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.add_init_script(script: <<~JS)
+    page.driver.with_browser_page { |browser_page| browser_page.add_init_script(script: <<~JS) }
         if (!navigator.gpu) {
           Object.defineProperty(navigator, "gpu", { configurable: true, value: {} });
         }
       JS
-    end
   end
 
   def join_room
@@ -41,46 +39,87 @@ describe "Live subtitles" do
     expect(page).to have_css(".live-voice-settings-modal")
   end
 
-  it "hides the subtitles toggle when the site setting is off" do
+  def open_captions_menu
+    find("button[data-identifier='live-captions-menu']").click
+    expect(page).to have_css(".fk-d-menu[data-identifier='live-captions-menu']")
+  end
+
+  def model_menu
+    PageObjects::Components::DMenu.new(".live-caption-settings__model-select", "live-stt-model")
+  end
+
+  it "hides the captions button when the site setting is off" do
     SiteSetting.live_subtitles_enabled = false
     stub_webgpu
     join_room
-    open_voice_settings
 
+    expect(page).to have_no_css(".live-call-controls__captions-combo")
+
+    open_voice_settings
     within(".live-voice-settings") do
-      expect(page).to have_no_content(I18n.t("js.live.voice_settings.subtitles"))
+      expect(page).to have_no_content(I18n.t("js.live.caption_settings.model"))
     end
   end
 
-  it "enables the caption overlay with the default model and then saves a different model" do
+  it "toggles captions from the call bar, exposes transcript recording under captions, and saves the caption model in caption settings" do
     SiteSetting.live_subtitles_enabled = true
     stub_webgpu
     join_room
-    open_voice_settings
 
-    within(".live-voice-settings") do
-      expect(page).to have_content(I18n.t("js.live.voice_settings.subtitles"))
-    end
-
-    select = PageObjects::Components::SelectKit.new(".live-voice-settings__subtitles-model-select")
-    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.ultra"))
-    expect(page.evaluate_script("localStorage.getItem('voice:stt-model') === null")).to eq(true)
-
-    toggle = PageObjects::Components::DToggleSwitch.new(".live-voice-settings__subtitles-toggle")
-    toggle.toggle
-    expect(toggle.checked?).to eq(true)
-
-    find(".modal-close").click
+    expect(page).to have_css(".live-call-controls__captions-combo")
+    captions_toggle = find(".live-call-controls__captions-combo .live-call-controls__combo-main")
+    expect(captions_toggle).to have_css("svg.d-icon-far-closed-captioning")
+    captions_toggle.click
+    expect(page).to have_css(
+      ".live-call-controls__captions-combo .live-call-controls__combo-main.--active svg.d-icon-closed-captioning",
+    )
     expect(page).to have_css(".live-captions", visible: :all)
 
-    open_voice_settings
-    toggle.toggle
-    expect(toggle.unchecked?).to eq(true)
+    captions_toggle.click
+    expect(page).to have_no_css(
+      ".live-call-controls__captions-combo .live-call-controls__combo-main.--active",
+    )
+    expect(captions_toggle).to have_css("svg.d-icon-far-closed-captioning")
+    expect(page).to have_no_css(".live-captions", visible: :all)
 
-    select.expand
-    select.select_row_by_value("redux")
+    find("button[data-identifier='live-room-menu']").click
+    within(".fk-d-menu[data-identifier='live-room-menu']") do
+      expect(page).to have_no_content(I18n.t("js.live.transcript.start"))
+    end
+    find("button[data-identifier='live-room-menu']").click
 
-    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.redux"))
-    expect(page.evaluate_script("localStorage.getItem('voice:stt-model')")).to eq("redux")
+    open_captions_menu
+    within(".fk-d-menu[data-identifier='live-captions-menu']") do
+      expect(page).to have_button(I18n.t("js.live.transcript.start"))
+      click_button(I18n.t("js.live.caption_settings.title"))
+    end
+    expect(page).to have_css(".live-caption-settings-modal")
+
+    within(".live-caption-settings-modal") do
+      expect(page).to have_css(
+        ".live-caption-settings__description",
+        text: I18n.t("js.live.caption_settings.description"),
+      )
+      expect(page).to have_css(".live-caption-settings__languages")
+      expect(find(".live-caption-settings__model-select")["aria-labelledby"]).to eq(
+        "live-caption-settings-model-label",
+      )
+      expect(page).to have_no_css(".d-toggle-switch")
+    end
+
+    expect(model_menu).to have_value(I18n.t("js.live.caption_settings.models.cohere_2_nano"))
+    expect(page.evaluate_script("localStorage.getItem('voice:stt-model') === null")).to eq(true)
+
+    menu = model_menu
+    menu.expand
+    expect(page).to have_css(".live-stt-model-option__description", count: 4)
+    expect(page).to have_css(".live-stt-model-option__languages", count: 4)
+    expect(page).to have_css(
+      ".live-stt-model-option[data-model='cohere_2_nano'] .live-stt-model-option__check",
+    )
+    menu.option(".live-stt-model-option[data-model='ultra']").click
+
+    expect(model_menu).to have_value(I18n.t("js.live.caption_settings.models.ultra"))
+    expect(page.evaluate_script("localStorage.getItem('voice:stt-model')")).to eq("ultra")
   end
 end

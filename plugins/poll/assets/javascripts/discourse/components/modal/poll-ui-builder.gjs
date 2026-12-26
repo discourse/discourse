@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Textarea } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import { service } from "@ember/service";
@@ -47,6 +45,8 @@ export {
   MULTIPLE_POLL_TYPE,
   RANKED_CHOICE_POLL_TYPE,
 } from "discourse/plugins/poll/lib/poll-settings";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 
 const VOTE_POLL_RESULT = "on_vote";
 const CLOSED_POLL_RESULT = "on_close";
@@ -330,6 +330,11 @@ export default class PollUiBuilderModal extends Component {
 
   get disableInsert() {
     return !this.minMaxValueValidation.ok || !this.minNumOfOptionsValidation.ok;
+  }
+
+  @action
+  setPollGroups(groups) {
+    this.pollGroups = groups;
   }
 
   @action
@@ -671,16 +676,30 @@ export default class PollUiBuilderModal extends Component {
             />
           </div>
           <div class="input-group poll-allowed-groups">
-            <label class="input-group-label">{{i18n
-                "poll.ui_builder.poll_groups.label"
-              }}</label>
-            <GroupChooser
-              @content={{this.siteGroups}}
-              @labelProperty="name"
-              @onChange={{fn (mut this.pollGroups)}}
-              @value={{this.pollGroups}}
-              @valueProperty="name"
-            />
+            <label
+              class="input-group-label"
+              id="poll-allowed-groups-label"
+            >{{i18n "poll.ui_builder.poll_groups.label"}}</label>
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectGroup
+                @ariaLabelledBy="poll-allowed-groups-label"
+                @emit="names"
+                @everyone={{false}}
+                @multiple={{true}}
+                @onChange={{this.setPollGroups}}
+                @value={{this.pollGroups}}
+              />
+            {{else}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              <GroupChooser
+                @content={{this.siteGroups}}
+                @labelProperty="name"
+                @onChange={{fn (mut this.pollGroups)}}
+                @value={{this.pollGroups}}
+                @valueProperty="name"
+              />
+            {{/if}}
           </div>
 
           <div class="input-group poll-date">
@@ -696,16 +715,30 @@ export default class PollUiBuilderModal extends Component {
           </div>
 
           <div class="input-group poll-select">
-            <label class="input-group-label">{{i18n
-                "poll.ui_builder.poll_result.label"
-              }}</label>
-            <ComboBox
-              class="poll-result"
-              @content={{this.pollResults}}
-              @onChange={{fn (mut this.pollResult)}}
-              @value={{this.pollResult}}
-              @valueProperty="value"
-            />
+            <label class="input-group-label" id="poll-result-label">
+              {{~i18n "poll.ui_builder.poll_result.label"~}}
+            </label>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="poll-result"
+                @ariaLabelledBy="poll-result-label"
+                @clearMode="never"
+                @onChange={{fn (mut this.pollResult)}}
+                @options={{this.pollResults}}
+                @value={{this.pollResult}}
+                @valueField="value"
+                @variant="static"
+              />
+            {{else}}
+              <ComboBox
+                class="poll-result"
+                @content={{this.pollResults}}
+                @onChange={{fn (mut this.pollResult)}}
+                @value={{this.pollResult}}
+                @valueProperty="value"
+              />
+            {{/if}}
           </div>
 
           {{#unless this.rankedChoiceOrNumber}}
@@ -718,6 +751,7 @@ export default class PollUiBuilderModal extends Component {
                 <DRadioButton
                   @id="poll-chart-type-bar"
                   @name="poll-chart-type"
+                  @onChange={{fn (mut this.chartType)}}
                   @selection={{this.chartType}}
                   @value="bar"
                 />
@@ -729,6 +763,7 @@ export default class PollUiBuilderModal extends Component {
                 <DRadioButton
                   @id="poll-chart-type-pie"
                   @name="poll-chart-type"
+                  @onChange={{fn (mut this.chartType)}}
                   @selection={{this.chartType}}
                   @value="pie"
                 />

@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
+import cappedCount from "discourse/lib/capped-count";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 
 export default class UserMenuTab extends Component {
@@ -44,10 +44,9 @@ export default class UserMenuTab extends Component {
     >
       {{dIcon @tab.icon}}
       {{#if @tab.count}}
-        <span
-          aria-hidden="true"
-          class="badge-notification"
-        >{{@tab.count}}</span>
+        <span aria-hidden="true" class="badge-notification">{{cappedCount
+            @tab.count
+          }}</span>
       {{/if}}
       {{yield}}
     </a>

@@ -230,6 +230,36 @@ $mobile-breakpoint: 700px;
   }
 }
 
+// Outside `.site-texts` because the select's list opens elsewhere in the page.
+.site-text-theme-option {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  &__disabled {
+    padding: var(--space-half) var(--space-2);
+    border-radius: var(--d-button-border-radius);
+    background: var(--primary-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-2);
+    white-space: nowrap;
+  }
+
+  &__id {
+    margin-inline-start: auto;
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1);
+    font-variant-numeric: tabular-nums;
+    font-weight: normal;
+    white-space: nowrap;
+  }
+}
+
 .site-texts {
   .search-area {
     margin-bottom: var(--space-5);
@@ -829,6 +859,36 @@ $mobile-breakpoint: 700px;
     width: auto;
   }
 
+  .d-select__trigger {
+    width: var(--form-kit-large-input);
+    max-width: 100%;
+  }
+
+  @include viewport.until(sm) {
+    .form-kit .d-select__trigger {
+      width: 100%;
+    }
+  }
+
+  .d-select__trigger.--multiple {
+    width: 100%;
+    max-width: var(--form-kit-max-input);
+  }
+
+  // Like the select-kit dropdown boxes above, the period select sizes to its label.
+  .d-select__trigger.d-select-period {
+    width: auto;
+  }
+
+  .search-logs-title {
+    row-gap: var(--space-2);
+
+    // The period select is shorter than the search type beside it.
+    .d-select-period {
+      align-self: center;
+    }
+  }
+
   .search-logs-filter {
     margin-left: auto;
 
@@ -998,14 +1058,24 @@ $mobile-breakpoint: 700px;
   background-color: var(--secondary);
   margin-left: 0;
   border-left: solid 1px var(--content-border-color);
-  padding: 30px 0 0 30px;
   width: 82%;
   box-sizing: border-box;
 
   @include viewport.until(sm) {
     width: 100%;
     border: none;
-    padding: 30px 20px;
+  }
+}
+
+.admin-nav ~ .admin-detail {
+  // so that only admin settings with a sidebar get the required extra padding, and non-sidebar pages are left alone
+  @include viewport.from(sm) {
+    padding-left: var(--space-8);
+  }
+
+  // only applies on all site settings page afaik
+  @include viewport.until(sm) {
+    padding-left: var(--space-4);
   }
 }
 
@@ -1186,17 +1256,6 @@ table#user-badges {
   }
 }
 
-@mixin value-btn {
-  width: 29px;
-  border: 1px solid var(--primary-low);
-  outline: none;
-  padding: 0;
-
-  &:focus {
-    border-color: var(--tertiary);
-  }
-}
-
 .value-list {
   .value {
     padding: 0.125em 0;
@@ -1211,10 +1270,10 @@ table#user-badges {
     .value-input {
       box-sizing: border-box;
       flex: 1 0 0;
-      border-color: var(--primary-low);
       cursor: pointer;
       margin: 0;
       min-width: 0;
+      border-radius: var(--d-input-border-radius);
 
       &:focus {
         border-color: var(--tertiary);
@@ -1224,9 +1283,6 @@ table#user-badges {
 
     .remove-value-btn {
       margin-right: 0.25em;
-      flex: 0 0 auto;
-
-      @include value-btn;
     }
 
     .shift-up-value-btn,
@@ -1259,7 +1315,7 @@ table#user-badges {
     align-items: center;
     min-height: 30px;
     color: var(--primary);
-    border-color: var(--primary-low);
+    border-color: var(--token-color-border-input);
     padding-left: 10px;
     padding-right: 10px;
 
@@ -1280,19 +1336,11 @@ table#user-badges {
   }
 }
 
-.value .add-emoji-button {
-  display: block;
-  background-color: var(--primary-low);
-  border: none;
-}
-
 .value .add-value-btn,
 .shift-up-value-btn,
 .shift-down-value-btn {
   margin-right: 0 !important;
   margin-left: 0.25em;
-
-  @include value-btn;
 }
 
 .secret-value-list {
@@ -1319,23 +1367,18 @@ table#user-badges {
     .add-value-btn,
     .secret-value-list__reveal {
       margin-left: 0.25em;
-
-      @include value-btn;
     }
   }
 }
 
 .simple-list-input {
   display: flex;
+  gap: var(--space-2);
 
   .add-value-input {
     margin: 0;
     box-sizing: border-box;
     flex: 1 0 0px;
-  }
-
-  .add-value-btn {
-    margin-left: 0.25em;
   }
 }
 
@@ -1375,6 +1418,7 @@ a.inline-editable-field {
 @import "admin/customize";
 @import "admin/customize-install-theme";
 @import "admin/api";
+@import "admin/ip-address-list";
 @import "admin/backups";
 @import "admin/plugins";
 @import "admin/site-settings";
@@ -1395,7 +1439,6 @@ a.inline-editable-field {
 @import "admin/posters_by_member_type_report";
 @import "admin/admin_section_landing_page";
 @import "admin/admin_user_fields";
-@import "admin/mini_profiler";
 @import "admin/schema_setting_editor";
 @import "admin/customize_show_schema";
 @import "admin/admin_bulk_users_delete_modal";
@@ -1417,25 +1460,17 @@ a.inline-editable-field {
    above once the change ships. */
 
 .value-list .value {
-  .d-reorderable-list__remove {
-    margin-left: 0.25em;
-    flex: 0 0 auto;
-
-    @include value-btn;
-  }
-
   /* A closed set is reordered and removed, never typed into. It keeps the
      field's footprint so rows line up with the free-text variant, but reads as
      filled rather than editable. */
 
   .value-input.--readonly {
+    @include form-item-sizing;
     display: flex;
     align-items: center;
-    min-height: 2em;
-    padding: 0 0.5em;
+    height: var(--space-9);
     background: var(--primary-very-low);
     border: 1px solid var(--primary-low);
-    color: var(--primary);
     cursor: default;
     overflow: hidden;
     text-overflow: ellipsis;

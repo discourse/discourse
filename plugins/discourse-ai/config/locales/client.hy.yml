@@ -38,12 +38,18 @@ hy:
             canned_reply:
               label: "Պատասխանել"
     discourse_ai:
+      review_assessment:
+        show_details: "Մանրամասներ"
+        action: "Գործողություն"
+        outcome_spam: "Սպամ"
+        outcome_inappropriate: "Անհամապատասխան"
       review_bulk:
         refresh: "Թարմացնել"
-        columns:
-          user: "Օգտատեր"
-          created: "Ստեղծված"
-          status: "Ստատուս"
+      review_scan:
+        all: "Բոլոր"
+        pagination:
+          previous: "Նախորդը"
+          next: "Հաջորդը"
       copied: "Պատճենված է"
       ai_decoded_transcript:
         type: "Տիպ"
@@ -175,6 +181,34 @@ hy:
           deleted_stage: "Ջնջված է"
           save: "Պահպանել"
       ai_agent:
+        external:
+          replies: "Պատասխաններ:"
+          access: "Հասանելիություն"
+          status: "Ստատուս"
+          no_groups: "Ոչ մի"
+          list_status:
+            disabled: "Անջատված"
+            active: "Ակտիվ"
+          setup:
+            roles:
+              title:
+                admin: "Ադմին"
+                moderator: "Մոդերատոր"
+        tool_groups:
+          moderation: "Մոդերացիա"
+          appearance: "Արտաքին տեսք"
+          users: "Օգտատերեր"
+        tool_summary:
+          more: "+%{count} ավելի"
+          fewer: "Ցուցադրել ավելի քիչ"
+        tools_modal:
+          description: "Նկարագրություն"
+          group: "Խմբավորել"
+          selected: "ընտրված (%{count})"
+          all_groups: "Բոլոր խմբերը"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "ընտրված"
+          mcp_server_assigned: "Վերագրված"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"
@@ -206,6 +240,8 @@ hy:
         name: "Անուն"
         description: "Նկարագրություն"
         summary: "Ամփոփումը"
+        select_credential: "ընտրել"
+        done: "Կատարված է"
         save: "Պահպանել"
         remove_parameter: "Հեռացնել"
         parameter_required: "Պարտադիր"
@@ -244,6 +280,22 @@ hy:
           primary: "Հիմնական"
           relevance: "Համապատասխանության"
         primary_badge: "Հիմնական"
+        activity:
+          posts: "Գրառումներ"
+          topics: "Թեմաներ"
+          neutral: "Նեյտրալ"
+          top_topics: "Թոփ թեմաները"
+          participant_posts:
+            one: "%{count} գրառում"
+            other: "%{count} գրառում"
+        hierarchy:
+          topics_count:
+            one: "%{count} թեմա"
+            other: "%{count} թեմա"
+          columns:
+            level: "Մակարդակ"
+          tree:
+            preset_label: "Ցուցադրել"
       decision_models:
         no_preset: "Ոչ մի"
         display_name: "Անուն"
@@ -348,6 +400,9 @@ hy:
             category: "Կատեգորիա"
           table:
             total_count: "Ամբողջ"
+      summarization:
+        chat:
+          panel_title: "Ամփոփումը"
       ai_search:
         related_replies:
           one: "%{count} պատասխան"

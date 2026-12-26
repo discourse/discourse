@@ -4,6 +4,11 @@ module DiscourseWorkflows
   module AdminAssistant
     class Capability
       FEATURE = :workflow_authoring
+      SETTINGS = %i[
+        discourse_ai_enabled
+        enable_discourse_workflows
+        discourse_workflows_ai_authoring_enabled
+      ].freeze
 
       def self.status(user:, phase:)
         access(user:, phase:).allowed ? public_status : :restricted
@@ -37,6 +42,29 @@ module DiscourseWorkflows
 
         key = access.allowed ? public_status : :restricted
         I18n.t("discourse_workflows.admin_assistant.availability.#{key}")
+      end
+
+      # Checks `admin?` rather than `authorized?`: `can_manage_workflows?` is nil while
+      # the plugin is disabled, which is one of the reasons to explain. Checks access once
+      # so site policies see a single request per prompt.
+      def self.unavailable_explanation(user)
+        return if !user&.admin?
+
+        access = access(user:, phase: :visibility)
+        status = access.allowed ? public_status : :restricted
+        return if status == :available
+
+        reason =
+          (access.message if !access.allowed).presence ||
+            I18n.t("discourse_workflows.admin_assistant.availability.#{status}")
+        if status == :disabled
+          reason = [
+            reason,
+            DiscourseAi::Agents::AdminAssistantAccess.settings_off_text(SETTINGS),
+          ].compact_blank.join(" ")
+        end
+
+        I18n.t("discourse_workflows.admin_assistant.unavailable_prompt", reason:)
       end
 
       def self.access(user:, phase:)

@@ -106,7 +106,8 @@ module DiscourseDataExplorer
     end
 
     def groups
-      render json: Group.all.select(:id, :name).as_json(only: %i[id name]), root: false
+      render json: Group.all.select(:id, :name, :full_name).as_json(only: %i[id name full_name]),
+             root: false
     end
 
     def tags
@@ -245,13 +246,12 @@ module DiscourseDataExplorer
     end
 
     def destroy
-      query = Query.find(params[:id])
-      query.update!(hidden: true)
-      ::AdminDashboard::Reports::Mounter.unmount(
-        source: AdminDashboardReportProvider::SOURCE_NAME,
-        identifier: query.id.to_s,
-      )
-      render json: { success: true, errors: [] }
+      DestroyQuery.call(service_params) do
+        on_success { render json: { success: true, errors: [] } }
+        on_failed_policy(:can_destroy_query) { raise Discourse::InvalidAccess }
+        on_model_not_found(:query) { raise Discourse::NotFound }
+        on_failure { render(json: failed_json, status: :unprocessable_entity) }
+      end
     end
 
     def schema

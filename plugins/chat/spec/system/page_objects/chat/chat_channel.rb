@@ -35,7 +35,7 @@ module PageObjects
 
       def fill_composer(input)
         find(".chat-channel .chat-composer__input").click # makes helper more reliable by ensuring focus is not lost
-        find(".chat-channel .chat-composer__input").fill_in(with: input)
+        composer.fill_in(with: input)
       end
 
       def click_composer
@@ -65,6 +65,19 @@ module PageObjects
 
       def message_by_id(id)
         find(message_by_id_selector(id))
+      end
+
+      def has_message_in_view?(message)
+        has_css?(message_by_id_selector(message.id)) do |element|
+          page.evaluate_script(<<~JS, element)
+            (() => {
+              const message = arguments[0];
+              const bounds = message.getBoundingClientRect();
+              const scroller = message.closest(".chat-messages-scroller").getBoundingClientRect();
+              return bounds.top >= scroller.top - 1 && bounds.bottom <= scroller.bottom + 1;
+            })()
+          JS
+        end
       end
 
       def has_last_visit_line_at_id?(id)

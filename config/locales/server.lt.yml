@@ -108,6 +108,7 @@ lt:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -370,7 +371,6 @@ lt:
   pm_reached_recipients_limit: "Deja, pranešime negali būti daugiau nei %{recipients_limit} gavėjų."
   removed_direct_reply_full_quotes: "Automatiškai pašalinta viso ankstesnio įrašo citata."
   watched_words_auto_tag: "Automatiškai pažymėta tema"
-  slow_mode_enabled: "Ši tema veikia lėtu režimu."
   just_posted_that: "labai panašu į tai, ką parašėte prieš tai"
   invalid_characters: "turi neleistinų simbolių"
   is_invalid: "atrodo neaišku, ar tai visas sakinys?"
@@ -460,12 +460,6 @@ lt:
     request_accepted_pm:
       body: |
         Jūsų prašymas įstoti į @%{group_name} buvo priimtas ir dabar esate narys.
-  education:
-    until_posts:
-      one: "%{count} pranešimas"
-      few: "%{count} pranešimai"
-      many: "%{count} pranešimų"
-      other: "%{count} pranešimų"
   activerecord:
     attributes:
       category:
@@ -475,6 +469,8 @@ lt:
         featured_link: "Išskirtinė nuoroda"
         category_id: "Kategorija"
       post:
+        raw: "Tekstas"
+      post_localization:
         raw: "Tekstas"
       user_profile:
         bio_raw: "Apie mane"
@@ -559,6 +555,10 @@ lt:
               too_many: "Per daug žodžių šiam veiksmui"
             base:
               invalid_url: "Pakeitimo URL neteisingas"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "turi būti ateityje."
       <<: *errors
   uncategorized_category_name: "Neklasifikuota"
   general_category_name: "Bendrieji"
@@ -568,7 +568,6 @@ lt:
   staff_category_description: "Privati kategorija personalo diskusijoms. Temos matomos tik administratoriams ir moderatoriams."
   category:
     topic_prefix: "Viskas apie %{category} kategoriją"
-    post_template: "%{replace_paragraph}\n\nNaudokite šias pastraipas ilgesniam aprašymui arba kategorijų gairėms ar taisyklėms nustatyti:\n\n– Kodėl žmonės turėtų naudoti šią kategoriją? Kam tai?\n\n– Kuo tai skiriasi nuo kitų jau turimų kategorijų?\n\n– Kas apskritai turėtų būti šios kategorijos temose?\n\n– Ar mums reikia šios kategorijos? Ar galime sujungti su kita kategorija ar subkategorija?\n"
     errors:
       not_found: "Kategorijos nėra!"
       self_lockout: "Ketinate pakeisti kategorijos leidimus taip, kad nebegalėsite pasiekti savo teisių. Ar tikrai norite tęsti?"
@@ -897,30 +896,14 @@ lt:
         make: "Ši tema dabar yra reklaminė juosta. Jis bus rodomas kiekvieno puslapio viršuje, kol vartotojas jo neatsisakys."
   unsubscribed:
     title: "El. pašto nuostatos atnaujintos!"
-    private_topic_description: "Norėdami iš naujo užsiprenumeruoti, naudokite pranešimų valdiklį temos apačioje arba dešinėje."
   uploads:
     marked_insecure_from_theme_component_reason: "įkėlimas naudojamas temos komponente"
   unsubscribe:
     unsubscribe: "Nebeprenumeruoti"
-    stop_watching_topic: "Nebestebėti šios temos, %{link}"
-    mute_topic: "Nutildyti visus šios temos pranešimus, %{link}"
     unwatch_category: "Nustokite žiūrėti visas temas %{category}"
-    mailing_list_mode: "Išjunkite adresatų sąrašo režimą"
     all: "Nesiųskite man laiškų iš %{sitename}"
     different_user_description: "Šiuo metu esate prisijungę kaip kitas vartotojas, nei tas, kuriam rašėme el. paštu. Atsijunkite arba įjunkite anoniminį režimą ir bandykite dar kartą."
     log_out: "Atsijungti"
-    submit: "Išsaugoti nuostatas"
-    digest_frequency:
-      title: "Jūs gaunate suvestinius el. laiškus %{frequency}"
-      never_title: "Jūs negaunate suvestinių el. laiškų"
-      select_title: "Nustatykite el. laiškų suvestinių dažnumą:"
-      never: "niekada"
-      every_30_minutes: "kas 30 minučių"
-      every_hour: "kas valandą"
-      daily: "kas dieną"
-      weekly: "kas savaitę"
-      every_month: "kiekvieną mėnesį"
-      every_six_months: "kas šešis mėnesius"
   user_api_key:
     authorize: "Leisti"
     deny: "Atšaukti"
@@ -1336,7 +1319,6 @@ lt:
     disabled: "uždrausta"
     display_local_time_in_user_card: "Rodyti vietinį laiką pagal vartotojo laiko juostą, kai atidaroma vartotojo kortelė."
     censored_words: "Žodžiai, kurie bus automatiškai pakeisti &#9632;&#9632;&#9632;&#9632;"
-    allow_user_locale: "Leisti vartotojams pasirinkti savo kalbos sąsajos pageidavimus"
     support_mixed_text_direction: "Palaikykite įvairias teksto kryptis iš kairės į dešinę ir iš dešinės į kairę"
     max_post_length: "Didžiausias leistinas įrašo ilgis simboliais"
     show_topic_featured_link_in_digest: "Rodyti temos nuorodą santraukos el. laiške."
@@ -1529,7 +1511,6 @@ lt:
     enable_new_reordering_controls: "Naudokite bendrus elementų perrikiavimo valdiklius sąrašo tipo nustatymuose, administravimo sąrašuose, naudotojų katalogo stulpeliuose ir šoninės juostos nuorodose, kad visur būtų taikoma tas pats vilkimo valdiklis, perkėlimo meniu ir valdymas klaviatūra."
     enable_main_outlet_grid_layout_change: "Įdėkite redagavimo skydelį pagrindiniame tinklelyje, kad temos galėtų jį išdėstyti tinklelio stulpelyje, ir naudokite siauresnę šoninę juostą."
     update_whispers_allowed_groups_default: "Atnaujiname numatytąjį „ {{setting:whispers_allowed_groups}} “ nustatymą, kad darbuotojai iš pradžių galėtų siųsti privačias žinutes. Jei anksčiau buvote pakeitę šį nustatymą, jūsų konfigūracija nesikeis, nebent nustatymą atstatytumėte į numatytąjį."
-    sidebar_user_navigation: "Perkelia vartotojo puslapių navigaciją — profilį, veiklą, pranešimus, žinutes, kvietimus ir nustatymus — iš horizontalių skirtukų juostų į atskirą šoninį skydelį, kaip tai daroma administratoriaus srityje. Mobiliajame įrenginyje šis skydelis pasiekiamas per svetainės meniu kampe."
     errors:
       invalid_email: "Neteisingas el. pašto adresas."
       invalid_username: "Nėra vartotojo su tokiu vartotojo vardu."
@@ -1712,6 +1693,16 @@ lt:
       Jei susidomėjote, spustelėkite žemiau esančią nuorodą:
 
       %{invite_link}
+  bot_roles:
+    timeframes:
+      forever: "amžinai"
+    confirm:
+      grant: "Svetainės valdytojo priėjimas"
+      cancel: "Atšaukti"
+    audit:
+      active: "aktyvus"
+      revoked: "atšauktas"
+      expired: "baigėsi galiojimo laikas"
   admin_confirmation_mailer:
     title: "Admino patvirtinimas"
     subject_template: "[%{email_prefix}] Patvirtinti naują administratorių"
@@ -1730,6 +1721,9 @@ lt:
   flag_reasons:
     spam: "Jūsų įrašas buvo pažymėtas kaip **šlamštas**: bendruomenė mano, kad tai reklama, kažkas, kas yra pernelyg reklaminio pobūdžio, o ne naudinga ar aktualu temai, kaip tikėtasi."
     notify_moderators: "Jūsų įrašas buvo pažymėtas **moderatoriaus dėmesiui**: bendruomenė mano, kad dėl įrašo reikia rankinio darbuotojo įsikišimo."
+    removal:
+      chat_message: "pokalbio žinutė"
+      comment: "komentaras"
     responder:
       off_topic: "Įrašas buvo pažymėtas kaip **ne į temą**: bendruomenė mano, kad jis nėra tinkamas temai, kaip šiuo metu apibrėžia pavadinimas ir pirmasis įrašas."
       spam: "Jūsų įrašas buvo pažymėtas kaip **šlamštas**: bendruomenė mano, kad tai reklama, kažkas, kas yra pernelyg reklaminio pobūdžio, o ne naudinga ar aktualu temai, kaip tikėtasi."
@@ -2333,7 +2327,6 @@ lt:
     file_missing: "Atsiprašome, turite pateikti failą, kurį norite įkelti."
     empty: "Atsiprašome, bet jūsų pateiktas failas yra tuščias."
     failed: "Atsiprašome, bet nepavyko įkelti. Prašau, pabandykite dar kartą."
-    png_to_jpg_conversion_failure_message: "Konvertuojant iš PNG į JPG įvyko klaida."
     optimize_failure_message: "Optimizuojant įkeltą vaizdą įvyko klaida."
     download_failure: "Nepavyko atsisiųsti failo iš išorinio teikėjo."
     create_multipart_failure: "Nepavyko sukurti kelių dalių įkėlimo išorinėje parduotuvėje."

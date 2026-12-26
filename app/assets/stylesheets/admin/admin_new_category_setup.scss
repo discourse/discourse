@@ -15,7 +15,6 @@
   }
 
   &__card {
-    // Category types can override the accent to tint their icon tile.
     --category-type-accent: var(--tertiary);
     position: relative;
     display: flex;
@@ -26,6 +25,23 @@
     transition:
       border-color 0.15s,
       background-color 0.15s;
+
+    // The chooser can show types before their plugins and stylesheets are enabled.
+    &.--category-type-documentation {
+      --category-type-accent: light-dark(#7040b8, #c6a5f3);
+    }
+
+    &.--category-type-events {
+      --category-type-accent: var(--danger);
+    }
+
+    &.--category-type-ideas {
+      --category-type-accent: var(--gold);
+    }
+
+    &.--category-type-support {
+      --category-type-accent: var(--success);
+    }
 
     &-select {
       all: unset; // reset browser button styles

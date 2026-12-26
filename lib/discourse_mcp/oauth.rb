@@ -237,12 +237,7 @@ module DiscourseMcp
         end
         raise Discourse::InvalidAccess if !client.approved?
         client
-      rescue URI::InvalidURIError,
-             JSON::ParserError,
-             FinalDestination::SSRFError,
-             SocketError,
-             Net::OpenTimeout,
-             Net::ReadTimeout
+      rescue URI::InvalidURIError, JSON::ParserError, FinalDestination::RequestError
         raise Discourse::InvalidAccess
       end
 
@@ -320,15 +315,17 @@ module DiscourseMcp
         body = +""
         status = nil
         content_type = nil
-        FinalDestination
-          .new(uri.to_s, validate_uri: true, max_redirects: 0, timeout: 5)
-          .get do |response, chunk, _resolved_uri|
-            status = response.code.to_i
-            content_type = response["Content-Type"]
-            body << chunk if chunk
-            raise Discourse::InvalidAccess if body.bytesize > MAX_METADATA_BYTES
-          end
-        if status != 200 || !content_type.to_s.match?(%r{\Aapplication/(?:[a-z0-9.+-]+\+)?json\b}i)
+        completed =
+          FinalDestination
+            .new(uri.to_s, validate_uri: true, max_redirects: 0)
+            .get do |response, chunk, _resolved_uri|
+              status = response.code.to_i
+              content_type = response["Content-Type"]
+              body << chunk if chunk
+              raise Discourse::InvalidAccess if body.bytesize > MAX_METADATA_BYTES
+            end
+        if !completed || status != 200 ||
+             !content_type.to_s.match?(%r{\Aapplication/(?:[a-z0-9.+-]+\+)?json\b}i)
           raise Discourse::InvalidAccess
         end
 

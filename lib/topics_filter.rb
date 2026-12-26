@@ -20,24 +20,38 @@ class TopicsFilter
   }.freeze
   private_constant :FILTER_ALIASES
 
+  # Query planning cost is superlinear in the number of subqueries and joins.
+  MAX_FILTERS = 20
+  MAX_CATEGORY_SLUGS = 100
+  private_constant :MAX_FILTERS, :MAX_CATEGORY_SLUGS
+
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
 
+  FILTER_VALUE_PATTERN = "(?:#{QUOTED_VALUE_PATTERN}|[^\\s\"']+|[\"'])+"
+  private_constant :FILTER_VALUE_PATTERN
+
   FILTER_EXTRACTION_PATTERN =
-    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{QUOTED_VALUE_PATTERN}|[^\s]+)/
+    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{FILTER_VALUE_PATTERN})/
   private_constant :FILTER_EXTRACTION_PATTERN
 
   CATEGORY_SLUGS_PATTERN =
-    /\A(?<category_slugs>([\p{L}\p{N}\-:]+)(?<delimiter>[,])?([\p{L}\p{N}\-:]+)?(\k<delimiter>[\p{L}\p{N}\-:]+)*)\z/
+    /\A(?<category_slugs>[\p{L}\p{N}\-:]+(?:(?<delimiter>[,])[\p{L}\p{N}\-:]*(?:\k<delimiter>[\p{L}\p{N}\-:]+)*)?)\z/
   private_constant :CATEGORY_SLUGS_PATTERN
 
   TAG_NAMES_PATTERN =
-    /\A(?<tag_names>([\p{N}\p{L}\-_.]+)(?<delimiter>[,+])?([\p{N}\p{L}\-_.]+)?(\k<delimiter>[\p{N}\p{L}\-_.]+)*)\z/
+    /\A(?<tag_names>[\p{N}\p{L}\-_.]+(?:(?<delimiter>[,+])[\p{N}\p{L}\-_.]*(?:\k<delimiter>[\p{N}\p{L}\-_.]+)*)?)\z/
   private_constant :TAG_NAMES_PATTERN
 
   TOKENIZER_PATTERN =
-    /[\w-]+:(?:#{QUOTED_VALUE_PATTERN})|[\w-]+:[^\s]+|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
+    /(?:-|=|-=|=-)?[\w-]+:#{FILTER_VALUE_PATTERN}|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
   private_constant :TOKENIZER_PATTERN
+
+  SPACED_TAG_LIST = /-?tags?:[\p{L}\p{N}_.-]+(?:[ \t]*[,+][ \t]*[\p{L}\p{N}_.-]+)+(?=\s|\z)/
+  private_constant :SPACED_TAG_LIST
+
+  SEGMENTS_WITH_TAG_LISTS = /(?<tag_list>#{SPACED_TAG_LIST})|#{TOKENIZER_PATTERN}/
+  private_constant :SEGMENTS_WITH_TAG_LISTS
 
   IN_VALUES =
     (
@@ -46,7 +60,7 @@ class TopicsFilter
     ).freeze
   private_constant :IN_VALUES
 
-  SELF_NEGATING_FILTERS = %w[category order].freeze
+  SELF_NEGATING_FILTERS = %w[category order tag].freeze
   private_constant :SELF_NEGATING_FILTERS
 
   RANGE_FILTERS = {
@@ -72,13 +86,36 @@ class TopicsFilter
   BOOKMARKED_FILTERS = { "bookmarked-before" => :lteq, "bookmarked-after" => :gteq }.freeze
   private_constant :BOOKMARKED_FILTERS
 
-  def filter_from_query_string(query_string)
-    return @scope if query_string.blank?
+  def filter_from_query_string(query_string, in_subset: nil)
+    query_string = query_string.to_s
+    return @scope if query_string.blank? && in_subset.blank?
+
+    if query_string.match?(/[,+][ \t]|[ \t][,+]/)
+      query_string =
+        query_string.gsub(SEGMENTS_WITH_TAG_LISTS) do |segment|
+          Regexp.last_match[:tag_list] ? segment.delete(" \t") : segment
+        end
+    end
 
     filters = Hash.new { |hash, key| hash[key] = [] }
+    filters_count = 0
+    category_slugs_count = 0
 
     query_string.scan(FILTER_EXTRACTION_PATTERN) do |key_prefix, key, value|
-      filters[FILTER_ALIASES[key] || key] << [key_prefix, value]
+      filter = FILTER_ALIASES[key] || key
+      filters_count += filter_conditions_count(filter, value)
+      category_slugs_count += value.count(",") + 1 if filter == "category"
+
+      if filters_count > MAX_FILTERS
+        raise Discourse::InvalidParameters,
+              "Too many topic filter conditions (maximum #{MAX_FILTERS})"
+      end
+      if category_slugs_count > MAX_CATEGORY_SLUGS
+        raise Discourse::InvalidParameters,
+              "Too many category filter slugs (maximum #{MAX_CATEGORY_SLUGS})"
+      end
+
+      filters[filter] << [key_prefix, value]
     end
 
     negated_topic_scopes = []
@@ -99,6 +136,10 @@ class TopicsFilter
         matched_topics = apply_negated_filter(**filter_arguments(filter, [pair]))
         negated_topic_scopes << matched_topics if matched_topics
       end
+    end
+
+    if in_subset.present?
+      apply_filter(filter: "in", filter_values: [in_subset], key_prefixes: [nil])
     end
 
     negated_topic_scopes.each { |matched_topics| @scope = @scope.where.not(id: matched_topics) }
@@ -174,7 +215,11 @@ class TopicsFilter
   end
 
   def self.option(name, **attributes)
-    key = name.delete_suffix(":").tr("-:", "__")
+    filter = name.delete_suffix(":")
+    key = filter.tr("-:", "__")
+    if RANGE_FILTERS.key?(filter) || BOOKMARKED_FILTERS.key?(filter)
+      attributes[:chip_merge] = { mode: "replace" }
+    end
     { name:, description: I18n.t("filter.description.#{key}"), **attributes }
   end
   private_class_method :option
@@ -183,6 +228,9 @@ class TopicsFilter
     results = [
       option(
         "category:",
+        chip_merge: {
+          mode: "any",
+        },
         alias: "categories:",
         priority: 1,
         type: "category",
@@ -198,6 +246,9 @@ class TopicsFilter
       ),
       option(
         "topic:",
+        chip_merge: {
+          mode: "any",
+        },
         type: "text",
         delimiters: [{ name: ",", description: I18n.t("filter.description.topic_any") }],
       ),
@@ -207,11 +258,18 @@ class TopicsFilter
       option("created-after:", type: "date", priority: 1),
       option(
         "created-by:",
+        chip_merge: {
+          mode: "same_type",
+        },
         type: "username_group_list",
         delimiters: [{ name: ",", description: I18n.t("filter.description.created_by_multiple") }],
       ),
       option(
         "users:",
+        alias: "user:",
+        chip_merge: {
+          mode: "all",
+        },
         type: "username",
         priority: 1,
         prefixes: [{ name: "-", description: I18n.t("filter.description.exclude_users") }],
@@ -250,7 +308,16 @@ class TopicsFilter
     if guardian.authenticated?
       results.concat(
         [
-          option("in:", priority: 1),
+          option(
+            "in:",
+            priority: 1,
+            chip_merge: {
+              mode: "any",
+              only:
+                TopicUser.notification_levels.keys.map(&:to_s) +
+                  %w[watching-first-post watching_first_post],
+            },
+          ),
           option("in:pinned"),
           option("in:bookmarked"),
           option("bookmarked-before:", type: "date"),
@@ -272,6 +339,9 @@ class TopicsFilter
       results.push(
         option(
           "tag:",
+          chip_merge: {
+            mode: "all",
+          },
           alias: "tags:",
           priority: 1,
           type: "tag",
@@ -294,6 +364,9 @@ class TopicsFilter
     results.push(
       option(
         "group:",
+        chip_merge: {
+          mode: "all",
+        },
         alias: "groups:",
         type: "group",
         priority: 1,
@@ -303,13 +376,20 @@ class TopicsFilter
           { name: "+", description: I18n.t("filter.description.groups_all") },
         ],
       ),
-      option(
+    )
+
+    if SiteSetting.content_localization_enabled? &&
+         SiteSetting.content_localization_supported_locales.present?
+      results << option(
         "locale:",
-        type: "text",
+        chip_merge: {
+          mode: "any",
+        },
+        type: "locale",
         delimiters: [{ name: ",", description: I18n.t("filter.description.locale_any") }],
         prefixes: [{ name: "-", description: I18n.t("filter.description.exclude_locale") }],
-      ),
-    )
+      )
+    end
 
     results = DiscoursePluginRegistry.apply_modifier(:topics_filter_options, results, guardian)
 
@@ -377,6 +457,15 @@ class TopicsFilter
     @invalid_filters << token
   end
 
+  def filter_conditions_count(filter, value)
+    if %w[tag users group].include?(filter) ||
+         DiscoursePluginRegistry.custom_filter_mappings.any? { |mapping| mapping.key?(filter) }
+      return value.gsub(/(\A|[,+])(?:#{QUOTED_VALUE_PATTERN})/, '\1').count("+") + 1
+    end
+
+    1
+  end
+
   def unusable_value?(filter, value)
     return false if !RANGE_FILTERS.key?(filter) && !BOOKMARKED_FILTERS.key?(filter)
     return false if extract_and_validate_value_for(filter, [value]).present?
@@ -400,6 +489,10 @@ class TopicsFilter
     /\A(?<year>[12][0-9]{3})-(?<month>0?[1-9]|1[0-2])-(?<day>0?[1-9]|[12]\d|3[01])\z/
   private_constant :YYYY_MM_DD_REGEXP
 
+  RELATIVE_DATE_UNITS = { "d" => :days, "w" => :weeks, "mo" => :months, "y" => :years }.freeze
+  MAX_RELATIVE_DATE_AMOUNT = { "d" => 365_000, "w" => 52_000, "mo" => 12_000, "y" => 1_000 }.freeze
+  private_constant :RELATIVE_DATE_UNITS, :MAX_RELATIVE_DATE_AMOUNT
+
   def filter_arguments(filter, pairs)
     {
       filter:,
@@ -418,11 +511,13 @@ class TopicsFilter
         Time.zone.parse(
           "#{match_data[:year].to_i}-#{match_data[:month].to_i}-#{match_data[:day].to_i}",
         )
-      elsif value =~ /\A\d+\z/
-        # Handle integer as number of days ago (0 = today at midnight)
-        days = value.to_i
-        return nil if days < 0
-        days.days.ago.beginning_of_day
+      elsif match_data = value.match(/\A(?<amount>\d+)(?<unit>d|w|mo|y)?\z/)
+        amount = match_data[:amount].to_i
+        unit_key = match_data[:unit] || "d"
+        if amount <= MAX_RELATIVE_DATE_AMOUNT.fetch(unit_key)
+          date = Time.zone.today.advance(RELATIVE_DATE_UNITS.fetch(unit_key) => -amount)
+          date.beginning_of_day if date.year >= 1000
+        end
       end
     when "likes-min", "likes-max", "likes-op-min", "likes-op-max", "posts-min", "posts-max",
          "posters-min", "posters-max", "views-min", "views-max"
@@ -534,6 +629,29 @@ class TopicsFilter
     SQL
   end
 
+  def parse_category_slugs(value)
+    if SiteSetting.slug_generation_method != "none"
+      match = value.match(CATEGORY_SLUGS_PATTERN)
+      return match && match[:category_slugs].split(match[:delimiter] || ",")
+    end
+
+    value
+      .delete_suffix(",")
+      .split(",", -1)
+      .map do |path|
+        break if path.empty?
+
+        parts = path.split(":", -1).map { |part| CGI.unescapeURIComponent(part) }
+        invalid =
+          parts.any? do |part|
+            part.empty? || !part.valid_encoding? || part.match?(Slug::CHAR_FILTER_REGEXP)
+          end
+        break if invalid
+
+        parts.join(":")
+      end
+  end
+
   def filter_categories(values:)
     include_category_ids = []
     exclude_category_ids = []
@@ -543,15 +661,14 @@ class TopicsFilter
       exclude_categories = key_prefix&.include?("-")
       exclude_subcategories = key_prefix&.include?("=")
 
-      match = value.match(CATEGORY_SLUGS_PATTERN)
+      slugs = parse_category_slugs(value)
 
-      if match.nil?
+      if slugs.blank?
         invalid_filter!("category:#{value}")
         @scope = @scope.none if !exclude_categories
         next
       end
 
-      slugs = match[:category_slugs].split(match[:delimiter] || ",")
       ids = category_ids_from_slugs(slugs, exclude_subcategories:)
 
       if exclude_categories
@@ -656,7 +773,13 @@ class TopicsFilter
 
     if values.delete("untagged")
       @scope =
-        @scope.where("NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id)")
+        @scope.where.not(
+          DiscourseTagging
+            .visible_topic_tags(@guardian)
+            .where("topic_tags.topic_id = topics.id")
+            .arel
+            .exists,
+        )
     end
 
     apply_custom_in_filters!(values)
@@ -772,35 +895,28 @@ class TopicsFilter
       end
 
       tags = match[:tag_names].split(match[:delimiter])
-      tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, @guardian)
+      match_any = match[:delimiter] == ","
+      tag_ids =
+        DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, @guardian, match_all: !match_any)
 
-      if match[:delimiter] == ","
-        include_topics_with_any_tags(tag_ids)
-      elsif tag_ids.length < tags.length
-        @scope = @scope.none
-      else
-        include_topics_with_all_tags(tag_ids)
+      if !match_any && tag_ids.empty?
+        @scope = @scope.none if key_prefix != "-"
+        next
       end
-    end
-  end
 
-  def topic_tags_alias
-    @topic_tags_alias ||= 0
-    "tt#{@topic_tags_alias += 1}"
-  end
+      tagged_topics = TopicTag.where(tag_id: tag_ids).select(:topic_id)
 
-  def include_topics_with_all_tags(tag_ids)
-    tag_ids.each do |tag_id|
-      sql_alias = topic_tags_alias
+      if match[:delimiter] == "+"
+        tagged_topics = tagged_topics.group(:topic_id).having("COUNT(*) = ?", tag_ids.size)
+      end
+
       @scope =
-        @scope.joins(
-          "INNER JOIN topic_tags #{sql_alias} ON #{sql_alias}.topic_id = topics.id AND #{sql_alias}.tag_id = #{tag_id}",
-        )
+        if key_prefix == "-"
+          @scope.where.not(tagged_topics.where("topic_tags.topic_id = topics.id").arel.exists)
+        else
+          @scope.where(id: tagged_topics)
+        end
     end
-  end
-
-  def include_topics_with_any_tags(tag_ids)
-    @scope = @scope.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
   end
 
   def filter_locale(values:)

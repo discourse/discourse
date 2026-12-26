@@ -28,7 +28,11 @@ class UserActivator
   end
 
   def success_message
-    activator.success_message
+    klass = factory
+    # LoginActivator assumes the user was saved and logged in; when falling back
+    # to a generic message for an unsaved signup, avoid claiming the account is active.
+    klass = EmailActivator if klass == LoginActivator
+    klass.new(user, request, session, cookies).success_message
   end
 
   private
@@ -47,45 +51,5 @@ class UserActivator
     else
       LoginActivator
     end
-  end
-end
-
-class ApprovalActivator < UserActivator
-  def activate
-    success_message
-  end
-
-  def success_message
-    I18n.t("login.wait_approval")
-  end
-end
-
-class EmailActivator < UserActivator
-  def activate
-    email_token = user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
-    EmailToken.enqueue_signup_email(email_token)
-    success_message
-  end
-
-  def success_message
-    I18n.t("login.activate_email", email: Rack::Utils.escape_html(user.email))
-  end
-end
-
-class LoginActivator < UserActivator
-  include CurrentUser
-
-  def activate
-    log_on_user(
-      user,
-      { authenticated_with_oauth: session[:authenticated_with_oauth] },
-      replay_anonymous_action: true,
-    )
-    user.enqueue_welcome_message("welcome_user")
-    success_message
-  end
-
-  def success_message
-    I18n.t("login.active")
   end
 end

@@ -3,6 +3,60 @@
 RSpec.describe Boards::Board do
   before { enable_current_plugin }
 
+  describe "description" do
+    it "cooks markdown links into the cooked description" do
+      board =
+        described_class.create!(
+          name: "B",
+          slug: "b",
+          description_raw: "See [the guide](https://example.com/guide)",
+        )
+
+      link = Nokogiri::HTML5.fragment(board.description_cooked).at_css("a")
+      expect(link["href"]).to eq("https://example.com/guide")
+      expect(link.text).to eq("the guide")
+    end
+
+    it "strips unsafe HTML" do
+      board =
+        described_class.create!(
+          name: "B",
+          slug: "b",
+          description_raw: "<a href=\"javascript:alert(1)\">x</a><script>alert(1)</script>",
+        )
+
+      expect(board.description_cooked).not_to include("<script")
+      expect(board.description_cooked).not_to include("javascript:")
+    end
+
+    it "preserves leading indentation" do
+      board = described_class.create!(name: "B", slug: "b", description_raw: "    some_code()")
+
+      expect(board.description_raw).to eq("    some_code()")
+      expect(board.description_cooked).to include("<code>")
+    end
+
+    it "clears both fields when the description is blank" do
+      board = described_class.create!(name: "B", slug: "b", description_raw: "Hello")
+
+      board.update!(description_raw: "   ")
+
+      expect(board.description_raw).to be_nil
+      expect(board.description_cooked).to be_nil
+    end
+
+    it "limits the description length" do
+      board =
+        described_class.new(
+          name: "B",
+          slug: "b",
+          description_raw: "a" * (described_class::MAX_DESCRIPTION_LENGTH + 1),
+        )
+
+      expect(board).not_to be_valid
+    end
+  end
+
   describe "#topic_matches?" do
     fab!(:category)
     fab!(:tag)
@@ -57,44 +111,6 @@ RSpec.describe Boards::Board do
       topic = Fabricate(:topic)
 
       expect(board.topic_matches?(topic)).to eq(false)
-    end
-  end
-
-  describe "#topic_will_match_after_mutation?" do
-    fab!(:board_tag, :tag) { Fabricate(:tag, name: "board-filter") }
-    fab!(:sibling_tag, :tag) { Fabricate(:tag, name: "sibling-column") }
-    fab!(:target_tag, :tag) { Fabricate(:tag, name: "target-column") }
-    fab!(:board) { Fabricate(:boards_board, tag_ids: [board_tag.id]) }
-    fab!(:sibling_column) { Fabricate(:boards_column, board:, tag: sibling_tag) }
-    fab!(:target_column) { Fabricate(:boards_column, board:) }
-
-    context "when the target column is untagged" do
-      fab!(:topic) { Fabricate(:topic, tags: [sibling_tag]) }
-
-      before { board.update!(tag_ids: [sibling_tag.id]) }
-
-      it "predicts that all board column tags will be removed" do
-        expect(board.topic_will_match_after_mutation?(topic, target_column)).to eq(false)
-      end
-    end
-
-    context "when the target column has a tag" do
-      fab!(:topic) { Fabricate(:topic, tags: [sibling_tag]) }
-
-      before do
-        board.update!(tag_ids: [target_tag.id])
-        target_column.update!(tag_id: target_tag.id)
-      end
-
-      it "predicts that the target tag will replace sibling column tags" do
-        expect(board.topic_will_match_after_mutation?(topic, target_column)).to eq(true)
-      end
-
-      it "does not retain the replaced sibling tag" do
-        board.update!(tag_ids: [sibling_tag.id])
-
-        expect(board.topic_will_match_after_mutation?(topic, target_column)).to eq(false)
-      end
     end
   end
 

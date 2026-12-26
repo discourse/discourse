@@ -64,9 +64,7 @@ describe "Review filters" do
 
       review_index_page.expand_filters
 
-      review_index_page.claimed_by_select.expand
-      review_index_page.claimed_by_select.search(category_group_user.username)
-      review_index_page.claimed_by_select.select_row_by_value(category_group_user.username)
+      review_index_page.filter_by_claimed_by(category_group_user.username)
 
       review_index_page.submit_filters
 

@@ -142,6 +142,11 @@ he:
           title: "סמלי כותרת עליונה"
         spinners:
           title: "שבשבות"
+        pill:
+          neutral: "מחר"
+          success: "נמסר"
+          locked: "לקריאה בלבד"
+          category_name: "סגל"
         empty_state:
           title: "מצב ריק"
         tooltips:

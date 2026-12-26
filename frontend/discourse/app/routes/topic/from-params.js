@@ -4,6 +4,7 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import { ajax } from "discourse/lib/ajax";
+import { visible } from "discourse/lib/dom-utils";
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
 import {
@@ -22,6 +23,7 @@ import PreloadStore from "discourse/lib/preload-store";
 import { registerPostInTopicPostStream } from "discourse/lib/process-node";
 import DiscourseURL from "discourse/lib/url";
 import Draft from "discourse/models/draft";
+import Topic, { isNestedTopicResponse } from "discourse/models/topic";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export function nestedQueryString(params) {
@@ -70,9 +72,13 @@ export default class TopicFromParams extends DiscourseRoute {
     params.track_visit = true;
 
     const topic = this.modelFor("topic");
-
     const queryParams = transition?.to?.queryParams || {};
-    if (topic.is_nested_view) {
+
+    if (
+      topic.is_nested_view ||
+      (this.siteSettings.nested_replies_enabled &&
+        PreloadStore.get(`nested_topic_${topic.id}`))
+    ) {
       return this.#loadNestedModel(topic, params, queryParams).catch((e) => {
         if (!isTesting()) {
           // eslint-disable-next-line no-console
@@ -83,17 +89,53 @@ export default class TopicFromParams extends DiscourseRoute {
       });
     }
 
-    const postStream = topic.postStream;
-
-    // I sincerely hope no topic gets this many posts
-    if (params.nearPost === "last") {
-      params.nearPost = 999999999;
+    if (this.siteSettings.nested_replies_enabled) {
+      const cachedParams = this.#tryRestoreNestedParamsFromCache(
+        topic,
+        params,
+        queryParams
+      );
+      if (cachedParams) {
+        return cachedParams;
+      }
     }
+
+    const postStream = topic.postStream;
     params.forceLoad = true;
 
+    const refreshParams = { ...params };
+    if (refreshParams.nearPost === "last") {
+      refreshParams.nearPost = 999999999;
+    }
+
+    if (this.siteSettings.nested_replies_enabled) {
+      refreshParams.nested_view = true;
+      if (queryParams.sort) {
+        refreshParams.sort = queryParams.sort;
+      }
+      if (
+        queryParams.context !== undefined &&
+        queryParams.context !== null &&
+        queryParams.context !== ""
+      ) {
+        refreshParams.context = queryParams.context;
+      }
+    }
+
     return postStream
-      .refresh(params)
-      .then(() => {
+      .refresh(refreshParams)
+      .then((response) => {
+        if (refreshParams.nearPost !== undefined) {
+          params.nearPost = refreshParams.nearPost;
+        }
+        if (isNestedTopicResponse(response)) {
+          return this.#hydrateNestedParams(
+            topic,
+            params,
+            queryParams,
+            response
+          );
+        }
         if (topic.is_nested_view) {
           return this.#loadNestedModel(topic, params, queryParams);
         }
@@ -150,7 +192,7 @@ export default class TopicFromParams extends DiscourseRoute {
     nestedController.topic = null;
   }
 
-  setupController(controller, params, { _discourse_anchor }) {
+  setupController(controller, params, { _discourse_anchor, data }) {
     // Don't do anything else if we couldn't load
     // TODO: Tests require this but it seems bad
     if (params._loading_error) {
@@ -159,6 +201,7 @@ export default class TopicFromParams extends DiscourseRoute {
 
     if (params._nested) {
       this.#setupNestedController(params._nested);
+      this.#setupComposer(params._nested.topic, data.editFirstPost);
       return;
     }
 
@@ -227,15 +270,7 @@ export default class TopicFromParams extends DiscourseRoute {
       }
     }
 
-    if (!isEmpty(topic.draft) && !EmbedMode.enabled) {
-      this.composer.open({
-        draft: Draft.getLocal(topic.draft_key, topic.draft),
-        draftKey: topic.draft_key,
-        draftSequence: topic.draft_sequence,
-        ignoreIfChanged: true,
-        topic,
-      });
-    }
+    this.#setupComposer(topic, data.editFirstPost);
   }
 
   @action
@@ -255,7 +290,7 @@ export default class TopicFromParams extends DiscourseRoute {
     return true;
   }
 
-  async #loadNestedModel(topic, params, queryParams) {
+  #nestedRequestMeta(topic, params, queryParams) {
     const sort =
       queryParams.sort ||
       this.siteSettings.nested_replies_default_sort ||
@@ -268,63 +303,56 @@ export default class TopicFromParams extends DiscourseRoute {
       post_number: targetsPost ? postNumber : null,
       context: queryParams.context,
     };
-
     const cacheKey = this.nestedViewCache.buildKey(topic.id, {
       ...nestedParams,
       sort,
     });
+    return { sort, postNumber, targetsPost, slug, nestedParams, cacheKey };
+  }
+
+  #tryRestoreNestedParamsFromCache(topic, params, queryParams) {
+    const { cacheKey } = this.#nestedRequestMeta(topic, params, queryParams);
     const cached = this.#restoreNestedFromCache(cacheKey);
-
-    if (cached) {
-      params._nested = cached;
-      params._nested.collapseReplies = this.#truthyQueryParam(
-        queryParams.collapse_replies || queryParams.collapseReplies
-      );
-      return params;
+    if (!cached) {
+      return null;
     }
 
-    if (targetsPost) {
-      const query = nestedQueryString({
-        sort,
-        track_visit: true,
-        context: queryParams.context,
-      });
+    params._nested = cached;
+    params._nested.collapseReplies = this.#truthyQueryParam(
+      queryParams.collapse_replies || queryParams.collapseReplies
+    );
+    return params;
+  }
 
-      const data = await PreloadStore.getAndRemove(
-        `nested_topic_${topic.id}`,
-        () => ajax(`/n/${slug}/${topic.id}/context/${postNumber}.json?${query}`)
-      );
+  async #hydrateNestedParams(topic, params, queryParams, data) {
+    const { sort, nestedParams, cacheKey } = this.#nestedRequestMeta(
+      topic,
+      params,
+      queryParams
+    );
 
-      params._nested = data.target_post
-        ? processNestedContextResponse({
-            data,
-            params: nestedParams,
-            site: this.site,
-            sort,
-            store: this.store,
-          })
-        : processNestedRootResponse({
-            data,
-            params: { ...nestedParams, post_number: null },
-            site: this.site,
-            siteSettings: this.siteSettings,
-            store: this.store,
-          });
-    } else {
-      const query = nestedQueryString({ sort, track_visit: true });
-      const data = await PreloadStore.getAndRemove(
-        `nested_topic_${topic.id}`,
-        () => ajax(`/n/${slug}/${topic.id}.json?${query}`)
-      );
+    this._restoringFromCache = null;
+    params._nested = data.target_post
+      ? processNestedContextResponse({
+          data,
+          params: nestedParams,
+          site: this.site,
+          sort,
+          store: this.store,
+        })
+      : processNestedRootResponse({
+          data,
+          params: { ...nestedParams, post_number: null },
+          site: this.site,
+          siteSettings: this.siteSettings,
+          store: this.store,
+        });
 
-      params._nested = processNestedRootResponse({
-        data,
-        params: nestedParams,
-        site: this.site,
-        siteSettings: this.siteSettings,
-        store: this.store,
-      });
-    }
+    // Topic lists share this model, and a cached list is restored without
+    // refetching, so the visit has to clear the dot here.
+    params._nested.topic.set("has_new_replies", false);
+
+    await Topic.applyTransformations([params._nested.topic]);
 
     const scrollAnchor = this.#loadScrollAnchor(cacheKey);
     if (scrollAnchor) {
@@ -340,6 +368,41 @@ export default class TopicFromParams extends DiscourseRoute {
     );
 
     return params;
+  }
+
+  async #loadNestedModel(topic, params, queryParams) {
+    const cachedParams = this.#tryRestoreNestedParamsFromCache(
+      topic,
+      params,
+      queryParams
+    );
+    if (cachedParams) {
+      return cachedParams;
+    }
+
+    const { sort, postNumber, targetsPost, slug } = this.#nestedRequestMeta(
+      topic,
+      params,
+      queryParams
+    );
+
+    const data = targetsPost
+      ? await PreloadStore.getAndRemove(`nested_topic_${topic.id}`, () => {
+          const query = nestedQueryString({
+            sort,
+            track_visit: true,
+            context: queryParams.context,
+          });
+          return ajax(
+            `/n/${slug}/${topic.id}/context/${postNumber}.json?${query}`
+          );
+        })
+      : await PreloadStore.getAndRemove(`nested_topic_${topic.id}`, () => {
+          const query = nestedQueryString({ sort, track_visit: true });
+          return ajax(`/n/${slug}/${topic.id}.json?${query}`);
+        });
+
+    return this.#hydrateNestedParams(topic, params, queryParams, data);
   }
 
   #restoreNestedFromCache(cacheKey) {
@@ -406,6 +469,7 @@ export default class TopicFromParams extends DiscourseRoute {
         cached.fetchedChildrenCache
       ),
       scrollAnchor: cached.scrollAnchor,
+      rootHeights: cached.rootHeights || null,
     };
   }
 
@@ -435,11 +499,14 @@ export default class TopicFromParams extends DiscourseRoute {
       nestedController.fetchedChildrenCache =
         restoringFromCache.fetchedChildrenCache;
       nestedController.scrollAnchor = restoringFromCache.scrollAnchor;
+      nestedController.cachedRootHeights =
+        restoringFromCache.rootHeights || null;
       this._restoringFromCache = null;
     } else {
       nestedController.expansionState = new Map();
       nestedController.fetchedChildrenCache = new Map();
       nestedController.scrollAnchor = null;
+      nestedController.cachedRootHeights = null;
     }
 
     nestedController.setProperties(model);
@@ -466,22 +533,27 @@ export default class TopicFromParams extends DiscourseRoute {
     nestedController.subscribe();
     this.screenTrack.start(model.topic.id, nestedController);
 
-    if (!isEmpty(model.topic.draft) && !EmbedMode.enabled) {
-      this.composer.open({
-        draft: Draft.getLocal(model.topic.draft_key, model.topic.draft),
-        draftKey: model.topic.draft_key,
-        draftSequence: model.topic.draft_sequence,
-        ignoreIfChanged: true,
-        topic: model.topic,
-      });
-    }
-
     if (restoringFromCache?.scrollAnchor) {
       schedule("afterRender", () =>
         this.#restoreScrollAnchor(restoringFromCache.scrollAnchor)
       );
     } else if (!model.contextMode) {
       schedule("afterRender", () => window.scrollTo(0, 0));
+    }
+  }
+
+  #setupComposer(topic, editFirstPost) {
+    if (editFirstPost) {
+      const topicController = this.controllerFor("topic");
+      schedule("afterRender", () => topicController.editFirstPost());
+    } else if (!isEmpty(topic.draft) && !EmbedMode.enabled) {
+      this.composer.open({
+        draft: Draft.getLocal(topic.draft_key, topic.draft),
+        draftKey: topic.draft_key,
+        draftSequence: topic.draft_sequence,
+        ignoreIfChanged: true,
+        topic,
+      });
     }
   }
 
@@ -531,6 +603,10 @@ export default class TopicFromParams extends DiscourseRoute {
     let bestDistance = Infinity;
 
     for (const el of articles) {
+      if (!visible(el)) {
+        continue;
+      }
+
       const rect = el.getBoundingClientRect();
       const distance = Math.abs(rect.top);
       if (distance < bestDistance) {

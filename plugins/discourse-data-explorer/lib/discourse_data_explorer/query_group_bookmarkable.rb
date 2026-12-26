@@ -40,7 +40,10 @@ module DiscourseDataExplorer
 
     # Searchable only by data_explorer_queries name
     def self.search_query(bookmarks, query, ts_query, &bookmarkable_search)
-      bookmarkable_search.call(bookmarks, "data_explorer_queries.name ILIKE ?")
+      bookmarkable_search.call(
+        bookmarks,
+        ActiveRecord::Base.sanitize_sql_array(["data_explorer_queries.name ILIKE ?", query]),
+      )
     end
 
     def self.validate_before_create(guardian, bookmarkable)
@@ -74,6 +77,18 @@ module DiscourseDataExplorer
 
       !bookmarkable.query.hidden? &&
         guardian.group_and_user_can_access_query?(bookmarkable.group, bookmarkable.query)
+    end
+
+    def self.visible_scope(guardian)
+      query_groups = QueryGroup.joins(:query, :group)
+      return query_groups if guardian.is_admin?
+
+      query_groups.where(
+        data_explorer_queries: {
+          hidden: false,
+        },
+        group_id: GroupUser.where(user_id: guardian.user&.id).select(:group_id),
+      )
     end
   end
 end

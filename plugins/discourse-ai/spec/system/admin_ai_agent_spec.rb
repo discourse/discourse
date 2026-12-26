@@ -6,7 +6,6 @@ RSpec.describe "Admin AI agent configuration" do
   let(:form) { PageObjects::Components::FormKit.new("form") }
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:agent_editor_page) { PageObjects::Pages::AdminAiAgent.new }
-  let(:mcp_tool_selector_modal) { PageObjects::Modals::AiAgentMcpToolSelector.new }
 
   include_context "with AI bot enabled"
 
@@ -32,19 +31,70 @@ RSpec.describe "Admin AI agent configuration" do
     expect(form).to have_no_field_with_name("tools")
   end
 
+  it "hides tools that are turned off on the site, but keeps them on agents that use them" do
+    allow(DiscourseMcp::Tools::SourceSupport).to receive(:available?).and_return(false)
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: []))
+    agent_editor_page.open_tools
+    expect(agent_editor_page).to have_catalog_tool("ListReports")
+    expect(agent_editor_page).to have_no_catalog_tool("GetSourceVersion")
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["GetSourceVersion"]))
+    expect(agent_editor_page).to have_unavailable_tool_count(1)
+    agent_editor_page.open_tools
+    expect(agent_editor_page).to have_catalog_tool("GetSourceVersion")
+    expect(agent_editor_page).to have_unavailable_tool_reason
+    agent_editor_page.show_selected_tools
+    expect(agent_editor_page).to have_no_force_option("GetSourceVersion")
+  end
+
+  it "shows a saved tool that is missing from the catalog as unavailable" do
+    disabled_tool = Fabricate(:ai_tool, enabled: false)
+
+    agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["custom-#{disabled_tool.id}"]))
+
+    expect(agent_editor_page).to have_unavailable_tool_count(1)
+  end
+
   it "lets admins require uploaded document search on every reply" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)
     agent_editor_page.select_tool("SearchUploadedDocuments")
-    agent_editor_page.select_tool("SearchUploadedDocuments", forced: true)
-    form.field("forced_tool_count").select(-1)
+    agent_editor_page.select_forced_tools("SearchUploadedDocuments", strategy: -1)
     form.submit
 
     expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
     agent_editor_page.visit_edit(agent)
 
     expect(agent_editor_page).to have_forced_tool("Search Uploaded Documents")
-    expect(page).to have_select("Forced tool strategy", selected: "Apply to all replies")
+    expect(agent_editor_page).to have_forced_tool_strategy("Apply to all replies")
+
+    agent_editor_page.deselect_tool("SearchUploadedDocuments")
+    expect(agent_editor_page).to have_no_forced_tools
+    form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+    agent_editor_page.visit_edit(agent)
+    expect(agent_editor_page).to have_no_forced_tools
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    fab!(:group) { Fabricate(:group, name: "researchers") }
+
+    it "saves the picked allowed groups" do
+      agent = Fabricate(:ai_agent, allowed_group_ids: [])
+      agent_editor_page.visit_edit(agent)
+
+      groups = PageObjects::Components::UiKit::DSelect.at("#control-allowed_group_ids .d-select")
+      groups.search("research")
+      groups.select_by_name("researchers")
+      groups.close
+      form.submit
+
+      expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+      expect(agent.reload.allowed_group_ids).to eq([group.id])
+    end
   end
 
   it "allows creation of a agent" do
@@ -60,19 +110,10 @@ RSpec.describe "Admin AI agent configuration" do
     form.field("description").fill_in("I am a test agent")
     form.field("system_prompt").fill_in("You are a helpful bot")
 
-    tool_selector = PageObjects::Components::SelectKit.new("#control-tools .select-kit")
-    tool_selector.expand
-    tool_selector.select_row_by_value("Read")
-    tool_selector.select_row_by_value("ListCategories")
-    tool_selector.collapse
+    agent_editor_page.select_tools("Read", "ListCategories")
+    expect(agent_editor_page).to have_selected_tool("Categories")
 
-    tool_selector = PageObjects::Components::SelectKit.new("#control-forcedTools .select-kit")
-    tool_selector.expand
-    tool_selector.select_row_by_value("ListCategories")
-    tool_selector.select_row_by_value("Read")
-    tool_selector.collapse
-
-    form.field("forced_tool_count").select(1)
+    agent_editor_page.select_forced_tools("ListCategories", "Read", strategy: 1)
 
     form.submit
 
@@ -86,7 +127,10 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent.system_prompt).to eq("You are a helpful bot")
     expect(agent.forced_tool_count).to eq(1)
 
-    expected_tools = [["Read", { "read_private" => nil }, true], ["ListCategories", {}, true]]
+    expected_tools = [
+      ["Read", { "read_private" => nil }, true],
+      ["ListCategories", { "read_private" => nil }, true],
+    ]
     expect(agent.tools).to contain_exactly(*expected_tools)
 
     # lets also test upgrades here... particularly one options was deleted and another added
@@ -95,8 +139,16 @@ RSpec.describe "Admin AI agent configuration" do
 
     visit "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/edit"
 
-    expect(page).to have_selector("input[name='toolOptions.Read.read_private']", visible: :all)
-    expect(page).not_to have_selector("input[name='toolOptions.Read.got_deleted']", visible: :all)
+    agent_editor_page.open_tools.configure_tool("Read")
+    expect(page).not_to have_selector("input[name='toolOptions.Read.got_deleted']")
+    agent_editor_page.tool_options_form.field("toolOptions.Read.read_private").check
+    agent_editor_page.apply_tools
+    form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+
+    visit "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/edit"
+    agent_editor_page.open_tools.configure_tool("Read")
+    expect(agent_editor_page.tool_options_form.field("toolOptions.Read.read_private")).to be_checked
   end
 
   it "saves and reloads selected subagents" do
@@ -341,58 +393,34 @@ RSpec.describe "Admin AI agent configuration" do
       )
 
     agent_editor_page.visit_edit(agent)
-    agent_editor_page.select_mcp_server(mcp_server)
+    agent_editor_page.open_tools
+    agent_editor_page.open_mcp_group(mcp_server)
+    agent_editor_page.set_mcp_tool(mcp_server, "search_issues", checked: true).apply_tools
 
-    expect(agent_editor_page).to have_mcp_server_summary(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_enabled_tool_count", count: 2),
+    expect(agent_editor_page).to have_selected_tool("Search issues")
+    expect(page).to have_css(
+      ".ai-agent-tool-summary__mcp-count",
+      text: I18n.t("js.discourse_ai.ai_agent.tool_summary.includes_mcp", count: 1),
     )
-
-    agent_editor_page.open_mcp_tool_selector("GitHub")
-
-    expect(mcp_tool_selector_modal).to be_open
-    expect(mcp_tool_selector_modal).to have_tool_selected("search_issues")
-    expect(mcp_tool_selector_modal).to have_tool_selected("create_issue")
-
-    mcp_tool_selector_modal.toggle_tool("create_issue")
-
-    expect(mcp_tool_selector_modal).to have_selection_summary(1, 2)
-
-    mcp_tool_selector_modal.click_primary_button
-
-    expect(mcp_tool_selector_modal).to be_closed
-    expect(agent_editor_page).to have_mcp_server_summary(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_enabled_tools", count: 1, total: 2),
-    )
-    expect(agent_editor_page).to have_mcp_server_action(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_edit_tools"),
-    )
-
     agent_editor_page.form.submit
 
     expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
-    wait_for do
-      agent
-        .reload
-        .ai_agent_mcp_servers
-        .find_by!(ai_mcp_server_id: mcp_server.id)
-        .selected_tool_names == ["search_issues"]
-    end
-
     agent_editor_page.visit_edit(agent)
+    agent_editor_page.open_tools
+    agent_editor_page.open_mcp_group(mcp_server)
 
-    expect(agent_editor_page).to have_mcp_server_summary(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_enabled_tools", count: 1, total: 2),
-    )
+    expect(agent_editor_page).to have_mcp_tool(mcp_server, "search_issues", checked: true)
+    expect(agent_editor_page).to have_mcp_tool(mcp_server, "create_issue", checked: false)
 
-    agent_editor_page.open_mcp_tool_selector("GitHub")
+    agent_editor_page.set_mcp_tool(mcp_server, "search_issues", checked: false).apply_tools
+    agent_editor_page.form.submit
 
-    expect(mcp_tool_selector_modal).to have_tool_selected("search_issues")
-    expect(mcp_tool_selector_modal).to have_tool_unselected("create_issue")
-    expect(mcp_tool_selector_modal).to have_selection_summary(1, 2)
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+    agent_editor_page.visit_edit(agent)
+    agent_editor_page.open_tools
+    agent_editor_page.open_mcp_group(mcp_server)
+
+    expect(agent_editor_page).to have_mcp_tool(mcp_server, "search_issues", checked: false)
   end
 
   it "renders the new agent form when MCP servers exist" do

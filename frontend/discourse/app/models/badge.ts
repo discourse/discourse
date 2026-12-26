@@ -119,6 +119,12 @@ export default class Badge extends RestCompatModel {
   /** Client-only: the user summary copies the grant count onto its badges. */
   declare count?: number;
 
+  /** Client-only: the user summary copies when the user last earned the badge. */
+  declare granted_at?: string;
+
+  /** Client-only: the user summary copies whether the user favorited the badge. */
+  declare is_favorite?: boolean;
+
   // The `icon-or-image` helper reads `badge.image`.
   get image(): string | null | undefined {
     return this.image_url;

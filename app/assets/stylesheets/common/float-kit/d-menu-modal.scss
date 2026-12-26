@@ -4,6 +4,7 @@
 
   &__grip {
     position: absolute;
+    z-index: z("base") + 1;
     top: 2.5px;
     left: 50%;
     transform: translateX(-50%);

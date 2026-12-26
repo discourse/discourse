@@ -164,6 +164,27 @@ RSpec.describe PostVoting::CommentsController do
       )
     end
 
+    it "does not publish a notification when the post author cannot see the post" do
+      answer.user.update!(last_seen_at: Time.zone.now)
+      group.add(user)
+      category.set_permissions(group => :full)
+      category.save!
+
+      messages =
+        MessageBus.track_publish("/notification-alert/#{answer.user_id}") do
+          expect do
+            post "/post_voting/comments.json",
+                 params: {
+                   post_id: answer.id,
+                   raw: "this is some content",
+                 }
+            expect(response.status).to eq(200)
+          end.not_to change { answer.user.notifications.count }
+        end
+
+      expect(messages).to be_empty
+    end
+
     it "returns the right response after creating a new comment" do
       expect do
         post "/post_voting/comments.json",
@@ -186,6 +207,22 @@ RSpec.describe PostVoting::CommentsController do
 
     context "with post approval rules" do
       let(:raw) { "I have a follow-up question about this answer." }
+
+      it "returns a length error instead of requiring approval for an oversized comment with media" do
+        SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
+        oversized =
+          "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" +
+            ("a" * SiteSetting.post_voting_comment_max_raw_length)
+
+        expect do
+          post "/post_voting/comments.json", params: { post_id: answer.id, raw: oversized }
+        end.not_to change { PostVotingComment.count }
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"].first).to start_with(
+          "Raw is limited to #{SiteSetting.post_voting_comment_max_raw_length} characters",
+        )
+      end
 
       it "refuses a comment when the member is outside the allowed groups" do
         held_user = Fabricate(:user, trust_level: TrustLevel[0])

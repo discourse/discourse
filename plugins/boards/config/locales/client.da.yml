@@ -37,6 +37,7 @@ da:
           other: "Ejere"
       manage:
         name: "Navn"
+        board_description: "Beskrivelse"
         slug: "Alias (Slug)"
         constraint_categories: "Kategorier"
         constraint_tags: "Mærker"

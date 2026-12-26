@@ -2,18 +2,29 @@ import { findRoute, routeWithin } from "discourse/lib/mobile-tab-bar";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import AiBotSidebarNewConversation from "../components/ai-bot-sidebar-new-conversation.gjs";
+import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
 import { AI_CONVERSATIONS_PANEL } from "../services/ai-conversations-sidebar-manager.js";
 
 const NEW_CONVERSATION_ROUTE = "discourse-ai-bot-conversations";
 
-// Matches the rule the sidebar uses to treat a topic as an AI conversation
-function isOwnBotConversation(routeInfo, currentUser) {
-  const topic = findRoute(routeInfo, "topic")?.attributes;
+// Mirrors the server's AI conversation list: bot-started conversations belong
+// to every human invited directly.
+function isAiConversationFor(topic, currentUser) {
+  if (
+    !currentUser ||
+    topic?.archetype !== "private_message" ||
+    !topic.is_bot_pm
+  ) {
+    return false;
+  }
+
+  if (topic.user_id === currentUser.id) {
+    return true;
+  }
 
   return (
-    topic?.archetype === "private_message" &&
-    topic.user_id === currentUser?.id &&
-    !!topic.is_bot_pm
+    topic.user_id <= 0 &&
+    !!topic.details?.allowed_users?.some((user) => user.id === currentUser.id)
   );
 }
 
@@ -22,6 +33,14 @@ export default {
 
   initialize() {
     withPluginApi((api) => {
+      if (api.container.lookup("service:site-settings").ai_bot_enabled) {
+        api.registerMobileFooterTab({
+          key: AI_CONVERSATIONS_PANEL,
+          label: "discourse_ai.ai_bot.conversations.tab_label",
+          primary: true,
+        });
+      }
+
       const currentUser = api.container.lookup("service:current-user");
       const site = api.container.lookup("service:site");
       if (!currentUser && !site.ai_bot_anonymous_preview) {
@@ -55,11 +74,7 @@ export default {
             expandActiveSection = true;
 
             get mobileTab() {
-              const hasBot = currentUser?.ai_enabled_chat_bots?.some(
-                (bot) => !bot.is_agent || bot.has_default_llm
-              );
-
-              if (!hasBot) {
+              if (!hasAvailableConversationAgent(currentUser)) {
                 return null;
               }
 
@@ -70,7 +85,10 @@ export default {
                 primary: true,
                 ownsRoute: (routeInfo) =>
                   routeInfo.name === "discourse-ai-bot-conversations" ||
-                  isOwnBotConversation(routeInfo, currentUser),
+                  isAiConversationFor(
+                    findRoute(routeInfo, "topic")?.attributes,
+                    currentUser
+                  ),
                 isNestedRoute: (routeInfo) => routeWithin(routeInfo, "topic"),
                 createActions: [
                   {
@@ -97,14 +115,7 @@ export default {
         }
 
         const topic = api.container.lookup("controller:topic").model;
-        // if the topic is not a private message, not created by the current user,
-        // or doesn't have a bot response, we don't need to override sidebar
-        if (
-          currentUser &&
-          topic?.archetype === "private_message" &&
-          topic.user_id === currentUser.id &&
-          topic.is_bot_pm
-        ) {
+        if (isAiConversationFor(topic, currentUser)) {
           return aiConversationsSidebarManager.forceCustomSidebar();
         }
 

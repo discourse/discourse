@@ -13,6 +13,9 @@ sv:
       editing:
         one: "skriver"
         other: "skriver"
+      translating:
+        one: "översätter"
+        other: "översätter"
       replying_to_topic:
         one: "svarar"
         other: "svarar"

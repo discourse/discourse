@@ -20,6 +20,10 @@ fi:
         go: "Siirry"
       fold:
         to: "-"
+      liquid:
+        sections:
+          tags: "tunnisteet"
+          filters: "Suodattimet"
     user_api_key:
       authorize: "Anna käyttöoikeus"
       deny: "Peruuta"
@@ -41,6 +45,7 @@ fi:
         access_permission_editor: "Muokkaaja"
         access_permission_owner: "Isäntä"
         access_permission_remove: "Poista"
+        grantee_removed: "Poistettiin %{name}"
     number:
       format:
         separator: ","
@@ -246,7 +251,7 @@ fi:
       pt:
         name: Portugali
       pt_BR:
-        name: Portugali
+        name: Brasilianportugali
       ro:
         name: Romania
       ru:
@@ -333,6 +338,7 @@ fi:
       removed: "Poistettiin %{label}"
       move_up: "Siirrä ylös"
       move_down: "Siirrä alas"
+      move_to: "siirrä"
       position: "%{position}/%{total}"
     emails_are_disabled: "Ylläpitäjä on estänyt kaiken lähtevän sähköpostiliikenteen. Mitään sähköposti-ilmoituksia ei lähetetä."
     emails_are_disabled_non_staff: "Lähtevät sähköpostit on poistettu käytöstä muilta kuin henkilökunnan käyttäjiltä."
@@ -705,23 +711,6 @@ fi:
         reviewable_known_source: "%{reviewableType} (lisäosasta %{pluginName})"
         ignore_all: "Ohita kaikki"
         enable_plugins: "Ota lisäosat käyttöön"
-      explain:
-        why: "selitä miksi tämä päätyi jonoon"
-        formula: "Kaava"
-        subtotal: "Välisumma"
-        total: "Yhteensä"
-        min_score_visibility: "Näkymisen vähimmäispistemäärä"
-        score_to_hide: "Pistemäärä, joka piilottaa viestin"
-        take_action_bonus:
-          name: "teki toimenpiteen"
-          title: "Kun henkilökunnnan jäsen ryhtyy toimiin, lippu saa bonuspisteitä."
-        user_accuracy_bonus:
-          name: "käyttäjän tarkkuus"
-          title: "Käyttäjät joiden aiemmista lipuista on oltu samaa mieltä saavat bonuspisteitä."
-        trust_level_bonus:
-          name: "luottamustaso"
-        type_bonus:
-          name: "tyyppibonus"
       revise_and_reject_post:
         title: "Korjaa"
         reason: "Syy"
@@ -778,19 +767,6 @@ fi:
           reason_placeholder: "Syy..."
           confirm_button: "Vahvista poistaminen"
           cancel_button: "Peruuta"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (edellisestä liputuksesta)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (edellisistä %{count} liputuksesta)"
-        agreed:
-          one: "%{count}% samaa mieltä"
-          other: "%{count}% samaa mieltä"
-        disagreed:
-          one: "%{count}% eri mieltä"
-          other: "%{count}% eri mieltä"
-        ignored:
-          one: "%{count}% sivuutettu"
-          other: "%{count}% sivuutettu"
       topics:
         topic: "Ketju"
         reviewable_count: "Lukumäärä"
@@ -873,6 +849,8 @@ fi:
         delimiter: "tai"
         something_else_wrong: "Onko tämä %{reviewable_type} jollakin tavalla viallinen?"
       types:
+        reviewable_flagged_profile:
+          noun: "profiili"
         reviewable_flagged_post:
           title: "Liputettu viesti"
           flagged_by: "Liputtaja"
@@ -988,6 +966,8 @@ fi:
       this_weekend: "Viikonloppuna"
       start_of_next_business_week: "Maanantaina"
       start_of_next_business_week_alt: "Seuraavana maanantaina"
+      start_of_next_business_week_saturday: "Lauantai"
+      start_of_next_business_week_sunday: "Sunnuntai"
       next_week: "Ensi viikko"
       two_weeks: "Kaksi viikkoa"
       next_month: "Ensi kuussa"
@@ -1386,6 +1366,23 @@ fi:
         rate_limit_error: "Tiliarkiston voi ladata kerran vuorokaudessa. Yritä huomenna uudelleen."
       new_private_message: "Uusi viesti"
       private_message: "Viesti"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Vierailuja"
+        visit_days:
+          one: "%{formatted_number} päivä"
+          other: "%{formatted_number} päivää"
+        replies: "Vastaukset"
+        more_groups: "+%{count} muuta"
+        trust_level: "Luottamustaso"
+        featured_topic_replies:
+          one: "%{formatted_number} vastaus"
+          other: "%{formatted_number} vastausta"
+        featured_topic_likes:
+          one: "%{formatted_number} tykkäys"
+          other: "%{formatted_number} tykkäystä"
       private_messages: "Viestit"
       upcoming_changes:
         for_user:
@@ -1821,7 +1818,6 @@ fi:
         never_used: "Käyttämätön"
         not_allowed_error: "Suojausavaimen rekisteröintiprosessi aikakatkaistiin, peruttiin tai sitä ei sallita."
         already_added_error: "Olet jo rekisteröinyt tämän suojausavaimen. Sitä ei tarvitse rekisteröidä uudelleen."
-        confirm_button: "tai käytä suojausavainta"
       change_about:
         title: "Muokkaa kuvaustasi"
         error: "Arvon muuttamisessa tapahtui virhe."
@@ -2192,6 +2188,7 @@ fi:
         cannot_send_password_reset_email: "Salasanan palautusviestiä ei voitu lähettää."
         instructions: "Vahvista henkilöllisyytesi suorittaaksesi tämän toimenpiteen loppuun."
         fine_print: "Pyydämme sinua todentamaan henkilöllisyytesi, koska tämä voi olla arkaluonteinen toimenpide. Kun olet tunnistautunut, todennusta pyydetään uudelleen vain muutaman tunnin käyttämättömyyden kuluttua."
+        confirm_code: "Vahvista"
       password:
         title: "Salasana"
         too_short:
@@ -2916,8 +2913,6 @@ fi:
       yourself_confirm:
         title: "Unohditko lisätä vastaanottajia?"
         body: "Olet lähettämässä viestiä vain itsellesi!"
-      slow_mode:
-        error: "Tämä ketju on hitaassa tilassa. Lähetit viestin äskettäin; voit lähettää uuden %{timeLeft} kuluttua."
       user_not_seen_in_a_while:
         single: "Käyttäjää <b>%{usernames}</b>, jolle lähetät viestiä, ei ole nähty täällä pitkään aikaan – %{time_ago}. Hän ei ehkä saa viestiäsi. Voit halutessasi etsiä vaihtoehtoisia tapoja ottaa yhteyttä käyttäjään %{usernames}."
         multiple: "Seuraavia käyttäjiä, joille lähettä viestiä: <b>%{usernames}</b> ei ole nähty täällä pitkään aikaan – %{time_ago}. He eivät ehkä saa viestiäsi. Voit halutessasi etsiä vaihtoehtoisia tapoja ottaa yhteyttä heihin."
@@ -3350,8 +3345,6 @@ fi:
         actions: "Joukkotoiminnot"
         move_messages_to_inbox: "Siirrä saapuneisiin"
         archive_messages: "Siirrä arkistoon"
-        change_notification_level: "Muuta ilmoitustasoa"
-        choose_new_category: "Valitse uusi alue ketjuille:"
         selected_count:
           one: "%{count} valittu"
           other: "%{count} valittu"
@@ -3426,6 +3419,16 @@ fi:
         one: "%{count} vastaus"
         other: "%{count} vastausta"
       collapse: "Kutista"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiinnitetty"
+        replies_count:
+          one: "%{count} vastaus"
+          other: "%{count} vastausta"
+        likes_count:
+          one: "%{count} tykkäys"
+          other: "%{count} tykkäystä"
       no_replies: "Ei vielä vastauksia."
       deleted_post_placeholder: "[poistettu]"
       ignored_post_placeholder: "[sivuutettu]"
@@ -3434,9 +3437,6 @@ fi:
       new_topic: "Uusi ketju"
       new_message: "Uusi viesti"
     topic:
-      filter_to:
-        one: "%{count} viesti ketjussa"
-        other: "%{count} viestiä ketjussa"
       create: "Uusi ketju"
       create_long: "Aloita uusi ketju"
       open_draft: "Avaa luonnos"
@@ -3498,27 +3498,43 @@ fi:
       jump_reply_button: "Siirry viestiin"
       deleted: "Tämä ketju on poistettu"
       slow_mode_update:
-        select: "Käyttäjän tulee odottaa ennen toisen viestin lähettämistä:"
-        description: "Jotta keskustelu kiivaasti etenevästä tai tulenarasta aiheesta olisi harkitumpaa, käyttäjien täytyy odottaa ennen kuin he lähettävät uuden viestin tähän ketjuun."
+        limit_groups_placeholder: "Valitse ryhmät…"
         enable: "Ota käyttöön"
         update: "Päivitä"
-        enabled_until: "Aktiivisena tähän asti:"
-        remove: "Poista käytöstä"
-        hours: "Tuntia:"
-        minutes: "Minuuttia:"
-        seconds: "Sekuntia:"
+        hours: "tuntia"
+        minutes: "minuuttia"
         durations:
           10_minutes: "10 minuuttia"
           15_minutes: "15 minuuttia"
           30_minutes: "30 minuuttia"
-          45_minutes: "45 minuuttia"
           1_hour: "1 tunti"
           2_hours: "2 tuntia"
           4_hours: "4 tuntia"
           8_hours: "8 tuntia"
           12_hours: "12 tuntia"
           24_hours: "24 tuntia"
-          custom: "Valitse kesto"
+          custom: "Mukautettu…"
+        ends_options:
+          later_today: "Myöhemmin tänään"
+          tomorrow: "Huomenna"
+          next_week: "Ensi viikko"
+          next_month: "Ensi kuussa"
+      slow_mode_notice:
+        edit: "Muokkaa"
+        ends_on: "Päättyy %{date}"
+        units:
+          minute:
+            one: "minuutti"
+            other: "%{count} minuuttia"
+          hour:
+            one: "tunti"
+            other: "%{count} tuntia"
+          hours_label:
+            one: "%{count} tunti"
+            other: "%{count} tuntia"
+          minutes_label:
+            one: "%{count} minuutti"
+            other: "%{count} minuuttia"
       topic_status_update:
         title: "Ketjun ajastin"
         save: "Aseta ajastin"
@@ -4074,15 +4090,8 @@ fi:
           edit_post: "Muokkaa viestiä"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Näytä lisäykset ja poistot tekstin osana"
-            button: "HTML"
-          side_by_side:
-            title: "Näytä muokkauksen versiot vierekkäin"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Näytä viestien lähdekoodit erot vierekkäin"
-            button: "Raaka"
+          content: "Sisältö"
+          raw: "Raaka"
       raw_email:
         displays:
           raw:
@@ -4134,6 +4143,7 @@ fi:
     category:
       none: "(ei aluetta)"
       all: "Kaikki alueet"
+      choose: "Alue…"
       edit: "Muokkaa"
       edit_title: "Muokkaa tätä aluetta"
       edit_dialog_title: "Muokkaa: %{categoryName}"
@@ -4196,8 +4206,6 @@ fi:
       no_description: "Lisää alueelle kuvaus."
       change_in_category_topic: "Muokkaa kuvausta"
       latest_topics: "Tuoreimmat ketjut"
-      description_expand: "Näytä lisää"
-      description_collapse: "Näytä vähemmän"
       already_used: "Tämä väri on jo käytössä toisella alueella"
       color_palette: "Väripaletti"
       security: "Turvallisuus"
@@ -4345,6 +4353,8 @@ fi:
         left:
           one: "%{count} jäljellä"
           other: "%{count} jäljellä"
+    flagging_profile:
+      action: "Liputa"
     flagging_topic:
       title: "Kiitos avustasi yhteisön hyväksi!"
       action: "Liputa ketju"
@@ -5157,6 +5167,43 @@ fi:
             bookmarks: "Aiheet kategoriassa %{category} ilman tunnisteita, jotka olet lisännyt kirjanmerkkeihin"
             default: "%{filter} aiheet kategoriassa %{category} ilman tunnisteita"
         categories: "Kaikki alueet"
+    command_center:
+      clear_input: "Tyhjennä haku"
+      back_to_parent: "Takaisin"
+      groups:
+        recent: "Tuoreimpia"
+        navigation: "Navigointi"
+        user: "Tili"
+        categories: "alueet"
+        tags: "tunnisteet"
+        users: "Käyttäjiä"
+        groups: "Ryhmät"
+        topics: "Aiheet"
+        admin: "Ylläpitäjä"
+        reports: "Raportit"
+        admin_settings: "Sivustoasetukset"
+        search: "Haku"
+      scopes:
+        admin: "Ylläpitäjä"
+      actions:
+        insert_link: "Lisää linkki"
+        upload_file: "Lataa tiedosto"
+        create_topic: "Uusi ketju"
+        log_out: "Kirjaudu ulos"
+        reply_to_topic: "Vastaa ketjuun"
+        tracking_watching: "Tarkkailu"
+        tracking_tracking: "Seuranta"
+        tracking_regular: "Normaali"
+        tracking_muted: "Vaimennetut"
+      subtitles:
+        category: "Luokka"
+        tag: "Tunniste"
+        user: "Käyttäjä"
+        group: "Ryhmä"
+        admin_page: "Ylläpitäjä"
+        admin_theme: "Värimaailma"
+        admin_report: "Raportti"
+        active: "Aktiivinen"
   admin_js:
     type_to_filter: "Kirjoita suodattaaksesi…"
     settings: "Asetukset"
@@ -5469,9 +5516,6 @@ fi:
         trust_levels:
           title: "Luottamustasot"
           header_description: "Luottamustasoasetusten avulla voit hienosäätää yhteisösi etenemisjärjestelmän vaatimuksia ja ilmoituksia. Etenemisjärjestelmä nostaa käyttäjät automaattisesti korkeammalle luottamustasolle, kun he osoittavat johdonmukaista, positiivista vuorovaikutusta foorumillasi."
-        user_api:
-          title: "Käyttäjä-API"
-          header_description: "Määritä, mitkä käyttäjäryhmät voivat käyttää APIa ja mitkä laajuudet ovat sallittuja"
         group_permissions:
           title: "Ryhmien oikeudet"
           header_description: "Täällä hallitaan kaikkia ryhmäpohjaisia sovellusten käyttöoikeuksia, joilla hallitaan pääsyä Discoursen eri ominaisuuksiin"
@@ -5595,9 +5639,6 @@ fi:
             server_settings:
               title: "Palvelimen asetukset"
               header_description: "Määritä jäsenillesi lähetettävien sähköpostien asetukset"
-            preview_summary:
-              title: "Esikatsele yhteenveto"
-              header_description: "Esikatsele ei-aktiivisille käyttäjille lähetettyjen yhteenvetosähköpostien sisältöä"
             advanced_test:
               title: "Edistynyt testi"
               header_description: "Katso, miten Discourse käsittelee vastaanotettuja sähköposteja"
@@ -5649,7 +5690,6 @@ fi:
           header_description: "Lisäosat parantavat yhteisöäsi lisäominaisuuksilla. Sekä esiasennetut että mukautetut lisäosat on listattu alla."
         api_keys:
           title: "API-avaimet"
-          header_description: "API-avainten avulla voit integroida turvallisesti Discoursen ulkoisiin järjestelmiin ja automatisoida toimintoja. Ylläpitäjät voivat luoda avaimia tietyillä laajuuksilla hallitakseen pääsyä resursseihin ja arkaluontoisiin tietoihin. Laajuudet rajoittavat toimintoja ja näin ollen parantavat turvallisuutta."
           keywords: "tunnus|laajuus"
         webhooks:
           title: "Webhookit"
@@ -5905,19 +5945,19 @@ fi:
         no_custom_groups: "Luo uusi mukautettu ryhmä"
       api_keys:
         title: "API-avaimet"
-        description: "API-avainten avulla voit integroida turvallisesti Discoursen ulkoisiin järjestelmiin ja automatisoida toimintoja. Ylläpitäjät voivat luoda avaimia tietyillä laajuuksilla hallitakseen pääsyä resursseihin ja arkaluontoisiin tietoihin. Laajuudet rajoittavat toimintoja ja näin ollen parantavat turvallisuutta."
         add: "Lisää API-avain"
         edit: "Muokkaa"
         save: "Tallenna"
         cancel: "Peruuta"
         continue: "Jatka"
-        copy_key: "Kopioi"
         back: "Takaisin API-avaimiin"
         revoke: "Peru"
         undo_revoke: "Kumoa peruminen"
         revoked: "Peruttu"
         delete: Poista pysyvästi
         no_api_keys: "Sinulla ei ole vielä API-avaimia."
+        ip_access:
+          any: "Mikä tahansa"
       api:
         generate_master: "Luo API-rajapinnan pääavain"
         none: "Aktiivisia API-avaimia ei ole tällä hetkellä."
@@ -5946,15 +5986,20 @@ fi:
         single_user: "Yksittäinen käyttäjä"
         user_placeholder: Anna käyttäjätunnus
         description_placeholder: Mitä tällä avaimella voi tehdä?
+        ip:
+          site: "Sivuston oletus"
+          default_label: "Sivuston oletus:"
         save: Tallenna
-        new_key: Uusi API-avain
         revoked: Peruttu
+        expires: Vanhenee
+        expired: Vanhentunut
+        never_expires: Ei koskaan
+        expiry:
+          title: Vanhenee
+          never: Ei koskaan
         delete: Poista pysyvästi
-        not_shown_again: Tätä avainta ei näytetä uudelleen. Kopioi se ennen jatkamista.
         continue: Jatka
         scopes:
-          description: |
-            Kun käytät näkyvyysalueita, voit rajoittaa API-avaimen tiettyyn joukkoon päätepisteitä. Voit myös määritellä mitkä parametrit ovat sallittuja. Erota eri arvot pilkuilla.
           title: Näkyvyysalueet
           one_or_more: Vähintään yksi soveltamisala on valittava.
           granular: Rakeinen
@@ -6333,21 +6378,16 @@ fi:
             title: "Lisää vaihtoehtoja"
         themes_and_components:
           breadcrumb_title: "Mukauta"
-          install: "Asenna"
           theme_site_settings:
             title: "Teeman sivustoasetukset"
           themes:
             title: "Teemat"
             description: "Sivuston laajuiset teemat, jotka muuttavat sivustosi yleistä ulkoasua ja tunnelmaa kaikille käyttäjille."
-            themes_intro: "Aloita asentamalla uusi teema tai luo oma alusta alkaen näiden resurssien avulla."
-            new_theme: "Uusi teema"
             back: "Takaisin teemoihin"
             install: "Asenna"
           components:
             title: "Komponentit"
             description: "Mukautukset, jotka muuttavat foorumisi ulkoasun elementtejä tai lisäävät käyttöliittymän ominaisuuksia"
-            components_intro: "Aloita asentamalla uusi komponentti tai luo oma alusta alkaen näiden resurssien avulla."
-            new_component: "Uusi komponentti"
             back: "Takaisin komponentteihin"
             install: "Asenna"
             name: "Nimi"
@@ -6536,7 +6576,6 @@ fi:
         install: "Asenna"
         delete: "Poista"
         delete_confirm: 'Haluatko varmasti poistaa teeman "%{theme_name}"?'
-        bulk_delete: "Oletko varma?"
         color: "Väri"
         opacity: "Läpinäkyvyys"
         copy: "Monista"
@@ -6573,9 +6612,6 @@ fi:
           themes_intro_new: "Aloita asentamalla uusi teema tai luo oma alusta alkaen näiden resurssien avulla."
           components_intro_new: "Aloita asentamalla uusi komponentti tai luo oma alusta alkaen näiden resurssien avulla."
           themes_intro_img_alt: "Uuden teeman paikkamerkki"
-          beginners_guide_title: "Aloittelijan opas Discourse-teemojen käyttämiseen"
-          developers_guide_title: "Kehittäjän opas Discourse-teemoihin"
-          browse_themes: "Selaile yhteisön kehittämiä teemoja"
           customize_desc: "Mukauta:"
           title: "Teemat"
           description: "Teemat ovat laajoja mukautuksia, jotka muuttavat useita foorumisi ulkoasun tyylin elementtejä ja sisältävät usein myös lisäkäyttöliittymäominaisuuksia."
@@ -6634,16 +6670,9 @@ fi:
             one: "%{count} valittu"
             other: "%{count} valittu"
           cancel: "Peruuta"
-          broken_theme_tooltip: "Teeman CSS:ssä, HTML:ssä tai YAML:ssä on virheitä"
           broken_theme: "Poista rikkinäinen teema käytöstä"
-          disabled_component_tooltip: "Komponentti ei ole käytössä"
-          default_theme_tooltip: "Tämä on sivuston oletusteema"
           updates_available_tooltip: "Teemalle on päivityksiä saatavilla"
           update_available: "Tarvitsee päivitystä"
-          and_x_more:
-            one: "ja %{count} muuta."
-            other: "ja %{count} muuta."
-          collapse: Kutista
           uploads: "Lataukset"
           no_uploads: "Voit ladata teemaasi liittyviä resursseja, kuten fontteja ja kuvia"
           add_upload: "Lisää tiedosto"
@@ -6734,6 +6763,7 @@ fi:
           footer:
             text: "Alatunniste"
             title: "Perus-HTML, joka renderöidään sivun alareunaan"
+          email: "Sähköpostiosoite"
           embedded_scss:
             text: "Upotettu CSS"
             title: "CSS, joka sisällytetään, kun Discoursen kommentteja upotetaan toiselle sivustolle"
@@ -6902,7 +6932,6 @@ fi:
         settings: "Asetukset"
         templates: "Mallit"
         templates_title: "Sähköpostimallit"
-        preview_digest: "Esikatsele yhteenveto"
         advanced_test:
           title: "Edistynyt testi"
           desc: "Katso miten Discourse käsittelee saapuvia sähköposteja. Jotta sähköposti voidaan käsitellä oikein, liitä alle alkuperäinen sähköpostiviesti kokonaisuudessaan."
@@ -6928,7 +6957,10 @@ fi:
         send_test: "Lähetä testisähköposti"
         sent_test: "lähetetty!"
         delivery_method: "Toimitustapa"
-        preview_digest_desc: "Esikatsele ei-aktiivisille käyttäjille lähetettyjen yhteenvetosähköpostien sisältöä."
+        preview_types:
+          digest: "Yhteenveto"
+        preview_default_theme: "Sivuston oletus"
+        preview_subject: "Otsikko"
         refresh: "Päivitä"
         send_digest_label: "Lähetä tämä tulos:"
         send_digest: "Lähetä"
@@ -6938,7 +6970,6 @@ fi:
         text: "teksti"
         html_preview: "Sähköpostin sisällön esikatselu"
         last_seen_user: "Käyttäjän edellinen kirjautuminen:"
-        no_result: "Tuloksia ei löydetty yhteenvetoa varten."
         reply_key: "Vastausavain"
         post_link_with_smtp: "Viesti- ja SMTP-tiedot"
         skipped_reason: "Ohituksen syy"
@@ -7016,13 +7047,15 @@ fi:
           details: "Tiedot"
           previous_value: "Edellinen"
           new_value: "Uusi"
-          show: "Näytä"
           modal_title: "Tiedot"
           no_previous: "Aikaisempaa arvoa ei ole."
           deleted: "Uutta arvoa ei ole. Tietue poistettiin."
           filter_date_time: "Suodata päivämäärää ja aikaa"
+          api_key_allowed_ips_default: "Sivuston oletus"
+          api_key_allowed_ips_none: "Ei valittu"
           actions:
             permanently_delete_post_revisions: "poista viestin revisiot pysyvästi"
+            create_user: "Luo käyttäjä"
             delete_user: "poista käyttäjä"
             change_trust_level: "muuta luottamustasoa"
             change_username: "muuta käyttäjätunnusta"
@@ -7304,6 +7337,15 @@ fi:
               description: "Voit määrittää syöttökentille odotettavan syötteen tyypin (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Mallin esikatselu"
+        tabs:
+          template: "Malli"
+          translations: "Käännökset"
+        translations:
+          kinds:
+            description: "Kuvaus"
+            choice: "Vaihtoehto"
+          save: "Tallenna käännös"
+          preview: "Esikatselu"
         field_placeholders:
           validations: "anna validoinnit tässä"
           id: "syötä-tunnus-tähän"
@@ -7323,6 +7365,12 @@ fi:
         help: "Tällä työkalulla voi esiintyä toisena käyttäjänä virheiden paikantamista varten. Sinun täytyy kirjautua ulos, kun olet valmis."
         not_found: "Käyttäjää ei löydy."
         invalid: "Et voi valitettavasti esiintyä tuona käyttäjänä."
+      bot_roles:
+        timeframe:
+          day: "1 päivä"
+          week: "1 viikko"
+          custom: "Mukautettu päivämäärä ja aika"
+          forever: "Ikuisesti"
       users:
         title: "Käyttäjät"
         description: "Tarkastele ja hallitse käyttäjiä."
@@ -7454,7 +7502,6 @@ fi:
         admin: "Ylläpitäjä?"
         suspended: "Hyllytetty?"
         staged: "Esikäyttäjä?"
-        show_admin_profile: "Ylläpito"
         manage_user: "Hallitse käyttäjää"
         show_public_profile: "Näytä julkinen profiili"
         action_logs: "Toimintaloki"
@@ -7599,10 +7646,7 @@ fi:
         confirm_cancel_penalty: "Oletko varma, että haluat pyyhkiä rangaistuksen?"
         trust_level_2_users: "Käyttäjät luottamustasolla 2"
         trust_level_3_requirements: "Luottamustason 3 vaatimukset"
-        trust_level_locked_tip: "luottamustaso on lukittu, järjestelmä ei ylennä tai alenna käyttäjää"
-        trust_level_unlocked_tip: "luottamustason lukitus on poistettu, järjestelmä voi ylentää tai alentaa käyttäjän"
-        lock_trust_level: "Lukitse luottamustaso"
-        unlock_trust_level: "Poista luottamustason lukitus"
+        trust_level_automatic: "Automaattiset"
         silenced_count: "Hiljennetty"
         suspended_count: "Hyllytetyt"
         last_six_months: "Viimeiset 6 kuukautta"
@@ -7749,6 +7793,7 @@ fi:
       site_settings:
         title: "Sivustoasetukset"
         description: "Määritä Discourse-sivustosi asetukset muokataksesi sen ulkoasua, toimintoja ja käyttökokemusta."
+        no_category: "Ei aluetta"
         discard:
           one: "Hylkää muutos"
           other: "Hylkää muutokset"
@@ -7764,6 +7809,36 @@ fi:
             label: "Lisää Emoji"
         nav_title: "Asetukset"
         no_results: "Ei tuloksia."
+        sections:
+          ungrouped: "Muut"
+        units:
+          days:
+            one: "päivä"
+            other: "päivää"
+          hours:
+            one: "tunti"
+            other: "tuntia"
+          minutes:
+            one: "minuutti"
+            other: "minuuttia"
+          months:
+            one: "kuukausi"
+            other: "kuukautta"
+          percent:
+            one: "prosenttia"
+            other: "prosenttia"
+          posts:
+            one: "viesti"
+            other: "viestit"
+          tags:
+            one: "tunniste"
+            other: "tunnisteet"
+          topics:
+            one: "ketju"
+            other: "aiheet"
+          users:
+            one: "käyttäjä"
+            other: "käyttäjää"
         more_site_setting_results:
           one: "Tuloksia on enemmän kuin %{count}. Rajaa hakua tai valitse kategoria."
           other: "Tuloksia on enemmän kuin %{count}. Rajaa hakua tai valitse kategoria."

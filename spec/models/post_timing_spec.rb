@@ -224,6 +224,34 @@ RSpec.describe PostTiming do
   end
 
   describe ".destroy_for" do
+    it "decrements reads only for removed timings across topics" do
+      user = Fabricate(:user)
+      read_post = Fabricate(:post, topic: post.topic, reads: 0)
+      other_topic_post = Fabricate(:post, reads: 0)
+      post.update!(reads: 2)
+
+      [read_post, other_topic_post].each do |timed_post|
+        PostTiming.record_timing(
+          user_id: user.id,
+          topic_id: timed_post.topic_id,
+          post_number: timed_post.post_number,
+          msecs: 100,
+        )
+      end
+
+      topic_ids = [post.topic_id, other_topic_post.topic_id]
+      PostTiming.destroy_for(user.id, topic_ids)
+
+      expect([post.reload.reads, read_post.reload.reads, other_topic_post.reload.reads]).to eq(
+        [2, 0, 0],
+      )
+      expect(PostTiming.where(user_id: user.id, topic_id: topic_ids)).to be_empty
+
+      expect { PostTiming.destroy_for(user.id, topic_ids) }.not_to change {
+        [post.reload.reads, read_post.reload.reads, other_topic_post.reload.reads]
+      }
+    end
+
     it "updates first unread for a user correctly when topic is a pm" do
       post = Fabricate(:private_message_post)
       post.topic.update!(updated_at: 10.minutes.ago)

@@ -28,6 +28,7 @@ export default class AdminUserIndexController extends Controller {
   /** @type {number[] | null} */
   @tracked customGroupIdsBuffer = null;
   @tracked savingBotInteractivity = false;
+  @tracked savingTrustLevelLock = false;
 
   /** @type {number | null | undefined} */
   originalPrimaryGroupId = null;
@@ -42,6 +43,15 @@ export default class AdminUserIndexController extends Controller {
   /** @type {string | null} */
   ssoLastPayload = null;
   isLoading = false;
+
+  get apiKeyQueryParams() {
+    return {
+      username: this.model.username,
+      created_by_id: null,
+      created_from: null,
+      created_through: null,
+    };
+  }
 
   @computed("model.id")
   get isBot() {
@@ -148,12 +158,14 @@ export default class AdminUserIndexController extends Controller {
     }
   }
 
-  @computed("model.canBeDeleted", "model.admin")
+  @computed("model.canBeDeleted", "model.admin", "model.bot_roles")
   get deleteExplanation() {
     if (this.model?.canBeDeleted) {
       return null;
     } else if (this.model?.admin) {
-      return i18n("admin.user.delete_forbidden_because_admin");
+      return this.model.bot_roles?.admin.can_revoke
+        ? i18n("admin.bot_roles.revoke_before_delete")
+        : i18n("admin.user.delete_forbidden_because_admin");
     } else {
       return i18n("admin.user.delete_forbidden", {
         count: this.siteSettings.delete_user_max_post_age,
@@ -300,6 +312,11 @@ export default class AdminUserIndexController extends Controller {
   }
 
   @action
+  refreshBotRoles() {
+    return this.model.loadDetails({ force: true });
+  }
+
+  @action
   revokeAdmin() {
     return this.model.revokeAdmin();
   }
@@ -365,22 +382,23 @@ export default class AdminUserIndexController extends Controller {
   }
 
   @action
-  lockTrustLevel(locked) {
-    return this.model
-      .lockTrustLevel(locked)
-      .then(() => window.location.reload())
-      .catch((e) => {
-        let error;
-        if (e.jqXHR.responseJSON && e.jqXHR.responseJSON.errors) {
-          error = e.jqXHR.responseJSON.errors[0];
-        }
-        error =
-          error ||
+  async lockTrustLevel(locked) {
+    const user = this.model;
+    this.savingTrustLevelLock = true;
+    try {
+      await user.lockTrustLevel(locked);
+      await user.loadDetails({ force: true });
+      user.setOriginalTrustLevel();
+    } catch (e) {
+      this.dialog.alert(
+        e.jqXHR?.responseJSON?.errors?.[0] ||
           i18n("admin.user.trust_level_change_failed", {
             error: this._formatError(e),
-          });
-        this.dialog.alert(error);
-      });
+          })
+      );
+    } finally {
+      this.savingTrustLevelLock = false;
+    }
   }
 
   @action
@@ -650,6 +668,11 @@ export default class AdminUserIndexController extends Controller {
     this.customGroupIdsBuffer = this.model.customGroups.map(
       (group) => group.id
     );
+  }
+
+  @action
+  updateCustomGroupIds(groupIds) {
+    this.customGroupIdsBuffer = groupIds;
   }
 
   @action

@@ -518,6 +518,39 @@ RSpec.describe DiscourseAi::Agents::Agent do
     end
   end
 
+  it "keeps site context upfront and adds tool instructions on discovery" do
+    record = Fabricate(:ai_agent, tools: %w[InstallPopularTheme GenerateAppearanceChange])
+    agent = record.class_instance.new
+    context =
+      DiscourseAi::Agents::BotContext.new(
+        user: Fabricate(:admin),
+        allow_tool_discovery: true,
+        messages: [{ type: :user, content: "Which themes can I use?" }],
+      )
+    prompt =
+      stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 2) do
+        agent.craft_prompt(context)
+      end
+    installer = DiscourseAi::Agents::Tools::InstallPopularTheme
+    generator = DiscourseAi::Agents::Tools::GenerateAppearanceChange
+    options = "Appearance options for this administrator"
+
+    expect(prompt.tools.map(&:name)).to eq(["tool_discovery"])
+    expect(prompt.messages.first[:content]).to include(options)
+    expect(prompt.messages.first[:content]).not_to include(installer.custom_system_message)
+
+    context.tool_discovery.lookup([installer.name])
+    agent.prepare_next_completion(prompt:, context:, llm: nil)
+    context.tool_discovery.lookup([generator.name])
+    agent.prepare_next_completion(prompt:, context:, llm: nil)
+
+    expect(prompt.tools.map(&:name)).to include(installer.name, generator.name)
+    system_message = prompt.messages.first[:content]
+    expect(system_message.scan(installer.custom_system_message).size).to eq(1)
+    expect(system_message.scan(generator.custom_system_message).size).to eq(1)
+    expect(system_message.scan(options).size).to eq(1)
+  end
+
   describe "#craft_prompt" do
     fab!(:vector_def, :embedding_definition)
 

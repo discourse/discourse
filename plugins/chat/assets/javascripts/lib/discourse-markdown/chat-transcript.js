@@ -5,7 +5,7 @@ import { i18n } from "discourse-i18n";
 // NOTE: When updating this file you also must consider the ProseMirror rich editor extension
 // for chat transcripts, because it manually constructs the same HTML structure as this rule.
 
-const createChatTranscriptRule = (getCookFunction) => ({
+const createChatTranscriptRule = (getCookFunction, getDepth) => ({
   tag: "chat",
 
   replace: function (state, tagInfo, content) {
@@ -35,6 +35,10 @@ const createChatTranscriptRule = (getCookFunction) => ({
 
     if (!username || !messageIdStart || !messageTimeStart) {
       return;
+    }
+
+    if (getDepth() >= state.md.options.maxNesting) {
+      return true;
     }
 
     const isThread = threadId && content.includes("[chat");
@@ -352,6 +356,7 @@ const createChatTranscriptRule = (getCookFunction) => ({
 
 export function setup(helper) {
   let customMarkdownCookFn;
+  let currentDepth = 0;
 
   helper.allowList([
     "svg[class=fa d-icon d-icon-discourse-threads svg-icon svg-node]",
@@ -390,7 +395,10 @@ export function setup(helper) {
     if (md.options.discourse.features["chat-transcript"]) {
       md.block.bbcode.ruler.push(
         "chat-transcript",
-        createChatTranscriptRule(() => customMarkdownCookFn)
+        createChatTranscriptRule(
+          () => customMarkdownCookFn,
+          () => currentDepth
+        )
       );
     }
   });
@@ -401,6 +409,7 @@ export function setup(helper) {
     }
 
     const chatAdditionalOpts = opts.discourse.additionalOptions.chat;
+    const featuresOverride = chatAdditionalOpts.limited_pretty_text_features;
 
     // We need to be able to quote images from chat, but the image rule is usually
     // banned for chat messages
@@ -410,7 +419,9 @@ export function setup(helper) {
     generateCookFunction(
       {
         lazy: true,
-        featuresOverride: chatAdditionalOpts.limited_pretty_text_features,
+        featuresOverride: opts.discourse.enableEmojiShortcuts
+          ? featuresOverride.concat("emojiShortcuts")
+          : featuresOverride,
         markdownItRules,
         hashtagLookup: opts.discourse.hashtagLookup,
         hashtagTypesInPriorityOrder:
@@ -418,7 +429,15 @@ export function setup(helper) {
         hashtagIcons: opts.discourse.hashtagIcons,
       },
       (customCookFn) => {
-        customMarkdownCookFn = customCookFn;
+        customMarkdownCookFn = (raw) => {
+          currentDepth++;
+
+          try {
+            return customCookFn(raw);
+          } finally {
+            currentDepth--;
+          }
+        };
       }
     );
   });

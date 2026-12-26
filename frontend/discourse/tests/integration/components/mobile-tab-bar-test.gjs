@@ -1,4 +1,11 @@
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  findAll,
+  render,
+  settled,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import MobileTabBar from "discourse/components/mobile-tab-bar";
@@ -13,7 +20,10 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dScrollEdges from "discourse/ui-kit/modifiers/d-scroll-edges";
 import { i18n } from "discourse-i18n";
 
-function addTabPanel(panelKey, { primary = false, createActions } = {}) {
+function addTabPanel(
+  panelKey,
+  { primary = false, createActions, ownsRoute, isNestedRoute } = {}
+) {
   withPluginApi((api) => {
     api.addSidebarPanel(
       (BaseCustomSidebarPanel) =>
@@ -28,6 +38,8 @@ function addTabPanel(panelKey, { primary = false, createActions } = {}) {
               url: "/",
               primary,
               createActions,
+              ownsRoute,
+              isNestedRoute,
             };
           }
         }
@@ -46,57 +58,184 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
   hooks.beforeEach(function () {
     forceMobile();
     this.siteSettings.mobile_footer_navigation = true;
-    this.siteSettings.sidebar_user_navigation = true;
     this.currentUser.set("admin", false);
   });
 
-  test("keeps up to four sections in the bar", async function (assert) {
+  test("keeps every section in the bar", async function (assert) {
     ["one", "two", "three"].forEach((key) => addTabPanel(key));
 
     await render(<template><MobileTabBar /></template>);
 
     assert.deepEqual(tabKeys(), ["main", "one", "two", "three"]);
-    assert.dom(".mobile-tab-bar__more").doesNotExist();
     assert
       .dom(".mobile-tab-bar__hub")
       .doesNotExist("Eject is exclusive to Hub");
   });
 
-  test("gathers the sections past three under More when they don't fit", async function (assert) {
+  test("applies the configured tabs and order", async function (assert) {
+    ["one", "two", "three", "four"].forEach((key) => addTabPanel(key));
+    this.siteSettings.mobile_footer_navigation_tabs = "four|one|three";
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert.deepEqual(
+      tabKeys(),
+      ["four", "one", "three"],
+      "shows only the configured sections in their saved order"
+    );
+  });
+
+  test("keeps Menu and Create when every tab is hidden", async function (assert) {
+    this.currentUser.set("can_create_topic", true);
+    this.siteSettings.mobile_footer_navigation_tabs = "";
+    addTabPanel("one");
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert.dom(".mobile-tab-bar__tabs").doesNotExist("leaves out the tabs");
+    assert.dom(".mobile-tab-bar__menu").exists("keeps the menu button");
+    assert.dom(".mobile-tab-bar__create").exists("keeps the create button");
+  });
+
+  test("makes the views strip the bar's only row when every tab is hidden", async function (assert) {
+    this.currentUser.set("can_create_topic", true);
+    this.siteSettings.mobile_footer_navigation_tabs = "";
+    addTabPanel("one");
+
+    await render(
+      <template>
+        <MobileTabBar />
+        <MobileTabBarViews>
+          <ul class="nav-pills">
+            <li><a href="/latest">Latest</a></li>
+          </ul>
+        </MobileTabBarViews>
+      </template>
+    );
+
+    const views = find(".mobile-tab-bar__views");
+    assert.dom(".mobile-tab-bar").hasClass("--no-tabs");
+    assert
+      .dom(
+        ".mobile-tab-bar__menu + .mobile-tab-bar__views + .mobile-tab-bar__create"
+      )
+      .exists("the strip runs between the menu and create buttons");
+    assert.dom(views).isVisible("a filled strip is the bar's content row");
+    assert.strictEqual(
+      views.offsetHeight,
+      find(".mobile-tab-bar__menu").offsetHeight,
+      "the strip takes the full control height instead of the secondary one"
+    );
+    assert.strictEqual(
+      getComputedStyle(views).borderBottomWidth,
+      "0px",
+      "no row hairline under the only row"
+    );
+
+    this.siteSettings.mobile_footer_navigation_tabs = "one";
+    await settled();
+
+    assert.strictEqual(
+      getComputedStyle(find(".mobile-tab-bar__views")).borderBottomWidth,
+      "1px",
+      "the hairline returns once the strip stacks under the tabs"
+    );
+  });
+
+  test("omits a lone Topics tab in a custom list", async function (assert) {
+    this.siteSettings.mobile_footer_navigation_tabs = "main";
+    addTabPanel("one");
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert
+      .dom(".mobile-tab-bar__tabs")
+      .doesNotExist("a lone Topics tab uses the menu");
+  });
+
+  test("shows every configured section as a tab, however many", async function (assert) {
+    ["one", "two", "three", "four"].forEach((key) => addTabPanel(key));
+    this.siteSettings.mobile_footer_navigation_tabs = "one|two|three|four|main";
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert.true(
+      this.owner.lookup("service:mobile-tab-bar").hasTab("main"),
+      "Topics is one of the bar's tabs"
+    );
+    assert.deepEqual(tabKeys(), ["one", "two", "three", "four", "main"]);
+  });
+
+  test("keeps four tabs in sight and scrolls the rest", async function (assert) {
     ["one", "two", "three", "four"].forEach((key) => addTabPanel(key));
 
     await render(<template><MobileTabBar /></template>);
 
-    assert.deepEqual(tabKeys(), ["main", "one", "two", "more"]);
+    assert.deepEqual(tabKeys(), ["main", "one", "two", "three", "four"]);
 
-    await click(".mobile-tab-bar__more");
+    const row = find(".mobile-tab-bar__tabs");
 
-    assert.deepEqual(
-      [...document.querySelectorAll(".mobile-tab-bar__more-item")].map(
-        (item) => item.dataset.key
-      ),
-      ["three", "four"]
+    assert.strictEqual(
+      getComputedStyle(row).overflowX,
+      "auto",
+      "the row is a scroll strip"
+    );
+    const slot = Math.floor(row.clientWidth / (4 + 0.5));
+    assert.strictEqual(
+      row.style.getPropertyValue("--mobile-tab-bar-tab-slot"),
+      `${slot}px`,
+      "a tab and a half fill the row, so half of the next one stays in sight"
+    );
+    assert.strictEqual(
+      row.style.getPropertyValue("--mobile-tab-bar-fade-width"),
+      `${Math.round(slot * 0.5)}px`,
+      "the fade is exactly that peek, so the cue scales with the row"
+    );
+
+    // Switching sections re-renders the bar, which rewrites the row's whole
+    // style attribute; the measured slot has to survive that
+    this.owner.lookup("service:mobile-tab-bar").sectionTabKey = "two";
+    await settled();
+
+    assert.true(
+      row.getAttribute("style")?.includes("--mobile-tab-bar-tab-slot"),
+      "the slot survives a re-render"
+    );
+
+    // Narrow the row until the fifth tab no longer fits
+    row.style.maxWidth = "20rem";
+
+    await waitUntil(() => row.hasAttribute("data-d-scroll-overflow"), {
+      timeout: 2000,
+    });
+
+    assert
+      .dom(".mobile-tab-bar__tabs[data-d-scroll-overflow]")
+      .exists("the row reports its overflow, which drives the edge fade");
+    assert.notStrictEqual(
+      getComputedStyle(row).maskImage,
+      "none",
+      "the overflowing end fades instead of cutting off"
     );
   });
 
-  test("highlights More while one of its sections is current", async function (assert) {
+  test("marks a section whose tab is scrolled out of view", async function (assert) {
     ["one", "two", "three", "four"].forEach((key) => addTabPanel(key));
     const mobileTabBar = this.owner.lookup("service:mobile-tab-bar");
 
     await render(<template><MobileTabBar /></template>);
 
-    assert.dom(".mobile-tab-bar__more").doesNotHaveClass("--active");
-
     mobileTabBar.sectionTabKey = "four";
-    await click(".mobile-tab-bar__more");
+    await settled();
 
-    assert.dom(".mobile-tab-bar__more").hasClass("--active");
-    assert.dom(".mobile-tab-bar__more").hasAttribute("aria-current", "page");
     assert
-      .dom(".mobile-tab-bar__more-item[data-key='four']")
-      .hasClass("--active");
+      .dom(".mobile-tab-bar__tab[data-key='four']")
+      .hasClass("--active", "the current section's tab is the active one");
     assert
-      .dom(".mobile-tab-bar__more-item[data-key='three']")
+      .dom(".mobile-tab-bar__tab[data-key='four']")
+      .hasAttribute("aria-current", "page");
+    assert
+      .dom(".mobile-tab-bar__tab[data-key='three']")
       .doesNotHaveClass("--active");
   });
 
@@ -123,9 +262,10 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
       assert.dom(".d-icon-eject", eject).exists("Eject uses its own button");
       const barBox = bar.getBoundingClientRect();
       const ejectBox = eject.getBoundingClientRect();
-      assert.true(
-        ejectBox.left > barBox.right,
-        "a gap separates Eject from the bar"
+      assert.strictEqual(
+        Math.round(ejectBox.left),
+        Math.round(barBox.right),
+        "Eject abuts the bar, its own divider doing the separating"
       );
       assert.strictEqual(ejectBox.top, barBox.top, "both controls share a row");
       assert.strictEqual(
@@ -143,8 +283,8 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
 
       assert.deepEqual(
         tabKeys(),
-        ["main", "one", "two", "more"],
-        "More is the last tab"
+        ["main", "one", "two", "three", "four"],
+        "every section is a tab"
       );
       assert
         .dom(".mobile-tab-bar__tabs + .mobile-tab-bar__create")
@@ -152,13 +292,6 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
       assert
         .dom(".mobile-tab-bar__controls + .mobile-tab-bar__hub:last-child")
         .exists("Eject follows the bar");
-      await click(".mobile-tab-bar__more");
-
-      assert.deepEqual(
-        findAll(".mobile-tab-bar__more-item").map((item) => item.dataset.key),
-        ["three", "four"],
-        "More lists the remaining sections"
-      );
     });
 
     test("returns to Hub from the Topics-only layout", async function (assert) {
@@ -204,19 +337,57 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
       .hasClass("mobile-tab-bar__create", "the create button ends the bar");
   });
 
-  test("offers every section's create actions, the current section's first", async function (assert) {
+  test("puts the current section's Create actions first in the default layout", async function (assert) {
     this.currentUser.setProperties({
       can_create_topic: true,
       can_send_private_messages: false,
     });
+    addTabPanel("docs", {
+      createActions: [{ label: "New doc", icon: "file", action() {} }],
+      ownsRoute: ({ name }) => name === "docs.index",
+    });
+    sinon.stub(this.owner.lookup("service:router"), "currentRoute").value({
+      name: "docs.index",
+    });
+    await render(<template><MobileTabBar /></template>);
+
+    await click(".mobile-tab-bar__create");
+
+    assert.deepEqual(
+      findAll(".mobile-tab-bar__create-action").map((button) =>
+        button.textContent.trim()
+      ),
+      ["New doc", "New topic"],
+      "offers the current section's action before the forum's action"
+    );
+  });
+
+  test("keeps a hidden section's nested navigation and prioritizes its Create actions", async function (assert) {
+    this.currentUser.setProperties({
+      can_create_topic: true,
+      can_send_private_messages: false,
+    });
+    this.siteSettings.mobile_footer_navigation_tabs = "one";
+    addTabPanel("one");
     let created;
     addTabPanel("docs", {
       createActions: [
         { label: "New doc", icon: "file", action: () => (created = "doc") },
       ],
+      ownsRoute: ({ name }) => name === "docs.show",
+      isNestedRoute: () => true,
+    });
+    sinon.stub(this.owner.lookup("service:router"), "currentRoute").value({
+      name: "docs.show",
     });
 
     await render(<template><MobileTabBar /></template>);
+    const mobileTabBar = this.owner.lookup("service:mobile-tab-bar");
+    assert.true(mobileTabBar.isNestedPage, "keeps the section back button");
+    assert.true(mobileTabBar.isTitledPage, "keeps the section title");
+    assert
+      .dom(".mobile-tab-bar__tab.--active")
+      .doesNotExist("leaves the bar without an active tab");
     await click(".mobile-tab-bar__create");
 
     const buttons = [
@@ -225,12 +396,13 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
 
     assert.deepEqual(
       buttons.map((button) => button.textContent.trim()),
-      ["New topic", "New doc"]
+      ["New doc", "New topic"],
+      "puts the hidden current section's action first"
     );
 
-    await click(buttons.at(-1));
+    await click(buttons[0]);
 
-    assert.strictEqual(created, "doc");
+    assert.strictEqual(created, "doc", "runs the hidden section's action");
   });
 
   test("runs the only create action without a menu", async function (assert) {
@@ -264,6 +436,35 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
     await click(".mobile-tab-bar__menu");
 
     assert.false(this.owner.lookup("service:header").hamburgerVisible);
+  });
+
+  test("keeps the forum menu separate from a contextual panel", async function (assert) {
+    addTabPanel("one");
+    const mobileTabBar = this.owner.lookup("service:mobile-tab-bar");
+    await render(<template><MobileTabBar /></template>);
+
+    mobileTabBar.toggleMenu("one");
+    await settled();
+
+    assert.strictEqual(
+      mobileTabBar.openMenuPanelKey,
+      "one",
+      "opens the requested panel"
+    );
+    assert
+      .dom(".mobile-tab-bar__menu")
+      .hasAria("expanded", "false", "the forum menu stays collapsed");
+
+    await click(".mobile-tab-bar__menu");
+
+    assert.strictEqual(
+      mobileTabBar.openMenuPanelKey,
+      "main",
+      "switches to the forum menu"
+    );
+    assert
+      .dom(".mobile-tab-bar__menu")
+      .hasAria("expanded", "true", "the forum menu is expanded");
   });
 
   test("puts the views slot between the menu and create buttons when Topics is the only section", async function (assert) {
@@ -428,7 +629,7 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
     );
   });
 
-  test("highlights the active view in an overflowing RTL strip", async function (assert) {
+  test("marks the active view in an overflowing RTL strip", async function (assert) {
     await render(
       <template>
         <MobileTabBar />
@@ -436,7 +637,7 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
           <ul
             class="nav-pills"
             dir="rtl"
-            style="width: 160px; flex: none; padding: 0; --d-selected: rgb(240, 240, 240);"
+            style="width: 160px; flex: none; padding: 0; --d-nav-color--active: rgb(0, 0, 255); --header_primary-very-high: rgb(10, 10, 10);"
             {{dScrollEdges}}
           >
             <li><a class="active" href="/latest">Latest topics</a></li>
@@ -447,10 +648,18 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
       </template>
     );
 
+    const active = find(".nav-pills a.active");
+    const inactive = find(".nav-pills a:not(.active)");
+
     assert.notStrictEqual(
-      getComputedStyle(find(".nav-pills a.active")).backgroundColor,
-      getComputedStyle(find(".nav-pills a:not(.active)")).backgroundColor,
-      "the active view has its own background in RTL"
+      getComputedStyle(active).color,
+      getComputedStyle(inactive).color,
+      "the active view is set off from the others"
+    );
+    assert.strictEqual(
+      getComputedStyle(active).fontWeight,
+      "700",
+      "the active view is bold, so it doesn't rely on color alone"
     );
   });
 });

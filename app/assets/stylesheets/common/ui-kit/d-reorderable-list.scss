@@ -18,8 +18,8 @@
   &__row:where(li) {
     display: flex;
     align-items: center;
-    gap: 0.5em;
-    padding-block: 0.25em;
+    gap: var(--space-2);
+    padding-block: var(--space-1);
   }
 
   &__row.--touch-dragging {
@@ -35,9 +35,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 4em;
-    padding: 0.5em;
-    border: 1px dashed var(--primary-low);
+    min-height: calc(var(--space-8) * 2);
+    padding: var(--space-2);
+    border: 1px dashed var(--token-color-border-default);
     border-radius: var(--d-border-radius);
     color: var(--primary-medium);
     text-align: center;
@@ -51,10 +51,6 @@
 
   &__handle.btn,
   &__handle-slot {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
     /* Sized explicitly: the screen-reader description is a block, and a
        button with a block gets none of an icon-only button's spacing, leaving
        a press target smaller than the guidelines accept. */
@@ -70,13 +66,16 @@
   }
 
   &__handle.btn {
+    /* Keeps the screen-reader description positioned inside the handle.
+       Positioned against an ancestor beyond a scrolled list, it stays put
+       while the row scrolls, and Chrome stretches the row's drag image to
+       cover it. */
+    position: relative;
     border: 0;
-    background: none;
-    color: var(--primary-low-mid);
     cursor: grab;
 
-    .d-icon {
-      color: var(--primary-low-mid);
+    &.--menu-only {
+      cursor: pointer;
     }
 
     /* A real ring: the button family's focus background is indistinguishable
@@ -90,33 +89,16 @@
   }
 
   &__handle-slot {
+    display: inline-flex;
     visibility: hidden;
   }
 
-  /* Sized to match the handle, so the two controls the list places read as
-     one family. */
+  &__remove {
+    --d-button-flat-icon-color--hover: var(--token-color-icon-danger);
+    align-self: stretch;
 
-  &__remove.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    min-height: 24px;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-size: inherit;
-    line-height: inherit;
-    color: var(--primary-low-mid);
-
-    .d-icon {
-      margin: 0;
-      color: var(--primary-low-mid);
-    }
-
-    &:hover .d-icon,
-    &:focus-visible .d-icon {
-      color: var(--danger);
+    &.btn-flat:focus-visible .d-icon {
+      color: var(--token-color-icon-danger);
     }
   }
 
@@ -133,7 +115,14 @@
   &__create {
     display: flex;
     align-items: center;
-    gap: 0.25em;
+    gap: var(--space-1);
+  }
+
+  /* Adds to the create row's tighter gap so the input starts where the rows'
+     content does, past their wider gap. */
+
+  &__create > &__handle-slot {
+    margin-inline-end: var(--space-1);
   }
 
   /* Two classes to outrank the global text input rule, whose bottom margin
@@ -151,8 +140,19 @@ td .d-reorderable-list__handle.btn {
   vertical-align: middle;
 }
 
-.d-reorderable-list__move-item {
-  justify-content: start;
+.dropdown-menu.d-reorderable-list__destinations {
+  min-width: 0;
+  padding: 0;
+
+  .d-reorderable-list__destinations {
+    margin-inline-start: var(--space-4);
+  }
+}
+
+.d-reorderable-list__destination-parent {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  color: var(--token-color-text-subtle);
 }
 
 /* Inside a menu, focus is the cursor, and a pointer press does not set

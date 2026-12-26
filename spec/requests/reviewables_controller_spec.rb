@@ -43,6 +43,29 @@ RSpec.describe ReviewablesController do
     before { sign_in(admin) }
 
     describe "#index" do
+      it "keeps queued posts visible when one cannot be cooked" do
+        raw = "An <em>ordinary</em> post & discussion"
+        reviewable = Fabricate(:reviewable_queued_post, payload: { "raw" => raw })
+        other_reviewable = Fabricate(:reviewable_queued_post)
+        other_cooked = PrettyText.cook(other_reviewable.payload["raw"])
+        PrettyText.stubs(:cook).returns(other_cooked)
+        PrettyText.stubs(:cook).with(raw).raises(MiniRacer::RuntimeError, "Cooking failed")
+        Discourse.expects(:warn_exception).with(
+          instance_of(MiniRacer::RuntimeError),
+          message: "Failed to cook queued post #{reviewable.id}",
+        )
+
+        get "/review.json"
+
+        expect(response).to have_http_status(:ok)
+        reviews = response.parsed_body["reviewables"].index_by { |item| item["id"] }
+        expect(reviews.keys).to contain_exactly(reviewable.id, other_reviewable.id)
+        expect(reviews[reviewable.id]["cooked"]).to eq(
+          "<pre>An &lt;em&gt;ordinary&lt;/em&gt; post &amp; discussion</pre>",
+        )
+        expect(reviews[other_reviewable.id]["cooked"]).to eq("<p>hello world post contents.</p>")
+      end
+
       it "includes DSA classification for flagged posts without loading each statement separately" do
         enable_dsa_reporting(
           community_rules: [
@@ -224,7 +247,7 @@ RSpec.describe ReviewablesController do
 
         it "excludes inaccessible whispers from the list and counts" do
           SiteSetting.enable_category_group_moderation = true
-          post1.update!(post_type: Post.types[:whisper])
+          post1.update_column(:post_type, Post.types[:whisper])
           sign_in(category_mod)
 
           get "/review.json"
@@ -685,6 +708,79 @@ RSpec.describe ReviewablesController do
     end
 
     describe "#show" do
+      context "with category moderator tag visibility" do
+        fab!(:category)
+        fab!(:mod_group, :group)
+        fab!(:cat_mod) { Fabricate(:user, trust_level: TrustLevel[2]) }
+        fab!(:public_tag) { Fabricate(:tag, name: "show-queue-public") }
+        fab!(:staff_tag) { Fabricate(:tag, name: "show-queue-staff") }
+        fab!(:private_cat_tag) { Fabricate(:tag, name: "show-queue-private-cat") }
+        fab!(:synonym_of_hidden) { Fabricate(:tag, name: "show-queue-syn", target_tag: staff_tag) }
+
+        before do
+          SiteSetting.tagging_enabled = true
+          SiteSetting.enable_category_group_moderation = true
+          mod_group.add(cat_mod)
+          Fabricate(:category_moderation_group, category:, group: mod_group)
+          Fabricate(
+            :tag_group,
+            permissions: {
+              "staff" => TagGroupPermission.permission_types[:full],
+            },
+            tags: [staff_tag],
+          )
+          CategoryTagGroup.create!(
+            category: Fabricate(:private_category, group: Fabricate(:group)),
+            tag_group: Fabricate(:tag_group, tags: [private_cat_tag]),
+          )
+          sign_in(cat_mod)
+        end
+
+        it "omits restricted topic_tags for a category moderator" do
+          topic = Fabricate(:topic, category:, tags: [public_tag, staff_tag, private_cat_tag])
+          flagged =
+            ReviewableFlaggedPost.needs_review!(
+              target: Fabricate(:post, topic:),
+              created_by: Discourse.system_user,
+              reviewable_by_moderator: true,
+            )
+
+          get "/review/#{flagged.id}.json"
+
+          expect(response.status).to eq(200)
+          tag_names =
+            response.parsed_body.dig("reviewable", "topic_tags").map { |tag_data| tag_data["name"] }
+          expect(tag_names).to eq([public_tag.name])
+        end
+
+        it "omits restricted payload tags on a queued topic for a category moderator" do
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [
+                  public_tag.name,
+                  "brand-new-proposal",
+                  staff_tag.name,
+                  private_cat_tag.name,
+                  synonym_of_hidden.name,
+                ],
+              },
+            )
+
+          get "/review/#{queued.id}.json"
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.dig("reviewable", "payload", "tags")).to contain_exactly(
+            public_tag.name,
+            "brand-new-proposal",
+          )
+        end
+      end
+
       context "when dsa_reporting_enabled is enabled" do
         fab!(:reviewable, :reviewable_flagged_post)
         fab!(:statement) { Fabricate(:dsa_statement_of_record, reviewable_id: reviewable.id) }
@@ -930,7 +1026,7 @@ RSpec.describe ReviewablesController do
         end
 
         it "returns 404 for an inaccessible whisper" do
-          post1.update!(post_type: Post.types[:whisper])
+          post1.update_column(:post_type, Post.types[:whisper])
 
           get "/review/#{reviewable.id}.json"
 
@@ -1071,6 +1167,35 @@ RSpec.describe ReviewablesController do
         expect(response).to have_http_status(:ok)
         expect(flagged.reload).to be_approved
         expect(flagged_post.user.reload.suspended_till).to eq(expiry)
+        expect(flagged_post.user.suspend_record.details).to eq("Repeated spam")
+        expect(flagged_post.reload).to be_trashed
+        expect(response.parsed_body.dig("reviewable_perform_result", "success")).to eq(true)
+      end
+
+      it "suspends a flagged post's author and deletes the post with a preset reason" do
+        flagged_post = Fabricate(:post)
+        flagged =
+          Fabricate(
+            :reviewable_flagged_post,
+            target: flagged_post,
+            target_created_by: flagged_post.user,
+          )
+        expiry = 2.days.from_now.change(usec: 0)
+
+        put "/review/#{flagged.id}/perform/agree_and_suspend.json",
+            params: {
+              version: flagged.version,
+              reason_key: "combative",
+              suspend_until: expiry.iso8601,
+              post_action: "delete",
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(flagged.reload).to be_approved
+        expect(flagged_post.user.reload.suspended_till).to eq(expiry)
+        expect(flagged_post.user.suspend_record.details).to eq(
+          I18n.t("admin_js.admin.user.suspend_reasons.combative"),
+        )
         expect(flagged_post.reload).to be_trashed
         expect(response.parsed_body.dig("reviewable_perform_result", "success")).to eq(true)
       end
@@ -1124,7 +1249,7 @@ RSpec.describe ReviewablesController do
       it "returns 404 to category moderators for an inaccessible whisper" do
         SiteSetting.enable_category_group_moderation = true
         group_user = Fabricate(:group_user)
-        whisper = Fabricate(:post, post_type: Post.types[:whisper])
+        whisper = Fabricate(:whisper)
         Fabricate(
           :category_moderation_group,
           category: whisper.topic.category,
@@ -1633,6 +1758,30 @@ RSpec.describe ReviewablesController do
         expect(response.code).to eq("409")
       end
 
+      it "returns escaped content when an edited queued post cannot be cooked" do
+        raw = "An <em>updated</em> post & discussion"
+        PrettyText.stubs(:cook).with(raw).raises(ArgumentError, "Cooking failed")
+        Discourse.expects(:warn_exception).with(
+          instance_of(ArgumentError),
+          message: "Failed to cook queued post #{reviewable_post.id}",
+        )
+
+        put "/review/#{reviewable_post.id}.json?version=#{reviewable_post.version}",
+            params: {
+              reviewable: {
+                payload: {
+                  raw: raw,
+                },
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["cooked"]).to eq(
+          "<pre>An &lt;em&gt;updated&lt;/em&gt; post &amp; discussion</pre>",
+        )
+        expect(reviewable_post.reload.payload["raw"]).to eq(raw)
+      end
+
       it "allows you to update a queued post" do
         put "/review/#{reviewable_post.id}.json?version=#{reviewable_post.version}",
             params: {
@@ -1716,6 +1865,125 @@ RSpec.describe ReviewablesController do
 
         expect(response.code).to eq("403")
         expect(reviewable_topic.reload.category_id).to eq(original_category_id)
+      end
+
+      context "with category moderator tag permissions" do
+        fab!(:category)
+        fab!(:author_group, :group)
+        fab!(:mod_group, :group)
+        fab!(:author) { Fabricate(:user, trust_level: TrustLevel[2]) }
+        fab!(:cat_mod) { Fabricate(:user, trust_level: TrustLevel[2]) }
+        fab!(:public_tag) { Fabricate(:tag, name: "req-queue-public") }
+        fab!(:author_only_tag) { Fabricate(:tag, name: "req-queue-author-only") }
+
+        before do
+          SiteSetting.tagging_enabled = true
+          SiteSetting.enable_category_group_moderation = true
+          SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+          author_group.add(author)
+          mod_group.add(cat_mod)
+          Fabricate(:category_moderation_group, category:, group: mod_group)
+          Fabricate(
+            :tag_group,
+            permissions: {
+              author_group.id => TagGroupPermission.permission_types[:full],
+            },
+            tags: [author_only_tag],
+          )
+          sign_in(cat_mod)
+        end
+
+        it "returns 422 without leaking the tag name when a category moderator adds a hidden tag by id" do
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              target_created_by: author,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [],
+              },
+            )
+
+          put "/review/#{queued.id}.json?version=#{queued.version}",
+              params: {
+                reviewable: {
+                  payload: {
+                    tags: [{ id: author_only_tag.id }],
+                  },
+                },
+              }
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.body).not_to include(author_only_tag.name)
+          expect(queued.reload.payload["tags"]).to eq([])
+        end
+
+        it "preserves hidden author tags without returning them in the response" do
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              target_created_by: author,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [author_only_tag.name],
+              },
+            )
+
+          put "/review/#{queued.id}.json?version=#{queued.version}",
+              params: {
+                reviewable: {
+                  payload: {
+                    tags: [public_tag.name],
+                  },
+                },
+              }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body.dig("payload", "tags")).to eq([public_tag.name])
+          expect(queued.reload.payload["tags"]).to contain_exactly(
+            author_only_tag.name,
+            public_tag.name,
+          )
+        end
+
+        it "preserves private category tags without returning them in the response" do
+          private_cat_tag = Fabricate(:tag, name: "req-queue-private-cat")
+          CategoryTagGroup.create!(
+            category: Fabricate(:private_category, group: Fabricate(:group)),
+            tag_group: Fabricate(:tag_group, tags: [private_cat_tag]),
+          )
+          queued =
+            Fabricate(
+              :reviewable_queued_post_topic,
+              category:,
+              target_created_by: author,
+              payload: {
+                "raw" => "Queued post body.",
+                "title" => "Queued topic title",
+                "tags" => [private_cat_tag.name],
+              },
+            )
+
+          put "/review/#{queued.id}.json?version=#{queued.version}",
+              params: {
+                reviewable: {
+                  payload: {
+                    tags: [public_tag.name],
+                  },
+                },
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.dig("payload", "tags")).to eq([public_tag.name])
+          expect(queued.reload.payload["tags"]).to contain_exactly(
+            private_cat_tag.name,
+            public_tag.name,
+          )
+        end
       end
     end
 

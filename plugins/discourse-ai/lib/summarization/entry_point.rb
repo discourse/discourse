@@ -46,6 +46,25 @@ module DiscourseAi
           scope.user.in_any_groups?(ai_agent.allowed_group_ids.to_a)
         end
 
+        plugin.add_to_serializer(:current_user, :can_summarize_chat) do
+          scope.can_request_chat_summary?
+        end
+
+        plugin.register_modifier(:chat_messages_serializer_meta) do |meta, result, guardian|
+          channel = result[:channel]
+          next meta if !channel
+
+          params = result[:params]
+          next meta if params.direction.present? && params.target_date.blank?
+          next meta if !guardian.can_request_chat_summary?
+
+          timezone = Time.find_zone(guardian.user.user_option.timezone) || Time.zone
+          meta.merge(
+            can_summarize_chat:
+              Strategies::ChatMessages.eligible?(channel, today: timezone.now.beginning_of_day),
+          )
+        end
+
         plugin.add_to_serializer(:topic_view, :summarizable) do
           scope.can_see_summary?(object.topic, cached_summary: ai_summary_record)
         end
@@ -131,6 +150,8 @@ module DiscourseAi
         end
 
         plugin.on(:post_destroyed) { |post, _, user| invalidate_summaries(post, actor: user) }
+
+        plugin.on(:post_hidden) { |post| AiSummary.drop_since!(post.topic_id) }
 
         plugin.on(:post_revision_hidden) do |post_revision|
           AiSummary.drop_for_post!(post_revision.post_id)

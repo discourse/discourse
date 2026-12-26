@@ -44,6 +44,7 @@ sw:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -263,10 +264,6 @@ sw:
       staff: "Wasaidizi"
     request_membership_pm:
       title: "Ombi la Uanachama wa @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} chapisho"
-      other: "%{count} machapisho"
   activerecord:
     attributes:
       category:
@@ -275,6 +272,8 @@ sw:
         title: "Kichwa cha Habari"
         category_id: "Kategoria"
       post:
+        raw: "Mwili"
+      post_localization:
         raw: "Mwili"
       user_profile:
         bio_raw: "Kuhusu Mimi"
@@ -341,6 +340,10 @@ sw:
           attributes:
             word:
               too_many: "Maneno mengi sana kwa ajili ya shughuli hiyo"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "lazima iwe siku ya baadae."
       <<: *errors
   general_category_name: "Jumla"
   meta_category_name: "Majibu ya Mtandao"
@@ -517,20 +520,11 @@ sw:
         remove: "Mada hii sio bango tena. Haitatokea tena juu ya kila ukurasa."
   unsubscribed:
     topic_description: "Kuendelea kupata taarifa za %{link}, tumia kidhibiti cha taarifa kilichopo chini au kulia kwa mada."
-    private_topic_description: "Kuendelea kupata taarifa, tumia kidhibiti cha taarifa kilichopo chini au kulia kwa mada."
   unsubscribe:
     unsubscribe: "Jitoe"
-    stop_watching_topic: "Acha kuangalia mada hii, %{link}"
-    mute_topic: "Nyamazisha taarifa zote za mada hii, %{link}"
     unwatch_category: "Acha kuangalia mada zote kwenye %{category}"
     different_user_description: "Umeingia kama mtu mwingine tofauti na mtu tuliyemtumia barua pepe. Tafadhali toka, au ingia kwenye hali-tumizi ya mtu asiyejulikana, na jaribu tena."
     log_out: "Toka"
-    digest_frequency:
-      never: "kamwe"
-      every_30_minutes: "kila dakika 30"
-      every_hour: "kila saa"
-      daily: "kila siku"
-      weekly: "kila wiki"
   user_api_key:
     authorize: "Idhini"
     deny: "Batili"
@@ -845,7 +839,6 @@ sw:
     disabled: "imezuiwa"
     censored_words: "Maneno ambayo yatabadilishwa kuwa &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Futa machapisho yote ambayo yatakuwa yamefichwa baada ya siku 30."
-    allow_user_locale: "Waruhusu watumiaji wachague lugha ya kutumia au kuwasiliana"
     max_post_length: "Kiwango cha juu cha herufi za chapisho zinazokubaliwa"
     show_topic_featured_link_in_digest: "Onyesha kiungo cha mada kwenye barua pepe."
     min_topic_title_length: "Kichwa cha mada kinatakiwa kuwa na zaidi ya herufi"
@@ -857,7 +850,6 @@ sw:
     allow_uncategorized_topics: "Ruhusu mada zitengenezwe bila kategoria. ONYO: Kama kuna mada ambazo hazina kategoria, itakubidi uziweke kwenye kategoria kabla ya kuzima hii."
     allow_duplicate_topic_titles: "Ruhusu mada zenye vichwa vya habari vinavyofanana au vinavyojirudia."
     unique_posts_mins: "Dakika ngapi zipite kabla mtumiaji ajachapisha mada yenye maandishi yale yale tena."
-    educate_until_posts: "Mtumiaji akianza kuandika machapisho mapya (n), onyesha paneli ya ufundishaji kwenye sehemu ya kuandika maneno."
     editing_grace_period: "Kwa sekundi (n) baada ya kuchapisha, uhariri hautatengeneza nakala mpya kwenye historia ya chapisho."
     staff_edit_locks_post: "Machapisho hayataweza kufanyiwa uhariri kama yakihaririwa na wafanyakazi"
     delete_removed_posts_after: "Machapisho yaliyofutwa na mwandishi yataondolewa baada ya masaa (n). Kama ikiwaset kwenye 0, machapisho yataondolewa hapo hapo."
@@ -1168,6 +1160,14 @@ sw:
       Tumekutumia kiungo cha upakuaji kwenye barua pepe iliyo halali sababu ya ulinzi.
 
       (Kama *hauku* omba upakuaji huu, itakubidi uwe na wasiwasi sana - kuna mtu ana ufikivu wa kiongozi kwenye tovuti yako.)
+  bot_roles:
+    timeframes:
+      forever: "milele"
+    confirm:
+      grant: "Toa ufikivu wa Kiongozi"
+      cancel: "Batili"
+    audit:
+      active: "amilifu"
   admin_confirmation_mailer:
     title: "Uthibitisho wa Kiongozi"
     subject_template: "[%{email_prefix}] Thibitisha akaunti mpya ya Kiongozi"
@@ -1785,7 +1785,6 @@ sw:
     store_failure: "Tumeshindwa kutunza upakiaji #%{upload_id} wa mtumiaji #%{user_id}."
     file_missing: "Samahani, inabidi uweke faili la kupakiwa."
     empty: "Samahani, ila faili uliloweka halina kitu."
-    png_to_jpg_conversion_failure_message: "Hitilafu imetokea wakati wa kubadilisha kutoka PNG kwenda JPG."
     attachments:
       too_large: "Samahani, faili unalojaribu kupakia ni kubwa sana (kiwangu cha juu ni KB %{max_size_kb})."
     images:

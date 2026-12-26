@@ -143,6 +143,25 @@ RSpec.describe UserNotifications do
     end
   end
 
+  describe ".suspicious_login" do
+    it "renders the login details in the recipient locale" do
+      SiteSetting.allowed_user_locales = "all"
+      user = Fabricate(:user, locale: "de")
+      client_ip = "192.0.2.1"
+      DiscourseIpInfo.stubs(:get).with(client_ip).returns({})
+
+      mail = UserNotifications.suspicious_login(user, client_ip:, user_agent: "DiscourseHub/1.0")
+
+      expect(mail.subject).to include("Neue Anmeldung von unbekannt")
+      expect(mail.body.decoded).to include(
+        "Ort: unbekannt (#{client_ip})",
+        "Browser: DiscourseHub-App",
+        "Gerät: unbekanntes Gerät – unbekanntes Betriebssystem",
+      )
+      expect(I18n.locale).to eq(:en)
+    end
+  end
+
   describe ".forgot_password" do
     subject(:email) { UserNotifications.forgot_password(user) }
 
@@ -1190,6 +1209,100 @@ RSpec.describe UserNotifications do
     end
   end
 
+  describe "topic reply instructions" do
+    fab!(:responders, :group)
+    fab!(:category) do
+      Fabricate(:category, permissions: { :everyone => :readonly, responders => :create_post })
+    end
+    fab!(:topic) { Fabricate(:topic, category: category) }
+    fab!(:post) { Fabricate(:post, topic: topic) }
+    fab!(:reader, :user)
+    fab!(:responder) { Fabricate(:user, groups: [responders]) }
+
+    def enable_reply_by_email
+      SiteSetting.manual_polling_enabled = true
+      SiteSetting.reply_by_email_address = "reply+%{reply_key}@example.com"
+      SiteSetting.reply_by_email_enabled = true
+    end
+
+    it "offers email replies only to recipients with reply permission on the same topic" do
+      enable_reply_by_email
+      TranslationOverride.upsert!("en", "user_notifications.header_instructions", "Join in!")
+
+      read_only_mail = UserNotifications.mailing_list_notify(reader, post)
+      reply_mail = UserNotifications.mailing_list_notify(responder, post)
+      args = { base_url: Discourse.base_url, url: post.url }
+
+      expect(read_only_mail.text_part.body.decoded).to include(
+        I18n.t("user_notifications.header_instructions_read_only"),
+        I18n.t("user_notifications.respond_instructions_read_only", args),
+      )
+      expect(read_only_mail.text_part.body.decoded).not_to include(
+        I18n.t("user_notifications.reply_by_email", args),
+      )
+      expect(read_only_mail.reply_to).to eq(read_only_mail.from)
+      expect(reply_mail.text_part.body.decoded).to include(
+        "Join in!",
+        I18n.t("user_notifications.reply_by_email", args),
+      )
+      expect(reply_mail.reply_to).to eq([SiteSetting.reply_by_email_address])
+    end
+
+    it "shows admins only a topic link and gives other readers read-only instructions on a closed topic" do
+      enable_reply_by_email
+      post.topic.update!(closed: true)
+      admin = Fabricate(:admin)
+      TranslationOverride.upsert!("en", "user_notifications.header_instructions", "Reply by email.")
+
+      admin_mail = UserNotifications.mailing_list_notify(admin, post)
+      member_mail = UserNotifications.mailing_list_notify(responder, post)
+      args = { base_url: Discourse.base_url, url: post.url }
+
+      expect(admin_mail.reply_to).to eq(admin_mail.from)
+      expect(admin_mail.text_part.body.decoded.lines.map(&:strip)).to include(
+        I18n.t("user_notifications.header_instructions_closed"),
+        I18n.t("user_notifications.visit_link_to_respond_button_only", args),
+      )
+      expect(member_mail.reply_to).to eq(member_mail.from)
+      expect(member_mail.text_part.body.decoded).to include(
+        I18n.t("user_notifications.header_instructions_read_only"),
+        I18n.t("user_notifications.respond_instructions_read_only", args),
+      )
+    end
+
+    it "interpolates custom read-only instructions in HTML and plain text when email replies are disabled" do
+      TranslationOverride.upsert!(
+        "en",
+        "user_notifications.header_instructions_read_only",
+        "For %{recipient_username}, see [this topic](%{base_url}%{url}).",
+      )
+      TranslationOverride.upsert!(
+        "en",
+        "user_notifications.respond_instructions_read_only",
+        "[Message %{username}](%{base_url}/new-message?username=%{username}&title=%{topic_title_url_encoded})",
+      )
+
+      mail =
+        UserNotifications.user_posted(
+          reader,
+          post: post,
+          notification_type: "posted",
+          notification_data_hash: {
+            original_username: post.user.username,
+            topic_title: topic.title,
+          },
+        )
+      message_url =
+        "#{Discourse.base_url}/new-message?username=#{post.user.username}&title=#{UrlHelper.encode_component(topic.title)}"
+      html = Nokogiri::HTML5.fragment(mail.html_part.body.decoded)
+
+      expect(html.at_css(".header-instructions").text).to include("For #{reader.username}")
+      expect(html.at_css(".header-instructions a")["href"]).to eq(post.full_url)
+      expect(html.at_css(".footer a")["href"]).to eq(message_url)
+      expect(mail.text_part.body.decoded).to include("For #{reader.username}", message_url)
+    end
+  end
+
   describe ".user_replied" do
     fab!(:response_by_user) { Fabricate(:user, name: "John Doe") }
     fab!(:category) { Fabricate(:category, name: "India") }
@@ -1379,6 +1492,31 @@ RSpec.describe UserNotifications do
     end
 
     describe "optional placeholders in email body" do
+      it "delivers the literal topic title in both parts of a custom reply template" do
+        title = "Tom & Jerry <notes> (literal &amp;)"
+        topic.update!(title: title)
+        TranslationOverride.upsert!(
+          I18n.locale,
+          "user_notifications.user_replied.text_body_template",
+          "Topic: %{topic_title}",
+        )
+        mail =
+          UserNotifications.user_replied(
+            user,
+            post: response,
+            notification_type: notification.notification_type,
+            notification_data_hash: notification.data_hash.merge(topic_title: title),
+          )
+
+        Email::Sender.new(mail, :user_replied, user).send
+
+        delivered = Mail.read_from_string(ActionMailer::Base.deliveries.last.encoded)
+        expect(delivered.text_part.decoded).to include("Topic: #{title}")
+        html = Nokogiri::HTML5.fragment(delivered.html_part.decoded)
+        expect(html.text).to include("Topic: #{title}")
+        expect(html.css("notes")).to be_empty
+      end
+
       it "renders no body hashtags when the email tag limit is zero" do
         SiteSetting.enable_max_tags_per_email_subject = true
         SiteSetting.max_tags_per_email_subject = 0
@@ -2168,6 +2306,82 @@ RSpec.describe UserNotifications do
       include_examples "supports reply by email"
       include_examples "sets user locale"
     end
+
+    context "when the recipient uses a different locale" do
+      fab!(:user) { Fabricate(:user, locale: "de") }
+      fab!(:post)
+      fab!(:notification) { Fabricate(:mentioned_notification, user:, post:) }
+
+      before { SiteSetting.allowed_user_locales = "all" }
+
+      let(:mail) do
+        UserNotifications.user_mentioned(
+          user,
+          post:,
+          notification_type: notification.notification_type,
+          notification_data_hash: notification.data_hash,
+        )
+      end
+
+      let(:body_key) { "user_notifications.user_mentioned.text_body_template" }
+
+      it "uses the recipient locale for the sender display name override" do
+        TranslationOverride.upsert!("de", "email_from", "Nachricht von %{site_name}")
+
+        expect(mail[:from].display_names).to eq(["Nachricht von #{Email.site_title}"])
+        expect(I18n.locale).to eq(:en)
+      end
+
+      it "renders the recipient's customized body in both text and HTML" do
+        custom_body = "Du wurdest in einem Beitrag erwähnt."
+        TranslationOverride.upsert!("de", body_key, custom_body)
+
+        renderer = Email::Renderer.new(mail)
+        expect(renderer.text).to include(custom_body)
+        expect(renderer.html).to include(custom_body)
+        expect(I18n.locale).to eq(:en)
+      end
+
+      after do
+        TranslationOverride.revert!("de", [body_key, "email_from"])
+        TranslationOverride.revert!(SiteSetting.default_locale.to_s, body_key)
+      end
+
+      it "serves the text-only mail when only the default locale has a body override" do
+        # Matches the pre-existing default-locale suppression: the de recipient
+        # keeps its stock body text (the en override only wins for locales with
+        # no translation), and the stock HTML is dropped so both parts agree.
+        TranslationOverride.upsert!(SiteSetting.default_locale, body_key, "Custom English body")
+
+        renderer = Email::Renderer.new(mail)
+        expect(mail.html_part).to be_nil
+        expect(renderer.text).to include(post.raw)
+        expect(renderer.text).not_to include("Custom English body")
+        expect(I18n.locale).to eq(:en)
+      end
+
+      it "uses the fallback locale's customized body in both parts when the recipient locale has no translation" do
+        custom_body = "Customized fallback body"
+        TranslationOverride.upsert!(SiteSetting.default_locale, body_key, custom_body)
+
+        # Saving an override schedules a reload. Load German before removing its template.
+        I18n.with_locale(:de) { I18n.ensure_all_loaded! }
+        I18n.backend.store_translations(
+          :de,
+          user_notifications: {
+            user_mentioned: {
+              text_body_template: nil,
+            },
+          },
+        )
+
+        renderer = Email::Renderer.new(mail)
+
+        expect(renderer.text).to include(custom_body)
+        expect(renderer.html).to include(custom_body)
+        expect(I18n.locale).to eq(:en)
+      end
+    end
   end
 
   describe "group mentioned email" do
@@ -2285,7 +2499,7 @@ RSpec.describe UserNotifications do
 
         expect(html.css("[onerror], img[src='x']")).to be_empty
         expect(html.text).to include(post.topic.title)
-        expect(renderer.text).to include(post.topic.title)
+        expect(renderer.text).to eq(mail.text_part.body.decoded)
         expect(html.css("a").map { |link| link["href"] }).to include(post.topic.url)
       end
     end

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import EmojiPicker from "discourse/components/emoji-picker";
@@ -167,13 +166,12 @@ export default class Chat extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.chatSeparateSidebarModeOptions as |option|}}
-              <select.Option @value={{option.value}}>
-                {{option.name}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.chatSeparateSidebarModeOptions}}
+            @valueField="value"
+            @variant="static"
+          />
         </form.Field>
       </form.Section>
       <form.Section @title={{i18n "chat.accessibility_title"}}>

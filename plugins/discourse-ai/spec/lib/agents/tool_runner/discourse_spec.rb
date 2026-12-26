@@ -191,6 +191,29 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         )
       end
 
+      it "omits restricted tags from filterTopics by default" do
+        SiteSetting.tagging_enabled = true
+        restricted_tag = Fabricate(:tag, name: "tool-private-cat-tag")
+        CategoryTagGroup.create!(
+          category: Fabricate(:private_category, group: Fabricate(:group)),
+          tag_group: Fabricate(:tag_group, tags: [restricted_tag]),
+        )
+        topic = Fabricate(:topic, category: category, tags: [tag1, restricted_tag])
+        Fabricate(:post, topic: topic)
+
+        script = <<~JS
+          function invoke(params) {
+            return discourse.filterTopics({ q: "category:" + params.category });
+          }
+        JS
+
+        tool = create_tool(script: script)
+        result = tool.runner({ "category" => category.slug }, llm: nil, bot_user: nil).invoke
+
+        serialized_topic = result["topics"].find { |topic_data| topic_data["id"] == topic.id }
+        expect(serialized_topic["tags"]).to contain_exactly(tag1.name)
+      end
+
       it "respects the limit parameter" do
         3.times do |i|
           Fabricate(:topic, category: category, title: "Legal knowledge topic number #{i}")
@@ -295,6 +318,32 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         expect(result["rows"].length).to be > 0
         expect(result["rows"].first["title"]).to eq(topic.title)
+      end
+
+      it "omits private category restricted tags from public search results" do
+        SiteSetting.tagging_enabled = true
+        public_tag = Fabricate(:tag, name: "public-search-tag")
+        restricted_tag = Fabricate(:tag, name: "private-cat-search-tag")
+        restricted_group = Fabricate(:tag_group, tags: [restricted_tag])
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        private_category.tag_groups << restricted_group
+        topic.tags = [public_tag, restricted_tag]
+
+        SearchIndexer.index(topic, force: true)
+        SearchIndexer.index(post, force: true)
+
+        script = <<~JS
+          function invoke(params) {
+            return discourse.search({ search_query: params.query });
+          }
+        JS
+
+        tool = create_tool(script: script)
+        runner = tool.runner({ "query" => "banana" }, llm: nil, bot_user: nil)
+
+        result = runner.invoke
+
+        expect(result["rows"].first["tags"]).to eq(public_tag.name)
       end
     end
 
@@ -413,7 +462,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         initial_message_count = Chat::Message.count
         expect { runner.invoke }.to raise_error(
-          MiniRacer::RuntimeError,
+          QuickRacer::RuntimeError,
           /Channel not found: non_existent_channel/,
         )
 
@@ -441,7 +490,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         initial_message_count = Chat::Message.count
         expect { runner.invoke }.to raise_error(
-          MiniRacer::RuntimeError,
+          QuickRacer::RuntimeError,
           /User not found: non_existent_user/,
         )
 
@@ -531,7 +580,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         tool = create_tool(script: script)
         runner = tool.runner({}, llm: nil, bot_user: bot_user)
 
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Agent not found/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Agent not found/)
       end
 
       it "can update a agent after fetching it" do
@@ -596,6 +645,115 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         expect(reply.raw).to eq("Agent response")
         expect(reply.user).to eq(bot_user)
+      end
+
+      it "filters the nested reply prompt by the context user's visibility" do
+        responder.ensure_user!
+        hidden_post =
+          Fabricate(:post, topic: topic, raw: "HIDDEN-NESTED-CANARY-8834 is the door code")
+        hidden_post.hide!(PostActionType.types[:inappropriate])
+        bot_source_post = Fabricate(:post, topic: topic, user: bot_user, raw: "bot approval card")
+        tool = create_tool(script: script)
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            post: bot_source_post,
+            user: user,
+            guardian: user.guardian,
+          )
+        runner = tool.runner({}, llm: nil, bot_user: bot_user, context: context)
+
+        expect(user.guardian.can_see?(hidden_post)).to eq(false)
+        expect(bot_user.guardian.can_see_all_hidden_posts?).to eq(true)
+
+        prompts = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          ["Agent response"],
+        ) do |_, _, captured|
+          runner.invoke
+          prompts = captured
+        end
+
+        prompt_text =
+          prompts
+            .flat_map { |prompt| prompt.messages.map { |message| message[:content].to_s } }
+            .join("\n")
+        expect(prompt_text).to include(post.raw)
+        expect(prompt_text).not_to include("HIDDEN-NESTED-CANARY-8834")
+      end
+    end
+
+    context "when a write raises" do
+      fab!(:chat_channel)
+
+      before { SiteSetting.chat_enabled = true }
+
+      def error_from(call)
+        script = <<~JS
+          function invoke(params) {
+            try {
+              return #{call};
+            } catch (e) {
+              return e.message;
+            }
+          }
+        JS
+        create_tool(script: script).runner(
+          { category_id: category.id, topic_id: topic.id, channel: chat_channel.name },
+          llm: nil,
+          bot_user: bot_user,
+        ).invoke
+      end
+
+      let(:create_topic) do
+        "discourse.createTopic({ category_id: params.category_id, title: 'A title', raw: 'Raw' })"
+      end
+      let(:create_post) { "discourse.createPost({ topic_id: params.topic_id, raw: 'Raw' })" }
+
+      def create_message(message)
+        "discourse.createChatMessage({ channel_name: params.channel, message: '#{message}' })"
+      end
+
+      def create_staged_user(username)
+        "discourse.createStagedUser({ email: 'a@example.com', username: '#{username}' })"
+      end
+
+      it "hides and logs unexpected errors" do
+        secret = NoMethodError.new("undefined method 'secret' for nil")
+        PostCreator.any_instance.stubs(:create).raises(secret)
+        User.stubs(:create!).raises(secret)
+        ChatSDK::Message.stubs(:create).raises(secret)
+        Discourse.expects(:warn_exception).with(secret, anything).times(4)
+
+        expect(error_from(create_topic)).to eq(
+          "Failed to create topic: An unexpected error occurred",
+        )
+        expect(error_from(create_post)).to eq("Failed to create post: An unexpected error occurred")
+        expect(error_from(create_staged_user("staged"))).to eq(
+          "Failed to create staged user: An unexpected error occurred",
+        )
+        expect(error_from(create_message("Hi"))).to eq(
+          "Failed to create chat message: An unexpected error occurred",
+        )
+      end
+
+      it "returns the reason for a refused write" do
+        Discourse.expects(:warn_exception).never
+
+        expect(error_from(create_staged_user("no spaces allowed"))).to start_with(
+          "Failed to create staged user: Validation failed: Username",
+        )
+
+        dm = Fabricate(:direct_message_channel, users: [Fabricate(:user), Fabricate(:user)])
+        dm.update!(name: "Private chat")
+        chat_channel.name = dm.name
+        expect(error_from(create_message("Hi"))).to start_with(
+          "Failed to create chat message: Couldn't find membership",
+        )
+
+        PostCreator.any_instance.stubs(:create).raises(RateLimiter::LimitExceeded.new(30))
+        expect(error_from(create_post)).to start_with(
+          "Failed to create post: You’ve performed this action too many times",
+        )
       end
     end
 
@@ -752,7 +910,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         tool = create_tool(script: script)
         runner = tool.runner({}, llm: nil, bot_user: nil)
 
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Category not found/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Category not found/)
       end
     end
 
@@ -842,7 +1000,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         tool = create_tool(script: script)
         runner = tool.runner({}, llm: nil, bot_user: nil)
 
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Topic not found/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Topic not found/)
       end
     end
 
@@ -942,6 +1100,43 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         expect(topic_with_category.reload.tags.pluck(:name)).to contain_exactly(
           "old_tag",
           "new_tag",
+        )
+      end
+
+      it "omits restricted tags from editTopic responses for non-admin users" do
+        editor = Fabricate(:user, trust_level: TrustLevel[4])
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+        restricted_tag = Fabricate(:tag, name: "edit-tool-staff-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [restricted_tag],
+        )
+        public_tag = Fabricate(:tag, name: "edit-tool-public-tag")
+        topic_with_category.tags = [restricted_tag]
+
+        tool.update!(
+          script:
+            "function invoke(params) { return discourse.editTopic(params.topic_id, { tags: ['edit-tool-public-tag'] }, { append: true, username: params.username }); }",
+        )
+        runner =
+          described_class.new(
+            parameters: {
+              topic_id: topic_with_category.id,
+              username: editor.username,
+            },
+            llm: llm,
+            bot_user: bot_user,
+            tool: tool,
+          )
+        result = runner.invoke
+        expect(result["success"]).to eq(true)
+        expect(result["topic"]["tags"]).to eq([public_tag.name])
+        expect(topic_with_category.reload.tags.pluck(:name)).to contain_exactly(
+          restricted_tag.name,
+          public_tag.name,
         )
       end
 
@@ -1289,21 +1484,21 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             "function invoke(params) { return discourse.editTopic(params.topic_id, { visible: false }, { username: params.username }); }",
             params.merge(topic_id: private_topic.id),
           )
-        }.to raise_error(MiniRacer::RuntimeError, /Permission denied/)
+        }.to raise_error(QuickRacer::RuntimeError, /Permission denied/)
 
         expect {
           run_tool(
             'function invoke(params) { return discourse.createTopic({ title: "Test title", raw: "Test body", category_id: params.category_id, username: params.username }); }',
             params.merge(category_id: private_category.id),
           )
-        }.to raise_error(MiniRacer::RuntimeError, /Permission denied/)
+        }.to raise_error(QuickRacer::RuntimeError, /Permission denied/)
 
         expect {
           run_tool(
             'function invoke(params) { return discourse.createPost({ topic_id: params.topic_id, raw: "Test reply", username: params.username }); }',
             params.merge(topic_id: private_topic.id),
           )
-        }.to raise_error(MiniRacer::RuntimeError, /Permission denied/)
+        }.to raise_error(QuickRacer::RuntimeError, /Permission denied/)
       end
 
       it "defaults to bot_user when no username is provided" do
@@ -1514,7 +1709,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             "function invoke(params) { return discourse.setCustomField('invalid', 1, 'key', 'val'); }",
         )
         runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Invalid type/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Invalid type/)
       end
 
       it "throws error for invalid type in getCustomField" do
@@ -1523,7 +1718,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             "function invoke(params) { return discourse.getCustomField('invalid', 1, 'key'); }",
         )
         runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Invalid type/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Invalid type/)
       end
 
       it "throws error for key too long" do
@@ -1544,7 +1739,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             bot_user: bot_user,
             tool: tool,
           )
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Key too long/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Key too long/)
       end
 
       it "throws error for value too long" do
@@ -1565,7 +1760,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
             bot_user: bot_user,
             tool: tool,
           )
-        expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Value too long/)
+        expect { runner.invoke }.to raise_error(QuickRacer::RuntimeError, /Value too long/)
       end
     end
   end

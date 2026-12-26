@@ -7,18 +7,59 @@ class PostAnalyzer
     Onebox::Engine::AudioOnebox,
   ]
 
-  def self.embedded_media_count(fragment)
-    doc = fragment.dup
-    doc.css("aside.onebox, .elided").remove
+  COSMETIC_MEDIA_ATTRIBUTES = %w[alt role title width height]
+
+  ONEBOX_CLASS = "nokogiri-builtin:css-class(@class, 'onebox')"
+  ONEBOX_LINKS = "descendant::*[local-name() = 'a' and #{ONEBOX_CLASS}]"
+  EXCLUDED_ELEMENTS =
+    "descendant::*[(local-name() = 'aside' and #{ONEBOX_CLASS}) or nokogiri-builtin:css-class(@class, 'elided')]"
+  RENDERED_MEDIA =
+    "descendant::*[local-name() = 'img' or local-name() = 'video' or local-name() = 'audio' or nokogiri-builtin:css-class(@class, 'video-placeholder-container')]"
+  private_constant :ONEBOX_CLASS, :ONEBOX_LINKS, :EXCLUDED_ELEMENTS, :RENDERED_MEDIA
+
+  def self.extract_embedded_media!(doc)
+    doc.xpath(EXCLUDED_ELEMENTS).remove
 
     rendered =
       doc
-        .css("img, video, audio, .video-placeholder-container")
+        .xpath(RENDERED_MEDIA)
         .reject { |node| node.classes.intersect?(Post.allowed_image_classes) }
     pending =
-      doc.css("a.onebox").select { |link| link.at_css("img").nil? && media_onebox?(link["href"]) }
+      doc
+        .xpath(ONEBOX_LINKS)
+        .select { |link| link.at_css("img").nil? && media_onebox?(link["href"]) }
 
-    rendered.size + pending.size
+    rendered + pending
+  end
+  private_class_method :extract_embedded_media!
+
+  def self.embedded_media_count(fragment)
+    extract_embedded_media!(fragment.dup).size
+  end
+
+  def self.embedded_media_keys(fragment)
+    doc = fragment.dup
+    media = extract_embedded_media!(doc)
+    COSMETIC_MEDIA_ATTRIBUTES.each do |name|
+      doc.xpath("descendant::*[@*[local-name() = '#{name}']]").remove_attr(name)
+    end
+
+    containers = media.map { |node| node.parent.name == "picture" ? node.parent : node }.to_set
+    containers.merge(doc.xpath(ONEBOX_LINKS))
+
+    keys = {}
+    doc
+      .xpath("descendant::*")
+      .each do |container|
+        next if containers.exclude?(container) || keys.key?(container)
+
+        copy = container.dup
+        xml = copy.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+        key = Digest::SHA256.hexdigest("#{copy.to_html}\0#{xml}")
+        container.xpath("descendant-or-self::*").each { |node| keys[node] = key }
+      end
+
+    media.map { |node| keys[node] }
   end
 
   def self.media_onebox?(url)
@@ -105,6 +146,14 @@ class PostAnalyzer
     return 0 if @raw.blank?
 
     self.class.embedded_media_count(Nokogiri::HTML5.fragment(cooked))
+  end
+
+  def embedded_media_keys
+    return [] if @raw.blank?
+
+    self.class.embedded_media_keys(
+      Nokogiri::HTML5.fragment(cook(@raw, topic_id: @topic_id) { false }),
+    )
   end
 
   # How many attachments are present in the post

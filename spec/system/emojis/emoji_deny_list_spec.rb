@@ -25,13 +25,15 @@ describe "Emoji deny list" do
   end
 
   describe "when visiting topics" do
-    SiteSetting.emoji_deny_list = "monkey"
-    Emoji.clear_cache
-
-    fab!(:topic) { Fabricate(:topic, title: "Time for :monkey: business") }
-    fab!(:post) { Fabricate(:post, topic: topic, raw: "We have no time to :monkey: around!") }
+    before do
+      SiteSetting.emoji_deny_list = "monkey"
+      Emoji.clear_cache
+    end
 
     it "removes denied emojis from the page title, heading, and body" do
+      topic = Fabricate(:topic, title: "Time for :monkey: business")
+      Fabricate(:post, topic: topic, raw: "We have no time to :monkey: around!")
+
       topic_page.visit_topic(topic)
       expect(page.title).to eq("Time for business - Discourse")
       expect(topic_page).to have_topic_title("Time for business")

@@ -25,6 +25,22 @@ RSpec.describe SessionController do
 
     before { SiteSetting.enable_local_logins_via_email = true }
 
+    it "explains password removal only for an unverified registration" do
+      user.update!(active: false)
+
+      get "/session/email-login/#{email_token.token}.json"
+
+      expect(response.parsed_body["password_removal_required"]).to eq(true)
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      expect(user).not_to be_active
+      expect(email_token.reload).not_to be_confirmed
+      expect(session[:current_user_id]).to be_nil
+
+      user.update!(active: true)
+      get "/session/email-login/#{email_token.token}.json"
+      expect(response.parsed_body).not_to have_key("password_removal_required")
+    end
+
     context "when local logins via email disabled" do
       before { SiteSetting.enable_local_logins_via_email = false }
 
@@ -241,6 +257,93 @@ RSpec.describe SessionController do
     end
 
     context "with valid token" do
+      it "prevents a pre-registrant from signing in after the email owner verifies their address" do
+        get "/session/hp.json"
+        signup_challenge = response.parsed_body
+        post "/users.json",
+             params: {
+               email: "email-owner@example.com",
+               username: "preregistered-owner",
+               password: "attacker-chosen-password",
+               password_confirmation: signup_challenge["value"],
+               challenge: signup_challenge["challenge"].reverse,
+             }
+        expect(response.parsed_body["success"]).to eq(true)
+        preregistered = User.find_by_email("email-owner@example.com")
+        expect(preregistered).not_to be_active
+
+        post "/session.json",
+             params: {
+               login: preregistered.username,
+               password: "attacker-chosen-password",
+             }
+        expect(session[:current_user_id]).to be_nil
+
+        token = Fabricate(:email_token, user: preregistered, scope: EmailToken.scopes[:email_login])
+        post "/session/email-login/#{token.token}.json"
+        expect(session[:current_user_id]).to eq(preregistered.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(response.cookies).not_to have_key("unverified_password_removed")
+
+        private_topic = Fabricate(:private_message_topic, user: admin, recipient: preregistered)
+        private_post =
+          Fabricate(:post, topic: private_topic, user: admin, raw: "Private message for 猫")
+        get "/t/#{private_topic.id}.json"
+        expect(response.parsed_body.dig("post_stream", "posts", 0, "cooked")).to eq(
+          private_post.cooked,
+        )
+
+        attacker = ActionDispatch::Integration::Session.new(Rails.application)
+        attacker.post "/session.json",
+                      params: {
+                        login: preregistered.username,
+                        password: "attacker-chosen-password",
+                      }
+        expect(attacker.response.parsed_body["error"]).to be_present
+        attacker.get "/session/current.json"
+        expect(attacker.response.status).to eq(404)
+        attacker.get "/t/#{private_topic.id}.json"
+        expect(attacker.response.status).to eq(404)
+        expect(attacker.response.body).not_to include(private_post.cooked)
+      end
+
+      it "preserves the password of a verified account that was later deactivated" do
+        user.activate
+        user.deactivate(Discourse.system_user)
+        post "/session/email-login/#{email_token.token}.json"
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      end
+
+      it "preserves a previously verified password after an email change and admin deactivation" do
+        user.activate
+        user.update_last_seen!(Time.zone.now, force: true)
+        user.update!(email: "changed-email@example.com")
+        user.deactivate(Discourse.system_user)
+
+        post "/session/email-login/#{email_token.token}.json"
+
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(response.parsed_body["redirect_url"]).to be_nil
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      end
+
+      it "removes the earlier password before approval and lets the approved owner sign in by email" do
+        SiteSetting.must_approve_users = true
+        user.update!(active: false, approved: false)
+        post "/session/email-login/#{email_token.token}.json"
+
+        expect(response.parsed_body["error"]).to eq(I18n.t("login.not_approved"))
+        expect(user.reload).not_to have_password
+
+        user.update!(approved: true)
+        next_token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+        post "/session/email-login/#{next_token.token}.json"
+
+        expect(session[:current_user_id]).to eq(user.id)
+      end
+
       it "returns success and grants fresh login session trust" do
         freeze_time
         post "/session/email-login/#{email_token.token}.json"
@@ -254,6 +357,19 @@ RSpec.describe SessionController do
         freeze_time 6.minutes.from_now
         get "/u/trusted-session.json"
         expect(response.parsed_body["failed"]).to eq("FAILED")
+      end
+
+      it "logs in a user with a passkey and no 2FA when default second_factor_method is submitted" do
+        Fabricate(:passkey_with_random_credential, user: user)
+
+        post "/session/email-login/#{email_token.token}.json",
+             params: {
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["success"]).to eq("OK")
+        expect(session[:current_user_id]).to eq(user.id)
       end
 
       it "fails when local logins via email is disabled" do
@@ -732,6 +848,29 @@ RSpec.describe SessionController do
       expect(response.body).to eq(existing_email_body)
     end
 
+    context "when signing up with an email from a disallowed domain" do
+      before do
+        user
+        SiteSetting.allowed_email_domains = "allowed.com"
+      end
+
+      it "returns the not allowed error without sending a code for any email" do
+        expect_not_enqueued_with(job: :send_email_login_code) do
+          post "/session/login-code.json", params: honeypot_magic(email: user.email, signup: true)
+          existing_email_response = response.parsed_body
+
+          post "/session/login-code.json",
+               params: honeypot_magic(email: "unknown@example.com", signup: true)
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq(existing_email_response)
+          expect(response.parsed_body["error"]).to eq(
+            User.new.errors.full_message(:email, I18n.t("user.email.not_allowed")),
+          )
+        end
+      end
+    end
+
     context "when the signup IP has reached the account limit" do
       let(:ip_address) { "192.0.2.1" }
 
@@ -875,10 +1014,22 @@ RSpec.describe SessionController do
       sso.payload
     end
 
+    it "filters the code from the logged parameters" do
+      logged_params = nil
+      callback = ->(*args) { logged_params = args.last[:params] }
+
+      ActiveSupport::Notifications.subscribed(callback, "start_processing.action_controller") do
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
+      end
+
+      expect(response.parsed_body.dig("user", "username")).to eq(user.username)
+      expect(logged_params["login_code"]).to eq("[FILTERED]")
+    end
+
     it "returns a 404 when login via code is disabled" do
       SiteSetting.enable_local_logins_via_code = false
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
       expect(response.status).to eq(404)
     end
@@ -887,7 +1038,7 @@ RSpec.describe SessionController do
       before { SiteSetting.enable_local_logins = false }
 
       it "returns a 404 because login via code is unavailable" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
         expect(response.status).to eq(404)
       end
@@ -897,7 +1048,7 @@ RSpec.describe SessionController do
       before { SiteSetting.enable_local_logins_via_email = false }
 
       it "returns a 404 because login via code is unavailable" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
         expect(response.status).to eq(404)
       end
@@ -911,7 +1062,7 @@ RSpec.describe SessionController do
       end
 
       it "returns a 403" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
         expect(response.status).to eq(403)
       end
@@ -920,19 +1071,19 @@ RSpec.describe SessionController do
     it "redirects home when the user is already logged in" do
       sign_in(user)
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
       expect(response).to redirect_to("/")
     end
 
     it "returns a 400 for a malformed code" do
-      post "/session/login-code/verify.json", params: { email: user.email, code: "abc" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "abc" }
 
       expect(response.status).to eq(400)
     end
 
     it "renders an error when no code was requested" do
-      post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
@@ -940,12 +1091,19 @@ RSpec.describe SessionController do
     end
 
     it "renders an error for a wrong code" do
+      user.update!(active: false)
       wrong_code = code == "000000" ? "000001" : "000000"
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: wrong_code }
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             login_code: wrong_code,
+             confirm_password_removal: true,
+           }
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+      expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
       expect(session[:current_user_id]).to be_nil
     end
 
@@ -953,7 +1111,7 @@ RSpec.describe SessionController do
       before { SiteSetting.site_archived = true }
 
       it "still logs in an existing user with a correct code" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body.dig("user", "username")).to eq(user.username)
@@ -969,7 +1127,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: new_email,
-                 code: new_code.code,
+                 login_code: new_code.code,
                  username: "archived-new-user",
                }
         end.not_to change { User.count }
@@ -983,7 +1141,7 @@ RSpec.describe SessionController do
 
     it "logs in an existing user with a correct code and grants fresh login trust" do
       freeze_time
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("user", "username")).to eq(user.username)
@@ -996,6 +1154,85 @@ RSpec.describe SessionController do
       freeze_time 6.minutes.from_now
       get "/u/trusted-session.json"
       expect(response.parsed_body["failed"]).to eq("FAILED")
+    end
+
+    it "removes an unverified registration password before logging in with a code" do
+      user.update!(active: false)
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
+
+      expect(response.parsed_body).to eq("password_removal_required" => true)
+      expect(session[:current_user_id]).to be_nil
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+      expect(user).not_to be_active
+      expect(login_code.reload.consumed_at).to be_nil
+
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             login_code: code,
+             confirm_password_removal: true,
+           }
+
+      expect(session[:current_user_id]).to eq(user.id)
+      expect(response.parsed_body["redirect_url"]).to be_nil
+      expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
+    end
+
+    context "when activation fails validation" do
+      before do
+        user.update!(active: false)
+        field = Fabricate(:user_field, show_on_profile: true)
+        user.set_user_field(field.id, "newlyblocked")
+        user.custom_fields["activation_reminder"] = true
+        user.save!
+        Fabricate(:watched_word, word: "newlyblocked", action: WatchedWord.actions[:block])
+      end
+
+      it "returns an error without signing in or consuming the login code" do
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+             }
+
+        expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+        expect(session[:current_user_id]).to be_nil
+        expect(login_code.reload.consumed_at).to be_nil
+      end
+
+      it "returns an error without signing in or redeeming the invite" do
+        invite = Fabricate(:invite, email: nil)
+
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+             }
+
+        expect(response.parsed_body).to eq("error" => I18n.t("email_login_code.invalid_code"))
+        expect(session[:current_user_id]).to be_nil
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(invite.reload).not_to be_redeemed
+      end
+    end
+
+    it "preserves a provider handoff after removing an unverified password" do
+      host! Discourse.current_hostname
+      user.update!(active: false)
+      begin_discourse_connect_provider_handoff
+
+      post "/session/login-code/verify.json",
+           params: {
+             email: user.email,
+             login_code: code,
+             confirm_password_removal: true,
+           }
+      expect(cookies[:sso_payload]).to be_blank
+      expect(response.status).to eq(302)
+      expect(response.location).to start_with("http://ask.example.com/sso")
     end
 
     it "activates the address the code was sent to when the primary email was changed before verification" do
@@ -1017,7 +1254,8 @@ RSpec.describe SessionController do
       post "/session/login-code/verify.json",
            params: {
              email: secondary_code.email,
-             code: secondary_code.code,
+             login_code: secondary_code.code,
+             confirm_password_removal: true,
            }
       expect(response.status).to eq(200)
 
@@ -1040,7 +1278,7 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: "attacker@example.com",
-               code:,
+               login_code: code,
                username: "invited-person",
              }
 
@@ -1058,7 +1296,11 @@ RSpec.describe SessionController do
       end
 
       it "keeps the invite and code available until a username is chosen" do
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1072,7 +1314,11 @@ RSpec.describe SessionController do
         SiteSetting.default_trust_level = 0
         SiteSetting.default_invitee_trust_level = 2
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1082,12 +1328,31 @@ RSpec.describe SessionController do
       it "activates an existing inactive invitee and keeps them signed in" do
         user.update!(email: invite.email, active: false)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
+
+        expect(response.parsed_body).to eq("password_removal_required" => true)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(invite.reload).not_to be_redeemed
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+               confirm_password_removal: true,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to be_nil
         expect(invite.reload).to be_redeemed
         expect(login_code.reload.consumed_at).to be_present
+        expect(response.parsed_body["redirect_url"]).to eq(topic.relative_url)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
 
         get "/session/current.json"
 
@@ -1098,7 +1363,11 @@ RSpec.describe SessionController do
       it "redeems an invite addressed to an existing user's secondary email" do
         Fabricate(:secondary_email, user:, email: invite.email)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to be_nil
@@ -1118,7 +1387,11 @@ RSpec.describe SessionController do
           suspended_at: Time.zone.now,
         )
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body).to eq(
@@ -1137,7 +1410,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
              },
              headers: {
                "REMOTE_ADDR" => "192.0.2.1",
@@ -1164,7 +1437,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
              },
              headers: {
                "REMOTE_ADDR" => "192.0.2.1",
@@ -1183,7 +1456,11 @@ RSpec.describe SessionController do
         SiteSetting.must_approve_users = true
         user.update!(email: invite.email, approved: false)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to eq(I18n.t("login.not_approved"))
@@ -1195,7 +1472,11 @@ RSpec.describe SessionController do
       it "does not consume the code when the invite expires before verification" do
         invite.update!(expires_at: 1.day.ago)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
@@ -1212,7 +1493,7 @@ RSpec.describe SessionController do
            params: {
              invite_key: invite.invite_key,
              email: user.email,
-             code:,
+             login_code: code,
            }
 
       expect(response.status).to eq(200)
@@ -1245,7 +1526,8 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: secondary_code.email,
-               code: secondary_code.code,
+               login_code: secondary_code.code,
+               confirm_password_removal: true,
              }
         expect(response.status).to eq(200)
 
@@ -1266,7 +1548,7 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: secondary_email.email,
-               code: secondary_code.code,
+               login_code: secondary_code.code,
              }
 
         expect(response.status).to eq(200)
@@ -1285,7 +1567,7 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: login_code.email,
-               code:,
+               login_code: code,
              }
 
         expect(response.status).to eq(200)
@@ -1303,7 +1585,11 @@ RSpec.describe SessionController do
       before { user.update!(email: invite.email) }
 
       it "requires the second factor before redeeming the invite" do
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["second_factor_required"]).to eq(true)
@@ -1314,7 +1600,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
                second_factor_token: ROTP::TOTP.new(user_second_factor.data).now,
                second_factor_method: UserSecondFactor.methods[:totp],
              }
@@ -1329,7 +1615,7 @@ RSpec.describe SessionController do
     it "follows a pending DiscourseConnect provider handoff for an existing user" do
       begin_discourse_connect_provider_handoff
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(302)
       expect(response.location).to start_with("http://ask.example.com/sso")
@@ -1346,7 +1632,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
                username: "invited-person",
              }
 
@@ -1360,7 +1646,11 @@ RSpec.describe SessionController do
         user.update!(email: invite.email)
         begin_discourse_connect_provider_handoff
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(302)
         expect(response.location).to start_with("http://ask.example.com/sso")
@@ -1379,7 +1669,7 @@ RSpec.describe SessionController do
       post "/session/login-code/verify.json",
            params: {
              email: alias_email,
-             code: alias_login_code.code,
+             login_code: alias_login_code.code,
            }
 
       expect(response.status).to eq(200)
@@ -1391,7 +1681,7 @@ RSpec.describe SessionController do
     it "does not log in a suspended user" do
       user.update!(suspended_till: 2.days.from_now, suspended_at: Time.zone.now)
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["reason"]).to eq("suspended")
@@ -1401,7 +1691,7 @@ RSpec.describe SessionController do
     it "shows the pending approval result for an existing unapproved user" do
       SiteSetting.must_approve_users = true
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body).to eq("pending_approval" => true)
@@ -1417,7 +1707,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username:,
                }
 
@@ -1434,7 +1724,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "valid-chosen-name",
              }
 
@@ -1446,7 +1736,11 @@ RSpec.describe SessionController do
         Jobs.run_immediately!
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
 
         %w[MoDeRaToR ACCOUNT-CREATED].each do |username|
@@ -1476,7 +1770,11 @@ RSpec.describe SessionController do
         SiteSetting.full_name_requirement = "required_at_signup"
         user_field = Fabricate(:user_field, name: "Occupation")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         signup_token = response.parsed_body["signup_token"]
         expect(response.status).to eq(200)
@@ -1518,7 +1816,11 @@ RSpec.describe SessionController do
       it "allows correcting an invalid password without consuming the verified proof" do
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
 
         post "/session/login-code/verify.json",
@@ -1561,7 +1863,11 @@ RSpec.describe SessionController do
       it "rejects an expired or reused signup proof" do
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
 
         freeze_time 11.minutes.from_now do
@@ -1575,7 +1881,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code: fresh_code.code,
+               login_code: fresh_code.code,
              }
         fresh_token = response.parsed_body["signup_token"]
         post "/session/login-code/verify.json",
@@ -1599,7 +1905,11 @@ RSpec.describe SessionController do
       it "does not turn a signup continuation into an existing-account login" do
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
         existing_user = Fabricate(:user, email: "newuser@example.com")
         Fabricate(:user_second_factor_totp, user: existing_user)
@@ -1623,7 +1933,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: " NEWUSER@example.com ",
-               code:,
+               login_code: code,
                username: "newuser",
              }
 
@@ -1637,7 +1947,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                generated_username: true,
              }
 
@@ -1660,7 +1970,11 @@ RSpec.describe SessionController do
           .times(4)
           .returns("moderator", "account-created", "admin", "account-created")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(
           response.parsed_body.slice("username_required", "generated_username", "username"),
@@ -1690,11 +2004,15 @@ RSpec.describe SessionController do
           .with("second-candidate")
           .returns(false)
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
+             }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
                username: "first-candidate",
              }
 
@@ -1722,13 +2040,17 @@ RSpec.describe SessionController do
         plugin_instance.register_modifier(:email_login_code_username_mode, &modifier)
         UserNameSuggester.stubs(:suggest).returns("first-candidate", "second-candidate")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         Fabricate(:user, username: response.parsed_body["username"])
 
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "first-candidate",
              }
 
@@ -1745,7 +2067,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "second-candidate",
                generated_username: false,
              }
@@ -1775,7 +2097,11 @@ RSpec.describe SessionController do
         modifier = proc { |_, _, _, _, _| :generated }
         plugin_instance.register_modifier(:email_login_code_username_mode, &modifier)
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         proof_key = "#{SessionController::GENERATED_USERNAME_SIGNUP_KEY_PREFIX}#{login_code.id}"
         expect(request.server_session[proof_key]).to be_present
 
@@ -1784,7 +2110,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: existing_user.email,
-               code: existing_code.code,
+               login_code: existing_code.code,
              }
 
         expect(session[:current_user_id]).to eq(existing_user.id)
@@ -1806,7 +2132,11 @@ RSpec.describe SessionController do
         SiteSetting.default_trust_level = 1
         SiteSetting.default_invitee_trust_level = 2
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1814,12 +2144,20 @@ RSpec.describe SessionController do
       end
 
       it "tells the deferred avatar selector whether the avatar can be edited" do
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["can_edit_avatar"]).to eq(true)
 
         SiteSetting.auth_overrides_avatar = true
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["can_edit_avatar"]).to eq(false)
       end
@@ -1827,7 +2165,11 @@ RSpec.describe SessionController do
       it "waits for username selection before creating or authenticating an account" do
         User.set_callback(:create, :after, :ensure_in_trust_level_group)
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1840,7 +2182,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              }
 
@@ -1861,7 +2203,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              }
 
@@ -1875,7 +2217,11 @@ RSpec.describe SessionController do
       it "defers a pending DiscourseConnect provider handoff until signup is complete" do
         payload = begin_discourse_connect_provider_handoff
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username_required"]).to eq(true)
         expect(cookies[:sso_payload]).to be_present
@@ -1884,7 +2230,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              }
 
@@ -1898,7 +2244,11 @@ RSpec.describe SessionController do
         SiteSetting.enable_random_usernames = true
         SiteSetting.use_email_for_username_and_name_suggestions = false
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username"]).to match(/\A[A-Z][a-z]+[A-Z][a-z]+\d+\z/)
       end
@@ -1913,7 +2263,11 @@ RSpec.describe SessionController do
         SiteSetting.random_username_nouns = "隼"
         SiteSetting.unicode_usernames = false
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username_required"]).to eq(true)
         expect(response.parsed_body["username"]).to be_nil
@@ -1923,7 +2277,11 @@ RSpec.describe SessionController do
       it "derives the username from the email when email-based suggestions are on" do
         SiteSetting.use_email_for_username_and_name_suggestions = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username"]).to eq("newuser")
       end
@@ -1932,7 +2290,11 @@ RSpec.describe SessionController do
         SiteSetting.use_email_for_username_and_name_suggestions = true
         Fabricate(:user, username: "newuser")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username"]).to eq("newuser1")
       end
@@ -1944,7 +2306,11 @@ RSpec.describe SessionController do
           SiteSetting.enable_random_usernames = true
           SiteSetting.use_email_for_username_and_name_suggestions = true
 
-          post "/session/login-code/verify.json", params: { email: "----@example.com", code: }
+          post "/session/login-code/verify.json",
+               params: {
+                 email: "----@example.com",
+                 login_code: code,
+               }
 
           expect(response.parsed_body["username_required"]).to eq(true)
           expect(response.parsed_body["username"]).to match(/\A[A-Z][a-z]+[A-Z][a-z]+\d+\z/)
@@ -1954,7 +2320,11 @@ RSpec.describe SessionController do
       it "renders an error when registrations are disabled" do
         SiteSetting.allow_new_registrations = false
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to eq(I18n.t("login.new_registrations_disabled"))
@@ -1969,7 +2339,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              },
              env: {
@@ -1991,7 +2361,11 @@ RSpec.describe SessionController do
         fab!(:user_field)
 
         it "asks for the fields without consuming the code, then creates the user with them" do
-          post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+          post "/session/login-code/verify.json",
+               params: {
+                 email: "newuser@example.com",
+                 login_code: code,
+               }
 
           expect(response.status).to eq(200)
           expect(response.parsed_body["user_fields_required"]).to eq(true)
@@ -2001,7 +2375,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  user_fields: {
                    user_field.id.to_s => "Dev",
                  },
@@ -2014,7 +2388,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    user_field.id.to_s => "Dev",
@@ -2030,7 +2404,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    "0" => "",
@@ -2057,7 +2431,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    field_key => "Staff",
@@ -2073,7 +2447,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    field_key => "Sales",
@@ -2091,7 +2465,7 @@ RSpec.describe SessionController do
             post "/session/login-code/verify.json",
                  params: {
                    email: "newuser@example.com",
-                   code:,
+                   login_code: code,
                    username: "chosen-name",
                    user_fields: {
                      field_key => "Staff",
@@ -2118,7 +2492,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    multiselect_field.id.to_s => %w[Axe Juice Sword],
@@ -2136,7 +2510,11 @@ RSpec.describe SessionController do
         before { SiteSetting.full_name_requirement = "required_at_signup" }
 
         it "asks for the name without consuming the code, then creates the user with it" do
-          post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+          post "/session/login-code/verify.json",
+               params: {
+                 email: "newuser@example.com",
+                 login_code: code,
+               }
 
           expect(response.status).to eq(200)
           expect(response.parsed_body["name_required"]).to eq(true)
@@ -2147,7 +2525,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  name: "Jane Doe",
                }
 
@@ -2158,7 +2536,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  name: "Jane Doe",
                }
@@ -2172,7 +2550,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  name: "a" * 256,
                }
@@ -2187,7 +2565,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  name: "   ",
                }
@@ -2203,8 +2581,51 @@ RSpec.describe SessionController do
     context "when the user has TOTP enabled" do
       let!(:user_second_factor) { Fabricate(:user_second_factor_totp, user: user) }
 
+      it "requires both password removal confirmation and a valid second factor" do
+        user.update!(active: false)
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
+        expect(response.parsed_body).to eq("password_removal_required" => true)
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+             },
+             as: :json
+        expect(response.parsed_body["second_factor_required"]).to eq(true)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+               second_factor_token: "0000",
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+        expect(response.parsed_body["error"]).to eq(I18n.t("login.invalid_second_factor_code"))
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(true)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(session[:current_user_id]).to be_nil
+
+        post "/session/login-code/verify.json",
+             params: {
+               email: user.email,
+               login_code: code,
+               confirm_password_removal: true,
+               second_factor_token: ROTP::TOTP.new(user_second_factor.data).now,
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(user.reload.confirm_password?("myawesomepassword")).to eq(false)
+        expect(login_code.reload.consumed_at).to be_present
+      end
+
       it "requires a second factor without consuming the code" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["second_factor_required"]).to eq(true)
@@ -2214,13 +2635,13 @@ RSpec.describe SessionController do
       end
 
       it "logs in with a valid TOTP token" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
         expect(session[:current_user_id]).to be_nil
 
         post "/session/login-code/verify.json",
              params: {
                email: user.email,
-               code:,
+               login_code: code,
                second_factor_token: ROTP::TOTP.new(user_second_factor.data).now,
                second_factor_method: UserSecondFactor.methods[:totp],
              }
@@ -2233,7 +2654,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: user.email,
-               code:,
+               login_code: code,
                second_factor_token: "0000",
                second_factor_method: UserSecondFactor.methods[:totp],
              }
@@ -2307,6 +2728,46 @@ RSpec.describe SessionController do
 
         expect(response).to be_redirect
       end
+    end
+  end
+
+  describe "#become_admin" do
+    it "signs in as the first admin through the become endpoint" do
+      Rails.env.stubs(:development?).returns(true)
+      Fabricate(:admin)
+
+      get "/session-become-admin/"
+
+      expect(response).to redirect_to("/session/#{admin.username}/become")
+      follow_redirect!
+      expect(session[:current_user_id]).to eq(admin.id)
+    end
+
+    it "returns 404 outside development" do
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(404)
+    end
+
+    it "returns 403 with setup instructions when impersonation is disabled" do
+      original_value = ENV.delete("DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE")
+      Rails.env.stubs(:development?).returns(true)
+
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(403)
+      expect(response.body).to include("export DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE=1")
+    ensure
+      ENV["DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE"] = original_value
+    end
+
+    it "returns 404 when there are no admins" do
+      Rails.env.stubs(:development?).returns(true)
+      admin.update!(admin: false)
+
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(404)
     end
   end
 
@@ -2410,6 +2871,56 @@ RSpec.describe SessionController do
         logged_on_user = Discourse.current_user_provider.new(request.env).current_user
         expect(response.status).to eq(302)
         expect(logged_on_user).to eq(admin)
+      end
+    end
+
+    context "when the user is suspended" do
+      fab!(:suspended_user) do
+        Fabricate(:user, name: "Original Name", suspended_till: 1.day.from_now)
+      end
+
+      before { SiteSetting.auth_overrides_name = true }
+
+      def login_with_changed_profile
+        sso = get_sso("/")
+        sso.external_id = "suspended-external-id"
+        sso.email = suspended_user.email
+        sso.username = suspended_user.username
+        sso.name = "Changed Name"
+        sso.bio = "Changed bio"
+        sso.website = "https://changed.example.com"
+        sso.location = "Changed location"
+        sso.avatar_url = "https://changed.example.com/avatar.png"
+
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+      end
+
+      def expect_refusal_without_changes
+        expect_not_enqueued_with(job: :download_avatar_from_url) { login_with_changed_profile }
+
+        expect(response.status).to eq(403)
+        expect(suspended_user.reload.name).to eq("Original Name")
+        expect(suspended_user.user_profile).to have_attributes(
+          bio_raw: nil,
+          website: nil,
+          location: nil,
+        )
+      end
+
+      it "does not update a user who has logged in with DiscourseConnect before" do
+        Fabricate(
+          :single_sign_on_record,
+          user: suspended_user,
+          external_id: "suspended-external-id",
+        )
+
+        expect_refusal_without_changes
+      end
+
+      it "does not update or link a user matched by email" do
+        expect_refusal_without_changes
+
+        expect(suspended_user.single_sign_on_record).to be_nil
       end
     end
 
@@ -2866,6 +3377,92 @@ RSpec.describe SessionController do
         expect(logged_on_user.single_sign_on_record.external_id).to eq("666")
         expect(logged_on_user.single_sign_on_record.external_username).to eq("sam")
       end
+
+      context "when the email of an automatically approved user is overridden" do
+        fab!(:user) do
+          Fabricate(
+            :user,
+            email: "sam@discourse.com",
+            active: false,
+            approved: true,
+            approved_by: Discourse.system_user,
+          )
+        end
+
+        before do
+          SiteSetting.auto_approve_email_domains = "discourse.com|discourse.org"
+          SiteSetting.email_editable = false
+          SiteSetting.auth_overrides_email = true
+          user.create_single_sign_on_record!(external_id: "666", last_payload: "")
+        end
+
+        def login_with_email(email, moderator: nil)
+          sso = get_sso("/a/")
+          sso.external_id = "666"
+          sso.email = email
+          sso.require_activation = true
+          sso.moderator = moderator
+
+          get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        end
+
+        it "requires staff approval when the new domain does not qualify for automatic approval" do
+          Jobs.run_immediately!
+
+          login_with_email("sam@example.com")
+
+          expect(response.status).to eq(403)
+          expect(response.body).to include(I18n.t("discourse_connect.account_not_approved"))
+          expect(user.reload).to have_attributes(
+            email: "sam@example.com",
+            approved: false,
+            approved_by: nil,
+            approved_at: nil,
+          )
+          expect(ReviewableUser.pending.exists?(target: user)).to eq(true)
+        end
+
+        it "keeps the approval when the new domain qualifies for automatic approval" do
+          login_with_email("sam@discourse.org ")
+
+          expect(response).to redirect_to("/u/account-created")
+          expect(user.reload).to have_attributes(email: "sam@discourse.org", approved: true)
+        end
+
+        it "keeps the approval when the user has been seen before" do
+          user.update!(last_seen_at: 1.day.ago)
+
+          login_with_email("sam@example.com")
+
+          expect(response).to redirect_to("/u/account-created")
+          expect(user.reload).to have_attributes(email: "sam@example.com", approved: true)
+        end
+
+        it "requires staff approval when the login deactivates an active user who was never seen" do
+          user.update!(active: true)
+
+          login_with_email("sam@example.com")
+
+          expect(response.status).to eq(403)
+          expect(user.reload).to have_attributes(active: false, approved: false)
+        end
+
+        it "requires staff approval when the same login removes the user's staff role" do
+          user.update!(moderator: true)
+
+          login_with_email("sam@example.com", moderator: false)
+
+          expect(response.status).to eq(403)
+          expect(user.reload).to have_attributes(moderator: false, approved: false)
+        end
+
+        it "keeps the approval when the same login grants a staff role" do
+          login_with_email("sam@example.com", moderator: true)
+
+          expect(response).to redirect_to("/u/account-created")
+          expect(user.reload).to have_attributes(moderator: true, approved: true)
+        end
+      end
     end
 
     it "allows you to create an account" do
@@ -2915,19 +3512,20 @@ RSpec.describe SessionController do
       let(:invite) { Fabricate(:invite, email: invite_email, invited_by: admin) }
       let(:invite_email) { nil }
 
-      def login_with_sso(email: "bob@bob.com")
+      def login_with_sso(email: "bob@bob.com", require_activation: false)
         sso = get_sso("/")
         sso.external_id = "666"
         sso.email = email
         sso.name = "Sam Saffron"
         sso.username = "sam"
+        sso.require_activation = require_activation
 
         get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers:
       end
 
-      def login_with_sso_and_invite(invite_key = invite.invite_key)
+      def login_with_sso_and_invite(invite_key = invite.invite_key, require_activation: false)
         server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY] = invite_key
-        login_with_sso
+        login_with_sso(require_activation:)
       end
 
       it "does not redeem an invite that was only loaded by the victim's browser" do
@@ -3018,6 +3616,18 @@ RSpec.describe SessionController do
         expect(response.status).to eq(302)
       end
 
+      it "redeems a domain-scoped invite when the provider uses uppercase in the email domain" do
+        user = Fabricate(:user, email: "user@example.com")
+        invite.update!(domain: "example.com")
+        post "/invites/#{invite.invite_key}/sso"
+
+        login_with_sso(email: "user@EXAMPLE.COM")
+
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(invite.redeemed_by_user?(user)).to eq(true)
+      end
+
       it "errors if the invite key is invalid" do
         login_with_sso_and_invite("wrong")
         expect(response.status).to eq(400)
@@ -3074,6 +3684,412 @@ RSpec.describe SessionController do
         expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to eq(nil)
       end
 
+      it "completes only the consumed PM invite when DiscourseConnect verifies the invited address" do
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+        staff_invite =
+          Fabricate(:invite, invited_by: admin, email: pm_invite.email, moderator: true)
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+
+        login_with_sso_and_invite(pm_invite.invite_key, require_activation: true)
+        expect(response).to redirect_to("/")
+        expect(pm_invite.reload).to be_redeemed
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        login_with_sso
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user).not_to be_moderator
+        expect(staff_invite.reload).to be_redeemable
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+        sign_out
+        login_with_sso
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      end
+
+      it "redeems pending PM invites when the recipient retries a general invite after verification" do
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        login_with_sso_and_invite(require_activation: true)
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email("bob@bob.com")
+        expect(user).not_to be_active
+        expect(invite.reload).not_to be_redeemed
+        expect(pm_invite.reload).not_to be_redeemed
+        expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_blank
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        login_with_sso_and_invite
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+        expect(pm_invite.reload).to be_redeemed
+      end
+
+      it "completes the PM grant deferred by a general invite on a later verified login" do
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: admin)
+        topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: topic, user: admin)
+        pm_invite.topics << topic
+        revoked_topic = Fabricate(:private_message_topic, user: admin)
+        pm_invite.topics << revoked_topic
+        group = Fabricate(:group)
+        pm_invite.groups << group
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+
+        login_with_sso_and_invite(require_activation: true)
+        expect(response).to redirect_to("/")
+        expect(invite.reload).to be_redeemed
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+
+        revoked_topic.allowed_users << user
+        expect(revoked_topic.remove_allowed_user(admin, user)).to eq(true)
+
+        later_topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: later_topic, user: admin)
+        pm_invite.topics << later_topic
+
+        login_with_sso
+        expect(response).to redirect_to("/")
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+        get "/t/#{later_topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: revoked_topic)).to eq(false)
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+      end
+
+      it "withholds deferred PM access when DiscourseConnect verifies a different address" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+
+        login_with_sso_and_invite(pm_invite.invite_key, require_activation: true)
+        expect(response).to redirect_to("/")
+        expect(pm_invite.reload).to be_redeemed
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email).to eq(pm_invite.email)
+        expect(session[:current_user_id]).to eq(user.id)
+
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = user.email
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+        sso.nonce = get_sso("/").nonce
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "consumes PM invites from different inviters on trusted login and preserves later removals" do
+        pm_invites =
+          2.times.map do
+            inviter = Fabricate(:user, trust_level: TrustLevel[2])
+            pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+            topic = Fabricate(:private_message_topic, user: inviter)
+            Fabricate(:post, topic: topic, user: inviter)
+            TopicInvite.create!(invite: pm_invite, topic: topic)
+            pm_invite
+          end
+        topics = pm_invites.flat_map(&:topics)
+
+        login_with_sso_and_invite
+
+        user = User.find_by_email("bob@bob.com")
+        expect(user).to be_active
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(pm_invites.map { |pm_invite| pm_invite.reload.redemption_count }).to eq([1, 1])
+        expect(TopicAllowedUser.where(user: user).pluck(:topic_id)).to contain_exactly(
+          *topics.map(&:id),
+        )
+
+        TopicAllowedUser.where(user: user, topic: topics).destroy_all
+        sign_out
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = user.email
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(TopicAllowedUser.where(user: user, topic: topics)).to be_empty
+      end
+
+      it "keeps a legacy PM removal in effect after DiscourseConnect login" do
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+        user = Fabricate(:active_user, email: pm_invite.email)
+        Fabricate(:single_sign_on_record, user: user, external_id: "666")
+        Fabricate(:invited_user, invite: invite, user: user, redeemed_at: Time.zone.now)
+        TopicAllowedUser.create!(topic: topic, user: user).destroy!
+
+        login_with_sso
+
+        expect(response).to redirect_to("/")
+        expect(session[:current_user_id]).to eq(user.id)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(pm_invite.reload).to be_redeemable
+      end
+
+      it "uses only the PM grant from a separate invite when a verified recipient awaits approval" do
+        SiteSetting.must_approve_users = true
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: admin)
+        topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: topic, user: admin)
+        pm_invite.topics << topic
+        group = Fabricate(:group)
+        pm_invite.groups << group
+
+        login_with_sso_and_invite
+
+        expect(response.status).to eq(403)
+        user = User.find_by_email(pm_invite.email)
+        expect(user).not_to be_approved
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+        expect(pm_invite.topics.exists?(topic.id)).to eq(false)
+      end
+
+      it "redeems the remaining group grant only after explicit acceptance with a verified address" do
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: admin)
+        topic = Fabricate(:private_message_topic, user: admin)
+        Fabricate(:post, topic: topic, user: admin)
+        pm_invite.topics << topic
+        group = Fabricate(:group)
+        pm_invite.groups << group
+
+        post "/invites/#{invite.invite_key}/sso"
+        login_with_sso
+
+        user = User.find_by_email(pm_invite.email)
+        expect(invite.reload.redeemed_by_user?(user)).to eq(true)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+
+        post "/invites/#{pm_invite.invite_key}/sso"
+        login_with_sso(require_activation: true)
+
+        expect(group.users.exists?(user.id)).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+
+        post "/invites/#{pm_invite.invite_key}/sso"
+        login_with_sso
+
+        expect(response).to redirect_to("/")
+        expect(group.users.exists?(user.id)).to eq(true)
+        expect(pm_invite.reload.redeemed_by_user?(user)).to eq(true)
+      end
+
+      it "does not restore a removed PM grant when a DiscourseConnect user awaiting approval confirms a password reset" do
+        SiteSetting.must_approve_users = true
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        login_with_sso_and_invite(pm_invite.invite_key)
+        expect(response.status).to eq(403)
+
+        user = User.find_by_email("bob@bob.com")
+        expect(user).to be_active
+        expect(user.approved).to eq(false)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+
+        token =
+          user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:password_reset])
+        EmailToken.confirm(token.token, scope: EmailToken.scopes[:password_reset])
+
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      end
+
+      it "withholds PM access when an account with a retained unverified address later redeems its first invite" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = pm_invite.email
+        sso.username = "sam"
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email(pm_invite.email)
+        expect(user).not_to be_active
+        expect(user.invited_user).to be_blank
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email).to eq(pm_invite.email)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+        expect(session[:current_user_id]).to eq(user.id)
+
+        server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY] = invite.invite_key
+        sso.nonce = get_sso("/").nonce
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(invite.reload).to be_redeemed
+
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+
+        delete "/session/#{user.username}.json", xhr: true
+        expect(response.status).to eq(200)
+        expect(session[:current_user_id]).to be_blank
+        UsersController.any_instance.stubs(:honeypot_value).returns(nil)
+        UsersController.any_instance.stubs(:challenge_value).returns(nil)
+        token = Jobs::CriticalUserEmail.jobs.first["args"].first["email_token"]
+        put "/u/activate-account/#{token}.json"
+        expect(response.status).to eq(200)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(200)
+
+        topic.topic_allowed_users.where(user_id: user.id).destroy_all
+        delete "/session/#{user.username}.json", xhr: true
+        expect(response.status).to eq(200)
+        token = user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
+        put "/u/activate-account/#{token.token}.json"
+        expect(response.status).to eq(200)
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "keeps private PM details out of redirects when SSO has not verified the invited address" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = pm_invite.email
+        sso.username = "sam"
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email(pm_invite.email)
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+
+        server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY] = pm_invite.invite_key
+        sso.nonce = get_sso("/").nonce
+        sso.email = pm_invite.email
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+
+        expect(response).to redirect_to("/")
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+      end
+
+      it "withholds PM access on direct invite redemption by an active account with a retained unverified address" do
+        SiteSetting.auth_overrides_email = false
+        inviter = Fabricate(:user, trust_level: TrustLevel[2])
+        topic = Fabricate(:private_message_topic, user: inviter)
+        Fabricate(:post, topic: topic, user: inviter)
+        pm_invite = Fabricate(:invite, email: "bob@bob.com", invited_by: inviter)
+        TopicInvite.create!(invite: pm_invite, topic: topic)
+
+        sso = get_sso("/")
+        sso.external_id = "666"
+        sso.email = pm_invite.email
+        sso.username = "sam"
+        sso.require_activation = true
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/u/account-created")
+        user = User.find_by_email(pm_invite.email)
+
+        sso.nonce = get_sso("/").nonce
+        sso.email = "verified@example.com"
+        sso.require_activation = false
+        get "/session/sso_login", params: Rack::Utils.parse_query(sso.payload), headers: headers
+        expect(response).to redirect_to("/")
+        expect(user.reload).to be_active
+        expect(user.email).to eq(pm_invite.email)
+        expect(user.email_tokens.where(email: user.email, confirmed: true)).to be_empty
+        expect(session[:current_user_id]).to eq(user.id)
+
+        put "/invites/show/#{invite.invite_key}.json"
+        expect(response.status).to eq(404)
+        expect(invite.reload).not_to be_redeemed
+
+        SiteSetting.enable_discourse_connect = false
+        put "/invites/show/#{invite.invite_key}.json"
+        expect(response.status).to eq(200)
+        expect(invite.reload).to be_redeemed
+        expect(pm_invite.reload).to be_redeemable
+        expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(false)
+
+        get "/t/#{topic.id}.json"
+        expect(response.status).to eq(404)
+      end
+
       it "creates the user account and redeems the invite but does not approve the user if must_approve_users is enabled" do
         SiteSetting.must_approve_users = true
 
@@ -3124,6 +4140,43 @@ RSpec.describe SessionController do
 
         expect(response.status).to eq(302)
         expect(response).to redirect_to(topic.relative_url)
+      end
+
+      it "redeems a second invite and redirects the returning user to the group's private topic" do
+        login_with_sso_and_invite
+        user = User.find_by_email("bob@bob.com")
+        expect(invite.users).to include(user)
+        sign_out
+
+        group = Fabricate(:group)
+        topic = Fabricate(:topic, category: Fabricate(:private_category, group: group))
+        second_invite = Fabricate(:invite, email: nil, invited_by: admin)
+        second_invite.groups << group
+        second_invite.topics << topic
+
+        post "/invites/#{second_invite.invite_key}/sso"
+        login_with_sso
+
+        expect(session[:current_user_id]).to eq(user.id)
+        aggregate_failures do
+          expect(second_invite.users).to include(user)
+          expect(group.users).to include(user)
+          expect(response).to redirect_to(topic.relative_url)
+        end
+      end
+
+      it "signs the user in without consuming another use of the same invite link" do
+        invite.update!(max_redemptions_allowed: 2)
+        login_with_sso_and_invite
+        user = User.find_by_email("bob@bob.com")
+        expect(invite.reload.redemption_count).to eq(1)
+        sign_out
+
+        post "/invites/#{invite.invite_key}/sso"
+        login_with_sso
+
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(invite.reload.redemption_count).to eq(1)
       end
 
       it "adds the user to the appropriate invite groups" do
@@ -3563,6 +4616,15 @@ RSpec.describe SessionController do
         expect(response.status).to eq(422)
       end
 
+      it "returns a 422 if return_sso_url has no host" do
+        ["somewhere.over.rainbow/sso", "/sso", "http://somewhere over.rainbow/sso"].each do |url|
+          @sso.return_sso_url = url
+          get "/session/sso_provider",
+              params: Rack::Utils.parse_query(@sso.payload("secretForOverRainbow"))
+          expect(response.status).to eq(422)
+        end
+      end
+
       it "successfully redirects user to return_sso_url when the user is logged in" do
         sign_in(@user)
 
@@ -3848,6 +4910,31 @@ RSpec.describe SessionController do
         before do
           user_totp.destroy!
           user.reload
+        end
+
+        it "returns the signed provider redirect after an email code login" do
+          SiteSetting.enable_local_logins_via_code = true
+          get "/session/sso_provider",
+              params: Rack::Utils.parse_query(@sso.payload("secretForOverRainbow"))
+          expect(response).to redirect_to("/login")
+
+          code = EmailLoginCode.generate!(email: user.email).code
+          post "/session/login-code/verify.json",
+               params: {
+                 email: user.email,
+                 login_code: code,
+               },
+               xhr: true
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq("OK")
+          redirect_url = response.parsed_body["redirect_url"]
+          expect(redirect_url).to start_with("#{@sso.return_sso_url}?sso=")
+          expect(redirect_url).to eq(response.cookies["sso_destination_url"])
+          sso = DiscourseConnectProvider.parse(URI(redirect_url).query)
+          expect(sso.external_id).to eq(user.id.to_s)
+          expect(sso.no_2fa_methods).to eq(true)
+          expect(sso.confirmed_2fa).to be_nil
         end
 
         it "redirects the user back to the SSO return url and indicates in the payload that they do not have 2fa methods" do
@@ -4139,6 +5226,21 @@ RSpec.describe SessionController do
 
           get "/u/trusted-session.json"
           expect(response.parsed_body["success"]).to eq("OK")
+        end
+
+        it "logs in a user with a passkey and no 2FA when default second_factor_method is submitted" do
+          Fabricate(:passkey_with_random_credential, user: user)
+
+          post "/session.json",
+               params: {
+                 login: user.username,
+                 password: "myawesomepassword",
+                 second_factor_method: UserSecondFactor.methods[:totp],
+               }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["error"]).not_to be_present
+          expect(session[:current_user_id]).to eq(user.id)
         end
 
         context "when timezone param is provided" do
@@ -4688,6 +5790,38 @@ RSpec.describe SessionController do
         end
       end
 
+      it "does not count second factor attempts by an IP-shaped username toward that IP" do
+        EmailToken.confirm(email_token.token)
+        ip_named_user = Fabricate(:user, username: "1.2.3.4", password: "myawesomepassword")
+
+        6.times do
+          post "/session.json",
+               params: {
+                 login: ip_named_user.username,
+                 password: "myawesomepassword",
+                 second_factor_token: "000000",
+                 second_factor_method: UserSecondFactor.methods[:totp],
+               },
+               env: {
+                 REMOTE_ADDR: "5.6.7.8",
+               }
+        end
+
+        post "/session.json",
+             params: {
+               login: user.username,
+               password: "myawesomepassword",
+               second_factor_token: "000000",
+               second_factor_method: UserSecondFactor.methods[:totp],
+             },
+             env: {
+               REMOTE_ADDR: "1.2.3.4",
+             }
+
+        expect(response.status).to eq(200)
+        expect(session[:current_user_id]).to eq(user.id)
+      end
+
       it "does not count wrong-password attempts toward the per-account second factor rate limit" do
         EmailToken.confirm(email_token.token)
         user_second_factor = Fabricate(:user_second_factor_totp, user: user)
@@ -4732,6 +5866,12 @@ RSpec.describe SessionController do
   end
 
   describe "#destroy" do
+    def account_created_data
+      get "/u/account-created"
+      preloaded = Nokogiri.HTML5(response.body).at_css("script#data-preloaded").text
+      JSON.parse(JSON.parse(preloaded)["accountCreated"])
+    end
+
     it "removes the session variable and the auth token cookies" do
       user = sign_in(Fabricate(:user))
       delete "/session/#{user.username}.json"
@@ -4739,6 +5879,32 @@ RSpec.describe SessionController do
       expect(response.status).to eq(302)
       expect(session[:current_user_id]).to be_blank
       expect(response.cookies["_t"]).to be_blank
+    end
+
+    it "clears the cookie session so the next visitor of the browser cannot read the previous user's account" do
+      user = create_user
+      previous_session_cookie = cookies["_forum_session"]
+      expect(previous_session_cookie).to be_present
+
+      expect(account_created_data["email"]).to eq(user.email)
+
+      delete "/session/#{user.username}.json"
+      expect(response.status).to eq(302)
+      expect(cookies["_forum_session"]).not_to eq(previous_session_cookie)
+
+      expect(account_created_data.keys).not_to include("username", "email")
+      expect(response.body).not_to include(user.email)
+
+      put "/u/update-activation-email",
+          params: {
+            email: "new-owner@example.com",
+          },
+          headers: {
+            "Accept" => "application/json",
+          },
+          xhr: true
+      expect(response.status).to eq(403)
+      expect(user.reload.email).not_to eq("new-owner@example.com")
     end
 
     it "returns the redirect URL in the body for XHR requests" do
@@ -5426,7 +6592,7 @@ RSpec.describe SessionController do
     it "exchanges the code for a reset page and changes the password there" do
       code = request_password_reset_code
 
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.status).to eq(200)
       reset_url = response.parsed_body["redirect_url"]
@@ -5456,17 +6622,17 @@ RSpec.describe SessionController do
            }
       login_code = Jobs::SendEmailLoginCode.jobs.last["args"].first["code"]
 
-      post "/session/password-reset-code/verify.json", params: { code: login_code }
+      post "/session/password-reset-code/verify.json", params: { login_code: }
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: reset_code }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: reset_code }
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
       expect(user.user_auth_tokens).to be_empty
 
-      post "/session/password-reset-code/verify.json", params: { code: reset_code }
+      post "/session/password-reset-code/verify.json", params: { login_code: reset_code }
       expect(response.parsed_body["redirect_url"]).to start_with("/u/password-reset/")
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: login_code }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: }
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("user", "username")).to eq(user.username)
       expect(user.user_auth_tokens.count).to eq(1)
@@ -5475,7 +6641,7 @@ RSpec.describe SessionController do
     it "requires the existing second factor before changing the password" do
       second_factor = Fabricate(:user_second_factor_totp, user:)
       code = request_password_reset_code
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
       reset_url = response.parsed_body["redirect_url"]
 
       get reset_url
@@ -5503,7 +6669,7 @@ RSpec.describe SessionController do
       expect do
         post "/session/password-reset-code/verify.json",
              params: {
-               code:,
+               login_code: code,
                login_code_id: login_code.id,
                user_id: user.id,
              }
@@ -5520,10 +6686,10 @@ RSpec.describe SessionController do
       previous_code = request_password_reset_code
       code = request_password_reset_code
 
-      post "/session/password-reset-code/verify.json", params: { code: previous_code }
+      post "/session/password-reset-code/verify.json", params: { login_code: previous_code }
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
       expect(response.parsed_body["redirect_url"]).to be_present
     end
 
@@ -5536,17 +6702,17 @@ RSpec.describe SessionController do
       post "/session/forgot_password.json", params: { login: user.email }
       expect(response.status).to eq(422)
 
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
       expect(response.status).to eq(200)
       expect(response.parsed_body["redirect_url"]).to be_present
     end
 
     it "allows the code to be redeemed only once" do
       code = request_password_reset_code
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect do
-        post "/session/password-reset-code/verify.json", params: { code: }
+        post "/session/password-reset-code/verify.json", params: { login_code: code }
       end.not_to change(EmailToken, :count)
 
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
@@ -5555,7 +6721,7 @@ RSpec.describe SessionController do
     it "clears an earlier reset request when the next account is unknown" do
       code = request_password_reset_code
       post "/session/forgot_password.json", params: { login: "unknown@example.com" }
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
       expect(user.email_tokens.where(scope: EmailToken.scopes[:password_reset])).to be_empty
@@ -5563,7 +6729,7 @@ RSpec.describe SessionController do
 
     it "returns 404 when email codes are disabled" do
       SiteSetting.enable_local_logins_via_code = false
-      post "/session/password-reset-code/verify.json", params: { code: "123456" }
+      post "/session/password-reset-code/verify.json", params: { login_code: "123456" }
 
       expect(response.status).to eq(404)
     end
@@ -5571,7 +6737,7 @@ RSpec.describe SessionController do
     it "blocks verification when local logins are disabled" do
       code = request_password_reset_code
       SiteSetting.enable_local_logins = false
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.status).to eq(403)
       expect(user.email_tokens.where(scope: EmailToken.scopes[:password_reset])).to be_empty
@@ -5580,7 +6746,7 @@ RSpec.describe SessionController do
     it "blocks nonstaff when staff writes only mode is enabled after requesting a code" do
       code = request_password_reset_code
       Discourse.enable_readonly_mode(Discourse::STAFF_WRITES_ONLY_MODE_KEY)
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.status).to eq(503)
       expect(user.email_tokens.where(scope: EmailToken.scopes[:password_reset])).to be_empty
@@ -5589,8 +6755,8 @@ RSpec.describe SessionController do
     it "rate limits verification attempts" do
       RateLimiter.enable
 
-      6.times { post "/session/password-reset-code/verify.json", params: { code: "123456" } }
-      post "/session/password-reset-code/verify.json", params: { code: "123456" }
+      6.times { post "/session/password-reset-code/verify.json", params: { login_code: "123456" } }
+      post "/session/password-reset-code/verify.json", params: { login_code: "123456" }
 
       expect(response.status).to eq(429)
     end
@@ -6137,6 +7303,41 @@ RSpec.describe SessionController do
 
           expect(response.status).to eq(400)
           expect(response.parsed_body["error"]).to eq(I18n.t("webauthn.validation.not_found_error"))
+        end
+
+        it "satisfies 2fa for a passkey-only user when the passkey method is submitted" do
+          user_second_factor.destroy!
+          SiteSetting.allow_passkeys_for_2fa = true
+          simulate_localhost_passkey_challenge
+
+          post "/session/2fa/test-action", xhr: true
+          nonce = response.parsed_body["second_factor_challenge_nonce"]
+
+          post "/session/2fa.json",
+               params: {
+                 nonce: nonce,
+                 second_factor_method: UserSecondFactor.methods[:passkey],
+                 second_factor_token: valid_passkey_auth_data,
+               }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["ok"]).to eq(true)
+        end
+
+        it "rejects non-passkey methods for a passkey-only user" do
+          user_second_factor.destroy!
+          SiteSetting.allow_passkeys_for_2fa = true
+
+          post "/session/2fa/test-action", xhr: true
+          nonce = response.parsed_body["second_factor_challenge_nonce"]
+
+          [
+            UserSecondFactor.methods[:security_key],
+            UserSecondFactor.methods[:totp],
+          ].each do |method|
+            post "/session/2fa.json", params: { nonce: nonce, second_factor_method: method }
+            expect(response.status).to eq(403)
+          end
         end
       end
     end

@@ -28,6 +28,10 @@ module DiscourseMcp
       }
     end
 
+    def topic_plugin_data(topics, request_context)
+      DiscoursePluginRegistry.apply_modifier(:mcp_topic_plugin_data, {}, topics, request_context)
+    end
+
     def topic_json(topic, guardian, visible_tag_ids: nil)
       visible_tag_ids ||= self.visible_tag_ids([topic], guardian)
 
@@ -137,7 +141,12 @@ module DiscourseMcp
     end
 
     def visible_post!(post_id, request_context, access: :read)
-      guardian = request_context.guardian
+      post = visible_post_for!(post_id, request_context.guardian)
+      ensure_private_message_scope!(post.topic, request_context, access:)
+      post
+    end
+
+    def visible_post_for!(post_id, guardian)
       post = Post.with_deleted.find_by(id: post_id)
       topic = Topic.with_deleted.find_by(id: post&.topic_id)
       post.association(:topic).target = topic if post && topic
@@ -146,7 +155,6 @@ module DiscourseMcp
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
       end
 
-      ensure_private_message_scope!(topic, request_context, access:)
       post
     end
 
@@ -163,17 +171,19 @@ module DiscourseMcp
       action: nil,
       archetype: nil
     )
-      topic_id = draft_key.match(/\Atopic_(\d+)\z/)&.captures&.first
-      private_message_draft =
-        draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE) ||
-          action == PRIVATE_MESSAGE_DRAFT_ACTION || archetype == Archetype.private_message ||
-          (
-            topic_id &&
-              Topic.with_deleted.exists?(id: topic_id.to_i, archetype: Archetype.private_message)
-          )
-      return if !private_message_draft
+      return if !private_message_draft?(draft_key, action:, archetype:)
 
       request_context.ensure_scopes!("mcp:private-messages:#{access}")
+    end
+
+    def private_message_draft?(draft_key, action: nil, archetype: nil)
+      topic_id = draft_key.match(/\Atopic_(\d+)\z/)&.captures&.first
+      draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE) || action == PRIVATE_MESSAGE_DRAFT_ACTION ||
+        archetype == Archetype.private_message ||
+        (
+          topic_id.present? &&
+            Topic.with_deleted.exists?(id: topic_id.to_i, archetype: Archetype.private_message)
+        )
     end
 
     def ensure_private_message_stored_draft_scope!(draft, request_context, access:)

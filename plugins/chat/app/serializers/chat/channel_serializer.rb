@@ -111,7 +111,10 @@ module Chat
     end
 
     def include_last_message?
-      scope.can_preview_chat_channel?(object)
+      scope.can_join_chat_channel?(
+        object,
+        post_allowed_category_ids: @opts[:post_allowed_category_ids],
+      ) || scope.can_preview_anonymous_public_chat_channel?(object)
     end
 
     def current_user_membership
@@ -150,7 +153,10 @@ module Chat
       data[:can_delete_self] = scope.can_delete_own_chats?(object.chatable)
       data[:can_delete_others] = scope.can_delete_other_chats?(object.chatable)
       data[:can_remove_members] = scope.can_remove_members?(object)
-      data[:can_manage_pins] = scope.can_manage_chat_channel_pins?(object)
+      data[:can_manage_pins] = scope.can_manage_chat_channel_pins?(
+        object,
+        post_allowed_category_ids: @opts[:post_allowed_category_ids],
+      )
 
       data
     end

@@ -39,7 +39,10 @@ module Chat
     end
 
     def self.search_query(bookmarks, query, ts_query, &bookmarkable_search)
-      bookmarkable_search.call(bookmarks, "chat_messages.message ILIKE ?")
+      bookmarkable_search.call(
+        bookmarks,
+        ActiveRecord::Base.sanitize_sql_array(["chat_messages.message ILIKE ?", query]),
+      )
     end
 
     def self.validate_before_create(guardian, bookmarkable)
@@ -84,6 +87,10 @@ module Chat
 
     def self.can_see_bookmarkable?(guardian, bookmarkable)
       guardian.can_join_chat_channel?(bookmarkable.chat_channel)
+    end
+
+    def self.visible_scope(guardian)
+      Chat::Message.joins(:chat_channel).merge(Chat::ChannelFetcher.allowed_channels(guardian))
     end
 
     def self.cleanup_deleted

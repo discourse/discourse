@@ -1,4 +1,5 @@
 import { cached, tracked } from "@glimmer/tracking";
+import { tagFor, valueForTag } from "@glimmer/validator";
 import EmberObject, { computed, get, set } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { trackedArray } from "@ember/reactive/collections";
@@ -10,8 +11,6 @@ import {
   removeValueFromArray,
 } from "discourse/lib/array-tools";
 import { AUTO_GROUPS } from "discourse/lib/constants";
-import deprecated, { withSilencedDeprecations } from "discourse/lib/deprecated";
-import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import Mobile from "discourse/lib/mobile";
 import PreloadStore from "discourse/lib/preload-store";
@@ -20,7 +19,7 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import Archetype from "discourse/models/archetype";
 import Category, {
   type CategoryFields,
-  type CategoryTypeMetadata,
+  type CategoryTypeSummary,
 } from "discourse/models/category";
 import PostActionType from "discourse/models/post-action-type";
 import RestModel, {
@@ -93,10 +92,17 @@ export interface SiteTopTag {
   id: number;
   name: string;
   slug: string;
+  /** The tag's description, when it has one, cut to 201 characters. */
+  description?: string;
+  /** How many topics have the tag, counted as the tag search counts them. Top tags carry it. */
+  count?: number;
 }
 
 /** A tag as the navigation menu lists it. */
-export interface SiteSidebarTag extends SiteTopTag {
+export interface SiteSidebarTag extends Omit<
+  SiteTopTag,
+  "description" | "count"
+> {
   description: string | null;
   pm_only: boolean;
 }
@@ -171,8 +177,8 @@ export interface SiteAclEntry {
   permission: string;
 }
 
-/** A category type as the site lists it, with every metadata key present. */
-export interface SiteCategoryType extends CategoryTypeMetadata {
+/** A category type as the site lists it, with every summary key present. */
+export interface SiteCategoryType extends CategoryTypeSummary {
   description: string;
   icon: string | null;
   svg_icon: string | null;
@@ -219,6 +225,7 @@ export interface SiteFields {
   top_menu_items?: string[];
   anonymous_top_menu_items?: string[];
   uncategorized_category_id?: number;
+  uncategorized_category_default_name?: string;
   user_field_max_length?: number;
   post_action_types?: PostActionType[];
   topic_flag_types?: PostActionType[];
@@ -429,23 +436,9 @@ export default class Site extends RestModel {
     )?._booted;
 
     if (!this.#siteInitialized) {
-      if (isTesting() || isRailsTesting()) {
-        throw new Error(
-          "Accessing `site.mobileView` or `site.desktopView` during the site initialization phase. " +
-            "Move these checks to a component, transformer, or API callback that executes during page rendering."
-        );
-      }
-
-      deprecated(
-        "Accessing `site.mobileView` or `site.desktopView` during the site initialization " +
-          "can lead to errors and inconsistencies when the browser window is " +
-          "resized. Please move these checks to a component, transformer, or API callback that executes during page" +
-          " rendering.",
-        {
-          since: "3.5.0.beta9-dev",
-          id: "discourse.static-viewport-initialization",
-          url: "https://meta.discourse.org/t/367810",
-        }
+      throw new Error(
+        "Accessing `site.mobileView` or `site.desktopView` during the site initialization phase. " +
+          "Move these checks to a component, transformer, or API callback that executes during page rendering."
       );
     }
 
@@ -453,14 +446,14 @@ export default class Site extends RestModel {
       return true;
     }
 
-    return withSilencedDeprecations(
-      "discourse.static-viewport-initialization",
-      () => !this.capabilities.viewport.sm
-    );
+    return !this.capabilities.viewport.sm;
   }
 
   @dependentKeyCompat
+  @cached
   get categoriesById() {
+    // Preserve classic invalidation before the cache replaces its dependency tag.
+    valueForTag(tagFor(this, "categoriesById"));
     return new Map(this.categories.map((c) => [c.id, c]));
   }
 
@@ -620,6 +613,62 @@ export default class Site extends RestModel {
       categories.push(newCategory);
       return newCategory;
     }
+  }
+
+  /**
+   * Merges a page in place, appending new records together and marking every id as loaded.
+   *
+   * @returns Records in page order.
+   */
+  updateCategories(
+    pojos: Array<CategoryFields & { [key: string]: unknown }>
+  ): Category[] {
+    const categories = this.categories;
+    const categoriesById = new Map(
+      categories.map((category) => [category.id, category])
+    );
+    const newCategories: Category[] = [];
+    const loadedCategoryIds = this.loadedCategoryIds || new Set<number>();
+
+    const records = pojos.map((pojo) => {
+      if ((pojo as unknown) instanceof Category) {
+        throw new Error(
+          "updateCategory should be passed a pojo, not a category model instance"
+        );
+      }
+
+      const categoryId = get(pojo, "id");
+      let category = categoriesById.get(categoryId);
+
+      if (pojo.permission === null) {
+        delete pojo.permission;
+      }
+
+      if (pojo.has_children == null) {
+        delete pojo.has_children;
+      }
+
+      if (category) {
+        category.setProperties(pojo);
+        category.setupCategoryTypes();
+      } else {
+        category = this.store.createRecord("category", pojo);
+        categoriesById.set(categoryId, category);
+        newCategories.push(category);
+      }
+
+      if (categoryId != null) {
+        loadedCategoryIds.add(categoryId);
+      }
+      return category;
+    });
+
+    if (newCategories.length) {
+      categories.push(...newCategories);
+    }
+    this.set("loadedCategoryIds", loadedCategoryIds);
+
+    return records;
   }
 
   #transformTags(tags: SiteTopTag[] | undefined): Tag[] {

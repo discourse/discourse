@@ -20,6 +20,10 @@ nl:
         go: "Gaan"
       fold:
         to: "tot"
+      liquid:
+        sections:
+          tags: "tags"
+          filters: "Filters"
     user_api_key:
       title: '''%{application_name}'' autoriseren'
       authorize: "Autoriseren"
@@ -56,6 +60,7 @@ nl:
         access_permission_editor: "Bewerker"
         access_permission_owner: "Eigenaar"
         access_permission_remove: "Verwijderen"
+        grantee_removed: "%{name} verwijderd"
     carousel:
       go_to_slide: "Ga naar dia %{index}"
       previous: "Vorige dia"
@@ -265,7 +270,7 @@ nl:
       pt:
         name: Portugees
       pt_BR:
-        name: Portugees
+        name: Portugees (Brazilië)
       ro:
         name: Roemeens
       ru:
@@ -359,6 +364,7 @@ nl:
       removed: "%{label} verwijderd"
       move_up: "Omhoog verplaatsen"
       move_down: "Omlaag verplaatsen"
+      move_to: "verplaatsen naar"
       position: "%{position} van %{total}"
     emails_are_disabled: "Alle uitgaande e-mail is uitgeschakeld door een beheerder. Er wordt geen enkele e-mailmelding gestuurd."
     emails_are_disabled_no_smtp: "Alle uitgaande e-mail is uitgeschakeld omdat er geen SMTP-server is geconfigureerd. Er kan geen enkele e-mail worden verzonden."
@@ -789,26 +795,6 @@ nl:
         enable_plugins: "Plug-ins inschakelen"
         delete_confirm: "Weet je zeker dat je alle items in de beoordelingswachtrij gemaakt door uitgeschakelde plug-ins wilt verwijderen?"
         ignore_success: "Alle items in de beoordelingswachtrij gemaakt door uitgeschakelde plug-ins zijn verwijderd."
-      explain:
-        why: "leg uit waarom dit item in de wachtrij is beland"
-        title: "Scores item beoordelingswachtrij"
-        formula: "Formule"
-        subtotal: "Subtotaal"
-        total: "Totaal"
-        min_score_visibility: "Minimale score voor zichtbaarheid"
-        score_to_hide: "Score voor verbergen van bericht"
-        take_action_bonus:
-          name: "heeft actie ondernomen"
-          title: "Wanneer een medewerker ervoor kiest actie te ondernemen, ontvangt de markering een bonus."
-        user_accuracy_bonus:
-          name: "gebruikersnauwkeurigheid"
-          title: "Gebruikers waarvan markeringen in het verleden zijn geaccordeerd ontvangen een bonus."
-        trust_level_bonus:
-          name: "vertrouwensniveau"
-          title: "Markeringen gemaakt door gebruikers met een hoger vertrouwensniveau, hebben een hogere score."
-        type_bonus:
-          name: "typebonus"
-          title: "Aan bepaalde markeringstypen kan door medewerkers een bonus worden toegekend om ze hogere prioriteit te geven."
       revise_and_reject_post:
         title: "Herzien"
         reason: "Reden"
@@ -871,19 +857,6 @@ nl:
           reason_placeholder: "Reden..."
           confirm_button: "Verwijdering bevestigen"
           cancel_button: "Annuleren"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (van laatste markering)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (van laatste %{count} markeringen)"
-        agreed:
-          one: "%{count}% akkoord"
-          other: "%{count}% akkoord"
-        disagreed:
-          one: "%{count}% niet akkoord"
-          other: "%{count}% niet akkoord"
-        ignored:
-          one: "%{count}% genegeerd"
-          other: "%{count}% genegeerd"
       topics:
         topic: "Topic"
         reviewable_count: "Aantal"
@@ -973,6 +946,8 @@ nl:
         approve_post: "Dit bericht goedkeuren?"
         approve_topic: "Dit topic goedkeuren?"
       types:
+        reviewable_flagged_profile:
+          noun: "profiel"
         reviewable_flagged_post:
           title: "Gemarkeerd bericht"
           flagged_by: "Gemarkeerd door"
@@ -1118,6 +1093,8 @@ nl:
       this_weekend: "Dit weekend"
       start_of_next_business_week: "Maandag"
       start_of_next_business_week_alt: "Volgende maandag"
+      start_of_next_business_week_saturday: "Zaterdag"
+      start_of_next_business_week_sunday: "Zondag"
       next_week: "Volgende week"
       two_weeks: "Twee weken"
       next_month: "Volgende maand"
@@ -1525,6 +1502,24 @@ nl:
         rate_limit_error: "Accountarchieven kunnen één keer per dag worden gedownload. Probeer het morgen opnieuw."
       new_private_message: "Nieuw bericht"
       private_message: "Bericht"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Bezoeken"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dagen"
+        topics_started: "Gestarte topics"
+        replies: "Antwoorden"
+        more_groups: "+ nog %{count}"
+        trust_level: "Vertrouwensniveau"
+        featured_topic_replies:
+          one: "%{formatted_number} antwoord"
+          other: "%{formatted_number} antwoorden"
+        featured_topic_likes:
+          one: "%{formatted_number} like"
+          other: "%{formatted_number} likes"
       private_messages: "Berichten"
       upcoming_changes:
         title: "Aankomende wijzigingen"
@@ -1990,7 +1985,6 @@ nl:
         never_used: "Nooit gebruikt"
         not_allowed_error: "Er is een time-out opgetreden in het toegangssleutelregistratieproces, het proces is geannuleerd of het is niet toegestaan."
         already_added_error: "Je hebt deze toegangssleutel al geregistreerd. Je hoeft deze niet opnieuw te registreren."
-        confirm_button: "of een toegangssleutel gebruiken"
       change_about:
         title: "Over mij wijzigen"
         error: "Er is een fout opgetreden bij het wijzigen van deze waarde."
@@ -2363,6 +2357,7 @@ nl:
         cannot_send_password_reset_email: "Kan e-mail voor wachtwoordherstel niet verzenden."
         instructions: "Bevestig je identiteit om deze actie te voltooien."
         fine_print: "We vragen je om je identiteit te bevestigen omdat dit een potentieel gevoelige actie is. Nadat je je hebt geverifieerd, wordt je pas na een paar uur inactiviteit opnieuw gevraagd om je te verifiëren."
+        confirm_code: "Bevestigen"
       password:
         title: "Wachtwoord"
         too_short:
@@ -2971,10 +2966,6 @@ nl:
       publish: "Gedeeld concept publiceren"
       confirm_publish: "Weet je zeker dat je dit concept wilt publiceren?"
       publishing: "Topic publiceren…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metagegevens"
     composer:
       autocomplete:
         username_missing: "De gebruikersnaam ontbreekt in het geselecteerde automatisch ingevulde resultaat."
@@ -3150,8 +3141,6 @@ nl:
       yourself_confirm:
         title: "Ben je vergeten ontvangers toe te voegen?"
         body: "Het bericht wordt nu alleen naar jezelf gestuurd!"
-      slow_mode:
-        error: "Dit topic bevindt zich in de langzame modus. Je hebt recent al geplaatst; je kunt opnieuw plaatsen over %{timeLeft}."
       user_not_seen_in_a_while:
         single: "De persoon die je een bericht stuurt, <b>%{usernames}</b>, is hier al heel lang niet meer gezien – %{time_ago}. Het kan zijn dat de persoon je bericht niet ontvangt. Misschien wil je alternatieve manieren zoeken om contact op te nemen met %{usernames}."
         multiple: "De mensen die je een bericht stuurt, <b>%{usernames}</b>, zijn hier al heel lang niet meer gezien – %{time_ago}. Het kan zijn dat ze je bericht niet ontvangen. Misschien wil je alternatieve methoden zoeken om contact met hen op te nemen."
@@ -3639,8 +3628,6 @@ nl:
         convert_to_public_topic: "Topics openbaar maken"
         convert_to_private_message: "Persoonlijke berichten maken"
         notification_level: "Meldingen bijwerken"
-        change_notification_level: "Meldingsniveau wijzigen"
-        choose_new_category: "Kies de nieuwe categorie voor de topics:"
         selected_count:
           one: "%{count} geselecteerd"
           other: "%{count} geselecteerd"
@@ -3784,6 +3771,18 @@ nl:
         other: "%{count} antwoorden"
       collapse: "Samenvouwen"
       collapse_parent: "Bovenliggende thread samenvouwen"
+      minimap:
+        aria_value_op: "Oorspronkelijk bericht"
+        op: "OP"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Vastgemaakt"
+        replies_count:
+          one: "%{count} antwoord"
+          other: "%{count} antwoorden"
+        likes_count:
+          one: "%{count} like"
+          other: "%{count} likes"
       category_settings:
         default_nested_view: "Gebruik geneste weergave als standaard voor topics in deze categorie"
       no_replies: "Nog geen antwoorden."
@@ -3804,9 +3803,6 @@ nl:
       new_topic: "Nieuw topic"
       new_message: "Nieuw bericht"
     topic:
-      filter_to:
-        one: "%{count} bericht in topic"
-        other: "%{count} berichten in topic"
       create: "Nieuw topic"
       create_long: "Maak een nieuw topic"
       create_group: "Nieuw topic en nieuwe concepten"
@@ -3872,29 +3868,43 @@ nl:
       deleted: "Het topic is verwijderd"
       slow_mode_update:
         title: "Langzame modus"
-        select: "Gebruikers mogen slechts een bericht in dit topic plaatsen per:"
-        description: "Om een doordachte discussie in snel bewegende of controversiële discussies te stimuleren, moeten gebruikers wachten voordat ze opnieuw een bericht in dit topic kunnen plaatsen."
+        limit_groups_placeholder: "Selecteer groepen…"
         enable: "Inschakelen"
         update: "Bijwerken"
-        enabled_until: "Ingeschakeld tot:"
-        remove: "Uitschakelen"
-        hours: "Uren:"
-        minutes: "Minuten:"
-        seconds: "Seconden:"
+        hours: "uur"
+        minutes: "minuten"
         durations:
           10_minutes: "10 minuten"
           15_minutes: "15 minuten"
           30_minutes: "30 minuten"
-          45_minutes: "45 minuten"
           1_hour: "1 uur"
           2_hours: "2 uur"
           4_hours: "4 uur"
           8_hours: "8 uur"
           12_hours: "12 uur"
           24_hours: "24 uur"
-          custom: "Aangepaste duur"
+          custom: "Aangepast…"
+        ends_options:
+          later_today: "Later vandaag"
+          tomorrow: "Morgen"
+          next_week: "Volgende week"
+          next_month: "Volgende maand"
       slow_mode_notice:
-        duration: "Wacht %{duration} tussen jouw berichten in dit topic"
+        edit: "Bewerken"
+        ends_on: "Eindigt %{date}"
+        units:
+          minute:
+            one: "minuut"
+            other: "%{count} minuten"
+          hour:
+            one: "uur"
+            other: "%{count} uur"
+          hours_label:
+            one: "%{count} uur"
+            other: "%{count} uur"
+          minutes_label:
+            one: "%{count} minuut"
+            other: "%{count} minuten"
       topic_status_update:
         title: "Topictimer"
         save: "Timer instellen"
@@ -4500,15 +4510,8 @@ nl:
           edit_post: "Bericht bewerken"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "De gerenderde uitvoer met toevoegingen en verwijderingen inline weergeven"
-            button: "HTML"
-          side_by_side:
-            title: "De verschillen in gerenderde uitvoer naast elkaar weergeven"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "De bronverschillen naast elkaar weergeven"
-            button: "Onbewerkt"
+          content: "Content"
+          raw: "Onbewerkt"
       raw_email:
         displays:
           raw:
@@ -4561,6 +4564,7 @@ nl:
     category:
       none: "(geen categorie)"
       all: "Alle categorieën"
+      choose: "Categorie…"
       edit: "Bewerken"
       edit_title: "Bewerk deze categorie"
       edit_dialog_title: "Bewerken: %{categoryName}"
@@ -4655,9 +4659,6 @@ nl:
       no_description: "Voeg een beschrijving toe voor deze categorie."
       change_in_category_topic: "Beschrijving bewerken"
       latest_topics: "Nieuwste topics"
-      description_updated: "Beschrijving bijgewerkt"
-      description_expand: "Meer weergeven"
-      description_collapse: "Minder weergeven"
       already_used: "Deze kleur is al in gebruik door een andere categorie"
       color_palette: "Kleurenpalet"
       security: "Beveiliging"
@@ -4841,6 +4842,8 @@ nl:
         left:
           one: "%{count} resterend"
           other: "%{count} resterend"
+    flagging_profile:
+      action: "Markeren"
     flagging_topic:
       title: "Bedankt voor het beschaafd houden van onze community!"
       action: "Topic markeren"
@@ -5703,6 +5706,49 @@ nl:
         categories: "Alle categorieën"
     language_switcher:
       title: "Sitetaal wijzigen"
+    command_center:
+      clear_input: "Zoekopdracht wissen"
+      back_to_parent: "Terug"
+      groups:
+        recent: "Recent"
+        navigation: "Navigatie"
+        user: "Account"
+        categories: "categorieën"
+        tags: "tags"
+        users: "Gebruikers"
+        groups: "Groepen"
+        topics: "Topics"
+        admin: "Beheerder"
+        reports: "Rapporten"
+        admin_settings: "Site-instellingen"
+        search: "Zoeken"
+      scopes:
+        admin: "Beheerder"
+      actions:
+        insert_link: "Link invoegen"
+        upload_file: "Bestand uploaden"
+        create_topic: "Nieuw topic"
+        edit_category: "Categorie bewerken"
+        color_mode: "Kleurmodus"
+        log_out: "Afmelden"
+        reply_to_topic: "Antwoorden op topic"
+        bookmark_topic: "Topic aan bladwijzers toevoegen"
+        edit_topic_bookmark: "Bladwijzer topic bewerken"
+        tracking_watching: "Geobserveerd"
+        tracking_tracking: "Tracking"
+        tracking_regular: "Normaal"
+        tracking_muted: "Gedempt"
+        close_topic: "Topic sluiten"
+      subtitles:
+        category: "Categorie"
+        tag: "Taggen"
+        user: "Gebruiker"
+        group: "Groep"
+        admin_page: "Beheerder"
+        admin_theme: "Thema"
+        admin_report: "Rapport"
+        admin_upcoming_change: "Aankomende wijziging"
+        active: "Actief"
   admin_js:
     type_to_filter: "Typ om te filteren…"
     settings: "Instellingen"
@@ -6127,9 +6173,6 @@ nl:
         trust_levels:
           title: "Vertrouwensniveaus"
           header_description: "Met vertrouwensniveau-instellingen kun je de vereisten en meldingen voor het progressiesysteem van je community nauwkeurig afstellen, waardoor gebruikers automatisch naar hogere vertrouwensniveaus worden gepromoveerd naarmate ze blijk geven van consistente, positieve betrokkenheid bij je forum."
-        user_api:
-          title: "Gebruikers-API"
-          header_description: "Configureer welke gebruikersgroepen toegang hebben tot de API en welke bereiken zijn toegestaan"
         group_permissions:
           title: "Groepsmachtigingen"
           header_description: "Alle op groepen gebaseerde appmachtigingen worden hier beheerd, waarmee de toegang tot verschillende functies binnen Discourse wordt beheerd"
@@ -6261,9 +6304,6 @@ nl:
             server_settings:
               title: "Serverinstellingen"
               header_description: "Configureer instellingen voor e-mails die naar je leden worden verzonden"
-            preview_summary:
-              title: "Voorbeeld van samenvatting"
-              header_description: "Bekijk een voorbeeld van de samenvattings-e-mails die naar inactieve leden worden gestuurd"
             advanced_test:
               title: "Geavanceerde test"
               header_description: "Bekijk hoe Discourse ontvangen e-mails verwerkt"
@@ -6315,7 +6355,6 @@ nl:
           header_description: "Plug-ins verbeteren je community met extra functies. Zowel vooraf geïnstalleerde als aangepaste plug-ins worden hieronder vermeld."
         api_keys:
           title: "API-sleutels"
-          header_description: "Met de functie API-sleutels kun je Discourse veilig integreren met externe systemen en handelingen automatiseren. Beheerders kunnen sleutels met specifieke bereiken maken om de toegang tot bronnen en gevoelige gegevens te controleren. Bereiken beperken de functionaliteit en zorgen voor een betere beveiliging."
           keywords: "token|bereik"
         webhooks:
           title: "Webhooks"
@@ -6587,13 +6626,11 @@ nl:
         no_custom_groups: "Een nieuwe aangepaste groep maken"
       api_keys:
         title: "API-sleutels"
-        description: "Met de functie API-sleutels kun je Discourse veilig integreren met externe systemen en handelingen automatiseren. Beheerders kunnen sleutels met specifieke bereiken maken om de toegang tot bronnen en gevoelige gegevens te controleren. Bereiken beperken de functionaliteit en zorgen voor een betere beveiliging."
         add: "API-sleutel toevoegen"
         edit: "Bewerken"
         save: "Opslaan"
         cancel: "Annuleren"
         continue: "Doorgaan"
-        copy_key: "Kopiëren"
         key_copied_to_clipboard: "API-sleutel gekopieerd naar klembord"
         back: "Terug naar API-sleutels"
         revoke: "Intrekken"
@@ -6601,6 +6638,8 @@ nl:
         revoked: "Ingetrokken"
         delete: Permanent verwijderen
         no_api_keys: "Je hebt nog geen API-sleutels."
+        ip_access:
+          any: "Alle"
       api:
         generate_master: "Master-API-sleutel genereren"
         none: "Er zijn op dit moment geen actieve API-sleutels."
@@ -6629,16 +6668,21 @@ nl:
         single_user: "Enkele gebruiker"
         user_placeholder: Voer gebruikersnaam in
         description_placeholder: Waar wordt deze sleutel voor gebruikt?
+        ip:
+          site: "Standaard voor website"
+          default_label: "Standaard voor website:"
         save: Opslaan
-        new_key: Nieuwe API-sleutel
         revoked: Ingetrokken
+        expires: Verloopt
+        expired: Verlopen
+        never_expires: Nooit
+        expiry:
+          title: Verloopt
+          never: Nooit
+          until: "Tot %{date}"
         delete: Permanent verwijderen
-        not_shown_again: Deze sleutel wordt niet meer weergegeven. Zorg dat je een kopie maakt voordat je verder gaat.
         continue: Doorgaan
         scopes:
-          description: |
-            Bij het gebruik van bereiken kun je een API-sleutel beperken tot een bepaalde groep eindpunten.
-            Je kunt ook definiëren welke parameters worden toegestaan. Gebruik komma's om meerdere waarden te scheiden.
           title: Scopes
           one_or_more: Er moet minimaal één bereik worden geselecteerd.
           granular: Granulair
@@ -7020,22 +7064,17 @@ nl:
             title: "Meer opties"
         themes_and_components:
           breadcrumb_title: "Aanpassen"
-          install: "Installeren"
           theme_site_settings:
             title: "Site-instellingen thema"
             description: "Instellingen waarmee thema's meer controle krijgen over de volledige site-ervaring door een kleine subset van de kerninstellingen van de site te negeren."
           themes:
             title: "Thema's"
             description: "Sitebrede thema's die het algemene uiterlijk van je site wijzigen voor alle gebruikers."
-            themes_intro: "Installeer een nieuw thema om te beginnen of maak je eigen thema met behulp van deze bronnen."
-            new_theme: "Nieuw thema"
             back: "Terug naar thema's"
             install: "Installeren"
           components:
             title: "Onderdelen"
             description: "Aanpassingen die oppervlakte-elementen van je forumontwerp veranderen of extra front-endfuncties toevoegen"
-            components_intro: "Installeer een nieuw onderdeel om te beginnen of maak je eigen onderdeel met behulp van deze bronnen."
-            new_component: "Nieuw onderdeel"
             back: "Terug naar onderdelen"
             install: "Installeren"
             name: "Naam"
@@ -7227,9 +7266,6 @@ nl:
         install: "Installeren"
         delete: "Verwijderen"
         delete_confirm: 'Weet je zeker dat je ''%{theme_name}'' wilt verwijderen?'
-        bulk_delete: "Weet je het zeker?"
-        bulk_themes_delete_confirm: "Hierdoor worden de volgende thema's verwijderd en kunnen ze niet meer door gebruikers op je site worden gebruikt:"
-        bulk_components_delete_confirm: "Hierdoor worden de volgende onderdelen verwijderd en kunnen ze niet meer door gebruikers op je site worden gebruikt:"
         color: "Kleur"
         opacity: "Ondoorzichtigheid"
         copy: "Dupliceren"
@@ -7271,9 +7307,6 @@ nl:
           themes_intro_new: "Installeer een nieuw thema om te beginnen of maak je eigen thema met behulp van deze bronnen."
           components_intro_new: "Installeer een nieuw onderdeel om te beginnen of maak je eigen onderdeel met behulp van deze bronnen."
           themes_intro_img_alt: "Plaatsaanduiding voor nieuw thema"
-          beginners_guide_title: "Beginnersgids voor het gebruik van Discourse-thema's"
-          developers_guide_title: "Ontwikkelaarsgids voor Discourse-thema's"
-          browse_themes: "Communitythema's bekijken"
           customize_desc: "Aanpassen:"
           title: "Thema's"
           description: "Thema's zijn uitgebreide aanpassingen die meerdere elementen van de stijl van je forumontwerp wijzigen en vaak ook extra functies aan de voorkant bevatten."
@@ -7336,16 +7369,9 @@ nl:
             one: "%{count} geselecteerd"
             other: "%{count} geselecteerd"
           cancel: "Annuleren"
-          broken_theme_tooltip: "Dit thema bevat fouten in de CSS, HTML of YAML ervan"
           broken_theme: "Defect thema uitschakelen"
-          disabled_component_tooltip: "Dit onderdeel is uitgeschakeld"
-          default_theme_tooltip: "Dit thema is het standaardthema van de website"
           updates_available_tooltip: "Er zijn updates voor dit thema beschikbaar"
           update_available: "Moet worden bijgewerkt"
-          and_x_more:
-            one: "en nog %{count}."
-            other: "en nog %{count}."
-          collapse: Samenvouwen
           uploads: "Uploads"
           no_uploads: "Je kunt assets behorende bij je thema uploaden, zoals lettertypen en afbeeldingen"
           add_upload: "Upload toevoegen"
@@ -7447,6 +7473,7 @@ nl:
           footer:
             text: "Voettekst"
             title: "Basis-HTML die onderaan de pagina moet worden weergegeven"
+          email: "E-mailadres"
           embedded_scss:
             text: "Ingebedde CSS"
             title: "CSS die moet worden opgenomen wanneer Discourse-reacties worden ingesloten op een andere site"
@@ -7619,7 +7646,6 @@ nl:
         settings: "Instellingen"
         templates: "Sjablonen"
         templates_title: "E-mailsjablonen"
-        preview_digest: "Voorbeeld van samenvatting"
         advanced_test:
           title: "Geavanceerde test"
           desc: "Zie hoe Discourse ontvangen e-mails verwerkt. Plak hieronder het volledige oorspronkelijke e-mailbericht zodat de e-mail goed wordt verwerkt."
@@ -7645,7 +7671,10 @@ nl:
         send_test: "Test-e-mail verzenden"
         sent_test: "verzonden!"
         delivery_method: "Verzendmethode"
-        preview_digest_desc: "Bekijk een voorbeeld van de e-mailsamenvattingen die naar inactieve leden worden gestuurd."
+        preview_types:
+          digest: "Samenvatting"
+        preview_default_theme: "Standaard voor website"
+        preview_subject: "Onderwerp"
         refresh: "Vernieuwen"
         send_digest_label: "Dit resultaat verzenden naar:"
         send_digest: "Verzenden"
@@ -7655,7 +7684,6 @@ nl:
         text: "tekst"
         html_preview: "Voorbeeld van e-mailinhoud"
         last_seen_user: "Gebruiker laatst gezien:"
-        no_result: "Geen resultaten gevonden voor samenvatting."
         reply_key: "Antwoordsleutel"
         post_link_with_smtp: "Plaatsings- en SMTP-gegevens"
         skipped_reason: "Reden van overslaan"
@@ -7733,13 +7761,16 @@ nl:
           details: "Details"
           previous_value: "Vorige"
           new_value: "Nieuw"
-          show: "Weergeven"
+          show: "Details weergeven"
           modal_title: "Details"
           no_previous: "Er is geen vorige waarde"
           deleted: "Geen nieuwe waarde. De record was verwijderd."
           filter_date_time: "Filteren op datum en tijd"
+          api_key_allowed_ips_default: "Standaard voor website"
+          api_key_allowed_ips_none: "Geen"
           actions:
             permanently_delete_post_revisions: "berichtrevisies permanent verwijderen"
+            create_user: "Gebruiker maken"
             delete_user: "gebruiker verwijderen"
             change_trust_level: "vertrouwensniveau wijzigen"
             change_username: "gebruikersnaam wijzigen"
@@ -8030,6 +8061,15 @@ nl:
               description: "Voor invoervelden kun je het type invoer bepalen dat wordt verwacht (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Voorbeeld weergeven"
+        tabs:
+          template: "Sjabloon"
+          translations: "Vertalingen"
+        translations:
+          kinds:
+            description: "Beschrijving"
+            choice: "Optie"
+          save: "Vertaling opslaan"
+          preview: "Voorbeeld"
         field_placeholders:
           validations: "voer hier validaties in"
           id: "voer-hier--de-ID-in"
@@ -8053,6 +8093,13 @@ nl:
         not_found: "Die gebruiker kon niet worden gevonden."
         invalid: "Sorry, je mag je niet aanmelden als die gebruiker."
         error: "Oeps. Er is een onverwachte fout opgetreden."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 week"
+          custom: "Aangepaste datum en tijd"
+          forever: "Voor altijd"
+        until: "Tot %{date}"
       users:
         title: "Gebruikers"
         description: "Bekijk en beheer gebruikers."
@@ -8196,7 +8243,6 @@ nl:
         admin: "Beheerder?"
         suspended: "Geschorst?"
         staged: "Gefaseerd?"
-        show_admin_profile: "Beheerder"
         manage_user: "Gebruiker beheren"
         show_public_profile: "Openbaar profiel weergeven"
         action_logs: "Actielogs"
@@ -8352,10 +8398,8 @@ nl:
         confirm_cancel_penalty: "Weet je zeker dat je de straf wilt wissen?"
         trust_level_2_users: "Gebruikers met vertrouwensniveau 2"
         trust_level_3_requirements: "Vereisten voor vertrouwensniveau 3"
-        trust_level_locked_tip: "vertrouwensniveau is vergrendeld; het systeem promoveert en degradeert geen gebruikers"
-        trust_level_unlocked_tip: "vertrouwensniveau is ontgrendeld; het systeem kan gebruikers promoveren en degraderen"
-        lock_trust_level: "Vertrouwensniveau vergrendelen"
-        unlock_trust_level: "Vertrouwensniveau ontgrendelen"
+        trust_level_locked: "Vergrendeld"
+        trust_level_automatic: "Automatisch"
         silenced_count: "Gedempt"
         suspended_count: "Geschorst"
         last_six_months: "Afgelopen 6 maanden"
@@ -8509,6 +8553,7 @@ nl:
       site_settings:
         title: "Site-instellingen"
         description: "Configureer de instellingen voor je Discourse-site om het uiterlijk, de functionaliteit en de gebruikerservaring aan te passen."
+        no_category: "Geen categorie"
         depends_on_notice:
           one: "Deze instelling wordt alleen toegepast wanneer %{dependencyLinks} is ingeschakeld."
           other: "Deze instelling wordt alleen toegepast wanneer %{dependencyLinks} zijn ingeschakeld."
@@ -8527,6 +8572,36 @@ nl:
             label: "Emoji toevoegen"
         nav_title: "Instellingen"
         no_results: "Geen resultaten gevonden."
+        sections:
+          ungrouped: "Overig"
+        units:
+          days:
+            one: "dag"
+            other: "dagen"
+          hours:
+            one: "uur"
+            other: "uur"
+          minutes:
+            one: "minuut"
+            other: "minuten"
+          months:
+            one: "maand"
+            other: "maanden"
+          percent:
+            one: "percentage"
+            other: "percentage"
+          posts:
+            one: "bericht"
+            other: "berichten"
+          tags:
+            one: "taggen"
+            other: "tags"
+          topics:
+            one: "topic"
+            other: "topics"
+          users:
+            one: "gebruiker"
+            other: "gebruikers"
         more_site_setting_results:
           one: "Er is meer dan %{count} resultaat. Verfijn je zoekopdracht of selecteer een categorie."
           other: "Er zijn meer dan %{count} resultaten. Verfijn je zoekopdracht of selecteer een categorie."
@@ -8592,6 +8667,8 @@ nl:
           modal_no: "Nee, wijziging alleen vanaf nu toepassen"
         simple_list:
           add_item: "Item toevoegen…"
+        ip_address_list:
+          remove_entry: "%{entry} verwijderen"
         json_schema:
           edit: Editor starten
           modal_title: "%{name} bewerken"

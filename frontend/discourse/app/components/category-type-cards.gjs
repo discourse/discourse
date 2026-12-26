@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -11,6 +10,7 @@ import {
   showAskAdminMessage,
   unavailableBadgeText,
 } from "discourse/lib/category-type-utils";
+import { isValidHex, resolveColor } from "discourse/lib/color-transformations";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dEmoji from "discourse/ui-kit/helpers/d-emoji";
 import icon from "discourse/ui-kit/helpers/d-icon";
@@ -29,8 +29,19 @@ export default class CategoryTypeCards extends Component {
   }
 
   @action
-  selectType(type) {
-    this.categoryTypeChooser.choose(type, this.args.counts[type.id]);
+  selectType(type, event) {
+    // Capture all the themed accents before leaving the cards, for later type changes.
+    const accents = new Map();
+    const cards = event.currentTarget.closest(".category-type-cards");
+    for (const tile of cards.querySelectorAll(
+      ".category-type-cards__card-icon"
+    )) {
+      const color = resolveColor(getComputedStyle(tile).color);
+      if (isValidHex(color)) {
+        accents.set(tile.dataset.typeId, color.slice(1).toUpperCase());
+      }
+    }
+    this.categoryTypeChooser.choose(type, this.args.counts[type.id], accents);
     this.router.transitionTo("newCategory.tabs", "general");
   }
 
@@ -59,7 +70,10 @@ export default class CategoryTypeCards extends Component {
               type="button"
               {{on "click" (fn this.selectType type)}}
             >
-              <span class="category-type-cards__card-icon">
+              <span
+                class="category-type-cards__card-icon"
+                data-type-id={{type.id}}
+              >
                 {{#if type.svg_icon}}
                   {{icon type.svg_icon}}
                 {{else}}

@@ -45,8 +45,6 @@ lv:
           color: "krāsa"
         approve_label: "Jā"
         reject_label: "Nē"
-        category_access_levels:
-          readonly: "Skatīt"
       tool_summary:
         search: "Meklēt"
         time: "Laiks"
@@ -64,3 +62,8 @@ lv:
           title: "Noraidīt"
     ai_staff_action_logger:
       removed: "noņemts"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Skatījumi"
+          posts: "Ieraksti"

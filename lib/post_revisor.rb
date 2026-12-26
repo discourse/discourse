@@ -10,11 +10,12 @@ class PostRevisor
   # changed a value or not. This is needed for things like custom fields.
   class TopicChanges
     attr_reader :topic, :user
-    attr_accessor :silent
+    attr_accessor :silent, :skip_tag_change_notifications
 
-    def initialize(topic, user)
+    def initialize(topic, user, guardian: nil)
       @topic = topic
       @user = user
+      @guardian = guardian
       @changed = {}
       @errored = false
       @silent = false
@@ -41,15 +42,25 @@ class PostRevisor
       @diff ||= {}
     end
 
+    def validate_category_tags(category, fields)
+      if fields.key?(:tags) && guardian.can_tag_topics?
+        @tag_selection =
+          DiscourseTagging::TagSelection.new(topic:, guardian:, category:, tags: fields[:tags])
+        @tag_selection.valid?
+      else
+        DiscourseTagging.validate_category_tags(guardian, topic, category, topic.tags.map(&:name))
+      end
+    end
+
     def apply_tag_changes(tag_value)
       return unless guardian.can_tag_topics?
 
       prev_tags = topic.tags.map(&:name).sort
       return if tag_value.blank? && prev_tags.blank?
 
-      success = DiscourseTagging.tag_topic(topic, guardian, tag_value)
-
-      unless success
+      selection =
+        @tag_selection || DiscourseTagging::TagSelection.new(topic:, guardian:, tags: tag_value)
+      unless selection.apply
         check_result(false)
         return
       end
@@ -58,6 +69,8 @@ class PostRevisor
       return if prev_tags == new_tags
 
       record_change("tags", prev_tags, new_tags)
+      return if silent || skip_tag_change_notifications
+
       DB.after_commit do
         t = topic.reload
         post = t.ordered_posts.first
@@ -68,7 +81,7 @@ class PostRevisor
         removed_tags = prev_tags - persisted_tag_names
         diff_tags = added_tags | removed_tags
 
-        if diff_tags.present? && !silent
+        if diff_tags.present?
           Jobs.enqueue(:notify_tag_change, post_id: post.id, notified_user_ids:, diff_tags:)
 
           PostRevisor.create_small_action_for_tag_changes(
@@ -97,6 +110,7 @@ class PostRevisor
   attr_reader :category_changed, :post_revision, :opts, :editor
 
   def initialize(post, topic = post.topic)
+    @opts = {}
     @post = post
     @topic = topic
 
@@ -149,24 +163,7 @@ class PostRevisor
       tc.topic.category_id = nil
       tc.topic.reviewables.update_all(category_id: nil)
     elsif new_category.nil? || tc.guardian.can_move_topic_to_category?(new_category_id)
-      tags =
-        if fields[:tags].present?
-          input = fields[:tags]
-          if input.first.is_a?(String)
-            input
-          else
-            ids = input.filter_map { |t| t[:id]&.to_i }
-            names = input.filter_map { |t| t[:id].blank? && t[:name].presence }
-            names += Tag.visible(tc.guardian).where(id: ids).pluck(:name) if ids.present?
-            names
-          end
-        elsif fields.has_key?(:tags)
-          []
-        else
-          tc.topic.tags.map(&:name)
-        end
-      if new_category &&
-           !DiscourseTagging.validate_category_tags(tc.guardian, tc.topic, new_category, tags)
+      if new_category && !tc.validate_category_tags(new_category, fields)
         tc.check_result(false)
         next
       end
@@ -200,12 +197,30 @@ class PostRevisor
       return
     end
 
+    visible_categories = Category.where(id: [old_category.id, new_category.id])
+    small_action_audiences.each do |audience|
+      visible_categories = visible_categories.where(id: audience[:category_ids])
+    end
+    visible_category_ids = visible_categories.pluck(:id)
+    old_category = nil if visible_category_ids.exclude?(old_category.id)
+    new_category = nil if visible_category_ids.exclude?(new_category.id)
+    return if !old_category && !new_category
+
+    translation =
+      if old_category && new_category
+        "topic_category_changed"
+      elsif old_category
+        "topic_category_changed_from"
+      else
+        "topic_category_changed_to"
+      end
+
     topic.add_moderator_post(
       user,
       I18n.t(
-        "topic_category_changed",
-        from: "##{old_category.slug_ref}",
-        to: "##{new_category.slug_ref}",
+        translation,
+        from: old_category && "##{old_category.slug_ref}",
+        to: new_category && "##{new_category.slug_ref}",
       ),
       post_type: Post.types[:whisper],
       action_code: "category_changed",
@@ -218,9 +233,34 @@ class PostRevisor
       return
     end
 
+    audiences = small_action_audiences
+    if topic.private_message?
+      pm_tag_group_ids = SiteSetting.pm_tags_allowed_for_groups_map
+      if SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+        pm_tag_group_ids -= [Group::AUTO_GROUPS[:everyone]]
+      end
+      pm_tags_visible =
+        audiences.all? do |audience|
+          reader_group_ids = audience[:group_ids] + [Group::AUTO_GROUPS[:logged_in_users]]
+          (reader_group_ids & pm_tag_group_ids).any?
+        end
+      return if !pm_tags_visible
+    end
+
+    visible_tags = Tag.where(name: added_tags + removed_tags)
+    audiences.each do |audience|
+      next if audience[:group_ids].include?(Group::AUTO_GROUPS[:admins])
+      visible_tags =
+        visible_tags.where(id: DiscourseTagging.visible_tags_for_groups(**audience).select(:id))
+    end
+    visible_tag_names = visible_tags.pluck(:name)
+    added_tags &= visible_tag_names
+    removed_tags &= visible_tag_names
+    return if added_tags.empty? && removed_tags.empty?
+
     topic.add_moderator_post(
       user,
-      tags_changed_raw(added: added_tags, removed: removed_tags),
+      tags_changed_raw(added: added_tags, removed: removed_tags, guardian: Guardian.new(user)),
       post_type: Post.types[:whisper],
       action_code: "tags_changed",
       custom_fields: {
@@ -230,44 +270,87 @@ class PostRevisor
     )
   end
 
-  def self.tags_changed_raw(added:, removed:)
+  def self.small_action_audiences
+    # staff receive whisper email context without configured whisper access
+    implicit_groups = Group::AUTO_GROUPS.values_at(:admins, :moderators)
+    audience_group_ids =
+      (SiteSetting.whispers_allowed_groups_map | implicit_groups) - [Group::AUTO_GROUPS[:staff]]
+    audience_group_ids.map do |group_id|
+      group_ids = [group_id, Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:trust_level_0]]
+      if Group::AUTO_GROUPS.values_at(:admins, :moderators).include?(group_id)
+        group_ids << Group::AUTO_GROUPS[:staff]
+      elsif Group.trust_group_ids.include?(group_id)
+        group_ids |= Group.desired_trust_level_groups(group_id - Group::AUTO_GROUPS[:trust_level_0])
+      end
+
+      categories = Category.all
+      unless group_id == Group::AUTO_GROUPS[:admins] &&
+               !SiteSetting.suppress_secured_categories_from_admin
+        categories = Category.readable_by_groups(group_ids)
+      end
+      { group_ids:, category_ids: categories.select(:id) }
+    end
+  end
+  private_class_method :small_action_audiences
+
+  def self.tags_changed_raw(added:, removed:, guardian:)
     if removed.present? && added.present?
       I18n.t(
         "topic_tag_changed.added_and_removed",
-        added: tag_list_to_raw(added),
-        removed: tag_list_to_raw(removed),
+        added: tag_list_to_raw(added, guardian:),
+        removed: tag_list_to_raw(removed, guardian:),
       )
     elsif added.present?
-      I18n.t("topic_tag_changed.added", added: tag_list_to_raw(added))
+      I18n.t("topic_tag_changed.added", added: tag_list_to_raw(added, guardian:))
     elsif removed.present?
-      I18n.t("topic_tag_changed.removed", removed: tag_list_to_raw(removed))
+      I18n.t("topic_tag_changed.removed", removed: tag_list_to_raw(removed, guardian:))
     end
   end
 
-  def self.tag_list_to_raw(tag_list)
-    HashtagAutocompleteService
-      .new(Discourse.system_user.guardian)
-      .hashtags_for("tag", tag_list.sort)
+  def self.tag_list_to_raw(tag_list, guardian:)
+    simple_ref = /\A[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*\z/
+    sorted_names = tag_list.sort
+    safe_names =
+      sorted_names.select { |name| name.match?(simple_ref) && HashtagRewriter.usable_ref?(name) }
+    tag_refs =
+      safe_names.zip(HashtagAutocompleteService.new(guardian).hashtags_for("tag", safe_names)).to_h
+
+    sorted_names
+      .map do |name|
+        if tag_refs.key?(name)
+          tag_refs.fetch(name)
+        elsif name.match?(/\A[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)*\z/)
+          name
+        else
+          text = name.gsub(/\s+/, " ")
+          fence = "`" * (text.scan(/`+/).map(&:length).max.to_i + 1)
+          "#{fence} #{text} #{fence}"
+        end
+      end
       .join(", ")
   end
 
-  def self.tag_change_noop?(topic, incoming)
-    return topic.tags.empty? if incoming.blank?
+  def self.tag_change_noop?(topic, incoming, guardian:)
+    visible_current_ids = DiscourseTagging.visible_tag_ids(topic.tags, guardian).sort
+    return visible_current_ids.empty? if incoming.blank?
 
-    ids =
+    visible_tags = DiscourseTagging.visible_tags(guardian)
+    canonical_ids =
       if incoming.first.is_a?(String)
-        unique_names = incoming.map(&:downcase).uniq
-        found = Tag.where_name(unique_names).pluck(:id)
-        return false if found.size != unique_names.size
-        found
+        names = incoming.map(&:downcase).uniq
+        rows = visible_tags.where_name(names).pluck(Arel.sql("COALESCE(target_tag_id, id)"))
+        return false if rows.size != names.size
+        rows
+      elsif incoming.any? { |t| (t[:id] || t["id"]).blank? }
+        return false
       else
-        return false if incoming.any? { |t| t[:id].blank? }
-        incoming.filter_map { |t| t[:id]&.to_i }
+        ids = incoming.filter_map { |t| (t[:id] || t["id"])&.to_i }.uniq
+        rows = visible_tags.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)"))
+        return false if rows.size != ids.size
+        rows
       end
-    return false if ids.blank?
 
-    canonical_ids = Tag.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)")).uniq.sort
-    canonical_ids == topic.tags.pluck(:id).sort
+    canonical_ids.uniq.sort == visible_current_ids
   end
 
   # Revises a post with the given fields and options.
@@ -282,17 +365,22 @@ class PostRevisor
   # @option opts [Boolean] :skip_validations Ask ActiveRecord to skip validations
   # @option opts [Boolean] :skip_revision Do not create a new PostRevision record
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
+  # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
+  # @option opts [Boolean] :skip_tag_change_notifications Skip tag change notifications and the tag change small action post
+  # @option opts [Boolean] :skip_post_alert Do not enqueue a post alert for this revision
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
   # @option opts [String] :preserve_cooked_token Identifies a client that already rendered the change
+  # @option opts [Integer] :rendering_user_id User whose permissions should bound rendering of changed raw
   # @return [Boolean] Returns true if the revision was successful, false otherwise
   def revise!(editor, fields, opts = {})
     @editor = editor
     @fields = fields.with_indifferent_access
     @opts = opts
 
-    @topic_changes = TopicChanges.new(@topic, editor)
+    @guardian = opts[:guardian] || Guardian.new(editor)
+    @topic_changes = TopicChanges.new(@topic, editor, guardian: @guardian)
 
     # some normalization
     @fields[:raw] = cleanup_whitespaces(@fields[:raw]) if @fields.has_key?(:raw)
@@ -302,7 +390,10 @@ class PostRevisor
       @fields[:post_type] = @fields[:post_type].to_i
       return false unless validate_post_type
     end
-    if @fields.has_key?(:tags) && PostRevisor.tag_change_noop?(@topic, @fields[:tags])
+    # Only the destination's tag selection can tell whether resubmitted tags need new parents.
+    changing_category = @fields.key?(:category_id) && @fields[:category_id] != @topic.category_id
+    if @fields.key?(:tags) && !changing_category &&
+         PostRevisor.tag_change_noop?(@topic, @fields[:tags], guardian: @guardian)
       @fields.delete(:tags)
     end
 
@@ -362,6 +453,7 @@ class PostRevisor
     @silent = false
     @silent = @opts[:silent] if @opts.has_key?(:silent)
     @topic_changes.silent = @silent
+    @topic_changes.skip_tag_change_notifications = @opts[:skip_tag_change_notifications]
 
     @previous_last_editor_id = @post.last_editor_id
 
@@ -617,6 +709,17 @@ class PostRevisor
       end
     end
 
+    if @fields.has_key?("raw") && @fields["raw"] != @post.raw
+      @post.rendering_user_id =
+        if @opts.has_key?(:rendering_user_id)
+          @opts[:rendering_user_id]
+        elsif @editor.id == Discourse::SYSTEM_USER_ID
+          @post.rendering_user_id || @post.last_editor_id || @post.user_id
+        else
+          @editor.id
+        end
+    end
+
     POST_TRACKED_FIELDS.each do |field|
       @post.public_send("#{field}=", @fields[field]) if @fields.has_key?(field)
     end
@@ -625,7 +728,7 @@ class PostRevisor
 
     @post.edit_reason = @fields[:edit_reason] if should_create_new_version?
     @post.last_editor_id = @editor.id
-    @post.word_count = @fields[:raw].scan(/[[:word:]]+/).size if @fields.has_key?(:raw)
+    @post.word_count = Post.count_words(@fields[:raw]) if @fields.has_key?(:raw)
     @post.self_edits += 1 if self_edit?
 
     @post.extract_quoted_post_numbers
@@ -635,6 +738,11 @@ class PostRevisor
     @post_successfully_saved = @post.save(validate: @validate_post)
     @post_changes = @post.previous_changes.slice(*POST_TRACKED_FIELDS) if @post_successfully_saved
     @post.link_post_uploads
+
+    if @post_successfully_saved && @post_changes.key?("locale") &&
+         guardian.can_localize_post?(@post)
+      @post.destroy_same_language_localizations
+    end
 
     if @post_successfully_saved
       @post.save_reply_relationships
@@ -869,7 +977,10 @@ class PostRevisor
   def update_category_description
     return unless (category = Category.find_by(topic_id: @topic.id))
 
-    if @post.sync_category_description(category)
+    if @post.sync_category_description(
+         category,
+         notify_category_change: !@opts[:skip_category_description_event],
+       )
       @category_changed = category
     else
       @post.errors.add(:base, I18n.t("category.errors.description_incomplete"))
@@ -887,7 +998,7 @@ class PostRevisor
   end
 
   def alert_users(old_raw)
-    return if @editor.id == Discourse::SYSTEM_USER_ID
+    return if @editor.id == Discourse::SYSTEM_USER_ID || @opts[:skip_post_alert]
 
     added_mentions =
       if old_raw == @post.raw

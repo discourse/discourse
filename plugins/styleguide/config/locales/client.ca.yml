@@ -54,6 +54,9 @@ ca:
             never: "Mai"
           tree:
             components: "Components"
+        pill:
+          neutral: "Demà"
+          category_name: "Equip responsable"
         tooltips:
           description: "Descripció"
           header: "Capçalera"

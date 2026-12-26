@@ -16,6 +16,10 @@ ro:
         close: "Închide"
       fold:
         to: "către"
+      liquid:
+        sections:
+          tags: "etichete"
+          filters: "Filtre"
     user_api_key:
       title: 'Autorizează „%{application_name}”'
       authorize: "Autorizează"
@@ -64,6 +68,7 @@ ro:
         access_permission_editor: "Editor"
         access_permission_owner: "Deținător"
         access_permission_remove: "Elimină"
+        grantee_removed: "%{name} a fost eliminată"
     number:
       format:
         separator: "."
@@ -294,7 +299,7 @@ ro:
       pt:
         name: Portugheză
       pt_BR:
-        name: Portugheză
+        name: Portugheză (Brazilia)
       ro:
         name: Română
       ru:
@@ -717,23 +722,6 @@ ro:
         reviewable_known_source: "%{reviewableType} (din modulul „%{pluginName}”)"
         ignore_all: "Ignoră tot"
         enable_plugins: "Activează module"
-      explain:
-        why: "explică de ce acest element a ajuns în coada de așteptare"
-        formula: "Formulă"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Scor minim pentru vizibilitate"
-        score_to_hide: "Scor pentru a ascunde postarea"
-        take_action_bonus:
-          name: "a luat măsuri"
-          title: "Când un membru al echipei alege să utilizeze semnalarea va primi un bonus."
-        user_accuracy_bonus:
-          name: "precizie utilizator"
-          title: "Utilizatorilor ale căror semnalări au fost agreate de-a lungul istoriei li se acordă un bonus."
-        trust_level_bonus:
-          name: "nivel de încredere"
-        type_bonus:
-          name: "introdu bonus"
       revise_and_reject_post:
         reason: "Motiv"
         optional: "opțional"
@@ -785,23 +773,6 @@ ro:
           reason_placeholder: "Motiv..."
           confirm_button: "Confirmă eliminarea"
           cancel_button: "Anulează"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (a ultimei semnalări)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (a ultimelor %{count} semnalări)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (a ultimelor %{count} de semnalări)"
-        agreed:
-          one: "%{count}% de acord"
-          few: "%{count}% de acord"
-          other: "%{count}% de acord"
-        disagreed:
-          one: "%{count}% nu sunt de acord"
-          few: "%{count}% nu sunt de acord"
-          other: "%{count}% nu sunt de acord"
-        ignored:
-          one: "%{count}% ignoră"
-          few: "%{count}% ignoră"
-          other: "%{count}% ignoră"
       topics:
         topic: "Subiect"
         reviewable_count: "Număr"
@@ -887,6 +858,8 @@ ro:
       context_question:
         delimiter: "sau"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Articol semnalat"
           flagged_by: "Semnalat de"
@@ -1019,6 +992,8 @@ ro:
       this_weekend: "Acest sfârșit de săptămână"
       start_of_next_business_week: "Luni"
       start_of_next_business_week_alt: "Lunea viitoare"
+      start_of_next_business_week_saturday: "Sâmbătă"
+      start_of_next_business_week_sunday: "Duminică"
       next_week: "Săptămâna viitoare"
       two_weeks: "Două săptămâni"
       next_month: "Luna viitoare"
@@ -1362,6 +1337,18 @@ ro:
       edit: "Editează preferințe"
       new_private_message: "Mesaj nou"
       private_message: "Mesaj"
+      profile_page:
+        visits: "Vizite"
+        visit_days:
+          one: "%{formatted_number} zi"
+          few: "%{formatted_number} de zile"
+          other: "%{formatted_number} zile"
+        replies: "Răspunsuri"
+        more_groups: "+încă %{count}"
+        featured_topic_replies:
+          one: "%{formatted_number} răspuns"
+          few: "%{formatted_number} de răspunsuri"
+          other: "%{formatted_number} răspunsuri"
       private_messages: "Mesaje"
       upcoming_changes:
         for_user:
@@ -1626,7 +1613,6 @@ ro:
         save: "Salvează"
         added_date: "Adăugată în %{date}"
         last_used_date: "Ultima utilizare %{date}"
-        confirm_button: "sau folosește o cheie de acces"
       change_about:
         title: "Schimbare date personale"
         error: "A apărut o eroare la schimbarea acestei valori."
@@ -2661,7 +2647,6 @@ ro:
         toggle: "activează selecția multiplă a subiectelor"
         actions: "Acțiuni multiple"
         move_messages_to_inbox: "Mută în „Primite”"
-        choose_new_category: "Alege o nouă categorie pentru acest subiect"
         notify: "Notifică utilizatorii despre această modificare"
         performing: "Se efectuează operațiuni în masă, te rugăm să aștepți…"
         completed: "Operațiunile în masă s-au finalizat cu succes!"
@@ -2715,6 +2700,15 @@ ro:
         few: "%{count} de răspunsuri"
         other: "%{count} răspunsuri"
       collapse: "Colaps"
+      minimap:
+        aria_value_op: "Postare originală"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixat"
+        replies_count:
+          one: "%{count} răspuns"
+          few: "%{count} de răspunsuri"
+          other: "%{count} răspunsuri"
       no_replies: "Nici un răspuns încă."
       deleted_post_placeholder: "[șters]"
       ignored_post_placeholder: "[ignorat]"
@@ -2723,10 +2717,6 @@ ro:
       new_topic: "Subiect nou"
       new_message: "Mesaj nou"
     topic:
-      filter_to:
-        one: "O postare în subiect"
-        few: "%{count} postări în subiect"
-        other: "%{count} de postări în subiect"
       create: "Subiect nou"
       create_long: "Creează un subiect nou"
       open_draft: "Deschide schiță"
@@ -2783,24 +2773,43 @@ ro:
       jump_reply_button: "Sari la articol"
       deleted: "Subiectul a fost șters"
       slow_mode_update:
-        select: "Utilizatorii pot posta în acest subiect doar o dată la fiecare:"
-        description: "Pentru a promova discuții aprofundate în mișcare rapidă sau controversate, utilizatorii trebuie să aștepte înainte de a posta din nou pe acest subiect."
         enable: "Activează"
-        remove: "Dezactivează"
-        hours: "Ore:"
-        minutes: "De minute:"
+        hours: "de ore"
+        minutes: "de minute"
         durations:
           10_minutes: "10 De minute"
           15_minutes: "15 De minute"
           30_minutes: "30 De minute"
-          45_minutes: "45 De minute"
           1_hour: "1 Oră"
           2_hours: "2 ore"
           4_hours: "4 ore"
           8_hours: "8 ore"
           12_hours: "12 ore"
           24_hours: "24 de ore"
-          custom: "Durată personalizată"
+        ends_options:
+          later_today: "Mai târziu astăzi"
+          tomorrow: "Mâine"
+          next_week: "Săptămâna viitoare"
+          next_month: "Luna viitoare"
+      slow_mode_notice:
+        edit: "Editează"
+        units:
+          minute:
+            one: "minut"
+            few: "%{count} de minute"
+            other: "%{count} minute"
+          hour:
+            one: "oră"
+            few: "%{count} ore"
+            other: "%{count} de ore"
+          hours_label:
+            one: "o oră"
+            few: "%{count} ore"
+            other: "%{count} de ore"
+          minutes_label:
+            one: "un minut"
+            few: "%{count} de minute"
+            other: "%{count} minute"
       topic_status_update:
         title: "Temporizator subiect"
         save: "Setează temporizator"
@@ -3211,14 +3220,7 @@ ro:
           last: "Ultima revizie"
           edit_post: "Modifică postarea"
         displays:
-          inline:
-            title: "Arată output-ul randat, cu adăugiri și ștergeri intercalate"
-            button: "HTML"
-          side_by_side:
-            title: "Arată una lângă alta diferențele din output-ul randat"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Arată una lângă alta diferențele din sursa brută"
+          content: "Conținut"
       raw_email:
         displays:
           text_part:
@@ -3304,8 +3306,6 @@ ro:
       delete_error: "A apărut o eroare la ștergerea acestei categorii."
       no_description: "Adaugă o descriere acestei categorii."
       latest_topics: "Ultimele subiecte"
-      description_expand: "Arată mai multe"
-      description_collapse: "Arată mai puține"
       already_used: "Această culoare este folosită la o altă categorie"
       color_palette: "Paletă de culori"
       security: "Securitate"
@@ -3419,6 +3419,8 @@ ro:
           one: "%{count} rămas"
           few: "%{count} rămase"
           other: "%{count} rămase"
+    flagging_profile:
+      action: "Semnalează"
     flagging_topic:
       title: "Îți mulțumim că ne menții comunitatea civilă!"
       action: "Semnalează subiect"
@@ -3919,6 +3921,42 @@ ro:
         multi_tag:
           default: "Subiecte etichetate %{tags}"
         categories: "Toate categoriile"
+    command_center:
+      clear_input: "Șterge căutarea"
+      back_to_parent: "Înapoi"
+      groups:
+        recent: "Recente"
+        navigation: "Navigare"
+        user: "Cont"
+        categories: "categorii"
+        tags: "etichete"
+        users: "Utilizatori"
+        groups: "Grupuri"
+        topics: "Discuții"
+        admin: "Administrator"
+        reports: "Rapoarte"
+        admin_settings: "Setări site"
+        search: "Caută"
+      scopes:
+        admin: "Administrator"
+      actions:
+        insert_link: "Inserează legătură"
+        create_topic: "Discuție nouă"
+        log_out: "Ieșire"
+        reply_to_topic: "Răspunde la subiect"
+        tracking_watching: "Urmărire"
+        tracking_tracking: "Monitorizare"
+        tracking_regular: "Utilizator frecvent"
+        tracking_muted: "Silențios"
+      subtitles:
+        category: "Categorie"
+        tag: "Etichetă"
+        user: "Utilizator"
+        group: "Grup"
+        admin_page: "Administrator"
+        admin_theme: "Temă"
+        admin_report: "Raport"
+        active: "Activă"
   admin_js:
     type_to_filter: "Tastează pentru a filtra…"
     settings: "Opțiuni"
@@ -4179,9 +4217,6 @@ ro:
         trust_levels:
           title: "Niveluri de încredere"
           header_description: "Setările nivelului de încredere îți permit să ajustezi cerințele și notificările pentru sistemul de progres al comunității tale care promovează automat utilizatorii la niveluri de încredere mai înalte, deoarece demonstrează o implicare constantă și pozitivă cu forumul tău"
-        user_api:
-          title: "API utilizator"
-          header_description: "Configurează ce grupuri de utilizatori pot accesa API-ul, precum și ce scopuri sunt permise"
         group_permissions:
           title: "Permisiuni grup"
           header_description: "Toate permisiunile aplicațiilor bazate pe grup sunt gestionate aici, care controlează accesul la diferite funcții din Discourse"
@@ -4281,8 +4316,6 @@ ro:
             server_settings:
               title: "Setări server"
               header_description: "Configurează setările pentru emailurile care sunt trimise membrilor tăi"
-            preview_summary:
-              header_description: "Previzualizează conținutul emailurilor-rezumat trimise către utilizatori inactivi"
             advanced_test:
               title: "Test avansat"
             templates:
@@ -4324,7 +4357,6 @@ ro:
           header_description: "Modulele îți îmbunătățesc comunitatea cu funcționalități suplimentare. Atât modulele preinstalate cât și cele personalizate sunt listate mai jos."
         api_keys:
           title: "Chei API"
-          header_description: "Funcția de chei API îți permite să integrezi în siguranță Discourse cu sisteme externe și să automatizezi acțiunile. Administratorii pot crea chei cu scopuri specifice pentru a controla accesul la resurse și la datele sensibile. Scopurile limitează funcționalitatea, asigurând securitate sporită."
         webhooks:
           title: "Cârlige web"
           keywords: "eveniment|conținut|url"
@@ -4512,13 +4544,11 @@ ro:
         no_custom_groups: "Creează un nou grup personalizat"
       api_keys:
         title: "Chei API"
-        description: "Funcția de chei API îți permite să integrezi în siguranță Discourse cu sisteme externe și să automatizezi acțiunile. Administratorii pot crea chei cu scopuri specifice pentru a controla accesul la resurse și la datele sensibile. Scopurile limitează funcționalitatea, asigurând securitate sporită."
         add: "Adaugă cheie API"
         edit: "Editează"
         save: "Salvează"
         cancel: "Anulează"
         continue: "Continuă"
-        copy_key: "Copiază"
         back: "Înapoi la chei API"
         revoke: "Revocă"
         undo_revoke: "Anulează revocare"
@@ -4545,6 +4575,11 @@ ro:
         impersonate_all_users: Preia identitatea oricărui utilizator
         single_user: "Utilizator unic"
         save: Salvează
+        expired: Expirate
+        never_expires: Niciodată
+        expiry:
+          never: Niciodată
+          until: "Până la %{date}"
         delete: Șterge definitiv
         continue: Continuă
         scopes:
@@ -4744,8 +4779,6 @@ ro:
           breadcrumb_title: "Personalizare"
           themes:
             title: "Teme"
-            themes_intro: "Instalează o temă nouă pentru a începe sau creează una proprie de la zero folosind aceste resurse."
-            new_theme: "Temă nouă"
             install: "Instalează"
           components:
             title: "Componente"
@@ -4967,7 +5000,6 @@ ro:
           cancel: "Anulează"
           broken_theme: "Dezactivează temă stricată"
           update_available: "Necesită actualizare"
-          collapse: Colaps
           uploads: "Urcări"
           variable_name: "Numele variabilei SCSS:"
           upload: "Urcă"
@@ -4995,6 +5027,7 @@ ro:
             text: "După antet"
           footer:
             text: "Subsol"
+          email: "E-mail"
           embedded_scss:
             text: "CSS încorporat"
           js:
@@ -5126,14 +5159,15 @@ ro:
         send_test: "Trimite email de test"
         sent_test: "trimis!"
         delivery_method: "Metodă de livrare"
-        preview_digest_desc: "Previzualizează conținutul emailurilor-rezumat trimise către utilizatori inactivi."
+        preview_types:
+          digest: "Rezumat"
+        preview_subject: "Subiect"
         refresh: "Reîmprospătează"
         send_digest_label: "Trimite acest rezultat către:"
         send_digest: "Trimite"
         format: "Format"
         html: "html"
         text: "text"
-        no_result: "Nu s-au găsit rezultate pentru rezumatul-email."
         incoming_emails:
           from_address: "De la"
           to_addresses: "Către"
@@ -5196,11 +5230,11 @@ ro:
           details: "Detalii"
           previous_value: "Precedent"
           new_value: "Nou"
-          show: "Arată"
           modal_title: "Detalii"
           no_previous: "Nu există valoare precedentă."
           deleted: "Nu există valoare nouă. Jurnalele au fost șterse."
           filter_date_time: "Filtrează data și ora"
+          api_key_allowed_ips_none: "Nimic"
           actions:
             delete_user: "șterge utilizator"
             change_trust_level: "schimbă nivelul de încredere"
@@ -5348,12 +5382,24 @@ ro:
               key: "maxim"
             type:
               key: "tip"
+        tabs:
+          translations: "Traduceri"
+        translations:
+          kinds:
+            description: "Descriere"
+          save: "Salvează traducere"
+          preview: "Previzualizează"
       impersonate:
         title: "Preia identitatea"
         help: "Folosește această unealtă pentru a prelua identitatea unui cont de utilizator pentru depanare. Va trebui să te deconectezi după ce termini."
         not_found: "Utilizatorul nu poate fi găsit."
         invalid: "Scuze, nu poți prelua această identitate."
         error: "Hopa. A apărut o eroare neașteptată."
+      bot_roles:
+        timeframe:
+          custom: "Data și ora personalizată"
+          forever: "Pentru totdeanua"
+        until: "Până la %{date}"
       users:
         title: "Utilizatori"
         description: "Vizualizare și gestionare utilizatorii."
@@ -5428,7 +5474,6 @@ ro:
         admin: "Admin?"
         suspended: "Suspendat?"
         staged: "În așteptare?"
-        show_admin_profile: "Admin"
         show_public_profile: "Arată profilul public"
         ip_lookup: "Căutare IP"
         log_out: "Ieșire"
@@ -5535,9 +5580,8 @@ ro:
         suspend_modal_title: "Suspendă utilizator"
         trust_level_2_users: "utilizatori de nivel de încredere 2 "
         trust_level_3_requirements: "Cerințe pentru nivelul 3 de încredere"
-        trust_level_locked_tip: "Nivelul de încredere este blocat, sistemul nu va promova sau retrograda utilizatorii"
-        lock_trust_level: "Blochează nivelul de încredere"
-        unlock_trust_level: "Deblochează nivelul de încredere"
+        trust_level_locked: "Blocat"
+        trust_level_automatic: "Automat"
         suspended_count: "Suspendați"
         other_matches_list:
           username: "Nume utilizator"
@@ -5648,6 +5692,7 @@ ro:
       site_settings:
         title: "Setări site"
         description: "Configurează setările pentru site-ul tău Discourse pentru a personaliza aspectul, funcționalitatea și experiența utilizatorului."
+        no_category: "Nicio categorie"
         discard:
           one: "Renunță la modificare"
           few: "Renunță la modificări"
@@ -5662,6 +5707,41 @@ ro:
           other: "Ai <b>%{count}</b> de modificări nesalvate"
         nav_title: "Setări"
         no_results: "Nu s-au găsit rezultate."
+        sections:
+          ungrouped: "Altele"
+        units:
+          days:
+            one: "zi"
+            few: "de zile"
+            other: "de zile"
+          hours:
+            one: "oră"
+            few: "de ore"
+            other: "de ore"
+          minutes:
+            one: "minut"
+            few: "de minute"
+            other: "de minute"
+          months:
+            one: "lună"
+            few: "de luni"
+            other: "de luni"
+          posts:
+            one: "articol"
+            few: "Postări"
+            other: "Postări"
+          tags:
+            one: "etichetă"
+            few: "etichete"
+            other: "etichete"
+          topics:
+            one: "subiect"
+            few: "discuții"
+            other: "discuții"
+          users:
+            one: "utilizator"
+            few: "de utilizatori"
+            other: "de utilizatori"
         clear_filter: "Șterge"
         add_url: "adaugă URL"
         add_host: "adaugă gazdă"
@@ -5704,6 +5784,8 @@ ro:
           experimental: "Experimental"
         default_categories:
           modal_yes: "Da"
+        ip_address_list:
+          remove_entry: "Înlătură %{entry}"
         file_types_list:
           add_image_types: "Imagini"
           add_video_types: "Videoclipuri"

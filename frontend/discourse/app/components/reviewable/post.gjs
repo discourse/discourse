@@ -84,7 +84,6 @@ export default class ReviewablePost extends Component {
 
         <span>
           <PluginOutlet
-            @connectorTagName="div"
             @name={{this.pluginOutletName}}
             @outletArgs={{lazyHash model=@reviewable}}
           />

@@ -37,12 +37,17 @@ sr:
             canned_reply:
               label: "Odgovori"
     discourse_ai:
+      review_assessment:
+        show_details: "Detalji"
+        action: "Akcije"
+        outcome_spam: "Nepoželjno"
       review_bulk:
         refresh: "Osveži"
-        columns:
-          user: "Korisnik"
-          created: "Napravljeno"
-          status: "Status"
+      review_scan:
+        all: "Sve"
+        pagination:
+          previous: "Prethodno"
+          next: "Dalje"
       copied: "Kopirano"
       ai_decoded_transcript:
         type: "Tip"
@@ -178,6 +183,26 @@ sr:
           summary_stage: "Rezime"
           save: "Sačuvaj"
       ai_agent:
+        external:
+          replies: "Odgovori:"
+          status: "Status"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Isključeno"
+            active: "Aktivni"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
+        tool_groups:
+          users: "Korisnici"
+        tools_modal:
+          description: "Opis"
+          group: "Grupa"
+          selected: "odabrano (%{count})"
+          all_groups: "Sve grupe"
+          configure: "Konfiguriši"
         name: "Ime foruma"
         edit: "Izmeni"
         export: "Izvoz"
@@ -205,6 +230,8 @@ sr:
         name: "Ime foruma"
         description: "Opis"
         summary: "Rezime"
+        select_credential: "odaberi"
+        done: "Gotovo"
         save: "Sačuvaj"
         remove_parameter: "Ukloni"
         parameter_required: "Potrebno"
@@ -244,6 +271,21 @@ sr:
           primary: "Primarna"
           relevance: "Relevantnost"
         primary_badge: "Primarna"
+        activity:
+          posts: "Poruka"
+          topics: "Teme"
+          top_topics: "Top teme"
+          participant_posts:
+            one: "%{count} poruka"
+            few: "%{count} poruka"
+            other: "%{count} poruka"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} tema"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Pokaži"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime foruma"
@@ -337,6 +379,9 @@ sr:
             category: "Kategorija"
           table:
             total_count: "Ukupno"
+      summarization:
+        chat:
+          panel_title: "Rezime"
       ai_search:
         related_replies:
           one: "%{count} odgovor"

@@ -63,13 +63,7 @@ class ReviewableFlaggedPost < Reviewable
       actions.add_bundle("#{id}-agree", icon: "thumbs-up", label: "reviewables.actions.agree.title")
 
     if post.user_deleted? || post.trashed?
-      build_action(
-        actions,
-        :agree_and_keep_deleted,
-        icon: "far-eye-slash",
-        bundle: agree_bundle,
-        dsa_classification_required: true,
-      )
+      build_action(actions, :agree_and_keep_deleted, icon: "far-eye-slash", bundle: agree_bundle)
     elsif post.hidden?
       build_action(
         actions,
@@ -176,7 +170,7 @@ class ReviewableFlaggedPost < Reviewable
       end
     end
 
-    if can_ignore || user_penalized_for_deleted_post?
+    if can_ignore || !ignore_restricted_to_system?
       build_action(actions, :ignore_and_do_nothing, icon: "xmark", bundle: disagree_bundle)
     end
     if can_delete_existing_post_or_topic
@@ -228,6 +222,11 @@ class ReviewableFlaggedPost < Reviewable
 
   def user_silenced_for_post?
     post.user_deleted? && post.user&.silenced? && UserSilencer.was_silenced_for?(post)
+  end
+
+  # Ignoring would leave the post hidden, so staff must restore or delete it instead.
+  def ignore_restricted_to_system?
+    post.hidden? && !post.trashed? && !user_penalized_for_deleted_post?
   end
 
   def user_penalized_for_deleted_post?
@@ -473,7 +472,7 @@ class ReviewableFlaggedPost < Reviewable
         automated_decision:,
       }
     when :delete_and_agree, :delete_and_ignore, :delete_and_agree_replies,
-         :delete_and_ignore_replies, :agree_and_keep_deleted
+         :delete_and_ignore_replies
       {
         decision_facts: "The flagged post was removed.",
         decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
@@ -524,14 +523,6 @@ class ReviewableFlaggedPost < Reviewable
         automated_decision:,
       }
     end
-  end
-
-  def moderation_action(performed_by:, args:)
-    ReviewableModerationActions.new(
-      reviewable: self,
-      performed_by:,
-      classification: args[:dsa_classification],
-    )
   end
 
   def notify_poster(performed_by)

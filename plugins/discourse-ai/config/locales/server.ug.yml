@@ -11,7 +11,14 @@ ug:
     emotion_neutral:
       title: "😐 بىتەرەپ"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "تەكلىپلا"
     tools:
+      catalog_names:
+        delete_category: "سەھىپە ئۆچۈر"
+        list_categories: "سەھىپە تىزىمىنى كۆرسەت"
+        list_tags: "بەلگە تىزىمىنى كۆرسىتىدۇ"
       presets:
         image_generation_custom:
           name: "ئىختىيارى"
@@ -61,8 +68,6 @@ ug:
           text_color: "تېكىست رەڭگى"
         approve_label: "ھەئە"
         reject_label: "ياق"
-        category_access_levels:
-          readonly: "كۆرسەت"
         empty_value: "بوش"
       agents:
         titles_generator:
@@ -156,6 +161,9 @@ ug:
       edit_category:
         errors:
           not_found: "سەھىپە تېپىلمىدى."
+      get_category:
+        errors:
+          not_found: "سەھىپە تېپىلمىدى."
       set_category_permissions:
         errors:
           not_found: "سەھىپە تېپىلمىدى."
@@ -225,6 +233,11 @@ ug:
     ai_staff_action_logger:
       updated: "يېڭىلاندى"
       removed: "چىقىرىۋېتىلدى"
+    concepts:
+      activity_report:
+        metrics:
+          views: "كۆرۈلۈشى"
+          posts: "يازما"
     errors:
       user_not_allowed: ئىشلەتكۈچىنىڭ بۇ تېمىغا قاتنىشىشىغا يول قويۇلمىغان.
       prompt_message_length: '%{idx} ئۇچۇر 1000 ھەرپ چېكىدىن ئېشىپ كەتتى.'

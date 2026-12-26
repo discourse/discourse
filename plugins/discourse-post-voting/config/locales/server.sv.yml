@@ -5,34 +5,133 @@
 # https://translate.discourse.org/
 
 sv:
+  post:
+    post_voting:
+      errors:
+        post_voting_not_enabled: "Omröstning på inlägg är inte aktiverad."
+        replying_to_post_not_permited: "Du får inte svara på ett inlägg genom att skapa ett nytt inlägg."
+        voting_not_permitted: "Du får inte rösta på det här inlägget."
+        comment_cannot_be_downvoted: "Du kan bara rösta upp på kommentarer."
+        self_voting_not_permitted: "Du får inte rösta på egna inlägg eller kommentarer."
+        vote_archived_topic: "Du kan inte rösta i arkiverade ämnen."
+        vote_closed_topic: "Du kan inte rösta i stängda ämnen."
+  topic:
+    post_voting:
+      errors:
+        post_voting_not_enabled: "Omröstning på inlägg är inte aktiverad."
+        subtype_not_allowed: "Formatet Omröstning på inlägg kan bara användas för vanliga ämnen."
+        cannot_change_to_post_voting_subtype: "Det är inte tillåtet att ändra ett ämnes format till Omröstning på inlägg."
+      answer_count:
+        one: "%{count} svar"
+        other: "%{count} svar"
+  site_settings:
+    qa_tags: "Taggar som aktiverar omröstning på inlägg i ämnen"
+    post_voting_enabled: "Aktivera insticksmodulen Omröstning på inlägg"
+    post_voting_enable_likes_on_answers: "Visa gilla-knapp på svar i ämnen med omröstning på inlägg"
+    post_voting_undo_vote_action_window: "Antal minuter som användare får ångra röster i ämnen med omröstning på inlägg (ange 0 för obegränsad tid)"
+    post_voting_comment_limit_per_post: "Högsta antal kommentarer per inlägg"
+    flag_posts_voting_comments_allowed_groups: "Grupper som får flagga kommentarer under inlägg med omröstning"
+    post_voting_comment_enabled: "Aktivera kommentarer på inlägg i ämnen med omröstning"
   discourse_post_voting:
     reviewables:
       actions:
+        agree_and_keep_comment:
+          title: "Behåll kommentaren"
+          description: "Godkänn flaggning och lämna kommentaren oförändrad."
+        agree_and_keep_deleted:
+          title: "Låt kommentaren vara borttagen"
+          description: "Godkänn flaggning och låt kommentaren vara borttagen."
+        agree_and_restore:
+          title: "Återställ kommentaren"
+          description: "Återställ kommentaren så att användarna kan se den."
+        agree_and_delete:
+          title: "Ta bort kommentaren"
+          description: "Ta bort kommentaren så att användarna inte kan se den."
         agree_and_suspend:
           title: "Stäng av användare"
           description: "Godkänn flaggning och stäng av användaren."
         agree_and_silence:
           title: "Tysta användare"
           description: "Godkänn flaggning och tysta användaren."
+        disagree_and_restore:
+          title: "Avvisa flaggningen och återställ kommentaren"
+          description: "Återställ kommentaren så att alla användare kan se den."
+        disagree:
+          title: "Behåll kommentaren"
+          description: "Avvisa flaggningen och lämna kommentaren oförändrad."
         ignore:
           title: "Ignorera flagga"
+          description: "Ta bort flaggan från kön utan att vidta någon åtgärd."
+        delete_and_agree:
+          title: "Ignorera flaggan och ta bort kommentaren"
+          description: "Ta bort flaggan från kön och kommentaren."
   post_action_types:
     vote:
       title: "Rösta"
+      description: "Rösta på det här inlägget"
+      short_description: "Rösta på det här inlägget"
+      long_form: "röstade på det här inlägget"
+  vote:
+    error:
+      user_has_not_voted: "Användaren har inte röstat."
+      user_over_limit: "Du får inte lägga fler röster än vad din tillitsnivå tillåter."
+      already_voted: "Du får bara rösta en gång per fråga."
+      undo_vote_action_window:
+        one: "Du kan inte längre ångra din röst efter %{count} minut."
+        other: "Du kan inte längre ångra din röst efter %{count} minuter."
+      one_vote_per_post: "Du kan bara rösta en gång på varje inlägg."
+      one_vote_per_comment: "Du kan bara rösta en gång på varje kommentar."
   post_voting:
     comment:
+      errors:
+        post_voting_not_enabled: "Det är inte tillåtet att kommentera ett inlägg som inte ingår i ett ämne med omröstning."
+        requires_approval: "Kommentaren måste godkännas av en moderator och skickades inte."
+        not_permitted: "Det är inte tillåtet att kommentera det kopplade inlägget."
+        limit_exceeded: "Gränsen på %{limit} kommentarer per inlägg har nåtts."
+        perform: "Kommentaren flaggades så många gånger att användaren tystades."
+        auto_silence_from_flags: "Tystad automatiskt på grund av flaggning."
+        disabled: "Det är inte tillåtet att kommentera ett inlägg."
       reviewables:
+        comment_already_handled: "Tack, men vi har redan granskat den här kommentaren och bedömt att den inte behöver flaggas igen."
         actions:
+          agree_and_keep_comment:
+            title: "Behåll kommentaren"
+            description: "Godkänn flaggning och lämna kommentaren oförändrad."
+          agree_and_keep_deleted:
+            title: "Låt kommentaren vara borttagen"
+            description: "Godkänn flaggning och låt kommentaren vara borttagen."
           agree_and_suspend:
             title: "Stäng av användaren"
             description: "Godkänn flaggning och stäng av användaren."
           agree_and_silence:
             title: "Tysta användaren"
             description: "Godkänn flaggning och tysta användaren."
+          agree_and_restore:
+            title: "Återställ kommentaren"
+            description: "Återställ kommentaren så att användarna kan se den."
+          agree_and_delete:
+            title: "Ta bort kommentaren"
+            description: "Ta bort kommentaren så att användarna inte kan se den."
+          delete_and_agree:
+            title: "Ignorera flaggan och ta bort kommentaren"
+            description: "Ignorera flaggan genom att ta bort den från kön och ta bort kommentaren."
+          disagree_and_restore:
+            title: "Avvisa flaggningen och återställ kommentaren"
+            description: "Återställ kommentaren så att alla användare kan se den."
+          disagree:
+            title: "Behåll kommentaren"
+            description: "Avvisa flaggningen och lämna kommentaren oförändrad."
           ignore:
             title: "Ignorera flagga"
+            description: "Ta bort flaggan från kön utan att vidta någon åtgärd."
+        transcript:
+          view: "Visa tidigare kommentarers utskrift"
       reviewable_score_types:
+        needs_review:
+          title: "Behöver granskas"
         notify_user:
+          comment_pm_title: "Din kommentar i inläggsomröstningen"
           comment_pm_body: "%{link}\n\n%{comment}"
         notify_moderators:
+          comment_pm_title: "Kommentar i inläggsomröstning kräver personalens uppmärksamhet"
           comment_pm_body: "%{link}\n\n%{comment}"

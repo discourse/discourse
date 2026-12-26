@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "DFilterControls" do
+  with_select_controls(false)
+
   fab!(:admin)
 
   let(:filter_controls) { PageObjects::Components::DFilterControls.new(".d-filter-controls") }
@@ -38,7 +40,7 @@ describe "DFilterControls" do
     expect(page).to have_css(".admin-plugins-list__row", count: 1)
 
     filter_controls.click_reset_button
-    expect(filter_controls.search_input_value).to eq("")
+    expect(filter_controls.component).to have_field(class: "d-filter-controls__input", with: "")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
 
     filter_controls.type_in_search("xyznonexistent")
@@ -47,7 +49,7 @@ describe "DFilterControls" do
     expect(filter_controls).to have_no_results_reset_button
 
     filter_controls.click_no_results_reset_button
-    expect(filter_controls.search_input_value).to eq("")
+    expect(filter_controls.component).to have_field(class: "d-filter-controls__input", with: "")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
     expect(filter_controls).to have_disabled_reset_button
   end
@@ -63,5 +65,22 @@ describe "DFilterControls" do
 
     filter_controls.select_dropdown_option("All")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    it "lets admins filter plugins by status" do
+      page.visit("/admin/plugins")
+
+      filter_controls.select_dropdown_option("Enabled")
+      expect(page).to have_css(".admin-plugins-list__row", count: 2)
+
+      filter_controls.select_dropdown_option("Disabled")
+      expect(page).to have_css(".admin-plugins-list__row", count: 0)
+
+      filter_controls.select_dropdown_option("All")
+      expect(page).to have_css(".admin-plugins-list__row", count: 2)
+    end
   end
 end

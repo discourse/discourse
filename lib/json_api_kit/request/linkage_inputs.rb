@@ -12,6 +12,7 @@ module JsonApiKit
 
       attr_reader :relationship_name
 
+      delegate :request_method, to: :request, private: true
       delegate :edition, :guardian, to: :resource, private: true
       delegate :glossary, to: :edition, private: true
 

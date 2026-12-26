@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel, later, schedule } from "@ember/runloop";
 import A11ySkipLinks from "discourse/components/a11y/skip-links";

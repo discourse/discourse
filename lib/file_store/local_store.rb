@@ -13,7 +13,7 @@ module FileStore
       return unless is_relative?(url)
       source = contained_path(url, relative_base_url)
       return unless source && File.file?(source)
-      destination = source.sub(File.join(public_dir, relative_base_url), tombstone_dir)
+      destination = source.sub(File.join(public_dir, relative_base_url)) { tombstone_dir }
       dir = Pathname.new(destination).dirname
       FileUtils.mkdir_p(dir) unless Dir.exist?(dir)
       FileUtils.remove(destination) if File.exist?(destination)
@@ -132,20 +132,25 @@ module FileStore
 
     def list_missing(model)
       count = 0
+      roots =
+        [upload_path, relative_base_url, "images"].uniq.map { |root| File.join(public_dir, root) }
       model.find_each do |upload|
         # could be a remote image
         next unless upload.url =~ %r{\A/[^/]}
 
-        path = "#{public_dir}#{upload.url}"
+        path =
+          if !FileHelper.path_has_dot_segments?(upload.url)
+            FileHelper.contained_path_without_symlinks("#{public_dir}#{upload.url}", *roots)
+          end
         bad = true
         begin
-          bad = false if File.size(path) != 0
+          bad = false if path && File.file?(path) && File.size(path) != 0
         rescue StandardError
           # something is messed up
         end
         if bad
           count += 1
-          puts path
+          puts(path || upload.url)
         end
       end
       puts "#{count} of #{model.count} #{model.name.underscore.pluralize} are missing" if count > 0

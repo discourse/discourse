@@ -233,8 +233,9 @@
 
 // Suggest Titles Related
 .showing-ai-suggestions {
-  #edit-title {
-    padding-right: 2em;
+  #edit-title,
+  .edit-title__wrapper .expanding-text-area::after {
+    padding-inline-end: 2em;
   }
 }
 
@@ -256,7 +257,7 @@
 
   .edit-topic-title & {
     background: var(--primary-low);
-    right: var(--space-1);
+    inset-inline-end: var(--space-1);
     bottom: 50%;
     border-radius: var(--d-input-border-radius); // to match surrounding input
     padding: 0.4em;
@@ -546,7 +547,10 @@
 
 // new inline AI helper
 .select-kit.mini-tag-chooser .select-kit-row,
-.select-kit.category-chooser .select-kit-row {
+.select-kit.category-chooser .select-kit-row,
+.d-select__option.ai-category-suggest-row,
+.d-select__option.ai-tag-suggest-row,
+.d-select__option.ai-tag-exit-row {
   &.ai-category-suggest-row,
   &.ai-tag-suggest-row,
   &.ai-tag-exit-row {
@@ -580,8 +584,10 @@
     color: var(--primary-medium);
     font-style: italic;
 
-    .d-icon-spinner {
-      animation: spin 1s linear infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      .d-icon-spinner {
+        animation: spin 1s linear infinite;
+      }
     }
   }
 }

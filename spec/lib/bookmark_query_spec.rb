@@ -133,10 +133,29 @@ RSpec.describe BookmarkQuery do
         )
       end
 
-      it "handles colons in search term" do
-        named_bookmark.update!(name: "Review with:images")
-        expect(bookmark_query(search_term: "with:images").list_all.map(&:id)).to eq(
+      it "treats colons and question marks in the search term as plain text" do
+        named_bookmark.update!(name: "Review with:images? 猫")
+        expect(bookmark_query(search_term: "with:images? 猫").list_all.map(&:id)).to eq(
           [named_bookmark.id],
+        )
+      end
+
+      it "handles characters that unaccent to question marks when search_ignore_accents is enabled" do
+        SiteSetting.search_ignore_accents = true
+
+        ["hello\u00BFworld", "hello\u2047world"].each do |term|
+          expect { bookmark_query(search_term: term).list_all }.not_to raise_error
+        end
+      end
+
+      it "rejects search terms exceeding the full-text length or operand limit" do
+        expect {
+          bookmark_query(search_term: "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)).list_all
+        }.to raise_error(Discourse::InvalidParameters)
+
+        too_many_operands = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
+        expect { bookmark_query(search_term: too_many_operands).list_all }.to raise_error(
+          Discourse::InvalidParameters,
         )
       end
     end
@@ -145,7 +164,7 @@ RSpec.describe BookmarkQuery do
       fab!(:whisperers_group, :group)
 
       before do
-        post_bookmark.bookmarkable.update!(post_type: Post.types[:whisper])
+        post_bookmark.bookmarkable.update_column(:post_type, Post.types[:whisper])
         SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
       end
 
@@ -242,70 +261,6 @@ RSpec.describe BookmarkQuery do
     it "prioritizes pinned bookmarks" do
       bookmark3.update_column(:pinned, true)
       expect(bookmark_query.list_all.first).to eq(bookmark3)
-    end
-  end
-
-  describe "#unread_notifications" do
-    fab!(:post)
-    fab!(:bookmark) { Fabricate(:bookmark, user:, bookmarkable: post) }
-
-    before { Fabricate(:topic_user, user:, topic: post.topic) }
-
-    def create_reminder_notification(bm)
-      topic =
-        case bm.bookmarkable
-        when Post
-          bm.bookmarkable.topic
-        when Topic
-          bm.bookmarkable
-        end
-
-      Fabricate(
-        :notification,
-        user:,
-        topic:,
-        notification_type: Notification.types[:bookmark_reminder],
-        data: {
-          bookmark_id: bm.id,
-          bookmarkable_type: bm.bookmarkable_type,
-          bookmarkable_id: bm.bookmarkable_id,
-        }.to_json,
-      )
-    end
-
-    it "returns unread bookmark reminder notifications" do
-      notification = create_reminder_notification(bookmark)
-      expect(bookmark_query.unread_notifications).to contain_exactly(notification)
-    end
-
-    it "excludes notifications for inaccessible bookmarks" do
-      create_reminder_notification(bookmark)
-      post.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
-      expect(bookmark_query.unread_notifications).to be_empty
-    end
-
-    it "handles deleted bookmarks by checking bookmarkable access" do
-      notification = create_reminder_notification(bookmark)
-      bookmark.delete # Use delete to skip callbacks and keep the notification
-
-      expect(bookmark_query.unread_notifications).to contain_exactly(notification)
-    end
-
-    it "excludes notifications for deleted bookmarks with inaccessible bookmarkables" do
-      create_reminder_notification(bookmark)
-      bookmark.delete # Use delete to skip callbacks and keep the notification
-      post.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
-      expect(bookmark_query.unread_notifications).to be_empty
-    end
-
-    it "respects limit parameter" do
-      3.times do
-        bm = Fabricate(:bookmark, user:, bookmarkable: Fabricate(:post))
-        Fabricate(:topic_user, user:, topic: bm.bookmarkable.topic)
-        create_reminder_notification(bm)
-      end
-
-      expect(bookmark_query.unread_notifications(limit: 2).count).to eq(2)
     end
   end
 end

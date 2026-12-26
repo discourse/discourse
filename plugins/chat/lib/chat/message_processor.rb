@@ -18,6 +18,7 @@ module Chat
       cook_opts = {
         user_id: chat_message.last_editor_id,
         hashtag_user_ids: chat_message.hashtag_user_ids,
+        chat_channel: chat_message.chat_channel,
         author_username: chat_message.user&.username,
       }
       cook_opts[:invalidate_oneboxes] = true if opts[:invalidate_oneboxes] == true
@@ -172,7 +173,7 @@ module Chat
             # Look for optimized video
             upload = Upload.get_from_url(src)
             if upload && optimized_video = OptimizedVideo.find_by(upload_id: upload.id)
-              optimized_url = Discourse.store.cdn_url(optimized_video.optimized_upload.url)
+              optimized_url = optimized_video.cooked_url
               # Only update if the URL is different
               if container["data-video-src"] != optimized_url
                 container["data-original-video-src"] = container["data-video-src"] unless container[
@@ -199,7 +200,7 @@ module Chat
             # Look for optimized video
             upload = Upload.get_from_url(src)
             if upload && optimized_video = OptimizedVideo.find_by(upload_id: upload.id)
-              optimized_url = Discourse.store.cdn_url(optimized_video.optimized_upload.url)
+              optimized_url = optimized_video.cooked_url
               # Only update if the URL is different
               if source["src"] != optimized_url
                 source["data-original-src"] = source["src"] unless source["data-original-src"]

@@ -2,17 +2,30 @@ import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
+import {
+  AUTOMATIC_MOBILE_FOOTER_TABS,
+  mobileFooterTabDeclarations,
+} from "discourse/lib/mobile-tab-bar";
 import scrollLock from "discourse/lib/scroll-lock";
 import { scrollTop } from "discourse/lib/scroll-top";
 import { ADMIN_PANEL, MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import DiscourseURL from "discourse/lib/url";
-import { postRNWebviewMessage } from "discourse/lib/utilities";
+import { postRNWebviewMessage, splitString } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 
 const LOADING_ROUTE = /(^|[._-])loading$/;
 
-const MAX_TABS = 4;
 const USER_DRAFTS_CHANGED_EVENT = "user-drafts:changed";
+
+function tabPriority({ key, primary }) {
+  if (key === MAIN_PANEL) {
+    return 0;
+  }
+  if (key === ADMIN_PANEL) {
+    return 3;
+  }
+  return primary ? 1 : 2;
+}
 
 /** Remembers navigation within sidebar panels that provide a `mobileTab`. */
 @disableImplicitInjections
@@ -84,45 +97,34 @@ export default class MobileTabBar extends Service {
 
   /** @returns {Array<Object>} The sections in navigation order. */
   get tabs() {
-    const panelTabs = this.sidebarState.panels
-      .map((panel) => panel.mobileTab && { key: panel.key, ...panel.mobileTab })
-      .filter(Boolean);
-    const byKey = (key) => panelTabs.find((tab) => tab.key === key);
-    const fixed = [MAIN_PANEL, ADMIN_PANEL];
-    const sections = panelTabs.filter((tab) => !fixed.includes(tab.key));
-
-    return [
-      byKey(MAIN_PANEL),
-      ...sections.filter((tab) => tab.primary),
-      ...sections.filter((tab) => !tab.primary),
-      byKey(ADMIN_PANEL),
-    ].filter(Boolean);
+    return this.sidebarState.panels
+      .map((panel) => {
+        const tab = panel.mobileTab;
+        return tab && { ...tab, key: panel.key };
+      })
+      .filter(Boolean)
+      .sort((a, b) => tabPriority(a) - tabPriority(b));
   }
 
-  /** @returns {Array<Object>} The tabs shown on the bar itself. */
+  get tabChoices() {
+    return mobileFooterTabDeclarations()
+      .sort((a, b) => tabPriority(a) - tabPriority(b))
+      .map(({ key, label }) => ({ id: key, name: i18n(label) }));
+  }
+
+  /** @returns {Array<Object>} The sections shown as tabs on the bar. */
   get barTabs() {
-    return this.tabLayout.barTabs;
-  }
+    const tabsByKey = new Map(this.tabs.map((tab) => [tab.key, tab]));
+    const tabs = this.#configuredKeys
+      ? [...this.#configuredKeys]
+          .map((key) => tabsByKey.get(key))
+          .filter(Boolean)
+      : this.tabs;
 
-  /** @returns {Array<Object>} The tabs gathered under the bar's More tab. */
-  get moreTabs() {
-    return this.tabLayout.moreTabs;
-  }
-
-  get tabLayout() {
-    const tabs = this.tabs;
-    const visibleCount = tabs.length > MAX_TABS ? MAX_TABS - 1 : tabs.length;
+    // Topics alone is what every site opens on, so it needs the menu, not a tab
     const onlyTopics = tabs.length === 1 && tabs[0].key === MAIN_PANEL;
 
-    return {
-      barTabs: onlyTopics ? [] : tabs.slice(0, visibleCount),
-      moreTabs: tabs.slice(visibleCount),
-    };
-  }
-
-  /** Whether the current section is one gathered under More. */
-  get isMoreActive() {
-    return this.moreTabs.some((tab) => this.isActive(tab));
+    return onlyTopics ? [] : tabs;
   }
 
   /**
@@ -151,6 +153,21 @@ export default class MobileTabBar extends Service {
 
   get isMenuOpen() {
     return this.header.hamburgerVisible;
+  }
+
+  get openMenuPanelKey() {
+    return this.isMenuOpen ? this.sidebarState.currentPanelKey : null;
+  }
+
+  get #configuredKeys() {
+    const setting = this.siteSettings.mobile_footer_navigation_tabs;
+    return setting == null || setting === AUTOMATIC_MOBILE_FOOTER_TABS
+      ? null
+      : new Set(splitString(setting, "|"));
+  }
+
+  hasTab(key) {
+    return this.barTabs.some((tab) => tab.key === key);
   }
 
   /**
@@ -192,8 +209,12 @@ export default class MobileTabBar extends Service {
       return false;
     }
 
+    const configuredKeys = this.#configuredKeys;
     return this.tabs.some(
-      (tab) => tab.key !== MAIN_PANEL && tab.ownsRoute?.(routeInfo)
+      (tab) =>
+        tab.key !== MAIN_PANEL &&
+        (!configuredKeys || configuredKeys.has(tab.key)) &&
+        tab.ownsRoute?.(routeInfo)
     );
   }
 
@@ -271,13 +292,13 @@ export default class MobileTabBar extends Service {
   }
 
   @bind
-  toggleMenu() {
-    if (this.isMenuOpen) {
+  toggleMenu(panelKey = MAIN_PANEL) {
+    if (this.openMenuPanelKey === panelKey) {
       this.closeMenu();
       return;
     }
 
-    this.sidebarState.setPanel(MAIN_PANEL);
+    this.sidebarState.setPanel(panelKey);
     this.sidebarState.setSeparatedMode();
     this.sidebarState.hideSwitchPanelButtons();
     this.header.userVisible = false;

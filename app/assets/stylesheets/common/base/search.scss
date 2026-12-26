@@ -254,6 +254,7 @@
     }
 
     .combo-box:not(#postTime),
+    .d-select:not(#postTime),
     .control-group,
     .multi-select {
       width: 100%;
@@ -261,6 +262,7 @@
 
       .d-date-input,
       input[type="number"],
+      .d-select,
       .select-kit {
         margin-bottom: 0;
       }
@@ -315,6 +317,11 @@
         .controls {
           display: flex;
           align-items: center;
+
+          .d-icon {
+            margin-left: 0.25em;
+            margin-right: 0.25em;
+          }
         }
 
         input[type="number"] {
@@ -322,9 +329,21 @@
           min-width: 0;
         }
 
-        .d-icon {
-          margin-left: 0.25em;
-          margin-right: 0.25em;
+        &.--invalid input[type="number"] {
+          border-color: var(--danger);
+        }
+
+        &__error {
+          display: flex;
+          align-items: baseline;
+          gap: var(--space-1);
+          margin-top: var(--space-1);
+          color: var(--danger);
+          font-size: var(--font-down-1);
+
+          .d-icon {
+            flex-shrink: 0;
+          }
         }
       }
     }
@@ -423,7 +442,7 @@
   .blurb {
     font-size: var(--font-0);
     line-height: var(--line-height-large);
-    color: var(--primary-medium);
+    color: var(--token-color-text-subtle);
 
     .date {
       color: var(--primary-high);
@@ -446,7 +465,7 @@
   }
 
   a.search-link.visited .topic-title {
-    color: var(--primary-medium);
+    color: var(--title-color--read);
   }
 
   .search-link {

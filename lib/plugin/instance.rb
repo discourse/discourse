@@ -155,6 +155,16 @@ class Plugin::Instance
       end
   end
 
+  # NOTE (martin): This is only temporary for us to roll out this settings
+  # form one plugin at a time, we can remove it soonish
+  def use_horizontal_settings_form(enabled)
+    @use_horizontal_settings_form = enabled
+  end
+
+  def use_horizontal_settings_form?
+    @use_horizontal_settings_form == true
+  end
+
   def any_settings?
     configurable? && plugin_settings.values.length.positive?
   end
@@ -169,8 +179,10 @@ class Plugin::Instance
 
   def deprecate_setting(old_setting, new_setting, override, drom_from)
     setting = [old_setting, new_setting, override, drom_from]
-    SiteSettings::DeprecatedSettings::SETTINGS << setting
-    SiteSetting.setup_deprecated_method(*setting)
+    reloadable_patch do
+      SiteSettings::DeprecatedSettings::SETTINGS << setting
+      SiteSetting.setup_deprecated_method(*setting)
+    end
   end
 
   def configurable?
@@ -264,9 +276,21 @@ class Plugin::Instance
   end
 
   # Applies to all sites in a multisite environment. Ignores plugin.enabled?
-  def add_report(name, exclude_from_dashboard: false, admin_only_related_items: false, &block)
+  def add_report(
+    name,
+    exclude_from_dashboard: false,
+    admin_only: false,
+    admin_only_related_items: false,
+    &block
+  )
     reloadable_patch do |plugin|
-      Report.add_report(name, exclude_from_dashboard:, admin_only_related_items:, &block)
+      Report.add_report(
+        name,
+        exclude_from_dashboard:,
+        admin_only:,
+        admin_only_related_items:,
+        &block
+      )
     end
   end
 
@@ -310,6 +334,11 @@ class Plugin::Instance
     end
   end
 
+  # Lets users save a `UserOption` attribute added by the plugin. Ignores plugin.enabled?
+  def register_editable_user_option(name)
+    DiscoursePluginRegistry.editable_user_options << name
+  end
+
   def register_editable_group_custom_field(field)
     DiscoursePluginRegistry.register_editable_group_custom_field(field, self)
   end
@@ -330,7 +359,9 @@ class Plugin::Instance
   #     scope.where("word_count = 42")
   #   end
   def register_custom_filter_by_status(status, &block)
-    TopicsFilter.add_filter_by_status(status, enabled: method(:enabled?), &block)
+    reloadable_patch do
+      TopicsFilter.add_filter_by_status(status, enabled: method(:enabled?), &block)
+    end
   end
 
   # Allows to define custom search order. Example usage:
@@ -338,7 +369,7 @@ class Plugin::Instance
   #     posts.reorder("(SELECT LENGTH(raw) FROM posts WHERE posts.topic_id = subquery.topic_id) DESC")
   #   end
   def register_search_advanced_order(trigger, &block)
-    Search.advanced_order(trigger, enabled: method(:enabled?), &block)
+    reloadable_patch { Search.advanced_order(trigger, enabled: method(:enabled?), &block) }
   end
 
   # Allows to define custom search filters. Example usage:
@@ -346,7 +377,7 @@ class Plugin::Instance
   #     posts.where("(SELECT LENGTH(p2.raw) FROM posts p2 WHERE p2.id = posts.id) >= ?", match.to_i)
   #   end
   def register_search_advanced_filter(trigger, &block)
-    Search.advanced_filter(trigger, enabled: method(:enabled?), &block)
+    reloadable_patch { Search.advanced_filter(trigger, enabled: method(:enabled?), &block) }
   end
 
   # Allows to define TopicView posts filters. Example usage:
@@ -354,7 +385,7 @@ class Plugin::Instance
   #     posts.where(wiki: true)
   #   end
   def register_topic_view_posts_filter(trigger, &block)
-    TopicView.add_custom_filter(trigger, enabled: method(:enabled?), &block)
+    reloadable_patch { TopicView.add_custom_filter(trigger, enabled: method(:enabled?), &block) }
   end
 
   # Allows to add more user IDs to the list of preloaded users. This can be
@@ -364,7 +395,7 @@ class Plugin::Instance
   #     user_ids << Discourse::SYSTEM_USER_ID
   #   end
   def register_topic_list_preload_user_ids(&block)
-    TopicList.on_preload_user_ids(enabled: method(:enabled?), &block)
+    reloadable_patch { TopicList.on_preload_user_ids(enabled: method(:enabled?), &block) }
   end
 
   # Preloads a user custom field for the users serialized by `/user-cards.json`,
@@ -415,7 +446,7 @@ class Plugin::Instance
   # OR
   #   register_search_topic_eager_load(%i(example_table))
   def register_search_topic_eager_load(tables = nil, &block)
-    Search.custom_topic_eager_load(tables, enabled: method(:enabled?), &block)
+    reloadable_patch { Search.custom_topic_eager_load(tables, enabled: method(:enabled?), &block) }
   end
 
   # Request a new size for topic thumbnails
@@ -436,7 +467,7 @@ class Plugin::Instance
   #     end
   #   end
   def register_site_categories_callback(&block)
-    Site.add_categories_callbacks(enabled: method(:enabled?), &block)
+    reloadable_patch { Site.add_categories_callbacks(enabled: method(:enabled?), &block) }
   end
 
   # Add a category parameter that includes both controller param permission
@@ -447,8 +478,8 @@ class Plugin::Instance
   # If the callback raises an exception, the entire category update will be rolled back.
   #
   # Example usage:
-  #   register_category_update_param_with_callback(:doc_index_topic_id) do |category, value|
-  #     DocCategories::CategoryIndexManager.new(category).assign!(value)
+  #   register_category_update_param_with_callback(:custom_label) do |category, value|
+  #     category.upsert_custom_fields("custom_label" => value)
   #   end
   #
   def register_category_update_param_with_callback(param_name, &callback)
@@ -469,11 +500,11 @@ class Plugin::Instance
   end
 
   def register_upload_unused(&block)
-    Upload.add_unused_callback(&block)
+    reloadable_patch { Upload.add_unused_callback(&block) }
   end
 
   def register_upload_in_use(&block)
-    Upload.add_in_use_callback(&block)
+    reloadable_patch { Upload.add_in_use_callback(&block) }
   end
 
   # Registers a category custom field to be loaded when rendering a category list
@@ -620,6 +651,11 @@ class Plugin::Instance
     reloadable_patch { |plugin| ::TopicList.preloaded_custom_fields << field }
   end
 
+  # Applies to all sites in a multisite environment. Ignores plugin.enabled?
+  def add_preloaded_category_list_topic_custom_field(field)
+    reloadable_patch { |plugin| ::CategoryList.preloaded_topic_custom_fields << field }
+  end
+
   # Add a permitted_create_param to Post, respecting if the plugin is enabled
   def add_permitted_post_create_param(name, type = :string)
     reloadable_patch do |plugin|
@@ -655,13 +691,32 @@ class Plugin::Instance
     DiscoursePluginRegistry.groups_callback_for_users_search_controller_action[callback] = block
   end
 
+  def reloadable_patch(plugin = self)
+    if Rails.env.development? && defined?(ActiveSupport::Reloader)
+      unloaded = false
+      ActiveSupport::Reloader.before_class_unload { unloaded = true }
+      ActiveSupport::Reloader.to_prepare do
+        next if !unloaded
+
+        # reload the patch
+        yield plugin
+        unloaded = false
+      end
+    end
+
+    # apply the patch
+    yield plugin
+  end
+
   # Add validation method but check that the plugin is enabled
   def validate(klass, name, &block)
-    klass = klass.to_s.classify.constantize
-    klass.public_send(:define_method, name, &block)
+    class_name = klass.to_s.classify
 
-    plugin = self
-    klass.validate(name, if: -> { plugin.enabled? })
+    reloadable_patch do |plugin|
+      klass = class_name.constantize
+      klass.public_send(:define_method, name, &block)
+      klass.validate(name, if: -> { plugin.enabled? })
+    end
   end
 
   # will make sure all the assets this plugin needs are registered
@@ -772,11 +827,11 @@ class Plugin::Instance
   def notify_after_initialize
     initializers.each do |callback|
       callback.call(self)
-    rescue ActiveRecord::StatementInvalid => e
-      # When running `db:migrate` for the first time on a new database,
-      # plugin initializers might try to use models.
+    rescue ActiveRecord::StatementInvalid, RuntimeError => e
+      # While migrations are pending (e.g. during `db:migrate`), plugin
+      # initializers might use models whose tables or enum columns don't exist yet.
       # Tolerate it.
-      raise e unless e.message.try(:include?, "PG::UndefinedTable")
+      raise e unless pending_migration_error?(e)
     end
   end
 
@@ -884,6 +939,18 @@ class Plugin::Instance
     asset_filters << blk
   end
 
+  # Initializers run on matching requests even when the plugin is disabled.
+  def load_assets_when_disabled(&condition)
+    @load_assets_when_disabled = condition
+  end
+
+  def assets_enabled?(request)
+    return true if enabled?
+    return false unless request && @load_assets_when_disabled && configurable?
+
+    @load_assets_when_disabled.call(request)
+  end
+
   # @option opts [String] :name
   # @option opts [String] :nativeName
   # @option opts [String] :fallbackLocale
@@ -909,16 +976,13 @@ class Plugin::Instance
 
   def register_asset(file, opts = nil)
     raise <<~ERROR if file.end_with?(".hbs", ".handlebars")
-        [#{name}] Handlebars templates can no longer be included via `register_asset`.
-        Any hbs files under `assets/javascripts` will be automatically compiled and included."
+        [#{name}] Handlebars templates are not supported. Use `.gjs` files under `assets/javascripts`.
       ERROR
 
-    if file.start_with?("javascripts/") && file.end_with?(".js", ".js.es6", ".ts", ".gts")
-      raise <<~ERROR
+    raise <<~ERROR if file.start_with?("javascripts/") && file.end_with?(".js", ".ts", ".gts")
         [#{name}] Javascript files under `assets/javascripts` are automatically included in JS bundles.
         Manual register_asset calls should be removed. (attempted to add #{file})
       ERROR
-    end
 
     if opts && opts == :vendored_core_pretty_text
       full_path = DiscoursePluginRegistry.core_asset_for_name(file)
@@ -935,6 +999,10 @@ class Plugin::Instance
 
   def register_seed_data(key, value)
     seed_data[key] = value
+  end
+
+  def register_bot_role_return_destination(name, &resolver)
+    DiscoursePluginRegistry.register_bot_role_return_destination([name.to_s, resolver], self)
   end
 
   # The callback receives the first admin after moderation has been granted.
@@ -1092,11 +1160,16 @@ class Plugin::Instance
 
     original_method_alias = "__original_#{method}__"
     return if klass.respond_to?(original_method_alias)
+    class_name = klass.name
     reloadable_patch do
+      klass = class_name.constantize
       klass.singleton_class.alias_method(original_method_alias, method)
       klass.define_singleton_method(method) do
         public_send(original_method_alias) |
-          DiscoursePluginRegistry.public_send(register_name).flatten
+          DiscoursePluginRegistry
+            .public_send(register_name)
+            .flatten
+            .map { |item| (item.is_a?(Module) && item.name&.safe_constantize) || item }
       end
     end
   end
@@ -1161,6 +1234,10 @@ class Plugin::Instance
   # query or body restrictions. Query and body values cannot satisfy path_params. Aliases are only
   # for route parameters containing the same literal identifier. All configured restrictions in one
   # scope row must match; use separate rows for alternate identifier systems.
+  #
+  # Use required_params_for_all_users for scopes that expose a user's private data. Keys for all
+  # users must then restrict those parameters, so they cannot reach other users' data by acting as
+  # an admin.
   #
   # This scope lets you remove members from a group. Additionally, you can specify which group ids
   # are allowed. Registering an existing resource and action replaces conflicting mapping arrays.
@@ -1424,14 +1501,19 @@ class Plugin::Instance
   #
   #   get "contact" => "static#show", id: "contact"
   def add_topic_static_page(page, options = {}, &blk)
-    StaticController::CUSTOM_PAGES[page] = blk ? { topic_id: blk } : options
+    reloadable_patch { StaticController::CUSTOM_PAGES[page] = blk ? { topic_id: blk } : options }
+  end
+
+  def register_email_unsubscribe_option(type, user_option)
+    register_email_unsubscriber(type, EmailControllerHelper::UserOptionUnsubscriber)
+    DiscoursePluginRegistry.register_email_unsubscribe_option({ type => user_option }, self)
   end
 
   # Let plugin define custom unsubscribe keys,
   # set custom instance variables on the `EmailController#unsubscribe` action,
   # and describe what unsubscribing for that key does.
   #
-  # The method receives a class that inherits from `Email::BaseEmailUnsubscriber`.
+  # The method receives a class that inherits from `EmailControllerHelper::BaseEmailUnsubscriber`.
   # Take a look at it to know how to implement your child class.
   #
   # In conjunction with this, you'll have to:
@@ -1516,7 +1598,8 @@ class Plugin::Instance
   # section component must be registered via the JS
   # `api.registerAdminDashboardSection`.
   #
-  # @param id [String] unique section id. Matched against the persisted
+  # @param id [String] unique section id containing only ASCII
+  #   letters, digits, hyphens, and underscores. Matched against the persisted
   #   configuration and the client-side component registry.
   # @param enabled [Proc] optional gate evaluated when assembling the dashboard.
   #   Return false to omit the section (and hide it from the configure menu)
@@ -1530,8 +1613,14 @@ class Plugin::Instance
   #   core sections use. A setting inherits the section's own `enabled` gate
   #   rather than declaring its own.
   # @yield [start_date:, end_date:, current_user:] block returning the section's
-  #   data hash, run inside the dashboard's parallel section loader.
+  #   data hash for the section's dedicated dashboard request.
   def register_admin_dashboard_section(id:, enabled: nil, settings: nil, &loader)
+    section_id = id.to_s
+    if !section_id.match?(/\A[a-zA-Z0-9_-]+\z/)
+      raise ArgumentError,
+            "Dashboard section id must contain only ASCII letters, digits, hyphens, and underscores"
+    end
+
     settings&.each_value do |setting|
       if !setting.respond_to?(:permit) || !setting.respond_to?(:validate)
         raise ArgumentError, "#{setting} must respond to .permit and .validate"
@@ -1539,7 +1628,12 @@ class Plugin::Instance
     end
 
     DiscoursePluginRegistry.register_admin_dashboard_section(
-      { id: id.to_s, enabled: enabled, settings: settings&.transform_keys(&:to_s), loader: loader },
+      {
+        id: section_id,
+        enabled: enabled,
+        settings: settings&.transform_keys(&:to_s),
+        loader: loader,
+      },
       self,
     )
   end
@@ -1639,6 +1733,13 @@ class Plugin::Instance
   def register_bookmarkable(klass)
     return if Bookmark.registered_bookmarkable_from_type(klass.model.name).present?
     DiscoursePluginRegistry.register_bookmarkable(RegisteredBookmarkable.new(klass), self)
+  end
+
+  def register_notification_visibility_rule(types:, &rule)
+    raise ArgumentError, "types cannot be empty" if types.blank?
+
+    Notification.types.fetch_values(*types)
+    DiscoursePluginRegistry.notification_visibility_rules << { plugin: self, types:, rule: }
   end
 
   ##
@@ -1994,18 +2095,6 @@ class Plugin::Instance
     end
   end
 
-  def reloadable_patch(plugin = self)
-    if Rails.env.development? && defined?(ActiveSupport::Reloader)
-      ActiveSupport::Reloader.to_prepare do
-        # reload the patch
-        yield plugin
-      end
-    end
-
-    # apply the patch
-    yield plugin
-  end
-
   def valid_locale?(custom_locale)
     File.exist?(custom_locale[:client_locale_file]) &&
       File.exist?(custom_locale[:server_locale_file]) && custom_locale[:moment_js]
@@ -2030,5 +2119,14 @@ class Plugin::Instance
       use_new_show_route: true,
       auto_generated: true,
     }
+  end
+
+  def pending_migration_error?(error)
+    if error.is_a?(ActiveRecord::StatementInvalid)
+      error.message.to_s.include?("PG::UndefinedTable")
+    else
+      # Raised by Rails when an enum's column has not been added yet
+      error.message.to_s.start_with?("Undeclared attribute type for enum")
+    end
   end
 end

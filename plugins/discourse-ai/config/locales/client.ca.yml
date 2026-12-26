@@ -38,12 +38,18 @@ ca:
             canned_reply:
               label: "Respon"
     discourse_ai:
+      review_assessment:
+        show_details: "Detalls"
+        action: "Acció"
+        outcome_spam: "Brossa"
+        outcome_inappropriate: "Inapropiat"
       review_bulk:
         refresh: "Actualitza"
-        columns:
-          user: "Usuari"
-          created: "Creat"
-          status: "Estat"
+      review_scan:
+        all: "Tots"
+        pagination:
+          previous: "Previ"
+          next: "Següent"
       copied: "Copiat"
       ai_decoded_transcript:
         type: "Tipus"
@@ -188,6 +194,35 @@ ca:
           deleted_stage: "Suprimit"
           save: "Desa"
       ai_agent:
+        external:
+          replies: "Respostes:"
+          access: "Accés"
+          status: "Estat"
+          no_groups: "Cap"
+          list_status:
+            disabled: "Desactivat"
+            active: "Actiu"
+          setup:
+            roles:
+              title:
+                admin: "Administració"
+                moderator: "Moderador"
+        tool_groups:
+          moderation: "Moderació"
+          appearance: "Aparença"
+          users: "Usuaris"
+        tool_summary:
+          more: "+%{count} més"
+          fewer: "Mostra'n menys"
+        tools_modal:
+          description: "Descripció"
+          group: "Grup"
+          selected: "seleccionat (%{count})"
+          all_groups: "Tots els grups"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "seleccionat"
+          mcp_server_assigned: "Assignat"
+          mcp_server_unassigned: "No assignat"
         name: "Nom"
         edit: "Edita"
         export: "Exporta"
@@ -219,6 +254,8 @@ ca:
         name: "Nom"
         description: "Descripció"
         summary: "Resum"
+        select_credential: "selecciona"
+        done: "Fet"
         save: "Desa"
         remove_parameter: "Elimina"
         parameter_required: "Necessari"
@@ -255,6 +292,22 @@ ca:
         topic_columns:
           topic: "Tema"
           relevance: "Importància"
+        activity:
+          posts: "Publicacions"
+          topics: "Temes"
+          neutral: "Neutre"
+          top_topics: "Temes principals"
+          participant_posts:
+            one: "%{count} publicació"
+            other: "%{count} publicacions"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temes"
+          columns:
+            level: "Nivell"
+          tree:
+            preset_label: "Mostra"
       decision_models:
         no_preset: "Cap"
         display_name: "Nom"
@@ -358,6 +411,9 @@ ca:
             category: "Categoria"
           table:
             total_count: "Total"
+      summarization:
+        chat:
+          panel_title: "Resum"
       ai_search:
         related_replies:
           one: "%{count} resposta"

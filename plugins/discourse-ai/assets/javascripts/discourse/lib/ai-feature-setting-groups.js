@@ -49,7 +49,9 @@ export const AI_FEATURE_SETTING_GROUPS = {
       settings: [
         "ai_reviewable_action_suggestions_enabled",
         "ai_reviewable_action_decision_model",
+        "ai_reviewable_detection_min_confidence",
         "ai_reviewable_action_min_confidence",
+        "ai_reviewable_action_custom_instructions",
       ],
     },
   ],
@@ -180,6 +182,7 @@ export const AI_FEATURE_SETTING_GROUPS = {
       settings: [
         "ai_summarization_enabled",
         "ai_summarization_agent",
+        "ai_chat_summarization_agent",
         "ai_summaries_for_crawlers",
         "ai_pm_summarization_allowed_groups",
       ],
@@ -261,10 +264,10 @@ export const AI_FEATURE_SETTING_GROUPS = {
     },
   ],
 
-  inference: [
+  concepts: [
     {
       key: "settings",
-      titleKey: "discourse_ai.features.inference.setting_groups.settings",
+      titleKey: "discourse_ai.features.concepts.setting_groups.settings",
       settings: [
         "inferred_concepts_enabled",
         "inferred_concepts_lookback_days",
@@ -273,7 +276,7 @@ export const AI_FEATURE_SETTING_GROUPS = {
     {
       key: "seeding_and_backfill",
       titleKey:
-        "discourse_ai.features.inference.setting_groups.seeding_and_backfill",
+        "discourse_ai.features.concepts.setting_groups.seeding_and_backfill",
       settings: [
         "inferred_concepts_seed_topics_limit",
         "inferred_concepts_backfill_maximum_topics_per_hour",
@@ -283,7 +286,7 @@ export const AI_FEATURE_SETTING_GROUPS = {
     },
     {
       key: "topic_criteria",
-      titleKey: "discourse_ai.features.inference.setting_groups.topic_criteria",
+      titleKey: "discourse_ai.features.concepts.setting_groups.topic_criteria",
       settings: [
         "inferred_concepts_daily_topics_limit",
         "inferred_concepts_min_posts",
@@ -293,7 +296,7 @@ export const AI_FEATURE_SETTING_GROUPS = {
     },
     {
       key: "post_criteria",
-      titleKey: "discourse_ai.features.inference.setting_groups.post_criteria",
+      titleKey: "discourse_ai.features.concepts.setting_groups.post_criteria",
       settings: [
         "inferred_concepts_daily_posts_limit",
         "inferred_concepts_post_min_likes",
@@ -301,7 +304,7 @@ export const AI_FEATURE_SETTING_GROUPS = {
     },
     {
       key: "agents",
-      titleKey: "discourse_ai.features.inference.setting_groups.agents",
+      titleKey: "discourse_ai.features.concepts.setting_groups.agents",
       settings: [
         "inferred_concepts_generate_agent",
         "inferred_concepts_match_agent",

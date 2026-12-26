@@ -131,7 +131,9 @@ module PageObjects
       end
 
       def select_topic_search_result(topic_id)
-        find(".internal-link-results a[data-topic-id='#{topic_id}']").click
+        locator(".internal-link-results a[data-topic-id='#{topic_id}']").click(
+          timeout: page.config.default_max_wait_time * 1000,
+        )
         self
       end
 
@@ -168,9 +170,7 @@ module PageObjects
       end
 
       def open_card_actions(card_title)
-        within(find(".discourse-boards-card", text: card_title)) do
-          find(".discourse-boards-card__actions-trigger", visible: :all).click
-        end
+        find(".discourse-boards-card", text: card_title).right_click
         self
       end
 
@@ -200,6 +200,28 @@ module PageObjects
         )
       end
 
+      def has_card_detail_header_title?(title)
+        has_css?(".discourse-boards-card-detail-modal .d-modal__title-text", exact_text: title)
+      end
+
+      def has_card_detail_notes?(html_selector, text:)
+        has_css?(
+          ".discourse-boards-card-detail-modal .discourse-boards-card-detail__notes #{html_selector}",
+          text:,
+        )
+      end
+
+      def has_card_detail_assignee?(name)
+        has_css?(
+          ".discourse-boards-card-detail-modal .discourse-boards-card-detail__tags .assigned-to",
+          text: name,
+        )
+      end
+
+      def has_no_card_detail_form?
+        has_no_css?(".discourse-boards-card-detail-modal .form-kit")
+      end
+
       def has_no_image_with_error_handler_in_card_detail?
         has_no_css?(".discourse-boards-card-detail-modal img[onerror]", visible: :all)
       end
@@ -217,6 +239,14 @@ module PageObjects
       end
 
       def select_card_detail_tag(tag_name)
+        if card_detail_d_select?
+          chooser = card_detail_d_select
+          chooser.search(tag_name)
+          chooser.select_by_name(tag_name)
+          chooser.close
+          return self
+        end
+
         tag_chooser =
           PageObjects::Components::SelectKit.new(".discourse-boards-card-detail-modal .tag-chooser")
         tag_chooser.expand
@@ -227,6 +257,14 @@ module PageObjects
       end
 
       def create_card_detail_tag(tag_name)
+        if card_detail_d_select?
+          chooser = card_detail_d_select
+          chooser.search(tag_name)
+          chooser.select_by_name(tag_name)
+          chooser.close
+          return self
+        end
+
         tag_chooser =
           PageObjects::Components::SelectKit.new(".discourse-boards-card-detail-modal .tag-chooser")
         tag_chooser.expand
@@ -237,6 +275,8 @@ module PageObjects
       end
 
       def has_card_detail_tag?(tag_name)
+        return card_detail_d_select.has_name?(tag_name) if card_detail_d_select?
+
         tag_chooser =
           PageObjects::Components::SelectKit.new(".discourse-boards-card-detail-modal .tag-chooser")
         tag_chooser.has_selected_name?(tag_name)
@@ -388,6 +428,21 @@ module PageObjects
           body_selector: ".discourse-boards-constraint-fix-modal",
         ).click_primary_button
         self
+      end
+
+      private
+
+      def card_detail_d_select?
+        has_css?(
+          ".discourse-boards-card-detail-modal .form-kit__control-tag-chooser.d-select",
+          wait: 0,
+        )
+      end
+
+      def card_detail_d_select
+        PageObjects::Components::UiKit::DSelect.at(
+          ".discourse-boards-card-detail-modal .form-kit__control-tag-chooser.d-select",
+        )
       end
     end
   end

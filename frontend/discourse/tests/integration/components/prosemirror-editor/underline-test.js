@@ -21,6 +21,13 @@ module(
           "[u]Hello[/u] [u]World[/u]",
         ],
       ],
+      "bold and underline inside a word": [
+        [
+          "f**[u]o[/u]**o",
+          "<p>f<strong><u>o</u></strong>o</p>",
+          "f**[u]o[/u]**o",
+        ],
+      ],
       "with other marks": [
         [
           "___[u][`Hello`](https://example.com)[/u]___",

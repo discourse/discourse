@@ -36,8 +36,8 @@ module DiscourseAi
       #    If you add a new sub-operation, add its own inner permission check.
       #    Do not assume the outer `can_see?` is sufficient.
       module Discourse
-        def attach_discourse(mini_racer_context)
-          mini_racer_context.attach(
+        def attach_discourse(host_functions)
+          host_functions.attach(
             "_discourse_get_post",
             ->(post_id) do
               in_attached_function do
@@ -55,9 +55,10 @@ module DiscourseAi
                 obj
               end
             end,
+            max_calls: 500,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_get_topic",
             ->(topic_id) do
               in_attached_function do
@@ -66,9 +67,10 @@ module DiscourseAi
                 serialize_topic_for_tool(topic, scope: system_guardian)
               end
             end,
+            max_calls: 500,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_filter_topics",
             ->(params) do
               in_attached_function do
@@ -102,7 +104,7 @@ module DiscourseAi
             end,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_get_user",
             ->(user_id_or_username) do
               in_attached_function do
@@ -120,9 +122,10 @@ module DiscourseAi
                 recursive_as_json(UserSerializer.new(user, scope: system_guardian, root: false))
               end
             end,
+            max_calls: 500,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_respond_to_agent",
             ->(agent_name, params) do
               in_attached_function do
@@ -146,11 +149,15 @@ module DiscourseAi
                   post = Post.find_by(id: @context.post_id)
                   return { error: "Post not found" } if post.nil?
 
+                  # The context post can be a bot-authored approval card.
+                  visibility_user = @context.guardian&.user || post.user
+
                   reply_post =
                     playground.reply_to(
                       post,
                       custom_instructions: params["instructions"],
                       whisper: params["whisper"],
+                      visibility_user: visibility_user,
                     )
 
                   if reply_post
@@ -180,7 +187,7 @@ module DiscourseAi
             end,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_create_chat_message",
             ->(params) do
               in_attached_function do
@@ -215,13 +222,16 @@ module DiscourseAi
                     created_at: message.created_at.iso8601,
                   }
                 rescue => e
-                  { error: "Failed to create chat message: #{e.message}" }
+                  # ChatSDK reports a refused message as a plain RuntimeError.
+                  reason = e.instance_of?(RuntimeError) ? e.message : script_error_message(e)
+                  { error: "Failed to create chat message: #{reason}" }
                 end
               end
             end,
+            max_calls: 200,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_create_staged_user",
             ->(params) do
               in_attached_function do
@@ -251,13 +261,14 @@ module DiscourseAi
 
                   { success: true, user_id: user.id, username: user.username, email: user.email }
                 rescue => e
-                  { error: "Failed to create staged user: #{e.message}" }
+                  { error: "Failed to create staged user: #{script_error_message(e)}" }
                 end
               end
             end,
+            max_calls: 200,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_create_topic",
             ->(params) do
               in_attached_function do
@@ -308,13 +319,14 @@ module DiscourseAi
                     topic_url: post.topic.url,
                   }
                 rescue => e
-                  { error: "Failed to create topic: #{e.message}" }
+                  { error: "Failed to create topic: #{script_error_message(e)}" }
                 end
               end
             end,
+            max_calls: 200,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_create_post",
             ->(params) do
               in_attached_function do
@@ -359,20 +371,21 @@ module DiscourseAi
                     cooked: post.cooked,
                   }
                 rescue => e
-                  { error: "Failed to create post: #{e.message}" }
+                  { error: "Failed to create post: #{script_error_message(e)}" }
                 end
               end
             end,
+            max_calls: 200,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_search",
             ->(params) do
               in_attached_function do
-                search_params = params.symbolize_keys
-                if search_params.delete(:with_private)
-                  search_params[:current_user] = ::Discourse.system_user
-                end
+                search_params = params.symbolize_keys.except(:guardian, :current_user)
+                with_private =
+                  ActiveModel::Type::Boolean.new.cast(search_params.delete(:with_private))
+                search_params[:guardian] = with_private ? system_guardian : Guardian.new
                 search_params[:result_style] = :detailed
                 results = DiscourseAi::Utils::Search.perform_search(**search_params)
                 recursive_as_json(results)
@@ -380,7 +393,7 @@ module DiscourseAi
             end,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_get_agent",
             ->(agent_name) do
               in_attached_function do
@@ -412,7 +425,7 @@ module DiscourseAi
             end,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_update_agent",
             ->(agent_id_or_name, updates) do
               in_attached_function do
@@ -475,7 +488,7 @@ module DiscourseAi
             end,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_edit_post",
             ->(post_id, raw, options) do
               in_attached_function do
@@ -497,9 +510,10 @@ module DiscourseAi
                 end
               end
             end,
+            max_calls: 200,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_edit_topic",
             ->(topic_id, updates, options) do
               in_attached_function do
@@ -572,16 +586,18 @@ module DiscourseAi
                     category_id: topic.category_id,
                     category_name: topic.category&.name,
                     category_slug: topic.category&.slug,
-                    tags: topic.tags.pluck(:name),
+                    tags:
+                      guardian.can_see_tags?(topic) ? topic.visible_tags(guardian).map(&:name) : [],
                     visible: topic.visible,
                     visibility_reason_id: topic.visibility_reason_id,
                   },
                 }
               end
             end,
+            max_calls: 200,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_get_custom_field",
             ->(type, id, key) do
               in_attached_function do
@@ -591,9 +607,10 @@ module DiscourseAi
                 model.custom_fields[key]
               end
             end,
+            max_calls: 500,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_discourse_set_custom_field",
             ->(type, id, key, value) do
               in_attached_function do
@@ -617,6 +634,7 @@ module DiscourseAi
                 { success: true, key: key, value: model.custom_fields[key] }
               end
             end,
+            max_calls: 200,
           )
         end
 
@@ -656,7 +674,7 @@ module DiscourseAi
         def serialize_topic_for_tool(topic, scope:)
           data = recursive_as_json(ListableTopicSerializer.new(topic, scope: scope, root: false))
           data["url"] = topic.relative_url
-          data["tags"] = topic.tags.map(&:name)
+          data["tags"] = scope.can_see_tags?(topic) ? topic.visible_tags(scope).map(&:name) : []
           data["first_post_id"] = topic.first_post&.id
           data["category_id"] = topic.category_id
           data["category_name"] = topic.category&.name

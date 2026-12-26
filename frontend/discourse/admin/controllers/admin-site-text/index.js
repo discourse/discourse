@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import ReseedModal from "discourse/admin/components/modal/reseed";
 import discourseDebounce from "discourse/lib/debounce";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 let lastSearch;
@@ -44,6 +45,7 @@ export default class AdminSiteTextIndexController extends Controller {
 
   #page = 0;
   #results = trackedArray();
+  #searchRequestId = 0;
 
   get activeFilterCount() {
     return [
@@ -69,6 +71,13 @@ export default class AdminSiteTextIndexController extends Controller {
 
   get availableThemes() {
     return this.extras.themes ?? [];
+  }
+
+  /** The themes, named with their id because several can share a name. */
+  get themeOptions() {
+    return this.availableThemes.map((theme) =>
+      selectOption(theme, { label: `${theme.name} #${theme.id}` })
+    );
   }
 
   get siteTexts() {
@@ -213,8 +222,9 @@ export default class AdminSiteTextIndexController extends Controller {
   }
 
   async _performSearch() {
+    const requestId = ++this.#searchRequestId;
     try {
-      this.model = await this.store.find("site-text", {
+      const model = await this.store.find("site-text", {
         q: this.q,
         theme_id: this.themeId,
         overridden: this.resolvedOverridden,
@@ -225,6 +235,11 @@ export default class AdminSiteTextIndexController extends Controller {
         page: this.#page,
       });
 
+      if (requestId !== this.#searchRequestId) {
+        return;
+      }
+
+      this.model = model;
       if (this.#page === 0) {
         this.#results.length = 0;
       }
@@ -232,7 +247,9 @@ export default class AdminSiteTextIndexController extends Controller {
       this.#results.push(this.model.content);
       this.canLoadMore = this.model.extras?.has_more ?? false;
     } finally {
-      this.searching = false;
+      if (requestId === this.#searchRequestId) {
+        this.searching = false;
+      }
     }
   }
 }

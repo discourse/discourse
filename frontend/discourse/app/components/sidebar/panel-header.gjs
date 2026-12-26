@@ -29,41 +29,32 @@ export default class PanelHeader extends Component {
     return visibleSections(this.args.sections);
   }
 
-  get showFilter() {
-    const minimum = this.panel.filterableMinLinks;
-
-    if (!minimum || this.sidebarState.filter) {
-      return true;
+  get emptyState() {
+    if (
+      this.args.filteredSections?.length === 0 &&
+      !this.sidebarState.filter?.trim()
+    ) {
+      return this.panel.emptyState;
     }
-
-    const links = this.sections.reduce(
-      (total, section) =>
-        total +
-        section.sidebarItems.filter((item) => item.type === "link").length +
-        (section.moreLinks?.length ?? 0),
-      0
-    );
-
-    return links >= minimum;
   }
 
   <template>
     {{#if this.shouldDisplay}}
       <div class="sidebar-panel-header">
-        <div class="sidebar-panel-header__row">
-          <BackToForum
-            @href={{this.panel.backLink.href}}
-            @label={{this.panel.backLink.label}}
-          />
-          <ToggleAllSections @sections={{this.sections}} />
-        </div>
-        <div class="sidebar-panel-header__row">
-          <Search />
-          {{#if this.showFilter}}
+        {{#unless this.emptyState}}
+          <div class="sidebar-panel-header__row">
+            <BackToForum />
+            <ToggleAllSections @sections={{this.sections}} />
+          </div>
+          <div class="sidebar-panel-header__row">
+            <Search />
             <Filter />
-          {{/if}}
-        </div>
-        <FilterNoResults @sections={{@filteredSections}} />
+          </div>
+        {{/unless}}
+        <FilterNoResults
+          @emptyState={{this.emptyState}}
+          @sections={{@filteredSections}}
+        />
       </div>
     {{/if}}
   </template>

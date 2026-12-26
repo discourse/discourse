@@ -8,6 +8,78 @@ RSpec.describe DiscourseEvents::Events::Event do
     SiteSetting.discourse_post_event_enabled = true
   end
 
+  describe "#each_recurring_occurrence" do
+    def occurrences_from_series_start(event, after, before)
+      event
+        .send(:recurrence_rule)
+        .each(floor_date: after)
+        .lazy
+        .drop_while { |starts_at| starts_at < after }
+        .take_while { |starts_at| starts_at < before }
+        .map { |starts_at| { starts_at:, ends_at: event.send(:derive_next_ends_at, starts_at) } }
+        .to_a
+    end
+
+    it "preserves wall times when a seek lands in a skipped local hour or date" do
+      [
+        ["America/New_York", [2026, 2, 22, 2, 30], [2026, 3, 8], [2026, 4, 1]],
+        ["Pacific/Apia", [2011, 12, 2, 9], [2011, 12, 31], [2012, 3, 1]],
+      ].each do |timezone, original, lower, upper|
+        zone = Time.find_zone!(timezone)
+        event =
+          described_class.new(
+            original_starts_at: zone.local(*original),
+            recurrence: "every_two_weeks",
+            timezone:,
+          )
+        after = zone.local(*lower)
+        before = zone.local(*upper)
+
+        expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
+          occurrences_from_series_start(event, after, before),
+        )
+      end
+    end
+
+    it "includes an original start outside the rule when it is the lower bound" do
+      saturday = Time.utc(2026, 5, 2)
+      event =
+        described_class.new(
+          original_starts_at: saturday,
+          recurrence: "every_weekday",
+          timezone: "UTC",
+        )
+
+      expect(
+        event.each_recurring_occurrence(after: saturday, before: saturday + 3.days).pluck(
+          :starts_at,
+        ),
+      ).to eq([saturday, saturday + 2.days])
+    end
+
+    it "preserves recurrence dates and durations when seeking old series across DST" do
+      %w[UTC America/New_York].each do |timezone|
+        zone = Time.find_zone!(timezone)
+        DiscourseEvents::Events::RRuleConfigurator::RECURRENCES.each do |recurrence|
+          event =
+            described_class.new(
+              original_starts_at: zone.local(2000, 1, 1, 9),
+              original_ends_at: zone.local(2000, 1, 1, 11),
+              recurrence:,
+              timezone:,
+              recurrence_until: zone.local(2026, 10, 1),
+            )
+          after = zone.local(2026, 1, 1)
+          before = zone.local(2027, 1, 1)
+
+          expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
+            occurrences_from_series_start(event, after, before),
+          )
+        end
+      end
+    end
+  end
+
   it do
     is_expected.to validate_length_of(:description).is_at_most(
       DiscourseEvents::Events::Event::MAX_DESCRIPTION_LENGTH,
@@ -39,6 +111,29 @@ RSpec.describe DiscourseEvents::Events::Event do
       .allow_nil
   end
 
+  it "reinitializes a stale recurrence anchor when creating a new event" do
+    post = Fabricate(:post)
+    field = described_class::RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+    previous_anchor = Time.utc(2027, 3, 29, 12, 0)
+    new_start = Time.utc(2027, 5, 3, 12, 0)
+
+    post.topic.custom_fields[field] = previous_anchor.iso8601
+    post.topic.save_custom_fields
+
+    event =
+      Fabricate(
+        :event,
+        post:,
+        recurrence: "every_month",
+        original_starts_at: new_start,
+        original_ends_at: new_start + 1.hour,
+        timezone: "UTC",
+      )
+
+    expect(event.recurrence_anchor_starts_at).to eq_time(new_start)
+    expect(post.topic.reload.custom_fields[field]).to eq(new_start.iso8601)
+  end
+
   describe "#warm_livestream_onebox" do
     let(:livestream_url) { "https://www.youtube.com/live/abc123" }
 
@@ -57,15 +152,11 @@ RSpec.describe DiscourseEvents::Events::Event do
       ) { Fabricate(:event, post: post, livestream: true, location: livestream_url) }
     end
 
-    it "skips onebox warming when the onebox is cached" do
-      Discourse.cache.write(
-        Oneboxer.onebox_cache_key(livestream_url),
-        { onebox: "<aside>cached</aside>" },
-      )
+    it "skips onebox warming once the host is no longer allowed" do
+      event = Fabricate(:event, post: post, livestream: true, location: livestream_url)
+      SiteSetting.livestream_allowed_hosts = "twitch.tv"
 
-      expect_not_enqueued_with(job: :warm_livestream_onebox) do
-        Fabricate(:event, post: post, livestream: true, location: livestream_url)
-      end
+      expect_not_enqueued_with(job: :warm_livestream_onebox) { event.warm_livestream_onebox }
     end
 
     it "skips onebox warming for events that are not livestreams" do
@@ -115,17 +206,6 @@ RSpec.describe DiscourseEvents::Events::Event do
           url: "https://youtu.be/abc",
         },
       ) { event.update!(recording_url: "youtu.be/abc") }
-    end
-
-    it "skips onebox warming when the onebox is cached" do
-      Discourse.cache.write(
-        Oneboxer.onebox_cache_key("https://youtu.be/abc"),
-        { onebox: "<aside>cached</aside>" },
-      )
-
-      expect_not_enqueued_with(job: :warm_recording_onebox) do
-        Fabricate(:event, post: post, recording_url: "https://youtu.be/abc")
-      end
     end
 
     it "does not warm the onebox when an unrelated attribute changes" do
@@ -1539,8 +1619,19 @@ RSpec.describe DiscourseEvents::Events::Event do
 
     before { DiscourseEvents::Events::Invitee.create_attendance!(user_3.id, post_1.id, :going) }
 
-    it "doesn't return already attending user" do
-      expect(event_1.missing_users.pluck(:id)).to_not include(user_3.id)
+    it "excludes attendees from a public event even when the group is localized" do
+      group = Group[:trust_level_0]
+      group.update!(name: "Vertrauensstufe_0")
+      group.add(user_1)
+      group.add(user_3)
+      event_1.update!(
+        status: described_class.statuses[:public],
+        raw_invitees: [described_class::PUBLIC_GROUP],
+      )
+
+      missing_ids = event_1.missing_users.pluck(:id)
+      expect(missing_ids).to include(user_1.id)
+      expect(missing_ids).not_to include(user_3.id)
     end
 
     it "return users from groups with no duplicates" do

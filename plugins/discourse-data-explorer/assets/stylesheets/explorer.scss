@@ -106,6 +106,7 @@ table.group-reports {
 
   .panels-flex {
     display: flex;
+    position: relative;
     height: 400px;
     border: 1px solid var(--primary-400);
     border-radius: var(--d-border-radius);
@@ -159,7 +160,6 @@ table.group-reports {
     --width: 345px;
     flex-shrink: 0;
     flex-grow: 0;
-    position: relative;
     width: var(--width);
 
     @include viewport.until(sm) {
@@ -315,7 +315,7 @@ table.group-reports {
     .schema__toggle.--expand {
       position: absolute;
       inset-block-start: var(--space-2);
-      inset-inline-start: -2.75em;
+      inset-inline-end: var(--space-2);
       z-index: 1;
     }
   }
@@ -368,7 +368,7 @@ table.group-reports {
 
   &__metadata-fields {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: var(--space-4);
   }
 
@@ -378,15 +378,14 @@ table.group-reports {
     align-items: flex-start;
     gap: var(--space-2);
 
-    @include viewport.from(md) {
-      flex-direction: row;
-      align-items: center;
-    }
-
     .select-kit.multi-select {
       @include viewport.until(md) {
         width: min(22.5rem, 100%);
       }
+    }
+
+    .d-select {
+      max-width: var(--form-kit-max-input);
     }
   }
 
@@ -528,7 +527,14 @@ table.group-reports {
   &__actions {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     margin-block-start: var(--space-1);
+  }
+
+  &__notice {
+    margin-inline-start: auto;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
   }
 }
 

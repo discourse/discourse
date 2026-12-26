@@ -156,8 +156,6 @@ describe Jobs::DiscoursePostEventBulkInvite do
             end
           end
 
-          # Serialized Sidekiq args come back with string keys, which is what the
-          # group-visibility filter must handle (see filter_out_unavailable_groups).
           it "filters out the group even when invitee args use string keys" do
             Jobs::DiscoursePostEventBulkInvite.new.execute(
               event_id: mod_event.id,
@@ -166,6 +164,24 @@ describe Jobs::DiscoursePostEventBulkInvite do
             )
 
             expect(DiscourseEvents::Events::Invitee.where(post_id: mod_post.id)).to be_empty
+          end
+
+          it "filters out the group when the identifier is not a string" do
+            numeric_group =
+              Fabricate(
+                :group,
+                name: "20261127",
+                members_visibility_level: Group.visibility_levels[:owners],
+              ).tap { |g| g.add(hidden_member) }
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(
+              event_id: mod_event.id,
+              invitees: [{ "identifier" => numeric_group.name.to_i, "attendance" => "going" }],
+              current_user_id: moderator.id,
+            )
+
+            expect(DiscourseEvents::Events::Invitee.where(post_id: mod_post.id)).to be_empty
+            expect(mod_event.reload.raw_invitees).to be_nil
           end
         end
 
@@ -225,6 +241,33 @@ describe Jobs::DiscoursePostEventBulkInvite do
             expect(invitee_klass.find_by(user_id: invitee_3.id).status).to eq(
               invitee_klass.statuses[:interested],
             )
+          end
+
+          it "reports a failed invite for a new going attendee at capacity" do
+            post_event_1.update!(max_attendees: 1)
+            Fabricate(
+              :post_event_invitee,
+              event: post_event_1,
+              user: invitee_4,
+              status: DiscourseEvents::Events::Invitee.statuses[:going],
+            )
+
+            SystemMessage.expects(:create_from_system_user).with(
+              user_1,
+              :discourse_post_event_bulk_invite_failed,
+              processed: 1,
+              failed: 1,
+              logs:
+                "[#{Time.zone.now}] Skipping '#{invitee_3.username}' due to max attendees reached",
+            )
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(
+              event_id: post_event_1.id,
+              invitees: [{ "identifier" => invitee_3.username, "attendance" => "going" }],
+              current_user_id: user_1.id,
+            )
+
+            expect(post_event_1.invitees.pluck(:user_id)).to contain_exactly(invitee_4.id)
           end
 
           it "updates recurrence scope when a going attendee is bulk invited again at capacity" do

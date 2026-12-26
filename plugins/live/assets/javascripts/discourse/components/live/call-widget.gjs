@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -26,6 +25,7 @@ import LiveConnectionDiagnosticsModal from "../modal/live-connection-diagnostics
 import LiveInviteUsersModal from "../modal/live-invite-users.gjs";
 import LiveRoomInfoModal from "../modal/live-room-info.gjs";
 import LiveCallControls from "./call-controls.gjs";
+import LiveCaptionOverlay from "./caption-overlay.gjs";
 import LiveLocalRecordingMenuItem from "./local-recording-menu-item.gjs";
 import LiveReactionOverlay from "./reaction-overlay.gjs";
 import LiveRecordingBadge from "./recording-badge.gjs";
@@ -553,22 +553,22 @@ export default class LiveCallWidget extends Component {
   }
 
   @action
-  openConnectionDiagnostics(closeMenu) {
-    closeMenu?.();
+  async openConnectionDiagnostics(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveConnectionDiagnosticsModal, {
       model: { room: this.room },
     });
   }
 
   @action
-  openRoomInfo(closeMenu) {
-    closeMenu?.();
+  async openRoomInfo(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveRoomInfoModal, { model: { room: this.room } });
   }
 
   @action
-  openInviteModal(closeMenu) {
-    closeMenu?.();
+  async openInviteModal(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveInviteUsersModal, { model: { room: this.room } });
   }
 
@@ -779,6 +779,11 @@ export default class LiveCallWidget extends Component {
             {{/if}}
           </div>
 
+          <LiveCaptionOverlay
+            @compact={{true}}
+            @maxLines={{2}}
+            @room={{this.room}}
+          />
           <LiveReactionOverlay @room={{this.room}} />
         {{/unless}}
 

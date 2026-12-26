@@ -1,8 +1,7 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -21,8 +20,10 @@ import ComposerUserSelector from "discourse/components/composer-user-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import htmlClass from "discourse/helpers/html-class";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { LandscapeComposerQuery } from "discourse/lib/composer/composer-position";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import {
   dampenedOverdrag,
   shouldDeferSwipeToContent,
@@ -33,6 +34,7 @@ import PostLocalization from "discourse/models/post-localization";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import MiniTagChooser from "discourse/select-kit/components/mini-tag-chooser";
+import { capabilities } from "discourse/services/capabilities";
 import DButton from "discourse/ui-kit/d-button";
 import DPopupInputTip from "discourse/ui-kit/d-popup-input-tip";
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
@@ -41,6 +43,9 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dSwipe from "discourse/ui-kit/modifiers/d-swipe";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { i18n } from "discourse-i18n";
 
 const trackFieldsHeight = modifier((element, [enabled]) => {
@@ -73,13 +78,56 @@ const trackFieldsHeight = modifier((element, [enabled]) => {
   };
 });
 
+const fitLandscapeComposer = modifier((control, [enabled]) => {
+  const viewport = window.visualViewport;
+  if (!enabled || !viewport) {
+    return;
+  }
+
+  // ChromeOS can pan to the focused editor without changing the viewport height.
+  const chromeOSViewport = capabilities.isChromeOS ? viewport : null;
+
+  function fitToKeyboard() {
+    if (viewport.scale !== 1) {
+      return;
+    }
+    control.style.setProperty("--composer-vh", `${viewport.height / 100}px`);
+    if (chromeOSViewport) {
+      control.style.setProperty(
+        "--composer-viewport-top",
+        `${chromeOSViewport.offsetTop}px`
+      );
+    }
+  }
+
+  const observer = new ResizeObserver(() => {
+    const focused = document.activeElement;
+    if (focused?.matches(".d-editor-input") && control.contains(focused)) {
+      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  });
+  observer.observe(control);
+
+  fitToKeyboard();
+  viewport.addEventListener("resize", fitToKeyboard);
+  chromeOSViewport?.addEventListener("scroll", fitToKeyboard);
+  return () => {
+    viewport.removeEventListener("resize", fitToKeyboard);
+    chromeOSViewport?.removeEventListener("scroll", fitToKeyboard);
+    observer.disconnect();
+    control.style.removeProperty("--composer-vh");
+    control.style.removeProperty("--composer-viewport-top");
+  };
+});
+
 const PmUserSelector = <template>
   <div class="user-selector">
     <ComposerUserSelector
       class={{dConcatClass "users-input" (if @showWarning "can-warn")}}
       @focusTarget={{@focusTarget}}
-      @hasGroups={{@model.hasTargetGroups}}
       @recipients={{@model.targetRecipients}}
+      @setHasGroups={{fn (mut @model.hasTargetGroups)}}
+      @setRecipients={{fn (mut @model.targetRecipients)}}
       @topicId={{@topicId}}
     />
     {{#if @showWarning}}
@@ -113,15 +161,45 @@ export default class ComposerContainer extends Component {
     return this.siteSettings.enable_composer_redesign;
   }
 
+  get scrollableLandscape() {
+    return (
+      this.composerRedesign &&
+      this.composer.get("model.viewOpenOrFullscreen") &&
+      !this.composer.hasFormTemplate &&
+      this._landscapeMatches.value
+    );
+  }
+
+  @cached
+  get _landscapeMatches() {
+    const query = new LandscapeComposerQuery();
+    const matches = tracked(query.matches);
+    const stopWatching = query.onChange(() => {
+      matches.value = query.matches;
+    });
+    registerDestructor(this, stopWatching);
+    return matches;
+  }
+
   get availableContentLocalizationLocales() {
     const originalPostLocale = this.composer.model?.post?.locale;
 
     return this.siteSettings.available_content_localization_locales
-      .filter(({ value }) => value !== originalPostLocale)
+      .filter(({ value }) => !isSameLocale(value, originalPostLocale))
       .map(({ value }) => ({
         name: this.languageNameLookup.getLanguageName(value),
         value,
       }));
+  }
+
+  /** The site's locale records for the languages a translation can be written in. */
+  get translationLocales() {
+    const offered = new Set(
+      this.availableContentLocalizationLocales.map(({ value }) => value)
+    );
+    return this.siteSettings.available_locales.filter(({ value }) =>
+      offered.has(value)
+    );
   }
 
   @action
@@ -135,6 +213,7 @@ export default class ComposerContainer extends Component {
     if (
       !editor ||
       !state.goingDown() ||
+      this.scrollableLandscape ||
       shouldDeferSwipeToContent(state, state.element)
     ) {
       event.preventDefault();
@@ -295,12 +374,14 @@ export default class ComposerContainer extends Component {
 
   <template>
     <ComposerBody
+      class={{if this.scrollableLandscape "--scrollable-landscape"}}
       @cancelled={{this.composer.cancelled}}
       @composer={{this.composer.model}}
       @openIfDraft={{this.composer.openIfDraft}}
       @save={{this.composer.saveAction}}
       @showPreview={{this.composer.isPreviewVisible}}
       @typed={{this.composer.typed}}
+      {{fitLandscapeComposer this.scrollableLandscape}}
     >
       <DResizeSeparator
         class="grippie"
@@ -356,7 +437,6 @@ export default class ComposerContainer extends Component {
           >
             <span class="composer-open-plugin-outlet-container">
               <PluginOutlet
-                @connectorTagName="div"
                 @name="composer-open"
                 @outletArgs={{lazyHash model=this.composer.model}}
               />
@@ -367,22 +447,40 @@ export default class ComposerContainer extends Component {
                 <ComposerActionTitle @model={{this.composer.model}} />
 
                 {{#if this.composer.showTranslationSelector}}
-                  <DropdownSelectBox
-                    class="translation-selector-dropdown btn-small"
-                    @content={{this.availableContentLocalizationLocales}}
-                    @nameProperty="name"
-                    @onChange={{this.updateSelectedTranslationLocale}}
-                    @options={{hash
-                      icon="language"
-                      showCaret=true
-                      filterable=true
-                      disabled=this.composer.loading
-                      placement="bottom-start"
-                      translatedNone=(i18n "composer.translations.select")
-                    }}
-                    @value={{this.composer.selectedTranslationLocale}}
-                    @valueProperty="value"
-                  />
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectLocale
+                      class="translation-selector-dropdown"
+                      @clearMode="never"
+                      @disabled={{this.composer.loading}}
+                      @icon="language"
+                      @locales={{this.translationLocales}}
+                      @onChange={{this.updateSelectedTranslationLocale}}
+                      @texts={{hash
+                        ariaLabel=(i18n "composer.translations.language")
+                        placeholder=(i18n "composer.translations.select")
+                      }}
+                      @value={{this.composer.selectedTranslationLocale}}
+                      @variant="button"
+                    />
+                  {{else}}
+                    <DropdownSelectBox
+                      class="translation-selector-dropdown btn-small"
+                      @content={{this.availableContentLocalizationLocales}}
+                      @nameProperty="name"
+                      @onChange={{this.updateSelectedTranslationLocale}}
+                      @options={{hash
+                        icon="language"
+                        showCaret=true
+                        filterable=true
+                        disabled=this.composer.loading
+                        placement="bottom-start"
+                        translatedNone=(i18n "composer.translations.select")
+                      }}
+                      @value={{this.composer.selectedTranslationLocale}}
+                      @valueProperty="value"
+                    />
+                  {{/if}}
                 {{/if}}
 
                 <PluginOutlet
@@ -454,16 +552,34 @@ export default class ComposerContainer extends Component {
 
                       {{#if this.composer.model.showCategoryChooser}}
                         <div class="category-input">
-                          <CategoryChooser
-                            @onChange={{this.composer.updateCategory}}
-                            @options={{hash
-                              disabled=this.composer.disableCategoryChooser
-                              scopedCategoryId=this.composer.scopedCategoryId
-                              prioritizedCategoryId=this.composer.prioritizedCategoryId
-                              readOnlyCategoryId=this.composer.readOnlyCategoryId
-                            }}
-                            @value={{this.composer.model.categoryId}}
-                          />
+                          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                          {{#if this.siteSettings.enable_new_select_controls}}
+                            <DSelectCategory
+                              @disabled={{this.composer.disableCategoryChooser}}
+                              @emit="ids"
+                              @identifier="composer-category"
+                              @instanceContext={{hash
+                                composer=this.composer.model
+                              }}
+                              @onChange={{this.composer.updateCategory}}
+                              @permission="create"
+                              @prioritize={{this.composer.prioritizedCategoryId}}
+                              @readOnlyCategories={{this.composer.readOnlyCategoryId}}
+                              @scope={{this.composer.scopedCategoryId}}
+                              @value={{this.composer.model.categoryId}}
+                            />
+                          {{else}}
+                            <CategoryChooser
+                              @onChange={{this.composer.updateCategory}}
+                              @options={{hash
+                                disabled=this.composer.disableCategoryChooser
+                                scopedCategoryId=this.composer.scopedCategoryId
+                                prioritizedCategoryId=this.composer.prioritizedCategoryId
+                                readOnlyCategoryId=this.composer.readOnlyCategoryId
+                              }}
+                              @value={{this.composer.model.categoryId}}
+                            />
+                          {{/if}}
                           <PluginOutlet
                             @name="after-composer-category-input"
                             @outletArgs={{lazyHash
@@ -478,20 +594,56 @@ export default class ComposerContainer extends Component {
 
                       {{#if this.composer.canEditTags}}
                         <div class="tags-input">
-                          <MiniTagChooser
-                            @onChange={{fn (mut this.composer.model.tags)}}
-                            @options={{hash
-                              disabled=this.composer.disableTagsChooser
-                              categoryId=this.composer.model.categoryId
-                              minimum=this.composer.model.minimumRequiredTags
-                              icon=(if this.composerRedesign "tag")
-                              prioritizeRecentTags=true
-                              useHeaderSelectedCount=(if
-                                this.composerRedesign true
-                              )
-                            }}
-                            @value={{this.composer.model.tags}}
-                          />
+                          {{#if this.siteSettings.enable_new_select_controls}}
+                            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                            <DSelectTag
+                              class={{if
+                                this.composer.model.tags.length
+                                "has-selection"
+                              }}
+                              @allowCreate={{true}}
+                              @categoryId={{this.composer.model.categoryId}}
+                              @describedBy={{if
+                                this.composer.tagValidation.failed
+                                "composer-tags-validation"
+                              }}
+                              @disabled={{this.composer.disableTagsChooser}}
+                              @icon={{if this.composerRedesign "tag"}}
+                              @identifier="composer-tags"
+                              @instanceContext={{hash
+                                composer=this.composer.model
+                              }}
+                              @invalid={{this.composer.tagValidation.failed}}
+                              @maxVisibleChips={{if
+                                (and this.composerRedesign this.site.mobileView)
+                                0
+                              }}
+                              @minimum={{this.composer.model.minimumRequiredTags}}
+                              @multiple={{true}}
+                              @onChange={{fn (mut this.composer.model.tags)}}
+                              @suggestRecent={{true}}
+                              @texts={{hash
+                                placeholder=(i18n "tagging.choose_for_topic")
+                              }}
+                              @value={{this.composer.model.tags}}
+                            />
+                          {{else}}
+                            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                            <MiniTagChooser
+                              @onChange={{fn (mut this.composer.model.tags)}}
+                              @options={{hash
+                                disabled=this.composer.disableTagsChooser
+                                categoryId=this.composer.model.categoryId
+                                minimum=this.composer.model.minimumRequiredTags
+                                icon=(if this.composerRedesign "tag")
+                                prioritizeRecentTags=true
+                                useHeaderSelectedCount=(if
+                                  this.composerRedesign true
+                                )
+                              }}
+                              @value={{this.composer.model.tags}}
+                            />
+                          {{/if}}
                           <PluginOutlet
                             @name="after-composer-tag-input"
                             @outletArgs={{lazyHash
@@ -499,6 +651,7 @@ export default class ComposerContainer extends Component {
                             }}
                           />
                           <DPopupInputTip
+                            @elementId="composer-tags-validation"
                             @validation={{this.composer.tagValidation}}
                           />
                         </div>
@@ -518,7 +671,6 @@ export default class ComposerContainer extends Component {
 
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="composer-fields"
                       @outletArgs={{lazyHash
                         model=this.composer.model
@@ -557,7 +709,6 @@ export default class ComposerContainer extends Component {
                 <div class="submit-panel">
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="composer-fields-below"
                       @outletArgs={{lazyHash model=this.composer.model}}
                     />
@@ -632,6 +783,7 @@ export default class ComposerContainer extends Component {
 
                     <ComposerSaveButton
                       @action={{this.composer.saveAction}}
+                      @disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @disableSubmit={{this.composer.disableSubmit}}
                       @forwardEvent={{true}}
                       @label={{this.composer.saveLabel}}
@@ -658,7 +810,6 @@ export default class ComposerContainer extends Component {
               <div class="submit-panel">
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="composer-fields-below"
                     @outletArgs={{lazyHash model=this.composer.model}}
                   />
@@ -667,6 +818,7 @@ export default class ComposerContainer extends Component {
                 <div class="save-or-cancel">
                   <ComposerSaveButton
                     @action={{this.composer.saveAction}}
+                    @disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @disableSubmit={{this.composer.disableSubmit}}
                     @forwardEvent={{true}}
                     @icon={{this.composer.saveIcon}}

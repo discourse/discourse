@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { isBlank } from "@ember/utils";
 import Form from "discourse/components/form";
 import { i18n } from "discourse-i18n";
@@ -7,6 +8,15 @@ import PolicyGroupInput from "./policy-group-input.gjs";
 import PolicyReminderInput from "./policy-reminder-input.gjs";
 
 export default class PolicyBuilderForm extends Component {
+  @service siteSettings;
+
+  get reminders() {
+    return ["daily", "weekly"].map((id) => ({
+      id,
+      name: i18n(`discourse_policy.builder.reminder.${id}`),
+    }));
+  }
+
   @action
   validatePolicy(data, { addError, removeError }) {
     if (isBlank(data.groups)) {
@@ -89,21 +99,41 @@ export default class PolicyBuilderForm extends Component {
         <field.Control />
       </form.Field>
 
-      <form.Field
-        @format="large"
-        @name="reminder"
-        @title={{i18n "discourse_policy.builder.reminder.label"}}
-        @tooltip={{i18n "discourse_policy.builder.reminder.description"}}
-        @type="custom"
-        as |field|
-      >
-        <field.Control>
-          <PolicyReminderInput
-            @onChangeReminder={{field.set}}
-            @reminder={{data.reminder}}
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <form.Field
+          @format="large"
+          @name="reminder"
+          @title={{i18n "discourse_policy.builder.reminder.label"}}
+          @tooltip={{i18n "discourse_policy.builder.reminder.description"}}
+          @type="select"
+          as |field|
+        >
+          <field.Control
+            @nonePlaceholder={{i18n
+              "discourse_policy.builder.reminder.no_reminder"
+            }}
+            @options={{this.reminders}}
+            @variant="static"
           />
-        </field.Control>
-      </form.Field>
+        </form.Field>
+      {{else}}
+        <form.Field
+          @format="large"
+          @name="reminder"
+          @title={{i18n "discourse_policy.builder.reminder.label"}}
+          @tooltip={{i18n "discourse_policy.builder.reminder.description"}}
+          @type="custom"
+          as |field|
+        >
+          <field.Control>
+            <PolicyReminderInput
+              @onChangeReminder={{field.set}}
+              @reminder={{data.reminder}}
+            />
+          </field.Control>
+        </form.Field>
+      {{/if}}
 
       <form.Field
         @format="large"

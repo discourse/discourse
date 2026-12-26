@@ -60,7 +60,6 @@ ar:
         description: "وسم الموضوعات تلقائيًا باستخدام الذكاء الاصطناعي"
   site_settings:
     discourse_ai_enabled: "تفعيل المكوِّن الإضافي Discourse AI."
-    enable_ai_bot_starred_conversations: "السماح للمستخدمين بتمييز محادثات روبوت الذكاء الاصطناعي بنجمة وعرضها في قسم \"مميَّزة بنجمة\" في الشريط الجانبي"
     ai_artifact_security: "ينشئ نظام أدوات الذكاء الاصطناعي إطارات IFRAME تحتوي على رموز برمجية قابلة للتشغيل. يُجبر الوضع الصارم على نقرة إضافية لتشغيل الرمز البرمجي. بينما يُشغّل الوضع المرن الرمز البرمجي فورًا. يُتيح الوضع المُختلط للمستخدم بإضافة السمة data-ai-artifact-autorun ليظهر الناتج فورًا. يُعطّل الوضع المُعطّل نظام نواتج الذكاء الاصطناعي بالكامل."
     ai_toxicity_enabled: "تفعيل وحدة الكشف عن المحتوى المسيء."
     ai_toxicity_inference_service_api_endpoint: "عنوان URL الذي تعمل عليه واجهة API لوحدة الكشف عن المحتوى المسيء"
@@ -124,7 +123,6 @@ ar:
     ai_admin_dashboard_highlights_category_scope: "اختيار الفئات التي يمكن لميزة أبرز الأحداث المولَّدة بالذكاء الاصطناعي استخدامها. استخدم {{setting:ai_admin_dashboard_highlights_categories}} لتضمين أو استبعاد الخيارات. يتم استبعاد الرسائل الشخصية دائمًا."
     ai_admin_dashboard_highlights_categories: "الفئات المُستخدَمة عندما يتم ضبط نطاق الفئات لميزة أبرز الأحداث المولَّدة بالذكاء الاصطناعي على <strong>تضمين</strong> أو <strong>استبعاد</strong>"
     ai_summarization_enabled: "تفعيل ميزة التلخيص"
-    ai_summarization_agent: "الوكيل المستخدم لميزة التلخيص"
     ai_pm_summarization_allowed_groups: "المجموعات المسموح لها بإنشاء الملخصات وعرضها في الرسائل الخاصة"
     ai_summary_gists_enabled: "إنشاء ملخصات قصيرة لأحدث الردود في الموضوعات تلقائيًا"
     ai_summary_gists_agent: "الوكيل المُستخدَم لإنشاء ملخصات موجزة للموضوعات. يستخدم إنشاء الملخصات الموجزة دائمًا أداة إنشاء الملخص النهائي المضمَّنة؛ ويتم تجاهل الأدوات الأخرى وتنسيقات الاستجابة المنظَّمة المهيَّأة للوكيل."
@@ -231,6 +229,10 @@ ar:
     emotion_surprise:
       title: "😲 المفاجأة"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "الموافقة على موضوع جديد"
+        invite_only: "بدعوة فقط"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -255,6 +257,12 @@ ar:
           no_llm_configured: "لم تتم تهيئة أي نموذج لغة كبير (LLM) للوكيل \"%{agent}\". حدِّد نموذج اللغة الكبير (LLM) أو قم بتهيئة نموذج اللغة الكبير (LLM) الافتراضي للوكيل/الموقع."
     tools:
       custom_name: "%{name} (custom)"
+      catalog_names:
+        create_category: "إنشاء فئة"
+        delete_category: "احذف الفئة"
+        edit_category: "حدِّث الفئة"
+        list_categories: "إدراج الفئات"
+        list_tags: "إدراج الوسوم"
       presets:
         browse_web_jina:
           name: "تصفح الويب (jina.ai)"
@@ -266,8 +274,6 @@ ar:
           name: "جارٍ إنشاء الصورة..."
         image_generation_custom:
           name: "مخصَّصة"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -426,8 +432,6 @@ ar:
           text_color: "لون النص"
         approve_label: "نعم"
         reject_label: "لا"
-        category_access_levels:
-          readonly: "العرض"
         empty_value: "فارغ"
         approved: "تمت الموافقة عليه من قِبل @%{username}."
         rejected: "تم رفضه من قِبل @%{username}."
@@ -436,7 +440,6 @@ ar:
       agents:
         cannot_delete_system_agent: "لا يمكن حذف وكلاء النظام، يُرجى إيقافها بدلًا من ذلك"
         cannot_edit_system_agent: "يمكن إعادة تسمية وكلاء النظام فقط، ولا يجوز لك تعديل الأدوات أو رسائل مطالبة النظام. بل يمكنك إيقافها وإنشاء نسخة منها."
-        cannot_have_duplicate_tools: "لا يمكن وجود أدوات مكررة"
         native_tool_requires_forced_llm: "تتطلَّب الأدوات الأصلية لمقدِّم الخدمة استخدام نموذج لغة كبير (LLM) افتراضي مع تفعيل خيار \"فرض نموذج اللغة الكبير الافتراضي\"."
         native_tool_unsupported_by_llm: "نموذج اللغة الكبير (LLM) الافتراضي المحدَّد لا يدعم إحدى الأدوات الأصلية لمقدِّم الخدمة المفعَّلة."
         admin_dashboard_highlights:
@@ -596,11 +599,9 @@ ar:
         read:
           read_private:
             name: "قراءة خاصة"
-            description: "السماح بالوصول إلى جميع الموضوعات التي يمكن للمستخدم الوصول إليها (يتم تضمين الموضوعات العامة فقط بشكلٍ افتراضي)"
         search:
           search_private:
             name: "بحث خاص"
-            description: "تضمين جميع الموضوعات التي يمكن للمستخدم الوصول إليها في نتائج البحث (يتم تضمين الموضوعات العامة فقط بشكلٍ افتراضي)"
           max_results:
             name: "الحد الأقصى لعدد النتائج"
             description: "الحد الأقصى لعدد النتائج المطلوب تضمينها في البحث - إذا تُرك الحقل فارغًا، وسيتم تعديل العدد بناءً على النموذج المستخدم. تبلغ أعلى قيمة ممكنة 100."
@@ -695,7 +696,6 @@ ar:
         create_category: "إنشاء فئة جديدة"
         change_topic_category: "نقل موضوع إلى فئة أخرى"
         set_topic_timer: "تعيين مؤقت على موضوع لإغلاقه أو فتحه أو حذفه أو رفعه"
-        set_slow_mode: "تفعيل أو إيقاف الوضع البطيء في موضوع"
         move_posts: "نقل منشورات إلى موضوع جديد أو موجود مسبقًا"
         grant_badge: "منح شارة لمستخدم"
         list_reviewables: "عرض عناصر قائمة انتظار المراجعة المعلقة مع إمكانية التصفية"
@@ -898,6 +898,9 @@ ar:
         errors:
           tagging_disabled: "الوسوم غير مفعّلة في هذا الموقع."
       edit_category:
+        errors:
+          not_found: "لم يتم العثور على الفئة."
+      get_category:
         errors:
           not_found: "لم يتم العثور على الفئة."
       set_category_permissions:
@@ -1125,6 +1128,11 @@ ar:
       errors:
         disabled: "لم يتم تكوين ميزة الترجمة بالذكاء الاصطناعي بالكامل بعد."
         all_posts_translated: "تمت ترجمة جميع المنشورات في هذا الموضوع مسبقًا."
+    concepts:
+      activity_report:
+        metrics:
+          views: "مرات العرض"
+          posts: "المنشورات"
     llm_credit_allocation:
       limit_exceeded_user: "لقد تم استنفاد حد رصيد الذكاء الاصطناعي لهذا اليوم في هذا المجتمع. يمكنك المحاولة مجددًا بعد %{reset_time}، أو التواصل مع مسؤول الموقع لمزيد من المعلومات."
       limit_exceeded_admin: "لقد وصلت إلى حد رصيد الذكاء الاصطناعي المخصص لك. يرجى المحاولة مرة أخرى بعد %{reset_time}."

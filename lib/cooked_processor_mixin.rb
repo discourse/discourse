@@ -11,17 +11,23 @@ module CookedProcessorMixin
       extra_paths: [".#{Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS}"],
       limit: SiteSetting.max_oneboxes_per_post - @doc.css("aside.onebox, a.inline-onebox").size,
     ) do |url, element|
+      placeholder =
+        DiscoursePluginRegistry.apply_modifier(:cooked_onebox_placeholder, nil, url, element)
+      next placeholder if placeholder
+
       if element["class"] == Oneboxer::ONEBOX_CSS_CLASS
         onebox =
           Oneboxer.onebox(
             url,
             invalidate_oneboxes: !!@opts[:invalidate_oneboxes],
-            user_id: @model&.last_editor_id,
+            user_id: effective_rendering_user_id || @model&.last_editor_id,
             category_id: @category_id,
             locale: @opts[:locale],
+            **@opts.slice(:external_only),
           )
 
         onebox = nil if respond_to?(:onebox_allowed?, true) && !onebox_allowed?(url, onebox)
+        element.remove_class(Oneboxer::ONEBOX_CSS_CLASS) if @opts[:external_only] && onebox.blank?
         @has_oneboxes = true if onebox.present?
         onebox
       else
@@ -287,8 +293,9 @@ module CookedProcessorMixin
   end
 
   def add_blocked_hotlinked_image_placeholder!(el)
+    src = el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR]
     el.name = "a"
-    el.set_attribute("href", el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR])
+    el.set_attribute("href", src) if PrettyText.safe_media_url?(src.to_s)
     el.set_attribute("class", "blocked-hotlinked-placeholder")
     el.set_attribute("title", I18n.t("post.image_placeholder.blocked_hotlinked_title"))
     el << "<svg class=\"fa d-icon d-icon-link svg-icon\" aria-hidden=\"true\"><use href=\"#link\"></use></svg>"
@@ -300,7 +307,7 @@ module CookedProcessorMixin
   def add_blocked_hotlinked_media_placeholder!(el, src)
     placeholder = Nokogiri::XML::Node.new("a", el.document)
     placeholder.name = "a"
-    placeholder.set_attribute("href", src)
+    placeholder.set_attribute("href", src) if PrettyText.safe_media_url?(src.to_s)
     placeholder.set_attribute("class", "blocked-hotlinked-placeholder")
     placeholder.set_attribute("title", I18n.t("post.media_placeholder.blocked_hotlinked_title"))
     placeholder << "<svg class=\"fa d-icon d-icon-link svg-icon\" aria-hidden=\"true\"><use href=\"#link\"></use></svg>"
@@ -309,6 +316,12 @@ module CookedProcessorMixin
     el.replace(placeholder)
 
     true
+  end
+
+  def effective_rendering_user_id
+    persisted_rendering_user_id = @model.rendering_user_id if @model.respond_to?(:rendering_user_id)
+
+    persisted_rendering_user_id || @opts[:rendering_user_id]
   end
 
   def oneboxed_images
@@ -329,8 +342,9 @@ module CookedProcessorMixin
       InlineOneboxer.lookup(
         element.attributes["href"].value,
         invalidate: !!@opts[:invalidate_oneboxes],
-        user_id: @model&.user_id,
+        user_id: effective_rendering_user_id || @model&.user_id,
         category_id: @category_id,
+        **@opts.slice(:external_only),
       )
 
     if title = inline_onebox&.dig(:title)

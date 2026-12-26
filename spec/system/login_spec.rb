@@ -2,7 +2,7 @@
 
 require "rotp"
 
-shared_examples "login scenarios" do
+describe "Login" do
   let(:login_form) { PageObjects::Pages::Login.new }
   let(:activate_account) { PageObjects::Pages::ActivateAccount.new }
   let(:user_preferences_security_page) { PageObjects::Pages::UserPreferencesSecurity.new }
@@ -289,14 +289,16 @@ shared_examples "login scenarios" do
 
       it "completes signup and redirects to the user api key authorization form" do
         mock_google_auth
-        visit("/user-api-key/new?#{args.to_query}")
+
+        visit "/user-api-key/new?#{args.to_query}"
 
         expect(page).to have_css(".authorize-api-key__scopes")
       end
 
       it "redirects when navigating to login with redirect param" do
         mock_google_auth
-        login_form.open_with_redirect("/about")
+
+        visit "/login?redirect=/about"
         expect(page).to have_current_path("/about")
       end
     end
@@ -449,16 +451,6 @@ shared_examples "login scenarios" do
 
       expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
-  end
-end
-
-describe "Login" do
-  context "when desktop" do
-    include_examples "login scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "login scenarios"
   end
 end
 

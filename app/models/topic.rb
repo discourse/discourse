@@ -197,7 +197,9 @@ class Topic < ActiveRecord::Base
             quality_title: {
               unless: :private_message?,
             },
-            max_emojis: true,
+            max_emojis: {
+              unless: :title_over_max_length?,
+            },
             unique_among: {
               unless:
                 Proc.new { |t| SiteSetting.duplicate_topic_titles.allowed? || t.private_message? },
@@ -218,14 +220,20 @@ class Topic < ActiveRecord::Base
               }
 
   validate :ensure_archetype_is_registered, if: :will_save_change_to_archetype?
+  validate :title_edit_adds_words_needing_approval, on: :update, if: :title_changed?
 
   validates :featured_link, allow_nil: true, url: true
-  validate if: :featured_link do
-    if featured_link_changed? && !Guardian.new(user).can_edit_featured_link?(category_id)
-      errors.add(:featured_link)
+  validate if: -> { featured_link.present? && featured_link_changed? } do
+    next if errors[:category_id].present?
+
+    if !SiteSetting.topic_featured_link_enabled
+      errors.add(:base, :featured_links_disabled)
+    elsif !user&.guardian&.can_edit_featured_link?(category_id)
+      errors.add(:featured_link, :not_allowed)
+    else
+      normalize_featured_link
     end
   end
-  validate :normalize_featured_link, if: -> { featured_link.present? && featured_link_changed? }
 
   validates :external_id,
             allow_nil: true,
@@ -307,6 +315,7 @@ class Topic < ActiveRecord::Base
   has_one :topic_embed, dependent: :destroy
   has_one :linked_topic, dependent: :destroy
   has_one :nested_topic, dependent: :destroy
+  has_one :topic_slow_mode, dependent: :delete
 
   belongs_to :image_upload, class_name: "Upload"
   belongs_to :og_image_upload, class_name: "Upload"
@@ -314,6 +323,11 @@ class Topic < ActiveRecord::Base
 
   after_update :clear_page_not_found_topics_cache, if: :access_became_restricted?
   after_save :regenerate_og_image
+  after_save :clear_slow_mode_settings,
+             if: -> do
+               saved_change_to_slow_mode_seconds? && slow_mode_seconds_before_last_save.to_i > 0 &&
+                 slow_mode_seconds.to_i <= 0
+             end
 
   # When we want to temporarily attach some data to a forum topic (usually before serialization)
   attr_accessor :user_data
@@ -500,6 +514,11 @@ class Topic < ActiveRecord::Base
     end
   end
 
+  def clear_slow_mode_settings
+    TopicSlowMode.where(topic_id: id).delete_all
+    association(:topic_slow_mode).reset
+  end
+
   def self.regenerate_og_image_after_replies_change(topic_id, replies_count)
     return if !og_image_counter_regeneration_needed?(replies_count - 1, replies_count)
 
@@ -667,9 +686,9 @@ class Topic < ActiveRecord::Base
   end
 
   # Used when interpolating a topic title into a Markdown link label, where
-  # unescaped brackets or parentheses could change the resulting link.
+  # unescaped brackets or backslashes could change the resulting link.
   def markdown_link_title
-    title.gsub(/([\\\[\]()])/) { "\\#{$1}" }
+    title.gsub(/([\\\[\]])/) { "\\#{$1}" }
   end
 
   def fancy_title
@@ -779,12 +798,18 @@ class Topic < ActiveRecord::Base
     # Remove muted tags
     muted_tag_ids = TagUser.lookup(user, :muted).pluck(:tag_id)
     unless muted_tag_ids.empty?
+      topic_tags = TopicTag.where("topic_tags.topic_id = topics.id")
+      excluded_tag_ids = (muted_tag_ids + DiscourseTagging.invisible_tag_ids(user.guardian)).uniq
       # If multiple tags per topic, include topics with tags that aren't muted,
       # and don't forget untagged topics.
       topics =
         topics.where(
-          "EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id AND tag_id NOT IN (?)) OR NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = topics.id)",
-          muted_tag_ids,
+          topic_tags
+            .where(tag_id: muted_tag_ids)
+            .arel
+            .exists
+            .not
+            .or(topic_tags.where.not(tag_id: excluded_tag_ids).arel.exists),
         )
     end
 
@@ -876,22 +901,21 @@ class Topic < ActiveRecord::Base
 
     return [] if search_data.blank?
 
-    tsquery = Search.set_tsquery_weight_filter(search_data, "A")
-
-    if raw.present?
-      cooked =
-        SearchIndexer::HtmlScrubber.scrub(PrettyText.cook(raw[0...MAX_SIMILAR_BODY_LENGTH].strip))
-
-      prepared_data = cooked.present? && Search.prepare_data(cooked)
-
-      if prepared_data.present?
-        raw_tsquery = Search.set_tsquery_weight_filter(prepared_data, "B")
-
-        tsquery = "#{tsquery} & #{raw_tsquery}"
+    prepared_data =
+      if raw.present?
+        cooked =
+          SearchIndexer::HtmlScrubber.scrub(PrettyText.cook(raw[0...MAX_SIMILAR_BODY_LENGTH].strip))
+        cooked.present? ? Search.prepare_data(cooked) : nil
       end
-    end
 
-    tsquery = Search.to_tsquery(term: tsquery, joiner: "|")
+    tsquery =
+      Search.ts_query(
+        term: search_data,
+        weight_filter: "A",
+        joiner: "|",
+        extra_term: prepared_data,
+        extra_weight_filter: "B",
+      )
 
     guardian = Guardian.new(user)
 
@@ -1335,7 +1359,10 @@ class Topic < ActiveRecord::Base
       topic_user = topic_allowed_users.find_by(user_id: user.id)
 
       if topic_user
-        topic_user.destroy
+        transaction do
+          Invite.cancel_pending_private_topic_grants(self, user) if private_message?
+          topic_user.destroy!
+        end
 
         if user.id == removed_by&.id
           add_small_action(removed_by, "user_left", user.username, skip_guardian: true)
@@ -1758,6 +1785,7 @@ class Topic < ActiveRecord::Base
     options.merge!(user: by_user) unless TopicTimer.public_types[status_type]
     topic_timers.find_by(options)&.finish!(reason, by_user: by_user)
     @public_topic_timer = nil
+    @slow_mode_topic_timer = nil
     nil
   end
 
@@ -1861,6 +1889,8 @@ class Topic < ActiveRecord::Base
         topic_timers << topic_timer
       end
 
+      @slow_mode_topic_timer = nil if status_type == TopicTimer.types[:clear_slow_mode]
+
       topic_timer
     end
   end
@@ -1894,8 +1924,36 @@ class Topic < ActiveRecord::Base
     candidates
   end
 
+  # Format an alternative title while keeping the supplied suffix, the topic ID,
+  # and (when needed) a further collision number within the configured limit.
+  # The caller decides whether another attempt is justified by validation errors.
+  def title_with_disambiguating_suffix(base_title, base_suffix, attempt: 0)
+    raise ArgumentError, "attempt must be non-negative" if attempt.negative?
+
+    suffix =
+      if attempt.zero?
+        base_suffix
+      elsif attempt == 1
+        "#{base_suffix} ##{id}"
+      else
+        "#{base_suffix} ##{id}-#{attempt}"
+      end
+
+    max_length = SiteSetting.max_topic_title_length
+    return suffix[-max_length, max_length] if suffix.length >= max_length
+
+    base_length = max_length - suffix.length
+    "#{base_title.truncate(base_length, omission: "").rstrip}#{suffix}"
+  end
+
   def secure_group_ids
     @secure_group_ids ||= (category.secure_group_ids if category && category.read_restricted?)
+  end
+
+  # A deleted category leaves `category_id` pointing at a missing row. Such a topic is
+  # visible only to admins, so its category must not be read as "uncategorized".
+  def category_missing?
+    category_id.present? && category.nil?
   end
 
   def has_topic_embed?
@@ -1903,13 +1961,26 @@ class Topic < ActiveRecord::Base
   end
 
   def expandable_first_post?
-    embed = topic_embed
-    return false if embed.nil?
+    if association(:topic_embed).loaded?
+      embed = topic_embed
+      return false if embed.nil? || embed.trashed?
+      content_truncated = embed.content_truncated
+    else
+      return false if new_record?
+
+      rows =
+        DB.query_single(
+          "SELECT content_truncated FROM topic_embeds WHERE deleted_at IS NULL AND topic_id = :topic_id LIMIT 1",
+          topic_id: id,
+        )
+      return false if rows.empty?
+      content_truncated = rows[0]
+    end
 
     # A nil state preserves site-wide behavior for embeds without recorded state.
-    return SiteSetting.embed_truncate? if embed.content_truncated.nil?
+    return SiteSetting.embed_truncate? if content_truncated.nil?
 
-    embed.content_truncated?
+    !!content_truncated
   end
 
   def message_archived?(user)
@@ -2130,8 +2201,22 @@ class Topic < ActiveRecord::Base
       .count
   end
 
+  def self.preload_category_topic_status(topics)
+    return if topics.empty?
+    category_topic_ids = Category.where(topic_id: topics.map(&:id)).pluck(:topic_id).to_set
+    topics.each do |topic|
+      topic.preload_category_topic_status(category_topic_ids.include?(topic.id))
+    end
+  end
+
+  def preload_category_topic_status(is_category_topic)
+    @is_category_topic = is_category_topic
+  end
+
   def is_category_topic?
-    @is_category_topic ||= Category.exists?(topic_id: id.to_i)
+    return false if new_record?
+    return @is_category_topic unless @is_category_topic.nil?
+    @is_category_topic = Category.exists?(topic_id: id.to_i)
   end
 
   def reset_bumped_at(post_or_post_id = nil)
@@ -2347,6 +2432,16 @@ class Topic < ActiveRecord::Base
 
   private
 
+  def title_edit_adds_words_needing_approval
+    return if acting_user.nil? || acting_user.staff? || acting_user.bot? || private_message?
+
+    raw = Post.where(topic_id: id, post_number: 1).pick(:raw)
+    watcher = WordWatcher.new("#{title} #{raw}")
+    return if !watcher.adds_words_requiring_approval?("#{title_was} #{raw}")
+
+    errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
+  end
+
   def access_became_restricted?
     (saved_change_to_category_id? && category&.read_restricted?) ||
       (saved_change_to_archetype? && private_message?)
@@ -2412,6 +2507,10 @@ class Topic < ActiveRecord::Base
 
   def apply_per_day_rate_limit_for(key, method_name)
     RateLimiter.new(user, "#{key}-per-day", SiteSetting.get(method_name), 1.day.to_i)
+  end
+
+  def title_over_max_length?
+    title.to_s.length > SiteSetting.max_topic_title_length
   end
 end
 

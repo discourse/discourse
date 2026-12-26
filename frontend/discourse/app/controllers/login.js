@@ -4,12 +4,14 @@ import { action, computed } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
+import ForgotPassword from "discourse/components/modal/forgot-password";
 import NotActivatedModal from "discourse/components/modal/not-activated";
 import { ajax } from "discourse/lib/ajax";
 import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
 import cookie, { removeCookie } from "discourse/lib/cookie";
 import escape from "discourse/lib/escape";
 import getURL from "discourse/lib/get-url";
+import LoginCodeAttempt from "discourse/lib/login-code-attempt";
 import { areCookiesEnabled } from "discourse/lib/utilities";
 import {
   getPasskeyCredential,
@@ -30,10 +32,8 @@ export default class LoginPageController extends Controller {
   @service modal;
   @controller application;
 
-  @tracked loggingIn = false;
-
   @tracked loggedIn = false;
-  @tracked codeLoginSelected = false;
+  @tracked codeLoginAttempt = new LoginCodeAttempt();
   @tracked showLoginButtons = true;
   @tracked showLogin = true;
   @tracked showSecondFactor = false;
@@ -50,11 +50,13 @@ export default class LoginPageController extends Controller {
   @tracked securityKeyAllowedCredentialIds;
   @tracked secondFactorToken;
   @tracked flash;
+  @tracked flashAnnouncementKey = 0;
   @tracked flashType;
 
   /** @type {string | null} */
   @tracked loginMode = null;
   queryParams = [{ loginMode: "mode" }];
+  #loggingIn = tracked(false);
 
   @computed("siteSettings.enable_local_logins")
   get canLoginLocal() {
@@ -69,11 +71,13 @@ export default class LoginPageController extends Controller {
     );
   }
 
+  get loginEmail() {
+    const email = this.loginName?.trim();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+  }
+
   get showCodeLoginForm() {
-    return (
-      this.canUseCodeLogin &&
-      (this.codeLoginSelected || this.loginMode === "code")
-    );
+    return this.canUseCodeLogin && this.loginMode === "code";
   }
 
   @computed("siteSettings.enable_local_logins_via_email")
@@ -87,6 +91,10 @@ export default class LoginPageController extends Controller {
       !this.canLoginLocal &&
       !this.canLoginLocalWithEmail
     );
+  }
+
+  get loggingIn() {
+    return this.#loggingIn.value || this.codeLoginAttempt.verifying;
   }
 
   get loginDisabled() {
@@ -137,12 +145,22 @@ export default class LoginPageController extends Controller {
     return this.loggingIn ? "login.logging_in" : "login.title";
   }
 
+  get loginHeaderTitle() {
+    return i18n(
+      this.showCodeLoginForm ? "code_login.login_title" : "login.header_title"
+    );
+  }
+
   get showSignupLink() {
     return this.application.canSignUp && !this.showSecondFactor;
   }
 
   @action
   async passkeyLogin(mediation = "optional") {
+    if (this.loginDisabled) {
+      return;
+    }
+
     try {
       const publicKeyCredential = await getPasskeyCredential(
         (e) => this.dialog.alert(e),
@@ -150,7 +168,8 @@ export default class LoginPageController extends Controller {
         this.capabilities.isFirefox
       );
 
-      if (publicKeyCredential) {
+      if (publicKeyCredential && !this.loginDisabled) {
+        this.#loggingIn.value = true;
         let authResult;
         try {
           authResult = await ajax("/session/passkey/auth.json", {
@@ -158,6 +177,7 @@ export default class LoginPageController extends Controller {
             data: { publicKeyCredential },
           });
         } catch (e) {
+          this.#loggingIn.value = false;
           popupAjaxError(e);
           return;
         }
@@ -171,6 +191,7 @@ export default class LoginPageController extends Controller {
             window.location.reload();
           }
         } else {
+          this.#loggingIn.value = false;
           this.dialog.alert(authResult.error);
         }
       }
@@ -180,20 +201,47 @@ export default class LoginPageController extends Controller {
   }
 
   @action
-  showCodeLogin() {
+  handleForgotPassword(event) {
+    event.preventDefault();
     this.flash = null;
-    this.codeLoginSelected = true;
+
+    this.modal.show(ForgotPassword, {
+      model: {
+        emailOrUsername: this.siteSettings.hide_email_address_taken
+          ? this.loginEmail || null
+          : this.loginName,
+      },
+    });
+  }
+
+  resetLoginMode() {
+    this.codeLoginAttempt = this.codeLoginAttempt.fresh();
+    this.loginMode = null;
+  }
+
+  @action
+  showCodeLogin() {
+    if (this.loginDisabled) {
+      return;
+    }
+
+    this.flash = null;
+    if (!this.codeLoginAttempt.canResume(this.loginEmail)) {
+      this.codeLoginAttempt = this.codeLoginAttempt.fresh();
+    }
+    this.loginMode = "code";
   }
 
   @action
   usePassword(email) {
-    if (typeof email === "string") {
+    if (
+      !this.secondFactorRequired &&
+      typeof email === "string" &&
+      email !== this.loginEmail
+    ) {
       this.loginName = email;
     }
-    this.codeLoginSelected = false;
-    if (this.loginMode === "code") {
-      this.loginMode = "password";
-    }
+    this.loginMode = null;
   }
 
   @action
@@ -204,6 +252,9 @@ export default class LoginPageController extends Controller {
   @action
   flashChanged(value) {
     this.flash = value;
+    if (value) {
+      this.flashAnnouncementKey++;
+    }
   }
 
   @action
@@ -236,19 +287,20 @@ export default class LoginPageController extends Controller {
     if (this.loginDisabled) {
       return;
     }
-    if (isEmpty(this.loginName) || isEmpty(this.loginPassword)) {
-      this.flash = i18n("login.blank_username_or_password");
-      this.flashType = "error";
+    const { loginName, loginPassword } = this;
+    if (isEmpty(loginName) || isEmpty(loginPassword)) {
+      this.#setFlash(i18n("login.blank_username_or_password"), "error");
       return;
     }
 
     try {
-      this.loggingIn = true;
+      this.#loggingIn.value = true;
+      this.flash = null;
       const result = await ajax("/session", {
         type: "POST",
         data: {
-          login: this.loginName,
-          password: this.loginPassword,
+          login: loginName,
+          password: loginPassword,
           second_factor_token:
             this.securityKeyCredential || this.secondFactorToken,
           second_factor_method: this.secondFactorMethod,
@@ -256,7 +308,7 @@ export default class LoginPageController extends Controller {
         },
       });
       if (result?.error) {
-        this.loggingIn = false;
+        this.#loggingIn.value = false;
         this.flash = null;
         this.flashType = "error";
 
@@ -264,6 +316,9 @@ export default class LoginPageController extends Controller {
           (result.security_key_enabled || result.totp_enabled) &&
           !this.secondFactorRequired
         ) {
+          // The fields may have changed while the password request was pending.
+          this.loginName = loginName;
+          this.loginPassword = loginPassword;
           this.otherMethodAllowed = result.multiple_second_factor_methods;
           this.secondFactorRequired = true;
           this.showLoginButtons = false;
@@ -280,20 +335,23 @@ export default class LoginPageController extends Controller {
           return;
         } else if (result.reason === "not_activated") {
           this.showNotActivated({
-            username: this.loginName,
+            username: loginName,
             sentTo: escape(result.sent_to_email),
             currentEmail: escape(result.current_email),
           });
         } else if (result.reason === "suspended") {
           this.dialog.alert(result.error);
         } else if (result.reason === "expired") {
-          this.flash = trustHTML(
-            i18n("login.password_expired", {
-              reset_url: getURL("/password-reset"),
-            })
+          this.#setFlash(
+            trustHTML(
+              i18n("login.password_expired", {
+                reset_url: getURL("/password-reset"),
+              })
+            ),
+            "error"
           );
         } else {
-          this.flash = result.error;
+          this.#setFlash(result.error, "error");
         }
       } else {
         this.loggedIn = true;
@@ -304,8 +362,8 @@ export default class LoginPageController extends Controller {
             _form.querySelector(`input[name=${key}]`).value = value;
           };
 
-          set("username", this.loginName);
-          set("password", this.loginPassword);
+          set("username", loginName);
+          set("password", loginPassword);
 
           const destinationUrl = cookie("destination_url");
 
@@ -321,16 +379,15 @@ export default class LoginPageController extends Controller {
       }
     } catch (e) {
       // Failed to login
-      this.loggingIn = false;
-      this.flashType = "error";
+      this.#loggingIn.value = false;
       if (e.jqXHR?.status === 429) {
-        this.flash = i18n("login.rate_limit");
+        this.#setFlash(i18n("login.rate_limit"), "error");
       } else if (isReadOnlyError(e)) {
-        this.flash = this.login.readOnlyLoginMessage;
+        this.#setFlash(this.login.readOnlyLoginMessage, "error");
       } else if (!areCookiesEnabled()) {
-        this.flash = i18n("login.cookies_error");
+        this.#setFlash(i18n("login.cookies_error"), "error");
       } else {
-        this.flash = i18n("login.error");
+        this.#setFlash(i18n("login.error"), "error");
       }
     }
   }
@@ -339,7 +396,7 @@ export default class LoginPageController extends Controller {
   externalLogin(loginMethod) {
     if (!this.loginDisabled) {
       this.login.externalLogin(loginMethod, {
-        setLoggingIn: (value) => (this.loggingIn = value),
+        setLoggingIn: (value) => (this.#loggingIn.value = value),
       });
     }
   }
@@ -351,6 +408,14 @@ export default class LoginPageController extends Controller {
       this.send("showCreateAccount", { accountEmail: this.loginName });
     } else {
       this.send("showCreateAccount", { accountUsername: this.loginName });
+    }
+  }
+
+  #setFlash(message, type) {
+    this.flash = message;
+    this.flashType = type;
+    if (message) {
+      this.flashAnnouncementKey++;
     }
   }
 }

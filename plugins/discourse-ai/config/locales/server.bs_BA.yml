@@ -49,8 +49,6 @@ bs_BA:
           color: "color"
         approve_label: "Da"
         reject_label: "Ne"
-        category_access_levels:
-          readonly: "Vidi"
       tool_summary:
         search: "Pretraži"
         time: "Vrijeme"
@@ -99,3 +97,8 @@ bs_BA:
           title: "Odbij"
     ai_staff_action_logger:
       updated: "ažurirano"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Pregledi"
+          posts: "Objave"

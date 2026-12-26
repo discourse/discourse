@@ -68,7 +68,11 @@ expectTypeOf(setting.commit()).toEqualTypeOf<void>();
 expectTypeOf(setting.rollback()).toEqualTypeOf<void>();
 setting.setUpdateExistingUsers(true);
 // Optional metadata the controls read.
+expectTypeOf(setting.has_history).toEqualTypeOf<boolean | undefined>();
 expectTypeOf(setting.min).toEqualTypeOf<number | undefined>();
+expectTypeOf(setting.depends_on_upcoming_change_values).toEqualTypeOf<
+  Record<string, boolean> | undefined
+>();
 expectTypeOf(setting.upload).toEqualTypeOf<
   | {
       original_filename: string;

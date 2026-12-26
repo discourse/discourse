@@ -55,6 +55,7 @@ tr_TR:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -92,6 +93,7 @@ tr_TR:
   redirect_warning: "Seçtiğiniz bağlantının gerçekten foruma gönderildiğini doğrulayamadık. Yine de devam etmek istiyorsanız aşağıdaki bağlantıyı seçin."
   on_another_topic: "Başka bir konuda"
   topic_category_changed: "%{from} iken %{to} oldu"
+  topic_category_changed_from: "Şuradan: %{from}"
   topic_tag_changed:
     added_and_removed: "%{added} eklendi ve %{removed} kaldırıldı"
     added: "%{added} eklendi"
@@ -544,7 +546,6 @@ tr_TR:
   removed_direct_reply_full_quotes: "Önceki gönderinin tamamından yapılan alıntı otomatik olarak kaldırıldı."
   watched_words_auto_tag: "Otomatik olarak etiketlenen konu"
   create_pm_on_existing_topic: "Üzgünüz, mevcut bir konuda kişisel mesaj oluşturamazsınız."
-  slow_mode_enabled: "Bu konu yavaş modda."
   just_posted_that: "son zamanlarda yayınladığınız bir gönderiye çok benziyor"
   invalid_characters: "geçersiz karakterler içeriyor"
   is_invalid: "belirsiz görünüyor, bu tam bir cümle mi?"
@@ -673,21 +674,6 @@ tr_TR:
       body: |
         %{group_name} adlı gruba katılma talebiniz kabul edildi ve artık üyesiniz.
   education:
-    until_posts:
-      one: "%{count} gönderi"
-      other: "%{count} gönderi"
-    "new-topic": |
-      %{site_name}'a katkıda bulunduğunuz için teşekkürler!
-
-      Gönderi paylaşmadan önce lütfen bu konuyu ilgili tartışmalarla gruplandırmak için bir kategori veya etiket seçin, böylece başkalarının bu konuyu kolayca bulmasını sağlayabilirsiniz.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
-    "new-reply": |
-      %{site_name} sitesine katkıda bulunduğunuz için teşekkürler!
-
-      Unutmayın, hepimiz gerçek insanlarız. Lütfen diğer topluluk üyelerine karşı nazik olun.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
     dominating_topic: Bu konuda çok fazla gönderi paylaştınız! Başkalarına da katılma fırsatı vermeyi düşünün.
     get_a_room:
       one: '%{reply_username} adlı kullanıcıya kez yanıt verdiniz, bunun yerine ona bir kişisel mesaj gönderebileceğinizi biliyor muydunuz?'
@@ -704,6 +690,8 @@ tr_TR:
         featured_link: "Öne Çıkan Bağlantı"
         category_id: "Kategori"
       post:
+        raw: "Gövde"
+      post_localization:
         raw: "Gövde"
       user_profile:
         bio_raw: "Hakkımda"
@@ -803,6 +791,9 @@ tr_TR:
             linkable_type:
               invalid: "geçerli değil"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "gelecekte olmalı."
           base:
             at_least_one_granular_scope: "en az bir tane seçilmeli"
       <<: *errors
@@ -834,8 +825,6 @@ tr_TR:
     invalid_date: "Tarih geçersiz bir formatta, DD-MM-YYYY kullanın"
   category:
     topic_prefix: "%{category} kategorisi hakkında"
-    replace_paragraph: "(Bu ilk paragrafı yeni kategorinizin kısa bir açıklaması ile değiştirin. Bu kılavuz kategori seçim alanında görünecek, bu nedenle 200 karakterin altında tutmaya çalışın)."
-    post_template: "%{replace_paragraph}\n\nDaha uzun bir açıklama için veya kategori yönergeleri ya da kuralları oluşturmak için aşağıdaki paragrafları kullanın:\n\n- İnsanlar neden bu kategoriyi kullanmalı? Bu kategori ne için?\n\n- Bu kategorinin halihazırda sahip olduğumuz diğer kategorilerden tam olarak farkı nedir?\n\n- Bu kategorideki konular genel olarak neleri içermelidir?\n\n- Bu kategoriye ihtiyacımız var mı? Başka bir kategori veya alt kategori ile birleştirebilir miyiz?\n"
     errors:
       not_found: "Kategori bulunamadı!"
       self_lockout: "Kendi erişiminizi kaldıracak şekilde kategori izinlerini değiştirmek üzeresiniz. Devam etmek istediğinizden emin misiniz?"
@@ -1176,32 +1165,16 @@ tr_TR:
     title: "E-posta tercihleri güncellendi!"
     description: "<b>%{email}</b> için e-posta tercihleri güncellendi. E-posta ayarlarınızı değiştirmek için <a href='%{url}'>kullanıcı tercihlerinizi ziyaret edin</a>."
     topic_description: "Yeniden %{link} abonesi olmak için konunun altında veya sağında yer alan bildirim kontrolünü kullanın."
-    private_topic_description: "Yeniden abone olmak için konunun altında veya sağında yer alan bildirim kontrolünü kullanın."
   uploads:
     marked_insecure_from_theme_component_reason: "tema bileşeninde kullanılan yükleme"
   unsubscribe:
     unsubscribe: "Abonelikten çık"
-    stop_watching_topic: "Bu konuyu izlemeyi bırak, %{link}"
-    mute_topic: "Bu konu için tüm bildirimleri sessize al, %{link}"
     unwatch_category: "%{category} kategorisindeki tüm konuları izlemeyi durdur"
-    mailing_list_mode: "Posta listesi modunu kapat"
     all: "Bana %{sitename} adresinden herhangi bir posta gönderme."
     different_user_description: "Şu anda e-posta gönderdiğimiz kullanıcıdan farklı bir kullanıcı olarak giriş yapmış durumdasınız. Lütfen çıkış yapın veya anonim moda girip tekrar deneyin."
     not_found_description: "Üzgünüz, bu aboneliği bulamadık. E-postanızdaki bağlantı çok eski ve süresi dolmuş olabilir mi?"
     user_not_found_description: "Üzgünüz, bu abonelik için bir kullanıcı bulamadık. Muhtemelen artık var olmayan bir hesabın aboneliğini iptal etmeye çalışıyorsunuz."
     log_out: "Çıkış Yap"
-    submit: "Tercihleri kaydet"
-    digest_frequency:
-      title: "Özet e-postaları %{frequency} alıyorsunuz"
-      never_title: "Özet e-postaları almıyorsunuz"
-      select_title: "Özet e-posta sıklığını şu şekilde ayarlayın:"
-      never: "asla"
-      every_30_minutes: "30 dakikada bir"
-      every_hour: "saatlik"
-      daily: "günlük"
-      weekly: "haftalık"
-      every_month: "her ay"
-      every_six_months: "altı ayda bir"
   calendar_subscriptions:
     application_name: "Takvim Abonelikleri"
     bookmarks_feed_name: "%{site_title} - Yer imi hatırlatıcıları"
@@ -1708,7 +1681,6 @@ tr_TR:
       queue_size: "Sıraya alınan işlerin sayısı %{queue_size} ve bu, yüksek bir değer. Bu, Sidekiq işlem(ler)inde bir sorun olduğunu gösterebilir veya daha fazla Sidekiq çalışanı eklemeniz gerekebilir."
       ram: "Sunucunuz 1 GB'den az toplam bellekle çalışıyor. En az 1 GB bellek önerilir."
       s3_cdn: 'Sunucu, dosyaları S3''e yükleyecek şekilde yapılandırılmış ancak yapılandırılmış bir S3 İTA''sı yok. Bu, yüksek S3 maliyetlerine ve site performansının daha yavaş olmasına yol açabilir. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Daha fazla bilgi edinmek için "Yüklemeler için Nesne Depolamayı Kullanma" bölümüne bakın</a>.'
-      image_magick: 'Sunucu büyük resimlerin küçük resimlerini oluşturacak şekilde yapılandırılmış ancak ImageMagick yüklü değil. ImageMagick''i favori paket yöneticinizi kullanarak yükleyin veya <a href="https://www.imagemagick.org/script/download.php" target="_blank">en son sürümü indirin</a>.'
       failing_emails: 'Başarısız olan %{num_failed_jobs} e-posta işi var. App.yml dosyanızı kontrol edin ve posta sunucusu ayarlarının doğru olduğundan emin olun. <a href="%{base_path}/sidekiq/retries" target="_blank">Sidekiq''teki başarısız işlere bakın</a>.'
       subfolder_ends_in_slash: "Alt klasör kurulumunuz yanlış; DISCOURSE_RELATIVE_URL_ROOT bir eğik çizgi ile bitiyor."
       translation_overrides: "Çeviri geçersiz kılma işlemlerinizden bazıları güncel değil. Lütfen <a href='%{base_path}/admin/customize/site_texts?outdated=true'>metin özelleştirmelerinizi</a> kontrol edin."
@@ -1737,7 +1709,6 @@ tr_TR:
     censored_words: "Otomatik olarak &#9632;&#9632;&#9632;&#9632; ile değiştirilecek kelimeler"
     delete_old_hidden_posts: "Gizli kalan gönderileri 30 günden fazla süreyle otomatik olarak silin."
     default_locale: "Bu Discourse örneğinin varsayılan dili. Sistem tarafından oluşturulan kategorilerin ve konuların metnini <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Özelleştir / Metin'den</a> değiştirebilirsiniz."
-    allow_user_locale: "Kullanıcıların kendi dil arayüzü tercihlerini seçmelerine izin verin"
     set_locale_from_accept_language_header: "Anonim kullanıcılar için arayüz dilini web tarayıcılarının dil başlıklarından ayarlayın"
     set_locale_from_cookie: "\"Yerel ayar\" tarayıcı çerezi aracılığıyla anonim bir kullanıcının yerel ayarının ayarlanmasına izin verir"
     set_locale_from_param: "\"tl\" URL parametresi aracılığıyla anonim bir kullanıcının yerel ayarlarının ayarlanmasına izin verir, ör. ?tl=es"
@@ -1771,7 +1742,6 @@ tr_TR:
     allow_uncategorized_topics: "Konuların kategorisiz oluşturulmasına izin verin. UYARI: Kategorize edilmemiş konular varsa bu özelliği kapatmadan önce bunları yeniden kategorize etmeniz gerekir."
     allow_duplicate_topic_titles: "Aynı, yinelenen başlıklara sahip konulara izin verin."
     unique_posts_mins: "Bir kullanıcının aynı içeriğe sahip bir gönderiyi tekrar yapabilmesi için kaç dakika geçmesi gerektiği"
-    educate_until_posts: "Kullanıcı ilk (n) yeni gönderisini yazmaya başladığında, oluşturucuda açılır yeni kullanıcı eğitim panelini gösterin."
     title: "Bu sitenin adı. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir. Bu başlığı değiştirdiğinizde, PWA kullanıcılarına uygulamayı güncellemeleri veya kaldırmaları istenen bir uyarı gönderilebileceğini unutmayın."
     site_description: "Bu siteyi bir cümleyle tanımlayın. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."
     short_site_description: "Birkaç kelimelik kısa açıklama. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."
@@ -1806,7 +1776,6 @@ tr_TR:
     blocked_onebox_domains: "Asla onebox yapılmayacak alan adlarının bir listesi, örneğin wikipedia.org\n(Joker karakter sembolleri * ? desteklenmez)"
     block_onebox_on_redirect: "Yönlendirme sayfasına yönlendiren URL'ler için oneboxing'i önleyin. Bu yapılandırma, farklı bir hedefe yönlendiren herhangi bir URL için görsel kart (onebox) oluşturulmasını durdurur ve doğrudan, yönlendirmeyen URL'lerin onebox için önceliklendirilmesini sağlar."
     allowed_inline_onebox_domains: "Başlık olmadan bağlantı verilirse minyatür formda onebox olarak gösterilecek alan adlarının listesi"
-    onebox_locale: "Onebox sağlayıcılarına gönderilen yerel ayar. Boş bırakılırsa varsayılan yerel ayar kullanılır"
     force_custom_user_agent_hosts: "Tüm isteklerde özel onebox kullanıcı aracısının kullanılacağı ana bilgisayarlar. (Özellikle kullanıcı aracısına göre erişimi sınırlayan ana bilgisayarlar için kullanışlıdır)."
     max_oneboxes_per_post: "Tek bir gönderiye dâhil edilebilecek maksimum onebox sayısını ayarlayın. Onebox'lar gönderi içindeki bağlantılı içeriğin ön izlemesini sağlar."
     facebook_app_access_token: "Facebook uygulama kimliğinizden ve gizli dizinizden oluşturulan bir belirteç. Instagram onebox'ları oluşturmak için kullanılır."
@@ -2466,7 +2435,6 @@ tr_TR:
     allow_changing_staged_user_tracking: "Aşamalı bir kullanıcının kategori ve etiket bildirim tercihlerinin bir yönetici kullanıcı tarafından değiştirilmesine izin verin."
     use_email_for_username_and_name_suggestions: "Kullanıcı ismi ve isim önerileri için e-posta adreslerinin ilk kısmını kullanın. Uyarı: Bu ayar, kötü niyetli kişilerin üyelerinizin e-posta adresini keşfetmesini kolaylaştırabilir (çünkü birçok kişi `gmail.com` gibi yaygın e-posta sağlayıcılarını kullanır)."
     use_name_for_username_suggestions: "SSO ve OAuth kayıt süreçleri sırasında kullanıcı adı önerirken kullanıcının tam adını kullanın."
-    suggest_weekends_in_date_pickers: "Tarih seçici önerilerine hafta sonlarını (cumartesi ve pazar) dahil edin (Discourse'u yalnızca hafta içi, pazartesiden cumaya kadar kullanıyorsanız bunu devre dışı bırakın)."
     show_bottom_topic_map: "Konuya 10 veya daha fazla yanıt geldiğinde konu haritasını konunun altında gösterir."
     show_topic_map_in_topics_without_replies: "Konuya yanıt gelmese bile konu haritasını gösterir."
     enable_site_owner_onboarding: "Yeni yöneticilere başlangıçta yardımcı olmak için ana sayfada bir panel gösterir. Bu ayarı yeniden etkinleştirerek başlangıç adımlarını tekrar görebilirsiniz."
@@ -2483,7 +2451,6 @@ tr_TR:
     show_preview_for_form_templates: "Form şablonları özelliği için ön izlemeyi etkinleştirin"
     lazy_load_categories_groups: "Kategori bilgilerini yalnızca bu gruplardaki kullanıcılar için tembel olarak yükleyin. Bu, çok sayıda kategoriye sahip sitelerde performansı artırır."
     enable_auto_grid_images: "Bestecide 3 veya daha fazla görüntü yüklendiğinde görüntüleri otomatik olarak [grid] etiketlerine sarar."
-    enable_new_checkbox_style: "FormKit onay kutuları için yeniden tasarlanan onay kutusu stilini etkinleştirin."
     experimental_impersonation_time_limit_minutes: "Taklit oturumu otomatik olarak sonlandırılmadan önce geçen süre."
     page_loading_indicator: "Discourse içinde sayfa geçişleri sırasında görünen yükleme göstergesini yapılandırın. \"Spinner\" bir tam sayfa göstergesidir. \"Slider\" ekranın üst kısmındaki dar bir çubuğu gösterir."
     show_user_menu_avatars: "Kullanıcı menüsünde kullanıcı avatarlarını göster"
@@ -2501,9 +2468,6 @@ tr_TR:
     nested_replies_default_sort: "İç içe geçmiş yanıtlar görünümü için varsayılan sıralama algoritması."
     nested_replies_max_depth: "İzleme dizisi içindeki yanıtlar için maksimum görüntüleme derinliği. Bu derinliği aşan gönderilerde \"Bu izleme dizisine devam et\" bağlantısı görüntülenir."
     nested_replies_cap_nesting_depth: "Yanıtların iç içe geçmesini maksimum görsel derinlikte sınırla. Bu özellik etkinleştirildiğinde, en alt düzeydeki yanıtlar alt öğeler yerine eş düzey öğeler olarak yeniden sınıflandırılır."
-    floating_dismiss_topics_on_mobile: "Daha kolay erişim ve konu listesinin üst kısmında yer açmak için mobil cihazlarda konu listesi üzerinde yüzen bir “Kapat...” düğmesi gösterir."
-    enable_simplified_category_creation: "Daha az seçenek ve daha temiz bir arayüz ile basitleştirilmiş kategori oluşturma akışını etkinleştirir."
-    reporting_improvements: "Discourse'un yönetici raporlarının gezinme, tasarım ve kullanılabilirlik özelliklerinde iyileştirmeler."
     modernize_foundation_theme: "Bu değişiklik, Discourse'daki Foundation temasına tasarım değişiklikleri getiriyor."
     errors:
       invalid_css_color: "Geçersiz renk. Bir renk adı veya hex değeri girin."
@@ -2541,7 +2505,6 @@ tr_TR:
       pop3_polling_authentication_failed: "POP3 kimlik doğrulaması başarısız oldu. Lütfen pop3 giriş bilgilerinizi doğrulayın."
       reply_by_email_address_is_empty: "E-posta ile yanıtlamayı etkinleştirmeden önce bir \"yanıtlama e-postası\" ayarlamanız gerekiyor."
       email_polling_disabled: "E-posta ile yanıtlamayı etkinleştirmeden önce manuel, POP3 yoklamasını veya özel bir posta yoklayıcısını etkinleştirmeniz gerekir."
-      user_locale_not_enabled: "Bu ayarı etkinleştirmeden önce \"kullanıcı yerel ayarına izin ver\" seçeneğini etkinleştirmeniz gerekiyor."
       at_least_one_group_required: "Bu ayar için en az bir grup belirtmelisiniz."
       invalid_regex: "Regex geçersiz veya izin verilmiyor."
       invalid_regex_with_message: "\"%{regex}\" regex'inde bir hata var: %{message}"
@@ -3047,6 +3010,18 @@ tr_TR:
       (Bu indirme işlemini talep etmediyseniz ciddi şekilde endişelenmelisiniz; birinin sitenize yönetici erişimi var).
     no_token: |
       Üzgünüz, bu yedekleme indirme bağlantısı zaten kullanılmış veya süresi dolmuş.
+  bot_roles:
+    timeframes:
+      day: "1 gün"
+      week: "1 hafta"
+      forever: "sonsuza dek"
+    confirm:
+      grant: "Yönetici Erişimi Ver"
+      cancel: "İptal et"
+    audit:
+      active: "aktif mi"
+      revoked: "i̇ptal edildi"
+      expired: "süresi doldu"
   admin_confirmation_mailer:
     title: "Yönetici Onayı"
     subject_template: "[%{email_prefix}] Yeni Yönetici Hesabını Onaylayın"
@@ -3101,6 +3076,9 @@ tr_TR:
     spam: "Gönderinize **istenmeyen içerik** bayrağı eklendi: Topluluk, bunun bir reklam olduğunu düşünüyor, beklendiği gibi yararlı veya konuyla ilgili olmak yerine doğası gereği aşırı tanıtım amaçlı."
     notify_moderators: "Gönderinize **moderatörün dikkatine** bayrağı eklendi: Topluluk, gönderi hakkında bir personelin manuel müdahalesini gerektiren bir şey olduğunu düşünüyor."
     needs_approval: "Gönderiniz **onay için** işaretlendi: [topluluk kurallarımıza](%{base_path}/guidelines) uygunluğunu sağlamak için bir personel tarafından incelenmek üzere otomatik olarak sıraya alındı."
+    removal:
+      chat_message: "sohbet mesajı"
+      comment: "yorum"
     responder:
       off_topic: "Gönderiye **konu dışı** bayrağı eklendi: Topluluk, şu anda başlık ve ilk gönderi tarafından tanımlandığı şekliyle bunun konuya uygun olmadığını düşünüyor."
       inappropriate: "Gönderiye **uygunsuz** bayrağı eklendi: Topluluk, bunun saldırganca, taciz içerikli, nefret söylemli olduğunu veya [topluluk kılavuzumuzu] (%{base_path}/guidelines) ihlal ettiğini düşünüyor."
@@ -4313,7 +4291,6 @@ tr_TR:
     file_missing: "Üzgünüz, yüklenecek bir dosya sağlamalısınız."
     empty: "Üzgünüz, ancak sağladığınız dosya boş."
     failed: "Üzgünüz, ancak yüklemeniz başarısız oldu. Lütfen tekrar deneyin."
-    png_to_jpg_conversion_failure_message: "PNG'den JPG'ye dönüştürme sırasında bir hata oluştu."
     optimize_failure_message: "Yüklenen görüntü optimize edilirken bir hata oluştu."
     download_failure: "Dosyanın harici sağlayıcıdan indirilmesi başarısız oldu."
     size_mismatch_failure: "S3'e yüklenen dosyanın boyutu, harici yüklemenin amaçlanan boyutuyla eşleşmedi. %{additional_detail}"
@@ -4871,13 +4848,6 @@ tr_TR:
                 label: "Kaydol"
               invite_only:
                 label: "Sadece davetliler"
-          must_approve_users:
-            description: "Üye hesaplarını onaylamak istiyor musunuz?"
-            choices:
-              "no":
-                label: "Hayır, yeni üyeler hemen katılabilir"
-              "yes":
-                label: "Evet, yeni üyelerin moderatörler tarafından onaylanması gerekiyor"
   search_logs:
     graph_title: "Arama Sayısı"
   onebox:

@@ -66,15 +66,37 @@ module DiscourseAi
             light: draft[:light_colors] || current[:light],
             dark: draft[:dark_colors] || current[:dark],
           }
-          AppearanceAuthoring.color_changes(before: current, after: palettes) +
-            AppearanceAuthoring.font_changes(draft[:site_settings]) +
-            AppearanceAuthoring.style_changes(draft[:styles], palettes:, previous: replaced_styles)
+          changes =
+            AppearanceAuthoring.color_changes(before: current, after: palettes) +
+              AppearanceAuthoring.font_changes(draft[:site_settings]) +
+              AppearanceAuthoring.style_changes(
+                draft[:styles],
+                palettes:,
+                previous: replaced_styles,
+              )
+          return changes if revised_change.nil?
+
+          changes << {
+            label: I18n.t("discourse_ai.ai_bot.chat_tool_approval.earlier_preview_label"),
+            before: revised_change.name,
+            after: I18n.t("discourse_ai.ai_bot.chat_tool_approval.earlier_preview_removed"),
+          }
         end
 
         def approval_details
           return I18n.t("discourse_ai.appearance_authoring.invalid_draft") if !valid_draft?
 
-          I18n.t("discourse_ai.ai_bot.chat_tool_approval.save_appearance_details.#{draft[:kind]}")
+          details =
+            I18n.t("discourse_ai.ai_bot.chat_tool_approval.save_appearance_details.#{draft[:kind]}")
+          return details if revised_change.nil?
+
+          [
+            details,
+            I18n.t(
+              "discourse_ai.ai_bot.chat_tool_approval.save_appearance_replaces_draft",
+              name: revised_change.name,
+            ),
+          ].join(" ")
         end
 
         def approval_question
@@ -148,6 +170,11 @@ module DiscourseAi
           end
 
           appearance_change = result[:appearance_change]
+          # the change runs as the approver, but stays the requester's to revise
+          if appearance_change.user_id != draft[:user_id]
+            appearance_change.update!(user_id: draft[:user_id])
+          end
+          replaced = discard_revised_change
           AppearanceAuthoring::Draft.complete_after_transaction(
             draft_token,
             reviewable_id: reviewable.id,
@@ -159,11 +186,59 @@ module DiscourseAi
             appearance_change_id: appearance_change.id,
             name: appearance_change.name,
             preview_url: AppearanceAuthoring.preview_url(appearance_change),
+            replaced_draft: replaced&.name,
             message: I18n.t("discourse_ai.appearance_authoring.saved"),
-          }
+          }.compact
         rescue StandardError
           AppearanceAuthoring::Draft.release(draft_token, reviewable_id: reviewable.id)
           raise
+        end
+
+        # The earlier preview this draft revises, while it's still the
+        # requester's own and hasn't gone live, and nothing it holds was
+        # changed by hand since.
+        def revised_change
+          return @revised_change if defined?(@revised_change)
+          id = valid_draft? && draft[:revises_change_id]
+          change =
+            if id.is_a?(Integer)
+              AppearanceChange
+                .drafts
+                .includes(:theme)
+                .where(kind: GenerateAppearanceChange::REVISABLE_KINDS)
+                .find_by(id:, user_id: draft[:user_id])
+            end
+          requester = User.find_by(id: draft[:user_id]) if change
+          @revised_change = change if requester &&
+            AppearanceAuthoring.revisable?(change, user: requester)
+        end
+
+        # Removes the preview the new version replaces. Whatever someone
+        # started using or editing stays (see AppearanceChange#discard!), and
+        # failing to tidy up doesn't undo the save.
+        def discard_revised_change
+          change = revised_change
+          return if change.nil?
+
+          AppearanceChange.transaction(requires_new: true) do
+            change = AppearanceChange.drafts.includes(:theme).lock.find_by(id: change.id)
+            requester = User.find_by(id: draft[:user_id])
+            # checked again now it's locked, since it may have changed since
+            # the approval card was shown
+            next if change.nil? || requester.nil?
+            next if !AppearanceAuthoring.revisable?(change, user: requester)
+            change.discard!
+            change
+          end
+        rescue StandardError => e
+          Discourse.warn_exception(
+            e,
+            message: "Failed to remove a replaced appearance change draft",
+            env: {
+              appearance_change_id: change&.id,
+            },
+          )
+          nil
         end
 
         def approved_parameters?(tool_parameters)

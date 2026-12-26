@@ -4,18 +4,53 @@ import {
   fillIn as fillControl,
   find,
   triggerEvent,
+  triggerKeyEvent,
   visit,
+  waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import interceptClick from "discourse/lib/intercept-click";
 import {
+  codeEditorCompletions,
   codeEditorValue,
+  codeEditorView,
   fillInCodeEditor,
 } from "discourse/tests/helpers/code-editor-helper";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+
+function completionLabels() {
+  return [
+    ...document.querySelectorAll(
+      ".cm-tooltip-autocomplete .cm-completionLabel"
+    ),
+  ].map((label) => label.textContent.trim());
+}
+
+async function typeAndComplete(view, text, expected) {
+  // An open list survives a whole-document replacement, so close it first.
+  if (document.querySelector(".cm-tooltip-autocomplete")) {
+    await triggerKeyEvent(view.contentDOM, "keydown", "Escape");
+    await waitUntil(() => !document.querySelector(".cm-tooltip-autocomplete"));
+  }
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: text },
+    selection: { anchor: text.length },
+    userEvent: "input.type",
+  });
+  try {
+    await waitUntil(() => completionLabels().includes(expected));
+  } catch {
+    throw new Error(
+      `"${text}" offered [${completionLabels()}], not "${expected}"`
+    );
+  }
+  return completionLabels();
+}
 
 acceptance("Blog themes", function (needs) {
   needs.user({ admin: true });
@@ -145,11 +180,17 @@ acceptance("Blog themes", function (needs) {
         "window.demo = true;",
         "JavaScript reaches the draft endpoint"
       );
+      assert.strictEqual(
+        values.get("theme[description]"),
+        "For the spring relaunch",
+        "the description reaches the draft endpoint"
+      );
       draft = { ...draft, revision: 2 };
       return response(draft);
     });
     await visit("/admin/plugins/blog/themes/candidate/edit");
     const form = formKit(".blog-theme-editor__form");
+    await form.field("description").fillIn("For the spring relaunch");
     await form.field("css").fillIn(".blog { font-size: 18px; }");
     await click(".blog-theme-editor__javascript summary");
     await form.field("javascript").fillIn("window.demo = true;");
@@ -237,6 +278,28 @@ acceptance("Blog themes", function (needs) {
       "<main>Unsaved author edits</main>"
     );
     const editor = find(".blog-theme-editor__template-control");
+    const view = codeEditorView('[data-name="template_layout"]');
+    const insertVariable = async (name) => {
+      await click(".blog-theme-editor__variables");
+      await fillControl('input[aria-label="Find a variable"]', name);
+      await click(".blog-theme-variables__insert");
+    };
+
+    await insertVariable("site.title");
+    assert.strictEqual(
+      codeEditorValue('[data-name="template_layout"]'),
+      "<main>Unsaved author edits</main>\n{{ site.title }}",
+      "before the author places the cursor, the snippet goes at the end"
+    );
+
+    await fillInCodeEditor(
+      '[data-name="template_layout"]',
+      "<main>Unsaved author edits</main>"
+    );
+    view.dispatch({
+      selection: { anchor: "<main>".length },
+      userEvent: "select.pointer",
+    });
 
     await click(".blog-theme-editor__variables");
     assert
@@ -256,17 +319,10 @@ acceptance("Blog themes", function (needs) {
     assert
       .dom(".blog-theme-variables")
       .doesNotExist("inserting a snippet closes the reference");
-    assert.true(
-      codeEditorValue('[data-name="template_layout"]').includes(
-        "article.body_html"
-      ),
-      "the inserted snippet is visible in the editor"
-    );
-    assert.true(
-      codeEditorValue('[data-name="template_layout"]').includes(
-        "Unsaved author edits"
-      ),
-      "inserting preserves the author's changes"
+    assert.strictEqual(
+      codeEditorValue('[data-name="template_layout"]'),
+      "<main>{{ article.body_html }}Unsaved author edits</main>",
+      "the snippet lands at the cursor and keeps the author's changes"
     );
     assert.strictEqual(
       find(".blog-theme-editor__template-control"),
@@ -283,6 +339,20 @@ acceptance("Blog themes", function (needs) {
       "FormKit retains the snippet across tab changes"
     );
 
+    const remounted = codeEditorView('[data-name="template_layout"]');
+    assert.notStrictEqual(remounted, view, "the template editor was remounted");
+    const previous = remounted.state.doc.toString();
+    await insertVariable("site.title");
+    assert.strictEqual(
+      remounted.state.doc.toString(),
+      `${previous}\n{{ site.title }}`,
+      "insertion targets the new editor and appends until its cursor is placed"
+    );
+    assert.false(
+      view.state.doc.toString().includes("site.title"),
+      "the destroyed editor is no longer used"
+    );
+
     await click(".blog-theme-editor__restore-default");
     await click(".dialog-footer .btn-primary");
     assert
@@ -293,6 +363,146 @@ acceptance("Blog themes", function (needs) {
       .doesNotExist(
         "the override is removed rather than replaced with a hidden copy"
       );
+  });
+
+  test("completes template variables, their properties, and the allowed filters", async function (assert) {
+    pretender.get("/admin/plugins/blog/theme-authoring.json", () =>
+      response({
+        templates: { template_layout: "<main></main>" },
+        articles: [{ id: 1, title: "Published sample" }],
+        variables: {
+          site: { title: "Example blog" },
+          article: { title: "Published sample", body_html: "<p>Body</p>" },
+          articles: [{ title: "Published sample" }],
+          related_articles: [{ title: "Related sample" }],
+          labels: { read_more: "Read more", posted: "Posted %{date}" },
+        },
+        tags: ["for", "if", "raw"],
+        filters: ["h", "upcase"],
+      })
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click('[data-authoring-tab="template_layout"]');
+    await click(".blog-theme-editor__customize");
+    await waitFor(
+      ".blog-theme-editor__template-control .cm-content span[class]"
+    );
+    const view = codeEditorView('[data-name="template_layout"]');
+
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ si", "site"),
+      ["site"],
+      "top-level variables"
+    );
+    await typeAndComplete(view, "{{ content", "content_html");
+    assert
+      .dom(".cm-tooltip-autocomplete .cm-completionDetail")
+      .doesNotExist("strings carry no trust badge, even with an HTML name");
+
+    const articleProperties = await typeAndComplete(
+      view,
+      "{{ article.",
+      "body_html"
+    );
+    assert.true(articleProperties.includes("title"), "properties by path");
+
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ articles.first.", "title"),
+      ["title"],
+      "list elements resolve through first"
+    );
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ rel", "related_articles"),
+      ["related_articles"],
+      "the articles related to the one on the page"
+    );
+
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ labels.", "read_more"),
+      ["read_more"],
+      "labels that need arguments are left out"
+    );
+    await typeAndComplete(
+      view,
+      "{% assign when = labels.posted %}{{ wh",
+      "when"
+    );
+
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ site.title | h", "h"),
+      ["h"],
+      "filters the server allows beyond the standard list"
+    );
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ site.title | u", "upcase"),
+      ["upcase"],
+      "and only those"
+    );
+
+    assert.false(
+      (await typeAndComplete(view, "{% en", "endif")).includes("render"),
+      "only the tags the server allows"
+    );
+  });
+
+  test("offers no tags while the renderer's list is unavailable", async function (assert) {
+    draft.template_layout = "<main></main>";
+    pretender.get("/admin/plugins/blog/theme-authoring.json", () =>
+      response(500, {})
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click('[data-authoring-tab="template_layout"]');
+    await waitFor(
+      ".blog-theme-editor__template-control .cm-content span[class]"
+    );
+    const target = '[data-name="template_layout"]';
+    const view = codeEditorView(target);
+
+    await fillInCodeEditor(target, "{{ ");
+    assert.deepEqual(
+      await codeEditorCompletions(view),
+      ["content_html"],
+      "the template's variables still complete"
+    );
+    await fillInCodeEditor(target, "{% en");
+    assert.deepEqual(
+      await codeEditorCompletions(view),
+      [],
+      "standard Liquid would offer tags the renderer rejects"
+    );
+  });
+
+  test("lists a theme's fonts and images, and previews unsaved changes with them", async function (assert) {
+    draft.assets = ["fonts/body.woff2", "logo.png"];
+    let previewedTheme;
+    pretender.post(
+      "/admin/plugins/blog/theme-authoring/preview.json",
+      (request) => {
+        previewedTheme = new URLSearchParams(request.requestBody).get(
+          "theme_id"
+        );
+        return response({ url: "about:blank#preview" });
+      }
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+
+    assert
+      .dom(".blog-theme-editor__assets li")
+      .exists({ count: 2 }, "each file is listed");
+    assert
+      .dom(".blog-theme-editor__assets li:first-child")
+      .hasText("assets/fonts/body.woff2");
+
+    await click(".blog-theme-editor__preview-draft");
+
+    assert.strictEqual(
+      previewedTheme,
+      "candidate",
+      "the preview names the draft whose files it needs"
+    );
   });
 
   test("previews unsaved changes in a modal without saving or activating", async function (assert) {
@@ -734,6 +944,7 @@ acceptance("Blog themes", function (needs) {
         commit: "abc1234",
       },
       locally_modified: true,
+      description: "A candidate for the relaunch.",
     };
     pretender.get("/admin/plugins/blog/themes.json", () =>
       response({ themes: [active, imported], active })
@@ -753,6 +964,16 @@ acceptance("Blog themes", function (needs) {
     assert
       .dom(`.theme-card[data-theme-id="live"] .theme-card__description`)
       .includesText("Draft revision 2", "the card names the saved revision");
+    assert
+      .dom(`.theme-card[data-theme-id="candidate"]`)
+      .includesText(
+        "A candidate for the relaunch.",
+        "a described theme shows its description"
+      )
+      .doesNotIncludeText(
+        "Draft revision",
+        "the description takes the revision's place"
+      );
     await click(
       `.theme-card[data-theme-id="candidate"] .theme-card__footer-menu`
     );
@@ -776,6 +997,23 @@ acceptance("Blog themes", function (needs) {
         draft.preview_url,
         "the saved revision can be previewed without activating it"
       );
+
+    const exportLink = find(
+      '[data-identifier="blog-theme-actions-candidate"] .export'
+    );
+    assert
+      .dom(exportLink)
+      .hasAttribute(
+        "href",
+        "/admin/plugins/blog/themes/candidate/export",
+        "the saved draft can be exported from its card"
+      );
+    const event = { target: exportLink, preventDefault: sinon.spy() };
+    interceptClick(event);
+    assert.false(
+      event.preventDefault.called,
+      "the client router leaves the download to the browser"
+    );
 
     await click(`.theme-card[data-theme-id="live"] .theme-card__footer-menu`);
     assert
@@ -1110,6 +1348,101 @@ acceptance("Blog themes", function (needs) {
       currentURL(),
       "/admin/plugins/blog/themes",
       "old bookmarks open the themes index"
+    );
+  });
+  test("previews with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    pretender.post("/admin/plugins/blog/theme-authoring/preview.json", () =>
+      response({ url: "about:blank#preview" })
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click(".blog-theme-editor__preview-draft");
+
+    const page = ".blog-theme-preview__page";
+    assert
+      .dom(dSelect(page).combobox())
+      .hasAttribute("aria-label", "Page to preview");
+    await dSelect(page).open();
+    assert
+      .dSelect(page)
+      .hasOptions([
+        "index",
+        "archive",
+        "article",
+        "page",
+        "about",
+        "not_found",
+      ]);
+    await dSelect(page).select("article");
+
+    assert
+      .dSelect(".blog-theme-preview__article")
+      .hasValue(1, "article previews select the published article");
+
+    await dSelect(".blog-theme-preview__size").select("mobile");
+    assert
+      .dom(".blog-theme-preview__frame")
+      .hasAttribute("data-size", "mobile");
+  });
+
+  test("the variable reference picks a sample article with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click('[data-authoring-tab="template_layout"]');
+    await click(".blog-theme-editor__customize");
+    await click(".blog-theme-editor__variables");
+
+    const article = ".blog-theme-variables__article";
+    assert
+      .dom(dSelect(article).combobox())
+      .hasAttribute("aria-label", "Sample published article");
+    assert.dSelect(article).hasValue(1);
+    await dSelect(article).open();
+    assert.dSelect(article).hasOptionName("Published sample");
+  });
+
+  test("new themes start from a grouped theme list with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const builtIn = {
+      ...active,
+      id: "default",
+      name: "Default",
+      revision: 1,
+      preset: true,
+    };
+    const bundled = {
+      ...builtIn,
+      id: "discourse-blog",
+      name: "Discourse Blog",
+    };
+    pretender.get("/admin/plugins/blog/themes.json", () =>
+      response({ themes: [builtIn, bundled, draft], active: draft })
+    );
+
+    await visit("/admin/plugins/blog/themes/new");
+
+    const startFrom = ".blog-theme-editor__start-from .d-select";
+    assert.dSelect(startFrom).hasValue("default");
+    assert
+      .dom(dSelect(startFrom).combobox())
+      .hasAttribute(
+        "aria-labelledby",
+        new RegExp(`\\b${find(".blog-theme-editor__start-from label").id}\\b`)
+      );
+
+    await dSelect(startFrom).open();
+    assert.strictEqual(
+      dSelect(startFrom).groupHeaders().length,
+      2,
+      "included themes and saved drafts are grouped"
+    );
+
+    await dSelect(startFrom).select("discourse-blog");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/blog/themes/new?from=discourse-blog"
     );
   });
 });

@@ -13,7 +13,6 @@ module Jobs
       end
 
       user = User.find_by(id: args[:user_id]) if args[:user_id].present?
-      return if user&.requires_second_factor_for_login?
 
       message =
         EmailLoginCodeMailer.send_code(

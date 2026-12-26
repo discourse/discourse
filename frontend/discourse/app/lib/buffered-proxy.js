@@ -1,6 +1,8 @@
 import { tracked } from "@glimmer/tracking";
+import { consumeTag, tagFor } from "@glimmer/validator";
 import { meta } from "@ember/-internals/meta";
 import { isArray } from "@ember/array";
+import { registerDestructor } from "@ember/destroyable";
 import {
   defineProperty,
   get,
@@ -12,6 +14,62 @@ import { dependentKeyCompat } from "@ember/object/compat";
 import ObjectProxy from "@ember/object/proxy";
 
 const hasOwnProp = Object.prototype.hasOwnProperty;
+
+// Keys Ember probes natively on any object; they must not fall through to
+// `content`. Mirrors the exclusions in `CoreObject`'s debug-build proxy.
+const EMBER_PROBES = new Set([
+  "toJSON",
+  "toString",
+  "toStringExtension",
+  "didDefineProperty",
+  "willWatchProperty",
+  "didUnwatchProperty",
+  "didAddListener",
+  "didRemoveListener",
+  "isDescriptor",
+  "_onLookup",
+]);
+
+function isProxiedKey(target, key, receiver) {
+  return (
+    typeof key === "string" &&
+    !(key in target) &&
+    !EMBER_PROBES.has(key) &&
+    !meta(receiver).isInitializing()
+  );
+}
+
+function callWillDestroy(proxy) {
+  proxy.willDestroy();
+}
+
+// Routes native reads and writes of proxied keys to `unknownProperty` and
+// `setUnknownProperty`, so they hit the buffer and autotrack.
+const nativeAccess = {
+  get(target, key, receiver) {
+    if (!isProxiedKey(target, key, receiver)) {
+      return Reflect.get(target, key, receiver);
+    }
+
+    // Mirrors `get()`, which would re-enter this trap in production builds.
+    const value = receiver.unknownProperty(key);
+    consumeTag(tagFor(receiver, key));
+    if (isArray(value)) {
+      consumeTag(tagFor(value, "[]"));
+    }
+    return value;
+  },
+
+  set(target, key, value, receiver) {
+    if (isProxiedKey(target, key, receiver)) {
+      // `set()` would re-enter this trap in production builds.
+      receiver.setUnknownProperty(key, value);
+      return true;
+    }
+
+    return Reflect.set(target, key, value, receiver);
+  },
+};
 
 function isEmpty(obj) {
   for (const key in obj) {
@@ -25,9 +83,22 @@ function isEmpty(obj) {
 /**
  * An `ObjectProxy` which holds writes in a buffer until they are applied to the
  * underlying `content`, so edits can be discarded without touching the original.
+ *
+ * Proxied keys can be read and written natively (`buffered.title`,
+ * `buffered.title = "…"`) as well as through `get`/`set`.
  */
 export default class BufferedProxy extends ObjectProxy {
   @tracked hasBufferedChanges;
+
+  constructor() {
+    super(...arguments);
+
+    // Ember keys meta and destructors by identity, so re-establish them on the wrapper.
+    const proxy = new Proxy(this, nativeAccess);
+    meta(proxy).setInitializing();
+    registerDestructor(proxy, callWillDestroy);
+    return proxy;
+  }
 
   init() {
     this.initializeBuffer();

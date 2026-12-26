@@ -7,6 +7,12 @@
 pl_PL:
   admin_js:
     admin:
+      logs:
+        staff_actions:
+          actions:
+            data_explorer_query_created: "Utwórz zapytanie Eksploratora danych"
+            data_explorer_query_updated: "Aktualizuj zapytanie Eksploratora danych"
+            data_explorer_query_deleted: "Usuń zapytanie Eksploratora danych"
       site_settings:
         categories:
           discourse_data_explorer: "Eksplorator danych Discourse"
@@ -170,6 +176,7 @@ pl_PL:
           descriptions:
             data_explorer:
               run_queries: "Uruchamiaj zapytania eksploratora danych. Ogranicz klucz API do zestawu zapytań, określając identyfikatory zapytań."
+              manage_queries: "Twórz, edytuj i usuwaj zapytania Eksploratora danych oraz uruchamiaj dowolny plik SQL tylko do odczytu dla całej bazy danych, podglądając zapytania. Nie można ograniczyć się do określonych zapytań."
     discourse_workflows:
       node_unavailable:
         requires_data_explorer: "Wymaga włączenia wtyczki Eksplorator danych"

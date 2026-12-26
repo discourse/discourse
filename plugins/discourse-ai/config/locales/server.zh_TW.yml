@@ -64,7 +64,6 @@ zh_TW:
         description: "使用 AI 自動標記主題"
   site_settings:
     discourse_ai_enabled: "啟用 Discourse AI 外掛。"
-    enable_ai_bot_starred_conversations: "允許使用者將 AI 機器人對話加上星號，並在側邊欄的「已加星號」區段中顯示。"
     ai_artifact_security: "AI 成品系統會產生包含可執行程式碼的 IFRAME。嚴格模式會要求額外點擊一次才執行程式碼；寬鬆模式會立即執行程式碼；混合模式允許使用者提供 data-ai-artifact-autorun，使其立即顯示；停用模式則會停用成品系統。"
     ai_toxicity_enabled: "啟用有害內容模組。"
     ai_toxicity_inference_service_api_endpoint: "有害內容模組 API 的執行 URL"
@@ -129,7 +128,6 @@ zh_TW:
     ai_admin_dashboard_highlights_category_scope: "選擇 AI 重點摘要可使用的分類。包含與排除選項使用 {{setting:ai_admin_dashboard_highlights_categories}}。私人訊息一律排除。"
     ai_admin_dashboard_highlights_categories: "當 AI 重點摘要的分類範圍設為<strong>包含</strong>或<strong>排除</strong>時所使用的分類。"
     ai_summarization_enabled: "啟用摘要功能"
-    ai_summarization_agent: "摘要功能使用的代理程式"
     ai_pm_summarization_allowed_groups: "允許在私人訊息中建立及查看摘要的群組。"
     ai_summary_gists_enabled: "自動為主題中的最新回覆產生簡短摘要"
     ai_summary_gists_agent: "用於產生簡短主題摘要的代理程式。摘要產生一律使用內建的 final-summary 工具；代理程式上設定的其他工具和結構化回應格式將被忽略。"
@@ -238,6 +236,10 @@ zh_TW:
     emotion_surprise:
       title: "😲 驚訝"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "新主題核准"
+        invite_only: "僅限邀請"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -258,6 +260,14 @@ zh_TW:
           no_llm_configured: "代理程式「%{agent}」尚未設定 LLM。請選擇 LLM 模型，或設定代理程式／網站的預設 LLM。"
     tools:
       custom_name: "%{name}（自訂）"
+      catalog_names:
+        change_topic_category: "變更主題分類"
+        create_category: "建立分類"
+        create_tag: "建立標籤"
+        delete_category: "刪除分類"
+        edit_category: "更新分類"
+        list_categories: "列出分類"
+        list_tags: "列出標籤"
       presets:
         browse_web_jina:
           name: "瀏覽網頁（jina.ai）"
@@ -269,8 +279,6 @@ zh_TW:
           name: "圖像產生…"
         image_generation_custom:
           name: "自訂"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -444,8 +452,6 @@ zh_TW:
           text_color: "文字顏色"
         approve_label: "是"
         reject_label: "否"
-        category_access_levels:
-          readonly: "觀看"
         approved: "已由 @%{username} 核准。"
         rejected: "已由 @%{username} 拒絕。"
         failed: "無法完成此動作：%{error}"
@@ -455,7 +461,6 @@ zh_TW:
         bot_user_unsupported: "內部功能正在使用此代理程式，因此不能為其設定機器人使用者"
         cannot_delete_system_agent: "無法刪除系統代理程式，請改為停用"
         cannot_edit_system_agent: "系統代理程式只能重新命名；你無法編輯工具或系統提示詞，請改為停用後建立副本"
-        cannot_have_duplicate_tools: "不能有重複的工具"
         native_tool_requires_forced_llm: "提供者原生工具需要啟用「強制使用預設 LLM」的預設 LLM"
         native_tool_unsupported_by_llm: "所選的預設 LLM 不支援其中一個已啟用的提供者原生工具"
         invalid_subagent_ids: "子代理程式 ID 必須是整數清單"
@@ -618,21 +623,45 @@ zh_TW:
           base_query:
             name: "基本搜尋查詢"
             description: "搜尋時使用的基本查詢。例如：「site:example.com」只會包含 example.com 的結果；before:2022-01-01 只會包含 2021 年及更早的結果。此文字會加到搜尋查詢前面。"
+        categories:
+          read_private:
+            name: "讀取私人內容"
+        tags:
+          read_private:
+            name: "讀取私人內容"
         read:
           read_private:
             name: "讀取私人內容"
-            description: "允許存取使用者可存取的所有主題（預設只包含公開主題）"
         read_post:
           read_private:
             name: "讀取私人內容"
-            description: "允許存取提出請求的使用者可見的貼文（預設只包含公開貼文）"
           max_invocations:
             name: "呼叫次數上限"
             description: "此工具在一個代理程式回合中可執行的次數上限；留白表示不設限"
+        discourse_get_post_replies:
+          read_private:
+            name: "讀取私人內容"
+        discourse_get_user:
+          read_private:
+            name: "讀取私人內容"
+        discourse_get_user_summary:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_user_posts:
+          read_private:
+            name: "讀取私人內容"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_latest_posts:
+          read_private:
+            name: "讀取私人內容"
+        discourse_topic_list:
+          read_private:
+            name: "讀取私人內容"
         search:
           search_private:
             name: "搜尋私人內容"
-            description: "在搜尋結果中包含使用者可存取的所有主題（預設只包含公開主題）"
           max_results:
             name: "結果數量上限"
             description: "搜尋中可包含的結果數量上限。留白時會使用預設規則，並依所用模型調整數量。最高值為 100。"
@@ -753,7 +782,6 @@ zh_TW:
         edit_category: "編輯既有分類的名稱、說明或顏色"
         change_topic_category: "將主題移至其他分類"
         set_topic_timer: "在主題上設定計時器，以將其關閉、開啟、刪除或推升"
-        set_slow_mode: "啟用或停用主題的慢速模式"
         move_posts: "將貼文移至新主題或現有主題"
         grant_badge: "授予使用者徽章"
         list_reviewables: "列出待處理的審核佇列項目，並可選擇套用篩選條件"
@@ -943,6 +971,9 @@ zh_TW:
           nothing_to_edit: "name、description、color 或 text_color 至少須提供一項。"
           no_reason: "編輯分類時必須提供原因。"
         success: "分類「%{name}」已成功更新。"
+      get_category:
+        errors:
+          not_found: "找不到分類。"
       set_category_permissions:
         errors:
           not_found: "找不到分類。"
@@ -1157,6 +1188,11 @@ zh_TW:
       errors:
         disabled: "AI 翻譯功能尚未完整設定。"
         all_posts_translated: "此主題中的所有貼文都已翻譯。"
+    concepts:
+      activity_report:
+        metrics:
+          views: "觀看"
+          posts: "新發表的貼文"
     llm_credit_allocation:
       limit_exceeded_user: "此社群今天的 AI 點數已達上限。請在 %{reset_time} 後再試一次，或聯絡網站管理員以取得更多資訊。"
       limit_exceeded_admin: "你的 AI 點數已達上限。請在 %{reset_time} 後再試一次。"

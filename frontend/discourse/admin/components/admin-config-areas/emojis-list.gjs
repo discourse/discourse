@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import DButton from "discourse/ui-kit/d-button";
@@ -61,6 +59,7 @@ export default class AdminConfigAreasEmojisList extends Component {
       <DFilterControls
         @array={{this.emojis}}
         @dropdownOptions={{this.groupFilterOptions}}
+        @dropdownVariant="typeahead"
         @inputPlaceholder={{i18n "admin.emoji.filter_placeholder"}}
         @noResultsMessage={{i18n "admin.emoji.no_results"}}
         @searchableProps={{this.searchableProps}}

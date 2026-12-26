@@ -249,7 +249,7 @@ describe "Reviewables" do
 
   context "when performing a review action from the show route" do
     fab!(:contact_group, :group)
-    fab!(:contact_user, :user)
+    fab!(:contact_user, :moderator)
 
     before do
       SiteSetting.site_contact_group_name = contact_group.id.to_s
@@ -323,7 +323,8 @@ describe "Reviewables" do
         expect(queued_post_reviewable.target_created_by.reload).to be_suspended
       end
 
-      it "allows revising and rejecting to send a PM to the user" do
+      it "allows requesting revisions without classifying the decision" do
+        enable_dsa_reporting
         revise_modal = PageObjects::Modals::Base.new
 
         review_page.visit_reviewable(queued_post_reviewable)
@@ -335,9 +336,7 @@ describe "Reviewables" do
 
         expect(revise_modal).to be_open
 
-        reason_dropdown =
-          PageObjects::Components::SelectKit.new(".revise-and-reject-reviewable__reason")
-        reason_dropdown.select_row_by_value(SiteSetting.reviewable_revision_reasons_map.first)
+        review_page.select_revise_reason(SiteSetting.reviewable_revision_reasons_map.first)
         find(".revise-and-reject-reviewable__feedback").fill_in(with: "This is a test")
         revise_modal.click_primary_button
 
@@ -366,9 +365,7 @@ describe "Reviewables" do
         review_page.select_bundled_action(queued_post_reviewable, "revise_and_reject_post")
         expect(revise_modal).to be_open
 
-        reason_dropdown =
-          PageObjects::Components::SelectKit.new(".revise-and-reject-reviewable__reason")
-        reason_dropdown.select_row_by_value("other_reason")
+        review_page.select_revise_reason("other_reason")
         find(".revise-and-reject-reviewable__custom-reason").fill_in(with: "I felt like it")
         find(".revise-and-reject-reviewable__feedback").fill_in(with: "This is a test")
         revise_modal.click_primary_button

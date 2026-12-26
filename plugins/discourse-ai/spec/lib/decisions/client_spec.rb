@@ -558,7 +558,7 @@ RSpec.describe DiscourseAi::Decisions::Client do
     it "uses a single attempt when configured" do
       request = stub_request(:post, decision_model.url).to_return(status: 529)
       expect {
-        described_class.new(decision_model, timeout: 10, max_attempts: 1).decide(
+        described_class.new(decision_model, max_attempts: 1).decide(
           "Hello",
           questions:,
           feature_name: "test",
@@ -808,6 +808,8 @@ RSpec.describe DiscourseAi::Decisions::Client do
         ai_secret: Fabricate(:ai_secret, secret: "AIza-test-key"),
       )
     end
+
+    after { DiscourseAi::RequestHeaders.reset! }
 
     it "sends typed questions with the API key header and parses answers and usage" do
       request =

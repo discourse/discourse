@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import withEventValue from "discourse/helpers/with-event-value";
 import DButton from "discourse/ui-kit/d-button";
 import DDateInput from "discourse/ui-kit/d-date-input";
-import DTimeInput from "discourse/ui-kit/d-time-input";
 
 /** Legacy global supplied by the application, without introducing a module import. */
 declare const moment: typeof import("moment");
@@ -39,7 +39,7 @@ interface DDateTimeInputSignature {
     /** The selected date and time. */
     date?: DDateTimeInputDate | null;
 
-    /** The date that the pickers start from when no date is selected. */
+    /** The earliest date that can be picked. */
     relativeDate?: DDateTimeInputDate | null;
 
     /** Whether to show the time input. Defaults to `true`. */
@@ -92,6 +92,17 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
     return this.date && this.showTime ? this.date.minutes() : null;
   }
 
+  /** The time as the native input's "HH:mm" value. */
+  get time() {
+    if (this.hours == null || this.minutes == null) {
+      return null;
+    }
+
+    return [this.hours, this.minutes]
+      .map((part) => String(part).padStart(2, "0"))
+      .join(":");
+  }
+
   get resolvedTimezone() {
     return this.args.timezone || moment.tz.guess();
   }
@@ -120,6 +131,16 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
         })
       );
     }
+  }
+
+  /** Reads the time input's "HH:mm"; an emptied input keeps the date's time. */
+  @action
+  onInputTime(value: string) {
+    if (!value) {
+      return;
+    }
+    const [hours, minutes] = value.split(":").map(Number);
+    this.onChangeTime({ hours, minutes });
   }
 
   @action
@@ -154,6 +175,7 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
     <div class="d-date-time-input" ...attributes>
       {{#unless @timeFirst}}
         <DDateInput
+          @ariaLabel={{@placeholder}}
           @date={{this.date}}
           @onChange={{this.onChangeDate}}
           @placeholder={{@placeholder}}
@@ -163,15 +185,17 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
       {{/unless}}
 
       {{#if this.showTime}}
-        <DTimeInput
-          @date={{this.date}}
-          @onChange={{this.onChangeTime}}
-          @relativeDate={{this.relativeDate}}
+        <input
+          class="time-input"
+          type="time"
+          value={{this.time}}
+          {{on "input" (withEventValue this.onInputTime)}}
         />
       {{/if}}
 
       {{#if @timeFirst}}
         <DDateInput
+          @ariaLabel={{@placeholder}}
           @date={{this.date}}
           @onChange={{this.onChangeDate}}
           @placeholder={{@placeholder}}

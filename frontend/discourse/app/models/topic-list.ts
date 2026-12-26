@@ -14,7 +14,7 @@ import type {
 } from "discourse/models/category";
 import RestModel, { type RestPayload } from "discourse/models/rest";
 import type SessionService from "discourse/models/session";
-import Site from "discourse/models/site";
+import Site, { type SiteTopTag } from "discourse/models/site";
 import type {
   TopicBasicUser,
   TopicCreateAttrs,
@@ -56,9 +56,24 @@ export interface TopicListTag extends TopicTag {
 export interface TopicListFilterOption {
   name: string;
   description: string;
+  icon?: string;
   type?: string;
   priority?: number;
   alias?: string;
+  /** Defines how repeated conditions combine in the topic filter picker. */
+  chip_merge?: {
+    /** Included values match all (+), match any (,), replace a bound, or share a user/group kind. */
+    mode: "all" | "any" | "replace" | "same_type";
+    /** Limits merging to these values when one filter supports several kinds of conditions. */
+    only?: string[];
+    /** Values whose meaning requires a separate chip. */
+    standalone?: string[];
+    /** A value that already matches every alternative. */
+    wildcard?: string;
+    /** Commas and plus signs inside quoted names are literal. */
+    quoted?: boolean;
+  };
+  extra_entries?: { name: string; description: string }[];
   prefixes?: { name: string; description: string }[];
   delimiters?: { name: string; description: string }[];
 }
@@ -77,7 +92,7 @@ export interface TopicListData {
   for_period?: string;
   shared_drafts?: TopicListItem[];
   categories?: CategoryFields[];
-  top_tags?: TopicTag[];
+  top_tags?: SiteTopTag[];
   tags?: TopicListTag[];
   filter_option_info?: TopicListFilterOption[];
   filter_new_topic_ids?: number[];

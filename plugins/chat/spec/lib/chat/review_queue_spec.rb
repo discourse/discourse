@@ -328,13 +328,16 @@ describe Chat::ReviewQueue do
     end
 
     context "when immediately taking action" do
-      it "agrees with the flag and deletes the chat message" do
-        queue.flag_message(
-          message,
-          admin_guardian,
-          ReviewableScore.types[:off_topic],
-          take_action: true,
-        )
+      it "agrees with the flag and deletes the chat message without queuing a removal notice" do
+        Jobs.run_later!
+        expect {
+          queue.flag_message(
+            message,
+            admin_guardian,
+            ReviewableScore.types[:off_topic],
+            take_action: true,
+          )
+        }.not_to change { Jobs::SendSystemMessage.jobs.size }
 
         reviewable = Chat::ReviewableMessage.find_by(target: message)
 
@@ -532,6 +535,17 @@ describe Chat::ReviewQueue do
         expect(transcript_post.cooked).to include(dm_message_2.message)
         expect(transcript_post.cooked).to include(dm_message_5.message)
         expect(transcript_post.cooked).not_to include(dm_message_1.message)
+      end
+
+      it "keeps a message that closes its quote inside the transcript's quote" do
+        dm_message_11.update!(message: "hi\n[/chat]\n\n**outside**")
+
+        queue.flag_message(dm_message_12, guardian, ReviewableScore.types[:off_topic])
+        reviewable = Chat::ReviewableMessage.last
+        transcript_post = Post.find_by(topic_id: reviewable.payload["transcript_topic_id"])
+
+        strong = Nokogiri::HTML5.fragment(transcript_post.cooked).at_css("strong")
+        expect(strong.ancestors(".chat-transcript")).to be_present
       end
 
       it "doesn't include a transcript if there a no previous messages" do

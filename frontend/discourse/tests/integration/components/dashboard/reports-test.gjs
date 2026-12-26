@@ -1,26 +1,27 @@
 import { tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import {
+  click,
   find,
   render,
+  rerender,
   settled,
   triggerEvent,
   waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DashboardReports from "discourse/admin/components/dashboard/reports";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   logIn,
+  settledAfterFrame,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import {
-  settleGestureFrame,
-  stubPointerCapture,
-} from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
+import { stubPointerCapture } from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
 import { i18n } from "discourse-i18n";
 
 const FakeReportRenderer = <template>
@@ -251,6 +252,46 @@ module("Integration | Component | DashboardReports", function (hooks) {
     assert
       .dom('[data-identifier="test_source:signups"] .fake-report-renderer')
       .exists("the chart renders again once the new range's data resolves");
+  });
+
+  test("an older bulk request cannot overwrite the current period", async function (assert) {
+    registerFakeReportRenderer();
+    const requests = [];
+    pretender.post(
+      "/admin/dashboard/reports/bulk",
+      () => new Promise((resolve) => requests.push(resolve))
+    );
+    const startDate = tracked(new Date(2026, 0, 1));
+    const items = [ITEMS[0]];
+    const payload = (type) =>
+      response({
+        items: [{ key: items[0].key, data: { type, empty: false } }],
+      });
+
+    const rendering = render(
+      <template>
+        <DashboardReports
+          @data={{hash items=items}}
+          @startDate={{startDate.value}}
+        />
+      </template>
+    );
+    await waitUntil(() => requests.length === 1);
+    startDate.value = new Date(2026, 0, 1);
+    await rerender();
+    assert.strictEqual(
+      requests.length,
+      1,
+      "rerendering the same period reuses the pending request"
+    );
+    startDate.value = new Date(2026, 1, 1);
+    await waitUntil(() => requests.length === 2);
+    requests[1](payload("February"));
+    await waitFor(".fake-report-renderer");
+    requests[0](payload("January"));
+    await rendering;
+    await settled();
+    assert.dom(".fake-report-renderer").hasText("February");
   });
 
   test("does not render resize handles for a non-admin viewer", async function (assert) {
@@ -560,8 +601,8 @@ module("Integration | Component | DashboardReports", function (hooks) {
       clientX: 0,
       clientY: Math.ceil(unit * 0.6),
     });
-    await settleGestureFrame();
-    await settleGestureFrame();
+    await settledAfterFrame();
+    await settledAfterFrame();
 
     assert
       .dom('[data-identifier="test_source:signups"]')
@@ -700,8 +741,8 @@ module("Integration | Component | DashboardReports", function (hooks) {
       clientX: Math.ceil(unit * 0.6),
       clientY: 1,
     });
-    await settleGestureFrame();
-    await settleGestureFrame();
+    await settledAfterFrame();
+    await settledAfterFrame();
 
     assert
       .dom('[data-identifier="test_source:signups"]')
@@ -824,8 +865,8 @@ module("Integration | Component | DashboardReports", function (hooks) {
       clientX: -Math.ceil(colUnit * 0.6),
       clientY: 1,
     });
-    await settleGestureFrame();
-    await settleGestureFrame();
+    await settledAfterFrame();
+    await settledAfterFrame();
 
     assert
       .dom('[data-identifier="test_source:signups"]')
@@ -875,8 +916,8 @@ module("Integration | Component | DashboardReports", function (hooks) {
       clientX: Math.ceil(colUnit * 0.6),
       clientY: 1,
     });
-    await settleGestureFrame();
-    await settleGestureFrame();
+    await settledAfterFrame();
+    await settledAfterFrame();
 
     assert
       .dom('[data-identifier="test_source:signups"]')
@@ -953,6 +994,74 @@ module("Integration | Component | DashboardReports", function (hooks) {
       clientX: 0,
       clientY: 5000,
     });
+  });
+
+  test("offers an inline retry when reports are rate-limited", async function (assert) {
+    registerFakeReportRenderer();
+    const alert = sinon.spy(this.owner.lookup("service:dialog"), "alert");
+    let requests = 0;
+    pretender.post("/admin/dashboard/reports/bulk", () => {
+      requests++;
+      return response(429, {});
+    });
+
+    const items = [ITEMS[0]];
+    await render(
+      <template><DashboardReports @data={{hash items=items}} /></template>
+    );
+    assert.dom("[role=alert] button").exists("retry is available immediately");
+    assert.dom(".db-reports").doesNotExist("the failed grid is hidden");
+    assert
+      .dom(".db-skeleton.--error .db-skeleton__report-card")
+      .exists({ count: 1 }, "the placeholder matches the configured reports");
+    assert
+      .dom(".db-report__add-report")
+      .doesNotExist("admins do not see a lone add tile");
+    assert.strictEqual(requests, 1, "the dashboard waits for a manual retry");
+    assert.false(alert.called, "no modal interrupts the dashboard");
+
+    const { resolve } = deferredBulkFetch();
+    const retry = click("[role=alert] button");
+    await waitFor(".db-skeleton.--animation button:disabled");
+    assert
+      .dom(".db-reports")
+      .doesNotExist("the placeholder stays in place during retry");
+    resolve({ items: [{ key: ITEMS[0].key, data: { type: "signups" } }] });
+    await retry;
+    assert
+      .dom(".fake-report-renderer")
+      .hasText("signups", "retry reloads the reports");
+    assert.dom("[role=alert]").doesNotExist("the error clears");
+    assert.dom(".db-report__add-report").exists("admins can add reports again");
+  });
+
+  test("changing dates reloads reports while the retry banner is visible", async function (assert) {
+    const start = tracked(new Date("2026-04-01"));
+    const items = [ITEMS[0]];
+    const dates = [];
+    pretender.post("/admin/dashboard/reports/bulk", ({ requestBody }) => {
+      dates.push(JSON.parse(requestBody).filters.start_date);
+      return dates.length === 1 ? response(429, {}) : response({ items: [] });
+    });
+
+    await render(
+      <template>
+        <DashboardReports
+          @data={{hash items=items}}
+          @startDate={{start.value}}
+        />
+      </template>
+    );
+    assert.dom("[role=alert]").exists("the first date range failed");
+    start.value = new Date("2026-04-08");
+    await settled();
+    assert.strictEqual(
+      dates.length,
+      2,
+      "the new date range triggers a request"
+    );
+    assert.notStrictEqual(dates[0], dates[1], "the request uses the new date");
+    assert.dom(".db-reports").exists("the grid returns");
   });
 
   test("clears every card's loading state when the whole bulk request fails", async function (assert) {

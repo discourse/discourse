@@ -1,18 +1,19 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn, get } from "@ember/helper";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminUser from "discourse/admin/models/admin-user";
 import Form from "discourse/components/form";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import {
   addUniqueValueToArray,
   removeValueFromArray,
 } from "discourse/lib/array-tools";
 import { groupPath } from "discourse/lib/url";
+import { escapeExpression } from "discourse/lib/utilities";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -28,6 +29,20 @@ import {
   providerParamLabel,
 } from "discourse/plugins/discourse-ai/discourse/lib/llm-provider-param-helpers";
 
+const AiLlmReassignment = <template>
+  <p>
+    {{i18n "discourse_ai.llms.reassign_agents" count=@model.agentNames.length}}
+  </p>
+  <ul>
+    {{#each @model.agentNames as |name|}}
+      <li>{{name}}</li>
+    {{/each}}
+  </ul>
+  {{#if @model.clearSiteDefault}}
+    <p>{{i18n "discourse_ai.llms.confirm_clear_default"}}</p>
+  {{/if}}
+</template>;
+
 export default class AiLlmEditorForm extends Component {
   @service toasts;
   @service router;
@@ -35,6 +50,7 @@ export default class AiLlmEditorForm extends Component {
   @service modal;
 
   @tracked isSaving = false;
+  @tracked isDeleting = false;
   @tracked testRunning = false;
   @tracked testResult = null;
   @tracked testError = null;
@@ -44,15 +60,14 @@ export default class AiLlmEditorForm extends Component {
   @cached
   get formData() {
     if (this.args.llmTemplate) {
-      let [id, modelName] = this.args.llmTemplate.split(/-(.*)/);
-      if (id === "none") {
-        return { provider_params: {} };
-      }
-
+      const [id, modelName] = this.args.llmTemplate.split(/-(.*)/);
       const info = this.args.llms.resultSetMeta.presets.find(
         (item) => item.id === id
       );
-      const modelInfo = info.models.find((item) => item.name === modelName);
+      const modelInfo = info?.models?.find((item) => item.name === modelName);
+      if (!modelInfo) {
+        return { provider_params: {} };
+      }
 
       return {
         max_prompt_tokens: modelInfo.tokens,
@@ -124,6 +139,23 @@ export default class AiLlmEditorForm extends Component {
         )}`,
       }))
       .sort((first, second) => first.name.localeCompare(second.name));
+  }
+
+  get visionModes() {
+    return [
+      {
+        id: "disabled",
+        name: i18n("discourse_ai.llms.vision_modes.disabled.title"),
+      },
+      {
+        id: "delegated",
+        name: i18n("discourse_ai.llms.vision_modes.delegated.title"),
+      },
+      {
+        id: "native",
+        name: i18n("discourse_ai.llms.vision_modes.native.title"),
+      },
+    ];
   }
 
   get selectedProviders() {
@@ -316,21 +348,64 @@ export default class AiLlmEditorForm extends Component {
   }
 
   @action
-  delete() {
-    return this.dialog.confirm({
-      message: i18n("discourse_ai.llms.confirm_delete"),
-      didConfirm: () => {
-        return this.args.model
-          .destroyRecord()
-          .then(() => {
-            removeValueFromArray(this.args.llms.content, this.args.model);
-            this.router.transitionTo(
-              "adminPlugins.show.discourse-ai-models.index"
-            );
-          })
-          .catch(popupAjaxError);
-      },
-    });
+  async delete() {
+    if (this.isDeleting) {
+      return;
+    }
+
+    this.isDeleting = true;
+    const model = this.args.model;
+
+    try {
+      const {
+        agent_names: agentNames = [],
+        clear_site_default: clearSiteDefault,
+      } = await model.deletionPreview();
+      const reassignAgents = agentNames.length > 0;
+      const confirmation = {};
+      if (reassignAgents || clearSiteDefault) {
+        confirmation.title = i18n("discourse_ai.llms.delete_model_title", {
+          model: model.display_name,
+        });
+      }
+      if (reassignAgents) {
+        confirmation.bodyComponent = AiLlmReassignment;
+        confirmation.bodyComponentModel = {
+          agentNames,
+          clearSiteDefault,
+        };
+        confirmation.confirmButtonLabel =
+          "discourse_ai.llms.delete_and_reassign";
+      } else if (clearSiteDefault) {
+        confirmation.message = i18n("discourse_ai.llms.confirm_clear_default");
+        confirmation.confirmButtonLabel =
+          "discourse_ai.llms.clear_default_and_delete";
+      } else {
+        confirmation.message = i18n("discourse_ai.llms.confirm_delete");
+      }
+
+      const confirmed = await this.dialog.deleteConfirm(confirmation);
+
+      if (!confirmed) {
+        return;
+      }
+
+      if (reassignAgents || clearSiteDefault) {
+        await model.destroyWithOptions({
+          reassign_agents: reassignAgents,
+          clear_site_default: clearSiteDefault,
+        });
+      } else {
+        await model.destroyRecord();
+      }
+
+      removeValueFromArray(this.args.llms.content, model);
+      this.router.transitionTo("adminPlugins.show.discourse-ai-models.index");
+    } catch (error) {
+      this.dialog.alert(escapeExpression(extractError(error)));
+    } finally {
+      this.isDeleting = false;
+    }
   }
 
   @action
@@ -392,13 +467,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.selectedProviders as |provider|}}
-              <select.Option
-                @value={{provider.id}}
-              >{{provider.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control @options={{this.selectedProviders}} />
         </form.Field>
 
         {{#if (this.canEditURL data.provider)}}
@@ -423,6 +492,7 @@ export default class AiLlmEditorForm extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{this.availableSecrets}}
               @value={{data.ai_secret_id}}
@@ -450,18 +520,17 @@ export default class AiLlmEditorForm extends Component {
                   as |field|
                 >
                   {{#if (eq params.type "enum")}}
-                    <field.Control @includeNone={{false}} as |select|>
-                      {{#each params.values as |option|}}
-                        <select.Option
-                          @value={{option.id}}
-                        >{{option.name}}</select.Option>
-                      {{/each}}
-                    </field.Control>
+                    <field.Control
+                      @includeNone={{false}}
+                      @options={{params.values}}
+                      @variant="static"
+                    />
                   {{else if (eq params.type "checkbox")}}
                     <field.Control />
                   {{else if (eq params.type "secret")}}
                     <field.Control>
                       <AiSecretSelector
+                        @field={{field}}
                         @onChange={{field.set}}
                         @secrets={{this.availableSecrets}}
                         @value={{field.value}}
@@ -484,13 +553,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.tokenizers as |tokenizer|}}
-              <select.Option
-                @value={{tokenizer.id}}
-              >{{tokenizer.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control @options={{this.tokenizers}} @variant="static" />
         </form.Field>
 
         <form.Field
@@ -574,17 +637,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            <select.Option @value="disabled">
-              {{i18n "discourse_ai.llms.vision_modes.disabled.title"}}
-            </select.Option>
-            <select.Option @value="delegated">
-              {{i18n "discourse_ai.llms.vision_modes.delegated.title"}}
-            </select.Option>
-            <select.Option @value="native">
-              {{i18n "discourse_ai.llms.vision_modes.native.title"}}
-            </select.Option>
-          </field.Control>
+          <field.Control @options={{this.visionModes}} @variant="static" />
         </form.Field>
 
         {{#if (eq data.vision_mode "delegated")}}
@@ -600,6 +653,7 @@ export default class AiLlmEditorForm extends Component {
             <field.Control>
               <AiLlmSelector
                 class="ai-llm-editor__vision-model-selector"
+                @field={{field}}
                 @llms={{this.nativeVisionModels}}
                 @onChange={{field.set}}
                 @value={{field.value}}
@@ -623,6 +677,7 @@ export default class AiLlmEditorForm extends Component {
         >
           <field.Control>
             <AiLlmAttachmentTypes
+              @id={{field.id}}
               @onChange={{field.set}}
               @value={{field.value}}
             />
@@ -727,6 +782,7 @@ export default class AiLlmEditorForm extends Component {
                     <field.Control>
                       <DurationSelector
                         class="ai-llm-quotas__duration"
+                        @field={{field}}
                         @onChange={{field.set}}
                         @value={{collectionData.duration_seconds}}
                       />
@@ -774,6 +830,7 @@ export default class AiLlmEditorForm extends Component {
             <form.Button
               class="btn-danger"
               @action={{this.delete}}
+              @disabled={{this.isDeleting}}
               @icon="trash-can"
               @label="discourse_ai.llms.delete"
             />

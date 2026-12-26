@@ -12,11 +12,13 @@ fa_IR:
       yaxis: "تاریخ"
   discourse_ai:
     tools:
+      catalog_names:
+        delete_category: "حذف دسته‌بندی"
+        list_categories: "فهرست دسته‌بندی‌ها"
+        list_tags: "فهرست برچسب‌ها"
       presets:
         image_generation_custom:
           name: "سفارشی"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
     share_ai:
@@ -62,8 +64,6 @@ fa_IR:
           color: "رنگ"
         approve_label: "بله"
         reject_label: "خیر"
-        category_access_levels:
-          readonly: "دیدن"
       agents:
         dall_e3:
           name: "DALL-E 3"
@@ -107,6 +107,9 @@ fa_IR:
       edit_category:
         errors:
           not_found: "دسته یافت نشد."
+      get_category:
+        errors:
+          not_found: "دسته یافت نشد."
       set_category_permissions:
         errors:
           not_found: "دسته یافت نشد."
@@ -147,3 +150,8 @@ fa_IR:
     ai_staff_action_logger:
       updated: "به روز شده"
       removed: "پاک شد"
+    concepts:
+      activity_report:
+        metrics:
+          views: "بازدید"
+          posts: "فرسته‌ها"

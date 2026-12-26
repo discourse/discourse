@@ -50,8 +50,6 @@ sl:
           color: "barva"
         approve_label: "Da"
         reject_label: "Ne"
-        category_access_levels:
-          readonly: "Glej"
       tool_summary:
         search: "Išči"
         time: "Čas"
@@ -71,3 +69,8 @@ sl:
           title: "Odobri"
         reject:
           title: "Zavrni"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Ogledov"
+          posts: "Prispevki"

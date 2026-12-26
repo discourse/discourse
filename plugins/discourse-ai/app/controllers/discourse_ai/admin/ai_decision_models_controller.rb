@@ -137,7 +137,7 @@ module DiscourseAi
         end
 
         result =
-          DiscourseAi::Decisions::Client.new(decision_model, timeout: 10, max_attempts: 1).decide(
+          DiscourseAi::Decisions::Client.new(decision_model, max_attempts: 1).decide(
             "Hello! How are you doing today?",
             questions:,
             images:,

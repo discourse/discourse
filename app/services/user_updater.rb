@@ -19,6 +19,21 @@ class UserUpdater
     muted_tags: :muted,
   }
 
+  MAX_LIST_SIZE = 1_000
+  MAX_LIST_BYTES = 256.kilobytes
+
+  STRING_LIST_ATTR = [:muted_usernames, :allowed_pm_usernames, *TAG_NAMES.keys].freeze
+  ARRAY_LIST_ATTR = [
+    :sidebar_category_ids,
+    :sidebar_tag_names,
+    :theme_ids,
+    :seen_popups,
+    :understood_languages,
+    :hidden_composer_toolbar_buttons,
+    *CATEGORY_IDS.keys,
+  ].freeze
+  LIST_ATTR = (STRING_LIST_ATTR + ARRAY_LIST_ATTR).freeze
+
   OPTION_ATTR = %i[
     mailing_list_mode
     mailing_list_mode_frequency
@@ -77,6 +92,10 @@ class UserUpdater
     { user_notification_schedule: attrs }
   end.call
 
+  def self.editable_options
+    OPTION_ATTR | DiscoursePluginRegistry.editable_user_options.to_a
+  end
+
   def initialize(actor, user)
     @user = user
     @user_guardian = Guardian.new(user)
@@ -85,6 +104,8 @@ class UserUpdater
   end
 
   def update(attributes = {})
+    ensure_list_sizes!(attributes)
+
     if attributes.key?(LEGACY_SHOW_ORIGINAL_CONTENT_ATTR)
       attributes[:automatically_translate] = attributes[LEGACY_SHOW_ORIGINAL_CONTENT_ATTR].to_s !=
         "true" unless attributes.key?(:automatically_translate)
@@ -122,6 +143,15 @@ class UserUpdater
         user_profile.card_background_upload_id = nil
       elsif upload = Upload.get_from_url(attributes[:card_background_upload_url])
         user_profile.card_background_upload_id = upload.id
+      end
+    end
+
+    if attributes.key?(:featured_topic_id)
+      if attributes[:featured_topic_id].blank?
+        user_profile.featured_topic_id = nil
+      elsif (topic = Topic.find_by(id: attributes[:featured_topic_id])) &&
+            guardian.can_see?(topic) && guardian.can_feature_topic?(user, topic)
+        user_profile.featured_topic_id = topic.id
       end
     end
 
@@ -175,7 +205,12 @@ class UserUpdater
 
       TAG_NAMES.each do |attribute, level|
         if attributes.has_key?(attribute)
-          TagUser.batch_set(user, level, attributes[attribute]&.split(",") || [])
+          TagUser.batch_set(
+            user,
+            level,
+            attributes[attribute]&.split(",") || [],
+            guardian: @guardian,
+          )
         end
       end
     end
@@ -199,7 +234,7 @@ class UserUpdater
         attributes[:text_size]
     end
 
-    OPTION_ATTR.each do |attribute|
+    self.class.editable_options.each do |attribute|
       if attributes.key?(attribute)
         save_options = true
 
@@ -365,6 +400,38 @@ class UserUpdater
   end
 
   private
+
+  def ensure_list_sizes!(attributes)
+    STRING_LIST_ATTR.each do |attr|
+      next if (value = attributes[attr]).nil?
+
+      if !value.is_a?(String) || !value.valid_encoding? || !value.encoding.ascii_compatible? ||
+           value.bytesize > MAX_LIST_BYTES || value.count(",") >= MAX_LIST_SIZE
+        raise Discourse::InvalidParameters.new(attr)
+      end
+    end
+
+    ARRAY_LIST_ATTR.each do |attr|
+      next if (values = attributes[attr]).nil? || (attr == :seen_popups && values == "")
+
+      if !values.is_a?(Array) || values.size > MAX_LIST_SIZE
+        raise Discourse::InvalidParameters.new(attr)
+      end
+
+      total_bytes = 0
+      values.each do |item|
+        if !item.nil? && !item.is_a?(String) && !item.is_a?(Integer)
+          raise Discourse::InvalidParameters.new(attr)
+        end
+        if item.is_a?(String) && (!item.valid_encoding? || !item.encoding.ascii_compatible?)
+          raise Discourse::InvalidParameters.new(attr)
+        end
+
+        total_bytes += item.to_s.bytesize
+        raise Discourse::InvalidParameters.new(attr) if total_bytes > MAX_LIST_BYTES
+      end
+    end
+  end
 
   def update_user_status(status)
     if status.blank?

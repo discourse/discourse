@@ -271,6 +271,46 @@ RSpec.describe CategoriesController do
         )
       end
 
+      it "ignores restricted tags in scalar and array tag filters" do
+        hidden_tag = Fabricate(:tag, name: "cat-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        Fabricate(:topic, category: category, tags: [hidden_tag])
+        visible_topic = Fabricate(:topic, category: category, tags: [tag, tag_2])
+        CategoryFeaturedTopic.feature_topics
+
+        get "/categories.json", params: { tag: hidden_tag.name, include_topics: true }
+
+        expect(response.status).to eq(200)
+        topics =
+          response
+            .parsed_body
+            .dig("category_list", "categories")
+            .flat_map { |category_data| category_data["topics"] || [] }
+        expect(topics).to eq([])
+
+        get "/categories.json",
+            params: {
+              tag: [hidden_tag.name, tag.name, tag_2.name],
+              include_topics: true,
+            }
+
+        expect(response.status).to eq(200)
+        category_response =
+          response
+            .parsed_body
+            .dig("category_list", "categories")
+            .find { |category_data| category_data["id"] == category.id }
+        expect(category_response["topics"].map { |topic_data| topic_data["id"] }).to eq(
+          [visible_topic.id],
+        )
+      end
+
       it "includes filtered topics for subcategories" do
         subcategory = Fabricate(:category, user: admin, parent_category: category)
 
@@ -836,6 +876,34 @@ RSpec.describe CategoriesController do
           expect(category.topic.first_post.raw).to include("[link](https://example.com)")
         end
 
+        it "publishes a simple description without creating an About topic" do
+          description = "**Welcome**\n\n- First rule\n- Second rule"
+          post "/categories.json",
+               params: {
+                 name: "Simple Category",
+                 description_mode: "simple",
+                 simple_description: description,
+               }
+
+          expect(response.status).to eq(200)
+          category = response.parsed_body.fetch("category")
+          expect(category).to include(
+            "description_mode" => "simple",
+            "simple_description" => description,
+            "topic_url" => nil,
+          )
+          expect(category["description"]).to include("<strong>Welcome</strong>", "<ul>")
+          expect(Category.find(category["id"]).topic_id).to be_nil
+
+          sign_in(Fabricate(:user))
+          get "/c/#{category["id"]}/show.json"
+
+          expect(response.status).to eq(200)
+          public_category = response.parsed_body.fetch("category")
+          expect(public_category["description"]).to eq(category["description"])
+          expect(public_category).not_to have_key("simple_description")
+        end
+
         describe "when category_type is provided" do
           it "creates a category with the category type" do
             post "/categories.json", params: { name: "Test Category", category_type: "discussion" }
@@ -853,7 +921,7 @@ RSpec.describe CategoriesController do
                   "icon" => "memo",
                   "id" => "discussion",
                   "name" => I18n.t("category_types.discussion.name"),
-                  "svg_icon" => "comment",
+                  "svg_icon" => "paragraph",
                   "title" => "discussion",
                   "visible" => true,
                 },
@@ -909,6 +977,23 @@ RSpec.describe CategoriesController do
           end
         end
       end
+    end
+  end
+
+  describe "#types" do
+    it "returns only visible name conflicts and their parents when categories load on demand" do
+      SiteSetting.moderators_manage_categories = true
+      SiteSetting.lazy_load_categories_groups = Group::AUTO_GROUPS[:everyone].to_s
+      hidden = Fabricate(:category, name: "Discussion")
+      hidden.set_permissions(admins: :full)
+      hidden.save!
+      Fabricate(:category, parent_category: category, name: "discussion")
+      sign_in(Fabricate(:moderator))
+
+      get "/categories/types.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["name_conflicts"]).to eq("discussion" => [category.id])
     end
   end
 
@@ -1357,6 +1442,51 @@ RSpec.describe CategoriesController do
           expect(cat.topic.first_post.cooked).to include("<strong>markdown</strong>")
         end
 
+        it "updates the retained About topic's listing and pin when switching modes" do
+          other_admin = Fabricate(:admin)
+          cat = Fabricate(:category_with_definition, user: other_admin)
+          about_post = cat.topic.first_post
+          description = "**Simple** description"
+
+          put "/categories/#{cat.id}.json",
+              params: {
+                description_mode: "simple",
+                simple_description: description,
+              }
+
+          expect(response.status).to eq(200)
+          expect(cat.reload.description).to include("<strong>Simple</strong>")
+          expect(cat.topic).not_to be_visible
+          expect(cat.topic.pinned_at).to be_nil
+          expect(cat.topic.posts.find_by!(action_code: "visible.disabled").user).to eq(admin)
+          expect(cat.topic.posts.find_by!(action_code: "pinned.disabled").user).to eq(admin)
+          about_post.revise(admin, raw: "**Topic** description")
+          expect(cat.reload.description).to include("<strong>Simple</strong>")
+
+          sign_in(other_admin)
+          put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
+
+          expect(response.status).to eq(200)
+          expect(cat.reload.description).to eq("<strong>Topic</strong> description")
+          expect(cat.topic.first_post).to eq(about_post)
+          expect(cat.topic).to be_visible
+          expect(cat.topic.pinned_at).to be_present
+          expect(cat.topic).not_to be_pinned_globally
+          expect(cat.topic.posts.find_by!(action_code: "visible.enabled").user).to eq(other_admin)
+          expect(cat.topic.posts.find_by!(action_code: "pinned.enabled").user).to eq(other_admin)
+          expect(cat.simple_description).to eq(description)
+        end
+
+        it "creates an About topic when a simple category switches to topic mode" do
+          cat = Fabricate(:category, user: admin, description_mode: :simple)
+
+          put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
+
+          expect(response.status).to eq(200)
+          expect(cat.reload.topic.first_post.raw).to eq(Category.post_template)
+          expect(response.parsed_body.dig("category", "topic_url")).to eq(cat.topic_url)
+        end
+
         it "logs the changes correctly" do
           category.update!(
             permissions: {
@@ -1799,7 +1929,6 @@ RSpec.describe CategoriesController do
           end
 
           before do
-            SiteSetting.enable_simplified_category_creation = true
             plugin = Plugin::Instance.new
             plugin.stubs(:humanized_name).returns("Test")
             Discourse.plugins_by_name["discourse-test-plugin"] = plugin
@@ -2262,6 +2391,29 @@ RSpec.describe CategoriesController do
 
         expect(response.status).to eq(404)
       end
+
+      it "does not perform N+1 queries when finding multiple categories" do
+        form_template = Fabricate(:form_template)
+        categories =
+          3.times.map do |index|
+            Fabricate(:category, name: "Find perf #{index}", form_template_ids: [form_template.id])
+          end
+        ids = categories.map(&:id)
+
+        get "/categories/find.json", params: { ids: [ids.first], include_permissions: true }
+        single_queries =
+          track_sql_queries do
+            get "/categories/find.json", params: { ids: [ids.first], include_permissions: true }
+          end
+        multi_queries =
+          track_sql_queries do
+            get "/categories/find.json", params: { ids: ids, include_permissions: true }
+          end
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["categories"].map { |cat| cat["id"] }).to contain_exactly(*ids)
+        expect(multi_queries.length).to eq(single_queries.length)
+      end
     end
 
     context "with slug path" do
@@ -2441,6 +2593,55 @@ RSpec.describe CategoriesController do
         expect(response.parsed_body["categories"].map { |c| c["name"] }).to include("Editions")
       end
 
+      it "matches an underscore literally" do
+        Fabricate(:category, name: "a_b")
+        Fabricate(:category, name: "axb")
+
+        post "/categories/search.json", params: { term: "a_b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a_b")
+      end
+
+      it "matches a percent sign literally" do
+        Fabricate(:category, name: "100% cotton")
+        Fabricate(:category, name: "100 cotton")
+
+        post "/categories/search.json", params: { term: "100%" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly(
+          "100% cotton",
+        )
+      end
+
+      it "matches a fullwidth percent sign literally after normalizing it" do
+        Fabricate(:category, name: "100% cotton")
+        Fabricate(:category, name: "100 cotton")
+
+        post "/categories/search.json", params: { term: "100％" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly(
+          "100% cotton",
+        )
+      end
+
+      it "matches a fullwidth underscore literally after normalizing it" do
+        Fabricate(:category, name: "a_b")
+        Fabricate(:category, name: "axb")
+
+        post "/categories/search.json", params: { term: "a＿b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a_b")
+      end
+
+      it "matches a backslash literally" do
+        Fabricate(:category, name: "a\\b")
+        Fabricate(:category, name: "ab")
+
+        post "/categories/search.json", params: { term: "a\\b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a\\b")
+      end
+
       it "limits the number of term words used in SQL filters" do
         long_term = 50.times.map { |index| "word#{index}" }.join(" ")
 
@@ -2551,6 +2752,18 @@ RSpec.describe CategoriesController do
           "Notfoo",
         )
       end
+    end
+
+    it "rejects more category ids than the limit, counting nested ids" do
+      stub_const(CategoriesController, "MAX_CATEGORY_SEARCH_IDS", 2) do
+        post "/categories/search.json",
+             params: {
+               reject_category_ids: [[category.id, category2.id, subcategory.id]],
+             },
+             as: :json
+      end
+
+      expect(response.status).to eq(400)
     end
 
     context "with include_subcategories" do
@@ -2679,6 +2892,88 @@ RSpec.describe CategoriesController do
           subcategory.id,
           category2.id,
         )
+      end
+    end
+
+    context "with only_postable" do
+      fab!(:group)
+      fab!(:moderator)
+      fab!(:reply_only) do
+        Fabricate(
+          :private_category,
+          group: group,
+          permission_type: CategoryGroup.permission_types[:create_post],
+        )
+      end
+
+      before { group.add(user) }
+
+      def postable_ids(params = {})
+        post "/categories/search.json", params: { term: "" }.merge(params)
+        expect(response.status).to eq(200)
+        response.parsed_body["categories"].map { |c| c["id"] }
+      end
+
+      it "returns every visible category to an admin" do
+        sign_in(admin)
+
+        expect(postable_ids(only_postable: true)).to include(reply_only.id, category.id)
+      end
+
+      it "returns nothing to an anonymous visitor" do
+        expect(postable_ids(only_postable: true)).to be_empty
+      end
+
+      it "treats false values as absent" do
+        sign_in(user)
+        params = { term: "", select_category_ids: [category.id, reply_only.id] }
+
+        [false, "false", "0"].each do |only_postable|
+          post "/categories/search.json", params: params.merge(only_postable: only_postable)
+
+          expect(response.parsed_body["categories"].map { |row| row["id"] }).to contain_exactly(
+            category.id,
+            reply_only.id,
+          )
+        end
+      end
+
+      it "filters before paginating" do
+        sign_in(user)
+        params = {
+          term: "",
+          only_postable: true,
+          select_category_ids: [category.id, reply_only.id, category2.id],
+          limit: 1,
+        }
+
+        [category, category2].sort_by(&:id)
+          .each_with_index do |expected, index|
+            post "/categories/search.json", params: params.merge(page: index + 1)
+
+            expect(response.parsed_body["categories"].map { |row| row["id"] }).to eq([expected.id])
+            expect(response.parsed_body["categories_count"]).to eq(2)
+          end
+      end
+
+      it "uses topic creation permissions for staged users" do
+        sign_in(Fabricate(:staged))
+
+        post "/categories/search.json",
+             params: {
+               term: "",
+               only_postable: true,
+               select_category_ids: [category.id, reply_only.id],
+             }
+
+        expect(response.parsed_body["categories"].map { |row| row["id"] }).to eq([category.id])
+      end
+
+      it "works in read-only mode" do
+        Discourse.enable_readonly_mode
+        sign_in(user)
+
+        expect(postable_ids(only_postable: true)).not_to include(reply_only.id)
       end
     end
   end

@@ -5,6 +5,11 @@
   display: none;
 }
 
+body:has(.sidebar-hamburger-dropdown)
+  .fk-d-menu[data-identifier="ai-conversation-menu"] {
+  z-index: z("header") + 1;
+}
+
 body.has-ai-conversations-sidebar {
   .sidebar-sections__back-to-forum {
     order: -1;
@@ -69,8 +74,11 @@ body.has-ai-conversations-sidebar {
   .more-topics__container,
   .private-message-glyph-wrapper,
   .topic-header-participants,
-  .topic-above-footer-buttons-outlet,
   #topic-footer-buttons .topic-footer-main-buttons details {
+    display: none;
+  }
+
+  &:not(.has-external-bot-pm) .topic-above-footer-buttons-outlet {
     display: none;
   }
 
@@ -789,6 +797,27 @@ html.mobile-tab-bar-visible:has(.ai-bot-conversations-index) {
 
     &:active {
       background: var(--d-hover);
+    }
+  }
+}
+
+body.ai-bot-conversations-page {
+  // The select's panel is portaled out of the page's selector.
+  .agent-llm-selector__menu-heading {
+    padding: var(--space-2) 0.75rem;
+    color: var(--primary-700);
+    font-size: var(--font-down-1);
+    font-weight: 600;
+  }
+
+  .agent-llm-selector.--row .d-select__trigger {
+    color: var(--d-button-default-text-color);
+    font-size: var(--font-down-1);
+    font-weight: bold;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--primary);
     }
   }
 }

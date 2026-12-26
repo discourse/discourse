@@ -70,7 +70,9 @@ describe "User Card" do
 
       expect(user_card).to be_showing_user(another_user.username)
       expect(user_card).to have_filter_button
-      expect(user_card.filter_button_text).to match(I18n.t("js.topic.filter_to", count: 2))
+      expect(user_card.filter_button_text).to eq(
+        I18n.t("js.user.filter_posts_in_topic", count: 2, username: another_user.username),
+      )
     end
 
     context "when user has hidden profile" do
@@ -88,7 +90,9 @@ describe "User Card" do
         expect(user_card).to be_showing_user(another_user.username)
         expect(user_card).to have_profile_hidden
         expect(user_card).to have_filter_button
-        expect(user_card.filter_button_text).to match(I18n.t("js.topic.filter_to", count: 2))
+        expect(user_card.filter_button_text).to eq(
+          I18n.t("js.user.filter_posts_in_topic", count: 2, username: another_user.username),
+        )
 
         user_card.click_filter_button
         expect(topic_page).to have_filtered_notice_text(
@@ -111,7 +115,9 @@ describe "User Card" do
         expect(user_card).to be_showing_user(another_user.username)
         expect(user_card).to have_inactive_user
         expect(user_card).to have_filter_button
-        expect(user_card.filter_button_text).to match(I18n.t("js.topic.filter_to", count: 2))
+        expect(user_card.filter_button_text).to eq(
+          I18n.t("js.user.filter_posts_in_topic", count: 2, username: another_user.username),
+        )
 
         user_card.click_filter_button
         expect(topic_page).to have_filtered_notice_text(

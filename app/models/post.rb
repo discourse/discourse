@@ -70,12 +70,18 @@ class Post < ActiveRecord::Base
   has_many :post_hotlinked_media, dependent: :destroy, class_name: "PostHotlinkedMedia"
   has_many :reviewables, as: :target, dependent: :destroy
 
+  before_validation :reject_oversized_raw
   validates_with PostValidator, unless: :skip_validation
   MAX_EDIT_REASON_LENGTH = 1000
   validates :edit_reason, length: { maximum: MAX_EDIT_REASON_LENGTH }
 
   before_save :ensure_edit_reason_length
-
+  before_create :enforce_interactive_bot_post_limits
+  before_update :ensure_first_post_is_not_whisper,
+                if: -> do
+                  will_save_change_to_post_type? || will_save_change_to_post_number? ||
+                    will_save_change_to_topic_id?
+                end
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
@@ -84,19 +90,25 @@ class Post < ActiveRecord::Base
                 :no_bump,
                 :invalidate_oneboxes,
                 :cooking_options,
+                :system_generated_post_length_overhead,
+                :system_generated_post_length_overhead_actor,
                 :skip_unique_check,
                 :skip_validation
 
   MISSING_UPLOADS = "missing uploads"
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"
   NOTICE = "notice"
+  RENDERING_USER_ID_CUSTOM_FIELD = "rendering_user_id"
+  CATEGORY_DESCRIPTION_PROMPT_PREFIX = "category_description_prompt_prefix"
 
   SHORT_POST_CHARS = 1200
+  WORD_PATTERN = /[[:word:]]+/
 
   register_custom_field_type(MISSING_UPLOADS, :json)
   register_custom_field_type(MISSING_UPLOADS_IGNORED, :boolean)
 
   register_custom_field_type(NOTICE, :json)
+  register_custom_field_type(RENDERING_USER_ID_CUSTOM_FIELD, :integer)
 
   scope :private_posts_for_user,
         ->(user) do
@@ -227,6 +239,10 @@ class Post < ActiveRecord::Base
     )
   end
 
+  def self.count_words(raw)
+    raw.scan(WORD_PATTERN).size
+  end
+
   def self.find_by_detail(key, value)
     includes(:post_details).find_by(post_details: { key: key, value: value })
   end
@@ -247,6 +263,10 @@ class Post < ActiveRecord::Base
     post_details.build(key: key, value: value, extra: extra)
   end
 
+  def default_rate_limiter
+    super unless user&.interactive_bot?
+  end
+
   def limit_posts_per_day
     if user && user.new_user_posting_on_first_day? && post_number && post_number > 1
       RateLimiter.new(user, "first-day-replies-per-day", user.first_day_replies_limit, 1.day.to_i)
@@ -259,27 +279,12 @@ class Post < ActiveRecord::Base
   end
 
   def publish_change_to_clients!(type, opts = {})
-    # special failsafe for posts missing topics consistency checks should fix,
-    # but message is safe to skip
-    return unless topic
+    if %i[created revised].include?(type) && DB.transaction_open?
+      publish_change_after_commit(id, type, opts.dup)
+      return
+    end
 
-    skip_topic_stats = opts.delete(:skip_topic_stats)
-
-    message = {
-      id: id,
-      post_number: post_number,
-      updated_at: Time.now,
-      user_id: user_id,
-      last_editor_id: last_editor_id,
-      type: type,
-      version: version,
-    }
-
-    message[:username] = user&.username if type == :created
-    message.merge!(opts)
-
-    publish_message!("/topic/#{topic_id}", message)
-    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+    publish_change_now!(type, **opts)
   end
 
   def publish_message!(channel, message, opts = {})
@@ -365,21 +370,39 @@ class Post < ActiveRecord::Base
     !add_nofollow?
   end
 
+  def rendering_user_id
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD]
+  end
+
+  def rendering_user_id=(user_id)
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD] = user_id.nil? ? nil : user_id.to_i
+  end
+
+  def system_generated_post_length_overhead_for_validation
+    return 0 unless system_generated_post_length_overhead_actor&.is_system_user?
+
+    system_generated_post_length_overhead.to_i
+  end
+
   def markdown_options(opts = {})
     options = opts.dup
     options[:cook_method] = cook_method
 
     # A rule in our Markdown pipeline may have Guardian checks that require a
-    # user to be present. The last editing user of the post will be more
-    # generally up to date than the creating user.
-    options[:user_id] = last_editor_id
+    # user to be present. By default, use the last editing user because they
+    # are more generally up to date than the creating user. Automated copies
+    # may provide a rendering user whose permissions bound the copied raw
+    # without changing its displayed authorship or edit attribution.
+    options[:user_id] = rendering_user_id || last_editor_id
     options[:hashtag_user_ids] = [
       user_id,
       last_editor_id,
+      rendering_user_id,
       *post_revisions.pluck(:user_id),
       *system_message_recipient_ids,
     ].compact
     options[:omit_nofollow] = true if omit_nofollow?
+    options[:topic_id] ||= topic_id if topic_id.present?
     options[:post_id] = id
     options
   end
@@ -396,15 +419,14 @@ class Post < ActiveRecord::Base
         uri = URI.parse(url)
         if FileHelper.is_supported_media?(File.basename(uri.path))
           raw =
-            raw.sub(
-              url,
+            raw.sub(url) do
               Rails.application.routes.url_for(
                 controller: "uploads",
                 action: "show_secure",
                 path: uri.path[1..-1],
                 host: Discourse.current_hostname,
-              ),
-            )
+              )
+            end
         end
       end
     end
@@ -425,10 +447,16 @@ class Post < ActiveRecord::Base
     new_cooked
   end
 
-  def onebox_allowed?(url, onebox, doc)
+  def cook_localization(raw, localizer_id)
+    post_analyzer.cook(raw, cooking_options || {}) do |url, onebox, doc|
+      onebox_allowed?(url, onebox, doc, extra_writer_id: localizer_id)
+    end
+  end
+
+  def onebox_allowed?(url, onebox, doc, extra_writer_id: nil)
     return true if !PostAnalyzer.unvalidated_media?(onebox, url)
 
-    limit = unvalidated_media_limit
+    limit = unvalidated_media_limit(extra_writer_id)
     limit.nil? || PostAnalyzer.embedded_media_count(doc) < limit
   end
 
@@ -639,18 +667,57 @@ class Post < ActiveRecord::Base
     sync_category_description
   end
 
-  def sync_category_description(category = nil)
+  def sync_category_description(category = nil, notify_category_change: true)
     category ||= Category.find_by(topic_id:)
     return unless category
+    return category if category.description_mode_simple?
 
-    if (html = Category.first_paragraph_description(cooked))
-      new_description = html unless html.starts_with?(Category.post_template[..50])
-      return category if category.description == new_description
-      category.update_column(:description, new_description)
+    html = Category.first_paragraph_description(cooked)
+    return unless html
+
+    new_description = category_description_from_cooked(html)
+    return category if category.description == new_description
+
+    updated =
+      Category.where(id: category.id, description_mode: :topic).update_all(
+        description: new_description,
+      )
+    if updated > 0
+      category.description = new_description
       category.publish_category
-      Site.clear_cache
-      category
+      if notify_category_change
+        DB.after_commit do
+          Site.clear_category_localization_cache
+          DiscourseEvent.trigger(:category_description_changed, category)
+        end
+      end
     end
+    category
+  end
+
+  def category_description_from_cooked(html = Category.first_paragraph_description(cooked))
+    return unless html
+
+    source = raw.lstrip
+    prompt_prefix = custom_fields[CATEGORY_DESCRIPTION_PROMPT_PREFIX]
+    return if prompt_prefix.present? && source.start_with?(prompt_prefix)
+    return if source.start_with?("(Replace this first paragraph with a brief description")
+
+    # Older bundled placeholders start with a parenthesis. Avoid loading every locale
+    # on ordinary About edits, while still checking customized templates.
+    other_locales =
+      if source.start_with?("(", "（")
+        I18n.available_locales
+      else
+        overrides =
+          TranslationOverride
+            .where(translation_key: %w[category.post_template category.replace_paragraph])
+            .distinct
+            .pluck(:locale)
+        I18n.available_locales & overrides.map(&:to_sym)
+      end
+    locales = [I18n.locale, SiteSetting.default_locale.to_sym, :en] | other_locales
+    html unless locales.any? { |locale| source.start_with?(Category.post_template(locale:)[..50]) }
   end
 
   def is_reply_by_email?
@@ -749,6 +816,8 @@ class Post < ActiveRecord::Base
       # We need to do this because TopicStatusUpdater also does the decrement
       # and we don't want to double count for the OP.
       UserStatCountUpdater.decrement!(self) if should_update_user_stat
+
+      DiscourseEvent.trigger(:post_hidden, self)
     end
 
     # inform user
@@ -840,9 +909,7 @@ class Post < ActiveRecord::Base
   end
 
   def unsubscribe_url(user)
-    key_value = UnsubscribeKey.create_key_for(user, UnsubscribeKey::TOPIC_TYPE, post: self)
-
-    "#{Discourse.base_url}/email/unsubscribe/#{key_value}"
+    UnsubscribeKey.create_url_for(user, UnsubscribeKey::TOPIC_TYPE, post: self)
   end
 
   def self.url(slug, topic_id, post_number, opts = nil)
@@ -985,7 +1052,10 @@ class Post < ActiveRecord::Base
     result
   end
 
-  before_create { PostCreator.before_create_tasks(self) }
+  before_create do
+    PostCreator.before_create_tasks(self)
+    ensure_first_post_is_not_whisper
+  end
 
   def self.estimate_posts_per_day
     val = Discourse.redis.get("estimated_posts_per_day")
@@ -1056,6 +1126,7 @@ class Post < ActiveRecord::Base
     args = {
       bypass_bump: bypass_bump,
       cooking_options: cooking_options,
+      rendering_user_id: rendering_user_id,
       new_post: new_post,
       post_id: id,
       skip_pull_hotlinked_images: skip_pull_hotlinked_images,
@@ -1111,44 +1182,99 @@ class Post < ActiveRecord::Base
   end
 
   MAX_REPLY_LEVEL = 1000
+  MAX_REPLY_IDS = 10_000
+  MAX_REPLY_EDGES = 50_000
 
   def reply_ids(guardian = nil, only_replies_to_single_post: true)
-    builder = DB.build(<<~SQL)
-      WITH RECURSIVE breadcrumb(id, level) AS (
-        SELECT :post_id, 0
-        UNION
-        SELECT reply_post_id, level + 1
-        FROM post_replies AS r
-          JOIN posts AS p ON p.id = reply_post_id
-          JOIN breadcrumb AS b ON (r.post_id = b.id)
-        WHERE r.post_id <> r.reply_post_id
-          AND b.level < :max_reply_level
-          AND p.topic_id = :topic_id
-      ), breadcrumb_with_count AS (
-          SELECT
-            id,
-            level,
-            COUNT(*) AS count
-          FROM post_replies AS r
-            JOIN breadcrumb AS b ON (r.reply_post_id = b.id)
-          WHERE r.reply_post_id <> r.post_id
-          GROUP BY id, level
+    edges = Hash.new { |hash, key| hash[key] = [] }
+    reply_counts = {}
+
+    counts_branch =
+      if only_replies_to_single_post
+        <<~SQL
+          UNION ALL
+          (
+            SELECT NULL::integer AS post_id, r.reply_post_id, COUNT(*) AS reply_count
+            FROM bounded_reachable AS reached
+              JOIN post_replies AS r ON r.reply_post_id = reached.id
+            WHERE r.post_id <> r.reply_post_id
+            GROUP BY r.reply_post_id
+          )
+        SQL
+      else
+        ""
+      end
+
+    DB
+      .query(
+        <<~SQL,
+        WITH RECURSIVE reachable(id) AS (
+          SELECT :post_id
+          UNION
+          SELECT r.reply_post_id
+          FROM reachable AS reached
+            JOIN post_replies AS r ON r.post_id = reached.id
+            JOIN posts AS p ON p.id = r.reply_post_id
+          WHERE r.post_id <> r.reply_post_id
+            AND p.topic_id = :topic_id
+        ), bounded_reachable(id) AS MATERIALIZED (
+          SELECT id
+          FROM reachable
+          LIMIT :max_reachable
+        )
+        (
+          SELECT r.post_id, r.reply_post_id, NULL::bigint AS reply_count
+          FROM bounded_reachable AS parent
+            JOIN post_replies AS r ON r.post_id = parent.id
+            JOIN bounded_reachable AS child ON child.id = r.reply_post_id
+          WHERE r.post_id <> r.reply_post_id
+          LIMIT :max_edges
+        )
+        #{counts_branch}
+      SQL
+        post_id: id,
+        topic_id: topic_id,
+        max_reachable: MAX_REPLY_IDS + 1,
+        max_edges: MAX_REPLY_EDGES,
       )
-      SELECT id, MIN(level) AS level
-      FROM breadcrumb_with_count
-      /*where*/
-      GROUP BY id
-      ORDER BY id
-    SQL
+      .each do |row|
+        if row.post_id
+          edges[row.post_id] << row.reply_post_id
+        else
+          reply_counts[row.reply_post_id] = row.reply_count
+        end
+      end
 
-    builder.where("level > 0")
+    levels = {}
+    frontier = [id]
 
-    # ignore posts that aren't replies to exactly one post
-    # for example it skips a post when it contains 2 quotes (which are replies) from different posts
-    builder.where("count = 1") if only_replies_to_single_post
+    (1..MAX_REPLY_LEVEL).each do |level|
+      discovered = []
 
-    replies = builder.query_hash(post_id: id, max_reply_level: MAX_REPLY_LEVEL, topic_id: topic_id)
-    replies.each { |r| r.symbolize_keys! }
+      frontier.each do |parent|
+        next unless edges.key?(parent)
+        edges[parent].each do |reply_id|
+          next if levels.key?(reply_id)
+          levels[reply_id] = level
+          discovered << reply_id
+        end
+      end
+
+      break if discovered.empty?
+      frontier = discovered
+    end
+
+    replies =
+      levels
+        .sort_by { |reply_id, _| reply_id }
+        .filter_map do |reply_id, level|
+          # ignore posts that aren't replies to exactly one post
+          # for example it skips a post when it contains 2 quotes (which are replies) from different posts
+          next if only_replies_to_single_post && reply_counts[reply_id] != 1
+          { id: reply_id, level: level }
+        end
+
+    return [] if replies.empty?
 
     secured_ids = Post.secured(guardian).where(id: replies.map { |r| r[:id] }).pluck(:id).to_set
 
@@ -1291,7 +1417,66 @@ class Post < ActiveRecord::Base
     PrettyText.extract_mentions(Nokogiri::HTML5.fragment(cooked))
   end
 
+  def embedded_media_limit(writer)
+    return if writer.staff?
+    return 0 if !writer.guardian.can_embed_media?
+    return 0 if !writer.in_any_groups?(SiteSetting.skip_review_media_groups_map)
+
+    SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
+  end
+
+  protected
+
+  def publish_change_now!(type, skip_topic_stats: false, **opts)
+    return unless topic
+
+    message = {
+      id: id,
+      post_number: post_number,
+      updated_at: Time.now.utc.as_json,
+      user_id: user_id,
+      last_editor_id: last_editor_id,
+      type: type,
+      version: version,
+    }
+
+    message[:username] = user&.username if type == :created
+    message.merge!(opts)
+
+    publish_message!("/topic/#{topic_id}", message)
+    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+  end
+
   private
+
+  def publish_change_after_commit(post_id, type, opts)
+    DB.after_commit do
+      posts = type == :revised ? Post.with_deleted : Post.all
+      posts.find_by(id: post_id)&.publish_change_now!(type, **opts)
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Failed to publish a committed post change")
+    end
+  end
+
+  def ensure_first_post_is_not_whisper
+    return if post_number != 1 || !whisper?
+
+    errors.add(:base, I18n.t("move_posts.first_post_is_whisper"))
+    throw :abort
+  end
+
+  def enforce_interactive_bot_post_limits
+    return unless user&.interactive_bot? && !user.staff?
+
+    # Keep the bot throttled even when validations are skipped or its posts are deleted.
+    RateLimiter.new(user, "create_interactive_bot_post", 1, 1.second).performed!
+    RateLimiter.new(
+      user,
+      "interactive_bot_posts_per_day",
+      SiteSetting.max_interactive_bot_posts_per_day,
+      1.day,
+    ).performed!
+  end
 
   def restore_topic_excerpts
     topic.update_excerpt(excerpt_for_topic)
@@ -1307,24 +1492,23 @@ class Post < ActiveRecord::Base
     topic.topic_allowed_users.pluck(:user_id)
   end
 
-  def unvalidated_media_limit
-    writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id)]
+  def unvalidated_media_limit(extra_writer_id)
+    writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id), extra_writer_id]
 
     User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
-  end
-
-  def embedded_media_limit(writer)
-    return if writer.staff?
-    return 0 if !writer.guardian.can_embed_media?
-    return 0 if !writer.in_any_groups?(SiteSetting.skip_review_media_groups_map)
-
-    SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
   end
 
   def ensure_edit_reason_length
     return if edit_reason.blank? || edit_reason.length <= MAX_EDIT_REASON_LENGTH
 
     errors.add(:edit_reason, :too_long, count: MAX_EDIT_REASON_LENGTH)
+    throw :abort
+  end
+
+  def reject_oversized_raw
+    return unless PostValidator.raw_exceeds_max_length?(self)
+
+    PostValidator.new.validate(self)
     throw :abort
   end
 

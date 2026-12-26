@@ -700,6 +700,15 @@ RSpec.describe Guardian do
         expect(Guardian.new(admin).can_banner_topic?(topic)).to be_falsey
       end
 
+      it "does not allow staff to banner topics whose category no longer exists" do
+        group = Fabricate(:group)
+        private_category = Fabricate(:private_category, group: group)
+        topic = Fabricate(:topic, category: private_category)
+        private_category.destroy!
+
+        expect(Guardian.new(admin).can_banner_topic?(topic.reload)).to be_falsey
+      end
+
       describe "#can_change_archetype?" do
         fab!(:topic)
 
@@ -1834,8 +1843,17 @@ RSpec.describe Guardian do
         expect(Guardian.new(trust_level_4).can_move_posts?(pm)).to be_falsey
       end
 
-      it "returns true when a moderator" do
-        expect(Guardian.new(moderator).can_move_posts?(pm)).to be_truthy
+      it "returns false for a moderator who is not a participant" do
+        expect(Guardian.new(moderator).can_move_posts?(pm)).to be_falsey
+      end
+
+      it "returns true for a moderator who is a participant" do
+        moderator_pm =
+          Fabricate(
+            :private_message_topic,
+            topic_allowed_users: [Fabricate.build(:topic_allowed_user, user: moderator)],
+          )
+        expect(Guardian.new(moderator).can_move_posts?(moderator_pm)).to be_truthy
       end
 
       it "returns true when an admin" do
@@ -1873,7 +1891,15 @@ RSpec.describe Guardian do
         expect(Guardian.new(trust_level_4).can_move_posts?(private_topic)).to be_truthy
       end
 
+      it "returns false for a moderator who cannot see the category" do
+        expect(Guardian.new(moderator).can_see_topic?(private_topic)).to be_falsey
+        expect(Guardian.new(moderator).can_move_posts?(private_topic)).to be_falsey
+      end
+
       it "returns true for a moderator who cannot post in the category" do
+        GroupUser.create!(group: read_only_group, user: moderator)
+
+        expect(Guardian.new(moderator).can_see_topic?(private_topic)).to be_truthy
         expect(Guardian.new(moderator).can_create_post?(private_topic)).to be_falsey
         expect(Guardian.new(moderator).can_move_posts?(private_topic)).to be_truthy
       end
@@ -2408,6 +2434,13 @@ RSpec.describe Guardian do
       user.update(groups: [group])
       expect(Guardian.new(user).can_use_primary_group?(user, group.id)).to be_truthy
     end
+
+    it "is false when the editor cannot see the group" do
+      group.update(visibility_level: Group.visibility_levels[:owners])
+      user.update(groups: [group])
+
+      expect(Guardian.new(moderator).can_use_primary_group?(user, group.id)).to be_falsey
+    end
   end
 
   describe "can_use_flair_group?" do
@@ -2434,6 +2467,23 @@ RSpec.describe Guardian do
     it "is true if the user is a part of the group and the group has a flair" do
       user.update(groups: [group])
       expect(Guardian.new(user).can_use_flair_group?(user, group.id)).to eq(true)
+    end
+
+    it "is true for the user's own flair group even when the group is owners-only" do
+      group.update(
+        visibility_level: Group.visibility_levels[:owners],
+        members_visibility_level: Group.visibility_levels[:owners],
+      )
+      user.update(groups: [group])
+
+      expect(Guardian.new(user).can_use_flair_group?(user, group.id)).to eq(true)
+    end
+
+    it "is false when the editor cannot see the group" do
+      group.update(visibility_level: Group.visibility_levels[:owners])
+      user.update(groups: [group])
+
+      expect(Guardian.new(moderator).can_use_flair_group?(user, group.id)).to eq(false)
     end
   end
 
@@ -2933,26 +2983,16 @@ RSpec.describe Guardian do
       end
     end
 
-    context "when muter's trust level is below tl1" do
+    context "when muter is a new user" do
       let(:guardian) { Guardian.new(trust_level_0) }
-
-      fab!(:trust_level_0)
-
-      it "does not allow muting user" do
-        expect(guardian.can_mute_user?(another_user)).to eq(false)
-      end
-    end
-
-    context "when muter is staff" do
-      let(:guardian) { Guardian.new(admin) }
 
       it "allows muting user" do
         expect(guardian.can_mute_user?(another_user)).to eq(true)
       end
     end
 
-    context "when muters's trust level is tl1" do
-      let(:guardian) { Guardian.new(trust_level_1) }
+    context "when muter is staff" do
+      let(:guardian) { Guardian.new(admin) }
 
       it "allows muting user" do
         expect(guardian.can_mute_user?(another_user)).to eq(true)
@@ -3056,6 +3096,25 @@ RSpec.describe Guardian do
 
     it "returns true for trust_level_4 user" do
       expect(Guardian.new(trust_level_4).can_wiki?(post)).to be_truthy
+    end
+
+    context "when edit history is not visible to the public" do
+      before { SiteSetting.edit_history_visible_to_public = false }
+
+      it "only lets trust level 4 users wiki posts whose history they can read" do
+        expect(Guardian.new(trust_level_4).can_wiki?(post)).to be_falsey
+        expect(Guardian.new(moderator).can_wiki?(post)).to be_truthy
+
+        own_post = Fabricate(:post, user: trust_level_4)
+        expect(Guardian.new(trust_level_4).can_wiki?(own_post)).to be_truthy
+
+        own_post.update!(hidden: true)
+        expect(Guardian.new(trust_level_4).can_wiki?(own_post)).to be_falsey
+        expect(Guardian.new(moderator).can_wiki?(own_post)).to be_truthy
+
+        post.update!(wiki: true)
+        expect(Guardian.new(trust_level_4).can_wiki?(post)).to be_truthy
+      end
     end
 
     context "when post is older than post_edit_time_limit" do

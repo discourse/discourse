@@ -139,14 +139,22 @@ class Reviewable < ActiveRecord::Base
     (@reviewable_filter_type_options || []) | DiscoursePluginRegistry.reviewable_filter_type_options
   end
 
-  def self.custom_reason_filter_options
+  def self.reason_filter_options(user)
+    ReviewableScore
+      .types
+      .except(:notify_user)
+      .map { |type, id| { id:, name: ReviewableScore.type_title(type) } } +
+      custom_reason_filter_options(user).map { |option| option.slice(:id, :name) }
+  end
+
+  def self.custom_reason_filter_options(user = nil)
     registrations =
       (@reviewable_reason_filter_options || []) |
         DiscoursePluginRegistry.reviewable_filter_reason_registrations
 
     registrations.flat_map do |registration|
       options = registration[:options]
-      options = options.call if options.respond_to?(:call)
+      options = options.arity == 1 ? options.call(user) : options.call if options.respond_to?(:call)
 
       Array(options).map { |option| option.merge(filter: registration[:filter]) }
     end
@@ -221,19 +229,23 @@ class Reviewable < ActiveRecord::Base
       )
     reviewable.created_new!
 
-    if target.blank? || !Reviewable.where(target: target, type: reviewable.type).exists?
-      # If there is no target, or no existing reviewable with matching target and type, there's no chance of a conflict
-      reviewable.save!
-    else
-      # In this case, a reviewable might already exist for this (type, target_id) index.
-      # ActiveRecord can only validate indexes using a SELECT before the INSERT which
-      # is not safe under concurrency. Instead, we perform an UPDATE on the status, and return
-      # the previous value. We then know:
-      #
-      #   a) if a previous row existed
-      #   b) if it was changed
-      #
-      # And that allows us to complete our logic.
+    return reviewable.tap(&:save!) if target.blank?
+
+    # Avoid a database error on the normal path where the reviewable already exists.
+    reuse_existing = Reviewable.where(target: target, type: reviewable.type).exists?
+    insert_conflict = nil
+
+    loop do
+      if !reuse_existing
+        begin
+          transaction(requires_new: true) { reviewable.save! }
+          return reviewable
+        rescue ActiveRecord::RecordNotUnique => error
+          constraint = error.cause.try(:result)&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
+          raise if constraint != "index_reviewables_on_type_and_target_id"
+          insert_conflict = error
+        end
+      end
 
       update_args = {
         status: statuses[:pending],
@@ -259,7 +271,8 @@ class Reviewable < ActiveRecord::Base
       old_status = row[0]
 
       if old_status.blank?
-        reviewable.save!
+        raise insert_conflict if insert_conflict
+        reuse_existing = false
       else
         reviewable = find_by(target: target)
 
@@ -270,10 +283,10 @@ class Reviewable < ActiveRecord::Base
           reviewable.log_history(:transitioned, Discourse.system_user)
           reviewable.reopened = true
         end
+
+        return reviewable
       end
     end
-
-    reviewable
   end
 
   def add_score(
@@ -434,8 +447,7 @@ class Reviewable < ActiveRecord::Base
       raise Discourse::InvalidAccess
     end
 
-    (params[:payload] || {}).each { |k, v| payload[k] = v }
-    self.category_id = params[:category_id] if params.has_key?(:category_id)
+    return false unless apply_field_updates(params, performed_by)
 
     result = false
 
@@ -466,6 +478,7 @@ class Reviewable < ActiveRecord::Base
     result = nil
     update_count = false
     Reviewable.transaction do
+      yield if block_given?
       increment_version!(args[:version])
       result = public_send(perform_method, performed_by, args)
 
@@ -768,7 +781,8 @@ class Reviewable < ActiveRecord::Base
     if type
       custom_type = custom_filter_type_options.find { |option| option[:id].to_s == type.to_s }
       if custom_type
-        result = apply_custom_filter(result, custom_type[:filter], custom_type[:value])
+        filter = custom_filters.assoc(custom_type[:filter])&.last
+        result = apply_custom_filter(result, filter, custom_type[:value], user:, status:)
       else
         result = result.where("reviewables.type = ?", Reviewable.sti_class_for(type).sti_name)
       end
@@ -791,9 +805,10 @@ class Reviewable < ActiveRecord::Base
 
     if score_type
       custom_score_type =
-        custom_reason_filter_options.find { |option| option[:id].to_s == score_type.to_s }
+        custom_reason_filter_options(user).find { |option| option[:id].to_s == score_type.to_s }
       if custom_score_type
-        result = apply_custom_filter(result, custom_score_type[:filter], custom_score_type[:value])
+        filter = custom_filters.assoc(custom_score_type[:filter])&.last
+        result = apply_custom_filter(result, filter, custom_score_type[:value], user:, status:)
       else
         score_type = score_type.to_i
         result = result.where(<<~SQL, score_type: score_type)
@@ -836,15 +851,9 @@ class Reviewable < ActiveRecord::Base
       result = result.where("reviewables.score >= ? OR reviewables.force_review", min_score)
     end
 
-    if !custom_filters.empty?
-      result =
-        custom_filters.reduce(result) do |memo, filter|
-          key = filter.first
-          filter_query = filter.last
-
-          next(memo) unless additional_filters[key]
-          filter_query.call(memo, additional_filters[key])
-        end
+    custom_filters.each do |key, callback|
+      next unless additional_filters[key]
+      result = apply_custom_filter(result, callback, additional_filters[key], user:, status:)
     end
 
     # If a reviewable doesn't have a target, allow us to filter on who created that reviewable.
@@ -870,9 +879,11 @@ class Reviewable < ActiveRecord::Base
     result
   end
 
-  def self.apply_custom_filter(result, key, value)
-    filter = custom_filters.find { |registered_filter| registered_filter.first == key }
-    filter ? filter.last.call(result, value) : result
+  def self.apply_custom_filter(result, filter, value, user:, status:)
+    return result unless filter
+    return filter.call(result, value, { user:, status: }) if filter.arity == 3
+
+    filter.call(result, value)
   end
   private_class_method :apply_custom_filter
 
@@ -1076,6 +1087,12 @@ class Reviewable < ActiveRecord::Base
   end
 
   protected
+
+  def apply_field_updates(params, _performed_by)
+    (params[:payload] || {}).each { |k, v| payload[k.to_s] = v }
+    self.category_id = params[:category_id] if params.has_key?(:category_id)
+    true
+  end
 
   def increment_version!(version = nil)
     version_result = nil

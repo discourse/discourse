@@ -124,7 +124,7 @@ module ApplicationHelper
 
     EmberAssets.import_map.each do |stable, real|
       real_url = script_asset_path(real)
-      imports[real_url.sub(File.basename(real), File.basename(stable))] = real_url
+      imports[real_url.sub(File.basename(real)) { File.basename(stable) }] = real_url
     end
 
     JSON.pretty_generate({ imports: }).html_safe
@@ -143,10 +143,9 @@ module ApplicationHelper
       if GlobalSetting.cdn_url
         folder = ActionController::Base.config.relative_url_root || "/"
         path =
-          path.gsub(
-            File.join(GlobalSetting.cdn_url, folder, "/"),
-            File.join(resolved_s3_asset_cdn_url, "/"),
-          )
+          path.gsub(File.join(GlobalSetting.cdn_url, folder, "/")) do
+            File.join(resolved_s3_asset_cdn_url, "/")
+          end
       else
         # we must remove the subfolder path here, assets are uploaded to s3
         # without it getting involved
@@ -548,9 +547,9 @@ module ApplicationHelper
     secondary = "##{public_send(color_method, "secondary")}"
     tertiary = "##{public_send(color_method, "tertiary")}"
 
-    svg_with_colors.gsub!(/var\(\s*--primary\s*\)/, primary)
-    svg_with_colors.gsub!(/var\(\s*--secondary\s*\)/, secondary)
-    svg_with_colors.gsub!(/var\(\s*--tertiary\s*\)/, tertiary)
+    svg_with_colors.gsub!(/var\(\s*--primary\s*\)/) { primary }
+    svg_with_colors.gsub!(/var\(\s*--secondary\s*\)/) { secondary }
+    svg_with_colors.gsub!(/var\(\s*--tertiary\s*\)/) { tertiary }
 
     # Use base64 encoding for better compatibility with complex SVGs
     "data:image/svg+xml;base64,#{Base64.strict_encode64(svg_with_colors)}"
@@ -1225,8 +1224,8 @@ module ApplicationHelper
     end
 
     if Rails.env.test?
-      if ENV["CAPYBARA_PLAYWRIGHT_DEBUG_CLIENT_SETTLED"].present?
-        setup_data[:capybara_playwright_debug_client_settled] = true
+      if Rails.configuration.x.system_test_debug_client_settled
+        setup_data[:system_test_debug_client_settled] = true
       end
 
       # Allow controlling deprecation behavior in tests via environment variable

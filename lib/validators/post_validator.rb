@@ -1,11 +1,26 @@
 # frozen_string_literal: true
 
 class PostValidator < ActiveModel::Validator
+  def self.skips_content_validation?(record)
+    record.acting_user&.staged? ||
+      (record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id))
+  end
+
+  def self.raw_exceeds_max_length?(record)
+    return false if record.skip_validation
+
+    length = record.raw.to_s.length
+    return false if length <= SiteSetting.max_post_length
+    return false if skips_content_validation?(record)
+
+    overhead = record.system_generated_post_length_overhead_for_validation
+    length > SiteSetting.max_post_length + (overhead.positive? ? overhead : 0)
+  end
+
   def validate(record)
     presence(record)
 
-    return if record.acting_user&.staged?
-    return if record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id)
+    return if self.class.skips_content_validation?(record)
 
     post_body_validator(record)
     max_posts_validator(record)
@@ -16,6 +31,8 @@ class PostValidator < ActiveModel::Validator
     if record.errors.empty?
       max_mention_validator(record)
       max_embedded_media_validator(record)
+      media_review_edit_validator(record)
+      watched_words_approval_edit_validator(record)
       max_attachments_validator(record)
       max_links_validator(record)
       max_quotes_validator(record)
@@ -34,7 +51,7 @@ class PostValidator < ActiveModel::Validator
     stripped_length(post)
     return if post.topic&.pm_with_non_human_user?
 
-    raw_quality(post)
+    raw_quality(post) unless skip_min_length?(post)
     WatchedWordsValidator.new(attributes: [:raw]).validate(post) if !post.acting_user&.staged
   end
 
@@ -53,6 +70,12 @@ class PostValidator < ActiveModel::Validator
       else
         SiteSetting.post_length
       end
+
+    range = (1..range.end) if range.begin > 1 && skip_min_length?(post)
+
+    generated_overhead = post.system_generated_post_length_overhead_for_validation
+
+    range = range.begin..(range.end + generated_overhead) if generated_overhead.positive?
 
     StrippedLengthValidator.validate(
       post,
@@ -75,7 +98,7 @@ class PostValidator < ActiveModel::Validator
   def unique_post_validator(post)
     return if SiteSetting.unique_posts_mins == 0
     return if post.skip_unique_check
-    return if post.acting_user&.staff?
+    return if post.acting_user&.staff? || post.acting_user&.interactive_bot?
     return if post.raw.blank?
 
     post.errors.add(:raw, I18n.t(:just_posted_that)) if post.matches_recent_post?
@@ -126,6 +149,27 @@ class PostValidator < ActiveModel::Validator
     end
   end
 
+  def media_review_edit_validator(post)
+    return if post.errors.present? || !regular_user_edit?(post)
+    return if post.acting_user.in_any_groups?(SiteSetting.skip_review_media_groups_map)
+
+    media = PostAnalyzer.new(post.raw, post.topic_id).embedded_media_keys
+    return if media.empty?
+
+    previous_media = PostAnalyzer.new(post.raw_was, post.topic_id).embedded_media_keys
+    post.errors.add(:base, I18n.t(:edit_adds_media_needing_review)) if (media - previous_media).any?
+  end
+
+  def watched_words_approval_edit_validator(post)
+    return if !regular_user_edit?(post)
+
+    topic = post.topic if post.is_first_post?
+    watcher = WordWatcher.new("#{topic&.title} #{post.raw}")
+    return if !watcher.adds_words_requiring_approval?("#{topic&.title_was} #{post.raw_was}")
+
+    post.errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
+  end
+
   def max_attachments_validator(post)
     return if acting_user_is_trusted?(post) || private_message?(post)
 
@@ -162,7 +206,7 @@ class PostValidator < ActiveModel::Validator
   def force_edit_last_validator(post)
     return if post.id
     return if private_message?(post)
-    return if post.acting_user&.staff?
+    return if post.acting_user&.staff? || post.acting_user&.interactive_bot?
     return if SiteSetting.max_consecutive_replies == 0
 
     topic = post.topic
@@ -202,9 +246,20 @@ class PostValidator < ActiveModel::Validator
 
   private
 
+  def regular_user_edit?(post)
+    return false if post.new_record? || !post.will_save_change_to_raw?
+    return false if post.acting_user.nil? || post.acting_user.staff? || post.acting_user.bot?
+
+    !private_message?(post)
+  end
+
   def raw_quality(post)
     return if TextSentinel.body_sentinel(post.raw, private_message: private_message?(post)).valid?
     post.errors.add(:raw, I18n.t(:is_invalid))
+  end
+
+  def skip_min_length?(post)
+    post.whisper? || post.acting_user&.admin?
   end
 
   def acting_user_is_trusted?(post, level = 1)

@@ -38,6 +38,7 @@ bg:
         user_duration:
           one: "%{count} ден"
           other: "%{count} дни"
+        user_message: "Съобщение до потребителя"
         posts_label: "Публикации"
         category_label: "Категория"
         category_fields:
@@ -46,13 +47,11 @@ bg:
           color: "цвят"
         approve_label: "Да"
         reject_label: "Не"
-        category_access_levels:
-          readonly: "Виж"
       tool_summary:
         suspend_user: "Спиране на потребителя"
         silence_user: "Заглушаване на потребителя"
         search: "Търсене"
-        time: "Време "
+        time: "Време"
         summarize: "Обобщаване"
       tool_help:
         create_category: "Създай нова категория"
@@ -99,3 +98,8 @@ bg:
           title: "Отхвърли"
     ai_staff_action_logger:
       removed: "премахнато"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Прегледи"
+          posts: "Публикации"

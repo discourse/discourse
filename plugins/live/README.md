@@ -15,7 +15,7 @@ Live is a Discourse plugin that adds Discord-style voice and video rooms powered
 - **Noise suppression** — optional DTLN-based background noise filtering via WebAssembly. See [Noise Suppression](#noise-suppression).
 - **Live subtitles** — optional viewer-side captions powered by NVIDIA Parakeet speech recognition running locally via WebGPU. See [Live Subtitles](#live-subtitles).
 - **Stage mode** — audio-stage rooms where moderators and speakers appear on stage while up to 200 listeners join the audience. Listeners can raise their hand to queue for the stage, moderators can approve (as session-only speakers), invite listeners to speak, pause requests, dismiss with a cooldown, or mute speakers for everyone, and speakers can step back to the audience anytime. See [Stage rooms](docs/stage-rooms.md).
-- **Video and screen sharing** — optional, off by default. Each room gets a full page at `/live/r/<slug>` with a tile grid; camera and screen share toggle without renegotiation, and senders only encode toward peers who are actually watching the page. Rooms can opt out individually. See [Video](#video).
+- **Video and screen sharing** — enabled by default for logged-in users. Each room gets a full page at `/live/r/<slug>` with a tile grid; camera and screen share toggle without renegotiation, and senders only encode toward peers who are actually watching the page. Rooms can opt out individually. See [Video](#video).
 - **Video settings with background blur** — a per-room video settings modal with a live preview, camera device picker, and MediaPipe-powered background blur with an adjustable strength slider. See [Background Blur](#background-blur).
 - **User-to-user file transfers** — optional mesh-room transfers with a configurable per-file maximum (100 MiB by default), with explicit acceptance, progress/cancel controls, and attachment-only saving. Disabled by default; files are not uploaded to Discourse or scanned for viruses. See [File transfers](docs/file-transfers.md).
 - **Pure browser WebRTC** — signaling through Discourse + MessageBus; media stays peer-to-peer, no SFU/MCU required.
@@ -36,12 +36,16 @@ The plugin seeds a default "Watercooler" room on first enable.
 | `live_enabled`                    | Master switch.                                                                       |
 | `live_allowed_groups`             | Groups that can access live rooms (default: everyone).                              |
 | `live_create_room_allowed_groups` | Groups that can create new rooms (default: admins, moderators, TL2).                 |
+| `live_direct_calls_allowed_groups` | Groups that can start direct calls (default: staff).                                 |
 | `live_max_rooms_per_user`         | Max rooms per creator (default 5).                                                   |
 | `live_participant_ttl_seconds`    | Redis presence TTL in seconds (default 30). Client heartbeat refreshes every 10s.    |
-| `live_video_allowed_groups`       | Groups that can share their camera. Empty turns cameras off site-wide.               |
-| `live_screen_share_allowed_groups` | Groups that can share their screen. Empty turns screen sharing off site-wide.       |
+| `live_video_allowed_groups`       | Groups that can share their camera (default: logged-in users). Empty turns cameras off site-wide. |
+| `live_screen_share_allowed_groups` | Groups that can share their screen (default: logged-in users). Empty turns screen sharing off site-wide. |
+| `live_local_recording_allowed_groups` | Groups that can record calls locally in the browser (default: logged-in users). Empty turns local recording off. |
 | `live_video_max_publishers`       | Max simultaneous video/screen publishers per room (default 8).                       |
 | `live_video_background_blur_enabled` | Allow users to blur their camera background (default on; requires video).        |
+| `live_subtitles_enabled`          | Allow viewers to turn on local live subtitles (default on; requires WebGPU).         |
+| `live_stt_model_base_url`         | Optional base URL for a self-hosted mirror of the subtitles models (default: HuggingFace). |
 | `live_stun_servers`               | STUN server addresses (pipe-separated).                                              |
 | `live_turn_servers`               | TURN server addresses for NAT traversal.                                             |
 | `live_livekit_url`                | WebSocket URL of a self-hosted LiveKit server (empty = mesh only).                   |
@@ -112,15 +116,15 @@ Pre-built assets ship in the [discourse_voice_assets](https://github.com/discour
 
 ## Live Subtitles
 
-Opt-in, viewer-side captions: the user who enables subtitles transcribes the remote audio they already receive with [parakeet.js](https://github.com/ysdede/parakeet.js) running Moondream's Parakeet Ultra or Redux (fine-tunes of NVIDIA Parakeet TDT 0.6b v3, 25 languages) — no audio leaves the browser and nothing is required from the other participants, on either transport.
+Opt-in, viewer-side captions: the user who enables subtitles transcribes the remote audio they already receive locally in the browser using either [parakeet.js](https://github.com/ysdede/parakeet.js) (Moondream's Parakeet Ultra or Redux, 25 European languages) or Cohere Transcribe 2 / 2 Nano (4-bit ONNX encoder on ORT WebGPU + native WGSL decoder adapted from [earshot](https://github.com/rjwittams/earshot), 14 global languages including Arabic, Chinese, Japanese, Korean, and Vietnamese) — no audio leaves the browser and nothing is required from the other participants, on either transport.
 
 ```
-remote stream → Silero VAD (per participant) → utterance PCM → Worker (Parakeet, WebGPU) → caption overlay
+remote stream → Silero VAD (per participant) → utterance PCM → Worker (Parakeet / Cohere, WebGPU) → caption overlay
 ```
 
-Each remote mic stream gets a [Silero VAD](https://github.com/ricky0123/vad) finding utterance boundaries; while a speaker keeps talking, the utterance-so-far is re-transcribed every ~1.5s as a provisional line that updates in place, and the speech-end pass finalizes it. Utterances are transcribed by one shared model in a Web Worker (quantized encoder on WebGPU, int8 decoder on single-threaded WASM — multithreaded WASM would require COOP/COEP headers). Requires WebGPU; gated by the `live_subtitles_enabled` site setting.
+Each remote mic stream gets a [Silero VAD](https://github.com/ricky0123/vad) finding utterance boundaries; while a speaker keeps talking, the utterance-so-far is re-transcribed every ~1.5s as a provisional line that updates in place, and the speech-end pass finalizes it. Utterances are transcribed by one shared model in a Web Worker (no COOP/COEP headers required). Requires WebGPU; gated by the `live_subtitles_enabled` site setting.
 
-Each user picks the model in their voice settings (stored per browser, like the noise-suppression mode; registry in `lib/live/stt-models.js`): **Best quality** (Parakeet Ultra, 4-bit encoder, ~410 MB, the default) or **Smaller** (Parakeet Redux, ternary encoder stored as 2-bit, ~210 MB, less accurate in noise and in several languages). Switching reloads the worker on the new model, and the worker keeps only the current model in storage.
+Each user picks the model in their voice settings (stored per browser, like the noise-suppression mode; registry in `lib/live/stt-models.js`): **Cohere Transcribe 2 Nano** (~280 MB, default, 14 global languages), **Cohere Transcribe 2** (~1.3 GB, 14 global languages), **Parakeet Ultra** (~410 MB, 25 European languages), or **Parakeet Redux** (~210 MB, 25 European languages). Switching reloads the worker on the new model, and the worker keeps only the current model in storage.
 
 The runtime bundles (worker, VAD, onnxruntime, ~30 MB) are pinned and shipped in the discourse_voice_assets gem (served here from `public/javascripts/<gem version>/stt/`, built by the gem's `scripts/build-stt-assets.sh`). The model weights are **not** committed: they download on first use from Discourse's HuggingFace repository ([Discourse/Discourse-STT](https://huggingface.co/Discourse/Discourse-STT), pinned to a commit; kept in a durable Cache API store), or from a self-hosted mirror configured via `live_stt_model_base_url` — see [docs/subtitles-model-mirror.md](docs/subtitles-model-mirror.md) for what to mirror and how.
 

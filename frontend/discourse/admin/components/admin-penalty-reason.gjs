@@ -1,10 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DTextField from "discourse/ui-kit/d-text-field";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const CUSTOM_REASON_KEY = "custom";
@@ -19,6 +20,8 @@ const REASON_KEYS = [
 ];
 
 export default class AdminPenaltyReason extends Component {
+  @service siteSettings;
+
   @tracked selectedReason = CUSTOM_REASON_KEY;
   @tracked customReason = "";
 
@@ -43,26 +46,43 @@ export default class AdminPenaltyReason extends Component {
     this.#updateReason();
   }
 
+  // The key is a second argument so callers that only take the text keep working.
   #updateReason() {
-    this.args.onChangeReason(
-      this.isCustomReason
-        ? this.customReason
-        : i18n(`admin.user.suspend_reasons.${this.selectedReason}`)
-    );
+    if (this.isCustomReason) {
+      this.args.onChangeReason(this.customReason, null);
+    } else {
+      this.args.onChangeReason(
+        i18n(`admin.user.suspend_reasons.${this.selectedReason}`),
+        this.selectedReason
+      );
+    }
   }
 
   <template>
     <div class="penalty-reason-controls">
       {{#if (eq @penaltyType "suspend")}}
-        <label class="suspend-reason-title">{{i18n
+        <label class="suspend-reason-title" id="suspend-reason-title">{{i18n
             "admin.user.suspend_reason_title"
           }}</label>
-        <ComboBox
-          class="suspend-reason"
-          @content={{this.reasons}}
-          @onChange={{this.setSelectedReason}}
-          @value={{this.selectedReason}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="suspend-reason"
+            @ariaLabelledBy="suspend-reason-title"
+            @clearMode="never"
+            @onChange={{this.setSelectedReason}}
+            @options={{this.reasons}}
+            @value={{this.selectedReason}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            class="suspend-reason"
+            @content={{this.reasons}}
+            @onChange={{this.setSelectedReason}}
+            @value={{this.selectedReason}}
+          />
+        {{/if}}
 
         {{#if this.isCustomReason}}
           <DTextField
@@ -72,16 +92,29 @@ export default class AdminPenaltyReason extends Component {
           />
         {{/if}}
       {{else if (eq @penaltyType "silence")}}
-        <label class="silence-reason-title">{{i18n
+        <label class="silence-reason-title" id="silence-reason-title">{{i18n
             "admin.user.silence_reason_title"
           }}</label>
 
-        <ComboBox
-          class="silence-reason"
-          @content={{this.reasons}}
-          @onChange={{this.setSelectedReason}}
-          @value={{this.selectedReason}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="silence-reason"
+            @ariaLabelledBy="silence-reason-title"
+            @clearMode="never"
+            @onChange={{this.setSelectedReason}}
+            @options={{this.reasons}}
+            @value={{this.selectedReason}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            class="silence-reason"
+            @content={{this.reasons}}
+            @onChange={{this.setSelectedReason}}
+            @value={{this.selectedReason}}
+          />
+        {{/if}}
 
         {{#if this.isCustomReason}}
           <DTextField

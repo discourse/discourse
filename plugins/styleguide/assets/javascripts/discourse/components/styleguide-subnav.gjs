@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
 
@@ -20,7 +19,7 @@ import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
  * and `aria-current` carries the state non-visually — `<LinkTo>` emits none of its own.
  */
 const StyleguideSubnav = <template>
-  <div class="styleguide-subnav">
+  <div class="styleguide-subnav" ...attributes>
     <DHorizontalOverflowNav @ariaLabel={{@ariaLabel}}>
       {{#each @groups key="id" as |group|}}
         <li>

@@ -172,6 +172,9 @@ he:
     emotion_surprise:
       title: "😲 הפתעה"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "בהזמנה בלבד"
     ai_artifact:
       link: "הצגה בלשונית חדשה"
       copy_embed: "העתקת הטמעה"
@@ -182,6 +185,11 @@ he:
     unknown_model: "דגם בינה מלאכותית לא ידוע"
     tools:
       custom_name: "%{name} (מותאם אישית)"
+      catalog_names:
+        create_category: "יצירת קטגוריה"
+        delete_category: "מחיקת קטגוריה"
+        list_categories: "הצגת קטגוריות"
+        list_tags: "הצגת תגיות"
       presets:
         browse_web_jina:
           name: "גלישה באינטרנט (jina.ai)"
@@ -193,8 +201,6 @@ he:
           name: "יצירת תמונות…"
         image_generation_custom:
           name: "מותאם"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -281,11 +287,8 @@ he:
           text_color: "צבע הטקסט"
         approve_label: "כן"
         reject_label: "לא"
-        category_access_levels:
-          readonly: "לראות"
         empty_value: "ריק"
       agents:
-        cannot_have_duplicate_tools: "לא יכולים להיות כלים כפולים"
         github_helper:
           name: "מסייע GitHub"
           description: "בוט בינה מלאכותית שמסייע במשימות ובשאלות שקשורות ב־GitHub"
@@ -413,11 +416,9 @@ he:
         read:
           read_private:
             name: "קריאה פרטית"
-            description: "לאפשר גישה לכל הנושאים שיש למשתמש גישה אליהם (כברירת מחדל רק נושאים ציבוריים כלולים)"
         search:
           search_private:
             name: "חיפוש פרטי"
-            description: "לכלול את כל הנושאים שלמשתמש יש גישה אליהם בתוצאות החיפוש (כברירת המחדל רק נושאים ציבוריים כלולים)"
           max_results:
             name: "מספר תוצאות מרבי"
             description: "המספר המרבי של תוצאות שיכללו בחיפוש - אם ייעשה שימוש בכללי ברירת מחדל ריקים והספירה תשתנה בהתאם לדגם שבשימוש. הערך הגבוה ביותר הוא 100."
@@ -552,6 +553,9 @@ he:
       edit_category:
         errors:
           not_found: "לא נמצאה קטגוריה."
+      get_category:
+        errors:
+          not_found: "לא נמצאה קטגוריה."
       set_category_permissions:
         errors:
           not_found: "לא נמצאה קטגוריה."
@@ -656,6 +660,11 @@ he:
       errors:
         disabled: "יכולת התרגום של הבינה המלאכותית אינה מוגדרת במלואה."
         all_posts_translated: "כל הפוסטים בנושא הזה כבר מתורגמים."
+    concepts:
+      activity_report:
+        metrics:
+          views: "צפיות"
+          posts: "פרסומים"
     errors:
       quota_exceeded: "חרגת מהמכסה למודל הזה. נא לנסות שוב בעוד %{relative_time}."
       quota_required: "חובה לציין כמות אסימונים מרבית, שימושים או עלות למודל הזה"

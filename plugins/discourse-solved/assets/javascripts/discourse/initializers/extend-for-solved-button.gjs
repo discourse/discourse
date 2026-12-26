@@ -1,8 +1,9 @@
 import Component from "@glimmer/component";
+import { ajax } from "discourse/lib/ajax";
 import { helperContext } from "discourse/lib/helpers";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import Category from "discourse/models/category";
-import { i18n } from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 import SolvedAcceptAnswerButton from "../components/solved-accept-answer-button.gjs";
 import SolvedAcceptedAnswers from "../components/solved-accepted-answers.gjs";
 import SolvedSharedIssueButton from "../components/solved-shared-issue-button.gjs";
@@ -21,7 +22,7 @@ function topicHasSolvedEnabled(topic) {
   }
 
   const category = Category.findById(topic.category_id);
-  if (category?.custom_fields?.enable_accepted_answers === "true") {
+  if (category?.enable_accepted_answers) {
     return true;
   }
 
@@ -34,6 +35,7 @@ function initializeWithApi(api) {
   customizePostMenu(api);
   handleMessages(api);
   customizeNotificationDescriptions(api);
+  addProfileSidebarStat(api);
 
   if (api.addDiscoveryQueryParam) {
     api.addDiscoveryQueryParam("solved", { replace: true, refreshModel: true });
@@ -65,6 +67,32 @@ function customizeNotificationDescriptions(api) {
       }
 
       return value;
+    }
+  );
+}
+
+function addProfileSidebarStat(api) {
+  api.registerValueTransformer(
+    "user-profile-stats",
+    ({ value, context: { summary } }) => {
+      if (
+        !helperContext().siteSettings.solved_enabled ||
+        !summary.solved_count
+      ) {
+        return value;
+      }
+
+      return [
+        ...value,
+        {
+          key: "solutions",
+          icon: "square-check",
+          color: "var(--success)",
+          label: i18n("solutions"),
+          value: I18n.toNumber(summary.solved_count, { precision: 0 }),
+          route: "userActivity.solved",
+        },
+      ];
     }
   );
 }
@@ -144,11 +172,14 @@ function customizePostMenu(api) {
 }
 
 function handleMessages(api) {
-  const callback = async (controller, message) => {
+  const callback = async (controller) => {
     const topic = controller.model;
 
     if (topic) {
-      setAcceptedSolutions(topic, message.accepted_answers);
+      const acceptedAnswers = await ajax("/solution/accepted_answers.json", {
+        data: { topic_id: topic.id },
+      });
+      setAcceptedSolutions(topic, acceptedAnswers);
     }
   };
 
@@ -173,7 +204,7 @@ export default {
     withPluginApi(initializeWithApi);
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("activity", {
+      api.registerCommandCenterUserLink("activity", {
         name: "activity-solved",
         route: "userActivity.solved",
         label: "solved.title",

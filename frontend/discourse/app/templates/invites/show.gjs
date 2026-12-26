@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import CodeLoginForm from "discourse/components/code-login-form";
 import FullnameInput from "discourse/components/fullname-input";
@@ -73,7 +72,9 @@ export default <template>
             {{#if @controller.externalAuthsOnly}}
               {{! authOptions are present once the user has followed the OmniAuth flow (e.g. twitter/google/etc) }}
               {{#if @controller.authOptions}}
-                {{#unless @controller.isInviteLink}}
+                {{#unless
+                  (or @controller.isInviteLink @controller.emailAuthenticatedBy)
+                }}
                   <DInputTip
                     id="account-email-validation"
                     @validation={{@controller.emailValidation}}

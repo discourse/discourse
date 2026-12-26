@@ -178,7 +178,8 @@
     display: flex;
     margin-bottom: 0.5em;
 
-    .select-kit {
+    .select-kit,
+    .d-select {
       min-width: 10em;
     }
 
@@ -258,7 +259,8 @@
       margin: 0 0 0.5em 0;
     }
 
-    .category-chooser {
+    .category-chooser,
+    .d-select-category {
       width: 100%;
     }
   }
@@ -291,40 +293,6 @@
       align-items: center;
       margin-left: 1em;
     }
-  }
-}
-
-.user-flag-percentage {
-  display: flex;
-  align-items: center;
-  margin-left: 0.5em;
-
-  .percentage-label {
-    margin-right: 0.25em;
-
-    &.agreed {
-      color: var(--success);
-
-      + .d-icon {
-        color: var(--success);
-      }
-    }
-
-    &.disagreed {
-      color: var(--danger);
-
-      + .d-icon {
-        color: var(--danger);
-      }
-    }
-
-    &.ignored {
-      color: var(--primary-medium);
-    }
-  }
-
-  .d-icon {
-    font-size: 0.9em;
   }
 }
 
@@ -566,10 +534,6 @@
     align-items: center;
   }
 
-  .user-flag-percentage {
-    margin-left: 0.5em;
-  }
-
   .d-icon {
     font-size: var(--font-down-1);
     color: var(--primary-medium);
@@ -679,6 +643,12 @@
       margin: 0;
     }
 
+    .d-select-tag {
+      margin: 0;
+      min-width: 0;
+      max-width: 100%;
+    }
+
     .reviewable-input-text {
       width: 100%;
       margin-bottom: 0;
@@ -698,7 +668,8 @@
   }
 
   .category-id {
-    .category-chooser {
+    .category-chooser,
+    .d-select-category {
       height: 100%;
     }
   }

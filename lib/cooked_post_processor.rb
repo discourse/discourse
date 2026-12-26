@@ -12,6 +12,7 @@ class CookedPostProcessor
     @dirty = false
     @opts = opts
     @post = post
+    @post.rendering_user_id ||= opts[:rendering_user_id] if opts[:rendering_user_id]
     @model = post
     @previous_cooked = (@post.cooked || "").dup
     # NOTE: we re-cook the post here in order to prevent timing issues with edits
@@ -263,7 +264,7 @@ class CookedPostProcessor
           # Look for optimized video
           upload = Upload.get_from_url(src)
           if upload && optimized_video = OptimizedVideo.find_by(upload_id: upload.id)
-            optimized_url = Discourse.store.cdn_url(optimized_video.optimized_upload.url)
+            optimized_url = optimized_video.cooked_url
             # Only update if the URL is different
             if container["data-video-src"] != optimized_url
               container["data-original-video-src"] = container["data-video-src"] unless container[
@@ -311,8 +312,10 @@ class CookedPostProcessor
         end
 
         el = el.parent if %w[video audio].include?(el.parent.name)
+        el = el.parent if el.parent&.classes&.include?("video-container")
 
-        el = el.parent if el.parent.classes.include?("video-container")
+        # A placeholder for an earlier blocked child may already have replaced this element
+        next if !el.ancestors.include?(@doc)
 
         add_blocked_hotlinked_media_placeholder!(el, src)
       end

@@ -34,6 +34,7 @@ et:
           other: "Omanikud"
       manage:
         name: "Nimi"
+        board_description: "Kirjeldus"
         constraint_categories: "Liigid"
         constraint_tags: "Sildid"
         columns:

@@ -90,59 +90,82 @@ class DiscourseDiff
     "<div class=\"revision-content --previous\">#{left.join}</div><div class=\"revision-content --current\">#{right.join}</div>"
   end
 
-  def side_by_side_markdown
-    i = 0
-    table = ["<table class=\"markdown\">"]
-    while i < line_by_line_diff.size
-      table << "<tr>"
-      op_code = line_by_line_diff[i][1]
-      if op_code == :common
-        table << "<td class=\"--previous\">#{line_by_line_diff[i][0]}</td>"
-        table << "<td class=\"--current\">#{line_by_line_diff[i][0]}</td>"
+  def inline_markdown
+    html = +'<div class="raw-diff">'
+    each_markdown_row(unified: true) do |operation, previous, current|
+      if operation == :common
+        html << "<span>#{previous}</span>"
       else
-        if op_code == :delete
-          opposite_op_code = :add
-          first = i
-          second = i + 1
-        else
-          opposite_op_code = :delete
-          first = i + 1
-          second = i
-        end
-
-        if i + 1 < line_by_line_diff.size && line_by_line_diff[i + 1][1] == opposite_op_code
-          before_tokens, after_tokens =
-            tokenize_markdown(line_by_line_diff[first][0]),
-            tokenize_markdown(line_by_line_diff[second][0])
-          if (before_tokens.size - after_tokens.size).abs > MAX_DIFFERENCE
-            before_tokens, after_tokens =
-              tokenize_line(line_by_line_diff[first][0]),
-              tokenize_line(line_by_line_diff[second][0])
-          end
-          diff = ONPDiff.new(before_tokens, after_tokens).short_diff
-          deleted, inserted = generate_side_by_side_markdown(diff)
-          table << "<td class=\"--previous\">#{deleted.join}</td>"
-          table << "<td class=\"--current\">#{inserted.join}</td>"
-          i += 1
-        else
-          if op_code == :delete
-            table << "<td class=\"--previous diff-del\">#{line_by_line_diff[i][0]}</td>"
-            table << "<td class=\"--current\"></td>"
-          else
-            table << "<td class=\"--previous\"></td>"
-            table << "<td class=\"--current diff-ins\">#{line_by_line_diff[i][0]}</td>"
-          end
-        end
+        previous = highlight_lines(previous) if operation == :delete
+        current = highlight_lines(current) if operation == :add
+        tokenize_line(previous).each { |line| html << "<del>#{line}</del>" }
+        tokenize_line(current).each { |line| html << "<ins>#{line}</ins>" }
       end
+    end
+    html << "</div>"
+  end
+
+  def side_by_side_markdown
+    table = +'<table class="markdown">'
+    each_markdown_row(unified: false) do |operation, previous, current|
+      table << "<tr>"
+      table << %(<td class="--previous#{" diff-del" if operation == :delete}">#{previous}</td>)
+      table << %(<td class="--current#{" diff-ins" if operation == :add}">#{current}</td>)
       table << "</tr>"
-      i += 1
     end
     table << "</table>"
-
-    table.join
   end
 
   private
+
+  def each_markdown_row(unified:)
+    markdown_rows.each do |operation, content|
+      case operation
+      when :common
+        yield operation, content, content
+      when :delete
+        yield operation, content, ""
+      when :add
+        yield operation, "", content
+      when :replace
+        previous, current = render_markdown_pair(content, unified:)
+        yield operation, previous, current
+      end
+    end
+  end
+
+  def markdown_rows
+    @markdown_rows ||=
+      begin
+        lines = line_by_line_diff
+        rows = []
+        i = 0
+        while i < lines.size
+          text, operation = lines[i]
+          following, next_operation = lines[i + 1]
+          if (operation == :delete && next_operation == :add) ||
+               (operation == :add && next_operation == :delete)
+            previous, current = operation == :delete ? [text, following] : [following, text]
+            rows << [:replace, markdown_word_diff(previous, current)]
+            i += 1
+          else
+            rows << [operation, text]
+          end
+          i += 1
+        end
+        rows
+      end
+  end
+
+  def markdown_word_diff(previous, current)
+    before_tokens = tokenize_markdown(previous)
+    after_tokens = tokenize_markdown(current)
+    if (before_tokens.size - after_tokens.size).abs > MAX_DIFFERENCE
+      before_tokens = tokenize_line(previous)
+      after_tokens = tokenize_line(current)
+    end
+    ONPDiff.new(before_tokens, after_tokens).short_diff
+  end
 
   def block_by_block_diff
     @block_by_block_diff ||=
@@ -154,19 +177,16 @@ class DiscourseDiff
   end
 
   def line_by_line_diff
-    @line_by_line_diff ||=
-      begin
-        before_markdown = tokenize_line(CGI.escapeHTML(@before))
-        after_markdown = tokenize_line(CGI.escapeHTML(@after))
-        ONPDiff.new(before_markdown, after_markdown).short_diff
-      end
+    before_markdown = tokenize_line(CGI.escapeHTML(@before))
+    after_markdown = tokenize_line(CGI.escapeHTML(@after))
+    ONPDiff.new(before_markdown, after_markdown).short_diff
   end
 
   def tokenize_line(text)
-    text.scan(/[^\r\n]+[\r\n]*/)
+    text.scan(/\A[\r\n]+|[^\r\n]+[\r\n]*/)
   end
 
-  MARKDOWN_TOKEN_REGEXP = /\w+[ \t]*|\W/
+  MARKDOWN_TOKEN_REGEXP = /&(?:lt|gt|amp|quot|#39);|\w+[ \t]*|\W/
   private_constant :MARKDOWN_TOKEN_REGEXP
 
   def tokenize_markdown(text)
@@ -220,20 +240,29 @@ class DiscourseDiff
     [deleted, inserted]
   end
 
-  def generate_side_by_side_markdown(diff)
-    deleted, inserted = [], []
-    diff.each do |d|
-      case d[1]
-      when :common
-        deleted << d[0]
-        inserted << d[0]
-      when :delete
-        deleted << "<del>#{d[0]}</del>"
-      when :add
-        inserted << "<ins>#{d[0]}</ins>"
+  def render_markdown_pair(diff, unified:)
+    previous = +""
+    current = +""
+    diff.each do |text, operation|
+      if operation == :common
+        previous << text
+        current << text
+      else
+        target = operation == :delete ? previous : current
+        if unified
+          target << highlight_lines(text)
+        else
+          tag = operation == :delete ? "del" : "ins"
+          target << "<#{tag}>#{text}</#{tag}>"
+        end
       end
     end
-    [deleted, inserted]
+    [previous, current]
+  end
+
+  # Each line gets its own marker, so highlights cannot span line breaks.
+  def highlight_lines(text)
+    text.gsub(/[^\r\n]+/) { |line| "<span>#{line}</span>" }
   end
 
   class HtmlTokenizer < Nokogiri::XML::SAX::Document

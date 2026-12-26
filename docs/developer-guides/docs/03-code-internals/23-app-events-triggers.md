@@ -162,23 +162,6 @@ No arguments passed to this event.
 | -------- | ------------------- | -------- | -------------- | ----------- |
 | 1        | result1.interaction | property | True           | -           |
 
-#### chat:modify-selection [:link:](https://github.com/discourse/discourse/blob/main/plugins/chat/assets/javascripts/discourse/initializers/chat-keyboard-shortcuts.js#L77)
-
-| Position | Argument           | Type     | Always Present | Description |
-| -------- | ------------------ | -------- | -------------- | ----------- |
-| 1        | event              | variable | True           | -           |
-| 2        | objectArg2         | object   | True           | -           |
-| -        | objectArg2.type    | variable | True           | -           |
-| -        | objectArg2.context | property | True           | -           |
-
-#### chat:open-insert-link-modal [:link:](https://github.com/discourse/discourse/blob/main/plugins/chat/assets/javascripts/discourse/initializers/chat-keyboard-shortcuts.js#L89)
-
-| Position | Argument           | Type     | Always Present | Description |
-| -------- | ------------------ | -------- | -------------- | ----------- |
-| 1        | event              | variable | True           | -           |
-| 2        | objectArg2         | object   | True           | -           |
-| -        | objectArg2.context | property | True           | -           |
-
 #### chat:open-url [:link:](https://github.com/discourse/discourse/blob/main/plugins/chat/assets/javascripts/discourse/routes/chat.js#L66)
 
 | Position | Argument | Type     | Always Present | Description |
@@ -300,7 +283,7 @@ No arguments passed to this event.
 
 No arguments passed to this event.
 
-#### composer:find-similar [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L57)
+#### composer:find-similar [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L83)
 
 No arguments passed to this event.
 
@@ -353,7 +336,7 @@ No arguments passed to this event.
 | 1        | objectArg1       | object   | True           | -           |
 | -        | objectArg1.model | property | True           | -           |
 
-#### composer:opened [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L81)
+#### composer:opened [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L22)
 
 No arguments passed to this event.
 
@@ -400,13 +383,13 @@ No arguments passed to this event.
 
 No arguments passed to this event.
 
-#### composer:resized [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L73)
+#### composer:resized [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L125)
 
 No arguments passed to this event.
 
 <details><summary>Detailed List</summary>
 
-##### /frontend/discourse/app/components/composer-body.js#73 [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L73)
+##### /frontend/discourse/app/components/composer-body.gjs#125 [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L125)
 
 No arguments passed to this event.
 
@@ -1360,7 +1343,7 @@ No arguments passed to this event.
 | 1        | objectArg1      | object | True           | -           |
 | -        | objectArg1.type | string | True           | -           |
 
-#### topic:scrolled [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/discourse-topic.js#L102)
+#### topic:scrolled [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/discourse-topic.gjs#L50)
 
 | Position | Argument | Type     | Always Present | Description |
 | -------- | -------- | -------- | -------------- | ----------- |

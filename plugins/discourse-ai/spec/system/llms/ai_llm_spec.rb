@@ -16,11 +16,14 @@ RSpec.describe "Managing LLM configurations" do
   it "correctly sets defaults" do
     visit "/admin/plugins/discourse-ai/ai-models/new?type=llm"
 
-    find("[data-template-id='anthropic-claude-opus-5'] button").click()
+    within("[data-template-id='anthropic-claude-opus-5-5']") do
+      expect(page).to have_content(
+        I18n.t("js.discourse_ai.llms.model_description.anthropic-claude-opus-5-5"),
+      )
+      find("button").click
+    end
 
-    secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
-    secret_selector.expand
-    secret_selector.select_row_by_value(ai_secret.id)
+    PageObjects::Components::AiSelect.new(".ai-secret-selector__dropdown").pick_value(ai_secret.id)
 
     form.submit
 
@@ -32,15 +35,26 @@ RSpec.describe "Managing LLM configurations" do
     expect(llm.api_key).to eq("abcd")
 
     preset = DiscourseAi::Completions::Llm.presets.find { |p| p[:id] == "anthropic" }
-    model_preset = preset[:models].find { |m| m[:name] == "claude-opus-5" }
+    model_preset = preset[:models].find { |m| m[:name] == "claude-opus-5-5" }
 
-    expect(llm.name).to eq("claude-opus-5")
+    expect(llm.name).to eq("claude-opus-5-5")
     expect(llm.url).to eq(preset[:endpoint])
     expect(llm.tokenizer).to eq(preset[:tokenizer].to_s)
     expect(llm.max_prompt_tokens.to_i).to eq(model_preset[:tokens])
     expect(llm.provider).to eq("anthropic")
     expect(llm.display_name).to eq(model_preset[:display_name])
-    expect(llm.provider_params["prompt_caching"]).to eq("tool_results")
+    expect(llm.provider_params).to include(
+      "prompt_caching" => "tool_results",
+      "enable_reasoning" => true,
+      "adaptive_thinking" => true,
+    )
+  end
+
+  it "falls back to manual configuration for a retired model template" do
+    visit "/admin/plugins/discourse-ai/ai-llms/new?llmTemplate=open_router-retired-model"
+
+    expect(form.field("name")).to have_value("")
+    expect(form.field("display_name")).to have_value("")
   end
 
   it "manually configures an LLM" do
@@ -62,9 +76,7 @@ RSpec.describe "Managing LLM configurations" do
     form.field("name").fill_in("llava-hf/llava-v1.6-mistral-7b-hf")
     form.field("url").fill_in("srv://self-hostest.test")
 
-    secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
-    secret_selector.expand
-    secret_selector.select_row_by_value(ai_secret.id)
+    PageObjects::Components::AiSelect.new(".ai-secret-selector__dropdown").pick_value(ai_secret.id)
 
     form.field("max_prompt_tokens").fill_in(8000)
     form.field("provider").select("vllm")
@@ -176,9 +188,8 @@ RSpec.describe "Managing LLM configurations" do
       expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)
 
       find(".ai-llm-editor__add-quota-btn").click
-      select_kit = PageObjects::Components::SelectKit.new(".group-chooser")
-      select_kit.expand
-      select_kit.select_row_by_value(1)
+      group_select = SiteSetting.enable_new_select_controls ? ".d-select-group" : ".group-chooser"
+      PageObjects::Components::AiSelect.new(".ai-llm-quota-modal #{group_select}").pick_value(1)
       form = PageObjects::Components::FormKit.new(".ai-llm-quota-modal form")
       form.field("max_tokens").fill_in(2000)
       form.submit

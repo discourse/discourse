@@ -115,18 +115,14 @@ RSpec.describe "Inserting templates in the chat composer" do
     it "inserts plain and variable templates by shortcut before and during a reply" do
       chat_page.visit_channel(channel_1)
 
-      channel_page.composer.focus
-      expect(channel_page.composer).to be_focused
-      insert_template_modal.open_with_keyboard_shortcut
+      insert_template_modal.open_with_keyboard_shortcut(channel_page.composer)
       expect(insert_template_modal).to be_open
       insert_template_modal.select_template(template_simple.id)
       expect(channel_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
 
       channel_page.composer.fill_in(with: "")
       expect(channel_page.composer).to be_blank
-      channel_page.composer.focus
-      expect(channel_page.composer).to be_focused
-      insert_template_modal.open_with_keyboard_shortcut
+      insert_template_modal.open_with_keyboard_shortcut(channel_page.composer)
       expect(insert_template_modal).to be_open
       insert_template_modal.select_template(template_variables.id)
       expect(channel_page.composer.value.strip).to eq(
@@ -136,9 +132,7 @@ RSpec.describe "Inserting templates in the chat composer" do
       channel_page.composer.fill_in(with: "")
       expect(channel_page.composer).to be_blank
       channel_page.reply_to(message_1)
-      channel_page.composer.focus
-      expect(channel_page.composer).to be_focused
-      insert_template_modal.open_with_keyboard_shortcut
+      insert_template_modal.open_with_keyboard_shortcut(channel_page.composer)
       expect(insert_template_modal).to be_open
       insert_template_modal.select_template(template_variables.id)
       expect(channel_page.composer.value.strip).to eq(
@@ -174,18 +168,14 @@ RSpec.describe "Inserting templates in the chat composer" do
     it "inserts plain and variable templates by shortcut in a thread" do
       chat_page.visit_thread(message_2.thread)
 
-      thread_page.composer.focus
-      expect(thread_page.composer).to be_focused
-      insert_template_modal.open_with_keyboard_shortcut
+      insert_template_modal.open_with_keyboard_shortcut(thread_page.composer)
       expect(insert_template_modal).to be_open
       insert_template_modal.select_template(template_simple.id)
       expect(thread_page.composer.value.strip).to eq(template_simple.first_post.raw.strip)
 
       thread_page.composer.fill_in(with: "")
       expect(thread_page.composer).to be_blank
-      thread_page.composer.focus
-      expect(thread_page.composer).to be_focused
-      insert_template_modal.open_with_keyboard_shortcut
+      insert_template_modal.open_with_keyboard_shortcut(thread_page.composer)
       expect(insert_template_modal).to be_open
       insert_template_modal.select_template(template_variables.id)
       expect(thread_page.composer.value.strip).to eq(

@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -11,6 +10,7 @@ import BulkPinOptions from "discourse/components/modal/feature-topic/bulk-pin-op
 import { extractError } from "discourse/lib/ajax-error";
 import { topicLevels } from "discourse/lib/notification-levels";
 import renderTag from "discourse/lib/render-tag";
+import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import { escapeExpression } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Topic from "discourse/models/topic";
@@ -21,6 +21,7 @@ import DModal from "discourse/ui-kit/d-modal";
 import DRadioButton from "discourse/ui-kit/d-radio-button";
 import { categoryBadgeHTML } from "discourse/ui-kit/helpers/d-category-link";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 
 const _customActions = {};
@@ -30,6 +31,8 @@ export function addBulkDropdownAction(name, customAction) {
 }
 
 export default class BulkTopicActions extends Component {
+  @service siteSettings;
+
   @service toasts;
 
   /** @type {import("@glint/template").ComponentLike | null} */
@@ -176,6 +179,19 @@ export default class BulkTopicActions extends Component {
   @action
   registerCustomAction(customAction) {
     this.customAction = customAction;
+  }
+
+  @action
+  submit(opts = {}) {
+    return applyBehaviorTransformer(
+      "bulk-topic-actions:perform-action",
+      () => this.performAction(opts),
+      {
+        action: this.model.action,
+        categoryId: this.categoryId,
+        topics: this.model.bulkSelectHelper.selected,
+      }
+    );
   }
 
   @action
@@ -508,17 +524,32 @@ export default class BulkTopicActions extends Component {
             </div>
           {{else}}
             {{#if @model.description}}
-              <p class="topic-bulk-actions-modal__description">{{trustHTML
-                  @model.description
-                }}</p>
+              <p
+                class="topic-bulk-actions-modal__description"
+                id="bulk-topic-actions-description"
+              >{{trustHTML @model.description}}</p>
             {{/if}}
 
             {{#if this.isCategoryAction}}
               <p>
-                <CategoryChooser
-                  @onChange={{this.onCategoryChange}}
-                  @value={{this.categoryId}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectCategory
+                    @ariaLabelledBy={{if
+                      @model.description
+                      "bulk-topic-actions-description"
+                    }}
+                    @emit="ids"
+                    @onChange={{this.onCategoryChange}}
+                    @permission="create"
+                    @value={{this.categoryId}}
+                  />
+                {{else}}
+                  <CategoryChooser
+                    @onChange={{this.onCategoryChange}}
+                    @value={{this.categoryId}}
+                  />
+                {{/if}}
               </p>
             {{/if}}
 
@@ -531,6 +562,7 @@ export default class BulkTopicActions extends Component {
                     >
                       <DRadioButton
                         @name="notification_level"
+                        @onChange={{fn (mut this.notificationLevelId)}}
                         @selection={{this.notificationLevelId}}
                         @value={{level.id}}
                       />
@@ -558,7 +590,7 @@ export default class BulkTopicActions extends Component {
             {{#if this.isPinAction}}
               <BulkPinOptions
                 @category={{this.soleCategory}}
-                @onPin={{this.performAction}}
+                @onPin={{this.submit}}
               />
             {{/if}}
 
@@ -613,7 +645,7 @@ export default class BulkTopicActions extends Component {
           <DButton
             class="btn-primary"
             id="bulk-topics-confirm"
-            @action={{this.performAction}}
+            @action={{this.submit}}
             @disabled={{this.disabledSubmit}}
             @translatedLabel={{this.confirmButtonLabel}}
           />

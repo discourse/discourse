@@ -85,6 +85,7 @@ fi:
   redirect_warning: "Emme pystyneet varmistamaan, että klikkaamasi linkki on oikeasti lähetetty foorumille. Jos haluat silti jatkaa, klikkaa alla olevaa linkkiä."
   on_another_topic: "Toisessa ketjussa"
   topic_category_changed: "Alueelta %{from} alueelle %{to}"
+  topic_category_changed_from: "Käyttäjältä %{from}"
   topic_tag_changed:
     added_and_removed: "Lisättiin %{added} ja poistettiin %{removed}"
     added: "Lisättiin %{added}"
@@ -528,7 +529,6 @@ fi:
   removed_direct_reply_full_quotes: "Automaattisesti poistettu koko edellisen viestin lainaus."
   watched_words_auto_tag: "Automaattisesti merkitty ketju"
   create_pm_on_existing_topic: "Et voi luoda yksityisviestiä olemassa olevasta ketjusta."
-  slow_mode_enabled: "Tämä ketju on hidastetussa tilassa."
   just_posted_that: "on liian samanlainen kuin aiempi viestisi"
   invalid_characters: "sisältää epäkelpoja merkkejä"
   is_invalid: "vaikuttaa epäselvältä, olihan se kokonainen virke?"
@@ -655,21 +655,6 @@ fi:
       body: |
         Pyyntösi ryhmään @%{group_name} liittymiseksi on hyväksytty, ja olet nyt jäsen.
   education:
-    until_posts:
-      one: "ensimmäisen %{count} viestin"
-      other: "ensimmäisen %{count} viestin"
-    "new-topic": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Ennen kuin lähetät viestin, valitse kategoria tai tunniste ryhmitelläksesi tämän aiheen siihen liittyvien keskustelujen kanssa, jotta muiden on helppo löytää se.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
-    "new-reply": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Muista, että olemme kaikki oikeita ihmisiä. Ole ystävällinen muille yhteisön jäsenille.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
     dominating_topic: Olet kirjoittanut paljon tähän aiheeseen! Voisit antaa muillekin mahdollisuuden osallistua.
     get_a_room:
       one: Olet vastannut käyttäjälle @%{reply_username} kerran, tiesitkö, että voit lähettää hänelle henkilökohtaisen viestin?
@@ -686,6 +671,8 @@ fi:
         featured_link: "Ketjulinkki"
         category_id: "Alue"
       post:
+        raw: "Leipäteksti"
+      post_localization:
         raw: "Leipäteksti"
       user_profile:
         bio_raw: "Tietoa minusta"
@@ -785,6 +772,9 @@ fi:
             linkable_type:
               invalid: "ei ole kelvollinen"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "täytyy olla tulevaisuudessa."
           base:
             at_least_one_granular_scope: "vähintään yksi on valittava"
       <<: *errors
@@ -816,8 +806,6 @@ fi:
     invalid_date: "Päivämäärä on väärässä muodossa, käytä muotoa VVVV-KK-PP"
   category:
     topic_prefix: "Tietoa alueesta %{category}"
-    replace_paragraph: "(Korvaa tämä kappale lyhyellä kuvauksella uudesta alueesta. Tämä kuvaus näytetään alueen valinnan yhteydessä, joten yritä pitää se alle 200 merkin pituisena.)"
-    post_template: "%{replace_paragraph}\n\nKäytä seuraavat kappaleet pidempään kuvaukseen tai selvittääksesi alueen säännöt ja ohjeet:\n\n– Miksi käyttäjät valitsisivat tämän alueen? Mitä varten se on?\n\n–Kuinka se tarkkaan ottaen eroaa muista olemassa olevista alueista?\n\n– Minkälaista sisältöä alueen ketjuissa tulisi yleensä olla?\n\n– Tarvitaanko tätä aluetta? Voisiko sen yhdistää toiseen alueeseen tai siirtää toisen alueen alle?\n"
     errors:
       not_found: "Aluetta ei löytynyt!"
       uncategorized_parent: "Alueettomilla ei voi olla ylätason aluetta"
@@ -1140,32 +1128,16 @@ fi:
     title: "Sähköpostiasetukset päivitetty"
     description: "Sähköpostiasetukset osoitteelle <b>%{email}</b> päivitettiin. Voit muuttaa sähköpostiasetuksia <a href='%{url}'>käyttäjäasetuksissasi</a>."
     topic_description: "Tilaa %{link} uudelleen ketjun alla tai oikealla puolen sijaitsevan ilmoitusvalikon kautta."
-    private_topic_description: "Voit tilata ketjun uudelleen sen alla tai oikealla puolella sijaitsevan ilmoitusvalikon kautta."
   uploads:
     marked_insecure_from_theme_component_reason: "latausta käytetään teemakomponentissa"
   unsubscribe:
     unsubscribe: "Peru tilaus"
-    stop_watching_topic: "Lopeta ketjun tarkkailu, %{link}"
-    mute_topic: "Vaimenna kaikki ilmoitukset tästä ketjusta, %{link}"
     unwatch_category: "Lopeta kaikkien alueen %{category} ketjujen tarkkailu"
-    mailing_list_mode: "Poistu postituslistatilasta"
     all: "Älä lähetä minulle sähköpostia sivustolta %{sitename}"
     different_user_description: "Olet kirjautunut sisään eri käyttäjänä kuin käyttäjä, jolle sähköposti lähetettiin. Kirjaudu ulos tai siirry anonyymitilaan ja yritä sitten uudelleen."
     not_found_description: "Tilausta ei löytynyt. Kenties sinulle lähetetty linkki on vanhentunut?"
     user_not_found_description: "Tälle tilaukselle ei löytynyt käyttäjää. Yrität todennäköisesti peruuttaa sellaisen tilin tilausta, jota ei enää ole olemassa."
     log_out: "Kirjaudu ulos"
-    submit: "Tallenna asetukset"
-    digest_frequency:
-      title: "Saat yhteenvetosähköposteja %{frequency}"
-      never_title: "Sinulle ei lähetetä yhteenvetosähköposteja"
-      select_title: "Aseta yhteenvetosähköpostien tiheydeksi:"
-      never: "ei koskaan"
-      every_30_minutes: "30 minuutin välein"
-      every_hour: "tunneittain"
-      daily: "päivittäin"
-      weekly: "viikoittain"
-      every_month: "kuukausittain"
-      every_six_months: "kuuden kuukauden välein"
   user_api_key:
     authorize: "Anna käyttöoikeus"
     deny: "Peruuta"
@@ -1654,7 +1626,6 @@ fi:
       queue_size: "Jonossa olevien tehtävien määrä on %{queue_size}, joka on korkea. Tämä voi olla merkki ongelmista Sidekiq-prosesseissa, tai sinun voi täytyä lisätä Sidekiqin workerien määrää."
       ram: "Palvelimella on alle 1 Gt muistia. Vähintään 1 Gt muistia on suositeltavaa."
       s3_cdn: 'Palvelin on määritetty siirtämään ladatut tiedostot S3:een, mutta S3:n CDN-asetuksia ei ole määritelty. Tämä voi johtaa kalliisiin S3-kustannuksiin ja hitaampaan sivuston suorituskykyyn. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Lue lisätietoja objektitallennustilan käytöstä tiedostojen lataamisessa palvelimeen</a>.'
-      image_magick: 'Palvelin on määritetty luomaan esikatselukuvia suurista kuvista, mutta ImageMagickia ei ole asennettu. Asenna ImageMagick paketinhallinnasta tai <a href="https://www.imagemagick.org/script/download.php" target="_blank">lataa uusin versio</a>.'
       failing_emails: '%{num_failed_jobs} sähköpostitehtävää on epäonnistunut. Tarkista app.yml ja varmista, että sähköpostipalvelimen asetukset ovat kunnossa. <a href="%{base_path}/sidekiq/retries" target="_blank">Katsele epäonnistuneita tehtäviä Sidekiqissa</a>.'
       subfolder_ends_in_slash: "Alihakemiston asetuksesi ei kelpaa; DISCOURSE_RELATIVE_URL_ROOT päättyy vinoviivaan."
       translation_overrides: "Jotkin käännösohituksistasi ovat vanhentuneet. Tarkista <a href='%{base_path}/admin/customize/site_texts?outdated=true'>tekstimukautuksesi</a>."
@@ -1681,7 +1652,6 @@ fi:
     censored_words: "Sanat, jotka korvataan automaattisesti merkeillä &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Poista automaattisesti kaikki yli 30 päivää piilotettuna olleet viestit."
     default_locale: "Tämän Discourse-ympäristön oletuskieli. Voit korvata järjestelmän luomien alueiden ja ketjujen tekstejä kohteessa <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Mukauta / Tekstit</a>."
-    allow_user_locale: "Salli käyttäjien vaihtaa käyttöliittymän kieli omista asetuksista"
     set_locale_from_accept_language_header: "Aseta käyttöliittymän kieli anonyymeille käyttäjille verkkoselaimen kieliotsikkotiedoista"
     set_locale_from_cookie: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen locale-selainevästeen kautta"
     set_locale_from_param: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen tl-URL-parametrilla, esim. ?tl=fi"
@@ -1715,7 +1685,6 @@ fi:
     allow_uncategorized_topics: "Salli ketjujen aloittaminen valitsematta aluetta. VAROITUS: alueettomat ketjut täytyy siirtää jollekin alueelle ennen kuin poistat asetuksen käytöstä."
     allow_duplicate_topic_titles: "Salli ketjun aloittaminen identtisellä otsikolla."
     unique_posts_mins: "Kuinka monen minuutin kuluttua käyttäjä voi lähettää uudestaan samansisältöisen viestin"
-    educate_until_posts: "Näytä uuden käyttäjän ohje, kun käyttäjä alkaa kirjoittamaan ensimmäistä (n) viestiään viestikenttään."
     site_description: "Kuvaile tätä sivustoa yhdellä lauseella. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     short_site_description: "Lyhyt muutaman sanan kuvaus. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     contact_email: "Sivustosta vastaavan henkilön sähköpostiosoite. Siihen lähetetään kriittiset ilmoitukset, ja se näkyy myös <a href='%{base_path}/about' target='_blank'>/about</a>-sivulla. Näkyy anonyymeille käyttäjille julkisilla sivustoilla."
@@ -1748,7 +1717,6 @@ fi:
     blocked_onebox_domains: "Luettelo verkkotunnuksista, joista ei koskaan näytetä onebox-esikatselua, esim. wikipedia.org\n(jokerimerkkejä * ja ? ei tueta)"
     block_onebox_on_redirect: "Estä onebox-esikatselu URL-osoitteissa, jotka johtavat uudelleenohjaussivulle. Tämä määritys estää visuaalisen kortin (onebox) luomisen mille tahansa URL-osoitteelle, joka uudelleenohjaa toiseen kohteeseen, ja varmistaa, että suorat URL-osoitteet, jotka eivät uudelleenohjaa, priorisoidaan onebox-esikatseluissa."
     allowed_inline_onebox_domains: "Verkko-osoitteet, joista luodaan minimoitu Onebox-esikatselu, jos niihin linkitetään määrittämättä otsikkoa."
-    onebox_locale: "Kielialue lähetettiin onebox-palveluntarjoajille. Jos se jätetään tyhjäksi, oletuskielialuetta käytetään"
     force_custom_user_agent_hosts: "Isännät, joille käytetään mukautettua onebox-käyttäjäagenttia kaikissa pyynnöissä. (Erityisen hyödyllinen isännille, jotka rajoittavat käyttäjäagentin pääsyä)."
     max_oneboxes_per_post: "Aseta yhteen viestiin sisällytettävien onebox-esikatseluiden enimmäismäärä. Oneboxit tarjoavat esikatselun viestin linkitetystä sisällöstä."
     facebook_app_access_token: "Tunnus, joka on luotu Facebook-sovellustunnuksestasi ja salausavaimesta. Käytetään Instagram-oneboxien luomiseen."
@@ -2370,7 +2338,6 @@ fi:
     share_quote_visibility: "Milloin lainauksen jakamispainikkeet näytetään: ei koskaan, vain anonyymeille käyttäjille tai kaikille käyttäjille. "
     allow_changing_staged_user_tracking: "Salli ylläpitäjäkäyttäjän muuttaa esikäyttäjän alue- ja tunnisteilmoitusasetuksia."
     use_email_for_username_and_name_suggestions: "Käytä sähköpostiosoitteiden alkuosaa käyttäjätunnus- ja nimiehdotuksia varten. Varoitus: Tämä voi helpottaa pahantekijöitä saamaan selville jäsentesi sähköpostiosoitteet (koska monet ihmiset käyttävät yleisiä sähköpostipalveluntarjoajia, kuten gmail.comia)."
-    suggest_weekends_in_date_pickers: "Sisällytä viikonloput (lauantai ja sunnuntai) päivämäärävalitsimen ehdotuksiin (poista tämä käytöstä, jos käytät Discoursea vain arkipäivisin maanantaista perjantaihin)."
     show_bottom_topic_map: "Näyttää ketjukartan ketjun alaosassa, kun siinä on vähintään 10 vastausta."
     show_topic_map_in_topics_without_replies: "Näyttää ketjukartan, vaikka ketjussa ei olisi vastauksia."
     enable_welcome_banner: "Näytä banneri pääketjuluettelosivuillasi toivottaaksesi jäsenet tervetulleiksi ja salliaksesi heidän etsiä sivuston sisältöä"
@@ -2425,7 +2392,6 @@ fi:
       pop3_polling_authentication_failed: "POP3-todennus epäonnistui. Tarkista pop3-tunnistetiedot."
       reply_by_email_address_is_empty: "'Reply by email address' täytyy olla asetettuna ennen sähköpostivastausten ottamista käyttöön."
       email_polling_disabled: "Sinun täytyy ottaa joko manuaalinen tarkistus, POP3-tarkistus tai mukautettu postin tarkistus käyttöön ennen kuin otat vastaamisen sähköpostilla käyttöön."
-      user_locale_not_enabled: "'Allow user locale' täytyy olla asetettuna ennen tämän asetuksen ottamista käyttöön."
       at_least_one_group_required: "Sinun täytyy määrittäää vähintään yksi ryhmä tälle asetukselle."
       invalid_regex: "Säännöllinen lauseke ei kelpaa tai ei ole sallittu."
       invalid_regex_with_message: "Säännöllisessä lausekkeessa \"%{regex}\" on virhe: %{message}"
@@ -2895,6 +2861,18 @@ fi:
       (Jos *et* pyytänyt varmuuskopiota, on asia otettava vakavissaan -- jollakulla on ylläpitäjän oikeudet sivustoosi.)
     no_token: |
       Pahoittelut, tämä varmuuskopion latauslinkki on jo käytetty tai on vanhentunut.
+  bot_roles:
+    timeframes:
+      day: "1 päivä"
+      week: "1 viikko"
+      forever: "ikuisesti"
+    confirm:
+      grant: "Myönnä ylläpitäjäoikeudet"
+      cancel: "Peruuta"
+    audit:
+      active: "aktiivinen"
+      revoked: "peruttu"
+      expired: "vanhentunut"
   admin_confirmation_mailer:
     title: "Ylläpitäjän vahvistaminen"
     subject_template: "[%{email_prefix}] Vahvista uusi ylläpitäjätili"
@@ -2932,6 +2910,8 @@ fi:
     illegal: "Viestisi merkittiin **laittomaksi**: yhteisön mielestä se saattaa rikkoa lakia."
     spam: "Viestisi merkittiin **roskapostiksi**: sen koetaan olevan luonteeltaan mainostamista eikä hyödyllinen tai asiallinen lisä keskusteluun."
     notify_moderators: "Viestisi merkittiin **valvojien tiedoksi**: siinä koetaan olevan jotain, mihin henkilökunnan pitäisi puuttua."
+    removal:
+      chat_message: "chat-viesti"
     responder:
       off_topic: "Viestisi merkittiin **eksyvän aiheesta**: koetaan, ettei se ei kuulu ketjun aiheeseen, jonka määrittelevät sen aloitusviesti ja otsikko."
       inappropriate: "Viesti liputettiin **sopimattomaksi**: se koetaan loukkaavaksi, herjaavaksi, vihamieliseksi toiminnaksi tai [yhteisön sääntöjen](%{base_path}/guidelines) vastaiseksi."
@@ -4010,7 +3990,6 @@ fi:
     file_missing: "Sinun täytyy valita ladattava tiedosto."
     empty: "Tiedostosi on tyhjä."
     failed: "Lataus epäonnistui. Yritä uudelleen."
-    png_to_jpg_conversion_failure_message: "PNG:n muuttamisessa JPG:ksi tapahtui virhe."
     optimize_failure_message: "Ladatun kuvan optimoinnissa tapahtui virhe."
     download_failure: "Tiedoston lataaminen ulkoiselta palveluntarjoajalta epäonnistui."
     size_mismatch_failure: "S3:een ladatun tiedoston koko ei vastannut ulkoisen latauksen tarkoitettua kokoa. %{additional_detail}"
@@ -4447,13 +4426,6 @@ fi:
                 label: "Rekisteröityminen"
               invite_only:
                 label: "Vain kutsusta"
-          must_approve_users:
-            description: "Haluatko hyväksyä jäsenten tilit?"
-            choices:
-              "no":
-                label: "En, uudet jäsenet voivat liittyä heti"
-              "yes":
-                label: "Kyllä, valvojien täytyy hyväksyä uudet jäsenet"
   search_logs:
     graph_title: "Hakujen määrä"
   onebox:

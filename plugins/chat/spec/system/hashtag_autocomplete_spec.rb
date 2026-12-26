@@ -19,6 +19,32 @@ describe "Using #hashtag autocompletion to search for and lookup channels" do
     sign_in(user)
   end
 
+  it "resolves a rich chat hashtag in channel order after a topic autocomplete search" do
+    SiteSetting.enable_composer_picker_and_rich_chat = true
+    category.update!(slug: channel2.slug)
+    user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
+    topic_page.visit_topic_and_open_composer(topic)
+    post_input = find("#reply-control textarea.d-editor-input")
+    post_input.send_keys("Topic ##{channel2.slug}")
+    expect(page).to have_css(".hashtag-autocomplete__link", text: category.name)
+    post_input.send_keys(:escape)
+
+    chat_page.prefers_drawer
+    chat_page.open_from_header
+    PageObjects::Pages::ChatDrawer.new.open_channel(channel1)
+    chat_channel_page.composer.toggle_editor
+    PageObjects::CDP.new.copy_paste(
+      "##{channel2.slug} ",
+      css_selector: ".chat-composer__input.ProseMirror",
+    )
+    expect(page).to have_css(".chat-composer__input .hashtag-cooked", text: channel2.name)
+    find(".chat-composer .-send").click
+    expect(page).to have_css(
+      ".chat-message-text a.hashtag-cooked[data-type=channel]",
+      text: channel2.name,
+    )
+  end
+
   it "prioritises channels in chat autocomplete and renders saved channel, category, and tag hashtags" do
     chat_page.visit_channel(channel1)
     chat_channel_page.composer.send_keys("this is #ra")
@@ -122,19 +148,23 @@ describe "Using #hashtag autocompletion to search for and lookup channels" do
       Fabricate(:chat_channel, chatable: private_category, slug: "management")
     end
     fab!(:post_with_private_category) do
+      raw = "this is a secret #management::channel channel"
       Fabricate(
         :post,
         topic: topic,
-        raw: "this is a secret #management::channel channel",
+        raw: raw,
+        cooked: PrettyText.cook(raw, user_id: admin.id),
         user: admin,
       )
     end
     fab!(:message_with_private_channel) do
+      message = "this is a secret #management channel"
       Fabricate(
         :chat_message,
         chat_channel: channel1,
         user: admin,
-        message: "this is a secret #management channel",
+        message: message,
+        cooked: Chat::Message.cook(message, user_id: admin.id),
       )
     end
 
@@ -199,6 +229,8 @@ describe "Using #hashtag autocompletion to search for and lookup channels" do
     end
 
     it "cooks the post with the channel hashtag on submit" do
+      SiteSetting.chat_allowed_groups =
+        "#{Group::AUTO_GROUPS[:anonymous_users]}|#{Group::AUTO_GROUPS[:everyone]}"
       topic_page.visit_topic_and_open_composer(topic)
       expect(topic_page).to have_expanded_composer
       topic_page.type_in_composer("something #random is what i am typing")

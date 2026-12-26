@@ -728,5 +728,45 @@ RSpec.describe DiscourseAi::AiHelper::AssistantController do
         end
       end
     end
+
+    describe "restricted topics" do
+      fab!(:private_group, :group)
+      fab!(:private_category) { Fabricate(:private_category, group: private_group) }
+      fab!(:public_category, :category)
+      fab!(:private_tag) { Fabricate(:tag, name: "deal-room") }
+      fab!(:public_tag) { Fabricate(:tag, name: "gardening") }
+
+      fab!(:public_topic) do
+        Fabricate(:topic, category: public_category, title: "Best soil for tomatoes").tap do |topic|
+          Fabricate(:topic_tag, topic:, tag: public_tag)
+        end
+      end
+
+      fab!(:private_topic) do
+        Fabricate(
+          :topic,
+          category: private_category,
+          title: "Acquisition of Northwind Robotics closes in March",
+        ).tap { |topic| Fabricate(:topic_tag, topic:, tag: private_tag) }
+      end
+
+      before do
+        WebMock.stub_request(:post, embedding_definition.url).to_return(
+          status: 200,
+          body: JSON.dump([[0.0038493] * embedding_definition.dimensions]),
+        )
+        vector = DiscourseAi::Embeddings::Vector.instance
+        vector.generate_representation_from(public_topic)
+        vector.generate_representation_from(private_topic)
+      end
+
+      it "does not suggest tags that only topics the user cannot see carry" do
+        post "/discourse-ai/ai-helper/suggest_tags", params: { text: "hello" }
+        expect(response.status).to eq(200)
+
+        suggested = response.parsed_body["assistant"].map { |tag| tag["name"] }
+        expect(suggested).to contain_exactly(public_tag.name)
+      end
+    end
   end
 end

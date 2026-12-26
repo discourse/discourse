@@ -138,33 +138,25 @@ RSpec.describe UserSerializer do
         :username,
         :profile_header,
         :ignored_users,
-        :muted_users,
-        :private_messages,
       )
     end
 
     it "hides the settings the site restricts to staff" do
-      SiteSetting.personal_message_enabled_groups =
-        Group::AUTO_GROUPS.values_at(:admins, :moderators).join("|")
+      SiteSetting.ignore_allowed_groups = Group::AUTO_GROUPS[:staff]
 
       json = described_class.new(user, scope: admin.guardian, root: false).as_json
 
-      expect(json[:staff_only_settings]).not_to include(:private_messages)
-      expect(json[:can_send_private_messages]).to eq(false)
-      expect(json[:can_ignore_users]).to eq(true)
+      expect(json[:staff_only_settings]).not_to include(:ignored_users)
+      expect(json[:can_ignore_users]).to eq(false)
     end
 
     it "keeps the settings the site restricts to staff when the user has data there" do
-      SiteSetting.personal_message_enabled_groups =
-        Group::AUTO_GROUPS.values_at(:admins, :moderators).join("|")
       SiteSetting.ignore_allowed_groups = Group::AUTO_GROUPS[:staff]
-      user.user_option.update!(allow_private_messages: false)
       Fabricate(:ignored_user, user: user, ignored_user: Fabricate(:user))
 
       json = described_class.new(user, scope: admin.guardian, root: false).as_json
 
-      expect(json[:staff_only_settings]).to include(:private_messages, :ignored_users)
-      expect(json[:can_send_private_messages]).to eq(true)
+      expect(json[:staff_only_settings]).to include(:ignored_users)
       expect(json[:can_ignore_users]).to eq(true)
     end
 

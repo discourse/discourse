@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -192,6 +190,7 @@ export default class LiveVideoTile extends Component {
         (if this.isPortrait "--portrait")
         (if @isSelf "--self")
         (if this.isSpeaking "--speaking")
+        (if this.participant.reconnecting "--reconnecting")
       }}
       data-user-id={{this.participant.id}}
       style={{this.tileStyle}}
@@ -209,6 +208,7 @@ export default class LiveVideoTile extends Component {
           {{didUpdate
             (fn this.liveWebrtc.attachVideoStream this.stream)
             this.stream
+            this.liveWebrtc.remoteStreamsRevision
           }}
           {{this.trackVideoAspect this.handleAspect}}
         ></video>
@@ -224,6 +224,11 @@ export default class LiveVideoTile extends Component {
           <span
             class="live-video-tile__role --{{this.participant.role}}"
           >{{this.stageRoleBadge}}</span>
+        {{/if}}
+        {{#if this.participant.reconnecting}}
+          <span class="live-video-tile__role --reconnecting">
+            {{i18n "live.room.reconnecting"}}
+          </span>
         {{/if}}
         {{#if this.participant.is_muted}}
           {{dIcon "microphone-slash"}}

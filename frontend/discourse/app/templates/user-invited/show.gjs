@@ -1,4 +1,4 @@
-import { concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import SvgEnvelopeZero from "discourse/components/svg/envelope-zero";
@@ -85,9 +85,9 @@ export default <template>
                     @label="user.invited.reinvited_all"
                   />
                 </span>
-              {{else if @controller.hasEmailInvites}}
+              {{else if @controller.canResendAllInvites}}
                 <DButton
-                  class="btn-default"
+                  class="btn-default reinvite-all"
                   @action={{@controller.reinviteAll}}
                   @icon="arrows-rotate"
                   @label="user.invited.reinvite_all"

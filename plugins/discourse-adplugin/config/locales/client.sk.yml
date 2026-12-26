@@ -56,3 +56,7 @@ sk:
           topic_list_between:
             title: "Medzi témami"
             description: "Zobrazenie reklám medzi témami po každých N témach."
+        dfp_settings:
+          category: "Kategória"
+          not_set: "Nie je nastavené"
+          save: "Uložiť"

@@ -1,21 +1,21 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
 import {
   buildScopesFormData,
   scopesPayload,
-  selectedScopes,
   validateGranularScopes,
 } from "discourse/admin/lib/api-key-scopes";
+import { createBotUsernameSuggester } from "discourse/admin/lib/bot-username-suggester";
 import Form from "discourse/components/form";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
-import discourseDebounce from "discourse/lib/debounce";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
@@ -29,11 +29,10 @@ export default class AdminBotForm extends Component {
   @service toasts;
 
   @tracked generatedApiKey;
-  @tracked createdKeyData;
+  @tracked createdBot;
 
   #formApi;
-  // Suggestions only replace a username the admin hasn't typed themselves.
-  #suggestedUsername = "";
+  #suggestUsername = createBotUsernameSuggester(this, () => this.#formApi);
 
   @cached
   get formData() {
@@ -52,10 +51,6 @@ export default class AdminBotForm extends Component {
     return `required|length:${this.siteSettings.min_username_length},${this.siteSettings.max_username_length}`;
   }
 
-  get #usernameIsSuggested() {
-    return (this.#formApi.get("username") ?? "") === this.#suggestedUsername;
-  }
-
   @action
   registerFormApi(api) {
     this.#formApi = api;
@@ -64,10 +59,7 @@ export default class AdminBotForm extends Component {
   @action
   async updateName(name, { set }) {
     await set("name", name);
-
-    if (this.#usernameIsSuggested) {
-      discourseDebounce(this, this.#suggestUsername, name, 300);
-    }
+    this.#suggestUsername(name);
   }
 
   @action
@@ -133,16 +125,15 @@ export default class AdminBotForm extends Component {
       },
     });
 
+    this.createdBot = result.user;
     if (result.key) {
-      this.generatedApiKey = result.key.key;
-      this.createdKeyData = {
-        description: result.key.description,
-        scopeMode: data.scope_mode,
-        scopes:
-          data.scope_mode === "granular" ? selectedScopes(data.scopes) : null,
-      };
+      this.generatedApiKey = result.key;
     } else {
-      await this.showBots();
+      await this.router.transitionTo(
+        "adminUser",
+        result.user.id,
+        result.user.username
+      );
     }
   }
 
@@ -164,39 +155,20 @@ export default class AdminBotForm extends Component {
     DiscourseURL.replaceState(botsUrl);
   }
 
-  async #suggestUsername(name) {
-    let username = "";
-    if (name?.trim()) {
-      try {
-        ({ username } = await ajax(
-          "/admin/users/bots/username_suggestion.json",
-          {
-            data: { name },
-          }
-        ));
-      } catch {
-        return;
-      }
-    }
-
-    if (
-      this.isDestroying ||
-      this.#formApi.get("name") !== name ||
-      !this.#usernameIsSuggested
-    ) {
-      return;
-    }
-
-    this.#suggestedUsername = username ?? "";
-    await this.#formApi.set("username", this.#suggestedUsername);
-  }
-
   <template>
     {{#if this.generatedApiKey}}
-      <GeneratedApiKey
-        @apiKey={{this.generatedApiKey}}
-        @details={{this.createdKeyData}}
-      >
+      <GeneratedApiKey @apiKey={{this.generatedApiKey}}>
+        <p>{{i18n
+            "admin.bot_roles.new_bot_hint"
+            username=this.createdBot.username
+          }}</p>
+        <LinkTo
+          class="btn btn-primary"
+          @models={{array this.createdBot.id this.createdBot.username}}
+          @route="adminUser"
+        >
+          {{i18n "admin.bot_roles.manage_after_key"}}
+        </LinkTo>
         <DButton
           class="btn-default admin-bot-form__back"
           @action={{this.showBots}}
@@ -244,13 +216,11 @@ export default class AdminBotForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |control|>
-            {{#each this.site.trustLevels as |trustLevel|}}
-              <control.Option @value={{trustLevel.id}}>
-                {{trustLevel.detailedName}}
-              </control.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @labelField="detailedName"
+            @options={{this.site.trustLevels}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field

@@ -9,6 +9,8 @@ class PostPolicy < ActiveRecord::Base
 
   enum :renew_interval, { monthly: 0, quarterly: 1, yearly: 2 }
 
+  validate :post_cannot_be_wiki
+
   before_save :bump_policy
 
   def accepted_by
@@ -26,7 +28,7 @@ class PostPolicy < ActiveRecord::Base
   def not_accepted_by
     return User.none if !groups.exists?
 
-    policy_group_users(should_order: false).where.not(id: accepted_policy_users.select(:user_id))
+    policy_group_users.where.not(id: accepted_policy_users.select(:user_id))
   end
 
   def emailed_by
@@ -61,6 +63,10 @@ class PostPolicy < ActiveRecord::Base
 
   def bump_policy
     self.last_bumped_at = Time.current if version_changed?
+  end
+
+  def post_cannot_be_wiki
+    errors.add(:base, I18n.t("discourse_policy.errors.policy_cannot_be_wiki")) if post&.wiki?
   end
 
   def emails_enabled_users

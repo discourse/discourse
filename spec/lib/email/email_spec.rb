@@ -3,6 +3,31 @@
 require "email"
 
 RSpec.describe Email do
+  describe ".extract_parts" do
+    it "shares large repeated images throughout the preview" do
+      image = file_from_fixtures("smallest.png", "images").read
+      mail = Mail.new
+      mail.attachments.inline["logo.png"] = {
+        content: image,
+        mime_type: "image/png",
+        content_id: "logo",
+      }
+      html = '<img src="cid:logo"><img src="cid:logo"><table background="cid:logo"></table>'
+      mail.html_part = Mail::Part.new(content_type: "text/html", body: html)
+
+      stub_const(Email::HtmlPreview, :MAX_REPEATED_IMAGE_BYTES, 0) do
+        _, preview = Email.extract_parts(mail.encoded, for_preview: true)
+        document = Nokogiri::HTML5.parse(preview)
+        url = "data:image/png;base64,#{Base64.strict_encode64(image)}"
+        expect(document.css("img").first["src"]).to eq(url)
+        expect(document.at_css("style").content).to include(url)
+        expect(document.css("img").last["style"]).to include("content:var(")
+        expect(document.at_css("table")["style"]).to include("background-image:var(")
+        expect(preview).not_to include("cid:logo")
+      end
+    end
+  end
+
   describe "is_valid?" do
     it "treats a nil as invalid" do
       expect(Email.is_valid?(nil)).to eq(false)

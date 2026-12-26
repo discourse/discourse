@@ -145,6 +145,54 @@ module("Unit | Utility | category-badge", function (hooks) {
     );
   });
 
+  test("emoji style names the emoji by default", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const category = store.createRecord("category", {
+      name: "hello",
+      id: 123,
+      style_type: "emoji",
+      emoji: "wave",
+    });
+
+    const emoji = domFromString(categoryBadgeHTML(category))[0].querySelector(
+      "img.emoji"
+    );
+
+    assert.strictEqual(emoji.getAttribute("alt"), "wave", "keeps its alt");
+    assert.strictEqual(emoji.getAttribute("title"), "wave", "keeps its title");
+  });
+
+  test("decorativeEmoji draws the emoji as decoration beside the name", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const parent = store.createRecord("category", {
+      name: "parent",
+      id: 122,
+      style_type: "emoji",
+      emoji: "rocket",
+    });
+    const category = store.createRecord("category", {
+      name: "hello",
+      id: 123,
+      style_type: "emoji",
+      emoji: "wave",
+    });
+
+    const emojis = [
+      ...domFromString(
+        categoryBadgeHTML(category, {
+          decorativeEmoji: true,
+          ancestors: [parent],
+        })
+      ),
+    ].flatMap((node) => [...node.querySelectorAll("img.emoji")]);
+
+    assert.strictEqual(emojis.length, 2, "the ancestor's emoji is drawn too");
+    for (const emoji of emojis) {
+      assert.strictEqual(emoji.getAttribute("alt"), "", "has an empty alt");
+      assert.false(emoji.hasAttribute("title"), "has no title");
+    }
+  });
+
   test("emoji style falls back to square when emoji are disabled", function (assert) {
     const store = getOwner(this).lookup("service:store");
     const category = store.createRecord("category", {
@@ -207,6 +255,41 @@ module("Unit | Utility | category-badge", function (hooks) {
     assert.strictEqual((badge.match(/data-category-id/g) || []).length, 2);
     assert.true(badge.includes('data-category-id="1"'), "includes parent");
     assert.true(badge.includes('data-category-id="2"'), "includes child");
+  });
+
+  test("subcategories note appears only once with ancestors", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+
+    const parent = store.createRecord("category", {
+      name: "parent",
+      id: 1,
+    });
+    const child = store.createRecord("category", {
+      name: "child",
+      id: 2,
+      parent_category_id: parent.id,
+    });
+
+    const badge = domFromString(
+      `<div>${categoryBadgeHTML(child, {
+        ancestors: [parent],
+        hasSubcategories: true,
+      })}</div>`
+    )[0];
+
+    assert.strictEqual(
+      badge.querySelectorAll(".plus-subcategories").length,
+      1,
+      "the note appears exactly once"
+    );
+    assert.strictEqual(
+      badge
+        .querySelector(".plus-subcategories")
+        .closest(".badge-category__wrapper")
+        .querySelector("[data-category-id]").dataset.categoryId,
+      "2",
+      "the note follows the category, not its ancestor"
+    );
   });
 
   test("read-only badge appears only once with ancestors", function (assert) {

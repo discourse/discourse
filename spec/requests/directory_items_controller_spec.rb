@@ -386,6 +386,57 @@ RSpec.describe DirectoryItemsController do
       expect(ordered_usernames).to eq(baseline_usernames)
     end
 
+    it "orders user fields by visible values and keeps all rows with stable ties" do
+      %w[text number].each do |field_type|
+        SiteSetting.allow_users_to_hide_profile = true
+        SiteSetting.hide_new_user_profiles = false
+        group.add(walter_white)
+        evil_trout.update!(trust_level: TrustLevel[2])
+        walter_white.update!(trust_level: TrustLevel[2])
+        stage_user.update!(trust_level: TrustLevel[0])
+        evil_trout.user_option.update!(hide_profile: true)
+        field = Fabricate(:user_field, field_type: field_type, show_on_profile: true)
+        { evil_trout => "1", stage_user => "2", walter_white => "3" }.each do |member, value|
+          UserCustomField.create!(user: member, name: "user_field_#{field.id}", value:)
+        end
+        tied_users =
+          DirectoryItem
+            .where(user: [evil_trout, stage_user], period_type: DirectoryItem.period_types[:all])
+            .order(:id)
+            .map(&:user_id)
+
+        [true, false].each do |ascending|
+          get "/directory_items.json",
+              params: {
+                period: "all",
+                group: group.name,
+                order: field.name,
+                asc: ascending ? true : nil,
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["directory_items"].map { |item| item["id"] }).to eq(
+            [walter_white.id, *tied_users],
+          )
+        end
+
+        sign_in(user)
+        get "/directory_items.json",
+            params: {
+              period: "all",
+              group: group.name,
+              order: field.name,
+              asc: true,
+            }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["directory_items"].map { |item| item["id"] }).to eq(
+          [stage_user.id, walter_white.id, evil_trout.id],
+        )
+        delete "/session/#{user.encoded_username}"
+        expect(response).to redirect_to("/")
+      end
+    end
+
     it "searches users by user field value" do
       field1 = Fabricate(:user_field, searchable: true, show_on_profile: true)
       field2 = Fabricate(:user_field, searchable: true, show_on_profile: true)
@@ -575,6 +626,281 @@ RSpec.describe DirectoryItemsController do
 
       get "/directory_items.json", params: { period: "all", group: group.name }
       expect(response.parsed_body["directory_items"].length).to eq(2)
+    end
+  end
+
+  context "with user_field_filters parameter" do
+    fab!(:field) { Fabricate(:user_field, show_on_profile: true) }
+
+    before do
+      [evil_trout, walter_white, user].each { |member| member.update!(trust_level: TrustLevel[2]) }
+      UserCustomField.create!(user: evil_trout, name: "user_field_#{field.id}", value: "foo")
+      UserCustomField.create!(user: walter_white, name: "user_field_#{field.id}", value: "foo")
+      UserCustomField.create!(user: user, name: "user_field_#{field.id}", value: "Foo")
+      DirectoryItem.refresh!
+    end
+
+    it "matches exact values and counts only matching members" do
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      json = response.parsed_body
+      expect(json["directory_items"].map { |item| item["user"]["id"] }).to contain_exactly(
+        evil_trout.id,
+        walter_white.id,
+      )
+      expect(json["meta"]["total_rows_directory_items"]).to eq(2)
+      url = json["meta"]["load_more_directory_items"]
+      expect(Rack::Utils.parse_nested_query(URI.parse(url).query)["user_field_filters"]).to eq(
+        field.id.to_s => "foo",
+      )
+    end
+
+    it "requires matches on both fields" do
+      second_field = Fabricate(:user_field, show_on_profile: true)
+      UserCustomField.create!(user: evil_trout, name: "user_field_#{second_field.id}", value: "bar")
+
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            user_field_filters: {
+              field.id => "foo",
+              second_field.id => "bar",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+        [evil_trout.id],
+      )
+    end
+
+    it "combines field and group filters" do
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            group: group.name,
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+        [evil_trout.id],
+      )
+    end
+
+    it "combines name and field filters" do
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            name: evil_trout.username,
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+        [evil_trout.id],
+      )
+
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            name: evil_trout.username,
+            user_field_filters: {
+              field.id => "Foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"]).to be_empty
+    end
+
+    it "allows non-staff to filter by fields shown only on the user card" do
+      field.update!(show_on_profile: false, show_on_user_card: true)
+      sign_in(user)
+
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(
+        response.parsed_body["directory_items"].map { |item| item["user"]["id"] },
+      ).to contain_exactly(evil_trout.id, walter_white.id)
+    end
+
+    it "matches either selected option of a multiselect field" do
+      multi_field = Fabricate(:user_field, field_type: "multiselect", show_on_profile: true)
+      %w[foo bar].each do |value|
+        UserCustomField.create!(user: evil_trout, name: "user_field_#{multi_field.id}", value:)
+      end
+
+      %w[foo bar].each do |value|
+        get "/directory_items.json",
+            params: {
+              period: "all",
+              user_field_filters: {
+                multi_field.id => value,
+              },
+            }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+          [evil_trout.id],
+        )
+      end
+    end
+
+    it "allows only staff to filter by private fields" do
+      private_field = Fabricate(:user_field, show_on_profile: false, show_on_user_card: false)
+      UserCustomField.create!(
+        user: evil_trout,
+        name: "user_field_#{private_field.id}",
+        value: "bar",
+      )
+      filters = { private_field.id => "bar" }
+
+      get "/directory_items.json", params: { period: "all", user_field_filters: filters }
+      expect(response.status).to eq(400)
+
+      sign_in(user)
+      get "/directory_items.json", params: { period: "all", user_field_filters: filters }
+      expect(response.status).to eq(400)
+
+      sign_in(Fabricate(:admin))
+      get "/directory_items.json", params: { period: "all", user_field_filters: filters }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+        [evil_trout.id],
+      )
+    end
+
+    it "rejects invalid filters" do
+      invalid_filters = [
+        { UserField.maximum(:id) + 1 => "foo" },
+        (1..11).index_with { "foo" },
+        { field.id => ["foo"] },
+        { field.id => { value: "foo" } },
+        { "0" => "foo" },
+        { "abc" => "foo" },
+        { "0#{field.id}" => "foo" },
+        "",
+        "foo",
+      ]
+
+      invalid_filters.each do |filters|
+        get "/directory_items.json", params: { period: "all", user_field_filters: filters }
+        expect(response.status).to eq(400)
+      end
+    end
+
+    it "only matches hidden profiles for staff and the profile owner" do
+      SiteSetting.allow_users_to_hide_profile = true
+      evil_trout.user_option.update!(hide_profile: true)
+      filters = { field.id => "foo" }
+
+      sign_in(user)
+      get "/directory_items.json", params: { period: "all", user_field_filters: filters }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+        [walter_white.id],
+      )
+      expect(response.parsed_body["meta"]["total_rows_directory_items"]).to eq(1)
+
+      [Fabricate(:admin), evil_trout].each do |viewer|
+        sign_in(viewer)
+        get "/directory_items.json", params: { period: "all", user_field_filters: filters }
+        expect(response.status).to eq(200)
+        expect(
+          response.parsed_body["directory_items"].map { |item| item["user"]["id"] },
+        ).to contain_exactly(evil_trout.id, walter_white.id)
+      end
+    end
+
+    it "excludes all matches when profiles are hidden from anonymous viewers" do
+      SiteSetting.hide_user_profiles_from_public = true
+
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"]).to be_empty
+      expect(response.parsed_body["meta"]["total_rows_directory_items"]).to eq(0)
+    end
+
+    it "excludes trust level zero members for anonymous viewers" do
+      SiteSetting.hide_new_user_profiles = false
+      evil_trout.update!(trust_level: TrustLevel[0])
+
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+        [walter_white.id],
+      )
+    end
+
+    it "excludes new members without posts for a trust level zero viewer" do
+      SiteSetting.hide_new_user_profiles = true
+      SiteSetting.invite_only = false
+      SiteSetting.must_approve_users = false
+      evil_trout.update!(trust_level: TrustLevel[1])
+      evil_trout.user_stat.update!(post_count: 0)
+      user.update!(trust_level: TrustLevel[0])
+      sign_in(user)
+
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["directory_items"].map { |item| item["user"]["id"] }).to eq(
+        [walter_white.id],
+      )
+    end
+
+    it "does not insert the current user when they do not match" do
+      sign_in(user)
+      get "/directory_items.json",
+          params: {
+            period: "all",
+            user_field_filters: {
+              field.id => "foo",
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(
+        response.parsed_body["directory_items"].map { |item| item["user"]["id"] },
+      ).to contain_exactly(evil_trout.id, walter_white.id)
     end
   end
 

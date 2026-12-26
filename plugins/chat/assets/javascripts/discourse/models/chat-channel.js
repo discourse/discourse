@@ -72,7 +72,11 @@ export default class ChatChannel {
   @tracked tracking;
   @tracked threadingEnabled;
   @tracked draft;
+  @tracked messageListMeta;
   @tracked newestMessage;
+  // snapshot of currentUserMembership.lastReadMessageId on channel entry when
+  // unread messages exist, preserved after auto-read advances lastReadMessageId
+  @tracked lastVisitMessageId = null;
   @tracked pinnedMessagesCount;
   // newest pin id the current user dismissed the bar above (per-device); the
   // bar reappears once a pin newer than this exists

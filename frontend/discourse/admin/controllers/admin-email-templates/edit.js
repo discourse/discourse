@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import { interpolationKeysWithStatus as computeInterpolationKeysWithStatus } from "discourse/admin/lib/interpolation-keys";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import BufferedProxy from "discourse/lib/buffered-proxy";
+import getURL from "discourse/lib/get-url";
 import { isObject } from "discourse/lib/object";
 import { i18n } from "discourse-i18n";
 
@@ -28,12 +29,16 @@ export default class AdminEmailTemplatesEditController extends Controller {
     });
   }
 
-  @computed("buffered.body", "buffered.subject")
+  get previewUrl() {
+    return getURL(
+      `/admin/email/preview?email_type=${encodeURIComponent(`template:${this.emailTemplate.id}`)}`
+    );
+  }
+
   get saveDisabled() {
-    // TODO (devxp) we need a buffered proxy that works with tracked properties
     return (
-      this.emailTemplate.body === this.get("buffered.body") &&
-      this.emailTemplate.subject === this.get("buffered.subject")
+      this.emailTemplate.body === this.buffered.body &&
+      this.emailTemplate.subject === this.buffered.subject
     );
   }
 

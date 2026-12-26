@@ -119,6 +119,12 @@ module PageObjects
         )
       end
 
+      def chatbot_toggle(agent)
+        PageObjects::Components::DToggleSwitch.new(
+          ".ai-features-chatbot-agents [data-agent-id='#{agent.id}'] .ai-features-chatbot-agents__switch",
+        )
+      end
+
       def click_edit_module(module_name)
         module_row(module_name).find(".edit").click
       end
@@ -126,10 +132,12 @@ module PageObjects
       private
 
       def filter_by_status(status)
-        page
-          .find("#{FEATURES_PAGE} .d-filter-controls__dropdown")
-          .find("option[value='#{status}']")
-          .select_option
+        selector = "#{FEATURES_PAGE} .d-filter-controls__dropdown"
+        if page.find(selector).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(selector).select(status)
+        else
+          page.find(selector).find("option[value='#{status}']").select_option
+        end
       end
 
       def module_toggle(module_name)

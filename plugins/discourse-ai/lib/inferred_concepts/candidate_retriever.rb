@@ -7,12 +7,18 @@ module DiscourseAi
       EmbeddingsUnavailableError = Class.new(StandardError)
 
       def self.serialize_candidates(concepts)
-        Array(concepts).map do |concept|
+        list = Array(concepts)
+        ancestors_by_id = Hierarchy.ancestors_for(list.map(&:id))
+
+        list.map do |concept|
+          ancestors = ancestors_by_id[concept.id] || []
           {
             id: concept.id,
             name: concept.name,
             description: concept.description.to_s,
             aliases: Array(concept.aliases),
+            depth: ancestors.size,
+            parent_name: ancestors.last&.dig(:name),
           }
         end
       end

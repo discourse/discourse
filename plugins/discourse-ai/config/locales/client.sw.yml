@@ -38,11 +38,18 @@ sw:
             canned_reply:
               label: "Jibu"
     discourse_ai:
+      review_assessment:
+        show_details: "Taarifa"
+        action: "Kitendo"
+        outcome_spam: "Barua Taka"
+        outcome_inappropriate: "Haifai"
       review_bulk:
         refresh: "Rudisha Tena"
-        columns:
-          user: "Mtumiaji"
-          created: "Imetengenezwa"
+      review_scan:
+        all: "Yote"
+        pagination:
+          previous: "Uliopita"
+          next: "Ijayo"
       ai_decoded_transcript:
         type: "Aina"
         error: "Hitilafu"
@@ -172,6 +179,27 @@ sw:
           summary_stage: "Muhtasari"
           save: "Hifadhi"
       ai_agent:
+        external:
+          replies: "Majibu:"
+          access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
+          setup:
+            roles:
+              title:
+                admin: "Kiongozi"
+                moderator: "Msimamizi"
+        tool_groups:
+          users: "Watumiaji"
+        tools_modal:
+          description: "Maelezo"
+          group: "Kikundi"
+          selected: "(%{count}) imechaguliwa"
+          all_groups: "Vikundi vyote"
+          selected_count_label: "imechaguliwa"
+          mcp_server_assigned: "Kukabidhi"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -198,6 +226,8 @@ sw:
         name: "Jina"
         description: "Maelezo"
         summary: "Muhtasari"
+        select_credential: "chagua"
+        done: "Imekwisha"
         save: "Hifadhi"
         remove_parameter: "Ondoa"
         parameter_required: "Muhimu na Inahitajika"
@@ -231,6 +261,19 @@ sw:
         topic_columns:
           topic: "Mada"
           relevance: "Umuhimu"
+        activity:
+          posts: "Machapisho"
+          topics: "Mada"
+          top_topics: "Mada za juu"
+          participant_posts:
+            one: "%{count} chapisho"
+            other: "%{count} machapisho"
+        hierarchy:
+          topics_count:
+            one: "%{count} topiki"
+            other: "%{count} Topiki"
+          tree:
+            preset_label: "Onyesha"
       decision_models:
         no_preset: "Hakuna"
         display_name: "Jina"
@@ -321,6 +364,9 @@ sw:
             category: "Kikundi"
           table:
             total_count: "Jumla"
+      summarization:
+        chat:
+          panel_title: "Muhtasari"
       ai_search:
         related_replies:
           one: "%{count} jibu"

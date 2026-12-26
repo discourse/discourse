@@ -12,6 +12,7 @@ module ::Blog
     before_action :load_blog
     before_action :ensure_public_blog
     before_action :load_blog_theme, except: :highlight_js
+    after_action :cache_public_response, only: %i[index show about feed]
     layout "blog"
 
     # NOTE: Overrides ApplicationController's global not-found handling, which
@@ -75,6 +76,9 @@ module ::Blog
           @template_variables =
             template_variables(
               article: ArticleVariables.new(publication, preview_token: @theme_preview_token),
+              related: -> do
+                Publication.publicly_visible.related_to(publication).with_article_details
+              end,
             )
         end
         on_failed_policy(:requested_path_is_current) do |publication:|
@@ -115,13 +119,16 @@ module ::Blog
     end
 
     def theme_css
+      if params[:blog_safe_mode] != "1"
+        custom_css = ThemeAssets.rewrite_css(@blog_theme["css"], @blog_theme)
+      end
       css = <<~CSS
         :root {
           --blog-accent-color: ##{@blog_theme["accent_color"]};
           --blog-paper-color: ##{@blog_theme["paper_color"]};
           --blog-ink-color: ##{@blog_theme["ink_color"]};
         }
-        #{@blog_theme["css"] unless params[:blog_safe_mode] == "1"}
+        #{custom_css}
       CSS
       response.headers["X-Robots-Tag"] = "noindex"
       render plain: css, content_type: "text/css"
@@ -148,6 +155,10 @@ module ::Blog
     end
 
     private
+
+    def cache_public_response
+      discourse_expires_in 1.minute if AnonymousResponses.keyed_for?(request, @blog)
+    end
 
     # Lets a migration redirect old URLs that match no article or tag, like author pages.
     # Relative targets are community paths, so they resolve against the community host.
@@ -218,7 +229,7 @@ module ::Blog
       if !@blog.published? && !ThemePreview.for_blog?(params[:blog_theme_preview], @blog)
         hide_unpublished_blog
       end
-      # Revoked visibility must take effect on the next request, including feeds and previews.
+      # HTTP clients must not retain blog content; the internal anonymous cache has its own TTL.
       response.headers["Cache-Control"] = "private, no-store"
     end
   end

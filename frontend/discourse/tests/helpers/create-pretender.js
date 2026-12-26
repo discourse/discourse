@@ -316,6 +316,7 @@ export function applyDefaultHandlers() {
       responseBody["required_tag_group"] = {
         name: "monkey group",
         min_count: 1,
+        remaining_count: 1,
       };
     }
 
@@ -576,6 +577,10 @@ export function applyDefaultHandlers() {
 
   pretender.delete("/drafts/:draft_key.json", success);
   pretender.post("/drafts.json", success);
+
+  pretender.post("/form-templates/render.json", () =>
+    response({ raw: "This is a rendered form submission." })
+  );
 
   pretender.get("/u/:username/staff-info.json", () => response({}));
 

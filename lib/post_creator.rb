@@ -22,6 +22,8 @@ class PostCreator
   #   post_type               - Whether this is a regular post or moderator post.
   #   no_bump                 - Do not cause this post to bump the topic.
   #   cooking_options         - Options for rendering the text
+  #   rendering_user_id       - User whose permissions bound rendering without changing authorship
+  #   system_generated_post_length_overhead - Extra raw length added by trusted automation
   #   cook_method             - Method of cooking the post.
   #                               :regular - Pass through Markdown parser and strip bad HTML
   #                               :raw_html - Perform no processing
@@ -156,6 +158,15 @@ class PostCreator
         return false
       end
 
+      if @topic.blank? || !(@opts[:skip_guardian] || guardian.can_create?(Post, @topic))
+        if !@opts[:skip_guardian] && guardian.slow_mode_prevents_reply?(@topic)
+          errors.add(:base, TopicSlowMode.restricted_error_message(@topic, @user))
+        else
+          errors.add(:base, I18n.t(:topic_not_found))
+        end
+        return false
+      end
+
       if guardian.affected_by_slow_mode?(@topic)
         last_posted_at =
           @topic.posts.where(user_id: @user.id).order(created_at: :desc).pick(:created_at)
@@ -163,16 +174,15 @@ class PostCreator
         if last_posted_at
           threshold = last_posted_at + @topic.slow_mode_seconds.seconds
 
-          if DateTime.now < threshold
-            errors.add(:base, I18n.t(:slow_mode_enabled))
+          if (now = Time.zone.now) < threshold
+            remaining_seconds = (threshold - now).ceil
+            errors.add(
+              :base,
+              I18n.t(:slow_mode_enabled, time: RateLimiter.time_left(remaining_seconds)),
+            )
             return false
           end
         end
-      end
-
-      if @topic.blank? || !(@opts[:skip_guardian] || guardian.can_create?(Post, @topic))
-        errors.add(:base, I18n.t(:topic_not_found))
-        return false
       end
     end
 
@@ -180,7 +190,7 @@ class PostCreator
 
     return true if skip_validations?
 
-    if @post.has_host_spam?
+    if !PostValidator.raw_exceeds_max_length?(@post) && @post.has_host_spam?
       @spam = true
       errors.add(:base, I18n.t(:spamming_host))
       return false
@@ -299,7 +309,7 @@ class PostCreator
   def self.before_create_tasks(post)
     set_reply_info(post)
 
-    post.word_count = post.raw.scan(/[[:word:]]+/).size
+    post.word_count = Post.count_words(post.raw)
 
     post.post_number ||=
       Topic.next_post_number(
@@ -578,6 +588,8 @@ class PostCreator
       post_type
       no_bump
       cooking_options
+      rendering_user_id
+      system_generated_post_length_overhead
       image_sizes
       acting_user
       invalidate_oneboxes
@@ -587,6 +599,10 @@ class PostCreator
       action_code
       locale
     ].each { |a| post.public_send("#{a}=", @opts[a]) if @opts[a].present? }
+
+    if post.system_generated_post_length_overhead.to_i.positive?
+      post.system_generated_post_length_overhead_actor = @opts[:acting_user] || @user
+    end
 
     post.extract_quoted_post_numbers
 

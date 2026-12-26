@@ -13,6 +13,9 @@ th:
         close: "ปิด"
       fold:
         to: "ถึง"
+      liquid:
+        sections:
+          tags: "ป้าย"
     user_api_key:
       deny: "ยกเลิก"
       copied: "คัดลอกแล้ว!"
@@ -30,6 +33,7 @@ th:
       manage:
         access_permission_owner: "เจ้าของ"
         access_permission_remove: "ลบ"
+        grantee_removed: "ลบ %{name}"
     number:
       format:
         separator: "."
@@ -229,6 +233,7 @@ th:
     skip_user_nav: "ข้ามไปยังเนื้อหาโปรไฟล์"
     reorder:
       removed: "ลบ %{label}"
+      move_to: "ย้ายไปยัง"
     emails_are_disabled: "อีเมลขาออกทั้งหมดถูกปิดโดยผู้ดูแลระบบ จะไม่มีอีเมลแจ้งเตือนใดๆถูกส่งออกไป"
     emails_are_disabled_no_smtp: "ระบบส่งอีเมลขาออกทั้งหมดถูกปิดใช้งาน เนื่องจากไม่ได้ตั้งค่าเซิร์ฟเวอร์ SMTP ไว้ จึงไม่สามารถส่งอีเมลใดๆ ได้"
     emails_are_disabled_non_staff: "การส่งอีเมลออกถูกปิดใช้งานสำหรับผู้ใช้ที่ไม่ใช่เจ้าหน้าที่"
@@ -433,10 +438,6 @@ th:
     review:
       order_by: "สั่งโดย"
       in_reply_to: "ตอบไปยัง"
-      explain:
-        total: "ทั้งหมด"
-        trust_level_bonus:
-          name: "ระดับความไว้ใจ"
       revise_and_reject_post:
         reason: "เหตุผล"
         optional: "ทางเลือก"
@@ -465,13 +466,6 @@ th:
         scrubbed_reason: "เหตุผล"
         scrub_record:
           cancel_button: "ยกเลิก"
-      user_percentage:
-        agreed:
-          other: "%{count}% เห็นด้วย"
-        disagreed:
-          other: "%{count} % ไม่เห็นด้วย"
-        ignored:
-          other: "%{count} % ไม่สนใจ"
       topics:
         topic: "หัวข้อ"
         deleted: "[กระทู้ถูกลบ]"
@@ -522,6 +516,8 @@ th:
       context_question:
         delimiter: "หรือ"
       types:
+        reviewable_flagged_profile:
+          noun: "โปรไฟล์"
         reviewable_flagged_post:
           title: "โพสต์ที่ถูกปักธง"
           flagged_by: "ถูกปักธงโดย"
@@ -826,6 +822,14 @@ th:
       edit: "แก้ไขการตั้งค่า"
       new_private_message: "สร้างข้อความส่วนตัวใหม่"
       private_message: "ข้อความส่วนตัว"
+      profile_page:
+        visits: "เยี่ยมชม"
+        visit_days:
+          other: "%{formatted_number} วัน"
+        replies: "ตอบ"
+        more_groups: "+อีก %{count}"
+        featured_topic_replies:
+          other: "%{formatted_number} ตอบ"
       private_messages: "ข้อความ"
       upcoming_changes:
         for_user:
@@ -1773,7 +1777,6 @@ th:
         toggle: "สลับการเลือกกระทู้จำนวนมาก"
         actions: "การดำเนินการจำนวนมาก"
         move_messages_to_inbox: "ย้ายไปกล่องขาเข้า"
-        choose_new_category: "เลือกหมวดหมู่ใหม่ให้กระทู้"
         error_topic_count:
           other: "%{count}กระทู้"
       none:
@@ -1807,6 +1810,12 @@ th:
         other: "%{count} ตอบ"
       collapsed_post: "โพสต์ที่ยุบ"
       collapse: "ย่อ"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "ปักหมุดแล้ว"
+        replies_count:
+          other: "%{count} ตอบ"
       no_replies: "ยังไม่มีคำตอบ"
       deleted_post_placeholder: "[ลบ]"
       ignored_post_placeholder: "[ละเว้นแล้ว]"
@@ -1814,8 +1823,6 @@ th:
     share_target:
       new_message: "ข้อความใหม่"
     topic:
-      filter_to:
-        other: " %{count} โพสต์ในกระทู้"
       create: "กระทู้ใหม่"
       open_draft: "เปิดแบบร่าง"
       private_message: "เริ่มข้อความ"
@@ -1857,7 +1864,18 @@ th:
       slow_mode_update:
         enable: "เปิดใช้งาน"
         update: "อัปเดต"
-        remove: "ปิดใช้งาน"
+        ends_options:
+          later_today: "ภายหลังในวันนี้"
+          tomorrow: "พรุ่งนี้"
+          next_week: "สัปดาห์หน้า"
+          next_month: "เดือนหน้า"
+      slow_mode_notice:
+        edit: "แก้ไข"
+        units:
+          hour:
+            other: "%{count} ชั่วโมง"
+          hours_label:
+            other: "%{count} ชั่วโมง"
       topic_status_update:
         num_of_hours: "จำนวนชั่วโมง:"
         num_of_days: "จำนวนวัน:"
@@ -2186,12 +2204,6 @@ th:
         controls:
           edit_post: "แก้ไขโพสต์"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
-        displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            title: "HTML"
-            button: "HTML"
       raw_email:
         displays:
           text_part:
@@ -2307,6 +2319,8 @@ th:
           other: "กรอกอย่างน้อย %{count} ตัวอักษร"
         left:
           other: "เหลืออีก %{count}"
+    flagging_profile:
+      action: "ธง"
     flagging_topic:
       action: "ปักธงกระทู้"
       notify_action: "ข้อความส่วนตัว"
@@ -2664,6 +2678,35 @@ th:
     discovery:
       headings:
         categories: "หมวดหมู่ทั้งหมด"
+    command_center:
+      back_to_parent: "กลับ"
+      groups:
+        navigation: "การนำทาง"
+        user: "บัญชี"
+        categories: "หมวดหมู่"
+        tags: "ป้าย"
+        users: "ผู้ใช้"
+        groups: "กลุ่ม"
+        topics: "หัวข้อ"
+        admin: "ผู้ดูแลระบบ"
+        search: "ค้นหา"
+      scopes:
+        admin: "ผู้ดูแลระบบ"
+      actions:
+        create_topic: "กระทู้ใหม่"
+        log_out: "ออกจากระบบ"
+        reply_to_topic: "ตอบกลับกระทู้"
+        tracking_watching: "กำลังดู"
+        tracking_tracking: "ติดตาม"
+        tracking_regular: "ทั่วไป"
+        tracking_muted: "ปิดการแจ้งเตือน"
+      subtitles:
+        category: "หมวดหมู่"
+        user: "ผู้ใช้"
+        group: "กลุ่ม"
+        admin_page: "ผู้ดูแลระบบ"
+        admin_theme: "ธีม"
+        active: "ใช้งานอยู่"
   admin_js:
     settings: "การตั้งค่า"
     admin:
@@ -2993,7 +3036,6 @@ th:
         save: "บันทึก"
         cancel: "ยกเลิก"
         continue: "ดำเนินการต่อ"
-        copy_key: "คัดลอก"
         revoke: "เอาออก"
       api:
         user: "ผู้ใช้"
@@ -3006,6 +3048,12 @@ th:
         description: รายละเอียด
         user_placeholder: กรอกชื่อผู้ใช้
         save: บันทึก
+        expires: หมดอายุ
+        never_expires: ไม่เคย
+        expiry:
+          title: หมดอายุ
+          never: ไม่เคย
+          until: "จนกระทั่ง%{date}"
         continue: ดำเนินการต่อ
       web_hooks:
         create: "สร้าง"
@@ -3086,7 +3134,6 @@ th:
           delete: "ลบ"
         themes_and_components:
           breadcrumb_title: "การปรับแต่ง"
-          install: "ติดตั้ง"
           themes:
             title: "ธีม"
             install: "ติดตั้ง"
@@ -3183,9 +3230,6 @@ th:
           add_all_themes: "เพิ่มธีมทั้งหมด"
           inactive_themes: "ธีมที่ไม่ได้ใช้งาน:"
           cancel: "ยกเลิก"
-          and_x_more:
-            other: "และอีก%{count}"
-          collapse: ย่อ
           uploads: "อัปโหลด"
           upload: "อัปโหลด"
           leave: "ออก"
@@ -3207,6 +3251,7 @@ th:
             text: "CSS"
           footer:
             text: "Footer"
+          email: "อีเมล"
           embedded_scss:
             text: "Embedded CSS"
           all_filter: "ทั้งหมด"
@@ -3246,6 +3291,9 @@ th:
         time: "เวลา"
         user: "ผู้ใช้"
         sent_test: "ส่งแล้ว!"
+        preview_types:
+          digest: "สรุป"
+        preview_subject: "หัวข้อ"
         refresh: "รีเฟรช"
         send_digest_label: "ส่งผลลัพธ์นี้ไปยัง:"
         send_digest: "ส่ง"
@@ -3293,9 +3341,9 @@ th:
           details: "รายละเอียด"
           previous_value: "ก่อนหน้า"
           new_value: "ใหม่"
-          show: "แสดง"
           modal_title: "รายละเอียด"
           deleted: "ไม่มีค่าใหม่ การบันทึกถูกลบ"
+          api_key_allowed_ips_none: "ไม่มี"
           actions:
             delete_user: "ลบผู้ใช้"
             change_trust_level: "เปลี่ยนระดับความไว้ใจ"
@@ -3398,8 +3446,17 @@ th:
               key: "ต้องการ"
             type:
               key: "ชนิด"
+        translations:
+          kinds:
+            description: "รายละเอียด"
+          preview: "แสดงตัวอย่าง"
       impersonate:
         not_found: "ไม่พบผู้ใช้นั้น"
+      bot_roles:
+        timeframe:
+          custom: "วันและเวลาที่กำหนดเอง"
+          forever: "ตลอดไป"
+        until: "จนกระทั่ง%{date}"
       users:
         title: "ผู้ใช้"
         last_emailed: "อีเมลล่าสุด"
@@ -3456,7 +3513,6 @@ th:
         moderator: "ผู้ดูแลระบบใช่ไหม"
         admin: "แอดมินใช่ไหม"
         suspended: "ระงับการใช้งานหรือไม่"
-        show_admin_profile: "แอดมิน"
         show_public_profile: "แสดงโปรไฟล์สาธารณะ"
         ip_lookup: "ค้นหา IP"
         log_out: "ออกจากระบบ"
@@ -3495,9 +3551,7 @@ th:
         trust_level_change_failed: "มีความผิดพลาดขณะกำลังเปลี่ยนระดับความไว้ใจของผู้ใช้"
         trust_level_2_users: "ระดับความไว้ใจ 2 ผู้ใช้"
         trust_level_3_requirements: "ระดับความไว้ใจ 3 ความต้องการ"
-        trust_level_locked_tip: "ระดับความไว้ใจถูกล็อกไว้ระบบจะไม่ปรับระดับความไว้ใจของผู้ใช้ขึ้นหรือลง"
-        lock_trust_level: "ล็อกระดับความไว้ใจ"
-        unlock_trust_level: "ปลดล็อกระดับความไว้ใจ"
+        trust_level_automatic: "อัตโนมัติ"
         suspended_count: "ระงับการใช้งาน"
         other_matches_list:
           username: "ชื่อผู้ใช้"
@@ -3571,6 +3625,21 @@ th:
       site_settings:
         nav_title: "การตั้งค่า"
         no_results: "ไม่มีผลการค้นหา"
+        sections:
+          ungrouped: "อื่นๆ"
+        units:
+          days:
+            other: "วัน"
+          mentions:
+            other: "กล่าวถึง"
+          posts:
+            other: "โพสต์"
+          tags:
+            other: "ป้าย"
+          topics:
+            other: "หัวข้อ"
+          users:
+            other: "ผู้ใช้"
         clear_filter: "ล้าง"
         add_url: "เพิ่ม URL"
         add_host: "เพิ่มโฮส"

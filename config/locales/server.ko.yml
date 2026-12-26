@@ -47,6 +47,7 @@ ko:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "% B % Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -347,7 +348,6 @@ ko:
   removed_direct_reply_full_quotes: "이전 전체 게시물의 인용을 자동으로 제거했습니다."
   watched_words_auto_tag: "자동으로 태그가 지정된 주제"
   create_pm_on_existing_topic: "기존 주제에 대해 개인 메시지를 생성할 수 없습니다."
-  slow_mode_enabled: "이 주제는 느린 모드입니다."
   just_posted_that: "최근 게시한 것과 너무 비슷합니다"
   invalid_characters: "유효하지 않은 문자를 포함하고 있습니다"
   is_invalid: "명확하지 않은 것 같습니다. 완전한 문장인가요?"
@@ -444,9 +444,6 @@ ko:
     request_accepted_pm:
       body: |
         @%{group_name} 가입 요청이 수락되었으며 이제 회원이 되었습니다.
-  education:
-    until_posts:
-      other: "%{count}개의 게시물"
   activerecord:
     attributes:
       category:
@@ -457,6 +454,8 @@ ko:
         category_id: "카테고리"
       post:
         raw: "본문"
+      post_localization:
+        raw: "바디"
       user_profile:
         bio_raw: "내 정보"
       user:
@@ -540,6 +539,10 @@ ko:
               too_many: "해당 작업을 위한 단어가 너무 많습니다"
             base:
               invalid_url: "대체 URL이 유효하지 않습니다."
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "미래값으로 설정되어야 합니다."
       <<: *errors
   uncategorized_category_name: "미분류"
   general_category_name: "일반"
@@ -549,8 +552,6 @@ ko:
   staff_category_description: "운영진 토론을 위한 비공개 카테고리입니다. 관리자 및 운영자에게만 보입니다."
   category:
     topic_prefix: "%{category} 카테고리 정보"
-    replace_paragraph: "(첫 문단을 새 카테고리에 대한 간단한 설명으로 대체하세요. 이 안내는 카테고리 선택 영역에 나타나므로 200자 미만으로 유지하세요.)"
-    post_template: "%{replace_paragraph}\n\n다음 문단을 긴 설명에 활용하세요. 또는 카테고리의 가이드라인이나 규칙을 적어도 좋습니다.\n\n- 왜 이 카테고리를 사용해야 하나요? 용도가 무엇인가요?\n\n- 기존의 다른 카테고리와 정확히 어떻게 다른가요?\n\n- 이 카테고리에 속한 주제들은 대체로 무엇을 다루나요?\n\n- 이 카테고리가 필요한가요? 다른 카테고리나 서브카테고리와 병합하면 안 되나요?\n"
     errors:
       not_found: "카테고리를 찾을수 없습니다!"
       uncategorized_parent: "미분류 카테고리는 상위 카테고리를 가질 수 없습니다"
@@ -826,30 +827,14 @@ ko:
     title: "이메일 환경설정이 업데이트되었습니다!"
     description: "<b>%{email}</b> 이메일의 환경설정이 업데이트되었습니다. 이메일 설정을 변경하려면 <a href='%{url}'>사용자 환경설정을 방문</a>하세요."
     topic_description: "%{link} 구독을 다시 하려면 주제 하단, 또는 우측에 있는 알림 컨트롤을 사용하세요."
-    private_topic_description: "다시 구독하려면 주제 하단 또는 우측에 있는 알림 컨트롤을 사용하세요."
   uploads:
     marked_insecure_from_theme_component_reason: "테마 구성 요소에 사용된 업로드"
   unsubscribe:
     unsubscribe: "구독해지"
-    stop_watching_topic: "이 주제 구독 중지, %{link}"
-    mute_topic: "이 주제에 대한 모든 알림 뮤트, %{link}"
     unwatch_category: "%{category} 카테고리의 모든 주제 구독 중지"
-    mailing_list_mode: "메일링 리스트 모드 끄기"
     all: "%{sitename}의 메일 전송 중지"
     different_user_description: "이메일이 전송되는 사용자가 아닌 계정으로 로그인했습니다. 로그아웃한 후 익명 모드를 시작하고 다시 시도하세요."
     log_out: "로그아웃"
-    submit: "환경설정 저장"
-    digest_frequency:
-      title: "요약 이메일을 %{frequency} 받고 있습니다"
-      never_title: "요약 이메일을 수신하지 않습니다"
-      select_title: "요약 이메일 빈도를 다음으로 설정합니다."
-      never: "거부"
-      every_30_minutes: "30분마다"
-      every_hour: "매 시간"
-      daily: "매일"
-      weekly: "매주"
-      every_month: "매월"
-      every_six_months: "6개월마다"
   user_api_key:
     authorize: "인증"
     deny: "취소"
@@ -1292,7 +1277,6 @@ ko:
       queue_size: "큐 작업의 수가 %{queue_size} 개 입니다. 작업의 수가 너무 많습니다. Sidekiq에 문제가 있을 수 있습니다. Sidekiq Worker를 더 추가하세요."
       ram: "서버가 총 메모리 1 GB 미만으로 구동 중입니다. 최소 1 GB의 메모리를 권장합니다."
       s3_cdn: '서버가 S3에 파일을 업로드하도록 구성되어 있지만 S3 CDN이 구성되어 있지 않습니다. 이로 인해 S3 비용이 많이 들고 사이트 성능이 저하 될 수 있습니다. <a href="https://meta.discourse.org/t/-/148916" target="_blank">자세한 내용은 "Using Object Storage for Uploads"을 참조하십시오</a>.'
-      image_magick: '서버가 큰 이미지의 축소판을 만들도록 구성되었지만 ImageMagick이 설치되지 않았습니다. 자주 사용하는 패키지 관리자를 사용하여 ImageMagick을 설치하거나 <a href="https://www.imagemagick.org/script/download.php" target="_blank">최신 릴리스를 다운로드하십시오</a> .'
       failing_emails: '실패한 %{num_failed_jobs} 이메일 작업이 있습니다. app.yml을 확인하고 메일 서버 설정이 올바른지 확인하십시오. <a href="%{base_path}/sidekiq/retries" target="_blank">Sidekiq의 실패한 작업을 참조하십시오</a> .'
       subfolder_ends_in_slash: "서브폴더 설정이 정확하지 않습니다. DISCOURSE_RELATIVE_URL_ROOT 다음에 슬래시가 있습니다."
       email_polling_errored_recently:
@@ -1310,7 +1294,6 @@ ko:
     censored_words: "&#9632;&#9632;&#9632;&#9632;로 자동 대체되는 단어"
     delete_old_hidden_posts: "30일 이상 숨겨진 게시물은 자동으로 삭제됩니다."
     default_locale: "이 Discourse 인스턴스의 디폴트 언어입니다. <a href='%{base_path}/admin/customize/site_texts' target='_blank'>사용자 지정 / 텍스트</a>에서 시스템 생성 카테고리 및 주제의 텍스트를 대체할 수 있습니다."
-    allow_user_locale: "사용자가 자체 인터페이스 환경설정을 선택하도록 허용"
     support_mixed_text_direction: "왼쪽에서 오른쪽 및 오른쪽에서 왼쪽으로 혼합 된 텍스트 방향을 지원합니다"
     max_post_length: "게시물에 허용되는 최대 문자 수"
     show_topic_featured_link_in_digest: "다이제스트 메일에 주제 추천 링크를 표시합니다."
@@ -1330,7 +1313,6 @@ ko:
     allow_uncategorized_topics: "카테고리 없이 주제 생성을 허용합니다. 경고: 카테고리가 없는 주제가 있을 경우 이 기능을 비활성화하기 전에 카테고리를 다시 지정해야 합니다."
     allow_duplicate_topic_titles: "동일한 중복 제목을 가진 주제를 허용합니다."
     unique_posts_mins: "사용자가 동일한 콘텐츠로 다시 게시물을 작성하기 위해 필요한 시간(분)"
-    educate_until_posts: "사용자가 첫 (n)개의 새 게시물을 작성하기 시작하면 작성기에 신규 사용자 교육 패널 팝업을 표시합니다."
     crawl_images: "원격 URL에서 이미지를 가져와 올바른 너비 및 높이 치수를 삽입합니다."
     download_remote_images_threshold: "원격 이미지를 로컬에 다운로드하기 위한 최소 디스크 공간(%)"
     editing_grace_period: "게시 후 (n)초 동안은 편집해도 게시 히스토리에 새 버전이 생성되지 않습니다."
@@ -1815,7 +1797,6 @@ ko:
       pop3_polling_password_is_empty: "POP3 폴링을 활성화하기 전에 'pop3 폴링 비밀번호'를 설정해야 합니다."
       pop3_polling_authentication_failed: "POP3 인증에 실패했습니다. POP3 크리덴셜을 확인하세요."
       reply_by_email_address_is_empty: "이메일로 회신을 활성화하기 전에 '이메일 주소로 회신'을 설정해야 합니다."
-      user_locale_not_enabled: "이 설정을 활성화하기 전에 먼저 '사용자 로캘 허용'을 활성화해야 합니다."
       invalid_regex: "허용되지 않거나 유효하지 않은 정규식입니다."
       email_editable_enabled: "이 설정을 활성화하기 전에 '이메일 편집 가능'을 비활성화해야 합니다."
       staged_users_disabled: "이 설정을 활성화하기 전에 먼저 '스테이징된 사용자'를 활성화해야 합니다."
@@ -2134,6 +2115,16 @@ ko:
       (이 다운로드를 요청하지 *않은* 경우 유의하세요. 누군가가 내 사이트의 관리자 액세스 권한을 가지고 있을 가능성이 있습니다.)
     no_token: |
       이 백업 다운로드 링크는 이미 사용되었거나 만료되었습니다.
+  bot_roles:
+    timeframes:
+      forever: "영원히"
+    confirm:
+      grant: "관리자 액세스 부여"
+      cancel: "취소"
+    audit:
+      active: "활성화 사용자"
+      revoked: "해지"
+      expired: "만료됨"
   admin_confirmation_mailer:
     title: "관리자 확인"
     subject_template: "[%{email_prefix}] 새 관리자 계정 확인"
@@ -2154,6 +2145,8 @@ ko:
     off_topic: "내 게시물이 **주제에 벗어남** 으로 신고되었습니다. 커뮤니티에서 이 게시물이 현재 제목 및 첫 게시물로 지정된 이 주제와 맞지 않는다고 생각하는 것 같습니다. "
     spam: "내 게시물이 **스팸** 으로 신고되었습니다. 커뮤니티에서 이 게시물이 유용하거나 주제와 관련되지 않고 생각보다 너무 프로모션 성격을 갖고 있어 광고라고 생각하는 것 같습니다."
     notify_moderators: "내 게시물이 **운영자 확인 필요** 로 신고되었습니다. 커뮤니티에서 이 게시물이 운영진의 직접적인 개입이 필요하다고 생각하는 것 같습니다."
+    removal:
+      chat_message: "채팅 메시지"
   flags_dispositions:
     agreed: "알려주셔서 감사합니다. 문제가 있음에 동의하며 자세히 확인해 보겠습니다."
     agreed_and_deleted: "알려주셔서 감사합니다. 문제가 있음에 동의하며 게시물을 제거했습니다."
@@ -3115,7 +3108,6 @@ ko:
     file_missing: "업로드할 파일을 제공해야 합니다."
     empty: "파일이 비어 있습니다."
     failed: "업로드하지 못했습니다. 다시 시도하세요."
-    png_to_jpg_conversion_failure_message: "PNG에서 JPG로 변환 중에 오류가 발생했습니다."
     optimize_failure_message: "업로드된 이미지를 최적화하는 중에 오류가 발생했습니다."
     download_failure: "외부 공급자로부터 파일을 다운로드하지 못했습니다."
     create_multipart_failure: "외부 저장소에서 멀티파트 업로드를 생성하지 못했습니다."

@@ -35,3 +35,8 @@ de:
       Dieses Thema wurde auf **%{title}** erwähnt. Vielleicht gibt es dort relevante Details:
 
       %{post_url}
+  dashboard:
+    problem:
+      github_linkback_access_token_invalid: "GitHub hat das Zugriffstoken in {{setting:github_linkback_access_token}} abgelehnt. Erstelle ein neues Token und aktualisiere die Einstellung."
+      github_badges_repo_not_found: "Das GitHub-Repository <code>%{repo}</code> in {{setting:github_badges_repos}} existiert nicht oder das Token in {{setting:github_linkback_access_token}} hat keinen Zugriff darauf, daher werden seine Beiträge nicht für Abzeichen gezählt."
+      github_badges_repo_moved: "Das GitHub-Repository <code>%{repo}</code> wurde nach <code>%{new_name}</code> verschoben. Aktualisiere {{setting:github_badges_repos}}, um den neuen Namen zu verwenden."

@@ -26,4 +26,10 @@ class LocalizedCookedPostProcessor
   def html
     @doc.try(:to_html)
   end
+
+  private
+
+  def onebox_allowed?(url, onebox)
+    @post.onebox_allowed?(url, onebox, @doc, extra_writer_id: @post_localization.localizer_user_id)
+  end
 end

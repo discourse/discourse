@@ -75,8 +75,6 @@ ro:
           text_color: "culoare text"
         approve_label: "Da"
         reject_label: "Nu"
-        category_access_levels:
-          readonly: "Doar citire"
       tool_summary:
         suspend_user: "Suspendă utilizatorul"
         silence_user: "Redu la tăcere utilizatorul"
@@ -142,3 +140,8 @@ ro:
     translation:
       errors:
         all_posts_translated: "Toate postările din acest subiect sunt deja traduse."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Afișări"
+          posts: "Articole"

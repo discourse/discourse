@@ -37,6 +37,18 @@ module PageObjects
         has_no_css?("#{SELECTOR} .mobile-tab-bar__views")
       end
 
+      def has_visible_active_filter?(name)
+        has_css?("#{SELECTOR} #navigation-bar .nav-item_#{name} a.active") do |link|
+          link.evaluate_script(<<~JS)
+            (() => {
+              const strip = this.closest("#navigation-bar").getBoundingClientRect();
+              const bounds = this.getBoundingClientRect();
+              return bounds.left >= strip.left - 1 && bounds.right <= strip.right + 1;
+            })()
+          JS
+        end
+      end
+
       def click_create_action(label)
         find(".mobile-tab-bar__create-action", text: label).click
         self

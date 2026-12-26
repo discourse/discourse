@@ -49,6 +49,10 @@ te:
           tree:
             components: "భాగాలు"
             select: "ఎంచుకోండి"
+        pill:
+          neutral: "రేపు"
+          locked: "చదవడానికి మాత్రమే"
+          category_name: "సిబ్బంది"
         tooltips:
           description: "వివరణ"
           header: "హెడర్"
