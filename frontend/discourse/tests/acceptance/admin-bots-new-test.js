@@ -133,6 +133,7 @@ acceptance("Admin - New bot", function (needs) {
     });
   });
 
+  // parity: users.bots.new.flows-menu
   test("offers a menu explaining each path when other bot flows are registered", async function (assert) {
     withPluginApi((api) => {
       api.registerValueTransformer("admin-new-bot-options", ({ value }) => [
@@ -184,6 +185,7 @@ acceptance("Admin - New bot", function (needs) {
     );
   });
 
+  // parity: users.bots.new.button
   test("only the Bots subheader has the primary creation action", async function (assert) {
     await visit("/admin/users/list/bots");
 
@@ -208,6 +210,7 @@ acceptance("Admin - New bot", function (needs) {
       .doesNotExist("other user lists have no creation action");
   });
 
+  // parity: users.bots.new.standalone-form
   test("the form loads directly without the Users page shell", async function (assert) {
     await visit("/admin/users/bots/new");
 
@@ -247,6 +250,7 @@ acceptance("Admin - New bot", function (needs) {
       );
   });
 
+  // parity: users.bots.new.create
   test("creates a bot with the site's default trust level and shows a success toast", async function (assert) {
     await visit("/admin/users/bots/new");
     const toasts = this.owner.lookup("service:toasts");
@@ -291,6 +295,7 @@ acceptance("Admin - New bot", function (needs) {
       );
   });
 
+  // parity: users.bots.new.interactive
   test("interactivity is an opt-in checkbox submitted as a boolean", async function (assert) {
     await visit("/admin/users/bots/new");
     const form = formKit(FORM);
@@ -308,6 +313,7 @@ acceptance("Admin - New bot", function (needs) {
     assert.true(payloads[0].bot.interactive_bot, "submits a boolean opt-in");
   });
 
+  // parity: users.bots.new.plugin-payload
   test("plugins can add values to the bot payload", async function (assert) {
     withPluginApi((api) => {
       api.registerValueTransformer(
@@ -323,6 +329,7 @@ acceptance("Admin - New bot", function (needs) {
     assert.strictEqual(payloads[0].bot.extra, "plugin_bot");
   });
 
+  // parity: users.bots.new.username-suggestion
   test("suggests a username from the name until one is typed", async function (assert) {
     await visit("/admin/users/bots/new");
     const form = formKit(FORM);
@@ -350,6 +357,7 @@ acceptance("Admin - New bot", function (needs) {
       .hasValue("custom_bot", "a typed username is kept");
   });
 
+  // parity: users.bots.new.username-suggestion
   test("clearing the name clears a suggested username only", async function (assert) {
     await visit("/admin/users/bots/new");
     const form = formKit(FORM);
@@ -373,6 +381,7 @@ acceptance("Admin - New bot", function (needs) {
       .hasValue("custom_bot", "a typed username is kept");
   });
 
+  // parity: users.bots.new.api-key
   test("can generate an API key that is shown once", async function (assert) {
     await visit("/admin/users/bots/new");
     const form = formKit(FORM);
@@ -435,6 +444,7 @@ acceptance("Admin - New bot", function (needs) {
     );
   });
 
+  // parity: users.bots.new.api-key
   test("a granular key requires at least one scope", async function (assert) {
     await visit("/admin/users/bots/new");
     const form = formKit(FORM);
@@ -452,6 +462,7 @@ acceptance("Admin - New bot", function (needs) {
       );
   });
 
+  // parity: users.bots.new.trust-level
   test("submits the selected trust level including level zero", async function (assert) {
     await visit("/admin/users/bots/new");
     const form = formKit(FORM);
@@ -475,6 +486,7 @@ acceptance("Admin - New bot", function (needs) {
     );
   });
 
+  // parity: users.bots.new.trust-level
   test("the admin metadata can default to trust level zero", async function (assert) {
     defaultTrustLevel = 0;
     await visit("/admin/users/bots/new");
@@ -493,6 +505,7 @@ acceptance("Admin - New bot", function (needs) {
     );
   });
 
+  // parity: users.bots.new.name-required
   test("the admin metadata can require a name", async function (assert) {
     nameRequired = true;
     await visit("/admin/users/bots/new");
@@ -520,6 +533,7 @@ acceptance("Admin - New bot", function (needs) {
     );
   });
 
+  // parity: users.bots.new.validation
   test("requires a valid username before submitting", async function (assert) {
     await visit("/admin/users/bots/new");
     await formKit(FORM).submit();
@@ -533,6 +547,7 @@ acceptance("Admin - New bot", function (needs) {
     assert.strictEqual(payloads.length, 0, "invalid data is not submitted");
   });
 
+  // parity: users.bots.new.validation
   test("server validation errors stay inline and allow correction and retry", async function (assert) {
     failCreation = true;
     await visit("/admin/users/bots/new");
@@ -575,6 +590,7 @@ acceptance("Admin - New bot", function (needs) {
     );
   });
 
+  // parity: users.bots.new.back
   test("back cancels without creating an account and re-entry starts fresh", async function (assert) {
     await visit("/admin/users/bots/new");
     await formKit(FORM).field("username").fillIn("unsaved_bot");
@@ -599,6 +615,7 @@ acceptance("Admin - New bot", function (needs) {
       .hasValue("2", "a new visit restores the site default");
   });
 
+  // parity: users.bots.new.cancel
   test("cancel returns to Bots without creating an account", async function (assert) {
     await visit("/admin/users/bots/new");
     await formKit(FORM).field("username").fillIn("cancelled_bot");
@@ -614,6 +631,8 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   ["", "/forum"].forEach((prefix) => {
+    // parity: users.bots.new.after-create
+    // parity: users.bots.new.back-keeps-search
     test(`creation clears stale search, sorting and account-type state (prefix: "${prefix}")`, async function (assert) {
       setPrefix(prefix);
       // The router service cannot configure the test location’s root URL.
@@ -669,6 +688,7 @@ acceptance("Admin - New bot", function (needs) {
     });
   });
 
+  // parity: users.bots.new.no-duplicate-submit
   test("awaits creation and prevents duplicate pending submissions", async function (assert) {
     let pendingRequest;
     pretender.get("/admin/users/-201.json", () => [
@@ -736,6 +756,7 @@ acceptance("Admin - New bot - moderator", function (needs) {
     server.get("/admin/users/list/bots.json", () => helper.response([]));
   });
 
+  // parity: users.bots.access.moderator
   test("moderators can list bots but cannot see the creation action", async function (assert) {
     await visit("/admin/users/list/bots");
     assert
@@ -746,6 +767,7 @@ acceptance("Admin - New bot - moderator", function (needs) {
       .doesNotExist("moderators have no creation action");
   });
 
+  // parity: users.bots.access.moderator
   test("moderators cannot load the form by navigating directly", async function (assert) {
     setupOnerror(() => {});
     try {

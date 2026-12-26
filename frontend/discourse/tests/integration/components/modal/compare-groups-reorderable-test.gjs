@@ -27,6 +27,7 @@ module(
 
     const noop = () => {};
 
+    // parity: dashboard.pbc.compare-groups-reorderable
     test("pre-selects the given current tokens", async function (assert) {
       await render(
         <template>

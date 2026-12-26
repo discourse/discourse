@@ -10,6 +10,7 @@ describe "Admin WebHook Events" do
 
   before { sign_in(admin) }
 
+  # parity: webhooks.events.filter
   it "shows all events by default and switches between delivered and failed events" do
     admin_web_hooks_page.visit(web_hook.id)
 

@@ -42,6 +42,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
       )
   end
 
+  # parity: dashboard.traffic-explorer.see-anonymous-traffic-without-crawler
   it "lets an admin see anonymous traffic without a crawler series when detection is disabled",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     SiteSetting.improved_crawler_detection = false
@@ -60,6 +61,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(traffic).to have_no_series(label: "likely-crawler")
   end
 
+  # parity: dashboard.traffic-explorer.see-session-kpis-formed-available
   it "lets an admin see session KPIs formed from available raw pageviews",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     sign_in(admin)
@@ -93,6 +95,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(traffic).to have_metric(label: "Average session duration", value: "0.5s")
   end
 
+  # parity: dashboard.traffic-explorer.preview-traffic-type-filters-before
   it "lets an admin preview traffic type filters before applying them",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     sign_in(admin)
@@ -135,6 +138,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(traffic).to have_series_total(label: "likely-crawler", value: "0")
   end
 
+  # parity: dashboard.traffic-explorer.investigate-traffic-dates-filters
   it "lets an admin investigate traffic with dates and filters",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     sign_in(admin)
@@ -403,6 +407,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
   end
 
+  # parity: dashboard.traffic-explorer.filter-additional-results-expanded-table
   it "lets an admin filter additional results from an expanded table",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     sign_in(admin)
@@ -453,6 +458,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(page).to have_current_path(expected_path)
   end
 
+  # parity: dashboard.traffic-explorer.review-apply-several-filter-values
   it "lets an admin review and apply several filter values together",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     sign_in(admin)
@@ -561,6 +567,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
   end
 
+  # parity: dashboard.traffic-explorer.warns-selected-range-has-incomplete
   it "warns an admin when the selected range has incomplete traffic data",
      time: Time.zone.local(2026, 8, 20, 12, 0, 0),
      timezone: "Asia/Singapore" do
@@ -588,6 +595,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
   end
 
+  # parity: dashboard.traffic-explorer.tells-no-pageviews-match
   it "tells an admin when no pageviews match" do
     sign_in(admin)
 

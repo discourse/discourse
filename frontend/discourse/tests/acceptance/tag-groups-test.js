@@ -4,6 +4,7 @@ import { setPrefix } from "discourse/lib/get-url";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Tag Groups", function (needs) {
   let savedTagGroup;
@@ -46,6 +47,7 @@ acceptance("Tag Groups", function (needs) {
     });
   });
 
+  // parity: tag-groups.save-delete
   test("tag groups can be saved and deleted", async function (assert) {
     const tags = selectKit(".group-tags-list .tag-chooser");
 
@@ -64,6 +66,7 @@ acceptance("Tag Groups", function (needs) {
     assert.dom(".tag-group-content .btn.btn-danger").isEnabled();
   });
 
+  // parity: tag-groups.permissions.groups
   test("tag groups can have multiple groups added to them", async function (assert) {
     const tags = selectKit(".tag-chooser");
     const groups = selectKit(".group-chooser");
@@ -125,6 +128,7 @@ acceptance("Tag Groups", function (needs) {
     );
   });
 
+  // parity: tag-groups.parent-tag
   test("saves the chosen parent tag", async function (assert) {
     await visit("/tag_groups/42");
 
@@ -141,6 +145,20 @@ acceptance("Tag Groups", function (needs) {
     );
   });
 
+  // parity: tag-groups.empty-state
+  test("without tag groups, invites creating the first one", async function (assert) {
+    await visit("/tag_groups");
+
+    assert.dom(".tag-groups-sidebar").doesNotExist();
+    assert
+      .dom(".tag-group-content h3")
+      .hasText(i18n("tagging.groups.about_heading_empty"));
+    assert
+      .dom(".tag-group-content .btn-primary")
+      .hasText(i18n("tagging.groups.new"));
+  });
+
+  // parity: tag-groups.back-to-tags.subfolder
   test("going back to tags supports subfolder", async function (assert) {
     setPrefix("/forum");
 
@@ -173,5 +191,19 @@ acceptance("Tag Groups", function (needs) {
       { 0: 3, 3: 1, 11: 1 },
       "the picked groups can use the tags, everyone else only sees them"
     );
+  });
+});
+
+acceptance("Tag Groups - tagging disabled", function (needs) {
+  needs.user();
+  needs.settings({ tagging_enabled: false });
+
+  // parity: tag-groups.tagging-disabled
+  test("says tagging is off", async function (assert) {
+    await visit("/tag_groups");
+
+    assert
+      .dom(".tag-group-content .alert")
+      .hasText(i18n("tagging.groups.disabled"));
   });
 });

@@ -101,6 +101,15 @@ acceptance("Admin Sidebar - Sections", function (needs) {
     }
   });
 
+  // parity: sidebar.search.admin
+  test("admins get a search box, not a filter", async function (assert) {
+    await visit("/admin");
+
+    assert.dom(".sidebar-search").exists();
+    assert.dom(".sidebar-filter").doesNotExist();
+  });
+
+  // parity: sidebar.sections.default
   test("default sections are loaded", async function (assert) {
     await visit("/admin");
 
@@ -130,6 +139,7 @@ acceptance("Admin Sidebar - Sections", function (needs) {
       .exists("advanced section is displayed");
   });
 
+  // parity: sidebar.plugins.links
   test("enabled plugin admin routes have links added", async function (assert) {
     await visit("/admin");
     await click(".sidebar-toggle-all-sections");
@@ -141,6 +151,24 @@ acceptance("Admin Sidebar - Sections", function (needs) {
       .exists("the admin plugin route is added to the plugins section");
   });
 
+  // parity: sidebar.plugins.disabled
+  test("a plugin that is off has no link", async function (assert) {
+    PreloadStore.get("visiblePlugins").find(
+      (plugin) => plugin.name === "monkey_plugin"
+    ).enabled = false;
+
+    await visit("/admin");
+    await click(".sidebar-toggle-all-sections");
+
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_plugin_apple']")
+      .exists();
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_plugin_monkey']")
+      .doesNotExist();
+  });
+
+  // parity: sidebar.plugins.links-sorted
   test("plugin links are listed in alphabetical order with Discourse prefix stripped", async function (assert) {
     await visit("/admin");
     await click(".sidebar-toggle-all-sections");
@@ -159,6 +187,7 @@ acceptance("Admin Sidebar - Sections", function (needs) {
     ]);
   });
 
+  // parity: sidebar.reports.links
   test("Visit reports page", async function (assert) {
     await visit("/admin");
     await click(".sidebar-toggle-all-sections");
@@ -188,6 +217,7 @@ acceptance("Admin Sidebar - Sections", function (needs) {
       .exists({ count: 1 }, "filter is case insensitive");
   });
 
+  // parity: sidebar.review.badge-count
   test("review link is shown in root section and displays badge count", async function (assert) {
     await visit("/admin");
 
@@ -212,6 +242,73 @@ acceptance("Admin Sidebar - Sections", function (needs) {
         ".sidebar-section[data-section-name='admin-root'] .sidebar-section-link[data-link-name='admin_review'] .sidebar-section-link-content-badge"
       )
       .hasText("42 pending", "displays the pending reviewable count");
+  });
+});
+
+acceptance("Admin Sidebar - Moderator", function (needs) {
+  needs.user({ admin: false, moderator: true });
+
+  // parity: sidebar.filter.moderator
+  test("moderators get a filter, not a search box", async function (assert) {
+    await visit("/admin");
+
+    assert.dom(".sidebar-filter").exists();
+    assert.dom(".sidebar-search").doesNotExist();
+  });
+});
+
+acceptance("Admin Sidebar - Unseen features", function (needs) {
+  needs.user({ admin: true, has_unseen_features: true });
+
+  // parity: sidebar.whats-new.dot
+  test("What's new shows a dot while there are unseen features", async function (assert) {
+    await visit("/admin");
+
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_whats_new'] .admin-sidebar-nav-link__dot"
+      )
+      .exists();
+  });
+});
+
+acceptance("Admin Sidebar - Optional links on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ enable_gifs: true, enable_form_templates: true });
+
+  // parity: sidebar.optional-links
+  test("GIFs and Form templates links show in Appearance when enabled", async function (assert) {
+    await visit("/admin");
+    await click(".sidebar-toggle-all-sections");
+
+    assert.dom(".sidebar-section-link[data-link-name='admin_gifs']").exists();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_customize_form_templates']"
+      )
+      .exists();
+  });
+});
+
+acceptance("Admin Sidebar - Optional links off", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ enable_gifs: false, enable_form_templates: false });
+
+  // parity: sidebar.optional-links
+  test("GIFs and Form templates links are hidden when disabled", async function (assert) {
+    await visit("/admin");
+    await click(".sidebar-toggle-all-sections");
+
+    assert.dom(".sidebar-section-link[data-link-name='admin_logo']").exists();
+
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_gifs']")
+      .doesNotExist();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_customize_form_templates']"
+      )
+      .doesNotExist();
   });
 });
 
@@ -271,6 +368,7 @@ acceptance("Admin Sidebar - Sections - Plugin API", function (needs) {
     });
   });
 
+  // parity: sidebar.plugin-api.section-link
   test("additional valid links can be added to a section with the plugin API", async function (assert) {
     await visit("/admin");
 
@@ -305,6 +403,7 @@ acceptance("Admin Sidebar - Sections - Plugin API", function (needs) {
       );
   });
 
+  // parity: sidebar.plugin-api.community-links
   test("community section links are added to primary and secondary sections with the plugin API", async function (assert) {
     await visit("/");
 
@@ -371,6 +470,7 @@ acceptance("Admin Sidebar - Plugin Icons", function (needs) {
     );
   });
 
+  // parity: sidebar.plugin-icon
   test("plugin icon can be set via plugin API", async function (assert) {
     withPluginApi((api) => {
       api.setAdminPluginIcon("discourse-calendar", "rocket");
@@ -386,6 +486,7 @@ acceptance("Admin Sidebar - Plugin Icons", function (needs) {
       .exists("custom plugin icon is displayed");
   });
 
+  // parity: sidebar.plugin-icon.default
   test("plugin without custom icon shows default gear icon", async function (assert) {
     await visit("/admin");
     await click(".sidebar-toggle-all-sections");
@@ -397,6 +498,7 @@ acceptance("Admin Sidebar - Plugin Icons", function (needs) {
       .exists("default gear icon is displayed when no custom icon is set");
   });
 
+  // parity: sidebar.plugin-icon.default
   test("setAdminPluginIcon with falsy icon is ignored and keeps default gear icon", async function (assert) {
     const stub = sinon.stub(console, "warn");
 
@@ -446,6 +548,7 @@ acceptance(
       I18n.locale = _locale;
     });
 
+    // parity: sidebar.plugin-api.untranslated-fallback
     test("valid links that are yet to be translated can be added to a section with the plugin API because of I18n fallback", async function (assert) {
       await visit("/admin");
 

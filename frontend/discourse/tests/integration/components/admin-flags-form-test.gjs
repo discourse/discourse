@@ -26,9 +26,13 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
         system: true,
       }),
     ]);
-    sinon.stub(this.owner.lookup("service:router"), "transitionTo");
+    this.transitionTo = sinon.stub(
+      this.owner.lookup("service:router"),
+      "transitionTo"
+    );
   });
 
+  // parity: flags.create.joins-post-action-types
   test("a created flag joins the site's flag types as a post action type", async function (assert) {
     pretender.post("/admin/config/flags", () =>
       response(200, {
@@ -88,4 +92,36 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
       assert.deepEqual(sent, ["Topic", "Chat::Message"]);
     });
   }
+
+  // parity: flags.save.refused
+  test("a refused flag says why and stays on the form", async function (assert) {
+    const refuse = () => response(422, { errors: ["Name is taken"] });
+    pretender.post("/admin/config/flags", refuse);
+    pretender.put("/admin/config/flags/1001", refuse);
+    const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
+    const flag = {
+      id: 1001,
+      name: "Rude",
+      description: "It's rude",
+      applies_to: ["Post"],
+    };
+
+    await render(<template><AdminFlagsForm /></template>);
+    await form().field("name").fillIn("Off-Topic");
+    await form().field("description").fillIn("A custom flag");
+    await form().field("appliesTo").select("Post");
+    await form().submit();
+    assert.dom("[name=name]").hasValue("Off-Topic");
+
+    await render(<template><AdminFlagsForm @flag={{flag}} /></template>);
+    await form().field("name").fillIn("Off-Topic");
+    await form().submit();
+    assert.dom("[name=name]").hasValue("Off-Topic");
+
+    assert.deepEqual(
+      alert.args.map(([message]) => String(message.message ?? message)),
+      Array(2).fill("An error occurred: Name is taken")
+    );
+    assert.true(this.transitionTo.notCalled);
+  });
 });

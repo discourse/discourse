@@ -10,6 +10,7 @@ RSpec.describe DiscourseWorkflows::VariablesController do
 
     before { sign_in(user) }
 
+    # parity: plugin-workflows.variables.access.non-staff
     it "returns 404 for index" do
       get "/admin/plugins/discourse-workflows/variables.json"
       expect(response).to have_http_status(:not_found)
@@ -22,6 +23,7 @@ RSpec.describe DiscourseWorkflows::VariablesController do
   end
 
   describe "GET /admin/plugins/discourse-workflows/variables" do
+    # parity: plugin-workflows.variables.list.json
     it "returns variables" do
       variable = Fabricate(:discourse_workflows_variable)
 
@@ -65,6 +67,7 @@ RSpec.describe DiscourseWorkflows::VariablesController do
   end
 
   describe "POST /admin/plugins/discourse-workflows/variables" do
+    # parity: plugin-workflows.variables.create.json
     it "creates a variable" do
       post "/admin/plugins/discourse-workflows/variables.json",
            params: {
@@ -89,6 +92,7 @@ RSpec.describe DiscourseWorkflows::VariablesController do
   end
 
   describe "PUT /admin/plugins/discourse-workflows/variables/:id" do
+    # parity: plugin-workflows.variables.update.json
     it "updates a variable" do
       variable = Fabricate(:discourse_workflows_variable)
 
@@ -109,6 +113,7 @@ RSpec.describe DiscourseWorkflows::VariablesController do
   end
 
   describe "DELETE /admin/plugins/discourse-workflows/variables/:id" do
+    # parity: plugin-workflows.variables.delete.json
     it "deletes a variable" do
       variable = Fabricate(:discourse_workflows_variable)
 

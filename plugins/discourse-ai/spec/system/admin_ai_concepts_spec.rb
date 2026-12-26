@@ -106,6 +106,8 @@ describe "Admin AI concepts" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.concepts.list
+  # parity: plugin-ai.concepts.merge
   it "lists, inspects, and merges inferred concepts" do
     visit "/admin/plugins/discourse-ai/ai-concepts"
 
@@ -155,6 +157,7 @@ describe "Admin AI concepts" do
     expect(kubernetes.reload.aliases).to include("k8s")
   end
 
+  # parity: plugin-ai.concepts.list.filter
   it "filters concepts without reloading the page or losing search focus" do
     visit "/admin/plugins/discourse-ai/ai-concepts"
 
@@ -200,6 +203,7 @@ describe "Admin AI concepts" do
     expect(topic_list).to have_no_topic(untagged_topic)
   end
 
+  # parity: plugin-ai.concepts.promote-to-tag
   it "promotes a concept to a tag with confirmation modal" do
     SiteSetting.tagging_enabled = true
 
@@ -235,6 +239,7 @@ describe "Admin AI concepts" do
     expect(helm_topic.reload.tags).to contain_exactly(tag)
   end
 
+  # parity: plugin-ai.concepts.seed
   it "explains and starts initial concept seeding from the empty state" do
     InferredConceptTopic.delete_all
     InferredConceptPost.delete_all
@@ -257,6 +262,7 @@ describe "Admin AI concepts" do
     DiscourseAi::InferredConcepts::Seeder.reset_status!
   end
 
+  # parity: plugin-ai.concepts.tree
   it "explores the hierarchy in the tree and depth map views and detaches a nested concept" do
     visit "/admin/plugins/discourse-ai/ai-concepts"
 
@@ -284,6 +290,7 @@ describe "Admin AI concepts" do
     expect(helm.reload.parent_id).to be_nil
   end
 
+  # parity: plugin-ai.concepts.edit
   it "shows a concept's lineage on its edit page and opens it in the depth map" do
     visit "/admin/plugins/discourse-ai/ai-concepts/#{helm.id}/edit"
 

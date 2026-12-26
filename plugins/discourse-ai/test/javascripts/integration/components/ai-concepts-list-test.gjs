@@ -3,15 +3,19 @@ import {
   click,
   fillIn,
   find,
+  findAll,
   focus,
   render,
+  select,
   settled,
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import AiConceptsList from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-list";
 
 class AdminPluginNavManagerStub extends Service {
@@ -755,5 +759,242 @@ module("Integration | Component | AiConceptsList", function (hooks) {
     );
 
     assert.dom(".ai-concepts-tree").exists("starts on the tree view");
+  });
+
+  module("managing the list", function (manageHooks) {
+    const LIST_URL = "/admin/plugins/discourse-ai/ai-concepts.json";
+    const CONCEPT_URL = "/admin/plugins/discourse-ai/ai-concepts/1.json";
+
+    const concept = (id, name, status = "active") => ({
+      id,
+      name,
+      status,
+      aliases: [],
+      topics_count: 1,
+      posts_count: 0,
+    });
+    const listOf = (concepts, meta = {}) => ({
+      ai_concepts: concepts,
+      meta: {
+        page: 1,
+        has_more: false,
+        counts: { active: 1, candidate: 1, retired: 0 },
+        enabled: true,
+        embeddings_enabled: true,
+        ...meta,
+      },
+    });
+    const listedConcepts = () =>
+      findAll(".d-table__overview-name").map((name) => name.textContent.trim());
+
+    const openActions = () => click(".ai-concepts-list__actions-menu");
+
+    manageHooks.beforeEach(function () {
+      this.requests = [];
+      this.answerListWith = (list) =>
+        pretender.get(LIST_URL, (request) => {
+          this.requests.push(request.queryParams);
+          return response(list);
+        });
+      this.renderList = (list) =>
+        render(
+          <template>
+            <DialogHolder /><AiConceptsList @model={{list}} />
+          </template>
+        );
+    });
+
+    // parity: plugin-ai.concepts.list.filter-status
+    test("lists only concepts with the chosen status until reset", async function (assert) {
+      const everything = [
+        concept(1, "Kubernetes"),
+        concept(2, "Service Mesh", "candidate"),
+      ];
+      this.answerListWith(listOf([everything[1]]));
+      await this.renderList(listOf(everything));
+
+      await select(".d-filter-controls__dropdown", "candidate");
+
+      assert.deepEqual(this.requests, [{ status: "candidate" }]);
+      assert.deepEqual(listedConcepts(), ["Service Mesh"]);
+
+      this.answerListWith(listOf(everything));
+      await click(".d-filter-controls__reset");
+
+      assert.deepEqual(this.requests[1], {});
+      assert.dom(".d-filter-controls__dropdown").hasValue("all");
+      assert.deepEqual(listedConcepts(), ["Kubernetes", "Service Mesh"]);
+    });
+
+    // parity: plugin-ai.concepts.list.sort
+    test("sorts concepts by name", async function (assert) {
+      this.answerListWith(
+        listOf([concept(2, "Ansible"), concept(1, "Kubernetes")])
+      );
+      await this.renderList(
+        listOf([concept(1, "Kubernetes"), concept(2, "Ansible")])
+      );
+
+      await click(".d-filter-controls__sort-trigger");
+      await click("[data-sort='name']");
+
+      assert.deepEqual(this.requests, [{ order: "name" }]);
+      assert.deepEqual(listedConcepts(), ["Ansible", "Kubernetes"]);
+    });
+
+    // parity: plugin-ai.concepts.list.load-more
+    test("loads the next page below the listed concepts", async function (assert) {
+      this.answerListWith(
+        listOf([concept(1, "Kubernetes")], { has_more: true })
+      );
+      await this.renderList(listOf([]));
+      await select(".d-filter-controls__dropdown", "active");
+
+      this.answerListWith(listOf([concept(2, "Ansible")], { page: 2 }));
+      await click(".ai-concepts-list__load-more");
+
+      assert.deepEqual(this.requests[1], { page: "2", status: "active" });
+      assert.deepEqual(listedConcepts(), ["Kubernetes", "Ansible"]);
+      assert
+        .dom(".ai-concepts-list__load-more")
+        .doesNotExist("there is nothing left to load");
+    });
+
+    // parity: plugin-ai.concepts.list.load-failed
+    test("keeps the listed concepts when loading others fails", async function (assert) {
+      pretender.get(LIST_URL, () =>
+        response(500, { errors: ["The list is unavailable"] })
+      );
+      await this.renderList(
+        listOf([concept(1, "Kubernetes")], { has_more: true })
+      );
+
+      await click(".ai-concepts-list__load-more");
+      assert.dom(".dialog-body").includesText("The list is unavailable");
+      await click(".dialog-footer .btn-primary");
+
+      await select(".d-filter-controls__dropdown", "candidate");
+      assert.dom(".dialog-body").includesText("The list is unavailable");
+      assert.deepEqual(listedConcepts(), ["Kubernetes"]);
+    });
+
+    // parity: plugin-ai.concepts.curation.refused
+    test("shows why curation didn't start", async function (assert) {
+      pretender.post(
+        "/admin/plugins/discourse-ai/ai-concepts/curate.json",
+        () => response(422, { errors: ["Choose an agent first"] })
+      );
+      await this.renderList(listOf([concept(1, "Kubernetes")]));
+
+      await click(".ai-concepts-list__curate-btn");
+
+      assert.dom(".dialog-body").includesText("Choose an agent first");
+    });
+
+    // parity: plugin-ai.concepts.seed.refused
+    test("offers to seed again when seeding didn't start", async function (assert) {
+      pretender.post("/admin/plugins/discourse-ai/ai-concepts/seed.json", () =>
+        response(422, { errors: ["Choose an agent first"] })
+      );
+      await this.renderList(
+        listOf([], { counts: { active: 0, candidate: 0, retired: 0 } })
+      );
+
+      await click(".ai-concepts-list__seed-btn");
+
+      assert.dom(".dialog-body").includesText("Choose an agent first");
+      assert.dom(".ai-concepts-list__seed-status").doesNotExist();
+      assert.dom(".ai-concepts-list__seed-btn").isNotDisabled();
+    });
+
+    // parity: plugin-ai.concepts.retire
+    test("retires a concept and brings it back", async function (assert) {
+      const sent = [];
+      pretender.put(CONCEPT_URL, (request) => {
+        const { status } = JSON.parse(request.requestBody).ai_concept;
+        sent.push(status);
+        this.answerListWith(listOf([concept(1, "Kubernetes", status)]));
+        return response({});
+      });
+      await this.renderList(listOf([concept(1, "Kubernetes")]));
+
+      await openActions();
+      assert
+        .dom(".ai-concepts-list__retire-btn")
+        .hasText(i18n("discourse_ai.concepts.retire"));
+      await click(".ai-concepts-list__retire-btn");
+      assert
+        .dom(".ai-concept-status")
+        .hasText(i18n("discourse_ai.concepts.statuses.retired"));
+
+      await openActions();
+      assert
+        .dom(".ai-concepts-list__retire-btn")
+        .hasText(i18n("discourse_ai.concepts.reactivate"));
+      await click(".ai-concepts-list__retire-btn");
+      assert
+        .dom(".ai-concept-status")
+        .hasText(i18n("discourse_ai.concepts.statuses.active"));
+
+      assert.deepEqual(sent, ["retired", "active"]);
+    });
+
+    // parity: plugin-ai.concepts.retire.refused
+    test("shows why a concept couldn't be retired", async function (assert) {
+      pretender.put(CONCEPT_URL, () =>
+        response(422, { errors: ["Merge its children first"] })
+      );
+      await this.renderList(listOf([concept(1, "Kubernetes")]));
+
+      await openActions();
+      await click(".ai-concepts-list__retire-btn");
+
+      assert.dom(".dialog-body").includesText("Merge its children first");
+      assert
+        .dom(".ai-concept-status")
+        .hasText(i18n("discourse_ai.concepts.statuses.active"));
+    });
+
+    // parity: plugin-ai.concepts.delete
+    test("deletes a concept once confirmed", async function (assert) {
+      pretender.delete(CONCEPT_URL, () => {
+        assert.step("deleted");
+        this.answerListWith(listOf([concept(2, "Ansible")]));
+        return response({});
+      });
+      await this.renderList(
+        listOf([concept(1, "Kubernetes"), concept(2, "Ansible")])
+      );
+
+      await openActions();
+      await click(".ai-concepts-list__delete-btn");
+
+      assert
+        .dom(".dialog-body")
+        .hasText(
+          i18n("discourse_ai.concepts.confirm_delete", { name: "Kubernetes" })
+        );
+      assert.verifySteps([], "waits for the answer");
+
+      await click(".dialog-footer .btn-danger");
+
+      assert.verifySteps(["deleted"]);
+      assert.deepEqual(listedConcepts(), ["Ansible"]);
+    });
+
+    // parity: plugin-ai.concepts.delete.refused
+    test("keeps a concept the server refused to delete", async function (assert) {
+      pretender.delete(CONCEPT_URL, () =>
+        response(422, { errors: ["Still in use"] })
+      );
+      await this.renderList(listOf([concept(1, "Kubernetes")]));
+
+      await openActions();
+      await click(".ai-concepts-list__delete-btn");
+      await click(".dialog-footer .btn-danger");
+
+      assert.dom(".dialog-body").includesText("Still in use");
+      assert.deepEqual(listedConcepts(), ["Kubernetes"]);
+    });
   });
 });

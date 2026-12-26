@@ -38,6 +38,7 @@ describe "Admin About Config Area Page" do
       SiteSetting.about_page_extra_groups_show_description = true
     end
 
+    # parity: about.populates-all-input-fields-correctly
     it "populates all input fields correctly" do
       config_area.visit
 
@@ -86,6 +87,7 @@ describe "Admin About Config Area Page" do
   end
 
   describe "the general settings card" do
+    # parity: about.saves-fields-corresponding-site-settings
     it "can saves its fields to their corresponding site settings" do
       config_area.visit
 
@@ -124,6 +126,7 @@ describe "Admin About Config Area Page" do
     end
 
     describe "the banner image field" do
+      # parity: about.remove-uploaded-image
       it "can remove the uploaded image" do
         SiteSetting.about_banner_image = image_upload
 
@@ -137,6 +140,7 @@ describe "Admin About Config Area Page" do
         expect(SiteSetting.about_banner_image).to eq(nil)
       end
 
+      # parity: about.upload-image-using-keyboard-nav
       it "can upload an image using keyboard nav" do
         config_area.visit
 
@@ -148,6 +152,7 @@ describe "Admin About Config Area Page" do
         expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
       end
 
+      # parity: about.remove-uploaded-image-using-keyboard
       it "can remove the uploaded image using keyboard nav" do
         SiteSetting.about_banner_image = image_upload
 
@@ -164,6 +169,7 @@ describe "Admin About Config Area Page" do
       context "when login_required is true" do
         before { SiteSetting.login_required = true }
 
+        # parity: about.doesn-t-mark-banner-image
         it "doesn't mark the banner image upload as secure" do
           setup_or_skip_s3_system_test(enable_secure_uploads: true)
 
@@ -184,6 +190,7 @@ describe "Admin About Config Area Page" do
   end
 
   describe "the contact information card" do
+    # parity: about.saves-fields-corresponding-site-settings-2
     it "can saves its fields to their corresponding site settings" do
       config_area.visit
 
@@ -218,6 +225,7 @@ describe "Admin About Config Area Page" do
   end
 
   describe "the your organization card" do
+    # parity: about.saves-fields-corresponding-site-settings-3
     it "can saves its fields to their corresponding site settings" do
       config_area.visit
 
@@ -233,6 +241,7 @@ describe "Admin About Config Area Page" do
   end
 
   describe "the group listing card" do
+    # parity: about.saves-fields-corresponding-site-settings-4
     it "can saves its fields to their corresponding site settings" do
       config_area.visit
 
@@ -288,6 +297,7 @@ describe "Admin About Config Area Page" do
       SiteSetting.company_name = "English company"
     end
 
+    # parity: about.edit-view-about-page-translations
     it "lets admins edit and view about page translations" do
       config_area.visit
 
@@ -342,6 +352,7 @@ describe "Admin About Config Area Page" do
       end
     end
 
+    # parity: about.prevents-clearing-required-default-field
     it "prevents clearing a required default field and lets admins clear a translated field" do
       SiteSettingLocalization.create!(setting_name: "title", locale: "ja", value: "日本語コミュニティ")
 
@@ -373,11 +384,22 @@ describe "Admin About Config Area Page" do
     end
   end
 
+  # parity: about.keeps-language-controls-hidden-content
   it "keeps language controls hidden when content localization is disabled" do
     SiteSetting.content_localization_enabled = false
 
     config_area.visit
 
     expect(config_area).to have_no_language_toolbar
+  end
+
+  # parity: about.pbc.header-links
+  it "links to the public About page and the guide from its header" do
+    config_area.visit
+
+    expect(page).to have_css(".d-page-header a[href='/about']")
+    expect(page).to have_css(
+      ".d-page-header a[href='https://meta.discourse.org/t/understanding-and-customizing-the-about-page/332161']",
+    )
   end
 end

@@ -12,6 +12,7 @@ RSpec.describe "Managing Embeddings configurations" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.embeddings.new.preset
   it "correctly sets defaults" do
     preset = "text-embedding-3-small"
 
@@ -43,6 +44,7 @@ RSpec.describe "Managing Embeddings configurations" do
     expect(embedding_def.provider_params.symbolize_keys).to eq(preset[:provider_params])
   end
 
+  # parity: plugin-ai.embeddings.new.manual
   it "supports manual config" do
     visit "/admin/plugins/discourse-ai/ai-models"
 
@@ -89,6 +91,7 @@ RSpec.describe "Managing Embeddings configurations" do
     expect(embedding_def.search_prompt).to eq(search_prefix)
   end
 
+  # parity: plugin-ai.embeddings.edit
   it "supports editing an existing configuration" do
     embedding_def = Fabricate(:embedding_definition)
 

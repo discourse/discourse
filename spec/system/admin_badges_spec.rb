@@ -10,6 +10,7 @@ describe "Admin Badges Page" do
   before { sign_in(current_user) }
 
   context "with system badge" do
+    # parity: badges.edit.system-fields-locked
     it "displays badge" do
       badges_page.visit_page(Badge::Autobiographer)
 
@@ -38,9 +39,21 @@ describe "Admin Badges Page" do
         Nokogiri::HTML5.fragment(badge.long_description).text.strip,
       )
     end
+
+    # parity: badges.pbc.site-text-links
+    it "links each locked text to its site text" do
+      badges_page.visit_page(Badge::Autobiographer)
+
+      %w[name description long_description].each do |field|
+        expect(badges_page.form.container(field)).to have_css(
+          "a[href='/admin/customize/site_texts?q=badges.autobiographer.#{field}']",
+        )
+      end
+    end
   end
 
   context "when creating a badge" do
+    # parity: badges.create
     it "creates a badge" do
       badges_page.new_page
       badges_page.form.field("enabled").accept
@@ -62,6 +75,7 @@ describe "Admin Badges Page" do
   end
 
   context "when updating a badge" do
+    # parity: badges.edit.image
     it "can upload an image for the badge" do
       badges_page.visit_page(Badge::Autobiographer).upload_image("logo.jpg").submit_form
 
@@ -73,6 +87,7 @@ describe "Admin Badges Page" do
       expect(badge.icon).to be_blank
     end
 
+    # parity: badges.edit.icon
     it "can change to an icon for the badge" do
       badge = Badge.find(Badge::Autobiographer)
       badge.update!(image_upload_id: Fabricate(:image_upload).id)
@@ -88,6 +103,7 @@ describe "Admin Badges Page" do
   context "with enable_badge_sql" do
     before { SiteSetting.enable_badge_sql = true }
 
+    # parity: badges.sql
     it "shows the sql section" do
       badges_page.new_page.fill_query("a query")
 
@@ -100,6 +116,7 @@ describe "Admin Badges Page" do
         Fabricate(:badge, enabled: true, icon: "trick-medial", query: "a query", trigger: 0)
       end
 
+      # parity: badges.sql.trigger
       it "doesn't override the trigger value" do
         badges_page.visit_page(badge.id)
 
@@ -109,6 +126,7 @@ describe "Admin Badges Page" do
   end
 
   context "when filtering badges" do
+    # parity: badges.list.filter
     it "filters badges by name and shows an empty state when none match" do
       badges_page.visit_page
 
@@ -132,6 +150,7 @@ describe "Admin Badges Page" do
   context "when deleting a badge" do
     let(:dialog) { PageObjects::Components::Dialog.new }
 
+    # parity: badges.delete
     it "deletes a badge" do
       badges_page.new_page
       badges_page.form.field("enabled").accept
@@ -153,6 +172,7 @@ describe "Admin Badges Page" do
 
     before { SiteSetting.enable_new_reordering_controls = true }
 
+    # parity: badges.groupings.system-locked
     it "draws edit and remove only on the groupings that accept them" do
       badges_page.visit_page(Badge::Autobiographer).edit_groupings
 

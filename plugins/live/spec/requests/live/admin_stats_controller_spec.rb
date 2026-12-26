@@ -71,6 +71,7 @@ RSpec.describe Live::AdminStatsController do
       expect(response.parsed_body["total_sessions"]).to eq(1)
     end
 
+    # parity: plugin-live.dashboard.period
     it "supports custom date ranges" do
       Fabricate(
         :live_session,

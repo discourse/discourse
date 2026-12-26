@@ -10,6 +10,7 @@ describe "Admin site setting group" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.group.saves-picked-group-names-back
   it "saves the picked group and names it back" do
     settings_page.visit("site_contact_group_name")
 

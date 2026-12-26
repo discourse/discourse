@@ -38,6 +38,7 @@ module("Unit | Controller | admin-dashboard", function (hooks) {
     );
   });
 
+  // parity: dashboard.sections.date-range
   test("changing dates refreshes visible sections without reloading the dashboard", async function (assert) {
     const controller = this.owner.lookup("controller:admin/dashboard");
     let metadataRequests = 0;

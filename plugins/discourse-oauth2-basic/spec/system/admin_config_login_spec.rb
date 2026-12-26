@@ -9,6 +9,7 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
 
   before { sign_in(current_user) }
 
+  # parity: everything-on.login-plugin-tabs.oauth2
   it "shows the login and authentication tabs and allows navigating to the oauth2 tab" do
     admin_login_page.visit
 

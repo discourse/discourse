@@ -24,6 +24,7 @@ module("Integration | Component | RedesignedAdminDashboard", function (hooks) {
     assert.dom(".db-skeleton").doesNotExist("no section order is assumed");
   });
 
+  // parity: dashboard.sections.retry.independent
   test("failed sections keep their placeholders and retry independently", async function (assert) {
     const ids = [
       "highlights",
@@ -71,6 +72,7 @@ module("Integration | Component | RedesignedAdminDashboard", function (hooks) {
     assert.deepEqual(retried, ["traffic"], "only the selected section retries");
   });
 
+  // parity: dashboard.sections.retry.filter
   test("retrying a failed date refresh preserves the local category filter", async function (assert) {
     const controller = this.owner.lookup("controller:admin/dashboard");
     const noop = () => {};
@@ -122,6 +124,7 @@ module("Integration | Component | RedesignedAdminDashboard", function (hooks) {
     );
   });
 
+  // parity: dashboard.sections.refresh
   test("keeps loaded section content visible while refreshing", async function (assert) {
     const startDate = new Date(2026, 6, 18);
     const endDate = new Date(2026, 6, 24);

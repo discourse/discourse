@@ -5,6 +5,7 @@ RSpec.describe "Translated Chat setting options" do
 
   fab!(:admin)
 
+  # parity: plugin-chat.settings.translated-options
   it "shows translated options and defaults for the preferred index and archive status" do
     sign_in(admin)
     visit("/admin/plugins/chat/settings")
