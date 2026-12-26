@@ -3684,8 +3684,8 @@ RSpec.describe PostMover do
 
       context "with rate limit" do
         before do
+          Fabricate.times(20, :post, topic: original_topic, user: evil_trout)
           RateLimiter.enable
-          Fabricate.times(20, :post, topic: original_topic)
         end
 
         it "does not rate limit when moving to a new topic" do
