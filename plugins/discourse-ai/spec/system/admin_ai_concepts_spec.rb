@@ -158,6 +158,22 @@ describe "Admin AI concepts" do
     )
     expect(page).to have_css(".ai-concept-editor__topic-concepts .ai-concept-pill", text: "Helm")
 
+    find(".ai-concept-editor__filter-link").click
+
+    expect(page).to have_current_path("/filter?q=concept%3Akubernetes")
+    expect(topic_query_filter).to have_input_text("concept:kubernetes")
+    expect(topic_list).to have_topic(k8s_topic)
+    expect(topic_list).to have_topic(helm_topic)
+    expect(topic_list).to have_no_topic(untagged_topic)
+
+    topic_query_filter.fill_in("concept:kubernetes+helm")
+
+    expect(topic_list).to have_topic(helm_topic)
+    expect(topic_list).to have_no_topic(k8s_topic)
+    expect(topic_list).to have_no_topic(untagged_topic)
+
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
+
     expect(page).to have_css(".ai-concept-editor__promote-tag-btn")
     screenshot_marker(label: "ai-concept-promote-tag-button", only: :desktop)
 
@@ -187,21 +203,6 @@ describe "Admin AI concepts" do
     expect(k8s_topic.reload.tags).to contain_exactly(tag)
     expect(helm_topic.reload.tags).to contain_exactly(tag)
 
-    find(".ai-concept-editor__filter-link").click
-
-    expect(page).to have_current_path("/filter?q=concept%3Akubernetes")
-    expect(topic_query_filter).to have_input_text("concept:kubernetes")
-    expect(topic_list).to have_topic(k8s_topic)
-    expect(topic_list).to have_topic(helm_topic)
-    expect(topic_list).to have_no_topic(untagged_topic)
-
-    topic_query_filter.fill_in("concept:kubernetes+helm")
-
-    expect(topic_list).to have_topic(helm_topic)
-    expect(topic_list).to have_no_topic(k8s_topic)
-    expect(topic_list).to have_no_topic(untagged_topic)
-
-    visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
     find(".ai-concept-editor .back-button").click
 
     expect(page).to have_css(".ai-concepts-list__table")
@@ -242,20 +243,8 @@ describe "Admin AI concepts" do
     DiscourseAi::InferredConcepts::Seeder.reset_status!
   end
 
-  it "shows lineage on edit page, explores tree and depth map views, and detaches a nested concept" do
-    visit "/admin/plugins/discourse-ai/ai-concepts/#{helm.id}/edit"
-
-    expect(page).to have_css(
-      ".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor",
-      text: "Infrastructure",
-    )
-
-    find(".ai-concept-editor__depth-map-link").click
-
-    expect(page).to have_css(".ai-concepts-inspector__name", text: "Helm")
-    expect(page).to have_css(
-      ".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}'][aria-pressed='true']",
-    )
+  it "explores tree and depth map views, links from edit lineage, and detaches a nested concept" do
+    visit "/admin/plugins/discourse-ai/ai-concepts"
 
     find("[data-view='tree']").click
 
@@ -273,6 +262,20 @@ describe "Admin AI concepts" do
     expect(page).to have_css(
       ".ai-concepts-inspector__description",
       text: "Package manager for Kubernetes charts",
+    )
+
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{helm.id}/edit"
+
+    expect(page).to have_css(
+      ".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor",
+      text: "Infrastructure",
+    )
+
+    find(".ai-concept-editor__depth-map-link").click
+
+    expect(page).to have_css(".ai-concepts-inspector__name", text: "Helm")
+    expect(page).to have_css(
+      ".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}'][aria-pressed='true']",
     )
 
     find(".ai-concepts-inspector__detach-btn").click

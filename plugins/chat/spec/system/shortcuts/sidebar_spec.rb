@@ -201,13 +201,24 @@ RSpec.describe "Shortcuts | sidebar" do
       find("body").send_keys(%i[alt shift up])
       expect(sidebar_page).to have_active_channel(channel_2)
       expect(sidebar_page).to have_no_unread_channel(channel_2)
+      try_until_success do
+        expect(channel_2.membership_for(current_user).reload.last_read_message_id).to eq(
+          channel_2.reload.last_message_id,
+        )
+      end
 
       chat.visit_channel(channel_4)
       expect(sidebar_page).to have_active_channel(channel_4)
       expect(sidebar_page).to have_no_unread_channel(channel_4)
+      try_until_success do
+        expect(channel_4.membership_for(current_user).reload.last_read_message_id).to eq(
+          channel_4.reload.last_message_id,
+        )
+      end
 
       chat.visit_channel(channel_2)
       expect(sidebar_page).to have_active_channel(channel_2)
+      expect(sidebar_page).to have_no_unread_channel(channel_4)
 
       Fabricate(:chat_message, chat_channel: channel_1, user: other_user, use_service: true)
       expect(sidebar_page).to have_unread_channel(channel_1)

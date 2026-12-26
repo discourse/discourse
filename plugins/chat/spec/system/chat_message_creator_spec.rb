@@ -36,11 +36,10 @@ RSpec.describe "Chat message creator" do
     chat_page.open_new_message
 
     expect(chat_page.message_creator).to be_listing(channel_1)
-
-    chat_page.message_creator.filter("x")
-    expect(chat_page).to have_no_css("#new-group-chat")
+    expect(chat_page).to have_css("#new-group-chat")
 
     chat_page.message_creator.filter(channel_2.title)
+    expect(chat_page).to have_no_css("#new-group-chat")
     expect(chat_page.message_creator).to be_listing(channel_2)
     expect(chat_page.message_creator).to be_not_listing(channel_1)
 
