@@ -58,6 +58,9 @@ describe "Admin Config Login and Authentication OIDC tab" do
 
       expect(page).to have_no_css(".d-floating-control-bar")
       expect(SiteSetting.openid_connect_client_id).to eq("my-client")
+
+      visit "/admin/config/login-and-authentication/oidc?filter=openid_connect_verbose_logging"
+      expect(page).to have_current_path("/admin/all-settings?filter=openid_connect_verbose_logging")
     end
   end
 end

@@ -54,6 +54,9 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
 
       expect(page).to have_no_css(".d-floating-control-bar")
       expect(SiteSetting.oauth2_client_id).to eq("my-client")
+
+      visit "/admin/config/login-and-authentication/oauth2?filter=oauth2_debug_auth"
+      expect(page).to have_current_path("/admin/all-settings?filter=oauth2_debug_auth")
     end
   end
 end

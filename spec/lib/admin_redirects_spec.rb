@@ -348,6 +348,7 @@ RSpec.describe AdminRedirects do
       expect(described_class.plugin_entries([plugin])).to include(
         "from" => "/admin/config/login-and-authentication/oauth2",
         "to" => "/admin/features/login-and-authentication/single-sign-on/oauth2",
+        "settings" => true,
         "plugin" => plugin.name,
       )
     end
