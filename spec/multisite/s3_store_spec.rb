@@ -114,8 +114,8 @@ RSpec.describe "Multisite s3 uploads", type: :multisite do
   describe "#download" do
     let(:store) { FileStore::BaseStore.new }
 
-    before { FileUtils.rm_rf(FileStore::BaseStore::CACHE_DIR) }
-    after { FileUtils.rm_rf(FileStore::BaseStore::CACHE_DIR) }
+    before { FileUtils.rm_rf(FileStore::BaseStore.cache_dir) }
+    after { FileUtils.rm_rf(FileStore::BaseStore.cache_dir) }
 
     it "caches downloads per site" do
       %w[default second].each do |db|

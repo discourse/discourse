@@ -14,6 +14,10 @@ require "parallel_tests"
 
 module TurboTests
   ROOT = Pathname.new(File.expand_path("..", __dir__))
+
+  def self.multisite_file?(file)
+    File.file?(file) && File.read(file).include?("multisite")
+  end
 end
 
 require_relative "turbo_tests/base_formatter"

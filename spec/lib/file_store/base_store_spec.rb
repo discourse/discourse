@@ -306,14 +306,14 @@ RSpec.describe FileStore::BaseStore do
   describe "#get_cache_path_for" do
     it "uses a per-site directory and only the file name" do
       expect(described_class.new.get_cache_path_for("a/b/c.png")).to eq(
-        File.join(FileStore::BaseStore::CACHE_DIR, "default", "c.png"),
+        File.join(FileStore::BaseStore.cache_dir, "default", "c.png"),
       )
     end
   end
 
   describe "#cache_file" do
     let(:store) { FileStore::BaseStore.new }
-    let(:cache_dir) { FileStore::BaseStore::CACHE_DIR }
+    let(:cache_dir) { FileStore::BaseStore.cache_dir }
 
     before { FileUtils.rm_rf(cache_dir) }
 

@@ -15,16 +15,11 @@ module SystemHelpers
   PAGE_BOTTOM_KEY = MACOS_KEYBOARD ? %i[meta down] : :end
 
   def pause_test
+    debugging_port = SystemDrivers.chrome_remote_debugging_port
     msg = "Test paused. Press enter to resume, or `d` + enter to start debugger.\n\n"
     targets =
       begin
-        JSON.parse(
-          Net::HTTP.get(
-            CHROME_REMOTE_DEBUGGING_ADDRESS,
-            "/json/list",
-            CHROME_REMOTE_DEBUGGING_PORT,
-          ),
-        )
+        JSON.parse(Net::HTTP.get(CHROME_REMOTE_DEBUGGING_ADDRESS, "/json/list", debugging_port))
       rescue Errno::ECONNREFUSED
         []
       end
@@ -36,14 +31,14 @@ module SystemHelpers
     if exposed_port && targets.any?
       socat_pid =
         fork do
-          exec "socat tcp-listen:#{exposed_port},reuseaddr,fork tcp:localhost:#{CHROME_REMOTE_DEBUGGING_PORT}"
+          exec "socat tcp-listen:#{exposed_port},reuseaddr,fork tcp:localhost:#{debugging_port}"
         end
     end
 
     targets.each do |result|
       devtools_url = result["devtoolsFrontendUrl"]
 
-      devtools_url.gsub!(":#{CHROME_REMOTE_DEBUGGING_PORT}", ":#{exposed_port}") if exposed_port
+      devtools_url.gsub!(":#{debugging_port}", ":#{exposed_port}") if exposed_port
 
       if ENV["CODESPACE_NAME"]
         devtools_url =

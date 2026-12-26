@@ -155,17 +155,23 @@ module FileStore
       get_path_for("optimized", upload.id, upload.sha1, extension)
     end
 
-    CACHE_DIR =
+    def self.cache_dir
       if Rails.env.test?
         "#{Rails.root.join("tmp/download_cache_test_#{Discourse.test_env_number}/")}"
       else
         "#{Rails.root.join("tmp/download_cache/")}"
       end
+    end
+
     CACHE_MAXIMUM_SIZE = 500
     CACHE_EVICT_COUNT = 100
 
     def get_cache_path_for(filename)
-      File.join(CACHE_DIR, RailsMultisite::ConnectionManagement.current_db, File.basename(filename))
+      File.join(
+        FileStore::BaseStore.cache_dir,
+        RailsMultisite::ConnectionManagement.current_db,
+        File.basename(filename),
+      )
     end
 
     def get_from_cache(filename)
@@ -180,7 +186,7 @@ module FileStore
       FileUtils.cp(file.path, path)
 
       DiskCacheEviction.evict(
-        dir: File.join(CACHE_DIR, "*"),
+        dir: File.join(FileStore::BaseStore.cache_dir, "*"),
         max_entries: CACHE_MAXIMUM_SIZE,
         evict_count: CACHE_EVICT_COUNT,
       )

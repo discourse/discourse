@@ -102,4 +102,63 @@ module TurboTests
       nil
     end
   end
+
+  class ForkedProcessSession
+    Status =
+      Struct.new(:pid, :exitstatus, :termsig, keyword_init: true) do
+        def success?
+          exitstatus == 0 && termsig.nil?
+        end
+
+        def signaled?
+          !termsig.nil?
+        end
+
+        def to_s
+          if termsig
+            "pid #{pid} SIG#{Signal.signame(termsig)} (signal #{termsig})"
+          else
+            "pid #{pid} exit #{exitstatus}"
+          end
+        end
+      end
+
+    attr_accessor :pid
+
+    def initialize(pid: nil)
+      @pid = pid
+      @status_queue = Queue.new
+      @exited = false
+      @stopped = false
+    end
+
+    def complete(exitstatus:, termsig:)
+      return if @exited
+
+      @exited = true
+      @status_queue << Status.new(pid: @pid, exitstatus:, termsig:)
+    end
+
+    def status
+      @status ||= @status_queue.pop
+    end
+
+    def running?
+      !@exited
+    end
+
+    def stopped?
+      @stopped
+    end
+
+    def stop
+      ProcessSession.stop_all([self])
+    end
+
+    def signal(signal)
+      Process.kill(signal, @pid) if @pid && running?
+    rescue Errno::ESRCH
+      nil
+    end
+  end
 end
