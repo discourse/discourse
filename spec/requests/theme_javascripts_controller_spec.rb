@@ -6,8 +6,18 @@ RSpec.describe ThemeJavascriptsController do
   after { ThemeJavascriptCompiler.enable_terser! }
 
   def clear_disk_cache
-    if Dir.exist?(ThemeJavascriptsController::DISK_CACHE_PATH)
-      `rm -rf #{ThemeJavascriptsController::DISK_CACHE_PATH}`
+    FileUtils.rm_rf(ThemeJavascriptsController::DISK_CACHE_PATH)
+  end
+
+  around do |example|
+    Dir.mktmpdir do |cache_path|
+      stub_const(ThemeJavascriptsController, "DISK_CACHE_PATH", cache_path) do
+        stub_const(
+          ThemeJavascriptsController,
+          "TESTS_DISK_CACHE_PATH",
+          File.join(cache_path, "tests"),
+        ) { example.run }
+      end
     end
   end
 
@@ -18,9 +28,6 @@ RSpec.describe ThemeJavascriptsController do
   let(:javascript_cache) do
     JavascriptCache.create!(content: 'console.log("hello");', theme_field: theme_field)
   end
-
-  before { clear_disk_cache }
-  after { clear_disk_cache }
 
   describe "#show" do
     def update_digest_and_get(digest)

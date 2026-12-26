@@ -58,10 +58,10 @@ class UserExport < ActiveRecord::Base
   end
 
   def self.base_directory
-    Rails
-      .public_path
-      .join("uploads", "csv_exports", RailsMultisite::ConnectionManagement.current_db)
-      .to_s
+    parts = %w[uploads csv_exports]
+    parts << "test_#{Discourse.test_env_number}" if Rails.env.test?
+    parts << RailsMultisite::ConnectionManagement.current_db
+    Rails.public_path.join(*parts).to_s
   end
 end
 

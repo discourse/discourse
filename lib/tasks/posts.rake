@@ -731,7 +731,8 @@ end
 
 desc "Attempts to recover missing uploads from an index file"
 task "posts:recover_uploads_from_index" => :environment do |_, args|
-  path = File.expand_path(Rails.root + "public/uploads/all_the_files")
+  index_name = Rails.env.test? ? "all_the_files_test_#{Discourse.test_env_number}" : "all_the_files"
+  path = File.expand_path(Rails.root + "public/uploads/#{index_name}")
   if File.exist?(path)
     puts "Found existing index file at #{path}"
   else

@@ -44,11 +44,11 @@ RSpec.describe OptimizedImage do
     end
 
     it "produces cropped images" do
-      tmp_path = "/tmp/cropped.png"
-      desired_width = 5
-      desired_height = 5
+      Dir.mktmpdir do |dir|
+        tmp_path = File.join(dir, "cropped.png")
+        desired_width = 5
+        desired_height = 5
 
-      begin
         OptimizedImage.crop(
           "#{Rails.root.join("spec/fixtures/images/logo.png")}",
           tmp_path,
@@ -63,17 +63,15 @@ RSpec.describe OptimizedImage do
         cropped_size = File.size(tmp_path)
         expect(cropped_size).to be < 200
         expect(cropped_size).to be > 50
-      ensure
-        File.delete(tmp_path) if File.exist?(tmp_path)
       end
     end
 
     it "crops images horizontally" do
-      tmp_path = "/tmp/cropped.png"
-      desired_width = 244
-      desired_height = 500
+      Dir.mktmpdir do |dir|
+        tmp_path = File.join(dir, "cropped.png")
+        desired_width = 244
+        desired_height = 500
 
-      begin
         OptimizedImage.crop(
           "#{Rails.root.join("spec/fixtures/images/logo.png")}", # 244x66px
           tmp_path,
@@ -85,8 +83,6 @@ RSpec.describe OptimizedImage do
 
         expect(w).to eq(desired_width)
         expect(h).to eq(desired_height)
-      ensure
-        File.delete(tmp_path) if File.exist?(tmp_path)
       end
     end
   end

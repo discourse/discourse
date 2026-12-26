@@ -37,8 +37,9 @@ RSpec.describe UserAvatarsController do
   end
 
   describe "#show_proxy_letter" do
-    before { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
-    after { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
+    around do |example|
+      Dir.mktmpdir { |dir| stub_const(UserAvatarsController, "PROXY_PATH", dir) { example.run } }
+    end
 
     it "returns not found if external avatar is set somewhere else" do
       SiteSetting.external_system_avatars_url = "https://somewhere.else.com/avatar.png"
@@ -70,14 +71,13 @@ RSpec.describe UserAvatarsController do
   end
 
   describe "#proxy_avatar cache eviction" do
-    let(:proxy_path) { UserAvatarsController::PROXY_PATH }
-
-    before do
-      UserAvatarsController.any_instance.stubs(:disable_proxy?).returns(false)
-      FileUtils.rm_rf(proxy_path)
+    around do |example|
+      Dir.mktmpdir { |dir| stub_const(UserAvatarsController, "PROXY_PATH", dir) { example.run } }
     end
 
-    after { FileUtils.rm_rf(proxy_path) }
+    let(:proxy_path) { UserAvatarsController::PROXY_PATH }
+
+    before { UserAvatarsController.any_instance.stubs(:disable_proxy?).returns(false) }
 
     it "evicts oldest cached files in batch when the cache grows beyond the limit" do
       FileUtils.mkdir_p(proxy_path)

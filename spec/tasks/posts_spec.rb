@@ -79,7 +79,9 @@ RSpec.describe "Post rake tasks" do
 
   describe "recover_uploads_from_index" do
     let(:uploads_url) { "/uploads/#{RailsMultisite::ConnectionManagement.current_db}" }
-    let(:index_path) { Rails.public_path.join("uploads/all_the_files") }
+    let(:index_path) do
+      Rails.public_path.join("uploads/all_the_files_test_#{Discourse.test_env_number}")
+    end
 
     before { FileUtils.mkdir_p(index_path.dirname) }
     after { FileUtils.rm_f(index_path) }

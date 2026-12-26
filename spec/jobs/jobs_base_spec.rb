@@ -153,7 +153,8 @@ RSpec.describe ::Jobs::Base do
   end
 
   context "when `Discourse.enable_sidekiq_logging?` is `true`" do
-    let(:tmp_log_file_path) { "#{Rails.root.join("tmp/sidekiq_test_log.log")}" }
+    let(:tmp_log_dir) { Dir.mktmpdir }
+    let(:tmp_log_file_path) { File.join(tmp_log_dir, "sidekiq_test_log.log") }
 
     before do
       Discourse.enable_sidekiq_logging
@@ -163,7 +164,7 @@ RSpec.describe ::Jobs::Base do
     after do
       Discourse.disable_sidekiq_logging
       described_class::JobInstrumenter.reset_log_path
-      FileUtils.rm(tmp_log_file_path)
+      FileUtils.remove_entry(tmp_log_dir)
     end
 
     it "writes the job to the Sidekiq log" do

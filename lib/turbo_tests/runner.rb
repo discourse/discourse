@@ -2,6 +2,7 @@
 
 require "shellwords"
 require "socket"
+require "tmpdir"
 
 module TurboTests
   class Runner
@@ -12,12 +13,32 @@ module TurboTests
         :process,
         :reader,
         :files,
-        :file_order,
+        :file_run,
+        :file_entries,
         :finished,
         :reported_error,
         keyword_init: true,
       )
     private_constant :WorkerConnection
+
+    FileRun =
+      Struct.new(
+        :id,
+        :file,
+        :claim_prefix,
+        :claimed_at,
+        :first_result_at,
+        :setup_seconds,
+        :example_ids,
+        :example_digest,
+        :expected_ids,
+        :reported_ids,
+        :total_example_seconds,
+        :active_workers,
+        :workers,
+        keyword_init: true,
+      )
+    private_constant :FileRun
 
     def initialize(
       reporter:,
@@ -40,12 +61,20 @@ module TurboTests
       @workers = []
       @regular_queue = []
       @multisite_queue = []
+      @active_file_runs = {}
+      @parked_workers = []
+      @failed_records = []
+      @filtered_files = Set.new
+      @next_file_run_id = 0
     end
 
     def run
       files = selected_files
       ids, startup_error = resolve_workers(files)
-      prepare_queues(files:, ids:) unless startup_error
+      if !startup_error
+        prepare_queues(files:, ids:)
+        @claims_dir = Dir.mktmpdir("turbo_rspec_claims-") if !@ordered && files.any?
+      end
 
       previous_signals = install_signal_handlers
       @telemetry&.record_start(seed: @seed, files: files)
@@ -80,6 +109,7 @@ module TurboTests
           )
         end
       end
+      assign_replay_commands
       @reporter.finish do
         @reporter.message("Randomized with seed #{@seed}") unless startup_error
         @reporter
@@ -119,6 +149,7 @@ module TurboTests
       failures.zero?
     ensure
       stop_workers unless @workers.empty?
+      FileUtils.remove_entry(@claims_dir) if @claims_dir && Dir.exist?(@claims_dir)
       previous_signals.each { |signal, handler| Signal.trap(signal, handler) } if previous_signals
       @telemetry&.finish
     end
@@ -136,7 +167,14 @@ module TurboTests
 
       configuration = RSpec::Core::Configuration.new
       configuration.files_or_directories_to_run = @selectors
-      configuration.files_to_run.map { |file| relative_path(file) }.uniq
+      files = configuration.files_to_run.map { |file| relative_path(file) }.uniq
+      rules = configuration.inclusion_filter.rules
+      @filtered_files =
+        %i[locations ids]
+          .flat_map { |key| rules.fetch(key, {}).keys }
+          .map { |file| relative_path(file) }
+          .to_set
+      files
     end
 
     def relative_path(path)
@@ -181,7 +219,7 @@ module TurboTests
         )
 
       worker =
-        WorkerConnection.new(id: worker_id, file_order: [], channel: channel, process: process)
+        WorkerConnection.new(id: worker_id, file_entries: [], channel: channel, process: process)
       @workers << worker
       @telemetry&.process_spawned(worker_id)
       worker.reader = Thread.new { read_events(worker) }
@@ -244,7 +282,14 @@ module TurboTests
             end
           end
         when "ready"
+          finish_file_run(worker)
           dispatch(worker)
+        when "loaded"
+          record_loaded(
+            worker,
+            example_ids: event.fetch(:example_ids),
+            example_digest: event.fetch(:example_digest),
+          )
         when "example_passed", "example_pending", "example_failed"
           record_example(worker, event: event)
           flushed = true
@@ -266,6 +311,8 @@ module TurboTests
               already_counted: !worker.finished && worker.reported_error,
             )
           end
+          finish_file_run(worker, verify_count: false)
+          dispatch_parked_workers unless @error || @interrupted || @stopped_on_failure
         when "disconnected"
           unless worker.finished
             infrastructure_error(
@@ -304,14 +351,142 @@ module TurboTests
     end
 
     def dispatch(worker)
-      queue = worker.id == "multisite" ? @multisite_queue : @regular_queue
-      files = queue.shift(worker.id == "multisite" ? queue.size : 1)
-      worker.files = files.presence
-      files.each do |file|
-        worker.file_order << file
-        @telemetry&.record_claim(worker.id, file:)
+      if worker.id == "multisite" || @ordered
+        queue = worker.id == "multisite" ? @multisite_queue : @regular_queue
+        files = queue.shift(worker.id == "multisite" ? queue.size : 1)
+        worker.files = files.presence
+        files.each do |file|
+          worker.file_entries << { file:, file_run: nil, ids: [] }
+          @telemetry&.record_claim(worker.id, file:)
+        end
+        send_command(worker, files:)
+        return
       end
-      send_command(worker, files:)
+
+      if (file = @regular_queue.shift)
+        @next_file_run_id += 1
+        file_run =
+          FileRun.new(
+            id: @next_file_run_id,
+            file:,
+            claim_prefix: File.join(@claims_dir, @next_file_run_id.to_s),
+            claimed_at: monotonic_now,
+            setup_seconds: 0.0,
+            reported_ids: Set.new,
+            total_example_seconds: 0.0,
+            active_workers: 1,
+            workers: Set[worker.id],
+          )
+        @active_file_runs[file] = file_run
+        assign_file_run(worker, file_run:)
+      else
+        @parked_workers << worker
+        dispatch_parked_workers
+      end
+    end
+
+    def assign_file_run(worker, file_run:)
+      worker.file_run = file_run
+      worker.files = [file_run.file]
+      worker.file_entries << { file: file_run.file, file_run:, ids: [] }
+      @telemetry&.record_claim(worker.id, file: file_run.file)
+      send_command(worker, files: [file_run.file], claim_prefix: file_run.claim_prefix)
+    end
+
+    def finish_file_run(worker, verify_count: true)
+      file_run = worker.file_run
+      return unless file_run
+
+      worker.file_run = nil
+      worker.files = nil
+      file_run.active_workers -= 1
+      return if file_run.active_workers.positive?
+
+      @active_file_runs.delete(file_run.file)
+      return unless verify_count && file_run.expected_ids
+      return if @error || @interrupted || @stopped_on_failure || @non_example_errors
+      return if file_run.reported_ids == file_run.expected_ids
+
+      infrastructure_error(
+        "Expected #{file_run.expected_ids.size} examples for #{file_run.file}, but #{file_run.reported_ids.size} ran.",
+      )
+    end
+
+    def record_loaded(worker, example_ids:, example_digest:)
+      file_run = worker.file_run
+      return unless file_run
+
+      if file_run.example_ids.nil?
+        file_run.example_ids = example_ids
+        file_run.example_digest = example_digest
+        file_run.expected_ids = example_ids.to_set
+      elsif file_run.example_ids != example_ids
+        first_diff =
+          file_run.example_ids.zip(example_ids).find { |expected, actual| expected != actual } ||
+            [file_run.example_ids[example_ids.length], example_ids[file_run.example_ids.length]]
+        infrastructure_error(
+          "Inconsistent example IDs loaded for #{file_run.file}: expected #{first_diff[0].inspect}, got #{first_diff[1].inspect}.",
+        )
+        return
+      elsif file_run.example_digest != example_digest
+        infrastructure_error("Inconsistent example definitions loaded for #{file_run.file}.")
+        return
+      end
+
+      dispatch_parked_workers unless @error || @interrupted || @stopped_on_failure
+    end
+
+    def dispatch_parked_workers
+      return if @parked_workers.empty? || @regular_queue.any?
+
+      loop do
+        dispatched = false
+        @parked_workers.dup.each do |worker|
+          if (file_run = joinable_file_run_for(worker))
+            @parked_workers.delete(worker)
+            file_run.active_workers += 1
+            file_run.workers.add(worker.id)
+            assign_file_run(worker, file_run:)
+            dispatched = true
+          elsif @active_file_runs.values.all? { |run| run.workers.include?(worker.id) }
+            @parked_workers.delete(worker)
+            worker.files = nil
+            send_command(worker, files: [])
+            dispatched = true
+          end
+        end
+        break unless dispatched
+      end
+    end
+
+    def joinable_file_run_for(worker)
+      best_run = nil
+      best_remaining_seconds = 0.0
+
+      @active_file_runs.each_value do |file_run|
+        next if file_run.workers.include?(worker.id)
+        reported_count = file_run.reported_ids.size
+        next unless file_run.expected_ids && reported_count.positive?
+
+        remaining_examples = file_run.expected_ids.size - reported_count
+        next if remaining_examples <= file_run.active_workers
+
+        avg_example_seconds = file_run.total_example_seconds / reported_count
+        remaining_seconds_per_worker =
+          (avg_example_seconds * remaining_examples) / file_run.active_workers
+        next if remaining_seconds_per_worker <= file_run.setup_seconds + avg_example_seconds
+
+        if remaining_seconds_per_worker > best_remaining_seconds
+          best_remaining_seconds = remaining_seconds_per_worker
+          best_run = file_run
+        end
+      end
+
+      best_run
+    end
+
+    def monotonic_now
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
 
     def send_command(worker, **command)
@@ -322,18 +497,74 @@ module TurboTests
 
     def record_example(worker, event:)
       status = event.fetch(:type)
-      command = replay_command(worker) if status == "example_failed"
-      example =
-        FakeExample.from_obj(event.fetch(:example), process_id: worker.id, command_string: command)
+      example_data = event.fetch(:example)
+      example_id = example_data["id"]
+      if (file_run = worker.file_run)
+        if example_id && !file_run.reported_ids.add?(example_id)
+          infrastructure_error("Duplicate example #{example_id} reported for #{file_run.file}.")
+          return
+        end
+        run_time = example_data.dig("execution_result", "run_time").to_f
+        if file_run.first_result_at.nil?
+          now = monotonic_now
+          file_run.first_result_at = now
+          file_run.setup_seconds = [now - file_run.claimed_at - run_time, 0.0].max
+        end
+        file_run.total_example_seconds += run_time
+      end
+      entry = file_entry_for(worker, example_id:)
+      if entry
+        scoped_id = example_id&.[](/\[([^\]]+)\]\z/, 1)
+        entry[:ids] << scoped_id if scoped_id
+      end
+
+      example = FakeExample.from_obj(example_data, process_id: worker.id, command_string: nil)
+      if status == "example_failed"
+        entry_index =
+          if worker.id == "multisite"
+            worker.file_entries.length - 1
+          else
+            worker.file_entries.rindex(entry) || (worker.file_entries.length - 1)
+          end
+        @failed_records << {
+          example:,
+          worker:,
+          entry_index:,
+          ids_count: entry&.[](:ids)&.length || 0,
+        }
+      end
       @reporter.public_send(status, example)
       if status == "example_failed" && @fail_fast && @reporter.failed_examples.size >= @fail_fast &&
            unfinished_work?
         @stopped_on_failure = true
         @reporter.message("Stopping turbo RSpec after #{@reporter.failed_examples.size} failures.")
+        return
+      end
+
+      dispatch_parked_workers unless @error || @interrupted || @stopped_on_failure
+    end
+
+    def file_entry_for(worker, example_id:)
+      if worker.id == "multisite" && example_id
+        example_file = example_id.sub(/\[[^\]]+\]\z/, "")
+        normalized = relative_path(example_file)
+        worker.file_entries.reverse_each.find { |entry| entry[:file] == normalized }
+      else
+        worker.file_entries.last
       end
     end
 
-    def replay_command(worker)
+    def assign_replay_commands
+      @failed_records
+        .group_by { |record| [record[:worker], record[:entry_index]] }
+        .each do |(worker, entry_index), records|
+          max_ids_count = records.map { |record| record[:ids_count] }.max
+          command = replay_command(worker, entry_index:, ids_count: max_ids_count)
+          records.each { |record| record[:example].command_string = command }
+        end
+    end
+
+    def replay_command(worker, entry_index:, ids_count:)
       command =
         if worker.id == "multisite"
           %w[bin/rspec --tag type:multisite]
@@ -341,12 +572,32 @@ module TurboTests
           %w[bin/turbo_rspec --ordered]
         end
       command.push("--seed", @seed)
-      command << "--" if worker.file_order.any? { |path| path.start_with?("-") }
-      Shellwords.join(command + worker.file_order)
+      selectors =
+        worker
+          .file_entries
+          .first(entry_index + 1)
+          .each_with_index
+          .filter_map do |entry, index|
+            file_run = entry[:file_run]
+            ids =
+              if worker.id != "multisite" && index == entry_index
+                entry[:ids].first(ids_count)
+              else
+                entry[:ids]
+              end
+            if (file_run && file_run.workers.size > 1) || @filtered_files.include?(entry[:file])
+              "#{entry[:file]}[#{ids.join(",")}]" if ids.any?
+            else
+              entry[:file]
+            end
+          end
+      command << "--" if selectors.any? { |path| path.start_with?("-") }
+      Shellwords.join(command + selectors)
     end
 
     def unfinished_work?
-      @workers.any?(&:files) || @regular_queue.any? || @multisite_queue.any?
+      @workers.any?(&:files) || @regular_queue.any? || @multisite_queue.any? ||
+        @active_file_runs.any?
     end
 
     def infrastructure_error(message, already_counted: false)
