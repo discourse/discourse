@@ -379,15 +379,11 @@ class Theme < ActiveRecord::Base
     SvgSprite.expire_cache
   end
 
-  def self.expire_site_setting_cache!
-    Theme
-      .not_components
-      .pluck(:id)
-      .each do |theme_id|
-        Discourse.cache.delete(SiteSettingExtension.theme_site_settings_cache_key(theme_id))
-      end
-
-    Discourse.cache.delete(SiteSettingExtension.theme_site_settings_cache_key(nil))
+  def self.expire_site_setting_cache!(theme_ids: nil)
+    theme_ids ||= not_components.pluck(:id)
+    keys = theme_ids.map { |theme_id| SiteSettingExtension.theme_site_settings_cache_key(theme_id) }
+    keys << SiteSettingExtension.theme_site_settings_cache_key(nil)
+    Discourse.cache.delete_multi(keys)
   end
 
   def self.clear_default!
