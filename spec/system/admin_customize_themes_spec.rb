@@ -395,11 +395,11 @@ describe "Admin Customize Themes" do
         )
       end
 
-      it "doesn't warn after deleting the component" do
+      it "goes to the components after deleting one, without a warning" do
         theme_page.visit(component)
         theme_page.click_delete_button_and_confirm
 
-        expect(page).to have_current_path("/admin/features/themes/themes")
+        expect(page).to have_current_path("/admin/features/components/components")
         expect(dialog).to be_closed
       end
     end
