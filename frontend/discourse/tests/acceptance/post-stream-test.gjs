@@ -1,6 +1,7 @@
 import { click, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { stubLongTopic } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Post-Stream | @topicPageQueryParams reactivity", function (needs) {
@@ -74,6 +75,7 @@ acceptance("Post-Stream | @topicPageQueryParams reactivity", function (needs) {
 });
 
 acceptance("Post-Stream | cooked HTML stability", function (needs) {
+  needs.pretender(stubLongTopic);
   needs.user();
 
   let decorateCounts;
