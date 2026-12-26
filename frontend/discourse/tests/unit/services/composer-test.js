@@ -1453,6 +1453,52 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     this.composer.close();
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_whisper_reply",
+        draftSequence: 0,
+        reply: "",
+        whisper: true,
+      })
+    );
+
+    const editDuringTyping = this.composer.open({
+      action: Composer.EDIT,
+      post,
+      topic,
+      draftKey: "topic_110",
+      draftSequence: 3,
+    });
+    await waitUntil(() => overlapPostGetsA.length === 7);
+
+    this.composer.model.set("reply", "Typed while edit was loading");
+    pretender.resolve(overlapPostGetsA[6]);
+    await editDuringTyping;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "topic_whisper_reply",
+      "does not replace a composer the user edited while an async edit was loading"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Typed while edit was loading",
+      "preserves text typed while an async edit was loading"
+    );
+    assert.true(
+      this.composer.model.whisper,
+      "preserves whisper on the surviving composer when an async edit is abandoned"
+    );
+    assert.false(
+      this.composer.skipAutoSave,
+      "restores autosave after abandoning an async edit over a newly edited composer"
+    );
+
+    this.composer.close();
   });
 
   test("a rejected save on the same draftKey does not clear an in-flight save from Draft.hasPendingSave", async function (assert) {
@@ -1948,7 +1994,7 @@ module("Unit | Service | composer", function (hooks) {
       .stub(modalService, "show")
       .callsFake(async (_modal, { model }) => {
         if (nextModalAction === "confirm") {
-          await model.onDestroyDraft();
+          await Promise.resolve(model.onDestroyDraft()).catch(() => {});
         } else if (nextModalAction === "stale-confirm") {
           this.composer.set(
             "model",
@@ -2068,7 +2114,77 @@ module("Unit | Service | composer", function (hooks) {
       "new_topic_other",
       "keeps the visible composer intact when its discard prompt is canceled"
     );
+
+    pretender.delete("/drafts/new_topic_other.json", () => [500, {}, {}]);
+    modalStub.resetHistory();
+    nextModalAction = "confirm";
+
+    await nestedController.replyToPost(secondPost);
+
+    assert.true(
+      modalStub.calledOnce,
+      "does not show the hidden edit draft prompt when canceling the visible composer fails"
+    );
+    assert.strictEqual(
+      draftGetCount,
+      0,
+      "does not fetch the hidden nested edit draft when canceling the visible composer fails"
+    );
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "new_topic_other",
+      "keeps the visible composer intact when its draft deletion fails"
+    );
     this.composer.close();
+
+    const delayedEditGets = [];
+    pretender.get(
+      "/drafts/topic_112.json",
+      (request) => {
+        delayedEditGets.push(request);
+        return response({ draft: null, draft_sequence: 0 });
+      },
+      true
+    );
+
+    const delayedOverTitleEdit = nestedController.replyToPost(secondPost);
+    await waitUntil(() => delayedEditGets.length === 1);
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.EDIT,
+        composeState: Composer.OPEN,
+        draftKey: "topic_112",
+        draftSequence: 0,
+        topic,
+        post: firstPost,
+        title: "Title edited mid-fetch",
+        originalTitle: "Original nested topic title",
+        reply: "First post body",
+        originalText: "First post body",
+      })
+    );
+
+    pretender.resolve(delayedEditGets[0]);
+    await delayedOverTitleEdit;
+
+    assert.strictEqual(
+      this.composer.model.action,
+      Composer.EDIT,
+      "does not replace a title-only edit composer opened under the same draftKey mid-fetch"
+    );
+    assert.strictEqual(
+      this.composer.model.title,
+      "Title edited mid-fetch",
+      "preserves the mid-fetch title edit"
+    );
+    this.composer.close();
+
+    pretender.get("/drafts/topic_112.json", () => {
+      draftGetCount += 1;
+      return response(serverDraft);
+    });
 
     modalStub.resetHistory();
     nextModalAction = "cancel";

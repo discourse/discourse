@@ -1782,6 +1782,7 @@ export default class ComposerService extends Service {
     }
 
     let staleOpen = false;
+    let openRequestId;
     try {
       if (composerModel?.replyDirty) {
         // If we're already open, we don't have to do anything
@@ -1818,11 +1819,7 @@ export default class ComposerService extends Service {
         return;
       }
 
-      if (composerModel && composerModel.action !== opts.action) {
-        composerModel.setProperties({ unlistTopic: false, whisper: false });
-      }
-
-      const openRequestId = ++this.#openRequestId;
+      openRequestId = ++this.#openRequestId;
       staleOpen =
         (await this._setModel(composerModel, opts, openRequestId)) === false;
 
@@ -1833,6 +1830,8 @@ export default class ComposerService extends Service {
       if (!staleOpen) {
         this.skipAutoSave = false;
         this.appEvents.trigger("composer:open", { model: this.model });
+      } else if (openRequestId === this.#openRequestId) {
+        this.skipAutoSave = false;
       }
     }
   }
@@ -2137,6 +2136,9 @@ export default class ComposerService extends Service {
 
     const initialModel = this.model;
     const initialDraftKey = initialModel?.draftKey;
+    const initialWasDirty = Boolean(initialModel?.anyDirty);
+    const initialReply = initialModel?.reply;
+    const initialTitle = initialModel?.title;
     let composerModel;
     if (opts.draft) {
       composerModel = await loadDraft(this.store, opts);
@@ -2150,20 +2152,28 @@ export default class ComposerService extends Service {
         opts.action === EDIT_SHARED_DRAFT ||
         Boolean(opts.postId) ||
         (Boolean(opts.post) && !opts.topic && !opts.post.topic);
-      const model =
-        (!willFetchAsync && optionalComposerModel) ||
-        this.store.createRecord("composer");
+      const reuseModel = !willFetchAsync && optionalComposerModel;
+      if (reuseModel && reuseModel.action !== opts.action) {
+        reuseModel.setProperties({ unlistTopic: false, whisper: false });
+      }
+      const model = reuseModel || this.store.createRecord("composer");
 
       await model.open(opts);
       composerModel = model;
     }
+
+    const initialModelEdited =
+      initialModel &&
+      (initialModel.reply !== initialReply ||
+        initialModel.title !== initialTitle ||
+        (!initialWasDirty && Boolean(initialModel.anyDirty)));
 
     if (
       this.isDestroying ||
       (openRequestId != null && openRequestId !== this.#openRequestId) ||
       this.model !== initialModel ||
       (composerModel !== initialModel &&
-        this.model?.draftKey !== initialDraftKey)
+        (this.model?.draftKey !== initialDraftKey || initialModelEdited))
     ) {
       return false;
     }

@@ -463,6 +463,7 @@ export default class NestedController extends Controller {
       const confirmed = await this.composer.cancelComposer();
       if (
         !confirmed ||
+        this.composer.model ||
         this.isDestroying ||
         this.topic !== topic ||
         requestId !== this.#replyDraftRequestId
@@ -491,7 +492,9 @@ export default class NestedController extends Controller {
       }
 
       return !(
-        allowSameDraftKey && this.composer.model?.draftKey === opts.draftKey
+        allowSameDraftKey &&
+        this.composer.model?.draftKey === opts.draftKey &&
+        !this.composer.model.editingPost
       );
     };
 
