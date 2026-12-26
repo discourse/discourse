@@ -320,8 +320,8 @@ class StaffActionLogger
       params(opts).merge(
         action: UserHistory.actions[:change_site_setting],
         subject: setting_name,
-        previous_value: previous_value&.to_s,
-        new_value: new_value&.to_s,
+        previous_value: setting_log_value(previous_value),
+        new_value: setting_log_value(new_value),
       ),
     )
   end
@@ -1374,6 +1374,11 @@ class StaffActionLogger
   end
 
   private
+
+  # A list of images as a site setting update takes it.
+  def setting_log_value(value)
+    value.is_a?(Array) ? value.join("|") : value&.to_s
+  end
 
   def log_access_control_list_owner_change(action, target, user, opts)
     raise Discourse::InvalidParameters.new(:user) if !user.is_a?(User)

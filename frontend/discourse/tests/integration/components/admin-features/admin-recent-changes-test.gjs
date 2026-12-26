@@ -109,6 +109,7 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
       response({
         staff_action_logs: [
           change(3, "github_secret", "[FILTERED]", "[FILTERED]"),
+          change(5, "selectable_avatars", "[#<Upload id: 1, url: …>]", ""),
         ],
       })
     );
@@ -119,6 +120,9 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     assert
       .dom("[data-change-id='3'] .admin-recent-changes__revert")
       .doesNotExist();
+    assert
+      .dom("[data-change-id='5'] .admin-recent-changes__revert")
+      .doesNotExist("older logs of image lists can't be written back");
   });
 
   test("keeps the key when setting names can't load", async function (assert) {

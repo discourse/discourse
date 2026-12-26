@@ -4,6 +4,9 @@ import { ajax } from "discourse/lib/ajax";
 // The log writes this instead of a secret setting's values.
 const FILTERED = "[FILTERED]";
 
+// How it once wrote a list of images, which can't be read back.
+const IMAGE_RECORDS = "[#<Upload";
+
 /**
  * Site setting changes from the staff action log, newest first. Each names its
  * setting as admins see it (`settingName`) and where it lives (`settingPlace`,
@@ -22,7 +25,10 @@ export async function loadSettingChanges() {
  * @param {object} change
  */
 export function canRevert(change) {
-  return change.previous_value !== FILTERED;
+  return (
+    change.previous_value !== FILTERED &&
+    !change.previous_value?.startsWith(IMAGE_RECORDS)
+  );
 }
 
 async function withSettingNames(changes) {
