@@ -157,6 +157,9 @@ acceptance("Admin - search keys, command center off", function (needs) {
     assert.dom(".admin-search-modal").exists();
     await pressSearchKeys();
 
+    assert
+      .dom(".admin-home__search")
+      .includesText(i18n("admin.search.instructions"), "no actions there");
     await click(".admin-home__search");
     assert.dom(".admin-search-modal").exists();
 
@@ -199,5 +202,13 @@ acceptance("Admin - Home, new navigation on, moderator", function (needs) {
       "/admin/features/analytics/dashboard/highlights"
     );
     assert.dom(".db-main").exists("shows the dashboard");
+  });
+
+  test("no search without the command center, as admin search is for admins", async function (assert) {
+    await visit("/admin");
+    assert.dom(".admin-home__search").doesNotExist();
+
+    await pressSearchKeys();
+    assert.dom(".admin-search-modal").doesNotExist();
   });
 });

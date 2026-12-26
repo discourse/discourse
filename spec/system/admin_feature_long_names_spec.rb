@@ -62,6 +62,7 @@ describe "Admin feature lists with long names" do
   end
 
   it "keeps a long translated title beside its card's badge, and shortens Home's search" do
+    SiteSetting.enable_command_center = true
     translate = ->(key, value) { TranslationOverride.upsert!(:en, "admin_js.#{key}", value) }
     translate.call("admin.new_navigation.registry.items.groups.name", word)
     translate.call("admin.new_navigation.home.search", "Search the admin or run an action " * 3)

@@ -6,6 +6,7 @@ import { ADMIN_PANEL, MAIN_PANEL } from "discourse/lib/sidebar/panels";
 
 export default class AdminSidebarStateManager extends Service {
   @service commandCenter;
+  @service currentUser;
   @service header;
   @service modal;
   @service sidebarState;
@@ -14,6 +15,11 @@ export default class AdminSidebarStateManager extends Service {
 
   get modals() {
     return { adminSearch: AdminSearchModal };
+  }
+
+  // Today's admin search only answers admins.
+  get canSearch() {
+    return this.commandCenter.enabled || this.currentUser.admin;
   }
 
   get searchOpen() {

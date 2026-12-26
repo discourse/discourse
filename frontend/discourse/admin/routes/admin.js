@@ -203,7 +203,10 @@ export default class AdminRoute extends DiscourseRoute {
 
   // Not where the keys insert a link, or in another dialog's fields.
   #keysOpenSearch(target) {
-    if (!this.router.currentRouteName?.startsWith("admin")) {
+    if (
+      !this.router.currentRouteName?.startsWith("admin") ||
+      !this.adminSidebarStateManager.canSearch
+    ) {
       return false;
     }
     if (this.adminSidebarStateManager.searchOpen) {

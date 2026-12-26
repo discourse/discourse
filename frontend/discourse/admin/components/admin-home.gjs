@@ -55,6 +55,7 @@ export default class AdminHome extends Component {
   @service adminFeaturesHistory;
   @service adminNavManager;
   @service adminSidebarStateManager;
+  @service commandCenter;
   @service currentUser;
   @service router;
 
@@ -137,6 +138,13 @@ export default class AdminHome extends Component {
     return this.versionCheck && versionStatus(this.versionCheck);
   }
 
+  // Actions run from the command center.
+  get searchLabel() {
+    return this.commandCenter.enabled
+      ? homeKey("search")
+      : "admin.search.instructions";
+  }
+
   @action
   openSearch() {
     this.adminSidebarStateManager.toggleSearch();
@@ -178,17 +186,19 @@ export default class AdminHome extends Component {
   <template>
     <div class="admin-home">
       <h1 class="sr-only">{{i18n "admin.new_navigation.home.title"}}</h1>
-      <DShortcut @keys="mod+k" as |shortcut|>
-        <DButton
-          aria-keyshortcuts={{shortcut.aria}}
-          class="admin-home__search"
-          @action={{this.openSearch}}
-          @icon="magnifying-glass"
-          @label="admin.new_navigation.home.search"
-        >
-          <shortcut.Kbd />
-        </DButton>
-      </DShortcut>
+      {{#if this.adminSidebarStateManager.canSearch}}
+        <DShortcut @keys="mod+k" as |shortcut|>
+          <DButton
+            aria-keyshortcuts={{shortcut.aria}}
+            class="admin-home__search"
+            @action={{this.openSearch}}
+            @icon="magnifying-glass"
+            @label={{this.searchLabel}}
+          >
+            <shortcut.Kbd />
+          </DButton>
+        </DShortcut>
+      {{/if}}
 
       {{#if (and this.pagesLoaded this.problemCount)}}
         <a class="admin-home__problems" href={{this.problemsUrl}}>
