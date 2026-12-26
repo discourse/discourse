@@ -50,6 +50,7 @@ import Composer, {
   CREATE_SHARED_DRAFT,
   CREATE_TOPIC,
   EDIT,
+  EDIT_SHARED_DRAFT,
   NEW_PRIVATE_MESSAGE_KEY,
   NEW_TOPIC_KEY,
   SAVE_ICONS,
@@ -2144,8 +2145,14 @@ export default class ComposerService extends Service {
         throw new Error("draft was not found");
       }
     } else {
+      const willFetchAsync =
+        opts.action === EDIT ||
+        opts.action === EDIT_SHARED_DRAFT ||
+        Boolean(opts.postId) ||
+        (Boolean(opts.post) && !opts.topic && !opts.post.topic);
       const model =
-        optionalComposerModel || this.store.createRecord("composer");
+        (!willFetchAsync && optionalComposerModel) ||
+        this.store.createRecord("composer");
 
       await model.open(opts);
       composerModel = model;

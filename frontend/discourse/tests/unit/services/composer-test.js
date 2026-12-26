@@ -1394,6 +1394,65 @@ module("Unit | Service | composer", function (hooks) {
     );
 
     this.composer.close();
+
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.REPLY,
+        composeState: Composer.OPEN,
+        draftKey: "topic_clean_existing",
+        draftSequence: 0,
+        reply: "",
+      })
+    );
+
+    const cleanOrdinaryA = this.composer.open({
+      action: Composer.EDIT,
+      post,
+      topic,
+      draftKey: "topic_110",
+      draftSequence: 3,
+      locale: "en",
+    });
+    await waitUntil(() => overlapPostGetsA.length === 6);
+
+    const cleanOrdinaryB = this.composer.open({
+      action: Composer.EDIT,
+      post: postB,
+      topic: topicB,
+      draftKey: "topic_111",
+      draftSequence: 1,
+      locale: "ja",
+    });
+    await waitUntil(() => overlapPostGetsB.length === 5);
+
+    pretender.resolve(overlapPostGetsB[4]);
+    await cleanOrdinaryB;
+    pretender.resolve(overlapPostGetsA[5]);
+    await cleanOrdinaryA;
+
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "topic_111",
+      "keeps the newer ordinary edit over an existing clean composer"
+    );
+    assert.strictEqual(
+      this.composer.model.post.id,
+      postB.id,
+      "does not let the superseded ordinary edit mutate the active model's post"
+    );
+    assert.strictEqual(
+      this.composer.model.reply,
+      "Topic B post",
+      "does not let the superseded ordinary edit overwrite the active model's reply"
+    );
+    assert.strictEqual(
+      this.composer.model.locale,
+      "ja",
+      "preserves the newer ordinary edit's locale"
+    );
+
+    this.composer.close();
   });
 
   test("a rejected save on the same draftKey does not clear an in-flight save from Draft.hasPendingSave", async function (assert) {
@@ -1813,51 +1872,206 @@ module("Unit | Service | composer", function (hooks) {
       "does not show an error dialog when a stale nested Draft.get fails"
     );
 
+    this.composer.close();
+    nestedController.unsubscribe();
+    nestedController.topic = null;
+  });
+
+  test("NestedController#replyToPost protects active and saved edit drafts before opening a reply", async function (assert) {
+    const store = this.owner.lookup("service:store");
+    const nestedController = this.owner.lookup("controller:nested");
+    const dialog = this.owner.lookup("service:dialog");
+    const dialogAlertStub = sinon.stub(dialog, "alert");
+    const modalService = this.owner.lookup("service:modal");
+
+    const topic = store.createRecord("topic", {
+      id: 112,
+      slug: "topic-112",
+      title: "Original nested topic title",
+      draft_key: "topic_112",
+      draft_sequence: 0,
+      details: { can_create_post: true },
+    });
+    const firstPost = store.createRecord("post", {
+      id: 1121,
+      post_number: 1,
+      topic,
+      raw: "First post body",
+    });
+    const secondPost = store.createRecord("post", {
+      id: 1122,
+      post_number: 2,
+      topic,
+    });
+    firstPost.topic = topic;
+    secondPost.topic = topic;
     nestedController.topic = topic;
-    pretender.get("/drafts/topic_107.json", () => {
-      return response({
-        draft: JSON.stringify({
-          action: Composer.EDIT,
-          postId: firstPost.id,
-          reply: "Saved edit draft body",
-        }),
-        draft_sequence: 0,
-      });
+
+    let serverDraft = {
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: firstPost.id,
+        reply: "Saved edit draft body",
+      }),
+      draft_sequence: 0,
+    };
+    let draftGetCount = 0;
+    pretender.get("/drafts/topic_112.json", () => {
+      draftGetCount += 1;
+      return response(serverDraft);
     });
 
     const editDeleteParams = [];
-    let failEditDelete = false;
-    pretender.delete("/drafts/topic_107.json", (request) => {
+    let deleteBehavior = "delete";
+    pretender.delete("/drafts/topic_112.json", (request) => {
       editDeleteParams.push(new URLSearchParams(request.requestBody));
-      if (failEditDelete) {
+      if (deleteBehavior === "error") {
         return [500, {}, {}];
+      }
+      if (deleteBehavior === "delete") {
+        serverDraft = { draft: null, draft_sequence: 0 };
+      } else if (deleteBehavior === "out-of-sequence") {
+        serverDraft = {
+          draft: JSON.stringify({
+            action: Composer.EDIT,
+            postId: firstPost.id,
+            reply: "Newer edit saved in another tab",
+          }),
+          draft_sequence: 1,
+        };
       }
       return response({ success: "OK" });
     });
 
     let nextModalAction = "cancel";
-    modalStub.resetHistory();
-    modalStub.callsFake(async (_modal, { model }) => {
-      if (nextModalAction === "confirm") {
-        await model.onDestroyDraft();
-      } else if (nextModalAction === "stale-confirm") {
-        this.composer.set(
-          "model",
-          store.createRecord("composer", {
-            action: Composer.CREATE_TOPIC,
-            composeState: Composer.OPEN,
-            draftKey: "new_topic_during_modal",
-            draftSequence: 0,
-            title: "Opened during modal",
-            reply: "",
-          })
-        );
-        await model.onDestroyDraft();
-      } else {
-        await model.onCancelDiscard();
-      }
-    });
+    const modalStub = sinon
+      .stub(modalService, "show")
+      .callsFake(async (_modal, { model }) => {
+        if (nextModalAction === "confirm") {
+          await model.onDestroyDraft();
+        } else if (nextModalAction === "stale-confirm") {
+          this.composer.set(
+            "model",
+            store.createRecord("composer", {
+              action: Composer.CREATE_TOPIC,
+              composeState: Composer.OPEN,
+              draftKey: "new_topic_during_modal",
+              draftSequence: 0,
+              title: "Opened during modal",
+              reply: "",
+            })
+          );
+          await model.onDestroyDraft();
+        } else {
+          await model.onCancelDiscard();
+        }
+      });
 
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.EDIT,
+        composeState: Composer.OPEN,
+        draftKey: "topic_112",
+        draftSequence: 0,
+        topic,
+        post: firstPost,
+        title: "Updated nested topic title",
+        originalTitle: "Original nested topic title",
+        reply: "First post body",
+        originalText: "First post body",
+      })
+    );
+    assert.false(
+      this.composer.model.replyDirty,
+      "setup confirms replyDirty is false for title-only edit"
+    );
+    assert.true(
+      this.composer.model.anyDirty,
+      "setup confirms anyDirty is true for title-only edit"
+    );
+
+    nextModalAction = "cancel";
+    await nestedController.replyToPost(secondPost);
+
+    assert.true(
+      modalStub.calledOnce,
+      "prompts before replacing an active title-only edit composer"
+    );
+    assert.strictEqual(
+      this.composer.model.action,
+      Composer.EDIT,
+      "preserves the active title-only edit composer when discard is canceled"
+    );
+    assert.strictEqual(
+      editDeleteParams.length,
+      0,
+      "does not delete the active edit draft when canceled"
+    );
+
+    nextModalAction = "confirm";
+    await nestedController.replyToPost(secondPost);
+
+    assert.strictEqual(
+      this.composer.model.action,
+      Composer.REPLY,
+      "opens the reply composer after confirming discard of the active title-only edit"
+    );
+    assert.strictEqual(
+      editDeleteParams.length,
+      1,
+      "deletes the discarded active edit draft after confirmation"
+    );
+    this.composer.close();
+
+    serverDraft = {
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: firstPost.id,
+        reply: "Hidden nested edit draft",
+      }),
+      draft_sequence: 0,
+    };
+    this.composer.set(
+      "model",
+      store.createRecord("composer", {
+        action: Composer.CREATE_TOPIC,
+        composeState: Composer.OPEN,
+        draftKey: "new_topic_other",
+        draftSequence: 0,
+        title: "Other unsaved topic",
+        reply: "Other unsaved body",
+      })
+    );
+    draftGetCount = 0;
+    modalStub.resetHistory();
+    nextModalAction = "cancel";
+
+    await nestedController.replyToPost(secondPost);
+
+    assert.true(
+      modalStub.calledOnce,
+      "prompts for the visible unsaved composer first"
+    );
+    assert.strictEqual(
+      draftGetCount,
+      0,
+      "does not fetch or delete the hidden nested edit draft when canceling the visible composer prompt"
+    );
+    assert.strictEqual(
+      editDeleteParams.length,
+      1,
+      "sends no DELETE for the hidden nested edit draft when canceling the visible composer prompt"
+    );
+    assert.strictEqual(
+      this.composer.model.draftKey,
+      "new_topic_other",
+      "keeps the visible composer intact when its discard prompt is canceled"
+    );
+    this.composer.close();
+
+    modalStub.resetHistory();
+    nextModalAction = "cancel";
     await nestedController.replyToPost(secondPost);
 
     assert.true(
@@ -1871,7 +2085,7 @@ module("Unit | Service | composer", function (hooks) {
     );
     assert.strictEqual(
       editDeleteParams.length,
-      0,
+      1,
       "does not delete the saved edit draft when the confirmation is canceled"
     );
 
@@ -1880,7 +2094,7 @@ module("Unit | Service | composer", function (hooks) {
 
     assert.strictEqual(
       editDeleteParams.length,
-      0,
+      1,
       "does not delete the saved edit draft if another composer took ownership during confirmation"
     );
     assert.strictEqual(
@@ -1891,12 +2105,12 @@ module("Unit | Service | composer", function (hooks) {
     this.composer.close();
 
     nextModalAction = "confirm";
-    failEditDelete = true;
+    deleteBehavior = "error";
     await nestedController.replyToPost(secondPost);
 
     assert.strictEqual(
       editDeleteParams.length,
-      1,
+      2,
       "attempts Draft.clear when discarding the saved edit draft is confirmed"
     );
     assert.strictEqual(
@@ -1909,12 +2123,34 @@ module("Unit | Service | composer", function (hooks) {
       "reports a Draft.clear failure with popupAjaxError"
     );
 
-    failEditDelete = false;
+    deleteBehavior = "out-of-sequence";
     await nestedController.replyToPost(secondPost);
 
     assert.strictEqual(
       editDeleteParams.length,
-      2,
+      3,
+      "sends Draft.clear when confirmed before re-checking server draft state"
+    );
+    assert.strictEqual(
+      this.composer.model,
+      null,
+      "does not open a reply composer when HTTP 200 Draft.clear left a newer edit draft intact"
+    );
+
+    serverDraft = {
+      draft: JSON.stringify({
+        action: Composer.EDIT,
+        postId: firstPost.id,
+        reply: "Saved edit draft body",
+      }),
+      draft_sequence: 0,
+    };
+    deleteBehavior = "delete";
+    await nestedController.replyToPost(secondPost);
+
+    assert.strictEqual(
+      editDeleteParams.length,
+      4,
       "clears the saved edit draft after confirmation"
     );
     assert.strictEqual(
@@ -1925,12 +2161,12 @@ module("Unit | Service | composer", function (hooks) {
     assert.strictEqual(
       this.composer.model.action,
       Composer.REPLY,
-      "opens the reply composer after confirming discard of the saved edit draft"
+      "opens the reply composer after confirming the saved edit draft was deleted"
     );
     assert.strictEqual(
       this.composer.model.draftSequence,
       0,
-      "uses the cleared draft sequence for the new reply composer"
+      "uses the verified draft sequence for the new reply composer"
     );
     assert.strictEqual(
       this.composer.model.reply,

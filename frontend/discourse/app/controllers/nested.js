@@ -455,6 +455,22 @@ export default class NestedController extends Controller {
     }
 
     const requestId = ++this.#replyDraftRequestId;
+    if (
+      this.composer.model?.anyDirty &&
+      (this.composer.model.draftKey !== opts.draftKey ||
+        this.composer.model.editingPost)
+    ) {
+      const confirmed = await this.composer.cancelComposer();
+      if (
+        !confirmed ||
+        this.isDestroying ||
+        this.topic !== topic ||
+        requestId !== this.#replyDraftRequestId
+      ) {
+        return;
+      }
+    }
+
     const initialModel = this.composer.model;
     const initialDraftKey = initialModel?.draftKey;
     const isStale = ({ allowSameDraftKey = false } = {}) => {
@@ -504,6 +520,13 @@ export default class NestedController extends Controller {
                   }
                   try {
                     await Draft.clear(opts.draftKey, draftData.draft_sequence);
+                    const refreshedDraft = await Draft.get(opts.draftKey);
+                    if (isStale() || refreshedDraft?.draft) {
+                      return;
+                    }
+                    opts.draftSequence =
+                      refreshedDraft?.draft_sequence ??
+                      draftData.draft_sequence;
                     confirmed = true;
                   } catch (error) {
                     if (!isStale()) {
@@ -518,8 +541,6 @@ export default class NestedController extends Controller {
             if (!confirmed || isStale()) {
               return;
             }
-
-            opts.draftSequence = draftData.draft_sequence;
           } else {
             opts.draftSequence = draftData.draft_sequence;
             opts.whisper = data.whisper;
