@@ -127,16 +127,17 @@ describe "Group" do
         NotificationLevels.all[:tracking],
       )
 
+      group_page.visit(group)
+      group_page.click_manage
+      group_page.click_interaction
       group_page.select_default_notification_level(NotificationLevels.all[:watching])
       group_page.click_save
 
       expect(default_notifications_modal).to be_open
       default_notifications_modal.click_no
-      expect(default_notifications_modal).to be_closed
+      expect(group_page).to have_saved
 
-      try_until_success do
-        expect(group.reload.default_notification_level).to eq(NotificationLevels.all[:watching])
-      end
+      expect(group.reload.default_notification_level).to eq(NotificationLevels.all[:watching])
       expect(user1.group_users.find_by(group: group).reload.notification_level).to eq(
         NotificationLevels.all[:tracking],
       )

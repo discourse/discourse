@@ -123,6 +123,11 @@ describe "Composer Form Template Validations" do
     )
     expect(find(".d-editor-preview")).to have_content(message)
 
+    composer.create
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.value_missing.default"),
+    )
+
     category_page.visit(category_with_template)
     category_page.new_topic_button.click
     composer.create

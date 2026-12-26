@@ -25,11 +25,14 @@ describe "Admin User Fields" do
     expect(form).to have_field(editable_label, checked: true, disabled: true, visible: :all)
     expect(form).to have_field(show_on_signup_label, checked: true, disabled: true, visible: :all)
 
+    user_fields_page.choose_requirement("optional")
+    expect(form).to have_field(editable_label, checked: true, disabled: false, visible: :all)
+    expect(form).to have_field(show_on_signup_label, checked: true, disabled: false, visible: :all)
+
     user_fields_page.choose_requirement("on_signup")
     expect(form).to have_field(show_on_signup_label, checked: true, disabled: true, visible: :all)
 
     user_fields_page.choose_requirement("optional")
-    expect(form).to have_field(editable_label, checked: true, disabled: false, visible: :all)
     expect(form).to have_field(show_on_signup_label, checked: true, disabled: false, visible: :all)
 
     user_fields_page.unselect_preference("editable")
