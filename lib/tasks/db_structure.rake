@@ -33,7 +33,7 @@ module DbStructure
 end
 
 desc "Migrate a clean disposable database and dump its schema to db/structure.sql"
-task "db:dump_structure" => :environment do
+task "db:dump_structure" do
   candidate = "db/structure-new.sql"
   FileUtils.rm_f(candidate)
 
@@ -53,7 +53,7 @@ task "db:dump_structure" => :environment do
 end
 
 desc "CI guard: db/structure.sql is up-to-date and migrations leave no unexpected rows"
-task "db:check_structure_dump" => :environment do
+task "db:check_structure_dump" do
   require "open3"
   candidate = "db/structure-new.sql"
   FileUtils.rm_f(candidate)

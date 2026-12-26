@@ -3,6 +3,8 @@
 # Runs annotaterb in a TemporaryDb so the index setup performed by
 # `annotate:ensure_all_indexes` does not leak into the persistent test DB.
 def annotate_in_temp_db(load_plugins:, annotaterb_args: [])
+  require "temporary_db"
+
   env = {
     "RAILS_ENV" => "test",
     "LOAD_PLUGINS" => load_plugins,
@@ -57,7 +59,7 @@ task "annotate:ensure_all_indexes" => :environment do |task, args|
 end
 
 desc "regenerate core model annotations using a temporary database"
-task "annotate:clean" => :environment do |task, args|
+task "annotate:clean" do |task, args|
   load_plugins = ENV["LOAD_PLUGINS"].presence || bundled_plugins_list
   model_dir = ENV["MODEL_DIR"].presence || "app/models"
   annotate_in_temp_db(load_plugins: load_plugins, annotaterb_args: ["--model-dir", model_dir])
@@ -72,7 +74,7 @@ def bundled_plugins_list
 end
 
 desc "regenerate plugin model annotations using a temporary database"
-task "annotate:clean:plugins", [:plugin] => :environment do |task, args|
+task "annotate:clean:plugins", [:plugin] do |task, args|
   annotaterb_args = []
   if args[:plugin].present?
     annotaterb_args.push("--model-dir", "plugins/#{args[:plugin]}/app/models")
