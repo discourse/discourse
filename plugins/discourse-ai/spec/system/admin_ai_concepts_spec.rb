@@ -106,7 +106,12 @@ describe "Admin AI concepts" do
     sign_in(admin)
   end
 
-  it "lists, inspects, and merges inferred concepts" do
+  it "lists, filters, inspects, promotes to tag, links to /filter, and merges inferred concepts" do
+    SiteSetting.tagging_enabled = true
+    untagged_topic = Fabricate(:topic, title: "General community discussion without concepts")
+    topic_list = PageObjects::Components::TopicList.new
+    topic_query_filter = PageObjects::Components::TopicQueryFilter.new
+
     visit "/admin/plugins/discourse-ai/ai-concepts"
 
     expect(page).to have_css(".ai-concepts-list__table")
@@ -117,6 +122,22 @@ describe "Admin AI concepts" do
     expect(page).to have_css("[data-concept-id='#{k8s_dup.id}']", text: "k8s")
     expect(page).to have_css("[data-concept-id='#{service_mesh.id}']", text: "Service Mesh")
     expect(page).to have_css("[data-concept-id='#{legacy_vm.id}']", text: "Legacy VM")
+
+    search_input = find(".d-filter-controls__input")
+    search_input.click
+    search_input.send_keys("kuber")
+
+    expect(page).to have_css("[data-concept-id='#{kubernetes.id}']")
+    expect(page).to have_no_css("[data-concept-id='#{service_mesh.id}']")
+    expect(page).to have_current_path(/filter=kuber/)
+    expect(
+      page.evaluate_script("document.activeElement.matches('.d-filter-controls__input')"),
+    ).to eq(true)
+
+    find(".d-filter-controls__reset").click
+
+    expect(page).to have_css("[data-concept-id='#{service_mesh.id}']")
+    expect(page).to have_no_current_path(/filter=/)
 
     find("[data-concept-id='#{kubernetes.id}'] .ai-concepts-list__edit-btn").click
 
@@ -137,54 +158,6 @@ describe "Admin AI concepts" do
     )
     expect(page).to have_css(".ai-concept-editor__topic-concepts .ai-concept-pill", text: "Helm")
 
-    find(".ai-concept-editor .back-button").click
-
-    expect(page).to have_css(".ai-concepts-list__table")
-    find("[data-concept-id='#{k8s_dup.id}'] .ai-concepts-list__actions-menu").click
-    find(".ai-concepts-list__merge-btn").click
-
-    expect(page).to have_css(".ai-concept-merge-modal")
-    PageObjects::Components::AiSelect.within(".ai-concept-merge-modal").pick_name("Kubernetes")
-    find(".ai-concept-merge-modal__submit").click
-
-    expect(page).to have_no_css(".ai-concept-merge-modal")
-    expect(page).to have_css(
-      "[data-concept-id='#{k8s_dup.id}'] .ai-concept-status[data-status='retired']",
-    )
-    expect(k8s_dup.reload).to be_retired
-    expect(kubernetes.reload.aliases).to include("k8s")
-  end
-
-  it "filters concepts without reloading the page or losing search focus" do
-    visit "/admin/plugins/discourse-ai/ai-concepts"
-
-    expect(page).to have_css("[data-concept-id='#{kubernetes.id}']")
-    expect(page).to have_css("[data-concept-id='#{service_mesh.id}']")
-
-    search_input = find(".d-filter-controls__input")
-    search_input.click
-    search_input.send_keys("kuber")
-
-    expect(page).to have_css("[data-concept-id='#{kubernetes.id}']")
-    expect(page).to have_no_css("[data-concept-id='#{service_mesh.id}']")
-    expect(page).to have_current_path(/filter=kuber/)
-    expect(
-      page.evaluate_script("document.activeElement.matches('.d-filter-controls__input')"),
-    ).to eq(true)
-
-    find(".d-filter-controls__reset").click
-
-    expect(page).to have_css("[data-concept-id='#{service_mesh.id}']")
-    expect(page).to have_no_current_path(/filter=/)
-  end
-
-  it "links from a concept to /filter and supports multi-concept filtering" do
-    untagged_topic = Fabricate(:topic, title: "General community discussion without concepts")
-    topic_list = PageObjects::Components::TopicList.new
-    topic_query_filter = PageObjects::Components::TopicQueryFilter.new
-
-    visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
-
     find(".ai-concept-editor__filter-link").click
 
     expect(page).to have_current_path("/filter?q=concept%3Akubernetes")
@@ -198,10 +171,6 @@ describe "Admin AI concepts" do
     expect(topic_list).to have_topic(helm_topic)
     expect(topic_list).to have_no_topic(k8s_topic)
     expect(topic_list).to have_no_topic(untagged_topic)
-  end
-
-  it "promotes a concept to a tag with confirmation modal" do
-    SiteSetting.tagging_enabled = true
 
     visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
 
@@ -233,6 +202,23 @@ describe "Admin AI concepts" do
     expect(tag.staff_topic_count).to eq(2)
     expect(k8s_topic.reload.tags).to contain_exactly(tag)
     expect(helm_topic.reload.tags).to contain_exactly(tag)
+
+    find(".ai-concept-editor .back-button").click
+
+    expect(page).to have_css(".ai-concepts-list__table")
+    find("[data-concept-id='#{k8s_dup.id}'] .ai-concepts-list__actions-menu").click
+    find(".ai-concepts-list__merge-btn").click
+
+    expect(page).to have_css(".ai-concept-merge-modal")
+    PageObjects::Components::AiSelect.within(".ai-concept-merge-modal").pick_name("Kubernetes")
+    find(".ai-concept-merge-modal__submit").click
+
+    expect(page).to have_no_css(".ai-concept-merge-modal")
+    expect(page).to have_css(
+      "[data-concept-id='#{k8s_dup.id}'] .ai-concept-status[data-status='retired']",
+    )
+    expect(k8s_dup.reload).to be_retired
+    expect(kubernetes.reload.aliases).to include("k8s")
   end
 
   it "explains and starts initial concept seeding from the empty state" do
@@ -257,7 +243,7 @@ describe "Admin AI concepts" do
     DiscourseAi::InferredConcepts::Seeder.reset_status!
   end
 
-  it "explores the hierarchy in the tree and depth map views and detaches a nested concept" do
+  it "explores tree and depth map views, links from edit lineage, and detaches a nested concept" do
     visit "/admin/plugins/discourse-ai/ai-concepts"
 
     find("[data-view='tree']").click
@@ -278,13 +264,6 @@ describe "Admin AI concepts" do
       text: "Package manager for Kubernetes charts",
     )
 
-    find(".ai-concepts-inspector__detach-btn").click
-
-    expect(page).to have_no_css(".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}']")
-    expect(helm.reload.parent_id).to be_nil
-  end
-
-  it "shows a concept's lineage on its edit page and opens it in the depth map" do
     visit "/admin/plugins/discourse-ai/ai-concepts/#{helm.id}/edit"
 
     expect(page).to have_css(
@@ -298,5 +277,10 @@ describe "Admin AI concepts" do
     expect(page).to have_css(
       ".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}'][aria-pressed='true']",
     )
+
+    find(".ai-concepts-inspector__detach-btn").click
+
+    expect(page).to have_no_css(".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}']")
+    expect(helm.reload.parent_id).to be_nil
   end
 end
