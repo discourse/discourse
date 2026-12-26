@@ -491,6 +491,10 @@ acceptance("Chat Integration - new admin navigation", function (needs) {
   test("Slack's setup form leads its settings", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/slack");
 
+    assert
+      .dom(".d-breadcrumbs__item:last-child")
+      .hasText(i18n("chat_integration.provider.slack.title"));
+
     const setup = ".chat-integration-provider-settings [data-group='setup']";
     const rest = ".chat-integration-provider-settings [data-group='settings']";
     assert.dom(setup).includesText("Connection");
