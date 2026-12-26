@@ -52,8 +52,10 @@ RSpec.describe "Chat message creator" do
     expect(chat_page.message_creator).to be_not_listing(dm_channel_1)
 
     chat_page.message_creator.filter(current_user.username)
-    expect(chat_page).to have_selector(
-      ".user-status-message img[alt='#{current_user.user_status.emoji}']",
+    expect(chat_page.message_creator).to be_listing(current_user)
+    expect(chat_page.message_creator.component).to have_css(
+      "#{chat_page.message_creator.build_row_selector(current_user)} " \
+        ".user-status-message img[alt='#{current_user.user_status.emoji}']",
     )
   end
 
