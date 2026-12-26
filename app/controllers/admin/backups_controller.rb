@@ -86,6 +86,8 @@ class Admin::BackupsController < Admin::AdminController
         :download_backup_email,
         user_id: current_user.id,
         backup_file_path: url_for(controller: "backups", action: "show"),
+        backup_filename: store.remote? ? nil : params.fetch(:id),
+        queue: store.remote? ? "critical" : "default",
       )
 
       render body: nil
@@ -95,16 +97,38 @@ class Admin::BackupsController < Admin::AdminController
   end
 
   def show
-    if !EmailBackupToken.compare(current_user.id, params.fetch(:token))
+    token = params.fetch(:token)
+    backup_id = params.fetch(:id)
+
+    email_token_valid = token.present? && EmailBackupToken.compare(current_user.id, token)
+    resume_token_valid =
+      token.present? && !email_token_valid && valid_backup_resume_range? &&
+        BackupDownloadResumeToken.compare(current_user.id, backup_id, token)
+
+    if !email_token_valid && !resume_token_valid
       @error = I18n.t("download_backup_mailer.no_token")
       return render layout: "no_ember", status: :unprocessable_entity, formats: [:html]
     end
 
     store = BackupRestore::BackupStore.create
 
-    if backup = store.file(params.fetch(:id), include_download_source: true)
-      EmailBackupToken.del(current_user.id)
-      StaffActionLogger.new(current_user).log_backup_download(backup)
+    if backup = store.file(backup_id, include_download_source: true)
+      if email_token_valid
+        if !store.remote?
+          BackupDownloadResumeToken.set(
+            current_user.id,
+            backup_id,
+            token,
+            ttl: EmailBackupToken.ttl(current_user.id),
+          )
+        end
+
+        EmailBackupToken.del(current_user.id)
+        StaffActionLogger.new(current_user).log_backup_download(backup)
+      elsif store.remote?
+        @error = I18n.t("download_backup_mailer.no_token")
+        return render layout: "no_ember", status: :unprocessable_entity, formats: [:html]
+      end
 
       if store.remote?
         redirect_to backup.source, allow_other_host: true
@@ -234,6 +258,13 @@ class Admin::BackupsController < Admin::AdminController
   end
 
   private
+
+  def valid_backup_resume_range?
+    range = request.headers["Range"]&.match(/\Abytes=([1-9]\d*)-(\d*)\z/i)
+    return false unless range
+
+    range[2].empty? || range[2].to_i >= range[1].to_i
+  end
 
   def has_enough_space_on_disk?(size)
     DiskSpace.free("#{Rails.public_path.join("backups")}") > size

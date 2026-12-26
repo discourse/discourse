@@ -4143,6 +4143,12 @@ en:
       We sent this download link to your validated email address for security reasons.
 
       (If you *didn't* request this download, you should be seriously concerned -- someone has admin access to your site.)
+    checksum_instructions: |
+      To verify the integrity of your downloaded backup, compare its SHA-256 checksum with the following value:
+
+      `%{backup_sha256}`
+
+      If the checksums do not match, download the backup again before attempting a restore.
     no_token: |
       Sorry, this backup download link has already been used or has expired.
 
