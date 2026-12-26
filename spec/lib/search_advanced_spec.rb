@@ -1,0 +1,1639 @@
+# frozen_string_literal: true
+
+RSpec.describe Search do
+  fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
+  fab!(:topic) { Fabricate(:topic, title: "This is a sample topic") }
+
+  before do
+    SearchIndexer.enable
+    Jobs.run_immediately!
+  end
+
+  def indexed_post(fabricator = :post, **attributes)
+    SearchIndexer.with_indexing { Fabricate(fabricator, **attributes) }
+  end
+
+  describe "Advanced search" do
+    describe "bookmarks" do
+      fab!(:user)
+      let!(:bookmark_post1) { Fabricate(:post, raw: "boom this is a bookmarked post") }
+      let!(:bookmark_post2) { Fabricate(:post, raw: "wow some other cool thing") }
+
+      def search_with_bookmarks
+        Search.execute("boom in:bookmarks", guardian: Guardian.new(user))
+      end
+
+      it "can filter by posts in the user's bookmarks" do
+        expect(search_with_bookmarks.posts.map(&:id)).to eq([])
+        Fabricate(:bookmark, user: user, bookmarkable: bookmark_post1)
+        expect(search_with_bookmarks.posts.map(&:id)).to match_array([bookmark_post1.id])
+      end
+    end
+
+    it "supports pinned" do
+      Fabricate(:post, raw: "hi this is a test 123 123", topic: topic)
+      _post = Fabricate(:post, raw: "boom boom shake the room", topic: topic)
+
+      topic.update_pinned(true)
+
+      expect(Search.execute("boom in:pinned").posts.length).to eq(1)
+      expect(Search.execute("boom IN:PINNED").posts.length).to eq(1)
+    end
+
+    it "supports wiki" do
+      topic_2 = Fabricate(:topic)
+      post = Fabricate(:post, raw: "this is a test 248", wiki: true, topic: topic)
+      Fabricate(:post, raw: "this is a test 248", wiki: false, topic: topic_2)
+
+      expect(Search.execute("test 248").posts.length).to eq(2)
+      expect(Search.execute("test 248 in:wiki").posts.first).to eq(post)
+      expect(Search.execute("test 248 IN:WIKI").posts.first).to eq(post)
+    end
+
+    it "supports searching for posts that the user has seen/unseen" do
+      topic_2 = Fabricate(:topic)
+      post = Fabricate(:post, raw: "logan is longan", topic: topic)
+      post_2 = Fabricate(:post, raw: "longan is logan", topic: topic_2)
+
+      [post.user, topic.user].each do |user|
+        PostTiming.create!(post_number: post.post_number, topic: topic, user: user, msecs: 1)
+      end
+
+      expect(post.seen?(post.user)).to eq(true)
+
+      expect(Search.execute("longan").posts.sort).to eq([post, post_2])
+
+      expect(Search.execute("longan in:seen", guardian: Guardian.new(post.user)).posts).to eq(
+        [post],
+      )
+
+      expect(Search.execute("longan IN:SEEN", guardian: Guardian.new(post.user)).posts).to eq(
+        [post],
+      )
+
+      expect(Search.execute("longan in:seen").posts.sort).to eq([post, post_2])
+
+      expect(Search.execute("longan in:seen", guardian: Guardian.new(post_2.user)).posts).to eq([])
+
+      expect(Search.execute("longan", guardian: Guardian.new(post_2.user)).posts.sort).to eq(
+        [post, post_2],
+      )
+
+      expect(
+        Search.execute("longan in:unseen", guardian: Guardian.new(post_2.user)).posts.sort,
+      ).to eq([post, post_2])
+
+      expect(Search.execute("longan in:unseen", guardian: Guardian.new(post.user)).posts).to eq(
+        [post_2],
+      )
+
+      expect(Search.execute("longan IN:UNSEEN", guardian: Guardian.new(post.user)).posts).to eq(
+        [post_2],
+      )
+    end
+
+    it "supports before and after filters" do
+      time = Time.zone.parse("2001-05-20 2:55")
+      freeze_time(time)
+
+      post_1 = Fabricate(:post, raw: "hi this is a test 123 123", created_at: time.months_ago(2))
+      post_2 = Fabricate(:post, raw: "boom boom shake the room test")
+
+      expect(Search.execute("test before:1").posts).to contain_exactly(post_1)
+      expect(Search.execute("test before:2001-04-20").posts).to contain_exactly(post_1)
+      expect(Search.execute("test before:2001").posts).to eq([])
+      expect(Search.execute("test after:2001").posts).to contain_exactly(post_1, post_2)
+      expect(Search.execute("test before:monday").posts).to contain_exactly(post_1)
+      expect(Search.execute("test after:jan").posts).to contain_exactly(post_1, post_2)
+    end
+
+    it "returns no posts when a before or after date is invalid" do
+      post = Fabricate(:post, raw: "A searchable post")
+
+      expect(Search.execute("searchable", type_filter: "topic").posts).to contain_exactly(post)
+
+      %w[before after].each do |filter|
+        ["0346-04-07", "invalid", "2001-13-01", ""].each do |date|
+          expect(
+            Search.execute("searchable #{filter}:#{date}", type_filter: "topic").posts,
+          ).to be_empty
+        end
+      end
+    end
+
+    it "returns no posts when only one date bound is valid" do
+      Fabricate(:post, created_at: Time.zone.parse("2001-05-20"))
+
+      expect(
+        Search.execute("after:0346-04-07 before:2030-01-01", type_filter: "topic").posts,
+      ).to be_empty
+      expect(
+        Search.execute("after:2000-01-01 before:0346-05-07", type_filter: "topic").posts,
+      ).to be_empty
+    end
+
+    it "returns no posts for a search containing only invalid date bounds" do
+      post = Fabricate(:post)
+      SiteSetting.search_recent_regular_posts_offset_post_id = post.id
+
+      expect(
+        Search.execute(
+          "after:0346-04-07 before:0346-05-07",
+          type_filter: "topic",
+          search_type: :full_page,
+        ).posts,
+      ).to be_empty
+    end
+
+    it "supports before/after filters and is not affected by the `search_recent_regular_posts_offset_post_id` site setting" do
+      post_1 = Fabricate(:post, created_at: Time.zone.parse("2000-06-24"), like_count: 15)
+      post_2 = Fabricate(:post, created_at: Time.zone.parse("2000-06-26"), like_count: 5)
+
+      SiteSetting.search_recent_regular_posts_offset_post_id = post_2.id
+      # Disable pagination as we are only concerned about the posts returned in the first page.
+      SiteSetting.search_page_size = 1
+
+      expect(
+        Search
+          .execute("after:2000-01-01 before:2001-01-01 order:likes", search_type: :full_page)
+          .posts
+          .map(&:id),
+      ).to contain_exactly(post_1.id)
+    end
+
+    it "supports in:first, in:replies, user:, @username" do
+      post_1 = Fabricate(:post, raw: "hi this is a test 123 123", topic: topic)
+      post_2 = Fabricate(:post, raw: "boom boom shake the room test", topic: topic)
+
+      expect(Search.execute("test in:first").posts).to contain_exactly(post_1)
+      expect(Search.execute("test IN:FIRST").posts).to contain_exactly(post_1)
+
+      expect(Search.execute("test in:replies").posts).to contain_exactly(post_2)
+
+      expect(Search.execute("boom").posts).to contain_exactly(post_2)
+
+      expect(Search.execute("boom in:first").posts).to eq([])
+      expect(Search.execute("boom f").posts).to eq([])
+
+      expect(Search.execute("boom in:replies").posts).to contain_exactly(post_2)
+
+      expect(Search.execute("123 in:first").posts).to contain_exactly(post_1)
+      expect(Search.execute("123 f").posts).to contain_exactly(post_1)
+
+      expect(Search.execute("123 in:replies").posts).to eq([])
+
+      expect(Search.execute("user:nobody").posts).to eq([])
+      expect(Search.execute("user:#{post_1.user.username}").posts).to contain_exactly(post_1)
+      expect(Search.execute("user:#{post_1.user_id}").posts).to contain_exactly(post_1)
+
+      expect(Search.execute("@#{post_1.user.username}").posts).to contain_exactly(post_1)
+
+      SiteSetting.unicode_usernames = true
+      unicode_user = Fabricate(:unicode_user)
+      post_3 = Fabricate(:post, user: unicode_user, raw: "post by a unicode user", topic: topic)
+
+      expect(Search.execute("@#{post_3.user.username}").posts).to contain_exactly(post_3)
+    end
+
+    context "when searching for posts made by users of a group" do
+      fab!(:topic) { Fabricate(:topic, created_at: 3.months.ago) }
+      fab!(:user)
+      fab!(:user_2, :user)
+      fab!(:user_3, :user)
+      fab!(:group) { Fabricate(:group, name: "Like_a_Boss").tap { |g| g.add(user) } }
+      fab!(:group_2) { Fabricate(:group).tap { |g| g.add(user_2) } }
+      fab!(:post) { indexed_post(raw: "hi this is a test 123 123", topic: topic, user: user) }
+      fab!(:post_2) { indexed_post(user: user_2) }
+
+      it "returns no posts if the group does not exist" do
+        group.update!(
+          visibility_level: Group.visibility_levels[:public],
+          members_visibility_level: Group.visibility_levels[:public],
+        )
+
+        expect(Search.execute("group:99999").posts).to eq([])
+      end
+
+      it "returns matching posts for a public group" do
+        group.update!(
+          visibility_level: Group.visibility_levels[:public],
+          members_visibility_level: Group.visibility_levels[:public],
+        )
+
+        expect(Search.execute("group:like_a_boss").posts).to contain_exactly(post)
+        expect(Search.execute("group:#{group.id}").posts).to contain_exactly(post)
+      end
+
+      it "respects member visibility for a public group" do
+        group.update!(
+          visibility_level: Group.visibility_levels[:public],
+          members_visibility_level: Group.visibility_levels[:logged_on_users],
+        )
+
+        expect(Search.execute("group:#{group.id}").posts).to eq([])
+        expect(
+          Search.execute("group:#{group.id}", guardian: Guardian.new(user_3)).posts,
+        ).to contain_exactly(post)
+      end
+
+      it "respects group and member visibility restrictions" do
+        group.update!(
+          visibility_level: Group.visibility_levels[:logged_on_users],
+          members_visibility_level: Group.visibility_levels[:members],
+        )
+
+        expect(Search.execute("group:#{group.id}").posts).to eq([])
+        expect(Search.execute("group:#{group.id}", guardian: Guardian.new(user_3)).posts).to eq([])
+        expect(
+          Search.execute("group:#{group.id}", guardian: Guardian.new(user)).posts,
+        ).to contain_exactly(post)
+      end
+
+      context "with registered plugin callbacks" do
+        context "when :search_groups_set_query_callback is registered" do
+          it "changes the search results" do
+            group.update!(
+              visibility_level: Group.visibility_levels[:public],
+              members_visibility_level: Group.visibility_levels[:public],
+            )
+
+            # initial result (without applying the plugin callback )
+            expect(Search.execute("group:like_a_boss").posts).to contain_exactly(post)
+
+            DiscoursePluginRegistry.register_search_groups_set_query_callback(
+              Proc.new { |query, term, guardian| query.where.not(name: "Like_a_Boss") },
+              Plugin::Instance.new,
+            )
+
+            # after using the callback we expect the search result to be changed because the
+            # query was altered
+            expect(Search.execute("group:like_a_boss").posts).to be_blank
+
+            DiscoursePluginRegistry.reset_register!(:search_groups_set_query_callbacks)
+          end
+        end
+      end
+    end
+
+    it "supports badge" do
+      topic = Fabricate(:topic, created_at: 3.months.ago)
+      post = Fabricate(:post, raw: "hi this is a test 123 123", topic: topic)
+
+      badge = Badge.create!(name: "Like a Boss", badge_type_id: 1)
+      UserBadge.create!(
+        user_id: post.user_id,
+        badge_id: badge.id,
+        granted_at: 1.minute.ago,
+        granted_by_id: -1,
+      )
+
+      expect(Search.execute('badge:"like a boss"').posts.length).to eq(1)
+      expect(Search.execute('BADGE:"LIKE A BOSS"').posts.length).to eq(1)
+      expect(Search.execute('badge:"test"').posts.length).to eq(0)
+    end
+
+    it "can match exact phrases" do
+      post =
+        Fabricate(
+          :post,
+          raw:
+            "this is a test post with 'a URL https://some.site.com/search?q=test.test.test some random text I have to add",
+        )
+      post2 = Fabricate(:post, raw: "test URL post with")
+
+      expect(Search.execute("test post URL l").posts).to eq([post2, post])
+      expect(Search.execute(%{"test post with 'a URL"}).posts).to eq([post])
+      expect(Search.execute(%{"https://some.site.com/search?q=test.test.test"}).posts).to eq([post])
+      expect(
+        Search.execute(%{" with 'a URL https://some.site.com/search?q=test.test.test"}).posts,
+      ).to eq([post])
+    end
+
+    it "can search numbers correctly, and match exact phrases" do
+      post = Fabricate(:post, raw: "3.0 eta is in 2 days horrah")
+      post2 = Fabricate(:post, raw: "3.0 is eta in 2 days horrah")
+
+      expect(Search.execute("3.0 eta").posts).to eq([post, post2])
+      expect(Search.execute("'3.0 eta'").posts).to eq([post, post2])
+      expect(Search.execute("\"3.0 eta\"").posts).to contain_exactly(post)
+      expect(Search.execute('"3.0, eta is"').posts).to eq([])
+    end
+
+    it "can find by status" do
+      public_category = Fabricate(:category, read_restricted: false)
+      post = Fabricate(:post, raw: "hi this is a test 123 123")
+      topic = post.topic
+      topic.update(category: public_category)
+
+      private_category = Fabricate(:category, read_restricted: true)
+      post2 = Fabricate(:post, raw: "hi this is another test 123 123")
+      second_topic = post2.topic
+      second_topic.update(category: private_category)
+
+      _post3 = Fabricate(:post, raw: "another test!", user: topic.user, topic: second_topic)
+
+      expect(Search.execute("test status:public").posts.length).to eq(1)
+      expect(Search.execute("test status:closed").posts.length).to eq(0)
+      expect(Search.execute("test status:open").posts.length).to eq(1)
+      expect(Search.execute("test STATUS:OPEN").posts.length).to eq(1)
+      expect(Search.execute("test posts_count:1").posts.length).to eq(1)
+      expect(Search.execute("test min_post_count:1").posts.length).to eq(1)
+      expect(Search.execute("test min_posts:1").posts.length).to eq(1)
+      expect(Search.execute("test max_posts:2").posts.length).to eq(1)
+
+      topic.update(closed: true)
+      second_topic.update(category: public_category)
+
+      expect(Search.execute("test status:public").posts.length).to eq(2)
+      expect(Search.execute("test status:closed").posts.length).to eq(1)
+      expect(Search.execute("status:closed").posts.length).to eq(1)
+      expect(Search.execute("test status:open").posts.length).to eq(1)
+
+      topic.update(archived: true, closed: false)
+      second_topic.update(closed: true)
+
+      expect(Search.execute("test status:archived").posts.length).to eq(1)
+      expect(Search.execute("test status:open").posts.length).to eq(0)
+
+      expect(Search.execute("test status:noreplies").posts.length).to eq(1)
+
+      expect(
+        Search.execute("test in:likes", guardian: Guardian.new(topic.user)).posts.length,
+      ).to eq(0)
+
+      expect(
+        Search.execute("test in:posted", guardian: Guardian.new(topic.user)).posts.length,
+      ).to eq(2)
+      expect(
+        Search.execute("test In:PoStEd", guardian: Guardian.new(topic.user)).posts.length,
+      ).to eq(2)
+
+      in_created = Search.execute("test in:created", guardian: Guardian.new(topic.user)).posts
+      created_by_user =
+        Search.execute(
+          "test created:@#{topic.user.username}",
+          guardian: Guardian.new(topic.user),
+        ).posts
+      expect(in_created.length).to eq(1)
+      expect(created_by_user.length).to eq(1)
+      expect(in_created).to eq(created_by_user)
+
+      expect(
+        Search
+          .execute(
+            "test created:@#{second_topic.user.username}",
+            guardian: Guardian.new(topic.user),
+          )
+          .posts
+          .length,
+      ).to eq(1)
+
+      new_user = Fabricate(:user)
+      expect(
+        Search
+          .execute("test created:@#{new_user.username}", guardian: Guardian.new(topic.user))
+          .posts
+          .length,
+      ).to eq(0)
+
+      TopicUser.change(
+        topic.user.id,
+        topic.id,
+        notification_level: TopicUser.notification_levels[:tracking],
+      )
+      expect(
+        Search.execute("test in:watching", guardian: Guardian.new(topic.user)).posts.length,
+      ).to eq(0)
+      expect(
+        Search.execute("test in:tracking", guardian: Guardian.new(topic.user)).posts.length,
+      ).to eq(1)
+
+      another_user = Fabricate(:user, username: "AnotherUser")
+      post4 = Fabricate(:post, raw: "test by uppercase username", user: another_user)
+      topic4 = post4.topic
+      topic4.update(category: public_category)
+
+      expect(
+        Search
+          .execute("test created:@#{another_user.username}", guardian: Guardian.new())
+          .posts
+          .length,
+      ).to eq(1)
+    end
+
+    it "can find posts with images" do
+      user = Fabricate(:user, refresh_auto_groups: true)
+      post_uploaded = Fabricate(:post_with_uploaded_image, user: user)
+      Fabricate(:post, user: user)
+
+      CookedPostProcessor.new(post_uploaded).update_post_image
+
+      expect(Search.execute("with:images").posts.map(&:id)).to contain_exactly(post_uploaded.id)
+    end
+
+    it "defaults to search_default_sort_order when no order is provided" do
+      topic1 = Fabricate(:topic, title: "I do not like that Sam I am", created_at: 1.minute.ago)
+      post1 = Fabricate(:post, topic: topic1, created_at: 10.minutes.ago)
+      post2 =
+        Fabricate(
+          :post,
+          raw: "that Sam I am, that Sam I am",
+          created_at: 5.minutes.ago,
+          topic: Fabricate(:topic, created_at: 1.hour.ago),
+        )
+
+      SiteSetting.search_default_sort_order = SearchSortOrderSiteSetting.value_from_id(:latest)
+
+      expect(Search.execute("sam").posts.map(&:id)).to eq([post2.id, post1.id])
+      expect(Search.execute("sam ORDER:LATEST").posts.map(&:id)).to eq([post2.id, post1.id])
+
+      SiteSetting.search_default_sort_order =
+        SearchSortOrderSiteSetting.value_from_id(:latest_topic)
+
+      expect(Search.execute("sam").posts.map(&:id)).to eq([post1.id, post2.id])
+      expect(Search.execute("sam ORDER:LATEST_TOPIC").posts.map(&:id)).to eq([post1.id, post2.id])
+    end
+
+    it "can order by latest" do
+      topic1 = Fabricate(:topic, title: "I do not like that Sam I am")
+      post1 = Fabricate(:post, topic: topic1, created_at: 10.minutes.ago)
+      post2 = Fabricate(:post, raw: "that Sam I am, that Sam I am", created_at: 5.minutes.ago)
+
+      expect(Search.execute("sam").posts.map(&:id)).to eq([post1.id, post2.id])
+      expect(Search.execute("sam ORDER:LATEST").posts.map(&:id)).to eq([post2.id, post1.id])
+      expect(Search.execute("sam l").posts.map(&:id)).to eq([post2.id, post1.id])
+      expect(Search.execute("l sam").posts.map(&:id)).to eq([post2.id, post1.id])
+    end
+
+    it "can order by oldest" do
+      topic1 = Fabricate(:topic, title: "I do not like that Sam I am")
+      post1 = Fabricate(:post, topic: topic1, raw: "sam is a sam sam sam") # score higher
+
+      topic2 = Fabricate(:topic, title: "I do not like that Sam I am 2", created_at: 5.minutes.ago)
+      post2 = Fabricate(:post, topic: topic2, created_at: 5.minutes.ago)
+
+      expect(Search.execute("sam").posts.map(&:id)).to eq([post1.id, post2.id])
+      expect(Search.execute("sam ORDER:oldest").posts.map(&:id)).to eq([post2.id, post1.id])
+    end
+
+    it "can order by topic creation" do
+      today = Date.today
+      yesterday = 1.day.ago
+      two_days_ago = 2.days.ago
+      category =
+        Fabricate(:category_with_definition, description: "Use this category for related topics.")
+
+      old_topic =
+        Fabricate(
+          :topic,
+          title: "First Topic, testing the created_at sort",
+          created_at: two_days_ago,
+          category: category,
+        )
+
+      latest_topic =
+        Fabricate(
+          :topic,
+          title: "Second Topic, testing the created_at sort",
+          created_at: yesterday,
+          category: category,
+        )
+
+      old_relevant_topic_post =
+        Fabricate(:post, topic: old_topic, created_at: yesterday, raw: "Relevant Relevant Topic")
+
+      latest_irrelevant_topic_post =
+        Fabricate(:post, topic: latest_topic, created_at: today, raw: "Not Relevant")
+
+      # Expecting the default results
+      expect(Search.execute("Topic").posts.map(&:id)).to eq(
+        [old_relevant_topic_post.id, latest_irrelevant_topic_post.id, category.topic.first_post.id],
+      )
+
+      # Expecting the ordered by topic creation results
+      expect(Search.execute("Topic order:latest_topic").posts.map(&:id)).to eq(
+        [category.topic.first_post.id, latest_irrelevant_topic_post.id, old_relevant_topic_post.id],
+      )
+
+      # push weight to the front to ensure test is correct and is not just a coincidence
+      latest_irrelevant_topic_post.update!(raw: "Topic Topic Topic")
+
+      expect(Search.execute("Topic order:oldest_topic").posts.map(&:id)).to eq(
+        [old_relevant_topic_post.id, latest_irrelevant_topic_post.id, category.topic.first_post.id],
+      )
+    end
+
+    it "orders and filters by topic views" do
+      topic = Fabricate(:topic, views: 100)
+      topic2 = Fabricate(:topic, views: 200)
+      post = Fabricate(:post, topic: topic, user: topic.user, raw: "Topic")
+      post2 = Fabricate(:post, topic: topic2, user: topic2.user, raw: "Topic")
+
+      expect(Search.execute("Topic order:views").posts).to eq([post2, post])
+      expect(Search.execute("Topic min_views:150").posts).to eq([post2])
+      expect(Search.execute("Topic max_views:150").posts).to eq([post])
+    end
+
+    it "returns every matching post from topic 1 without including other topics" do
+      topic.update!(id: 1)
+      posts = [
+        Fabricate(:post, topic:, raw: "Widgets need a reset after updating"),
+        Fabricate(:post, topic:, raw: "Another widget tip: clear the cache"),
+      ]
+      other_post = Fabricate(:post, raw: "Another widget topic")
+      [*posts, other_post].each { |post| SearchIndexer.index(post, force: true) }
+
+      results = Search.execute("widget topic:1", search_type: :full_page)
+
+      expect(results.posts.map(&:id)).to contain_exactly(*posts.map(&:id))
+    end
+
+    it "can order by likes" do
+      raw = "Foo bar lorem ipsum"
+      topic = Fabricate(:topic)
+      post1 = Fabricate(:post, topic:, raw:, like_count: 1)
+      post2 = Fabricate(:post, topic:, raw:, like_count: 2)
+      post3 = Fabricate(:post, topic:, raw:, like_count: 3)
+
+      expect(Search.execute("topic:#{topic.id} bar order:likes").posts.map(&:id)).to eq(
+        [post3, post2, post1].map(&:id),
+      )
+    end
+
+    it "can search for terms with dots" do
+      post = Fabricate(:post, raw: "Will.2000 Will.Bob.Bill...")
+      expect(Search.execute("bill").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("bob").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("2000").posts.map(&:id)).to eq([post.id])
+    end
+
+    it "can search URLS correctly" do
+      post = Fabricate(:post, raw: "i like http://wb.camra.org.uk/latest#test so yay")
+
+      expect(Search.execute("http://wb.camra.org.uk/latest#test").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("camra").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("http://wb").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("wb.camra").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("wb.camra.org").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("org.uk").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("camra.org.uk").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("wb.camra.org.uk").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("wb.camra.org.uk/latest").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("/latest#test").posts.map(&:id)).to eq([post.id])
+    end
+
+    it "supports category slug and tags" do
+      # main category
+      category = Fabricate(:category_with_definition, name: "category 24", slug: "cateGory-24")
+      topic = Fabricate(:topic, created_at: 3.months.ago, category: category)
+      post = Fabricate(:post, raw: "Sams first post", topic: topic)
+
+      expect(Search.execute("sams post #categoRy-24").posts.length).to eq(1)
+      expect(Search.execute("sams post category:#{category.id}").posts.length).to eq(1)
+      expect(Search.execute("sams post #categoRy-25").posts.length).to eq(0)
+
+      sub_category =
+        Fabricate(
+          :category_with_definition,
+          name: "sub category",
+          slug: "sub-category",
+          parent_category_id: category.id,
+        )
+      second_topic = Fabricate(:topic, created_at: 3.months.ago, category: sub_category)
+      Fabricate(:post, raw: "sams second post", topic: second_topic)
+
+      expect(Search.execute("sams post category:categoRY-24").posts.length).to eq(2)
+      expect(Search.execute("sams post category:=cAtegory-24").posts.length).to eq(1)
+
+      expect(Search.execute("sams post #category-24").posts.length).to eq(2)
+      expect(Search.execute("sams post #=category-24").posts.length).to eq(1)
+      expect(Search.execute("sams post #sub-category").posts.length).to eq(1)
+
+      expect(Search.execute("sams post #categoRY-24:SUB-category").posts.length).to eq(1)
+
+      # tags
+      topic.tags = [
+        Fabricate(:tag, name: "alpha"),
+        Fabricate(:tag, name: "привет"),
+        Fabricate(:tag, name: "HeLlO"),
+      ]
+      expect(Search.execute("this is a test #alpha").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("this is a test #привет").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("this is a test #hElLo").posts.map(&:id)).to eq([post.id])
+      expect(Search.execute("this is a test #beta").posts.size).to eq(0)
+    end
+
+    it "supports sub-sub category slugs" do
+      SiteSetting.max_category_nesting = 3
+
+      category = Fabricate(:category, name: "top", slug: "top")
+      sub = Fabricate(:category, name: "middle", slug: "middle", parent_category_id: category.id)
+      leaf = Fabricate(:category, name: "leaf", slug: "leaf", parent_category_id: sub.id)
+
+      topic = Fabricate(:topic, created_at: 3.months.ago, category: leaf)
+      _post = Fabricate(:post, raw: "Sams first post", topic: topic)
+
+      expect(Search.execute("#Middle:leaf first post").posts.size).to eq(1)
+    end
+
+    it "correctly handles #symbol when no tag or category match" do
+      Fabricate(:post, raw: "testing #1 #9998")
+      results = Search.new("testing #1").execute
+      expect(results.posts.length).to eq(1)
+
+      results = Search.new("#9998").execute
+      expect(results.posts.length).to eq(1)
+
+      results = Search.new("#nonexistent").execute
+      expect(results.posts.length).to eq(0)
+
+      results = Search.new("xxx #:").execute
+      expect(results.posts.length).to eq(0)
+    end
+
+    context "with tags" do
+      fab!(:tag1) { Fabricate(:tag, name: "lunch") }
+      fab!(:tag2) { Fabricate(:tag, name: "eggs") }
+      fab!(:tag3) { Fabricate(:tag, name: "sandwiches") }
+
+      fab!(:tag_group) do
+        group = TagGroup.create!(name: "mid day")
+        TagGroupMembership.create!(tag_id: tag1.id, tag_group_id: group.id)
+        TagGroupMembership.create!(tag_id: tag3.id, tag_group_id: group.id)
+        group
+      end
+
+      fab!(:topic1) { Fabricate(:topic, tags: [tag2, Fabricate(:tag)]) }
+      fab!(:topic2) { Fabricate(:topic, tags: [tag2]) }
+      fab!(:topic3) { Fabricate(:topic, tags: [tag1, tag2]) }
+      fab!(:topic4) { Fabricate(:topic, tags: [tag1, tag2, tag3]) }
+      fab!(:topic5) { Fabricate(:topic, tags: [tag2, tag3]) }
+
+      fab!(:post1) { indexed_post(topic: topic1, user: topic1.user) }
+      fab!(:post2) { indexed_post(topic: topic2, user: topic2.user) }
+      fab!(:post3) { indexed_post(topic: topic3, user: topic3.user) }
+      fab!(:post4) { indexed_post(topic: topic4, user: topic4.user) }
+      fab!(:post5) { indexed_post(topic: topic5, user: topic5.user) }
+
+      it "can find posts by tag group" do
+        expect(Search.execute("#mid-day").posts.map(&:id)).to eq([post5, post4, post3].map(&:id))
+      end
+
+      it "can find posts with tag" do
+        post4 =
+          Fabricate(:post, topic: topic3, raw: "It probably doesn't help that they're green...")
+
+        expect(Search.execute("green tags:eggs").posts.map(&:id)).to eq([post4.id])
+        expect(Search.execute("tags:plants").posts.size).to eq(0)
+      end
+
+      it "can find posts with non-latin tag" do
+        topic.tags = [Fabricate(:tag, name: "さようなら")]
+        post = Fabricate(:post, raw: "Testing post", topic: topic)
+
+        expect(Search.execute("tags:さようなら").posts.map(&:id)).to eq([post.id])
+      end
+
+      it "can find posts with thai tag" do
+        topic.tags = [Fabricate(:tag, name: "เรซิ่น")]
+        post = Fabricate(:post, raw: "Testing post", topic: topic)
+
+        expect(Search.execute("tags:เรซิ่น").posts.map(&:id)).to eq([post.id])
+      end
+
+      it "can find posts with any tag from multiple tags" do
+        expect(Search.execute("tags:eggs,lunch").posts.map(&:id).sort).to eq(
+          [post1.id, post2.id, post3.id, post4.id, post5.id].sort,
+        )
+      end
+
+      it "can find posts which contains all provided tags" do
+        expect(Search.execute("tags:lunch+eggs+sandwiches").posts.map(&:id)).to eq([post4.id].sort)
+        expect(Search.execute("tags:eggs+lunch+sandwiches").posts.map(&:id)).to eq([post4.id].sort)
+      end
+
+      it "can find posts which contains provided tags and does not contain selected ones" do
+        expect(Search.execute("tags:eggs -tags:lunch").posts.map(&:id)).to eq(
+          [post5, post2, post1].map(&:id),
+        )
+
+        expect(Search.execute("tags:eggs -tags:lunch+sandwiches").posts.map(&:id)).to eq(
+          [post5, post3, post2, post1].map(&:id),
+        )
+
+        expect(Search.execute("tags:eggs -tags:lunch,sandwiches").posts.map(&:id)).to eq(
+          [post2, post1].map(&:id),
+        )
+      end
+
+      it "matches all-tags filters by tag id without invoking to_tsquery" do
+        SiteSetting.max_tags_per_topic = 26
+
+        tags = (1..26).map { |index| Fabricate(:tag, name: "longtagname#{format("%08d", index)}") }
+        matching_topic = Fabricate(:topic, tags: tags)
+        matching_post = Fabricate(:post, topic: matching_topic, raw: "all twenty six tags")
+        Fabricate(:post, topic: Fabricate(:topic, tags: tags.first(25)), raw: "missing one tag")
+
+        results = nil
+        queries =
+          track_sql_queries { results = Search.execute("tags:#{tags.map(&:name).join("+")}") }
+
+        expect(results.posts.map(&:id)).to contain_exactly(matching_post.id)
+        expect(queries.grep(/to_tsquery/i)).to be_empty
+      end
+
+      it "preserves accent-insensitive matching for positive and negative all-tags filters" do
+        SiteSetting.search_ignore_accents = true
+
+        accented_cafe = Fabricate(:tag, name: "café")
+        plain_cafe = Fabricate(:tag, name: "cafe")
+        books = Fabricate(:tag, name: "books")
+
+        accented_books_post =
+          Fabricate(:post, topic: Fabricate(:topic, tags: [accented_cafe, books]), raw: "accented")
+        both_cafes_post =
+          Fabricate(
+            :post,
+            topic: Fabricate(:topic, tags: [accented_cafe, plain_cafe]),
+            raw: "cafes",
+          )
+        books_only_post =
+          Fabricate(:post, topic: Fabricate(:topic, tags: [books]), raw: "books only")
+
+        expect(Search.execute("tags:cafe+books").posts.map(&:id)).to contain_exactly(
+          accented_books_post.id,
+        )
+        expect(Search.execute("tags:books -tags:cafe+books").posts.map(&:id)).to contain_exactly(
+          books_only_post.id,
+        )
+        expect(Search.execute("tags:café -tags:cafe+books").posts.map(&:id)).to contain_exactly(
+          both_cafes_post.id,
+        )
+      end
+
+      it "orders posts correctly when combining tags with categories or terms" do
+        cat1 = Fabricate(:category_with_definition, name: "food")
+        topic6 = Fabricate(:topic, tags: [tag1, tag2], category: cat1)
+        topic7 = Fabricate(:topic, tags: [tag1, tag2, tag3], category: cat1)
+        post7 =
+          Fabricate(
+            :post,
+            topic: topic6,
+            raw: "Wakey, wakey, eggs and bakey.",
+            like_count: 5,
+            created_at: 2.minutes.ago,
+          )
+        post8 =
+          Fabricate(
+            :post,
+            topic: topic7,
+            raw: "Bakey, bakey, eggs to makey.",
+            like_count: 2,
+            created_at: 1.minute.ago,
+          )
+
+        expect(Search.execute("bakey tags:lunch order:latest").posts.map(&:id)).to eq(
+          [post8.id, post7.id],
+        )
+
+        expect(Search.execute("#food tags:lunch order:latest").posts.map(&:id)).to eq(
+          [post8.id, post7.id],
+        )
+
+        expect(Search.execute("#food tags:lunch order:likes").posts.map(&:id)).to eq(
+          [post7.id, post8.id],
+        )
+      end
+
+      context "with tag synonyms" do
+        fab!(:synonym_tag) { Fabricate(:tag, name: "brunch", target_tag: tag1) }
+        fab!(:topic_with_synonym_target_tag) do
+          Fabricate(:topic, tags: [synonym_tag.target_tag, tag2])
+        end
+        fab!(:post_in_topic_with_synonym_target_tag) do
+          indexed_post(
+            topic: topic_with_synonym_target_tag,
+            user: topic_with_synonym_target_tag.user,
+          )
+        end
+
+        it "resolves synonyms in comma, plus, and hashtag filters" do
+          %w[tags:brunch tags:brunch,sandwiches tags:brunch+eggs #brunch].each do |query|
+            results = Search.execute(query)
+            expect(results.posts.map(&:id)).to include(post_in_topic_with_synonym_target_tag.id),
+            "query: #{query}"
+          end
+        end
+
+        it "excludes synonyms in comma and plus filters" do
+          results = Search.execute("tags:eggs -tags:brunch")
+          expect(results.posts.map(&:id)).not_to include(post_in_topic_with_synonym_target_tag.id)
+
+          results = Search.execute("tags:eggs -tags:brunch+sandwiches")
+          expect(results.posts.map(&:id)).not_to include(post4.id)
+        end
+      end
+    end
+
+    it "can find posts which contains filetypes" do
+      post1 = Fabricate(:post, raw: "http://example.com/image.png")
+
+      post2 =
+        Fabricate(
+          :post,
+          raw:
+            "Discourse logo\n" \
+              "http://example.com/logo.png\n" \
+              "http://example.com/vector_image.svg",
+        )
+
+      post_with_upload = Fabricate(:post, uploads: [Fabricate(:upload)])
+      Fabricate(:post)
+
+      TopicLink.extract_from(post1)
+      TopicLink.extract_from(post2)
+
+      expect(Search.execute("filetype:svg").posts).to eq([post2])
+
+      expect(Search.execute("filetype:png").posts.map(&:id)).to eq(
+        [post_with_upload, post2, post1].map(&:id),
+      )
+
+      expect(Search.execute("logo filetype:png").posts).to eq([post2])
+    end
+  end
+
+  describe "#ts_query" do
+    it "can parse complex strings using ts_query helper" do
+      str = +" grigio:babel deprecated? "
+      str << "page page on Atmosphere](https://atmospherejs.com/grigio/babel)xxx: aaa.js:222 aaa'\"bbb"
+
+      ts_query = Search.ts_query(term: str, ts_config: "simple")
+      expect { DB.exec(+"SELECT to_tsvector('bbb') @@ " << ts_query) }.to_not raise_error
+
+      ts_query = Search.ts_query(term: "foo.bar/'&baz", ts_config: "simple")
+      expect { DB.exec(+"SELECT to_tsvector('bbb') @@ " << ts_query) }.to_not raise_error
+      expect(ts_query).to include("baz")
+    end
+
+    it "escapes the term correctly" do
+      expect(Search.ts_query(term: 'Title with trailing backslash\\')).to eq(
+        "REGEXP_REPLACE(TO_TSQUERY('english', '''Title with trailing backslash\\\\\\\\'':*')::text, '<->|<\\d+>', '&', 'g')::tsquery",
+      )
+
+      expect(Search.ts_query(term: "Title with trailing quote'")).to eq(
+        "REGEXP_REPLACE(TO_TSQUERY('english', '''Title with trailing quote'''''':*')::text, '<->|<\\d+>', '&', 'g')::tsquery",
+      )
+    end
+
+    it "remaps postgres's proximity operators '<->' and its `<N>` variant" do
+      expect(
+        DB.query_single("SELECT #{Search.ts_query(term: "end-to-end")}::text"),
+      ).to contain_exactly("'end-to-end':* & 'end':* & 'end':*")
+    end
+  end
+
+  describe "#word_to_date" do
+    it "parses relative dates correctly" do
+      time = Time.zone.parse("2001-02-20 2:55")
+      freeze_time(time)
+
+      expect(Search.word_to_date("yesterday")).to eq(time.beginning_of_day.yesterday)
+      expect(Search.word_to_date("suNday")).to eq(Time.zone.parse("2001-02-18"))
+      expect(Search.word_to_date("thursday")).to eq(Time.zone.parse("2001-02-15"))
+      expect(Search.word_to_date("deCember")).to eq(Time.zone.parse("2000-12-01"))
+      expect(Search.word_to_date("deC")).to eq(Time.zone.parse("2000-12-01"))
+      expect(Search.word_to_date("january")).to eq(Time.zone.parse("2001-01-01"))
+      expect(Search.word_to_date("jan")).to eq(Time.zone.parse("2001-01-01"))
+
+      expect(Search.word_to_date("100")).to eq(time.beginning_of_day.days_ago(100))
+
+      expect(Search.word_to_date("invalid")).to eq(nil)
+    end
+
+    it "parses absolute dates correctly" do
+      expect(Search.word_to_date("2001-1-20")).to eq(Time.zone.parse("2001-01-20"))
+      expect(Search.word_to_date("2030-10-2")).to eq(Time.zone.parse("2030-10-02"))
+      expect(Search.word_to_date("2030-10")).to eq(Time.zone.parse("2030-10-01"))
+      expect(Search.word_to_date("2030")).to eq(Time.zone.parse("2030-01-01"))
+      expect(Search.word_to_date("2030-01-32")).to eq(nil)
+      expect(Search.word_to_date("10000")).to eq(nil)
+    end
+  end
+
+  describe "#min_post_id" do
+    it "returns 0 when prefer_recent_posts is disabled" do
+      SiteSetting.search_prefer_recent_posts = false
+      expect(Search.min_post_id_no_cache).to eq(0)
+    end
+
+    it "returns a value when prefer_recent_posts is enabled" do
+      SiteSetting.search_prefer_recent_posts = true
+      SiteSetting.search_recent_posts_size = 1
+
+      Fabricate(:post)
+      p2 = Fabricate(:post)
+
+      expect(Search.min_post_id_no_cache).to eq(p2.id)
+    end
+  end
+
+  describe "search_log_id" do
+    it "returns an id when the search succeeds" do
+      s = Search.new("indiana jones", search_type: :header, ip_address: "127.0.0.1")
+      results = s.execute
+      expect(results.search_log_id).to be_present
+    end
+
+    it "does not log search if search_type is not present" do
+      s = Search.new("foo bar", ip_address: "127.0.0.1")
+      results = s.execute
+      expect(results.search_log_id).not_to be_present
+    end
+  end
+
+  describe "in:title" do
+    it "allows for search in title" do
+      topic = Fabricate(:topic, title: "I am testing a title search")
+      _post2 = Fabricate(:post, topic: topic, raw: "this is the second post", post_number: 2)
+      post = Fabricate(:post, topic: topic, raw: "this is the first post", post_number: 1)
+
+      results = Search.execute("title in:title")
+      expect(results.posts.map(&:id)).to eq([post.id])
+
+      results = Search.execute("title iN:tItLe")
+      expect(results.posts.map(&:id)).to eq([post.id])
+
+      results = Search.execute("first in:title")
+      expect(results.posts).to eq([])
+    end
+
+    it "works irrespective of the order" do
+      topic = Fabricate(:topic, title: "A topic about Discourse")
+      Fabricate(:post, topic: topic, raw: "This is another post")
+      topic2 = Fabricate(:topic, title: "This is another topic")
+      Fabricate(:post, topic: topic2, raw: "Discourse is awesome")
+
+      results = Search.execute("Discourse in:title status:open")
+      expect(results.posts.length).to eq(1)
+
+      results = Search.execute("in:title status:open Discourse")
+      expect(results.posts.length).to eq(1)
+    end
+
+    it "sorts by topic bumped_at" do
+      old_bumped_topic =
+        Fabricate(:topic, title: "Old bumped topic about Discourse", bumped_at: 1.day.ago)
+      new_bumped_topic =
+        Fabricate(:topic, title: "New bumped topic about Discourse", bumped_at: 1.hour.ago)
+
+      Fabricate(
+        :post,
+        topic: old_bumped_topic,
+        raw: "This is the first post",
+        created_at: 1.hour.ago,
+      )
+
+      Fabricate(
+        :post,
+        topic: new_bumped_topic,
+        raw: "This is the first post",
+        created_at: 1.day.ago,
+      )
+
+      results = Search.execute("Discourse in:title order:latest")
+      expect(results.posts.map(&:topic_id)).to eq([new_bumped_topic.id, old_bumped_topic.id])
+
+      results = Search.execute("Discourse in:title order:oldest")
+      expect(results.posts.map(&:topic_id)).to eq([old_bumped_topic.id, new_bumped_topic.id])
+    end
+  end
+
+  describe "include:invisible / include:unlisted" do
+    it "allows including invisible topics in the results for users that can see unlisted topics" do
+      topic = Fabricate(:topic, title: "I am testing a search", visible: false)
+      post = Fabricate(:post, topic: topic, raw: "this is the first post", post_number: 1)
+
+      results = Search.execute("testing include:invisible", guardian: Guardian.new(admin))
+      expect(results.posts.map(&:id)).to eq([post.id])
+
+      results =
+        Search.execute(
+          "testing include:unlisted",
+          guardian: Guardian.new(Fabricate(:trust_level_4)),
+        )
+      expect(results.posts.map(&:id)).to eq([post.id])
+
+      results = Search.execute("testing", guardian: Guardian.new(admin))
+      expect(results.posts).to eq([])
+    end
+
+    it "excludes unlisted topics the user cannot see" do
+      topic = Fabricate(:topic, title: "I am testing a search", visible: false)
+      _post = Fabricate(:post, topic: topic, raw: "this is the first post", post_number: 1)
+
+      results =
+        Search.execute("testing include:invisible", guardian: Guardian.new(Fabricate(:user)))
+      expect(results.posts).to eq([])
+
+      results =
+        Search.execute(
+          "testing include:unlisted",
+          guardian: Guardian.new(Fabricate(:trust_level_3)),
+        )
+      expect(results.posts).to eq([])
+    end
+  end
+
+  describe "ignore_diacritics" do
+    before { SiteSetting.search_ignore_accents = true }
+
+    let!(:post1) { Fabricate(:post, raw: "สวัสดี Rágis hello") }
+
+    it("allows strips correctly") do
+      results = Search.execute("hello", type_filter: "topic")
+      expect(results.posts.length).to eq(1)
+
+      results = Search.execute("ragis", type_filter: "topic")
+      expect(results.posts.length).to eq(1)
+
+      results = Search.execute("Rágis", type_filter: "topic")
+      expect(results.posts.length).to eq(1)
+
+      # TODO: this is a test we need to fix!
+      # expect(results.blurb(results.posts.first)).to include('Rágis')
+
+      results = Search.execute("สวัสดี", type_filter: "topic")
+      expect(results.posts.length).to eq(1)
+    end
+  end
+
+  describe "include_diacritics" do
+    before { SiteSetting.search_ignore_accents = false }
+
+    let!(:post1) { Fabricate(:post, raw: "สวัสดี Régis hello") }
+
+    it("allows strips correctly") do
+      results = Search.execute("hello", type_filter: "topic")
+      expect(results.posts.length).to eq(1)
+
+      results = Search.execute("regis", type_filter: "topic")
+      expect(results.posts.length).to eq(0)
+
+      results = Search.execute("Régis", type_filter: "topic")
+      expect(results.posts.length).to eq(1)
+
+      expect(results.blurb(results.posts.first)).to include("Régis")
+
+      results = Search.execute("สวัสดี", type_filter: "topic")
+      expect(results.posts.length).to eq(1)
+    end
+  end
+
+  describe "pagination" do
+    let(:number_of_results) { 2 }
+
+    fab!(:post1) { indexed_post(user: topic.user, raw: "hello hello hello hello hello") }
+    fab!(:post2) { indexed_post(user: topic.user, raw: "hello hello hello hello") }
+    fab!(:post3) { indexed_post(user: topic.user, raw: "hello hello hello") }
+    fab!(:post4) { indexed_post(user: topic.user, raw: "hello hello") }
+    fab!(:post5) { indexed_post(user: topic.user, raw: "hello") }
+
+    before { Search.stubs(:per_filter).returns(number_of_results) }
+
+    it "paginates full-page searches and reports remaining results" do
+      results = Search.execute("hello", search_type: :full_page, type_filter: "topic")
+      results2 = Search.execute("hello", search_type: :full_page, type_filter: "topic", page: 2)
+
+      expect(results.posts.length).to eq(number_of_results)
+      expect(results.posts.map(&:id)).to eq([post1.id, post2.id])
+      expect(results.more_full_page_results).to eq(true)
+
+      expect(results2.posts.length).to eq(number_of_results)
+      expect(results2.posts.map(&:id)).to eq([post3.id, post4.id])
+      expect(results2.more_full_page_results).to eq(true)
+
+      search = Search.new("hello", search_type: :full_page, type_filter: "topic", page: 3)
+      results = search.execute
+
+      expect(search.offset).to eq(2 * number_of_results)
+      expect(results.posts.length).to eq(1)
+      expect(results.posts).to eq([post5])
+      expect(results.more_full_page_results).to eq(nil)
+    end
+
+    it "returns more results flag for header searches" do
+      results = Search.execute("hello", search_type: :header)
+      expect(results.posts.length).to eq(Search.per_facet)
+      expect(results.more_posts).to eq(nil) # not 6 posts yet
+
+      _post6 = indexed_post(user: topic.user, raw: "hello post #6")
+
+      results = Search.execute("hello", search_type: :header)
+      expect(results.posts.length).to eq(Search.per_facet)
+      expect(results.more_posts).to eq(true)
+    end
+  end
+
+  describe "header in-topic search" do
+    let!(:topic) { Fabricate(:topic, title: "This is a topic with a bunch of posts") }
+    let!(:post1) { Fabricate(:post, topic: topic, user: topic.user, raw: "hola amiga") }
+    let!(:post2) { Fabricate(:post, topic: topic, user: topic.user, raw: "hola amigo") }
+    let!(:post3) { Fabricate(:post, topic: topic, user: topic.user, raw: "hola chica") }
+    let!(:post4) { Fabricate(:post, topic: topic, user: topic.user, raw: "hola chico") }
+    let!(:post5) { Fabricate(:post, topic: topic, user: topic.user, raw: "hola hermana") }
+    let!(:post6) { Fabricate(:post, topic: topic, user: topic.user, raw: "hola hermano") }
+    let!(:post7) { Fabricate(:post, topic: topic, user: topic.user, raw: "hola chiquito") }
+
+    it "does not use per_facet pagination" do
+      search = Search.new("hola", search_type: :header, search_context: topic)
+      results = search.execute
+
+      expect(results.posts.length).to eq(7)
+      expect(results.more_posts).to eq(nil)
+    end
+  end
+
+  describe "in:tagged" do
+    it "allows for searching by presence of any tags" do
+      topic = Fabricate(:topic, title: "I am testing a tagged search")
+      _post = Fabricate(:post, topic: topic, raw: "this is the first post")
+      tag = Fabricate(:tag)
+      _topic_tag = Fabricate(:topic_tag, topic: topic, tag: tag)
+
+      results = Search.execute("in:untagged")
+      expect(results.posts.length).to eq(0)
+
+      results = Search.execute("in:tagged")
+      expect(results.posts.length).to eq(1)
+
+      results = Search.execute("In:TaGgEd")
+      expect(results.posts.length).to eq(1)
+    end
+  end
+
+  describe "in:untagged" do
+    it "allows for searching by presence of no tags" do
+      topic = Fabricate(:topic, title: "I am testing a untagged search")
+      _post = Fabricate(:post, topic: topic, raw: "this is the first post")
+
+      results = Search.execute("iN:uNtAgGeD")
+      expect(results.posts.length).to eq(1)
+
+      results = Search.execute("in:tagged")
+      expect(results.posts.length).to eq(0)
+    end
+  end
+
+  describe "plugin extensions" do
+    fab!(:post0) do
+      indexed_post(
+        user: topic.user,
+        raw: "this is the first post about advanced filter with length more than 50 chars",
+      )
+    end
+    fab!(:post1) do
+      indexed_post(user: topic.user, raw: "another post about advanced filter min_chars:50")
+    end
+
+    context "with custom filters" do
+      let(:enabled?) { true }
+      let(:posts) { described_class.new("advanced min_chars:50").execute.posts }
+
+      before do
+        described_class.advanced_filter(
+          /^min_chars:(\d+)$/,
+          enabled: method(:enabled?),
+        ) do |posts, match|
+          posts.where(
+            "(SELECT LENGTH(p2.raw) FROM posts p2 WHERE p2.id = posts.id) >= ?",
+            match.to_i,
+          )
+        end
+      end
+
+      after { described_class.advanced_filters.delete(/^min_chars:(\d+)$/) }
+
+      it "applies the custom filter" do
+        expect(posts).to contain_exactly(post0)
+      end
+
+      context "when the filter is disabled" do
+        let(:enabled?) { false }
+
+        it "does not apply the custom filter" do
+          expect(posts).to contain_exactly(post1) # matches `min_chars:50` as a normal word
+        end
+      end
+    end
+
+    it "forces custom filters matchers to be case insensitive" do
+      expect(Search.new("advanced").execute.posts).to eq([post1, post0])
+
+      Search.advanced_filter(/^MIN_CHARS:(\d+)$/) do |posts, match|
+        posts.where("(SELECT LENGTH(p2.raw) FROM posts p2 WHERE p2.id = posts.id) >= ?", match.to_i)
+      end
+
+      expect(Search.new("advanced Min_Chars:50").execute.posts).to eq([post0])
+    ensure
+      Search.advanced_filters.delete(/^MIN_CHARS:(\d+)$/)
+    end
+
+    context "with custom order" do
+      let(:enabled?) { true }
+      let(:posts) { described_class.new("advanced order:chars").execute.posts }
+
+      before do
+        described_class.advanced_order(:chars, enabled: method(:enabled?)) do
+          it.reorder("MAX(LENGTH(posts.raw)) DESC")
+        end
+      end
+
+      after { described_class.advanced_orders.delete(:chars) }
+
+      it "applies custom order" do
+        expect(posts).to eq([post0, post1])
+      end
+
+      context "when the callback is disabled" do
+        let(:enabled?) { false }
+
+        it "does not apply custom order" do
+          expect(posts).to eq([post1, post0])
+        end
+      end
+    end
+  end
+
+  describe "exclude_topics filter" do
+    before { SiteSetting.tagging_enabled = true }
+
+    let!(:user) { Fabricate(:user) }
+
+    fab!(:group) { Fabricate(:group, name: "bruce-world-fans") }
+    fab!(:topic) { Fabricate(:topic, title: "Bruce topic not a result") }
+
+    it "returns matching users, categories, groups, and tags without posts" do
+      category = Fabricate(:category_with_definition, name: "bruceland", user: user)
+      tag = Fabricate(:tag, name: "brucealicious")
+
+      result = Search.execute("bruce", type_filter: "exclude_topics")
+
+      expect(result.users.map(&:id)).to contain_exactly(user.id)
+
+      expect(result.categories.map(&:id)).to contain_exactly(category.id)
+
+      expect(result.groups.map(&:id)).to contain_exactly(group.id)
+
+      expect(result.tags.map(&:id)).to contain_exactly(tag.id)
+
+      expect(result.posts.length).to eq(0)
+    end
+
+    it "does not fail when parsed term is empty" do
+      result = Search.execute("#cat ", type_filter: "exclude_topics")
+      expect(result.categories.length).to eq(0)
+    end
+  end
+
+  context "when prioritize_exact_search_match is enabled" do
+    before { SearchIndexer.enable }
+
+    after { SearchIndexer.disable }
+
+    it "correctly ranks topics" do
+      SiteSetting.prioritize_exact_search_title_match = true
+
+      topic1 = Fabricate(:topic, title: "saml saml saml is the best")
+      post1 = Fabricate(:post, topic: topic1, raw: "this topic is a story about saml")
+
+      topic2 = Fabricate(:topic, title: "sam has ideas about lots of things")
+      post2 = Fabricate(:post, topic: topic2, raw: "this topic is not about saml saml saml")
+
+      topic3 = Fabricate(:topic, title: "jane has ideas about lots of things")
+      post3 = Fabricate(:post, topic: topic3, raw: "sam sam sam sam lets add sams")
+
+      SearchIndexer.index(post1, force: true)
+      SearchIndexer.index(post2, force: true)
+      SearchIndexer.index(post3, force: true)
+
+      result = Search.execute("sam")
+      expect(result.posts.length).to eq(3)
+
+      # title match should win cause we limited duplication
+      expect(result.posts.pluck(:id)).to eq([post2.id, post1.id, post3.id])
+    end
+  end
+
+  context "when plugin introduces a search_rank_sort_priorities modifier" do
+    before do
+      SearchIndexer.enable
+      DiscoursePluginRegistry.clear_modifiers!
+    end
+
+    after do
+      SearchIndexer.disable
+
+      DiscoursePluginRegistry.clear_modifiers!
+    end
+
+    it "allow modifying the search rank" do
+      plugin = Plugin::Instance.new
+      plugin.register_modifier(:search_rank_sort_priorities) do |ranks, search|
+        [["topics.closed", 77]]
+      end
+
+      closed_topic = Fabricate(:topic, title: "saml saml saml is the best", closed: true)
+      closed_post = Fabricate(:post, topic: closed_topic, raw: "this topic is a story about saml")
+
+      open_topic = Fabricate(:topic, title: "saml saml saml is the best2")
+      open_post = Fabricate(:post, topic: open_topic, raw: "this topic is a story about saml")
+
+      result = Search.execute("story")
+      expect(result.posts.pluck(:id)).to eq([closed_post.id, open_post.id])
+    end
+  end
+
+  context "when some categories are prioritized" do
+    before { SearchIndexer.enable }
+    after { SearchIndexer.disable }
+
+    it "correctly ranks topics with prioritized categories and stuffed topic terms" do
+      topic1 = Fabricate(:topic, title: "invite invited invites testing stuff with things")
+      post1 =
+        Fabricate(
+          :post,
+          topic: topic1,
+          raw: "this topic is a story about some person invites are fun",
+        )
+
+      category = Fabricate(:category, search_priority: Searchable::PRIORITIES[:high])
+
+      topic2 = Fabricate(:topic, title: "invite is the bestest", category: category)
+      post2 =
+        Fabricate(
+          :post,
+          topic: topic2,
+          raw: "this topic is a story about some other person invites are fun",
+        )
+
+      result = Search.execute("invite")
+      expect(result.posts.length).to eq(2)
+
+      # title match should win cause we limited duplication
+      expect(result.posts.pluck(:id)).to eq([post2.id, post1.id])
+    end
+  end
+
+  context "when max_duplicate_search_index_terms limits duplication" do
+    before { SearchIndexer.enable }
+    after { SearchIndexer.disable }
+
+    it "correctly ranks topics" do
+      SiteSetting.max_duplicate_search_index_terms = 5
+
+      topic1 = Fabricate(:topic, title: "this is a topic about sam")
+      post1 = Fabricate(:post, topic: topic1, raw: "this topic is a story about some person")
+
+      topic2 = Fabricate(:topic, title: "this is a topic about bob")
+      post2 =
+        Fabricate(
+          :post,
+          topic: topic2,
+          raw: "this topic is a story about some person #{"sam " * 100}",
+        )
+
+      SearchIndexer.index(post1, force: true)
+      SearchIndexer.index(post2, force: true)
+
+      result = Search.execute("sam")
+      expect(result.posts.length).to eq(2)
+
+      # title match should win cause we limited duplication
+      expect(result.posts.pluck(:id)).to eq([post1.id, post2.id])
+    end
+  end
+
+  describe "Extensibility features of search" do
+    it "is possible to parse queries" do
+      term = "hello l status:closed"
+      search = Search.new(term)
+
+      posts = Post.all.includes(:topic)
+      posts = search.apply_filters(posts)
+      posts = search.apply_order(posts)
+
+      sql = posts.to_sql
+
+      expect(search.term).to eq("hello")
+      expect(sql).to include("ORDER BY posts.created_at DESC")
+      expect(sql).to match(/where.*topics.closed/i)
+    end
+  end
+
+  describe "bot search" do
+    fab!(:bot)
+    fab!(:bot_topic) { Fabricate(:topic, title: "this is a topic by a bot") }
+    fab!(:bot_post) do
+      Fabricate(:post, user: bot, topic: bot_topic, raw: "this is a regular post by a bot")
+    end
+
+    fab!(:human_post) { Fabricate(:post, topic: topic, raw: "this is a regular post not by a bot") }
+
+    before do
+      SearchIndexer.enable
+      SearchIndexer.index(bot_post, force: true)
+      SearchIndexer.index(human_post, force: true)
+    end
+
+    it "works as expected" do
+      # include bot posts by default
+      results = Search.execute("bot", guardian: Guardian.new)
+      expect(results.posts).to contain_exactly(bot_post, human_post)
+
+      # bots only
+      results = Search.execute("bot in:bot", guardian: Guardian.new)
+      expect(results.posts).to contain_exactly(bot_post)
+
+      # allows searching for human only
+      results = Search.execute("bot in:human", guardian: Guardian.new)
+      expect(results.posts).to contain_exactly(human_post)
+    end
+  end
+
+  describe "whisper search" do
+    fab!(:user)
+    fab!(:whisperer, :user)
+    fab!(:whisperers_group, :group)
+    fab!(:regular_post) do
+      Fabricate(:post, topic: topic, raw: "this is a regular post with whisper content")
+    end
+    fab!(:whisper_post) { Fabricate(:whisper, raw: "this is a whisper post") }
+
+    before do
+      SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}|#{whisperers_group.id}"
+      whisperers_group.add(whisperer)
+      SearchIndexer.enable
+      [regular_post, whisper_post].each { |post| SearchIndexer.index(post, force: true) }
+    end
+
+    it "works as expected" do
+      # note this is simple enough, saving up on all the reindexing over and over
+      # by running in a big batch
+
+      # anon
+      results = Search.execute("whisper", guardian: Guardian.new(user))
+      expect(results.posts).to contain_exactly(regular_post)
+
+      # staff
+      results = Search.execute("whisper", guardian: Guardian.new(admin))
+      expect(results.posts).to contain_exactly(regular_post, whisper_post)
+
+      # whisperer
+      results = Search.execute("whisper", guardian: Guardian.new(whisperer))
+      expect(results.posts).to contain_exactly(regular_post, whisper_post)
+
+      # in:whispers
+      results = Search.execute("whisper in:whispers", guardian: Guardian.new(admin))
+      expect(results.posts).to contain_exactly(whisper_post)
+
+      results = Search.execute("whisper in:whispers", guardian: Guardian.new(user))
+      expect(results.posts).to be_empty
+
+      # in:regular
+      results = Search.execute("whisper in:regular", guardian: Guardian.new(admin))
+      expect(results.posts).to contain_exactly(regular_post)
+
+      results = Search.execute("content in:regular", guardian: Guardian.new(admin))
+      expect(results.posts).to contain_exactly(regular_post)
+    end
+  end
+
+  it "orders posts by the timestamp of the user's last visit to each topic" do
+    user = Fabricate(:user)
+
+    post2 = nil
+    freeze_time 2.hours.ago do
+      post2 = Fabricate(:post, raw: "Read order term")
+      TopicUser.update_last_read(user, post2.topic.id, post2.post_number, 1, 0)
+    end
+
+    post1 = nil
+    freeze_time 1.hour.ago do
+      post1 = Fabricate(:post, raw: "Read order term")
+      TopicUser.update_last_read(user, post1.topic.id, post1.post_number, 1, 0)
+    end
+
+    _unread_post = Fabricate(:post, raw: "Read order term")
+
+    result = Search.execute("Read order term order:read", guardian: Guardian.new(user))
+    expect(result.posts.map(&:id)).to eq([post1.id, post2.id])
+
+    result = Search.execute("Read order term r", guardian: Guardian.new(user))
+
+    # also allow for the r shortcul like we have l
+    expect(result.posts.map(&:id)).to eq([post1.id, post2.id])
+
+    result = Search.execute("Read order term r", guardian: Guardian.new)
+
+    # no op on anon - all included
+    expect(result.posts.map(&:id).length).to eq(3)
+  end
+
+  describe "locale: filter" do
+    fab!(:en_post) { Fabricate(:post, raw: "Hello world", locale: "en") }
+    fab!(:en_us_post) { Fabricate(:post, raw: "American English", locale: "en_US") }
+    fab!(:ja_post) { Fabricate(:post, raw: "こんにちは世界", locale: "ja") }
+    fab!(:fr_post) { Fabricate(:post, raw: "Bonjour le monde", locale: "fr") }
+    fab!(:no_locale_post) { Fabricate(:post, raw: "Post without locale", locale: nil) }
+
+    before do
+      SearchIndexer.enable
+      [en_post, en_us_post, ja_post, fr_post, no_locale_post].each do |p|
+        SearchIndexer.index(p.topic, force: true)
+      end
+    end
+
+    it "normalizes locales, handles missing locales, and combines locales with terms" do
+      {
+        "locale:ja" => [ja_post],
+        "locale:en" => [en_post, en_us_post],
+        "locale:EN" => [en_post, en_us_post],
+        "locale:en-US" => [en_post, en_us_post],
+        "locale:xx" => [],
+        "locale:none" => [no_locale_post],
+        "locale:null" => [no_locale_post],
+        "locale:any" => [en_post, en_us_post, ja_post, fr_post],
+        "world locale:en" => [en_post],
+      }.each do |query, expected|
+        expect(Search.execute(query).posts).to contain_exactly(*expected), "query: #{query}"
+      end
+    end
+
+    it "can combine with multiple filters" do
+      en_post.update!(wiki: true)
+      SearchIndexer.index(en_post.topic, force: true)
+
+      results = Search.execute("locale:en in:wiki")
+      expect(results.posts.map(&:id)).to contain_exactly(en_post.id)
+    end
+  end
+
+  context "with restricted tags in in:tagged and in:untagged" do
+    fab!(:regular_user, :user)
+    fab!(:hidden_tag) { Fabricate(:tag, name: "search-hidden-tag") }
+    fab!(:visible_tag) { Fabricate(:tag, name: "search-visible-tag") }
+    fab!(:staff_group) do
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [hidden_tag],
+      )
+    end
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SearchIndexer.enable
+    end
+
+    it "includes hidden-only-tagged topics in in:untagged" do
+      hidden_post =
+        Fabricate(
+          :post,
+          topic: Fabricate(:topic, title: "Quantum untagged topic", tags: [hidden_tag]),
+          raw: "Quantum untagged content",
+        )
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Quantum visible topic", tags: [visible_tag]),
+        raw: "Quantum visible content",
+      )
+
+      post_ids =
+        Search.execute("Quantum in:untagged", guardian: regular_user.guardian).posts.map(&:id)
+
+      expect(post_ids).to contain_exactly(hidden_post.id)
+    end
+
+    it "excludes hidden-only-tagged topics from in:tagged" do
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Quantum hidden topic", tags: [hidden_tag]),
+        raw: "Quantum hidden content",
+      )
+      visible_post =
+        Fabricate(
+          :post,
+          topic: Fabricate(:topic, title: "Quantum tagged topic", tags: [visible_tag]),
+          raw: "Quantum tagged content",
+        )
+
+      post_ids =
+        Search.execute("Quantum in:tagged", guardian: regular_user.guardian).posts.map(&:id)
+
+      expect(post_ids).to contain_exactly(visible_post.id)
+    end
+  end
+end
