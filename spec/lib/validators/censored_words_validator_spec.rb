@@ -6,6 +6,15 @@ RSpec.describe CensoredWordsValidator do
   let(:attribute) { :raw }
 
   describe "#validate_each" do
+    it "skips watched_words queries when value is blank" do
+      record
+      queries =
+        track_sql_queries do
+          described_class.new(attributes: :test).validate_each(record, attribute, "")
+        end
+      expect(queries.select { |query| query.include?('"watched_words"') }).to be_empty
+    end
+
     context "when there are censored words for action" do
       let!(:watched_word) do
         Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "bad")
