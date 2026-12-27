@@ -131,6 +131,17 @@ RSpec.describe FileHelper do
       end.to raise_error(FinalDestination::HTTPError)
     end
 
+    it "stages downloads in the requested directory" do
+      Dir.mktmpdir do |dir|
+        tmpfile =
+          FileHelper.download(url, max_file_size: 10_000, tmp_file_name: "trouttmp", tmp_dir: dir)
+
+        expect(File.dirname(tmpfile.path)).to eq(dir)
+      ensure
+        tmpfile&.close!
+      end
+    end
+
     it "returns a file with the image" do
       tmpfile = FileHelper.download(url, max_file_size: 10_000, tmp_file_name: "trouttmp")
 

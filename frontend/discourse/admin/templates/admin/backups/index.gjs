@@ -18,6 +18,13 @@ export default <template>
             class={{wrapped.buttonClass}}
             @uppyUpload={{@controller.uppyUpload}}
           />
+          <DButton
+            class="admin-import-backup-url {{wrapped.buttonClass}}"
+            @action={{routeAction "showImportFromUrlModal"}}
+            @icon="link"
+            @label="admin.backups.import_url.label"
+            @title="admin.backups.import_url.title"
+          />
         {{/if}}
       </actions.Wrapped>
     </:actions>

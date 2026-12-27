@@ -9759,6 +9759,13 @@ en:
           uploading: "Uploading…"
           uploading_progress: "Uploading… %{progress}%"
           success: "'%{filename}' has successfully been uploaded. The file is now being processed and will take up to a minute to show up in the list."
+        import_url:
+          label: "Import from URL"
+          title: "Import a backup from a URL"
+          description: "Paste the URL of a backup file (for example, a signed S3 URL). The file will be downloaded into this instance's backup list."
+          placeholder: "https://example.com/backups/my-backup.tar.gz"
+          confirm: "Import"
+          started: "The backup import has started. Large backups can take a while to download; the file will show up in the list once it is ready."
         settings: "Settings"
         operations:
           is_running: "An operation is currently running…"

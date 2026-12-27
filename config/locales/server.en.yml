@@ -809,6 +809,8 @@ en:
     not_enough_space_on_disk: "There is not enough space on disk to upload this backup."
     invalid_filename: "The backup filename contains invalid characters. Valid characters are a-z 0-9 . - _."
     file_exists: "The file you are trying to upload already exists."
+    import_invalid_url: "The URL is invalid. Backups can only be imported from http(s) URLs."
+    import_invalid_filename: "The backup file in the URL has an invalid name. Backup files must end in .tar.gz or .gz and only contain the characters a-z 0-9 . - _."
 
   invalid_params: "You supplied invalid parameters to the request: %{message}"
   not_logged_in: "You need to be logged in to do that."
@@ -4573,6 +4575,20 @@ en:
         Here's the log:
 
         %{logs}
+
+    backup_import_succeeded:
+      title: "Backup Import Succeeded"
+      subject_template: "Backup imported successfully"
+      text_body_template: |
+        The backup file `%{filename}` was downloaded from the URL you provided and added to this site's backup list.
+
+    backup_import_failed:
+      title: "Backup Import Failed"
+      subject_template: "Backup import failed"
+      text_body_template: |
+        The backup import from `%{url}` failed with the following error:
+
+        %{error}
 
     bulk_invite_succeeded:
       title: "Bulk Invite Succeeded"

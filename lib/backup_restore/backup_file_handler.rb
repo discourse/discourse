@@ -46,15 +46,16 @@ module BackupRestore
       log "Something went wrong while removing the following tmp directory: #{@tmp_directory}", ex
     end
 
-    def self.download(url)
+    def self.download(url, validate_uri: false, max_file_size: Float::INFINITY, tmp_dir: nil)
       tmpfile =
         FileHelper.download(
           url,
-          max_file_size: Float::INFINITY,
+          max_file_size: max_file_size,
+          tmp_dir: tmp_dir,
           tmp_file_name: File.basename(URI.parse(url).path),
           follow_redirect: true,
           skip_rate_limit: true,
-          validate_uri: false,
+          validate_uri: validate_uri,
           verbose: true,
           total_timeout: 1.hour,
         )

@@ -2,6 +2,7 @@
 
 require "backup_restore"
 require "backup_restore/backup_store"
+require "backup_restore/url_importer"
 
 class Admin::BackupsController < Admin::AdminController
   include ExternalUploadHelpers
@@ -15,6 +16,7 @@ class Admin::BackupsController < Admin::AdminController
                          :cancel,
                          :email,
                          :destroy,
+                         :import_from_url,
                          :restore,
                          :rollback,
                          :readonly,
@@ -68,6 +70,28 @@ class Admin::BackupsController < Admin::AdminController
   else
     StaffActionLogger.new(current_user).log_backup_create
     render json: success_json
+  end
+
+  def import_from_url
+    importer = BackupRestore::UrlImporter.new(params.fetch(:url))
+
+    if importer.store.file(importer.filename).present?
+      return render_json_error(I18n.t("backup.file_exists"))
+    end
+
+    Jobs.enqueue(:import_backup_from_url, user_id: current_user.id, url: importer.url)
+
+    StaffActionLogger.new(current_user).log_custom(
+      "backup_import_from_url",
+      url: importer.url,
+      filename: importer.filename,
+    )
+
+    render json: success_json
+  rescue BackupRestore::UrlImporter::InvalidUrl
+    render_json_error(I18n.t("backup.import_invalid_url"))
+  rescue BackupRestore::UrlImporter::InvalidFilename
+    render_json_error(I18n.t("backup.import_invalid_filename"))
   end
 
   def cancel
