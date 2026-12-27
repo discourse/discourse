@@ -25,7 +25,7 @@
     }
   }
 
-  @include viewport.from(sm) {
+  @include viewport.from(md) {
     &__setting {
       width: 40%;
     }

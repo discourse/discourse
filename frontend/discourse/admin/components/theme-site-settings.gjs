@@ -102,19 +102,25 @@ export default class ThemeSiteSettings extends Component {
                       class="admin-theme-site-settings-row d-table__row"
                       data-setting-name={{fs.name}}
                     >
-                      <td class="admin-theme-site-settings-row__setting">
+                      <td
+                        class="d-table__cell --overview admin-theme-site-settings-row__setting"
+                      >
                         <p class="setting-label">{{fs.humanized_name}}</p>
                         <div
                           class="setting-description"
                         >{{fs.description}}</div>
                       </td>
-                      <td class="admin-theme-site-settings-row__default">
+                      <td
+                        class="d-table__cell --detail admin-theme-site-settings-row__default"
+                      >
                         <div class="d-table__mobile-label">
                           {{i18n "admin.theme_site_settings.default_value"}}
                         </div>
                         {{fs.default}}
                       </td>
-                      <td class="admin-theme-site-settings-row__overridden">
+                      <td
+                        class="d-table__cell --detail admin-theme-site-settings-row__overridden"
+                      >
                         <div class="d-table__mobile-label">
                           {{i18n "admin.theme_site_settings.overridden_by"}}
                         </div>
