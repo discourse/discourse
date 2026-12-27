@@ -402,6 +402,60 @@
   }
 }
 
+.styleguide-select-comparison {
+  &__intro {
+    max-width: 60ch;
+    color: var(--primary-high);
+  }
+
+  &__pairs {
+    display: grid;
+    gap: var(--space-6);
+  }
+}
+
+.styleguide-select-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+
+  &__side {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-3) var(--space-4);
+
+    + .styleguide-select-pair__side {
+      border-inline-start: 1px dashed var(--primary-low);
+    }
+  }
+
+  &__label {
+    color: var(--primary-medium);
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-2);
+
+    &.--current {
+      color: var(--success);
+    }
+  }
+
+  // Both controls take the column's width, so their sizes compare like for like.
+  &__side > .select-kit,
+  &__side > .d-select {
+    width: 100%;
+  }
+
+  &__value {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    color: var(--primary-medium);
+    font-size: var(--font-down-2);
+    overflow-wrap: anywhere;
+  }
+}
+
 .styleguide-icons {
   display: grid;
 
@@ -668,8 +722,6 @@
   }
 
   &__primary {
-    color: var(--token-color-text-default);
-    font-weight: var(--token-font-weight-semibold);
     overflow-wrap: anywhere;
   }
 
@@ -1825,4 +1877,55 @@
   position: static;
   margin-bottom: var(--space-4);
   border-bottom: 1px solid var(--primary-low);
+}
+
+.styleguide-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-4) var(--space-6);
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius-large);
+    background: var(--secondary);
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--primary-very-low);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--tertiary);
+      border-color: var(--tertiary);
+      color: var(--secondary);
+    }
+  }
+
+  &__count {
+    min-width: 1.5em;
+    padding: 0 var(--space-1);
+    border-radius: 1em;
+    background: var(--primary-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-2);
+    line-height: 1.5;
+    text-align: center;
+
+    [aria-pressed="true"] > & {
+      background: var(--secondary);
+      color: var(--tertiary);
+    }
+  }
+}
+
+.select-recipes__intro {
+  max-width: 60ch;
+  color: var(--primary-high);
 }

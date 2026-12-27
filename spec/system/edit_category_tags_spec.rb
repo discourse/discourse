@@ -94,6 +94,15 @@ describe "Edit Category Tags" do
       page.refresh
 
       expect(required_tag_group_chooser).to have_name("My Group")
+
+      visit "/new-topic?category_id=#{category.id}"
+      composer.fill_title("Test topic with restricted tags")
+
+      tag_chooser = PageObjects::Components::UiKit::DSelect.at(".tags-input .d-select-tag")
+      tag_chooser.open
+      expect(tag_chooser).to have_option_name("tag1")
+      expect(tag_chooser).to have_option_name("tag2") # from tag group
+      expect(tag_chooser).to have_no_option_name("tag3")
     end
   end
 end

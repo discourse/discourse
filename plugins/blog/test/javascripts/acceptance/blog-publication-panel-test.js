@@ -7,6 +7,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const TOPIC_URL = "/t/internationalization-localization/280";
 const PANEL = ".blog-publication-panel";
@@ -24,6 +25,39 @@ function chooseKind(kind) {
   return formKit(`${SETTINGS}__form`).field("kind").select(kind);
 }
 
+/** A never-published draft of the fixture topic. */
+function draftPublication() {
+  return {
+    id: 280,
+    role: "draft",
+    status: "draft",
+    title: "An unfinished story",
+    path: "/an-unfinished-story",
+    url: "https://blog.example.com/an-unfinished-story",
+    excerpt: "",
+    meta_description: "",
+    canonical_url: "",
+    featured: false,
+    changes: [],
+    edits_since_publish: 0,
+    draft_updated_at: "2026-09-01T10:00:00Z",
+    source_topic_id: 280,
+    source_url: TOPIC_URL,
+    preview_url: "/blog-editor/preview/280",
+    published: false,
+    live: false,
+    draft: true,
+    can_publish: true,
+    review_feedback_count: 0,
+    active_review_links: 0,
+    submitted_revision: null,
+    approved_revision: null,
+    scheduled_revision: null,
+    scheduled_at: null,
+    schedule_error: "",
+  };
+}
+
 acceptance("Blog publication panel", function (needs) {
   needs.user({ admin: true });
   needs.settings({ blog_enabled: true });
@@ -31,35 +65,7 @@ acceptance("Blog publication panel", function (needs) {
   let publication;
 
   needs.hooks.beforeEach(() => {
-    publication = {
-      id: 280,
-      role: "draft",
-      status: "draft",
-      title: "An unfinished story",
-      path: "/an-unfinished-story",
-      url: "https://blog.example.com/an-unfinished-story",
-      excerpt: "",
-      meta_description: "",
-      canonical_url: "",
-      featured: false,
-      changes: [],
-      edits_since_publish: 0,
-      draft_updated_at: "2026-09-01T10:00:00Z",
-      source_topic_id: 280,
-      source_url: TOPIC_URL,
-      preview_url: "/blog-editor/preview/280",
-      published: false,
-      live: false,
-      draft: true,
-      can_publish: true,
-      review_feedback_count: 0,
-      active_review_links: 0,
-      submitted_revision: null,
-      approved_revision: null,
-      scheduled_revision: null,
-      scheduled_at: null,
-      schedule_error: "",
-    };
+    publication = draftPublication();
     pretender.get("/t/280.json", () => {
       const topic = cloneJSON(topicFixtures["/t/280/1.json"]);
       topic.blog_publication = publication;
@@ -935,3 +941,154 @@ acceptance("Blog publication panel with several blogs", function (needs) {
       .doesNotExist("a published article stays on its blog");
   });
 });
+
+acceptance(
+  "Blog publication panel with the new select controls",
+  function (needs) {
+    needs.user({ admin: true });
+    needs.settings({ blog_enabled: true, enable_new_select_controls: true });
+
+    const USERS = ["writer_ada", "writer_bob", "writer_cleo", "uwe_keim"].map(
+      (username, index) => ({
+        id: index + 1,
+        username,
+        name: null,
+        avatar_template: "/images/avatar.png",
+      })
+    );
+    const CO_AUTHORS = `${SETTINGS} [data-name='co_authors'] .d-select`;
+
+    let publication;
+
+    needs.hooks.beforeEach(() => {
+      publication = draftPublication();
+      pretender.get("/t/280.json", () => {
+        const topic = cloneJSON(topicFixtures["/t/280/1.json"]);
+        topic.blog_publication = publication;
+        return response(topic);
+      });
+      pretender.get("/blog-editor/publications/280.json", () =>
+        response(publication)
+      );
+      pretender.get("/u/search/users", (request) => {
+        const { term, usernames } = request.queryParams;
+        if (usernames) {
+          const names = usernames.split(",");
+          return response({
+            users: USERS.filter((user) => names.includes(user.username)),
+          });
+        }
+        return response({
+          users: USERS.filter((user) => user.username.includes(term ?? "")),
+        });
+      });
+    });
+
+    test("credits a group as the author from a user select", async function (assert) {
+      let savedAuthor, searched;
+      publication = { ...publication, author: "writer_ada" };
+      pretender.put("/blog-editor/publications/280.json", (request) => {
+        savedAuthor = new URLSearchParams(request.requestBody).get(
+          "publication[author]"
+        );
+        return response(publication);
+      });
+      pretender.get("/u/search/users", (request) => {
+        const { term, usernames } = request.queryParams;
+        if (usernames) {
+          return response({
+            users: USERS.filter((user) =>
+              usernames.split(",").includes(user.username)
+            ),
+          });
+        }
+        searched = request.queryParams;
+        return response({
+          users: [],
+          groups: term ? [{ name: "team", full_name: "Discourse Team" }] : [],
+        });
+      });
+      const author = `${SETTINGS} [data-name='author'] .d-select`;
+
+      await visit(TOPIC_URL);
+      await click(`${PANEL}__settings`);
+      await openTab("authors");
+
+      assert
+        .dSelect(author)
+        .hasChips(
+          ["writer_ada"],
+          "the article's writer is the author to begin"
+        );
+
+      await dSelect(author).remove("writer_ada");
+      await dSelect(author).search("tea");
+      await dSelect(author).select("team");
+      await dSelect(author).close();
+      await click(`${SETTINGS}__save`);
+
+      assert.strictEqual(
+        searched.include_groups,
+        "true",
+        "the search covers groups as well as people"
+      );
+      assert.strictEqual(
+        searched.blog_author_groups,
+        "true",
+        "the search leaves automatic groups out"
+      );
+      assert.strictEqual(savedAuthor, "team", "the author is saved by name");
+    });
+
+    test("picks co-authors from a user select that leaves out the topic's owner", async function (assert) {
+      publication = { ...publication, co_authors: ["writer_ada"] };
+      pretender.put("/blog-editor/publications/280.json", (request) => {
+        const data = new URLSearchParams(request.requestBody);
+        assert.strictEqual(
+          data.get("publication[co_authors]"),
+          "writer_ada,writer_bob",
+          "co-authors are sent as one list of usernames"
+        );
+        return response(publication);
+      });
+
+      await visit(TOPIC_URL);
+      await click(`${PANEL}__settings`);
+      await openTab("authors");
+
+      const coAuthors = dSelect(CO_AUTHORS);
+      assert
+        .dSelect(coAuthors)
+        .hasAccessibleName("Co-authors", "the select is named for its field")
+        .hasChips(["writer_ada"], "the held co-author is shown");
+
+      await coAuthors.search("_");
+      assert
+        .dSelect(coAuthors)
+        .hasOptions(
+          ["writer_ada", "writer_bob", "writer_cleo"],
+          "the topic's owner is already credited, so isn't offered"
+        );
+
+      await coAuthors.select("writer_bob");
+      await coAuthors.close();
+      await click(`${SETTINGS}__save`);
+    });
+
+    test("holds at most ten co-authors", async function (assert) {
+      publication = {
+        ...publication,
+        co_authors: Array.from({ length: 10 }, (_, index) => `writer${index}`),
+      };
+
+      await visit(TOPIC_URL);
+      await click(`${PANEL}__settings`);
+      await openTab("authors");
+      await dSelect(CO_AUTHORS).open();
+
+      assert
+        .dSelect(CO_AUTHORS)
+        .hasMessage("limit", undefined, "the select says the limit is reached");
+    });
+  }
+);

@@ -4,6 +4,7 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 import AdminHolidaysList from "discourse/plugins/discourse-events/discourse/components/admin-holidays-list";
 import RegionInput from "discourse/plugins/discourse-events/discourse/components/region-input";
+import SelectRegion from "discourse/plugins/discourse-events/discourse/components/select-region";
 
 export default <template>
   <DBreadcrumbsItem
@@ -17,10 +18,18 @@ export default <template>
       @titleLabel={{i18n "discourse_events.holidays.header_title"}}
     />
 
-    <RegionInput
-      @onChange={{@controller.getHolidays}}
-      @value={{@controller.selectedRegion}}
-    />
+    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+    {{#if @controller.siteSettings.enable_new_select_controls}}
+      <SelectRegion
+        @onChange={{@controller.getHolidays}}
+        @value={{@controller.selectedRegion}}
+      />
+    {{else}}
+      <RegionInput
+        @onChange={{@controller.getHolidays}}
+        @value={{@controller.selectedRegion}}
+      />
+    {{/if}}
 
     <DConditionalLoadingSpinner @condition={{@controller.loading}} />
 

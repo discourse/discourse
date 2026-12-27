@@ -69,6 +69,7 @@ RSpec.describe "reaction MessageBus audience" do
   it "withholds a private-message whisper's reaction from non-staff participants" do
     private_message = Fabricate(:private_message_topic, user: moderator, recipient: admin)
     private_message.allowed_users << non_staff_participant
+    Fabricate(:post, topic: private_message, user: moderator)
     whisper = Fabricate(:whisper, topic: private_message, user: moderator)
     toggle_reaction(whisper)
 

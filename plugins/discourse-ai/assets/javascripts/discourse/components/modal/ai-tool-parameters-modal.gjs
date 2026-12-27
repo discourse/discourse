@@ -14,8 +14,24 @@ function containsArrayChoice(choices) {
   return choices?.some(Array.isArray);
 }
 
-function isLegacyArrayItemType(itemType) {
-  return itemType && !ARRAY_ITEM_TYPES.includes(itemType);
+function typeOptions(types) {
+  return types.map((type) => ({ id: type, name: type }));
+}
+
+/** The parameter types, plus `integer` while a parameter still holds it. */
+function parameterTypeOptions(type) {
+  return typeOptions(
+    type === "integer" ? [...PARAMETER_TYPES, "integer"] : PARAMETER_TYPES
+  );
+}
+
+/** The array item types, plus a legacy item type a parameter still holds. */
+function itemTypeOptions(itemType) {
+  return typeOptions(
+    itemType && !ARRAY_ITEM_TYPES.includes(itemType)
+      ? [...ARRAY_ITEM_TYPES, itemType]
+      : ARRAY_ITEM_TYPES
+  );
 }
 
 const EMPTY_PARAMETER = {
@@ -103,14 +119,10 @@ export default class AiToolParametersModal extends Component {
                     @validation="required"
                     as |field|
                   >
-                    <field.Control as |select|>
-                      {{#each PARAMETER_TYPES as |type|}}
-                        <select.Option @value={{type}}>{{type}}</select.Option>
-                      {{/each}}
-                      {{#if (eq collectionData.type "integer")}}
-                        <select.Option @value="integer">integer</select.Option>
-                      {{/if}}
-                    </field.Control>
+                    <field.Control
+                      @options={{parameterTypeOptions collectionData.type}}
+                      @variant="static"
+                    />
                   </collection.Field>
                 </row.Col>
 
@@ -128,19 +140,9 @@ export default class AiToolParametersModal extends Component {
                         @nonePlaceholder={{i18n
                           "discourse_ai.tools.unspecified_item_type"
                         }}
-                        as |select|
-                      >
-                        {{#each ARRAY_ITEM_TYPES as |type|}}
-                          <select.Option
-                            @value={{type}}
-                          >{{type}}</select.Option>
-                        {{/each}}
-                        {{#if (isLegacyArrayItemType collectionData.item_type)}}
-                          <select.Option @value={{collectionData.item_type}}>
-                            {{collectionData.item_type}}
-                          </select.Option>
-                        {{/if}}
-                      </field.Control>
+                        @options={{itemTypeOptions collectionData.item_type}}
+                        @variant="static"
+                      />
                     </collection.Field>
                   </row.Col>
                 {{/if}}

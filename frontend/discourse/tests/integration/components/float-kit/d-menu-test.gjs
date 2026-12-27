@@ -265,6 +265,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       .dom(".fk-d-menu-modal")
       .hasText("menu content", "the menu renders in a modal");
     assert
+      .dom(".fk-d-menu-modal .fk-d-menu-modal__grip")
+      .exists("the modal has a grip");
+    assert
       .dom(".fk-d-tooltip__content[data-identifier='mobile-tooltip']")
       .hasText("tooltip content", "the tooltip renders as an inline float");
   });
@@ -2180,6 +2183,33 @@ module(
         );
       });
     }
+
+    test("a closing menu keeps its width when its trigger resizes", async function (assert) {
+      let api;
+      const register = (instance) => (api = instance);
+
+      await render(
+        <template>
+          <DMenu
+            style="width: 300px;"
+            @content="Options"
+            @inline={{true}}
+            @label="Options"
+            @matchTriggerWidth={{true}}
+            @onRegisterApi={{register}}
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      const menu = find(".fk-d-menu");
+      api.close();
+      await rerender();
+      find(".fk-d-menu__trigger").style.width = "200px";
+      await triggerEvent(window, "resize");
+
+      assert.strictEqual(menu.style.width, "300px", "the menu keeps its width");
+    });
 
     test("a group-closed menu reopened during its pending close announces expanded", async function (assert) {
       let first;

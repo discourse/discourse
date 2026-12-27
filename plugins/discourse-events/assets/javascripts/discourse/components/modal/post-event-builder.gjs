@@ -18,6 +18,8 @@ import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-s
 import DDateInput from "discourse/ui-kit/d-date-input";
 import DDateTimeInput from "discourse/ui-kit/d-date-time-input";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import { MAX_HOSTS, MAX_REMINDERS } from "../../lib/constants.js";
 import { recurrenceContext } from "../../lib/event-recurrence.js";
@@ -203,6 +205,23 @@ export default class PostEventBuilder extends Component {
 
   get addReminderDisabled() {
     return this.event.reminders?.length >= MAX_REMINDERS;
+  }
+
+  get recurringTopicModeOptions() {
+    return [
+      {
+        id: "reuse_topic",
+        name: i18n(
+          "discourse_post_event.builder_modal.recurring_topic_mode.reuse_topic"
+        ),
+      },
+      {
+        id: "create_next_topic",
+        name: i18n(
+          "discourse_post_event.builder_modal.recurring_topic_mode.create_next_topic"
+        ),
+      },
+    ];
   }
 
   get siteDefaultRecurringTopicMode() {
@@ -1214,11 +1233,27 @@ export default class PostEventBuilder extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <UserChooser
-                      @onChange={{field.set}}
-                      @options={{hash maximum=MAX_HOSTS}}
-                      @value={{field.value}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectUser
+                        @describedBy={{field.describedBy}}
+                        @disabled={{field.disabled}}
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @maximum={{MAX_HOSTS}}
+                        @multiple={{true}}
+                        @onChange={{field.set}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      <UserChooser
+                        @onChange={{field.set}}
+                        @options={{hash maximum=MAX_HOSTS}}
+                        @value={{field.value}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 
@@ -1234,11 +1269,25 @@ export default class PostEventBuilder extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <TimezoneInput
-                      @none="discourse_post_event.builder_modal.timezone.remove_timezone"
-                      @onChange={{field.set}}
-                      @value={{field.value}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectTimezone
+                        @clearMode="button"
+                        @describedBy={{field.describedBy}}
+                        @id={{field.id}}
+                        @identifier="post-event-timezone"
+                        @invalid={{if field.error true false}}
+                        @onChange={{field.set}}
+                        @showCurrentTime={{false}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      <TimezoneInput
+                        @none="discourse_post_event.builder_modal.timezone.remove_timezone"
+                        @onChange={{field.set}}
+                        @value={{field.value}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 
@@ -1290,13 +1339,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderTypes as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderTypes}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <collection.Field
@@ -1333,13 +1380,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderUnits as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderUnits}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <div class="reminder-period">
@@ -1382,13 +1427,16 @@ export default class PostEventBuilder extends Component {
                   @type="select"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.availableRecurrences as |rec|}}
-                      <select.Option
-                        @value={{rec.id}}
-                      >{{rec.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @nonePlaceholder={{if
+                      this.siteSettings.enable_new_select_controls
+                      (i18n
+                        "discourse_post_event.builder_modal.recurrence.none"
+                      )
+                    }}
+                    @options={{this.availableRecurrences}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if @model.event.recurrence}}
@@ -1421,19 +1469,9 @@ export default class PostEventBuilder extends Component {
                     >
                       <field.Control
                         @nonePlaceholder={{this.siteDefaultRecurringTopicModeLabel}}
-                        as |select|
-                      >
-                        <select.Option @value="reuse_topic">
-                          {{i18n
-                            "discourse_post_event.builder_modal.recurring_topic_mode.reuse_topic"
-                          }}
-                        </select.Option>
-                        <select.Option @value="create_next_topic">
-                          {{i18n
-                            "discourse_post_event.builder_modal.recurring_topic_mode.create_next_topic"
-                          }}
-                        </select.Option>
-                      </field.Control>
+                        @options={{this.recurringTopicModeOptions}}
+                        @variant="static"
+                      />
                     </form.Field>
                   {{else}}
                     <form.Container

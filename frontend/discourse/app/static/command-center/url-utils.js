@@ -92,6 +92,21 @@ export function sanitizeImageUrl(rawUrl) {
 }
 
 /**
+ * Normalizes a URL for deduplication by trimming whitespace and trailing slashes.
+ *
+ * @param {string | null | undefined} url
+ * @returns {string | null}
+ */
+export function normalizeUrl(url) {
+  if (!url) {
+    return null;
+  }
+
+  const trimmed = url.trim();
+  return trimmed === "/" ? "/" : trimmed.replace(/\/+$/, "");
+}
+
+/**
  * Builds a canonical tag route URL when an ID is available, falling back to the
  * legacy tag-by-name route when only a string/name is known.
  *

@@ -11,6 +11,7 @@ import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import ExpressionInput from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/expression-input";
 import WorkflowEditorSession from "discourse/plugins/discourse-workflows/admin/lib/workflows/editor-session";
@@ -149,6 +150,37 @@ module(
       );
     });
 
+    test("keeps today's picker without new select controls", async function (assert) {
+      await openPicker(this);
+
+      assert
+        .dom(`${PICKER}__filter`)
+        .hasAria(
+          "label",
+          i18n("discourse_workflows.reference_pill.properties"),
+          "the search is named by what it lists, not by its placeholder"
+        );
+      assert.dom(`${PICKER} .d-select.--list`).doesNotExist();
+    });
+
+    test("leaves focus in the editor when a reference has no properties, without new select controls", async function (assert) {
+      const session = postSession();
+      const field = { value: "={{ $json.missing.deep }}", set() {} };
+      await render(
+        <template>
+          <ExpressionInput @field={{field}} @session={{session}} />
+          <DMenus />
+        </template>
+      );
+      await waitFor(".cm-wf-reference-pill");
+      await click(".cm-wf-reference-pill");
+      await triggerKeyEvent(".cm-content", "keydown", "Enter");
+      await waitFor(`${PICKER}__unavailable`);
+      await settled();
+
+      assert.dom(".cm-content").isFocused();
+    });
+
     test("is named by its field's label, and says Enter opens a reference's properties", async function (assert) {
       await renderField(this);
 
@@ -169,6 +201,61 @@ module(
       assert.dom(PICKER).doesNotExist();
       assert.dom(".cm-content").isFocused();
       assert.dom(".cm-wf-reference-pill").hasClass("--selected");
+    });
+
+    module("with new select controls", function (flagHooks) {
+      flagHooks.beforeEach(function () {
+        this.siteSettings.enable_new_select_controls = true;
+      });
+
+      test("lists the properties from the current one, and a pick replaces it", async function (assert) {
+        await openPicker(this);
+
+        assert.dom(`${PICKER} .d-select.--list`).exists();
+        const properties = dSelect(`${PICKER} .d-select`);
+        assert.dSelect(properties).hasOptionNames(["raw", "title"]);
+        assert
+          .dom(properties.searchField())
+          .isFocused()
+          .hasAria(
+            "label",
+            i18n("discourse_workflows.reference_pill.properties"),
+            "the search is named by what it lists, not by its placeholder"
+          );
+        assert.strictEqual(
+          properties.options().find((row) => row.active)?.name,
+          "raw",
+          "the current property is active"
+        );
+
+        await properties.selectByName("title");
+
+        assert.dom(PICKER).doesNotExist("the pick closes the picker");
+        assert.true(this.field.set.calledWith("={{ $json.post.title }}"));
+      });
+
+      test("picking the current property again closes the picker on the pill", async function (assert) {
+        await openPicker(this);
+        await dSelect(`${PICKER} .d-select`).press("Enter");
+
+        assert.dom(PICKER).doesNotExist();
+        assert.dom(".cm-content").isFocused();
+        assert.dom(".cm-wf-reference-pill").hasClass("--selected");
+        assert.deepEqual(
+          this.field.set.args.filter(([value]) => value !== this.field.value),
+          [],
+          "the reference is unchanged"
+        );
+      });
+
+      test("Escape closes the picker and returns to the selected pill", async function (assert) {
+        await openPicker(this);
+        await dSelect(`${PICKER} .d-select`).press("Escape");
+
+        assert.dom(PICKER).doesNotExist();
+        assert.dom(".cm-content").isFocused();
+        assert.dom(".cm-wf-reference-pill").hasClass("--selected");
+      });
     });
   }
 );

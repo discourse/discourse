@@ -1,10 +1,11 @@
 import { getOwner } from "@ember/owner";
-import { click, fillIn, render } from "@ember/test-helpers";
+import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import BoardsBoardSettings from "discourse/plugins/boards/discourse/components/modal/boards-board-settings";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";
 
@@ -158,14 +159,14 @@ module(
         </template>
       );
 
-      await click(
+      const permission = dSelect(
         '.d-access-control__row[data-row-type="user"][data-row-id="7"] .d-access-control__permission'
       );
+      await permission.open();
 
-      assert.dom("[role='listbox']").exists("the permission list is open");
       assert
-        .dom("[role='option'][data-value='owner']")
-        .doesNotExist("does not offer Owner during board creation");
+        .dSelect(permission)
+        .hasNoOption("owner", "does not offer Owner during board creation");
     });
 
     test("splits owner users from ordinary ACL entries when saving", async function (assert) {

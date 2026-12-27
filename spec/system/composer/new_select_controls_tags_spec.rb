@@ -245,4 +245,34 @@ describe "Composer tags with the new select controls" do
     original_tag_ids = JSON.parse(draft.data)["original_tags"].map { |t| t["id"] }
     expect(original_tag_ids).to contain_exactly(tag_one.id, tag_two.id)
   end
+
+  it "adds a tag from the title editor, and disables a one-per-topic sibling when editing" do
+    other_tag = Fabricate(:tag, name: "other-tag")
+    todo_tag = Fabricate(:tag, name: "todo")
+    ready_tag = Fabricate(:tag, name: "ready-to-deploy")
+    Fabricate(:tag_group, name: "Workflow", tags: [todo_tag, ready_tag], one_per_topic: true)
+    topic = Fabricate(:topic, user: admin, tags: [todo_tag])
+    post = Fabricate(:post, topic:, user: admin)
+    edit_tag_chooser = PageObjects::Components::UiKit::DSelect.at("#topic-title .d-select-tag")
+
+    sign_in(admin)
+    topic_page.visit_topic(topic)
+    topic_page.click_topic_edit_title
+
+    edit_tag_chooser.select_by_name(other_tag.name)
+    expect(edit_tag_chooser).to have_chip_name(other_tag.name)
+    edit_tag_chooser.close
+    topic_page.click_topic_title_submit_edit
+
+    expect(page).to have_no_css("#topic-title .submit-edit")
+    expect(topic_page.topic_tags).to contain_exactly(todo_tag.name, other_tag.name)
+    expect(topic.reload.tags).to contain_exactly(todo_tag, other_tag)
+
+    topic_page.click_post_action_button(post, :edit)
+    expect(composer).to be_opened
+
+    tag_chooser.search(ready_tag.name)
+
+    expect(tag_chooser).to have_disabled_option(ready_tag.id)
+  end
 end

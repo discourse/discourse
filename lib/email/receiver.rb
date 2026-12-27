@@ -1113,7 +1113,7 @@ module Email
       if target_post.blank? || too_old_for_group_smtp
         create_topic(
           user: user,
-          raw: new_group_topic_body(body, target_post, too_old_for_group_smtp),
+          raw: new_group_topic_body(body, target_post, too_old_for_group_smtp, user),
           elided: elided,
           title: subject,
           archetype: Archetype.private_message,
@@ -1141,8 +1141,10 @@ module Email
       end
     end
 
-    def new_group_topic_body(body, target_post, too_old_for_group_smtp)
+    def new_group_topic_body(body, target_post, too_old_for_group_smtp, user)
       return body if !too_old_for_group_smtp
+      return body if !can_reference_target_post?(target_post, user)
+
       body + "\n\n----\n\n" +
         I18n.t(
           "emails.incoming.continuing_old_discussion",
@@ -1150,6 +1152,43 @@ module Email
           title: target_post.topic.title,
           count: SiteSetting.disallow_reply_by_email_after_days,
         )
+    end
+
+    def can_reference_target_post?(target_post, user)
+      return false if !Guardian.new(user).can_see_post?(target_post)
+
+      mail_objects = [[@mail, user]]
+      mail_objects << [embedded_email, @forwarded_by_user || user] if has_been_forwarded?
+
+      mail_objects.all? do |mail_object, sender|
+        next true if mail_object.blank?
+        next true if user_restriction_error(original_sender(sender))
+
+        inviteable_emails(mail_object).all? do |email|
+          recipient = User.find_by_email(email)
+          if recipient
+            Guardian.new(recipient).can_see_post?(target_post)
+          else
+            !SiteSetting.enable_staged_users || !EmailValidator.allowed?(email)
+          end
+        end
+      end
+    end
+
+    def inviteable_emails(mail_object)
+      %i[to cc bcc]
+        .flat_map do |field|
+          next [] if mail_object[field].blank?
+
+          emails = []
+          mail_object[field].each do |address_field|
+            address_field.decoded
+            email = address_field.address.downcase
+            emails << email if email.include?("@") && should_invite?(email)
+          end
+          emails
+        end
+        .uniq
     end
 
     def forwarded_reply_key?(post_reply_key, user)
@@ -1598,6 +1637,7 @@ module Email
 
       added_attachments = []
       rejected_attachments = []
+      inline_uploads = {}
 
       attachments.each do |attachment|
         tmp = Tempfile.new(["discourse-email-attachment", File.extname(attachment.filename)])
@@ -1613,15 +1653,7 @@ module Email
             if attachment.content_type&.start_with?("image/")
               if raw[attachment.url]
                 raw.sub!(attachment.url) { upload.url }
-
-                InlineUploads.match_img(
-                  raw,
-                  uploads: {
-                    upload.url => upload,
-                  },
-                ) do |match, src, replacement, _|
-                  raw = raw.sub(match) { replacement } if src == upload.url
-                end
+                inline_uploads[upload.url] = upload
               elsif raw[/\[image:[^\]]*\]/i]
                 raw.sub!(/\[image:[^\]]*\]/i) { UploadMarkdown.new(upload).to_markdown }
               elsif !is_duplicate[upload.id, upload_sha, attachment]
@@ -1637,6 +1669,18 @@ module Email
         ensure
           tmp&.close!
         end
+      end
+
+      if inline_uploads.present?
+        replacements = {}
+        InlineUploads.match_img(
+          raw,
+          uploads: inline_uploads,
+          with_index: false,
+        ) do |match, src, replacement|
+          replacements[match] = replacement if inline_uploads.key?(src)
+        end
+        raw.gsub!(InlineUploads::IMG_TAG_REGEXP) { |tag| replacements.fetch(tag, tag) }
       end
 
       if rejected_attachments.present? && !user.staged?

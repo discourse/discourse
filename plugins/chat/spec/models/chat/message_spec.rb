@@ -492,6 +492,12 @@ describe Chat::Message do
       HTML
     end
 
+    it "escapes inline HTML tags other than the supported ones" do
+      cooked = described_class.cook("<b>bold</b> <kbdx>lookalike</kbdx>")
+
+      expect(cooked).to eq("<p>&lt;b&gt;bold&lt;/b&gt; &lt;kbdx&gt;lookalike&lt;/kbdx&gt;</p>")
+    end
+
     context "when message is made by a bot user" do
       it "supports headings" do
         cooked = described_class.cook(<<~MD, user_id: -1)

@@ -884,7 +884,7 @@ RSpec.describe TopicsController do
 
       context "with failure" do
         it "returns JSON with a false success" do
-          sign_in(moderator)
+          sign_in(admin)
           post "/t/#{message.id}/move-posts.json",
                params: {
                  post_ids: [p2.id],
@@ -994,7 +994,10 @@ RSpec.describe TopicsController do
 
       it "rejects a chronological merge that would make a whisper the first post" do
         dest_post = Fabricate(:post, topic: dest_topic)
-        p1.update!(created_at: dest_post.created_at - 1.hour, post_type: Post.types[:whisper])
+        p1.update_columns(
+          created_at: dest_post.created_at - 1.hour,
+          post_type: Post.types[:whisper],
+        )
         sign_in(moderator)
 
         post "/t/#{topic.id}/merge-topic.json",
@@ -1081,7 +1084,11 @@ RSpec.describe TopicsController do
     end
 
     describe "merging into another message" do
-      fab!(:message) { Fabricate(:private_message_topic, user: user, recipient: user_2) }
+      fab!(:message) do
+        Fabricate(:private_message_topic, user: user, recipient: user_2).tap do |topic|
+          topic.topic_allowed_users.create!(user: moderator)
+        end
+      end
       fab!(:p1) { Fabricate(:post, topic: message, user: trust_level_4) }
       fab!(:p2) do
         Fabricate(:post, topic: message, reply_to_post_number: p1.post_number, user: user)
@@ -1119,6 +1126,56 @@ RSpec.describe TopicsController do
                destination_topic_id: 345,
                archetype: "private_message",
              }
+        expect(response).to be_forbidden
+      end
+
+      it "rejects merging or moving posts from a private message the moderator cannot see" do
+        hidden_pm = Fabricate(:private_message_topic, user: user, recipient: user_2)
+        hidden_post = Fabricate(:post, topic: hidden_pm, user: user)
+        sign_in(moderator)
+
+        expect do
+          post "/t/#{hidden_pm.id}/merge-topic.json",
+               params: {
+                 destination_topic_id: dest_message.id,
+                 archetype: "private_message",
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_message.posts.count }
+
+        expect(response).to be_forbidden
+
+        expect do
+          post "/t/#{hidden_pm.id}/move-posts.json",
+               params: {
+                 post_ids: [hidden_post.id],
+                 destination_topic_id: dest_message.id,
+                 archetype: "private_message",
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_message.posts.count }
+
+        expect(response).to be_forbidden
+      end
+
+      it "rejects merging posts from a restricted category the moderator cannot see" do
+        admin_only_category =
+          Fabricate(:category).tap do |c|
+            c.set_permissions(admins: :full)
+            c.save!
+          end
+        admin_topic = Fabricate(:topic, category: admin_only_category, user: admin)
+        Fabricate(:post, topic: admin_topic, user: admin)
+        sign_in(moderator)
+
+        expect do
+          post "/t/#{admin_topic.id}/merge-topic.json",
+               params: {
+                 destination_topic_id: dest_topic.id,
+                 freeze_original: "true",
+               }
+        end.not_to change { dest_topic.posts.count }
+
         expect(response).to be_forbidden
       end
 

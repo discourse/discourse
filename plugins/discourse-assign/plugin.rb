@@ -1059,6 +1059,11 @@ after_initialize do
     if guardian.can_assign_globally?
       results << {
         name: "assigned:",
+        icon: "user-plus",
+        chip_merge: {
+          mode: "any",
+          standalone: %w[nobody *],
+        },
         description: I18n.t("discourse_assign.filter.description.assigned"),
         type: "username_group_list",
         extra_entries: [
