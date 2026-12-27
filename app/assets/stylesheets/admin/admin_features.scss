@@ -24,7 +24,7 @@
 
 .admin-feature-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16em), 1fr));
   gap: var(--space-4);
 }
 
@@ -550,6 +550,32 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+
+    @include viewport.until(sm) {
+      flex-wrap: wrap;
+
+      // A grouping of your own has more buttons: its name gets the first
+      // row, what's in it the second.
+      &:has(.admin-badge-groupings__rename, .admin-badge-groupings__done) {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+
+        .admin-badge-groupings__name,
+        .admin-badge-groupings__name-input {
+          grid-column: 3 / 5;
+          overflow-wrap: anywhere;
+        }
+
+        .admin-badge-groupings__new-badge {
+          grid-column: 3;
+          justify-self: start;
+        }
+
+        .admin-badge-groupings__count {
+          grid-area: 2 / 4;
+        }
+      }
+    }
   }
 
   &__name {
@@ -628,6 +654,7 @@
 
   &__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-4);
   }
