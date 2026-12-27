@@ -590,6 +590,7 @@ module Email
               # we want the first footer link to be specially highlighted as IMPORTANT
               if footernum == 0 && linknum == 0
                 bg_color = SiteSetting.email_accent_bg_color
+                inner["dm"] = "accent-link"
                 inner[
                   "style"
                 ] = "background-color: #{bg_color}; color: #{SiteSetting.email_accent_fg_color}; border-top: 4px solid #{bg_color}; border-right: 6px solid #{bg_color}; border-bottom: 4px solid #{bg_color}; border-left: 6px solid #{bg_color}; display: inline-block; font-weight: bold;"

@@ -90,4 +90,34 @@ RSpec.describe EmailHelper do
       expect(partial_html).not_to include(footer)
     end
   end
+
+  describe "#dark_mode_styles" do
+    def dark_styles
+      helper.send(:dark_mode_styles)
+    end
+
+    it "uses the built-in palette when no dark scheme is configured" do
+      Theme.find(SiteSetting.default_theme_id).update!(dark_color_scheme_id: nil)
+
+      expect(dark_styles).to include("background: #151515")
+      expect(dark_styles).to include("background: #222222")
+      expect(dark_styles).to include("color: #dddddd")
+    end
+
+    it "uses the theme dark color scheme for the email palette" do
+      scheme = Fabricate(:color_scheme)
+      scheme.color_scheme_colors.create!(name: "primary", hex: "abcdef")
+      scheme.color_scheme_colors.create!(name: "secondary", hex: "123456")
+      scheme.color_scheme_colors.create!(name: "tertiary", hex: "654321")
+
+      theme = Theme.find(SiteSetting.default_theme_id)
+      theme.update!(dark_color_scheme_id: scheme.id)
+
+      expect(dark_styles).to include("background: #123456")
+      expect(dark_styles).to include("color: #abcdef")
+      expect(dark_styles).to include(
+        "background: ##{ColorMath.dark_light_diff("654321", "123456", 0.85, -0.65)}",
+      )
+    end
+  end
 end
