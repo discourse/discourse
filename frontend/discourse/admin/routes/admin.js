@@ -35,6 +35,11 @@ export default class AdminRoute extends DiscourseRoute {
     return this.currentUser?.staff;
   }
 
+  // A feature's tab opens before its page has loaded.
+  buildRouteInfoMetadata() {
+    return { restoreScrollOnceLoaded: Boolean(this.#usesNewNavigation) };
+  }
+
   titleToken() {
     return i18n("admin_title");
   }

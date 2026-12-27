@@ -17,14 +17,21 @@ describe "Admin Email Templates Page" do
     )
   end
 
-  it "navigates to the email template edit page when clicking the template name" do
+  it "opens a template by its name, and Back returns to the same place in the list" do
     email_templates_page.visit
+    email_templates_page.scroll_to_template("user_notifications.user_replied_pm")
+    scroll_position = email_templates_page.scroll_position
+    expect(scroll_position).to be > 0
 
-    email_templates_page.template("user_notifications.account_exists").name_cell.click
+    email_templates_page.template("user_notifications.user_replied_pm").name_cell.click
 
     expect(page).to have_current_path(
-      "/admin/features/email-settings/templates/user_notifications.account_exists",
+      "/admin/features/email-settings/templates/user_notifications.user_replied_pm",
     )
+
+    page.go_back
+
+    try_until_success { expect(email_templates_page.scroll_position).to eq(scroll_position) }
   end
 
   describe "filter controls" do
