@@ -26,6 +26,7 @@ import ChatMessagesLoader from "discourse/plugins/chat/discourse/lib/chat-messag
 import ChatPaneState from "discourse/plugins/chat/discourse/lib/chat-pane-state";
 import DatesSeparatorsPositioner from "discourse/plugins/chat/discourse/lib/dates-separators-positioner";
 import { extractCurrentTopicInfo } from "discourse/plugins/chat/discourse/lib/extract-current-topic-info";
+import handleSendError from "discourse/plugins/chat/discourse/lib/handle-send-error";
 import {
   maintainScrollPosition,
   scrollListToBottom,
@@ -595,7 +596,12 @@ export default class ChatThread extends Component {
         ...this.#sendMessagePayload(stagedMessage),
       })
       .catch((error) => {
-        stagedMessage.setSendError(error);
+        handleSendError(
+          stagedMessage.thread,
+          stagedMessage,
+          error,
+          this.dialog
+        );
       })
       .finally(() => {
         this.chatThreadPane.sending = false;
@@ -644,7 +650,7 @@ export default class ChatThread extends Component {
 
       this.scrollToLatestMessage();
     } catch (error) {
-      this.#onSendError(message.id, error);
+      handleSendError(message.thread, message, error, this.dialog);
     } finally {
       this.chatDraftsManager.remove(
         this.args.thread.channel.id,
@@ -679,14 +685,6 @@ export default class ChatThread extends Component {
       );
       this.chatThreadPane.sending = false;
     }
-  }
-
-  #onSendError(stagedId, error) {
-    const stagedMessage =
-      this.args.thread.messagesManager.findStagedMessage(stagedId);
-    stagedMessage?.setSendError(error);
-
-    this.resetComposerMessage();
   }
 
   #flushIgnoreNextScroll() {
