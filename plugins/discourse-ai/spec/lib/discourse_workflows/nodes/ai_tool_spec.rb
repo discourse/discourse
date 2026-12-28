@@ -34,7 +34,7 @@ RSpec.describe DiscourseWorkflows::Nodes::AiTool::V1 do
 
     expect(options("tools").pluck(:id)).to contain_exactly(
       "builtin:time",
-      "builtin:categories",
+      "builtin:discourse_category_list",
       "builtin:users",
       "builtin:random_picker",
       "builtin:tags",
