@@ -54,7 +54,7 @@ module DiscourseAi
         # Infinite when nothing shortens results. Without the bot, such as in a direct
         # call, this comes from a guard without the bot's output reserve.
         def result_token_limit
-          context&.tool_result_token_limit || result_guard.next_result_limit([])
+          context&.tool_result_token_limit || result_guard.next_result_limit(0)
         end
 
         # counted the way the guard counts, so "fits" means the same to both
@@ -63,7 +63,8 @@ module DiscourseAi
         end
 
         def result_guard
-          @result_guard ||= Completions::ToolResultGuard.new(llm)
+          # the bot's own guard, so the count stops where its limit does
+          context&.tool_result_guard || (@result_guard ||= Completions::ToolResultGuard.new(llm))
         end
 
         def mcp_operation

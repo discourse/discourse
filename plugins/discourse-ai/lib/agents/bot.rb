@@ -347,6 +347,7 @@ module DiscourseAi
             )
           break if !reservation
           tool_batch_count = 0
+          batch_used = 0
           unavailable_tool_names = Set.new
           batch_start = prompt.messages.length
           raw_batch_start = raw_context.length
@@ -393,14 +394,11 @@ module DiscourseAi
                   end
 
                   tool_batch_count += 1
+                  # tools measure with the guard that caps them, against the room left
+                  context.tool_result_guard = result_guard
                   context.tool_result_token_limit =
-                    tool_result_token_limit(
-                      result_guard,
-                      prompt.messages.drop(batch_start),
-                      context,
-                      current_llm,
-                      tool,
-                    )
+                    tool_result_token_limit(result_guard, batch_used, context, current_llm, tool)
+                  messages_before_tool = prompt.messages.length
                   tool_result =
                     process_tool(
                       execute:
@@ -415,6 +413,13 @@ module DiscourseAi
                       current_thinking: current_thinking,
                       batch_evidence: batch_evidence,
                     )
+                  # each result is counted once, as the batch grows
+                  batch_used +=
+                    prompt
+                      .messages
+                      .drop(messages_before_tool)
+                      .select { |message| message[:type] == :tool }
+                      .sum { |message| result_guard.batch_size(message[:content]) }
 
                   tool_invocation_budget_exhausted ||=
                     tool_batch_count >= MAX_TOOL_CALLS_PER_COMPLETION ||
@@ -818,9 +823,8 @@ module DiscourseAi
       # What the next tool's result may use, so a tool that cuts at item boundaries is
       # never cut again by the guard: the room left in this batch, less the image list
       # the bot may add to the result afterwards.
-      def tool_result_token_limit(guard, batch_messages, context, current_llm, tool)
-        previous = batch_messages.select { |message| message[:type] == :tool }
-        limit = guard.next_result_limit(previous.map { |message| message[:content] })
+      def tool_result_token_limit(guard, batch_used, context, current_llm, tool)
+        limit = guard.next_result_limit(batch_used)
         return limit if !adds_available_images?(context, current_llm, tool)
 
         limit - guard.capped_size({ available_images: worst_case_image_list }.to_json)

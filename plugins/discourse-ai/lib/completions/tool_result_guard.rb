@@ -48,14 +48,21 @@ module DiscourseAi
       end
 
       # Tokens the next result of a batch can use before it is shortened, given the
-      # results already in the batch. Tools that can cut their own results cleanly, at
-      # item boundaries, fit them to this. Infinite when the guard shortens nothing.
-      # The batch keeps room for one short result after it, such as a tool's error.
-      def next_result_limit(previous_results)
+      # tokens earlier results use (see batch_size). Tools that can cut their own
+      # results cleanly, at item boundaries, fit them to this. Infinite when the guard
+      # shortens nothing. The batch keeps room for one short result after it, such as
+      # a tool's error.
+      def next_result_limit(used)
         return Float::INFINITY if result_limit <= 0
 
-        used = previous_results.sum { |text| [capped_size(text), result_limit].min }
         [result_limit, (input_budget * BATCH_SHARE).floor - used - SHORT_RESULT_TOKENS].min
+      end
+
+      # Tokens one result counts for in its batch.
+      def batch_size(text)
+        return 0 if result_limit <= 0
+
+        [capped_size(text), result_limit].min
       end
 
       private

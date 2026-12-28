@@ -39,6 +39,7 @@ module DiscourseAi
                     :authorized_image_upload_ids,
                     :view_image_invocations,
                     :tool_result_token_limit,
+                    :tool_result_guard,
                     :execution_context,
                     :subagent_execution_state,
                     :subagent_depth,

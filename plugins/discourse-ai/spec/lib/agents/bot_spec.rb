@@ -214,12 +214,14 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
     it "lets tools that cut at item boundaries share a batch without the guard cutting them" do
       reader = Fabricate(:user, refresh_auto_groups: true)
-      small = Fabricate(:llm_model, name: "gpt-4", max_prompt_tokens: 16_000)
+      # a small output reserve gives the bot's guard a larger limit than a plain guard
+      small =
+        Fabricate(:llm_model, name: "gpt-4", max_prompt_tokens: 16_000, max_output_tokens: 1024)
       record = Fabricate(:ai_agent, tools: ["ReadPrivateMessage"])
       agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: small)
       long_raw = (1..300).map { |i| "This is sentence #{i} of a long reply." }.join(" ")
       reads =
-        3.times.map do |i|
+        4.times.map do |i|
           topic =
             create_post(
               user: reader,
@@ -238,7 +240,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           )
         end
       context = private_conversation_context(reader)
-      context.messages = [{ type: :user, content: "Summarise my three messages" }]
+      context.messages = [{ type: :user, content: "Summarise my four messages" }]
 
       DiscourseAi::Completions::Llm.with_prepared_responses([reads, "Done"]) do |_, _, prompts|
         agent_bot.reply(context)
@@ -247,10 +249,13 @@ RSpec.describe DiscourseAi::Agents::Bot do
             JSON.parse(message[:content]) if message[:type] == :tool
           end
 
-        # whole posts in the first two; the full batch leaves the third no room
-        expect(results.first(2).map { |result| result["posts"].length }).to eq([1, 1])
-        expect(results.first(2).flat_map { |result| result["posts"].pluck("raw") }).to all(
-          eq(long_raw),
+        # two whole posts, then a marked cut in the room left, then no room at all
+        expect(results.first(2).flat_map { |result| result["posts"].pluck("raw") }).to eq(
+          [long_raw, long_raw],
+        )
+        expect(results.third["posts"].sole).to include(
+          "truncated" => true,
+          "raw" => start_with("This is sentence 1"),
         )
         expect(results.last).to eq(
           "status" => "error",
