@@ -27,13 +27,6 @@ DiscourseWorkflows::Engine.routes.draw do
           }
       get "/workflows/:id/settings" => "admin#index", :constraints => { id: /\d+/ }
       get "/workflows/:id/variables" => "admin#index", :constraints => { id: /\d+/ }
-      get "/workflows/:id/variables/manage" => "admin#index", :constraints => { id: /\d+/ }
-      get "/workflows/:id/variables/new" => "admin#index", :constraints => { id: /\d+/ }
-      get "/workflows/:id/variables/:variable_id/edit" => "admin#index",
-          :constraints => {
-            id: /\d+/,
-            variable_id: /\d+/,
-          }
       get "/workflows/:id/versions" => "admin#index", :constraints => { id: /\d+/ }
     end
 

@@ -1,78 +1,214 @@
 import Component from "@glimmer/component";
-import { cached } from "@glimmer/tracking";
+import { concat } from "@ember/helper";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
-import SiteSettingComponent from "discourse/admin/components/site-setting";
-import SiteSetting from "discourse/admin/models/site-setting";
+import DMenu from "discourse/float-kit/components/d-menu";
 import { ajax } from "discourse/lib/ajax";
-import { escapeExpression } from "discourse/lib/utilities";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import { popupAjaxError } from "discourse/lib/ajax-error";
+import { clipboardCopy } from "discourse/lib/utilities";
+import Category from "discourse/models/category";
+import DButton from "discourse/ui-kit/d-button";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
-import WorkflowVariableList from "./variable-list.gjs";
+import { workflowVariableTypeLabel } from "../../lib/workflows/variable-types.js";
+import AdminTable from "./admin-table.gjs";
+import EmptyState from "./empty-state.gjs";
 import VariablesPublishNotice from "./variables-publish-notice.gjs";
+import WorkflowVariableModal from "./workflow-variable-modal.gjs";
 
-const VARIABLE_TYPE_TO_SITE_SETTING_TYPE = {
-  string: { type: "string" },
-  integer: { type: "integer" },
-  boolean: { type: "bool" },
-  enum: { type: "enum" },
-  category: { type: "category" },
-  category_list: { type: "list", list_type: "category" },
-  group: { type: "group" },
-  group_list: { type: "list", list_type: "group" },
-  tag_list: { type: "list", list_type: "tag" },
-  simple_list: { type: "simple_list" },
-};
-
-// trackChanges = false keeps these rows out of the global unsaved-changes
-// banner used by the real site settings page, since they aren't site settings.
-class WorkflowVariableRow extends SiteSettingComponent {
+export default class WorkflowVariables extends Component {
+  @service currentUser;
+  @service dialog;
+  @service modal;
+  @service site;
   @service toasts;
 
-  trackChanges = false;
-
-  // These rows have no "default" concept to compare against (buildVariableSetting
-  // always sets default: ""), so the inherited overridden/reset UI is meaningless.
-  get groupedOverridden() {
-    return false;
+  get workflow() {
+    return this.args.workflow;
   }
 
-  get overridden() {
-    return false;
+  get variables() {
+    return this.workflow.variables;
   }
 
-  get staffLogFilter() {
-    return null;
+  get basePath() {
+    return `/admin/plugins/discourse-workflows/workflows/${this.workflow.id}/variables`;
   }
 
-  async _save(settings) {
-    const setting = settings[0];
-    const wasPublished = Boolean(setting.workflow.activeVersionId);
-
-    const response = await ajax(
-      `/admin/plugins/discourse-workflows/workflows/${setting.workflow.id}/variables/${setting.workflowVariableId}/value.json`,
-      { type: "PUT", data: { value: setting.buffered.get("value") } }
+  get #isPublished() {
+    return (
+      Boolean(this.workflow.activeVersionId) &&
+      !this.workflow.hasUnpublishedChanges
     );
+  }
 
-    // Mutated in place (not reassigned) so other rows' @cached SiteSetting
-    // wrappers aren't rebuilt, discarding their own in-progress edits.
-    const savedVariable = setting.workflow.variables.find(
-      (variable) => variable.id === setting.workflowVariableId
-    );
-    if (savedVariable) {
-      Object.assign(savedVariable, response.variable);
+  @action
+  addVariable() {
+    this.modal.show(WorkflowVariableModal, {
+      model: {
+        variable: null,
+        variables: this.variables,
+        onSave: (data) => this.createVariable(data),
+      },
+    });
+  }
+
+  @action
+  editVariable(variable) {
+    this.modal.show(WorkflowVariableModal, {
+      model: {
+        variable,
+        variables: this.variables,
+        onSave: (data) => this.updateVariable(variable, data),
+      },
+    });
+  }
+
+  @action
+  deleteVariable(variable) {
+    this.dialog.deleteConfirm({
+      message: i18n("discourse_workflows.variables.delete_confirm", {
+        key: variable.key,
+      }),
+      didConfirm: async () => {
+        try {
+          const response = await ajax(`${this.basePath}/${variable.id}.json`, {
+            type: "DELETE",
+          });
+          this.workflow.variables = this.variables.filter(
+            (v) => v.id !== variable.id
+          );
+          this.#applyWorkflowState(response.workflow);
+        } catch (e) {
+          popupAjaxError(e);
+        }
+      },
+    });
+  }
+
+  @action
+  async copySyntax(key) {
+    await clipboardCopy(`$workflow_vars.${key}`);
+    this.toasts.success({
+      duration: "short",
+      data: { message: i18n("discourse_workflows.variables.copied") },
+    });
+  }
+
+  @action
+  displayValue(variable) {
+    const value = variable.value ?? "";
+    if (value === "") {
+      return "";
     }
 
-    setting.workflow.setProperties({
-      versionId: response.workflow.version_id,
-      activeVersionId: response.workflow.active_version_id,
-      hasUnpublishedChanges: response.workflow.has_unpublished_changes,
+    const parts = value.split("|");
+
+    switch (variable.variable_type) {
+      case "boolean":
+        return i18n(value === "true" ? "yes_value" : "no_value");
+      case "category":
+      case "category_list":
+        return parts
+          .map((id) => Category.findById(parseInt(id, 10))?.name ?? id)
+          .join(", ");
+      case "group":
+      case "group_list":
+        return parts
+          .map(
+            (id) =>
+              this.site.groups?.find((group) => `${group.id}` === id)?.name ??
+              id
+          )
+          .join(", ");
+      case "tag_list":
+      case "simple_list":
+        return parts.join(", ");
+      default:
+        return value;
+    }
+  }
+
+  async createVariable({ value, ...definition }) {
+    const wasPublished = this.#isPublished;
+    const result = await ajax(`${this.basePath}.json`, {
+      type: "POST",
+      data: definition,
     });
+    this.#applyResult(result);
+
+    if (!this.#sameValue(definition.variable_type, "", value)) {
+      await this.#saveValue(result.variable, value);
+    }
+
+    this.#toastIfPublished(wasPublished);
+  }
+
+  async updateVariable(variable, { value, ...definition }) {
+    const wasPublished = this.#isPublished;
+    const typeChanged =
+      variable.variable_type !== definition.variable_type ||
+      JSON.stringify(variable.type_options ?? {}) !==
+        JSON.stringify(definition.type_options);
+
+    // The backend refuses a type change while a value of the old type is set.
+    if (typeChanged && (variable.value ?? "") !== "") {
+      variable = await this.#saveValue(variable, "");
+    }
 
     if (
-      wasPublished &&
-      response.workflow.active_version_id &&
-      !response.workflow.has_unpublished_changes
+      typeChanged ||
+      variable.key !== definition.key ||
+      (variable.description ?? "") !== definition.description
     ) {
+      const result = await ajax(`${this.basePath}/${variable.id}.json`, {
+        type: "PUT",
+        data: definition,
+      });
+      variable = this.#applyResult(result);
+    }
+
+    if (!this.#sameValue(definition.variable_type, variable.value, value)) {
+      await this.#saveValue(variable, value);
+    }
+
+    this.#toastIfPublished(wasPublished);
+  }
+
+  #sameValue(variableType, saved, value) {
+    // An unset boolean shows as "off", so saving "false" would change nothing.
+    const normalizedSaved =
+      variableType === "boolean" ? saved || "false" : (saved ?? "");
+    return normalizedSaved === value;
+  }
+
+  async #saveValue(variable, value) {
+    const result = await ajax(`${this.basePath}/${variable.id}/value.json`, {
+      type: "PUT",
+      data: { value },
+    });
+    return this.#applyResult(result);
+  }
+
+  #applyResult({ variable, workflow }) {
+    const exists = this.variables.some((v) => v.id === variable.id);
+    this.workflow.variables = exists
+      ? this.variables.map((v) => (v.id === variable.id ? variable : v))
+      : [...this.variables, variable];
+    this.#applyWorkflowState(workflow);
+    return variable;
+  }
+
+  #applyWorkflowState(workflow) {
+    this.workflow.setProperties({
+      versionId: workflow.version_id,
+      activeVersionId: workflow.active_version_id,
+      hasUnpublishedChanges: workflow.has_unpublished_changes,
+    });
+  }
+
+  #toastIfPublished(wasPublished) {
+    if (wasPublished && this.#isPublished) {
       this.toasts.success({
         duration: "short",
         data: {
@@ -82,66 +218,109 @@ class WorkflowVariableRow extends SiteSettingComponent {
         },
       });
     }
-
-    return response;
-  }
-}
-
-function buildVariableSetting(variable, workflow) {
-  const { type, list_type } =
-    VARIABLE_TYPE_TO_SITE_SETTING_TYPE[variable.variable_type] ??
-    VARIABLE_TYPE_TO_SITE_SETTING_TYPE.string;
-
-  return SiteSetting.create({
-    setting: variable.key,
-    humanized_name: variable.label,
-    description: escapeExpression(variable.description),
-    type,
-    list_type,
-    valid_values: variable.type_options?.choices,
-    value: variable.value ?? "",
-    default: "",
-    workflow,
-    workflowVariableId: variable.id,
-  });
-}
-
-export default class WorkflowVariables extends Component {
-  get description() {
-    const workflow = this.args.workflow;
-    const willAutoPublish =
-      Boolean(workflow.activeVersionId) && !workflow.hasUnpublishedChanges;
-
-    return i18n(
-      willAutoPublish
-        ? "discourse_workflows.workflow_variables.description_will_publish"
-        : "discourse_workflows.workflow_variables.description_will_draft"
-    );
-  }
-
-  @cached
-  get variableSettings() {
-    return this.args.workflow.variables.map((variable) =>
-      buildVariableSetting(variable, this.args.workflow)
-    );
   }
 
   <template>
-    {{#if @workflow.variables.length}}
-      <VariablesPublishNotice @workflow={{@workflow}} />
+    {{#if this.variables.length}}
+      <VariablesPublishNotice @workflow={{this.workflow}} />
     {{/if}}
 
-    <DPageSubheader
-      @descriptionLabel={{this.description}}
-      @titleLabel={{i18n "discourse_workflows.workflow_variables.title"}}
-    />
-
-    <section class="form-horizontal settings workflows-variables__field-values">
-      {{#each this.variableSettings as |setting|}}
-        <WorkflowVariableRow @setting={{setting}} />
-      {{/each}}
-    </section>
-
-    <WorkflowVariableList @workflow={{@workflow}} />
+    <AdminTable @canLoadMore={{false}} @items={{this.variables}}>
+      <:empty>
+        <EmptyState
+          @buttonLabel="discourse_workflows.variables.add_first"
+          @description={{i18n
+            "discourse_workflows.workflow_variables.empty_description"
+          }}
+          @emoji="wave"
+          @onAction={{this.addVariable}}
+          @title={{i18n
+            "discourse_workflows.variables.empty_title"
+            username=this.currentUser.displayName
+          }}
+        />
+      </:empty>
+      <:toolbar>
+        <DButton
+          class="btn-primary btn-small"
+          @action={{this.addVariable}}
+          @icon="plus"
+          @label="discourse_workflows.variables.add"
+        />
+      </:toolbar>
+      <:head>
+        <th class="d-table__header-cell">{{i18n
+            "discourse_workflows.variables.key"
+          }}</th>
+        <th class="d-table__header-cell">{{i18n
+            "discourse_workflows.variables.value"
+          }}</th>
+        <th class="d-table__header-cell">{{i18n
+            "discourse_workflows.workflow_variables.type"
+          }}</th>
+        <th class="d-table__header-cell">{{i18n
+            "discourse_workflows.variables.usage_syntax"
+          }}</th>
+        <th class="d-table__header-cell"></th>
+      </:head>
+      <:row as |variable|>
+        <td class="d-table__cell --overview">
+          <strong class="d-table__overview-name">{{variable.key}}</strong>
+        </td>
+        <td class="d-table__cell --detail">
+          <div class="d-table__mobile-label">
+            {{i18n "discourse_workflows.variables.value"}}
+          </div>
+          {{this.displayValue variable}}
+        </td>
+        <td class="d-table__cell --detail">
+          <div class="d-table__mobile-label">
+            {{i18n "discourse_workflows.workflow_variables.type"}}
+          </div>
+          {{workflowVariableTypeLabel variable.variable_type}}
+        </td>
+        <td class="d-table__cell --detail">
+          <div class="d-table__mobile-label">
+            {{i18n "discourse_workflows.variables.usage_syntax"}}
+          </div>
+          <DButton
+            class="btn-flat btn-small"
+            @action={{fn this.copySyntax variable.key}}
+            @icon="copy"
+            @title="discourse_workflows.variables.copy_syntax"
+            @translatedLabel={{concat "$workflow_vars." variable.key}}
+          />
+        </td>
+        <td class="d-table__cell --controls">
+          <div class="d-table__cell-actions">
+            <DButton
+              class="btn-default btn-small"
+              @action={{fn this.editVariable variable}}
+              @label="discourse_workflows.edit"
+              @title="discourse_workflows.workflow_variables.edit_variable"
+            />
+            <DMenu
+              @icon="ellipsis-vertical"
+              @identifier="workflows-workflow-variable-menu"
+              @title={{i18n "discourse_workflows.more_options"}}
+              @triggerClass="btn-default"
+            >
+              <:content>
+                <DDropdownMenu as |dropdown|>
+                  <dropdown.item>
+                    <DButton
+                      class="btn-danger"
+                      @action={{fn this.deleteVariable variable}}
+                      @icon="trash-can"
+                      @label="discourse_workflows.delete"
+                    />
+                  </dropdown.item>
+                </DDropdownMenu>
+              </:content>
+            </DMenu>
+          </div>
+        </td>
+      </:row>
+    </AdminTable>
   </template>
 }
