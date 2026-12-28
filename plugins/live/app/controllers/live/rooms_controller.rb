@@ -428,8 +428,11 @@ module Live
         @room,
         current_user.id,
         clear_screen_state: clear_screen_state,
+        raise_on_failure: true,
       )
       head :no_content
+    rescue Live::IngressManager::Error => e
+      render_json_error(e.message, status: 422)
     end
 
     def leave

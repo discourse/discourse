@@ -77,7 +77,7 @@ module Live
 
           if response.status == 200
             { ok: true, data: JSON.parse(response.body), latency_ms: latency_ms }
-          elsif response.status == 404 && accept_not_found
+          elsif response.status == 404 && accept_not_found && twirp_not_found?(response.body)
             { ok: true, data: {}, latency_ms: latency_ms }
           else
             Live.warn("[live-livekit] #{method} failed: HTTP #{response.status}")
@@ -100,6 +100,13 @@ module Live
         rescue FinalDestination::RequestError => e
           Live.warn("[live-livekit] #{method} failed: #{e.class}")
           { ok: false, error: e.class.to_s, uncertain: true, latency_ms: elapsed_ms(started) }
+        end
+
+        def twirp_not_found?(body)
+          parsed = JSON.parse(body.to_s)
+          parsed.is_a?(Hash) && parsed["code"] == "not_found"
+        rescue JSON::ParserError
+          false
         end
 
         def elapsed_ms(started)

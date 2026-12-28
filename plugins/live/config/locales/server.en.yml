@@ -127,6 +127,7 @@ en:
       ingress_unavailable: "OBS streaming is not available for this call."
       ingress_not_allowed: "You are not allowed to stream from OBS in this room."
       ingress_failed: "Could not start the OBS stream. Contact your site administrator."
+      ingress_stop_failed: "Could not stop the OBS stream on the server. Stop streaming directly in OBS Studio to disconnect immediately."
     reviewable_score_types:
       notify_moderators:
         pm_title: "A live room participant requires staff attention"

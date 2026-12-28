@@ -126,6 +126,7 @@ export default class LiveObsStreamModal extends Component {
   @action
   async stopStream() {
     this.stopping = true;
+    this.error = null;
     try {
       await this.liveWebrtc.stopObsIngress(this.room.id);
       this.args.closeModal();
@@ -160,13 +161,16 @@ export default class LiveObsStreamModal extends Component {
           {{#if this.error}}
             <div class="alert alert-error live-obs-stream-modal__error">
               <p>{{this.error}}</p>
-              <DButton
-                class="btn-default live-obs-stream-modal__retry"
-                @action={{this.retry}}
-                @label="live.obs.retry"
-              />
+              {{#unless this.ingress}}
+                <DButton
+                  class="btn-default live-obs-stream-modal__retry"
+                  @action={{this.retry}}
+                  @label="live.obs.retry"
+                />
+              {{/unless}}
             </div>
-          {{else if this.ingress}}
+          {{/if}}
+          {{#if this.ingress}}
             <div class="live-obs-stream-modal__status-row">
               <span
                 class={{dConcatClass

@@ -125,4 +125,58 @@ module("Integration | Component | LiveObsStreamModal", function (hooks) {
     assert.strictEqual(this.liveWebrtc.stopCalls, 1, "stops ingress");
     assert.strictEqual(closed, 1, "closes modal after stopping");
   });
+
+  test("keeps modal open and live state when stopping fails", async function (assert) {
+    let closed = 0;
+    const closeModal = () => closed++;
+    const model = this.model;
+    this.liveWebrtc.nextIngress = {
+      ...this.liveWebrtc.nextIngress,
+      connected: true,
+    };
+    this.liveWebrtc.stopObsIngress = async () => {
+      this.liveWebrtc.stopCalls++;
+      throw {
+        jqXHR: {
+          responseJSON: {
+            errors: [
+              "Could not stop the OBS stream on the server. Stop streaming directly in OBS Studio to disconnect immediately.",
+            ],
+          },
+        },
+      };
+    };
+
+    await render(
+      <template>
+        <LiveObsStreamModal
+          @closeModal={{closeModal}}
+          @inline={{true}}
+          @model={{model}}
+        />
+      </template>
+    );
+
+    await click(".live-obs-stream-modal__stop");
+    assert.strictEqual(this.liveWebrtc.stopCalls, 1, "attempted stop");
+    assert.strictEqual(closed, 0, "keeps modal open");
+    assert.dom(".live-obs-stream-modal__error").exists("shows error alert");
+    assert
+      .dom(".live-obs-stream-modal__error")
+      .includesText("Stop streaming directly in OBS Studio");
+    assert
+      .dom(".live-obs-stream-modal__retry")
+      .doesNotExist("hides provision retry button while ingress is active");
+    assert
+      .dom(".live-obs-stream-modal__status")
+      .hasText(i18n("live.obs.status_live"));
+    assert
+      .dom(".live-obs-stream-modal__stop")
+      .exists("keeps stop button visible");
+    assert.strictEqual(
+      this.liveWebrtc.obsIngress?.ingressId,
+      "IN_1",
+      "preserves active obsIngress"
+    );
+  });
 });

@@ -2394,4 +2394,35 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       "posts screen=false to state endpoint"
     );
   });
+
+  test("stopObsIngress retains obsIngress when DELETE returns 422", async function (assert) {
+    pretender.post("/live/rooms/1/ingress", () =>
+      response({
+        ingress: {
+          ingress_id: "IN_1",
+          protocol: "whip",
+          url: "https://whip.example.com/w",
+          stream_key: "sk_secret",
+          transcoding: false,
+        },
+      })
+    );
+    pretender.delete("/live/rooms/1/ingress", () =>
+      response(422, {
+        errors: [
+          "Could not stop the OBS stream on the server. Stop streaming directly in OBS Studio to disconnect immediately.",
+        ],
+      })
+    );
+
+    await this.subject.join(this.room);
+    await this.subject.startObsIngress(1);
+
+    await assert.rejects(this.subject.stopObsIngress(1));
+    assert.strictEqual(
+      this.subject.obsIngress?.ingressId,
+      "IN_1",
+      "retains obsIngress after failed stop"
+    );
+  });
 });

@@ -103,19 +103,41 @@ module Live
         end
       end
 
-      def stop_for_user!(room, user_id, clear_screen_state: true)
+      def stop_for_user!(room, user_id, clear_screen_state: true, raise_on_failure: false)
         user_id = user_id.to_i
         return false if user_id <= 0
 
         info = Live::ParticipantTracker.get_ingress(room.id, user_id)
         return false if info.nil?
 
-        revoke_ingress_id!(room, info[:ingress_id], user_id: user_id) if info[:ingress_id].present?
+        deleted =
+          if info[:ingress_id].present?
+            revoke_ingress_id!(room, info[:ingress_id], user_id: user_id)
+          else
+            true
+          end
+        expel_attempted = false
+        if raise_on_failure && !deleted
+          expel_attempted = true
+          expelled =
+            if Live::Livekit.configured?
+              Live::Livekit::RoomServiceClient.expel(
+                Live::Livekit.room_name(room),
+                Live::Livekit.obs_identity(user_id),
+              )[
+                :ok
+              ]
+            else
+              false
+            end
+          raise Error, I18n.t("live.errors.ingress_stop_failed") unless expelled
+        end
+
         removed =
           Live::ParticipantTracker.remove_ingress(room.id, user_id, ingress_id: info[:ingress_id])
         return false unless removed
 
-        if Live::Livekit.configured?
+        if !expel_attempted && Live::Livekit.configured?
           Live::Livekit::RoomServiceClient.expel(
             Live::Livekit.room_name(room),
             Live::Livekit.obs_identity(user_id),

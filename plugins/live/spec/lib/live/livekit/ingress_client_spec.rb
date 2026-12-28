@@ -155,12 +155,30 @@ RSpec.describe Live::Livekit::IngressClient do
   end
 
   describe ".delete" do
-    it "treats HTTP 200 and HTTP 404 as ok" do
+    it "treats HTTP 200 and Twirp not_found 404 as ok" do
       twirp_stub("DeleteIngress").to_return(status: 200, body: "{}")
       expect(described_class.delete("IN_1")[:ok]).to eq(true)
 
-      twirp_stub("DeleteIngress").to_return(status: 404, body: "not found")
+      twirp_stub("DeleteIngress").to_return(
+        status: 404,
+        body: { code: "not_found", msg: "ingress not found" }.to_json,
+      )
       expect(described_class.delete("IN_missing")[:ok]).to eq(true)
+    end
+
+    it "treats non-not_found HTTP 404 responses as failures" do
+      twirp_stub("DeleteIngress").to_return(
+        status: 404,
+        body: { code: "bad_route", msg: "no handler" }.to_json,
+      )
+      result = described_class.delete("IN_bad_route")
+      expect(result[:ok]).to eq(false)
+      expect(result[:error]).to eq("HTTP 404")
+
+      twirp_stub("DeleteIngress").to_return(status: 404, body: "not found")
+      result = described_class.delete("IN_proxy_404")
+      expect(result[:ok]).to eq(false)
+      expect(result[:error]).to eq("HTTP 404")
     end
   end
 

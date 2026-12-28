@@ -566,7 +566,7 @@ en:
         close: "Close"
         retry: "Try again"
         start_failed: "Could not start the OBS stream."
-        stop_failed: "Could not stop the OBS stream."
+        stop_failed: "Could not stop the OBS stream on the server. Stop streaming directly in OBS Studio to disconnect immediately."
       admin:
         title: "Live"
         reports_title: "Reports"

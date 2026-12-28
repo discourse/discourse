@@ -162,6 +162,65 @@ RSpec.describe Live::RoomsController do
       expect(response.status).to eq(204)
       expect(delete_stub).to have_been_requested.once
     end
+
+    it "returns 422 and keeps state when both DeleteIngress and RemoveParticipant fail" do
+      session_id = join_user(user)
+      sign_in(user)
+      stub_create
+      post "/live/rooms/#{room.id}/ingress.json", params: { participant_session_id: session_id }
+      Live::ParticipantTracker.update_metadata(room.id, user.id, { is_screen_sharing: true })
+
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress",
+      ).to_return(status: 500, body: "boom")
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+      ).to_return(status: 500, body: "boom")
+
+      delete "/live/rooms/#{room.id}/ingress.json", params: { participant_session_id: session_id }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to include(I18n.t("live.errors.ingress_stop_failed"))
+      expect(Live::ParticipantTracker.get_ingress(room.id, user.id)).to be_present
+      expect(
+        Live::ParticipantTracker
+          .pending_ingress_revocations(room.id)
+          .map { |entry| entry[:ingress_id] },
+      ).to include("IN_1")
+      expect(Live::ParticipantTracker.get_metadata(room.id, user.id)[:is_screen_sharing]).to eq(
+        true,
+      )
+    end
+
+    it "returns 204 and retains pending revocation when DeleteIngress fails but RemoveParticipant succeeds" do
+      session_id = join_user(user)
+      sign_in(user)
+      stub_create
+      post "/live/rooms/#{room.id}/ingress.json", params: { participant_session_id: session_id }
+      Live::ParticipantTracker.update_metadata(room.id, user.id, { is_screen_sharing: true })
+
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress",
+      ).to_return(status: 500, body: "boom")
+      expel_stub = stub_expel
+
+      delete "/live/rooms/#{room.id}/ingress.json", params: { participant_session_id: session_id }
+
+      expect(response.status).to eq(204)
+      expect(expel_stub).to have_been_requested.once
+      expect(Live::ParticipantTracker.get_ingress(room.id, user.id)).to be_nil
+      expect(
+        Live::ParticipantTracker
+          .pending_ingress_revocations(room.id)
+          .map { |entry| entry[:ingress_id] },
+      ).to include("IN_1")
+      expect(Live::ParticipantTracker.get_metadata(room.id, user.id)[:is_screen_sharing]).to eq(
+        false,
+      )
+    end
   end
 
   describe "revocation hooks" do

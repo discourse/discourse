@@ -1805,15 +1805,6 @@ export default class LiveWebrtcService extends Service {
     { skipServer = false } = {}
   ) {
     const targetRoomId = roomId ?? this.obsIngress?.roomId;
-    this.#clearObsState(targetRoomId);
-
-    if (targetRoomId && !this.localVideoKind) {
-      this.liveRooms?.setParticipantVideoState(
-        targetRoomId,
-        this.currentUser?.id,
-        { is_screen_sharing: false }
-      );
-    }
 
     if (!skipServer && targetRoomId) {
       await ajax(`/live/rooms/${targetRoomId}/ingress`, {
@@ -1823,6 +1814,16 @@ export default class LiveWebrtcService extends Service {
           clear_screen_state: this.localVideoKind !== "screen",
         },
       });
+    }
+
+    this.#clearObsState(targetRoomId);
+
+    if (targetRoomId && !this.localVideoKind) {
+      this.liveRooms?.setParticipantVideoState(
+        targetRoomId,
+        this.currentUser?.id,
+        { is_screen_sharing: false }
+      );
     }
   }
 
@@ -1868,7 +1869,12 @@ export default class LiveWebrtcService extends Service {
     if (cameraWasActive) {
       this.#setCameraPreferred(false, userId);
     } else if (this.isObsActiveIn(this.activeRoomId)) {
-      await this.stopObsIngress(this.activeRoomId);
+      try {
+        await this.stopObsIngress(this.activeRoomId);
+      } catch (error) {
+        popupAjaxError(error);
+        return;
+      }
     }
 
     const result = await this.#localVideo.toggleCamera();
@@ -1890,7 +1896,12 @@ export default class LiveWebrtcService extends Service {
       this.localVideoKind === "screen" &&
       this.isObsActiveIn(this.activeRoomId)
     ) {
-      await this.stopObsIngress(this.activeRoomId);
+      try {
+        await this.stopObsIngress(this.activeRoomId);
+      } catch (error) {
+        popupAjaxError(error);
+        return;
+      }
     }
     this.#localRecording.sync();
 
