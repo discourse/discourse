@@ -1812,6 +1812,18 @@ RSpec.describe ListController do
       expect(json["topic_list"]["topics"].size).to eq(2)
     end
 
+    it "shows category moderators their own unlisted topics outside the categories they moderate" do
+      SiteSetting.enable_category_group_moderation = true
+      group.add(user2)
+      Fabricate(:category_moderation_group, category: Fabricate(:category), group:)
+      unlisted = Fabricate(:topic, user: user2, category: Fabricate(:category), visible: false)
+
+      get "/topics/created-by/#{user2.username}.json", params: { status: "unlisted" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([unlisted.id])
+    end
+
     it "supports a period in the username" do
       user.update!(username: "myname.test")
       get "/topics/created-by/#{user.username}", xhr: true

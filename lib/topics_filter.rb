@@ -183,7 +183,8 @@ class TopicsFilter
     when "deleted"
       @scope = @scope.only_deleted
       if !@guardian.can_delete_all_posts_and_topics?
-        @scope = @scope.where(category_id: @guardian.moderated_category_ids)
+        @scope =
+          @scope.unscope(where: :visible).where(category_id: @guardian.moderated_category_ids)
       end
     when "public"
       @scope = @scope.joins(:category).where("NOT categories.read_restricted")
