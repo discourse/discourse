@@ -8,8 +8,7 @@ module DiscourseAi
           def can_translate?(llm_model)
             return false if llm_model.url.to_s.include?("/v1/responses")
 
-            llm_model.provider == "open_router" || llm_model.provider == "open_ai" ||
-              llm_model.provider == "azure"
+            %w[open_router trusted_router open_ai azure].include?(llm_model.provider)
           end
         end
 

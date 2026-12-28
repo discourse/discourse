@@ -40,6 +40,15 @@ Fabricator(:open_router_model, from: :llm_model) do
   url "https://openrouter.ai/api/v1/chat/completions"
 end
 
+Fabricator(:trusted_router_model, from: :llm_model) do
+  display_name "TrustedRouter"
+  name "z-ai/glm-5.3-flash"
+  provider "trusted_router"
+  tokenizer "DiscourseAi::Tokenizer::OpenAiTokenizer"
+  max_prompt_tokens 64_000
+  url "https://api.trustedrouter.com/v1/chat/completions"
+end
+
 Fabricator(:vllm_model, from: :llm_model) do
   display_name "Llama 3.1 vLLM"
   name "meta-llama/Meta-Llama-3.1-70B-Instruct"

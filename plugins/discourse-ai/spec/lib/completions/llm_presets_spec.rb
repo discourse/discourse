@@ -123,6 +123,34 @@ RSpec.describe DiscourseAi::Completions::LlmPresets do
         ],
       )
     end
+
+    it "includes the selected TrustedRouter models with limits and pricing" do
+      preset = described_class.find_provider("trusted_router")
+
+      expect(preset).to include(
+        provider: "trusted_router",
+        endpoint: "https://api.trustedrouter.com/v1/chat/completions",
+      )
+      expect(preset[:models]).to all(include(vision_enabled: true))
+      expect(
+        preset[:models].pluck(
+          :name,
+          :tokens,
+          :max_output_tokens,
+          :input_cost,
+          :cached_input_cost,
+          :output_cost,
+        ),
+      ).to eq(
+        [
+          ["z-ai/glm-5.3-flash", 1_048_576, 131_072, 0.0264, 0.0264, 0.0739],
+          ["deepseek/deepseek-v4.1-flash-1214", 1_048_576, 393_216, 0.0306, 0.01, 0.1804],
+          ["moonshotai/kimi-k3.1-pro", 1_048_576, 943_718, 0.2532, 0.1266, 4.1567],
+          ["tencent/hy4-flash", 1_048_576, 65_536, 0.0422, 0.01, 0.1688],
+          ["minimax/minimax-m3.1-flash", 1_048_576, 524_288, 0.1583, 0.0158, 0.633],
+        ],
+      )
+    end
   end
 
   describe ".find_model" do
