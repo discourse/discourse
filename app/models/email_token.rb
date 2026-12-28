@@ -52,7 +52,7 @@ class EmailToken < ActiveRecord::Base
     token,
     scope: nil,
     skip_reviewable: false,
-    invalidate_unverified_password: false,
+    keep_password: false,
     preserve_associated_account_id: nil
   )
     User.transaction(requires_new: true) do
@@ -68,16 +68,10 @@ class EmailToken < ActiveRecord::Base
         return
       end
 
-      if invalidate_unverified_password && user.unverified_registration?
-        user.user_password&.destroy!
-        user.user_associated_accounts.where.not(id: preserve_associated_account_id).destroy_all
-      end
-
-      email_token.update!(confirmed: true)
-
       user.send_welcome_message = !user.active?
+      user.mark_active(keep_password:, preserve_associated_account_id:)
       user.email = email_token.email
-      user.active = true
+      email_token.update!(confirmed: true)
       user.custom_fields.delete("activation_reminder")
       user.save!
       user.create_reviewable if !skip_reviewable

@@ -48,6 +48,29 @@ describe "admin:create" do
     expect(user.confirm_password?("a-brand-new-password")).to eq(true)
   end
 
+  it "removes unverified associated accounts of an existing registration" do
+    user = Fabricate(:inactive_user)
+    Fabricate(:user_associated_account, user:, provider_name: "github")
+
+    run_with_env("ADMIN_EMAIL" => user.email, "ADMIN_PASSWORD" => "a-brand-new-password")
+
+    expect(user.reload.user_associated_accounts).to be_empty
+    expect(user.confirm_password?("a-brand-new-password")).to eq(true)
+  end
+
+  it "keeps the credentials of an existing registration when the update is rejected" do
+    user = Fabricate(:inactive_user, password: "the-original-password")
+    account = Fabricate(:user_associated_account, user:, provider_name: "github")
+
+    expect {
+      run_with_env("ADMIN_EMAIL" => user.email, "ADMIN_PASSWORD" => "short")
+    }.to raise_error(SystemExit)
+
+    user = User.find(user.id)
+    expect(user.confirm_password?("the-original-password")).to eq(true)
+    expect(user.user_associated_accounts).to contain_exactly(account)
+  end
+
   it "exits with the validation errors when the user is invalid" do
     expect {
       run_with_env("ADMIN_EMAIL" => "weak@example.com", "ADMIN_PASSWORD" => "short")
@@ -67,5 +90,16 @@ describe "admin:create" do
     }.to raise_error(SystemExit)
 
     expect(User.find_by_email("prod@example.com")).to be_nil
+  end
+end
+
+describe "admin:invite" do
+  it "removes the password of an unverified registration" do
+    user = Fabricate(:inactive_user)
+
+    capture_stdout { invoke_rake_task("admin:invite", user.email) }
+
+    expect(user.reload).to have_attributes(admin: true, active: true)
+    expect(user).not_to have_password
   end
 end

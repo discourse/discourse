@@ -137,8 +137,10 @@ class DiscourseConnect < DiscourseConnectBase
     change_external_attributes_and_override(sso_record, user)
 
     if sso_record && (user = sso_record.user) && !user.active && !require_activation
-      user.active = true
-      user.save!
+      user.transaction do
+        user.mark_active
+        user.save!
+      end
       user.enqueue_welcome_message("welcome_user") unless suppress_welcome_message
       user.set_automatic_groups
     end

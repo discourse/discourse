@@ -3487,6 +3487,14 @@ RSpec.describe User do
       expect(user.staged).to eq(false)
     end
 
+    it "keeps the email confirmed" do
+      Fabricate(:email_token, user:, confirmed: true)
+
+      user.unstage!
+
+      expect(user).to be_email_confirmed
+    end
+
     it "triggers an event" do
       event = DiscourseEvent.track(:user_unstaged) { user.unstage! }
       expect(event).to be_present

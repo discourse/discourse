@@ -99,7 +99,7 @@ module DiscourseDev
       admin.grant_admin!
       admin.change_trust_level!(1) if admin.trust_level < 1
       admin.email_tokens.update_all confirmed: true
-      admin.activate
+      admin.activate(keep_password: true)
     end
 
     def create_admin_user_from_input

@@ -1051,8 +1051,11 @@ class User < ActiveRecord::Base
   end
 
   def unverified_registration?
-    !active? && !seen_before? && !email_tokens.where(confirmed: true).exists? &&
-      single_sign_on_record&.external_email.blank?
+    !active? && !seen_before? &&
+      !email_tokens
+        .where(confirmed: true)
+        .where("scope IS DISTINCT FROM ?", EmailToken.scopes[:email_update])
+        .exists?
   end
 
   def unverified_registration_password?
@@ -1522,19 +1525,25 @@ class User < ActiveRecord::Base
       single_sign_on_record&.external_email&.downcase == email
   end
 
-  def activate(
-    activation_email = email,
-    invalidate_unverified_password: false,
-    preserve_associated_account_id: nil
-  )
+  def activate(activation_email = email, keep_password: false, preserve_associated_account_id: nil)
     email_token = email_tokens.create!(email: activation_email, scope: EmailToken.scopes[:signup])
     EmailToken.confirm(
       email_token.token,
       scope: EmailToken.scopes[:signup],
-      invalidate_unverified_password:,
+      keep_password:,
       preserve_associated_account_id:,
     )
     reload
+  end
+
+  def mark_active(keep_password: false, preserve_associated_account_id: nil)
+    if !keep_password && unverified_registration?
+      user_password&.destroy!
+      association(:user_password).reset
+      user_associated_accounts.where.not(id: preserve_associated_account_id).destroy_all
+    end
+
+    self.active = true
   end
 
   def deactivate(performed_by)
