@@ -49,6 +49,23 @@ module DiscourseAi
 
         private
 
+        # The bot's guard cuts a larger result in the middle of its JSON, so a tool that
+        # can drop whole items fits its result to this first.
+        # Infinite when nothing shortens results. Without the bot, such as in a direct
+        # call, this comes from a guard without the bot's output reserve.
+        def result_token_limit
+          context&.tool_result_token_limit || result_guard.next_result_limit([])
+        end
+
+        # counted the way the guard counts, so "fits" means the same to both
+        def result_tokens(result)
+          result_guard.capped_size(result.to_json)
+        end
+
+        def result_guard
+          @result_guard ||= Completions::ToolResultGuard.new(llm)
+        end
+
         def mcp_operation
           self.class.mcp_tool.implementation
         end

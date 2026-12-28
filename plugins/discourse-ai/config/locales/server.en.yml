@@ -1845,9 +1845,10 @@ en:
       list_private_messages:
         errors:
           not_allowed: "The assistant can list only your own personal messages and those of groups you belong to."
+          too_large: "Not even one personal message fits in the room left for tool results. List them on their own, or with a smaller per_page."
       read_private_message:
         errors:
-          too_large: "This personal message is too large to read in one result."
+          too_large: "This personal message does not fit in the room left for tool results. Read it on its own, or read fewer posts at a time."
       list_reports:
         errors:
           not_allowed: "Only staff can list the site's reports."

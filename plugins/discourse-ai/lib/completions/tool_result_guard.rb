@@ -12,6 +12,7 @@ module DiscourseAi
       MAX_RESULT_TOKENS = 25_000
       RESULT_SHARE = 0.25
       BATCH_SHARE = 0.5
+      SHORT_RESULT_TOKENS = 100
       # Huge results are tokenized in slices so counting stops once over the limit.
       SCAN_CHARS = 64_000
       OMISSION_NOTICE =
@@ -42,11 +43,22 @@ module DiscourseAi
         total
       end
 
-      private
-
       def result_limit
         @result_limit ||= [MAX_RESULT_TOKENS, (input_budget * RESULT_SHARE).floor].min
       end
+
+      # Tokens the next result of a batch can use before it is shortened, given the
+      # results already in the batch. Tools that can cut their own results cleanly, at
+      # item boundaries, fit them to this. Infinite when the guard shortens nothing.
+      # The batch keeps room for one short result after it, such as a tool's error.
+      def next_result_limit(previous_results)
+        return Float::INFINITY if result_limit <= 0
+
+        used = previous_results.sum { |text| [capped_size(text), result_limit].min }
+        [result_limit, (input_budget * BATCH_SHARE).floor - used - SHORT_RESULT_TOKENS].min
+      end
+
+      private
 
       # Largest per-result limit whose capped total fits the batch budget.
       def batch_limit(sizes)

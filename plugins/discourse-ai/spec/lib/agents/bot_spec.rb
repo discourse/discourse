@@ -212,6 +212,53 @@ RSpec.describe DiscourseAi::Agents::Bot do
       end
     end
 
+    it "lets tools that cut at item boundaries share a batch without the guard cutting them" do
+      reader = Fabricate(:user, refresh_auto_groups: true)
+      small = Fabricate(:llm_model, name: "gpt-4", max_prompt_tokens: 16_000)
+      record = Fabricate(:ai_agent, tools: ["ReadPrivateMessage"])
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: small)
+      long_raw = (1..300).map { |i| "This is sentence #{i} of a long reply." }.join(" ")
+      reads =
+        3.times.map do |i|
+          topic =
+            create_post(
+              user: reader,
+              raw: long_raw,
+              archetype: Archetype.private_message,
+              target_usernames: [Fabricate(:user).username],
+            ).topic
+          2.times { create_post(user: reader, topic_id: topic.id, raw: long_raw) }
+          DiscourseAi::Completions::ToolCall.new(
+            id: "read#{i}",
+            name: "discourse_read_private_message",
+            parameters: {
+              topic_id: topic.id,
+              post_limit: 3,
+            },
+          )
+        end
+      context = private_conversation_context(reader)
+      context.messages = [{ type: :user, content: "Summarise my three messages" }]
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([reads, "Done"]) do |_, _, prompts|
+        agent_bot.reply(context)
+        results =
+          prompts.last.messages.filter_map do |message|
+            JSON.parse(message[:content]) if message[:type] == :tool
+          end
+
+        # whole posts in the first two; the full batch leaves the third no room
+        expect(results.first(2).map { |result| result["posts"].length }).to eq([1, 1])
+        expect(results.first(2).flat_map { |result| result["posts"].pluck("raw") }).to all(
+          eq(long_raw),
+        )
+        expect(results.last).to eq(
+          "status" => "error",
+          "error" => I18n.t("discourse_ai.ai_bot.read_private_message.errors.too_large"),
+        )
+      end
+    end
+
     it "does not force a tool that is hidden in this conversation, and tells the model it is unavailable" do
       record =
         Fabricate(

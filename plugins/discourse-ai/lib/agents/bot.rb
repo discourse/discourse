@@ -334,6 +334,10 @@ module DiscourseAi
           break if context.cancel_manager.cancelled?
           context.history_snapshot&.verify!
           _, _, provider_output = current_llm.prompt_capacity(prompt, **capacity_options)
+          # probed before the reservation, so a failure cannot leave output reserved
+          result_guard =
+            DiscourseAi::Completions::ToolResultGuard.new(current_llm, **capacity_options)
+          result_guard.result_limit
           reservation =
             work_budget.reserve_generation_output(
               provider_output,
@@ -389,6 +393,14 @@ module DiscourseAi
                   end
 
                   tool_batch_count += 1
+                  context.tool_result_token_limit =
+                    tool_result_token_limit(
+                      result_guard,
+                      prompt.messages.drop(batch_start),
+                      context,
+                      current_llm,
+                      tool,
+                    )
                   tool_result =
                     process_tool(
                       execute:
@@ -457,7 +469,7 @@ module DiscourseAi
           ensure
             work_budget.release_output(reservation)
             cap_tool_batch!(
-              DiscourseAi::Completions::ToolResultGuard.new(current_llm, **capacity_options),
+              result_guard,
               prompt.messages.drop(batch_start),
               raw_context.drop(raw_batch_start),
               batch_evidence,
@@ -734,9 +746,7 @@ module DiscourseAi
           else
             { error: "Not executed — tool batch or work limit reached." }
           end
-        if context.server_owned_tools != false &&
-             context.runtime_tools&.include?(Tools::ViewImage) &&
-             current_llm.llm_model.delegated_vision? && tool.name != Tools::ViewImage.name
+        if adds_available_images?(context, current_llm, tool)
           image_references =
             extract_tool_image_references([invocation_result, tool.custom_raw]).uniq.first(
               MAX_DISCOVERED_IMAGE_REFERENCES,
@@ -805,6 +815,30 @@ module DiscourseAi
 
       # Results are capped once the whole batch is known, so they can share its budget,
       # and the work budget is charged for what the model will see, not the raw output.
+      # What the next tool's result may use, so a tool that cuts at item boundaries is
+      # never cut again by the guard: the room left in this batch, less the image list
+      # the bot may add to the result afterwards.
+      def tool_result_token_limit(guard, batch_messages, context, current_llm, tool)
+        previous = batch_messages.select { |message| message[:type] == :tool }
+        limit = guard.next_result_limit(previous.map { |message| message[:content] })
+        return limit if !adds_available_images?(context, current_llm, tool)
+
+        limit - guard.capped_size({ available_images: worst_case_image_list }.to_json)
+      end
+
+      # real short URLs are base62 hashes, which cost more tokens than repeated letters
+      def worst_case_image_list
+        @worst_case_image_list ||=
+          Array.new(MAX_DISCOVERED_IMAGE_REFERENCES) do |index|
+            "upload://#{Upload.base62_sha1(Digest::SHA1.hexdigest(index.to_s))}.jpeg"
+          end
+      end
+
+      def adds_available_images?(context, current_llm, tool)
+        context.server_owned_tools != false && context.runtime_tools&.include?(Tools::ViewImage) &&
+          current_llm.llm_model.delegated_vision? && tool.name != Tools::ViewImage.name
+      end
+
       def cap_tool_batch!(guard, messages, raw_entries, evidence, work_budget)
         messages = messages.select { |message| message[:type] == :tool }
         return if messages.empty?
