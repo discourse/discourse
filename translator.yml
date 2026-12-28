@@ -52,6 +52,13 @@ files:
     destination_path: plugins/documentation/server.yml
     label: documentation
 
+  - source_path: plugins/live/config/locales/client.en.yml
+    destination_path: plugins/live/client.yml
+    label: live
+  - source_path: plugins/live/config/locales/server.en.yml
+    destination_path: plugins/live/server.yml
+    label: live
+
   - source_path: plugins/discourse-details/config/locales/client.en.yml
     destination_path: plugins/details/client.yml
     label: details
