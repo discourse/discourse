@@ -13,21 +13,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
 
   def return_home
     logo = PageObjects::Components::Logo.new
-    if logo.link_visible?
-      href = find(PageObjects::Components::Logo::LINK_SELECTOR)[:href]
-      if href.present?
-        current = URI.parse(page.current_url)
-        target = URI.join(current, href)
-        if target.scheme == current.scheme && target.host == current.host &&
-             target.port == current.port && ["", "/"].include?(target.path)
-          logo.click
-          return
-        end
-      end
-    end
-    visit("/")
-  rescue URI::InvalidURIError
-    visit("/")
+    logo.link_visible? ? logo.click : visit("/")
   end
 
   read_topics = (skip_examples & %i[topics topics:read]).empty?
@@ -36,13 +22,35 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
   like_post = skip_examples.exclude?(:likes)
   test_login = skip_examples.exclude?(:login)
   test_profile = skip_examples.exclude?(:profile)
+  quick_search = (skip_examples & %i[search search:quick_search]).empty?
+  full_page_search = (skip_examples & %i[search search:full_page]).empty?
+  test_search = full_page_search || quick_search
   topic_actions = read_topics || like_post || reply_to_topic
-  has_logged_in_steps = test_profile || topic_actions || create_topic
+  has_logged_in_steps = test_profile || topic_actions || create_topic || test_search
 
   fab!(:profile_user, :user) if test_profile
 
   let(:login_form) { PageObjects::Pages::Login.new } if test_login
   let(:user_menu) { PageObjects::Components::UserMenu.new } if test_profile
+  let(:search_page) { PageObjects::Pages::Search.new } if test_search
+
+  def run_search(full_page:, quick:)
+    visit(full_page ? "/search" : "/")
+
+    if full_page
+      search_page.type_in_search(topics.first.title)
+      search_page.click_search_button
+      expect(search_page).to have_search_result
+    end
+
+    if quick
+      return_home if full_page
+      search_page.click_search_icon
+      search_page.type_in_search_menu(topics.first.title)
+      search_page.click_search_menu_link
+      expect(search_page).to have_topic_title_for_first_search_result(topics.first.title)
+    end
+  end
 
   example_title =
     if test_login || has_logged_in_steps
@@ -89,6 +97,24 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       expect(page).to have_content(topics.first.first_post.raw)
     end
 
+    default_welcome_banner = false
+    if test_search
+      with_search_indexer_enabled { topics.each { SearchIndexer.index(it, force: true) } }
+      if quick_search
+        default_welcome_banner =
+          SiteSetting.theme_site_settings[Theme.find_default.id][:enable_welcome_banner]
+        if default_welcome_banner
+          Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: false)
+        end
+      end
+
+      run_search(full_page: full_page_search, quick: quick_search)
+
+      if quick_search && default_welcome_banner
+        Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: true)
+      end
+    end
+
     if test_profile
       visit("/u/#{profile_user.username}/summary")
       expect(page).to have_content(profile_user.name)
@@ -103,7 +129,11 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       expect(page).to have_css(".current-user", visible: true)
     elsif has_logged_in_steps
       sign_in(active_user)
-      visit(test_profile ? "/u/#{profile_user.username}/summary" : "/")
+      if test_profile
+        visit("/u/#{profile_user.username}/summary")
+      elsif topic_actions || create_topic
+        visit("/")
+      end
     end
 
     if test_profile
@@ -120,7 +150,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
     end
 
     if topic_actions
-      visit("/") if test_profile || read_topics
+      visit("/") if test_profile || read_topics || test_search
 
       if read_topics
         expect(topic_list).to have_topics(count: 4)
@@ -156,7 +186,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
     if create_topic
       if topic_actions
         return_home
-      elsif test_profile
+      elsif test_profile || test_search
         visit("/")
       end
 
@@ -171,44 +201,12 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         content: "This is a long enough sentence.",
       )
     end
-  end
 
-  quick_search = (skip_examples & %i[search search:quick_search]).empty?
-  full_page_search = (skip_examples & %i[search search:full_page]).empty?
-  search_types = [("the full page" if full_page_search), ("quick search" if quick_search)].compact
-
-  if search_types.any?
-    describe "Search" do
-      let(:search_page) { PageObjects::Pages::Search.new }
-
-      def run_search(full_page:, quick:)
-        visit(full_page ? "/search" : "/")
-
-        if full_page
-          search_page.type_in_search(topics.first.title)
-          search_page.click_search_button
-          expect(search_page).to have_search_result
-        end
-
-        if quick
-          return_home if full_page
-          search_page.click_search_icon
-          search_page.type_in_search_menu(topics.first.title)
-          search_page.click_search_menu_link
-          expect(search_page).to have_topic_title_for_first_search_result(topics.first.title)
-        end
+    if test_search
+      if quick_search && default_welcome_banner
+        Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: false)
       end
-
-      it "searches using #{search_types.to_sentence} while logged out and logged in" do
-        with_search_indexer_enabled { topics.each { SearchIndexer.index(it, force: true) } }
-        if quick_search
-          Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: false)
-        end
-
-        run_search(full_page: full_page_search, quick: quick_search)
-        sign_in(active_user)
-        run_search(full_page: full_page_search, quick: quick_search)
-      end
+      run_search(full_page: full_page_search, quick: quick_search)
     end
   end
 end
