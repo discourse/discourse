@@ -2145,6 +2145,38 @@ RSpec.describe User do
     end
   end
 
+  describe ".ids_by_username_or_email" do
+    fab!(:user)
+    fab!(:other_user, :user)
+
+    it "returns user ids keyed by the given usernames and email addresses" do
+      ids = User.ids_by_username_or_email([user.username, other_user.email])
+
+      expect(ids).to eq(user.username => user.id, other_user.email => other_user.id)
+    end
+
+    it "ignores the case of usernames and email addresses" do
+      username = user.username.upcase
+      email = other_user.email.upcase
+
+      ids = User.ids_by_username_or_email([username, email])
+
+      expect(ids).to eq(username => user.id, email => other_user.id)
+    end
+
+    it "leaves out values that match no user" do
+      ids = User.ids_by_username_or_email([user.username, "missing", "missing@example.com", ""])
+
+      expect(ids).to eq(user.username => user.id)
+    end
+
+    it "matches only usernames when `allow_emails` is false" do
+      ids = User.ids_by_username_or_email([user.username, other_user.email], allow_emails: false)
+
+      expect(ids).to eq(user.username => user.id)
+    end
+  end
+
   describe ".find_by_username_or_email" do
     it "finds users" do
       bob = Fabricate(:user, username: "bob", email: "bob@example.com")
@@ -3483,6 +3515,22 @@ RSpec.describe User do
       token.update_column(:confirmed, true)
       inactive.activate
       expect(inactive.active).to eq(true)
+    end
+  end
+
+  describe "#auto_approved?" do
+    fab!(:user) { Fabricate(:user, approved: true, approved_by: Discourse.system_user) }
+
+    it "is true when the system user or nobody is recorded as the approver" do
+      expect(user).to be_auto_approved
+
+      user.update!(approved_by: nil)
+      expect(user).to be_auto_approved
+    end
+
+    it "is false when a staff member approved the user" do
+      user.update!(approved_by: Fabricate(:admin))
+      expect(user).not_to be_auto_approved
     end
   end
 

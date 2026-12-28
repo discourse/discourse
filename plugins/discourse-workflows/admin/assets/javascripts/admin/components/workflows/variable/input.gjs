@@ -75,7 +75,7 @@ export default class VariableInput extends Component {
       {{else if this.editorFailed}}
         <DFlashMessage
           class="workflows-variable-input__error"
-          role="alert"
+          @announce={{true}}
           @flash={{i18n "code_editor.load_failed"}}
           @type="error"
         />

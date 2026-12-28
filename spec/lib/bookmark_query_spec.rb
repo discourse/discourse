@@ -164,7 +164,7 @@ RSpec.describe BookmarkQuery do
       fab!(:whisperers_group, :group)
 
       before do
-        post_bookmark.bookmarkable.update!(post_type: Post.types[:whisper])
+        post_bookmark.bookmarkable.update_column(:post_type, Post.types[:whisper])
         SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
       end
 

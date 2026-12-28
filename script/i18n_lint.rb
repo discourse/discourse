@@ -102,7 +102,7 @@ class LocaleFileValidator
 
   def initialize(filename, english: nil)
     @filename = filename
-    @locale = File.basename(filename)[/\.([^.]{2,})\.yml\z/, 1]
+    @locale = File.basename(filename)[/(?:\A|\.)([^.]{2,})\.yml\z/, 1]
     @english = english
     @errors = {}
     ERROR_MESSAGES.keys.each { |type| @errors[type] = [] }

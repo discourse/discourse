@@ -37,6 +37,11 @@ RSpec.describe LocaleFileValidator do
     expect(errors[:invalid_top_level_key]).to be_present
   end
 
+  it "accepts theme locale files, which are named after the locale alone" do
+    errors = errors_for_file("en.yml", "en:\n  a: one\n")
+    expect(errors.values.flatten).to be_empty
+  end
+
   it "flags interpolation keys made only of digits or symbols" do
     errors =
       errors_for_file("server.de.yml", "de:\n  a: '%{1} {{0}}'\n", english: { "a" => "%{x}" })

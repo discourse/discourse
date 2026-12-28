@@ -8,11 +8,13 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import Category from "discourse/models/category";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 import { DFP_CATEGORY_SETTINGS_PATH as PATH } from "../lib/dfp-settings.js";
 
 export default class DfpCategorySettingForm extends Component {
   @service router;
+  @service siteSettings;
   @service toasts;
 
   #formApi = null;
@@ -87,26 +89,50 @@ export default class DfpCategorySettingForm extends Component {
               @onSubmit={{this.save}}
               as |form|
             >
-              <form.Field
-                @description={{i18n
-                  "admin.adplugin.dfp_settings.category_description"
-                }}
-                @format="full"
-                @name="category_id"
-                @title={{i18n "admin.adplugin.dfp_settings.category"}}
-                @type="custom"
-                @validation="required"
-                as |field|
-              >
-                <field.Control>
-                  <CategoryChooser
-                    @allowRestrictedCategories={{true}}
-                    @onChange={{field.set}}
-                    @options={{hash allowUncategorized=false}}
-                    @value={{field.value}}
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <form.Field
+                  @description={{i18n
+                    "admin.adplugin.dfp_settings.category_description"
+                  }}
+                  @format="full"
+                  @name="category_id"
+                  @title={{i18n "admin.adplugin.dfp_settings.category"}}
+                  @type="select"
+                  @validation="required"
+                  as |field|
+                >
+                  <field.Control
+                    @clearMode="never"
+                    @recipe={{component
+                      DSelectCategory
+                      emit="ids"
+                      uncategorized=false
+                    }}
                   />
-                </field.Control>
-              </form.Field>
+                </form.Field>
+              {{else}}
+                <form.Field
+                  @description={{i18n
+                    "admin.adplugin.dfp_settings.category_description"
+                  }}
+                  @format="full"
+                  @name="category_id"
+                  @title={{i18n "admin.adplugin.dfp_settings.category"}}
+                  @type="custom"
+                  @validation="required"
+                  as |field|
+                >
+                  <field.Control>
+                    <CategoryChooser
+                      @allowRestrictedCategories={{true}}
+                      @onChange={{field.set}}
+                      @options={{hash allowUncategorized=false}}
+                      @value={{field.value}}
+                    />
+                  </field.Control>
+                </form.Field>
+              {{/if}}
 
               <form.Field
                 @description={{i18n

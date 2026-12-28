@@ -6,6 +6,7 @@ import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import FKSelectNative, {
   NO_VALUE_OPTION,
 } from "discourse/form-kit/components/fk/control/select-native";
+import deprecated from "discourse/lib/deprecated";
 import { makeArray } from "discourse/lib/helpers";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import DSelect from "discourse/ui-kit/select/d-select";
@@ -156,6 +157,18 @@ export default class FKControlSelect extends FKBaseControl {
   }
 
   @action
+  markupOptions(Option) {
+    deprecated(
+      "Pass @options or @recipe to FormKit select instead of yielding Option.",
+      {
+        id: "discourse.legacy-select.form-kit-option-yield",
+        since: "2026.12",
+      }
+    );
+    return { Option };
+  }
+
+  @action
   typedRecord(value) {
     const text = String(value).trim();
     return { [this.valueField]: text, [this.labelField]: text };
@@ -238,7 +251,9 @@ export default class FKControlSelect extends FKBaseControl {
         @value={{this.markupValue}}
         as |select|
       >
-        {{yield (hash Option=(component select.Option selected=@field.value))}}
+        {{yield
+          (this.markupOptions (component select.Option selected=@field.value))
+        }}
       </FKSelectNative>
     {{else if (and @recipe this.useRecipe)}}
       <@recipe

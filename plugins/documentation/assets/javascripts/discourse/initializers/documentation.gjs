@@ -6,6 +6,7 @@ import ComposerSidebarPlacement from "../components/composer-sidebar-placement.g
 import DocCategoryIndexSettings from "../components/doc-category-index-settings.gjs";
 import DocCategorySettingsForm from "../components/doc-category-settings-form.gjs";
 import DocIndexButton from "../components/doc-index-button.gjs";
+import DocSimpleModeEditors from "../components/doc-simple-mode-editors.gjs";
 import DocSimpleModeToggle from "../components/doc-simple-mode-toggle.gjs";
 import DocUpdatedHeaderCell from "../components/doc-updated-header-cell.gjs";
 import { preparePlacement } from "../lib/composer-placement.js";
@@ -127,14 +128,6 @@ export default {
       );
 
       api.registerValueTransformer(
-        "post-avatar-size",
-        ({ value, context }) =>
-          inDocSimpleMode(siteSettings, context.post.topic?.category)
-            ? "tiny"
-            : value
-      );
-
-      api.registerValueTransformer(
         "topic-list-columns",
         ({ value: columns, context }) => {
           if (!inDocSimpleMode(siteSettings, context.category)) {
@@ -205,6 +198,8 @@ export default {
         });
       });
 
+      api.addTrackedPostProperties("doc_editors");
+      api.renderInOutlet("post-meta-data-poster-name", DocSimpleModeEditors);
       api.renderAfterWrapperOutlet("post-links", DocSimpleModeToggle);
     });
   },

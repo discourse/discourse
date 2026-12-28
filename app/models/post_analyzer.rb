@@ -9,36 +9,57 @@ class PostAnalyzer
 
   COSMETIC_MEDIA_ATTRIBUTES = %w[alt role title width height]
 
-  def self.embedded_media(fragment)
-    doc = fragment.dup
-    doc.css("aside.onebox, .elided").remove
+  ONEBOX_CLASS = "nokogiri-builtin:css-class(@class, 'onebox')"
+  ONEBOX_LINKS = "descendant::*[local-name() = 'a' and #{ONEBOX_CLASS}]"
+  EXCLUDED_ELEMENTS =
+    "descendant::*[(local-name() = 'aside' and #{ONEBOX_CLASS}) or nokogiri-builtin:css-class(@class, 'elided')]"
+  RENDERED_MEDIA =
+    "descendant::*[local-name() = 'img' or local-name() = 'video' or local-name() = 'audio' or nokogiri-builtin:css-class(@class, 'video-placeholder-container')]"
+  private_constant :ONEBOX_CLASS, :ONEBOX_LINKS, :EXCLUDED_ELEMENTS, :RENDERED_MEDIA
+
+  def self.extract_embedded_media!(doc)
+    doc.xpath(EXCLUDED_ELEMENTS).remove
 
     rendered =
       doc
-        .css("img, video, audio, .video-placeholder-container")
+        .xpath(RENDERED_MEDIA)
         .reject { |node| node.classes.intersect?(Post.allowed_image_classes) }
     pending =
-      doc.css("a.onebox").select { |link| link.at_css("img").nil? && media_onebox?(link["href"]) }
+      doc
+        .xpath(ONEBOX_LINKS)
+        .select { |link| link.at_css("img").nil? && media_onebox?(link["href"]) }
 
     rendered + pending
   end
+  private_class_method :extract_embedded_media!
 
   def self.embedded_media_count(fragment)
-    embedded_media(fragment).size
+    extract_embedded_media!(fragment.dup).size
   end
 
   def self.embedded_media_keys(fragment)
-    embedded_media(fragment).map do |node|
-      node = node.parent if node.parent&.name == "picture"
-      node = node.ancestors("a.onebox").first || node
-      node = node.dup
-      node
-        .xpath("descendant-or-self::*")
-        .each do |element|
-          COSMETIC_MEDIA_ATTRIBUTES.each { |attribute| element.remove_attribute(attribute) }
-        end
-      node.to_html
+    doc = fragment.dup
+    media = extract_embedded_media!(doc)
+    COSMETIC_MEDIA_ATTRIBUTES.each do |name|
+      doc.xpath("descendant::*[@*[local-name() = '#{name}']]").remove_attr(name)
     end
+
+    containers = media.map { |node| node.parent.name == "picture" ? node.parent : node }.to_set
+    containers.merge(doc.xpath(ONEBOX_LINKS))
+
+    keys = {}
+    doc
+      .xpath("descendant::*")
+      .each do |container|
+        next if containers.exclude?(container) || keys.key?(container)
+
+        copy = container.dup
+        xml = copy.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+        key = Digest::SHA256.hexdigest("#{copy.to_html}\0#{xml}")
+        container.xpath("descendant-or-self::*").each { |node| keys[node] = key }
+      end
+
+    media.map { |node| keys[node] }
   end
 
   def self.media_onebox?(url)

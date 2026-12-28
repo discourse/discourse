@@ -47,7 +47,7 @@ module("Styleguide | Integration | select comparison", function (hooks) {
         .exists(pair);
       assert.dom(`${side(pair, "current")} .select-kit`).doesNotExist(pair);
     }
-    assert.strictEqual(pairs, 30, "All lists every pair");
+    assert.strictEqual(pairs, 32, "All lists every pair");
   });
 
   test("each column is labelled with its component's name", async function (assert) {

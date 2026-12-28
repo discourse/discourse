@@ -333,7 +333,7 @@ RSpec.describe TopicTrackingState do
     end
 
     it "does not publish whisper posts to /latest" do
-      post.update!(post_type: Post.types[:whisper])
+      post.update_column(:post_type, Post.types[:whisper])
 
       messages =
         MessageBus.track_publish("/latest") do
@@ -422,6 +422,7 @@ RSpec.describe TopicTrackingState do
       end
 
       def publish(topic, whisper:)
+        Fabricate(:post, topic:)
         described_class.publish_unread(Fabricate(whisper ? :whisper : :post, topic:))
       end
     end
@@ -481,7 +482,7 @@ RSpec.describe TopicTrackingState do
       whisperers_group = Fabricate(:group)
       Fabricate(:topic_user_watching, topic: topic, user: user)
       SiteSetting.whispers_allowed_groups = "#{whisperers_group.id}"
-      post.update!(post_type: Post.types[:whisper])
+      post.update_column(:post_type, Post.types[:whisper])
 
       messages = MessageBus.track_publish("/unread") { TopicTrackingState.publish_unread(post) }
 
@@ -499,7 +500,7 @@ RSpec.describe TopicTrackingState do
 
     it "does not publish whisper post to non-staff users" do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
-      post.update!(post_type: Post.types[:whisper])
+      post.update_column(:post_type, Post.types[:whisper])
 
       messages = MessageBus.track_publish("/unread") { TopicTrackingState.publish_unread(post) }
 

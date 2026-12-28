@@ -50,6 +50,36 @@ RSpec.describe Onebox::Engine::GithubBlobOnebox do
       )
     end
 
+    it "shows the lines around the linked line" do
+      contents = (1..100).map { |number| "word #{number}\n" }.join
+      lines = preview(contents, anchor: "L50").css("ol.lines li")
+
+      expect(lines.map(&:text)).to eq((40..60).map { |number| "word #{number}" })
+      expect(lines.filter_map { |line| line.text if line["class"] == "selected" }).to eq(
+        ["word 50"],
+      )
+    end
+
+    it "shows the lines around the first line when the linked line is not in the file" do
+      contents = (1..100).map { |number| "word #{number}\n" }.join
+      lines = preview(contents, anchor: "L101").css("ol.lines li")
+
+      expect(lines.map(&:text)).to eq((1..11).map { |number| "word #{number}" })
+    end
+
+    it "limits the number of characters in the linked lines" do
+      file_preview = preview("#{"a" * 10_000}\nword\n", anchor: "L1")
+
+      expect(file_preview.css("ol.lines li").text.size).to eq(5_000)
+      expect(file_preview.text).to include(I18n.t("onebox.github.truncated_file"))
+    end
+
+    def preview(contents, anchor:)
+      stub_request(:get, raw_uri).to_return(status: 200, body: contents)
+
+      Nokogiri::HTML5.fragment(described_class.new("#{link}##{anchor}").to_html)
+    end
+
     context "when github_onebox_access_token is configured" do
       before { SiteSetting.github_onebox_access_tokens = "discourse|github_pat_1234" }
 

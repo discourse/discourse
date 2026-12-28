@@ -47,6 +47,12 @@ class TopicsFilter
     /(?:-|=|-=|=-)?[\w-]+:#{FILTER_VALUE_PATTERN}|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
   private_constant :TOKENIZER_PATTERN
 
+  SPACED_TAG_LIST = /-?tags?:[\p{L}\p{N}_.-]+(?:[ \t]*[,+][ \t]*[\p{L}\p{N}_.-]+)+(?=\s|\z)/
+  private_constant :SPACED_TAG_LIST
+
+  SEGMENTS_WITH_TAG_LISTS = /(?<tag_list>#{SPACED_TAG_LIST})|#{TOKENIZER_PATTERN}/
+  private_constant :SEGMENTS_WITH_TAG_LISTS
+
   IN_VALUES =
     (
       TopicUser.notification_levels.keys.map(&:to_s) +
@@ -83,6 +89,13 @@ class TopicsFilter
   def filter_from_query_string(query_string, in_subset: nil)
     query_string = query_string.to_s
     return @scope if query_string.blank? && in_subset.blank?
+
+    if query_string.match?(/[,+][ \t]|[ \t][,+]/)
+      query_string =
+        query_string.gsub(SEGMENTS_WITH_TAG_LISTS) do |segment|
+          Regexp.last_match[:tag_list] ? segment.delete(" \t") : segment
+        end
+    end
 
     filters = Hash.new { |hash, key| hash[key] = [] }
     filters_count = 0
@@ -202,7 +215,11 @@ class TopicsFilter
   end
 
   def self.option(name, **attributes)
-    key = name.delete_suffix(":").tr("-:", "__")
+    filter = name.delete_suffix(":")
+    key = filter.tr("-:", "__")
+    if RANGE_FILTERS.key?(filter) || BOOKMARKED_FILTERS.key?(filter)
+      attributes[:chip_merge] = { mode: "replace" }
+    end
     { name:, description: I18n.t("filter.description.#{key}"), **attributes }
   end
   private_class_method :option
@@ -211,6 +228,9 @@ class TopicsFilter
     results = [
       option(
         "category:",
+        chip_merge: {
+          mode: "any",
+        },
         alias: "categories:",
         priority: 1,
         type: "category",
@@ -226,6 +246,9 @@ class TopicsFilter
       ),
       option(
         "topic:",
+        chip_merge: {
+          mode: "any",
+        },
         type: "text",
         delimiters: [{ name: ",", description: I18n.t("filter.description.topic_any") }],
       ),
@@ -235,11 +258,18 @@ class TopicsFilter
       option("created-after:", type: "date", priority: 1),
       option(
         "created-by:",
+        chip_merge: {
+          mode: "same_type",
+        },
         type: "username_group_list",
         delimiters: [{ name: ",", description: I18n.t("filter.description.created_by_multiple") }],
       ),
       option(
         "users:",
+        alias: "user:",
+        chip_merge: {
+          mode: "all",
+        },
         type: "username",
         priority: 1,
         prefixes: [{ name: "-", description: I18n.t("filter.description.exclude_users") }],
@@ -278,7 +308,16 @@ class TopicsFilter
     if guardian.authenticated?
       results.concat(
         [
-          option("in:", priority: 1),
+          option(
+            "in:",
+            priority: 1,
+            chip_merge: {
+              mode: "any",
+              only:
+                TopicUser.notification_levels.keys.map(&:to_s) +
+                  %w[watching-first-post watching_first_post],
+            },
+          ),
           option("in:pinned"),
           option("in:bookmarked"),
           option("bookmarked-before:", type: "date"),
@@ -300,6 +339,9 @@ class TopicsFilter
       results.push(
         option(
           "tag:",
+          chip_merge: {
+            mode: "all",
+          },
           alias: "tags:",
           priority: 1,
           type: "tag",
@@ -322,6 +364,9 @@ class TopicsFilter
     results.push(
       option(
         "group:",
+        chip_merge: {
+          mode: "all",
+        },
         alias: "groups:",
         type: "group",
         priority: 1,
@@ -331,13 +376,20 @@ class TopicsFilter
           { name: "+", description: I18n.t("filter.description.groups_all") },
         ],
       ),
-      option(
+    )
+
+    if SiteSetting.content_localization_enabled? &&
+         SiteSetting.content_localization_supported_locales.present?
+      results << option(
         "locale:",
-        type: "text",
+        chip_merge: {
+          mode: "any",
+        },
+        type: "locale",
         delimiters: [{ name: ",", description: I18n.t("filter.description.locale_any") }],
         prefixes: [{ name: "-", description: I18n.t("filter.description.exclude_locale") }],
-      ),
-    )
+      )
+    end
 
     results = DiscoursePluginRegistry.apply_modifier(:topics_filter_options, results, guardian)
 
@@ -437,6 +489,10 @@ class TopicsFilter
     /\A(?<year>[12][0-9]{3})-(?<month>0?[1-9]|1[0-2])-(?<day>0?[1-9]|[12]\d|3[01])\z/
   private_constant :YYYY_MM_DD_REGEXP
 
+  RELATIVE_DATE_UNITS = { "d" => :days, "w" => :weeks, "mo" => :months, "y" => :years }.freeze
+  MAX_RELATIVE_DATE_AMOUNT = { "d" => 365_000, "w" => 52_000, "mo" => 12_000, "y" => 1_000 }.freeze
+  private_constant :RELATIVE_DATE_UNITS, :MAX_RELATIVE_DATE_AMOUNT
+
   def filter_arguments(filter, pairs)
     {
       filter:,
@@ -455,11 +511,13 @@ class TopicsFilter
         Time.zone.parse(
           "#{match_data[:year].to_i}-#{match_data[:month].to_i}-#{match_data[:day].to_i}",
         )
-      elsif value =~ /\A\d+\z/
-        # Handle integer as number of days ago (0 = today at midnight)
-        days = value.to_i
-        return nil if days < 0
-        days.days.ago.beginning_of_day
+      elsif match_data = value.match(/\A(?<amount>\d+)(?<unit>d|w|mo|y)?\z/)
+        amount = match_data[:amount].to_i
+        unit_key = match_data[:unit] || "d"
+        if amount <= MAX_RELATIVE_DATE_AMOUNT.fetch(unit_key)
+          date = Time.zone.today.advance(RELATIVE_DATE_UNITS.fetch(unit_key) => -amount)
+          date.beginning_of_day if date.year >= 1000
+        end
       end
     when "likes-min", "likes-max", "likes-op-min", "likes-op-max", "posts-min", "posts-max",
          "posters-min", "posters-max", "views-min", "views-max"
@@ -837,9 +895,11 @@ class TopicsFilter
       end
 
       tags = match[:tag_names].split(match[:delimiter])
-      tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, @guardian)
+      match_any = match[:delimiter] == ","
+      tag_ids =
+        DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, @guardian, match_all: !match_any)
 
-      if match[:delimiter] != "," && tag_ids.length < tags.length
+      if !match_any && tag_ids.empty?
         @scope = @scope.none if key_prefix != "-"
         next
       end

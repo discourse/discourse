@@ -124,14 +124,22 @@ RSpec.describe "Discourse Workflows" do
   end
 
   it "creates a workflow with condition node" do
-    editor_page.visit_new
+    workflows_page.visit_index.click_create_first_workflow
+    expect(editor_page).to have_empty_state_add_node
+    expect(page).to have_css(".admin-plugin-config-page__top-nav-item.active", text: "Workflows")
+    expect(DiscourseWorkflows::Workflow.count).to eq(0)
+
+    editor_page.edit_name("Close old topics")
+    expect(page).to have_css(".workflows-show-nav")
+    expect(editor_page).to have_name("Close old topics")
+
     editor_page.click_empty_state_add_node
     editor_page.select_node_type("trigger:topic_closed")
     editor_page.click_add_node
     editor_page.select_node_type("condition:if")
 
     workflows_page.visit_index
-    expect(workflows_page).to have_workflow("My workflow")
+    expect(workflows_page).to have_workflow("Close old topics")
   end
 
   it "lets an admin scope a post trigger to specific topics" do

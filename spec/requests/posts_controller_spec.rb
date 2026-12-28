@@ -1229,7 +1229,7 @@ RSpec.describe PostsController do
 
       it "does not update the bump date for whispers" do
         created_at = freeze_time 1.day.ago
-        post = Fabricate(:post, post_type: Post.types[:whisper], user: user)
+        post = Fabricate(:whisper, user: user)
 
         unfreeze_time
         put "/posts/#{post.id}.json", params: update_params
@@ -2145,6 +2145,26 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(403)
+      end
+
+      it "rejects a whisper as the first post of a new topic" do
+        staff_key = ApiKey.create!(user: admin).key
+
+        expect do
+          post "/posts.json",
+               params: {
+                 title: "this is a whispered topic",
+                 raw: "this is a staff whisper",
+                 whisper: true,
+               },
+               headers: {
+                 HTTP_API_USERNAME: admin.username,
+                 HTTP_API_KEY: staff_key,
+               }
+        end.not_to change { Topic.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq([I18n.t("move_posts.first_post_is_whisper")])
       end
 
       it "allows staff to create whispers with boolean parameter" do
