@@ -21,7 +21,10 @@ RSpec.describe Live::IngressManager do
     Live::ParticipantTracker.add(room.id, user.id)
   end
 
-  after { Live::ParticipantTracker.clear(room.id) }
+  after do
+    Live::ParticipantTracker.clear(room.id)
+    Live::ParticipantTracker.clear_ingresses(room.id)
+  end
 
   def stub_create(ingress_id: "IN_1", url: "https://whip.example.com", stream_key: "sk_secret_1")
     stub_request(

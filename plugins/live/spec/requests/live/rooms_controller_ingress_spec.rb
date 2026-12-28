@@ -22,7 +22,10 @@ RSpec.describe Live::RoomsController do
     Live::ParticipantTracker.pin_transport!(room.id, "livekit")
   end
 
-  after { Live::ParticipantTracker.clear(room.id) }
+  after do
+    Live::ParticipantTracker.clear(room.id)
+    Live::ParticipantTracker.clear_ingresses(room.id)
+  end
 
   def join_user(target_user)
     Live::ParticipantTracker.add(room.id, target_user.id)

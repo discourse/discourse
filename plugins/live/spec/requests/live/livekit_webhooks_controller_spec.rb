@@ -18,6 +18,7 @@ RSpec.describe Live::LivekitWebhooksController do
 
   after do
     Live::ParticipantTracker.clear(room.id)
+    Live::ParticipantTracker.clear_ingresses(room.id)
     Discourse.redis.del(Live::Livekit::LAST_WEBHOOK_KEY)
   end
 

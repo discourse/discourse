@@ -394,7 +394,6 @@ module Live
         redis.del(transport_key(room_id))
         redis.del(recording_key(room_id))
         redis.del(livekit_sid_key(room_id))
-        clear_ingresses(room_id)
       end
 
       # Never resets an existing timestamp — queue position is first-come.
