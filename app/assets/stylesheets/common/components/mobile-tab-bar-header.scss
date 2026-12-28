@@ -109,14 +109,6 @@ html.mobile-tab-bar-visible {
   }
 }
 
-.mobile-tab-bar-back {
-  margin-right: var(--space-1);
-
-  .d-icon {
-    font-size: var(--font-up-1);
-  }
-}
-
 html.mobile-tab-bar-titled
   .d-header:has(.extra-info-wrapper)
   .title--minimized {

@@ -63,7 +63,12 @@ module DiscourseAi
             translated_tools =
               prompt.tools.map do |t|
                 tool = { name: t.name, description: t.description }
-                tool[:parameters] = t.parameters_json_schema if t.parameters
+                if t.json_schema
+                  # parameters takes an OpenAPI subset, which rejects additionalProperties
+                  tool[:parametersJsonSchema] = t.json_schema
+                elsif t.parameters
+                  tool[:parameters] = t.parameters_json_schema
+                end
                 tool
               end
 

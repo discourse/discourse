@@ -66,6 +66,11 @@ module PageObjects
           self
         end
 
+        def click_create_first_workflow
+          find(".workflows-empty-state .btn-primary").click
+          self
+        end
+
         def click_workflow(name)
           find(".workflows-index__name", text: name).find("a").click
           self
