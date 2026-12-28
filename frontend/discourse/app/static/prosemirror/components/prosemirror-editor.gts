@@ -11,7 +11,6 @@ import { service } from "@ember/service";
 import "../extensions/register-default.ts";
 import type { ComponentLike } from "@glint/template";
 import * as ProsemirrorCommands from "prosemirror-commands";
-import { baseKeymap } from "prosemirror-commands";
 import { dropCursor } from "prosemirror-dropcursor";
 import { gapCursor } from "prosemirror-gapcursor";
 import * as ProsemirrorHistory from "prosemirror-history";
@@ -57,7 +56,7 @@ import { i18n } from "discourse-i18n";
 import { authorizesOneOrMoreExtensions } from "../../../lib/uploads.js";
 import { buildCommands, buildCustomState } from "../core/commands.js";
 import { buildInputRules } from "../core/inputrules.js";
-import { buildKeymap } from "../core/keymap.js";
+import { baseKeymapWithPreviewGuards, buildKeymap } from "../core/keymap.js";
 import Parser, { UnsupportedTokenError } from "../core/parser.js";
 import { extractNodeViews, extractPlugins } from "../core/plugin.js";
 import { createSchema } from "../core/schema.js";
@@ -200,6 +199,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         buildListNode: this.buildListNode,
         toggleRichEditor: this.args.toggleRichEditor,
       },
+      extensions: this.extensions,
       schema: this.schema,
       pmState: ProsemirrorState,
       pmModel: ProsemirrorModel,
@@ -349,7 +349,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
           this.args.includeDefault
         )
       ),
-      keymap(baseKeymap),
+      keymap(baseKeymapWithPreviewGuards),
       dropCursor({ color: "var(--tertiary-high)", width: 4 }),
       gapCursor(),
       history(),

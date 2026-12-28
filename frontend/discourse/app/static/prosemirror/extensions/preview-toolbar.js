@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { NodeSelection } from "prosemirror-state";
 import {
   previewNodeViewFor,
@@ -9,22 +10,26 @@ import { rovingButtonBar } from "discourse/lib/roving-button-bar";
 
 const MENU_PADDING = 8;
 
+function isPreviewBlock(node, state) {
+  const previewSource = state.schema.nodes.preview_source;
+
+  return (
+    (!!previewSource && node.firstChild?.type === previewSource) ||
+    !!node.type.spec.isPreviewBlock?.(node, state)
+  );
+}
+
 /**
  * Finds the preview block a selection acts on: one selected as a node, or the
  * one whose source the caret is in.
  *
  * @returns {{ node: import("prosemirror-model").Node, pos: number }|null}
  */
-export function activePreviewBlock({ selection, schema }) {
-  const previewSource = schema.nodes.preview_source;
-
-  if (!previewSource) {
-    return null;
-  }
-
+export function activePreviewBlock(state) {
+  const { selection } = state;
   if (
     selection instanceof NodeSelection &&
-    selection.node.firstChild?.type === previewSource
+    isPreviewBlock(selection.node, state)
   ) {
     return { node: selection.node, pos: selection.from };
   }
@@ -34,7 +39,7 @@ export function activePreviewBlock({ selection, schema }) {
   for (let depth = $head.depth; depth > 0; depth--) {
     const node = $head.node(depth);
 
-    if (node.firstChild?.type === previewSource) {
+    if (isPreviewBlock(node, state)) {
       return { node, pos: $head.before(depth) };
     }
   }
@@ -74,12 +79,13 @@ class PreviewToolbar extends ToolbarBase {
 }
 
 class PreviewToolbarPluginView {
+  #destroyed = false;
   #menuInstance;
   #menuTrigger;
   #replacedToolbar;
   #toolbars = new Map();
   #toolbar;
-  #pos;
+  #activeDom = tracked(null);
 
   #view;
   #getContext;
@@ -120,6 +126,7 @@ class PreviewToolbarPluginView {
   }
 
   destroy() {
+    this.#destroyed = true;
     this.#resetToolbar();
     this.#toolbars.clear();
     this.#toolbar = null;
@@ -137,7 +144,10 @@ class PreviewToolbarPluginView {
   }
 
   #updateState({ node, pos }) {
-    this.#pos = pos;
+    const dom = this.#view.nodeDOM(pos);
+    if (dom !== this.#activeDom.value) {
+      this.#activeDom.value = dom;
+    }
     this.#toolbar = this.#toolbarFor(node.type);
   }
 
@@ -162,7 +172,7 @@ class PreviewToolbarPluginView {
   }
 
   #nodeView() {
-    const dom = this.#view.nodeDOM(this.#pos);
+    const dom = this.#activeDom.value;
 
     return dom instanceof HTMLElement ? previewNodeViewFor(dom) : undefined;
   }
@@ -202,7 +212,7 @@ class PreviewToolbarPluginView {
   }
 
   async #showFloatingToolbar() {
-    const trigger = this.#view.nodeDOM(this.#pos);
+    const trigger = this.#activeDom.value;
 
     if (!(trigger instanceof HTMLElement)) {
       return;
@@ -223,7 +233,9 @@ class PreviewToolbarPluginView {
       fallbackPlacements: ["top-end"],
       padding: MENU_PADDING,
       data: this.#toolbar,
-      portalOutletElement: trigger,
+      // outside the editor DOM, so mounting it can never affect the block's
+      // layout or be read back by the editor as a document change
+      portalOutletElement: this.#view.dom.parentElement,
       closeOnClickOutside: false,
       closeOnEscape: false,
       closeOnScroll: false,
@@ -243,6 +255,13 @@ class PreviewToolbarPluginView {
         }),
       },
     });
+
+    // destroyed while the instance was being created
+    if (this.#destroyed) {
+      this.#menuInstance?.destroy();
+      this.#menuInstance = null;
+      return;
+    }
 
     await this.#menuInstance.show();
   }
@@ -264,14 +283,12 @@ const extension = {
             return false;
           }
 
-          const { selection, schema } = view.state;
-          const previewSource = schema.nodes.preview_source;
+          const { selection } = view.state;
 
           // only from the selected block: inside the source, Tab is typing
           if (
-            !previewSource ||
             !(selection instanceof NodeSelection) ||
-            selection.node.firstChild?.type !== previewSource
+            !isPreviewBlock(selection.node, view.state)
           ) {
             return false;
           }
