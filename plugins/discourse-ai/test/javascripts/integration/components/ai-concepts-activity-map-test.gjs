@@ -51,6 +51,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
   setupRenderingTest(hooks);
   hooks.afterEach(() => setPrefix(""));
 
+  // parity: plugin-ai.concepts.activity.details
   test("renders treemap nodes, ranks leaves, and shows details for the selected concept", async function (assert) {
     const PARTICIPANTS = 100;
     let pageRequest;
@@ -185,6 +186,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       .exists("returns to top concepts list");
   });
 
+  // parity: plugin-ai.concepts.activity.zoom
   test("zooms into a group and navigates back with breadcrumbs", async function (assert) {
     const data = buildSampleData();
 
@@ -220,6 +222,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       .exists({ count: 3 }, "restores all concepts");
   });
 
+  // parity: plugin-ai.concepts.activity.filter
   test("filters concepts and shows hover tooltip", async function (assert) {
     const data = buildSampleData();
 
@@ -378,6 +381,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       .includesText("1 topic", "pluralizes singular topics");
   });
 
+  // parity: plugin-ai.concepts.activity.dashboard-filters
   test("builds dashboard identifiers from the set filters", function (assert) {
     assert.strictEqual(
       dashboardIdentifier({ metric: "views", group: 5 }),
