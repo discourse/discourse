@@ -2,7 +2,13 @@
 
 describe DiscourseAi::Agents::Tools::SearchPosts do
   fab!(:user)
+  fab!(:group)
   fab!(:public_post) { Fabricate(:post, raw: "uniquezebra public forum post") }
+  fab!(:private_category) { Fabricate(:private_category, group:) }
+  fab!(:private_topic) { Fabricate(:topic, category: private_category) }
+  fab!(:private_post) do
+    Fabricate(:post, topic: private_topic, raw: "uniquezebra private category post")
+  end
   fab!(:pm_topic) do
     Fabricate(
       :private_message_topic,
@@ -17,11 +23,11 @@ describe DiscourseAi::Agents::Tools::SearchPosts do
 
   before do
     enable_current_plugin
+    group.add(user)
     SearchIndexer.enable
-    SearchIndexer.index(public_post.topic, force: true)
-    SearchIndexer.index(public_post, force: true)
-    SearchIndexer.index(pm_topic, force: true)
-    SearchIndexer.index(pm_post, force: true)
+    [public_post.topic, public_post, private_topic, private_post, pm_topic, pm_post].each do |rec|
+      SearchIndexer.index(rec, force: true)
+    end
   end
 
   def invoke_tool(query:, context:, agent_options: {})
@@ -34,20 +40,47 @@ describe DiscourseAi::Agents::Tools::SearchPosts do
     ).invoke
   end
 
-  it "excludes PM posts in shared conversations and matches MCP in private conversations" do
+  it "matches MCP for forum posts with read_private, hides private categories by default, and excludes PMs" do
     expect(described_class.name).to eq("discourse_search_posts")
 
-    shared =
-      DiscourseAi::Agents::BotContext.new(user:, topic: Fabricate(:topic, user:), messages: [])
-    expect(
-      invoke_tool(query: "uniquezebra", context: shared, agent_options: { "read_private" => true })[
-        :posts
-      ].pluck(:id),
-    ).to eq([public_post.id])
+    private_ctx = private_conversation_context(user)
+    expect(invoke_tool(query: "uniquezebra", context: private_ctx)[:posts].pluck(:id)).to eq(
+      [public_post.id],
+    )
+    expect(invoke_tool(query: "uniquezebra in:messages", context: private_ctx)[:status]).to eq(
+      "error",
+    )
+
+    agent_result =
+      invoke_tool(
+        query: "uniquezebra",
+        context: private_ctx,
+        agent_options: {
+          "read_private" => true,
+        },
+      )
+    mcp_result =
+      DiscourseMcp::Tools::SearchPosts.call(
+        arguments: {
+          "query" => "uniquezebra",
+        },
+        request_context:
+          instance_double(
+            DiscourseMcp::RequestContext,
+            user:,
+            guardian: user.guardian,
+            has_scopes?: false,
+          ),
+      ).fetch(:structuredContent)
+
+    expect(agent_result[:posts].pluck(:id)).to eq(mcp_result[:posts].pluck(:id))
+    expect(agent_result[:posts].pluck(:id)).to contain_exactly(public_post.id, private_post.id)
+    expect(agent_result[:meta][:has_more]).to eq(mcp_result[:meta][:has_more])
+
     expect(
       invoke_tool(
         query: "uniquezebra in:messages",
-        context: shared,
+        context: private_ctx,
         agent_options: {
           "read_private" => true,
         },
@@ -55,44 +88,5 @@ describe DiscourseAi::Agents::Tools::SearchPosts do
         :posts
       ],
     ).to be_empty
-
-    snapshot =
-      DiscourseAi::Completions::HistorySnapshot.post(
-        pm_post,
-        guardian: user.guardian,
-        bot_usernames: [Discourse.system_user.username],
-      )
-    private_ctx = private_conversation_context(user)
-    private_ctx.history_snapshot = snapshot
-    expect(invoke_tool(query: "uniquezebra in:messages", context: private_ctx)[:status]).to eq(
-      "error",
-    )
-
-    private_result =
-      invoke_tool(
-        query: "uniquezebra in:messages",
-        context: private_ctx,
-        agent_options: {
-          "read_private" => true,
-        },
-      )
-    expect(snapshot.evidence_scope["pm_topic_ids"]).to be_nil
-    mcp_result =
-      DiscourseMcp::Tools::SearchPosts.call(
-        arguments: {
-          "query" => "uniquezebra in:messages",
-        },
-        request_context:
-          instance_double(
-            DiscourseMcp::RequestContext,
-            user:,
-            guardian: user.guardian,
-            has_scopes?: true,
-          ),
-      ).fetch(:structuredContent)
-
-    expect(private_result[:posts].pluck(:id)).to eq(mcp_result[:posts].pluck(:id))
-    expect(private_result[:posts].pluck(:id)).to eq([pm_post.id])
-    expect(private_result[:meta][:has_more]).to eq(mcp_result[:meta][:has_more])
   end
 end

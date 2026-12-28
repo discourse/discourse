@@ -12,7 +12,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Runs full-page post search and returns matching posts with excerpts, topics, users, categories and tags. Page with page.",
+              "Runs full-page post search and returns matching posts with excerpts, topics, users, categories and tags. Personal messages are not included. Page with page.",
             json_schema: mcp_json_schema,
           }
         end
@@ -23,19 +23,10 @@ module DiscourseAi
 
         def invoke
           guardian = forum_guardian
-          result =
-            mcp_operation.search!(
-              mcp_arguments,
-              guardian:,
-              exclude_private_messages:
-                !(guardian.authenticated? && McpAppSetup.private_conversation?(context)),
-            )
+          # private message reads need their own decision, so the agent leaves them out
+          result = mcp_operation.search!(mcp_arguments, guardian:, exclude_private_messages: true)
           topics = result[:topics] || []
-          record_forum_reads(
-            guardian,
-            category_ids: topics.filter_map { it[:category_id] }.uniq,
-            pm_topic_ids: topics.select { it[:category_id].nil? && it[:tags].present? }.pluck(:id),
-          )
+          record_forum_reads(guardian, category_ids: topics.filter_map { it[:category_id] }.uniq)
           result
         rescue Discourse::InvalidAccess
           error_response(I18n.t("invalid_access"))

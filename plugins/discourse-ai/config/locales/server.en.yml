@@ -1153,7 +1153,7 @@ en:
         discourse_search_posts:
           read_private:
             name: "Read private"
-            description: "Include posts the requester can see. Personal messages appear only in a private conversation."
+            description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
