@@ -214,15 +214,24 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
     it "keeps a fitted PM result whole when later tools fill the batch, and shortens them" do
       reader = Fabricate(:user, refresh_auto_groups: true)
+      # with delegated vision the bot adds an image list after the tool fits its result
+      vision = Fabricate(:llm_model, vision_enabled: true)
       small =
-        Fabricate(:llm_model, name: "gpt-4", max_prompt_tokens: 16_000, max_output_tokens: 1024)
-      record = Fabricate(:ai_agent, tools: %w[ReadPrivateMessage Read])
+        Fabricate(
+          :llm_model,
+          name: "gpt-4",
+          max_prompt_tokens: 16_000,
+          max_output_tokens: 1024,
+          vision_llm_model_id: vision.id,
+        )
+      record = Fabricate(:ai_agent, tools: %w[ReadPrivateMessage Read], vision_enabled: true)
       agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: small)
       long_raw = (1..300).map { |i| "This is sentence #{i} of a long reply." }.join(" ")
+      image = UploadCreator.new(file_from_fixtures("logo.png"), "photo.png").create_for(reader.id)
       pm =
         create_post(
           user: reader,
-          raw: long_raw,
+          raw: "![photo](#{image.short_url})\n\n#{long_raw}",
           archetype: Archetype.private_message,
           target_usernames: [Fabricate(:user).username],
         ).topic
@@ -236,8 +245,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
           },
         ),
       ]
-      # over a third of the batch each, so without protection every result is cut
-      topic_raw = (1..300).map { |i| "Topic sentence #{i} of a public reply." }.join(" ")
+      # each read fills a full result, so the batch is over budget
+      topic_raw = (1..400).map { |i| "Topic sentence #{i} of a public reply." }.join(" ")
       2.times do |i|
         topic = Fabricate(:post, raw: topic_raw).topic
         calls << DiscourseAi::Completions::ToolCall.new(
@@ -256,8 +265,12 @@ RSpec.describe DiscourseAi::Agents::Bot do
         pm_result, *reads =
           prompts.last.messages.select { |message| message[:type] == :tool }.pluck(:content)
 
-        # one whole post fits the limit the PM read was given
-        expect(JSON.parse(pm_result)["posts"].pluck("raw")).to eq([long_raw])
+        expect(JSON.parse(pm_result)).to include("available_images" => [image.short_url])
+        # most of the first post is kept, not blanked
+        expect(JSON.parse(pm_result)["posts"].sole["raw"]).to start_with("![photo]").and(
+          satisfy { |raw| raw.length > long_raw.length / 2 },
+        )
+        expect(pm_result).not_to include("omitted to fit")
         expect(reads.length).to eq(2)
         expect(reads).to all(include("omitted to fit"))
       end

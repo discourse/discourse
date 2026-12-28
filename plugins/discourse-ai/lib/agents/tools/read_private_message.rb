@@ -63,14 +63,19 @@ module DiscourseAi
           return too_large if room < 0
 
           # JSON escaping can make the cut text longer than its token count
+          tries = 0
           while room > 0
             post[:raw] = llm.tokenizer.truncate(
               raw,
               room,
               strict: SiteSetting.ai_strict_token_counting,
             )
-            return result if result_tokens(result) <= budget
-            room /= 2
+            over = result_tokens(result) - budget
+            return result if over <= 0
+            tries += 1
+            # take off the overflow for the first few tries, which keeps the most text,
+            # then halve, so the loop stays short
+            room = tries <= 3 && over < room / 2 ? room - over : room / 2
           end
           post[:raw] = ""
           result

@@ -397,8 +397,16 @@ module DiscourseAi
                   tool_batch_count += 1
                   # tools measure with the guard that caps them, against the room left
                   context.tool_result_guard = result_guard
+                  # the result may use this once the bot has added any image list
+                  result_allowance = result_guard.next_result_limit(batch_used)
                   context.tool_result_token_limit =
-                    tool_result_token_limit(result_guard, batch_used, context, current_llm, tool)
+                    tool_result_token_limit(
+                      result_guard,
+                      result_allowance,
+                      context,
+                      current_llm,
+                      tool,
+                    )
                   messages_before_tool = prompt.messages.length
                   tool_result =
                     process_tool(
@@ -423,9 +431,9 @@ module DiscourseAi
                   new_sizes =
                     new_results.map { |message| result_guard.batch_size(message[:content]) }
                   batch_used += new_sizes.sum
-                  # kept whole only when within the limit this tool was given
+                  # kept whole only when the result, with any image list, fits the allowance
                   if tool.respond_to?(:fitted_result?) && tool.fitted_result? &&
-                       new_sizes.sum <= context.tool_result_token_limit
+                       new_sizes.sum <= result_allowance
                     fitted_result_ids.merge(new_results.filter_map { |message| message[:id] })
                   end
 
@@ -832,11 +840,10 @@ module DiscourseAi
       # What the next tool's result may use, so a tool that cuts at item boundaries is
       # never cut again by the guard: the room left in this batch, less the image list
       # the bot may add to the result afterwards.
-      def tool_result_token_limit(guard, batch_used, context, current_llm, tool)
-        limit = guard.next_result_limit(batch_used)
-        return limit if !adds_available_images?(context, current_llm, tool)
+      def tool_result_token_limit(guard, allowance, context, current_llm, tool)
+        return allowance if !adds_available_images?(context, current_llm, tool)
 
-        limit - guard.capped_size({ available_images: worst_case_image_list }.to_json)
+        allowance - guard.capped_size({ available_images: worst_case_image_list }.to_json)
       end
 
       # real short URLs are base62 hashes, which cost more tokens than repeated letters
