@@ -183,6 +183,30 @@
     background-color: var(--success);
   }
 
+  .success-hover {
+    background-color: var(--success-hover);
+  }
+
+  .success-very-low {
+    background-color: var(--success-very-low);
+  }
+
+  .danger-very-low {
+    background-color: var(--danger-very-low);
+  }
+
+  .danger-hover {
+    background-color: var(--danger-hover);
+  }
+
+  .highlight-success {
+    background-color: var(--highlight-success);
+  }
+
+  .highlight-danger {
+    background-color: var(--highlight-danger);
+  }
+
   .love-low {
     background-color: var(--love-low);
   }
@@ -217,5 +241,58 @@
 
   .header_primary-very-high {
     background-color: var(--header_primary-very-high);
+  }
+}
+
+.styleguide-state-colors {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
+
+  &__buttons {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  &__box {
+    border-radius: var(--d-border-radius);
+    overflow: hidden;
+
+    &.--success {
+      background: var(--success-very-low);
+    }
+
+    &.--danger {
+      background: var(--danger-very-low);
+    }
+  }
+
+  &__box-title {
+    padding: var(--space-2) var(--space-4);
+    color: var(--secondary);
+    font-weight: bold;
+
+    .--success > & {
+      background: var(--success);
+    }
+
+    .--danger > & {
+      background: var(--danger);
+    }
+  }
+
+  &__box-body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  &__diff {
+    ins {
+      background: var(--highlight-success);
+      text-decoration: none;
+    }
+
+    del {
+      background: var(--highlight-danger);
+    }
   }
 }
