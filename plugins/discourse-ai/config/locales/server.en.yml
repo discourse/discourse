@@ -1838,6 +1838,7 @@ en:
       mcp_tool:
         invalid_arguments: "The tool arguments are not valid: %{problems}"
         private_conversation_required: "This tool can only be used in a private conversation with the assistant."
+        no_room: "No room left in this reply. Make fewer calls at once."
       get_setup_guide:
         errors:
           not_allowed: "Only administrators can read the site setup guide."

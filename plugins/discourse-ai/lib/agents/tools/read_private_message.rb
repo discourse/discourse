@@ -33,16 +33,26 @@ module DiscourseAi
         # falls between posts and the result stays true to what it holds.
         def fit_result(result, fits)
           posts = result[:posts]
-          return if posts.blank?
+          return no_room if posts.blank?
 
-          until posts.length == 1 || fits.call(result)
-            posts.pop
-            result[:meta].merge!(returned: posts.length, has_more: true)
+          has_more = result[:meta][:has_more]
+          page_of =
+            lambda do |count|
+              result[:posts] = posts.first(count)
+              result[:meta].merge!(returned: count, has_more: count < posts.length || has_more)
+              result
+            end
+          # the most whole posts that fit, at least one
+          low = 1
+          high = posts.length
+          while low < high
+            count = (low + high + 1) / 2
+            fits.call(page_of.call(count)) ? low = count : high = count - 1
           end
-          return result if fits.call(result)
+          return result if fits.call(page_of.call(low))
 
           # a binary search for a long start of the post that fits
-          post = posts.first
+          post = result[:posts].first
           raw = post[:raw].to_s
           post[:truncated] = true
           low = 0
@@ -53,10 +63,15 @@ module DiscourseAi
             fits.call(result) ? low = length : high = length - 1
           end
           post[:raw] = raw[0, low]
-          result if fits.call(result)
+          fits.call(result) ? result : no_room
         end
 
         protected
+
+        # a short error, so the guard never has to cut a PM in the middle
+        def no_room
+          error_response(I18n.t("discourse_ai.ai_bot.mcp_tool.no_room"))
+        end
 
         def description_args
           { topic_id: parameters[:topic_id] }
