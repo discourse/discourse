@@ -144,7 +144,7 @@ module TurboTests
     end
 
     def resolve_workers(files)
-      return [], nil if files.empty?
+      return [], "No specs found." if files.empty?
 
       return ["1"], nil if @ordered
 
