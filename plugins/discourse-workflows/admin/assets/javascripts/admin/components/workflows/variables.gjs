@@ -129,50 +129,38 @@ export default class WorkflowVariables extends Component {
     }
   }
 
-  async createVariable({ value, ...definition }) {
-    const wasPublished = this.#isPublished;
+  async createVariable(data) {
     const result = await ajax(`${this.basePath}.json`, {
       type: "POST",
-      data: definition,
+      data,
     });
     this.#applyResult(result);
-
-    if (!this.#sameValue(definition.variable_type, "", value)) {
-      await this.#saveValue(result.variable, value);
-    }
-
-    this.#toastIfPublished(wasPublished);
   }
 
   async updateVariable(variable, { value, ...definition }) {
-    const wasPublished = this.#isPublished;
-    const typeChanged =
+    const definitionChanged =
+      variable.key !== definition.key ||
+      (variable.description ?? "") !== definition.description ||
       variable.variable_type !== definition.variable_type ||
       JSON.stringify(variable.type_options ?? {}) !==
         JSON.stringify(definition.type_options);
 
-    // The backend refuses a type change while a value of the old type is set.
-    if (typeChanged && (variable.value ?? "") !== "") {
-      variable = await this.#saveValue(variable, "");
-    }
-
-    if (
-      typeChanged ||
-      variable.key !== definition.key ||
-      (variable.description ?? "") !== definition.description
-    ) {
+    // A definition change goes to the draft with its value in one save. Only a
+    // value-only edit uses the value endpoint, which publishes a clean
+    // workflow straight away.
+    if (definitionChanged) {
       const result = await ajax(`${this.basePath}/${variable.id}.json`, {
         type: "PUT",
-        data: definition,
+        data: { ...definition, value },
       });
-      variable = this.#applyResult(result);
-    }
-
-    if (!this.#sameValue(definition.variable_type, variable.value, value)) {
+      this.#applyResult(result);
+    } else if (
+      !this.#sameValue(variable.variable_type, variable.value, value)
+    ) {
+      const wasPublished = this.#isPublished;
       await this.#saveValue(variable, value);
+      this.#toastIfPublished(wasPublished);
     }
-
-    this.#toastIfPublished(wasPublished);
   }
 
   #sameValue(variableType, saved, value) {

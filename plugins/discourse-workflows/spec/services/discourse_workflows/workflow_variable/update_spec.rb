@@ -123,7 +123,7 @@ RSpec.describe DiscourseWorkflows::WorkflowVariable::Update do
 
       let(:params) { super().merge(variable_type: "integer") }
 
-      it { is_expected.to fail_a_policy(:existing_value_compatible_with_new_type) }
+      it { is_expected.to fail_a_policy(:value_compatible_with_type) }
 
       it "does not update the variable" do
         expect { result }.not_to change { variable.reload.variable_type }
@@ -139,6 +139,83 @@ RSpec.describe DiscourseWorkflows::WorkflowVariable::Update do
 
       it "updates the variable" do
         expect { result }.to change { variable.reload.variable_type }.to("integer")
+      end
+    end
+
+    context "when the type changes along with a value that fits it" do
+      before { variable.update!(value: "hello") }
+
+      let(:params) { super().merge(variable_type: "integer", value: "42") }
+
+      it { is_expected.to run_successfully }
+
+      it "saves the type and the value in one new workflow version" do
+        expect { result }.to change { workflow.reload.version_counter }.by(1)
+        expect(variable.reload).to have_attributes(variable_type: "integer", value: "42")
+      end
+    end
+
+    context "when the value sent does not fit the new type" do
+      let(:params) { super().merge(variable_type: "integer", value: "many") }
+
+      it { is_expected.to fail_a_policy(:value_compatible_with_type) }
+
+      it "does not update the variable" do
+        expect { result }.not_to change { variable.reload.attributes }
+      end
+    end
+
+    context "when only the value changes" do
+      let(:params) { super().merge(key: "priority", value: "urgent") }
+
+      it "saves the value in a new workflow version" do
+        expect { result }.to change { workflow.reload.version_counter }.by(1)
+        expect(variable.reload.value).to eq("urgent")
+      end
+    end
+
+    context "when a choice is added to an enum on a published workflow with a clean draft" do
+      fab!(:workflow) do
+        Fabricate(:discourse_workflows_workflow, created_by: admin, published: true)
+      end
+      fab!(:variable) do
+        Fabricate(
+          :discourse_workflows_workflow_variable,
+          workflow:,
+          key: "priority",
+          variable_type: "enum",
+          type_options: {
+            "choices" => %w[low high],
+          },
+          value: "high",
+        )
+      end
+
+      let(:params) do
+        {
+          workflow_id: workflow.id,
+          variable_id: variable.id,
+          key: "priority",
+          variable_type: "enum",
+          type_options: {
+            "choices" => %w[low medium high],
+          },
+          value: "high",
+        }
+      end
+
+      it "keeps the value and leaves the change in the draft" do
+        published_version_id = workflow.active_version_id
+
+        expect(result).to run_successfully
+        expect(variable.reload).to have_attributes(
+          type_options: {
+            "choices" => %w[low medium high],
+          },
+          value: "high",
+        )
+        expect(workflow.reload.active_version_id).to eq(published_version_id)
+        expect(workflow.has_unpublished_changes?).to eq(true)
       end
     end
 

@@ -119,18 +119,13 @@ module(
         .exists("pending variable changes can be published");
     });
 
-    test("adds a variable with its value", async function (assert) {
+    test("adds a variable with its value in one request", async function (assert) {
       const workflow = buildWorkflow([]);
-      const created = variable({ id: 3, key: "greeting" });
 
       pretender.post(`${BASE}.json`, (request) => {
         this.record(request);
-        return response(201, { variable: created, workflow: WORKFLOW_STATE });
-      });
-      pretender.put(`${BASE}/3/value.json`, (request) => {
-        this.record(request);
-        return response({
-          variable: { ...created, value: "hello" },
+        return response(201, {
+          variable: variable({ id: 3, key: "greeting", value: "hello" }),
           workflow: WORKFLOW_STATE,
         });
       });
@@ -151,11 +146,14 @@ module(
       await formKit(".workflows-variable-modal form").submit();
 
       assert.deepEqual(
-        this.requests.map(({ method, url }) => `${method} ${url}`),
-        [`POST ${BASE}.json`, `PUT ${BASE}/3/value.json`],
-        "creates the definition, then saves the value"
+        this.requests.map(({ method, url, params }) => [
+          `${method} ${url}`,
+          params.key,
+          params.value,
+        ]),
+        [[`POST ${BASE}.json`, "greeting", "hello"]],
+        "the definition and value are created together"
       );
-      assert.strictEqual(this.requests[1].params.value, "hello");
       assert.dom(".workflows-variable-modal").doesNotExist("the modal closes");
       assert
         .dom(".workflows-variables__row[data-item-id='3']")
@@ -183,7 +181,7 @@ module(
         .hasError("A variable with this key already exists.");
     });
 
-    test("clears an old value before changing a variable's type", async function (assert) {
+    test("saves a definition change and its value in one request", async function (assert) {
       const existing = variable({
         id: 1,
         key: "limit",
@@ -194,20 +192,12 @@ module(
 
       pretender.put(`${BASE}/1/value.json`, (request) => {
         this.record(request);
-        const params = new URLSearchParams(request.requestBody);
-        return response({
-          variable: {
-            ...existing,
-            variable_type: this.requests.length > 1 ? "string" : "integer",
-            value: params.get("value"),
-          },
-          workflow: WORKFLOW_STATE,
-        });
+        return response({ variable: existing, workflow: WORKFLOW_STATE });
       });
       pretender.put(`${BASE}/1.json`, (request) => {
         this.record(request);
         return response({
-          variable: { ...existing, variable_type: "string", value: "" },
+          variable: { ...existing, variable_type: "string", value: "five" },
           workflow: WORKFLOW_STATE,
         });
       });
@@ -232,19 +222,59 @@ module(
       assert.deepEqual(
         this.requests.map(({ method, url, params }) => [
           `${method} ${url}`,
-          params.value ?? params.variable_type,
+          params.variable_type,
+          params.value,
         ]),
-        [
-          [`PUT ${BASE}/1/value.json`, ""],
-          [`PUT ${BASE}/1.json`, "string"],
-          [`PUT ${BASE}/1/value.json`, "five"],
-        ],
-        "the integer value is cleared before the type changes, then the new value is saved"
+        [[`PUT ${BASE}/1.json`, "string", "five"]],
+        "the draft gets the type and value together, without a separate value save that could publish"
       );
       assert
         .dom(".workflows-variables__row[data-item-id='1']")
         .includesText("five")
         .includesText("String");
+    });
+
+    test("saves a value-only change through the value endpoint", async function (assert) {
+      const existing = variable({ id: 1, key: "greeting", value: "hello" });
+      const workflow = buildWorkflow([existing]);
+
+      pretender.put(`${BASE}/1.json`, (request) => {
+        this.record(request);
+        return response({ variable: existing, workflow: WORKFLOW_STATE });
+      });
+      pretender.put(`${BASE}/1/value.json`, (request) => {
+        this.record(request);
+        return response({
+          variable: { ...existing, value: "hi" },
+          workflow: WORKFLOW_STATE,
+        });
+      });
+
+      await render(
+        <template>
+          <WorkflowVariables @workflow={{workflow}} /><ModalContainer />
+        </template>
+      );
+
+      await click(
+        ".workflows-variables__row[data-item-id='1'] .workflows-variables__edit"
+      );
+      await formKit(".workflows-variable-modal form")
+        .field("value")
+        .fillIn("hi");
+      await formKit(".workflows-variable-modal form").submit();
+
+      assert.deepEqual(
+        this.requests.map(({ method, url, params }) => [
+          `${method} ${url}`,
+          params.value,
+        ]),
+        [[`PUT ${BASE}/1/value.json`, "hi"]],
+        "only the value is saved"
+      );
+      assert
+        .dom(".workflows-variables__row[data-item-id='1']")
+        .includesText("hi");
     });
   }
 );

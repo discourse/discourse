@@ -67,6 +67,25 @@ RSpec.describe DiscourseWorkflows::WorkflowVariable::Create do
       it { is_expected.to fail_with_an_invalid_model(:variable) }
     end
 
+    context "when the value does not fit the type" do
+      let(:params) { super().merge(variable_type: "integer", value: "many") }
+
+      it { is_expected.to fail_a_policy(:value_compatible_with_type) }
+
+      it "does not create the variable" do
+        expect { result }.not_to change { workflow.variables.count }
+      end
+    end
+
+    context "when a value is sent with the definition" do
+      let(:params) { super().merge(variable_type: "integer", value: "42") }
+
+      it "saves the value in the same workflow version" do
+        expect { result }.to change { workflow.reload.version_counter }.by(1)
+        expect(workflow.variables.last.value).to eq("42")
+      end
+    end
+
     context "when everything's ok" do
       it { is_expected.to run_successfully }
 
