@@ -59,7 +59,7 @@ export default class WorkflowsTemplates extends Component {
         );
 
         this.router.transitionTo(
-          "adminPlugins.show.discourse-workflows.show",
+          "adminPlugins.show.discourse-workflows.edit",
           this.workflowId
         );
         return;
@@ -75,7 +75,7 @@ export default class WorkflowsTemplates extends Component {
       );
 
       this.router.transitionTo(
-        "adminPlugins.show.discourse-workflows.show",
+        "adminPlugins.show.discourse-workflows.edit",
         result.workflow.id
       );
     } catch (e) {

@@ -77,8 +77,13 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1em;
+  border-bottom: 1px solid var(--content-border-color);
 
   .horizontal-overflow-nav {
     margin-bottom: 0;
+  }
+
+  .nav-pills {
+    margin: 0;
   }
 }

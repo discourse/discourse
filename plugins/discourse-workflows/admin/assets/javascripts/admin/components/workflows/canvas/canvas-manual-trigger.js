@@ -82,7 +82,7 @@ export async function runManualTrigger({
           action: ({ close }) => {
             close();
             router.transitionTo(
-              "adminPlugins.show.discourse-workflows.show.executions.show",
+              "adminPlugins.show.discourse-workflows.edit.executions.show",
               workflow_id,
               id
             );

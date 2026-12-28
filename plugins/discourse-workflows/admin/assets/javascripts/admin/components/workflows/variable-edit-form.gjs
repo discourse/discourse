@@ -122,7 +122,7 @@ export default class WorkflowVariableForm extends Component {
       });
 
       this.router.transitionTo(
-        "adminPlugins.show.discourse-workflows.show.variables.manage",
+        "adminPlugins.show.discourse-workflows.edit.variables.manage",
         this.args.workflow.id
       );
     } catch (e) {
