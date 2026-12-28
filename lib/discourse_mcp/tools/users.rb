@@ -69,7 +69,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:, log_context: "MCP user listing")
         raise Discourse::InvalidAccess if !guardian.is_staff?
 
         page = arguments.fetch("page", 0)
@@ -93,11 +96,11 @@ module DiscourseMcp
         users = users.first(limit)
 
         if include_emails
-          StaffActionLogger.new(guardian.user).log_show_emails(users, context: "MCP user listing")
+          StaffActionLogger.new(guardian.user).log_show_emails(users, context: log_context)
         end
 
         rows = users.map { |user| user_json(user, guardian, include_emails:) }
-        ToolHelpers.text_and_structured(
+        {
           users: rows,
           meta: {
             page:,
@@ -106,7 +109,7 @@ module DiscourseMcp
             has_more:,
             next_page: has_more ? page + 1 : nil,
           },
-        )
+        }
       end
 
       def self.user_json(user, guardian, include_emails:)
