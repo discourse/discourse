@@ -48,6 +48,12 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
     instance.content = element;
     this.instance = instance;
     this.options = options ?? {};
+    this.teardown();
+
+    // Following a trigger that resizes during the close can cause a ResizeObserver loop.
+    if (instance.closing) {
+      return;
+    }
 
     if (this.options.autoUpdate) {
       this.cleanup = autoUpdate(

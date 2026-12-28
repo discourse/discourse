@@ -210,6 +210,14 @@ export const RECIPE_TEXT_KEYS: ReadonlySet<string> = new Set([
   "tagCountBadge",
   "tagCount",
   "noTags",
+  "removeLabel",
+  "removeDescription",
+  "customRangeTitle",
+  "customRangeApply",
+  "unresolved",
+  "groupType",
+  "emailType",
+  "unknownType",
 ]);
 
 /** Whether a key is one of the engine's own texts. */

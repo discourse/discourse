@@ -42,6 +42,7 @@ describe "Admin Dashboard Redesign" do
     it "lets staff retry a failed section while other sections stay visible" do
       dashboard.fail_next_section_request("traffic").visit
       expect(dashboard).to have_section_error("traffic")
+      expect(dashboard).to have_no_section_loading("traffic")
       expect(dashboard).to have_highlights_content
       dashboard.retry_section("traffic")
       expect(dashboard).to have_no_section_error("traffic")

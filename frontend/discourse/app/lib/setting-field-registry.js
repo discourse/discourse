@@ -77,12 +77,15 @@ registerSettingFieldType("radio-group", {
   type: "radio-group",
   renderer: RadioGroupControl,
 });
+// TODO (select-kit-replacement-cleanup): make `custom` the type and drop `newSelectControlsType`.
 registerSettingFieldType("enum", {
   type: "select",
+  newSelectControlsType: "custom",
   renderer: EnumControl,
 });
 registerSettingFieldType("locale_enum", {
   type: "select",
+  newSelectControlsType: "custom",
   renderer: LocaleEnumControl,
 });
 registerSettingFieldType("icon", {

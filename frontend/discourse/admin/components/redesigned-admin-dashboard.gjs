@@ -17,7 +17,6 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
-import DButton from "discourse/ui-kit/d-button";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersection";
@@ -144,7 +143,7 @@ export default class RedesignedAdminDashboard extends Component {
               isLoading=(sectionObservationPaused section @loadingSections)
             }}
           >
-            {{#if (and section.loading section.loaded)}}
+            {{#if (and section.loading section.loaded (not section.error))}}
               <div class="db-section-container__loading" role="status">
                 {{dLoadingSpinner size="small"}}
                 <span class="sr-only">
@@ -155,88 +154,75 @@ export default class RedesignedAdminDashboard extends Component {
                 </span>
               </div>
             {{/if}}
-            {{#if section.error}}
-              <div
-                class="alert alert-error db-section-container__error"
-                role="alert"
-              >
-                <p class="db-section-container__error-message">
-                  {{i18n
-                    "admin.dashboard.section_fetch_error"
-                    section=(sectionTitleFor section.id)
-                  }}
-                </p>
-                <DButton
-                  class="btn-default btn-small"
-                  @action={{fn @refreshSection section.id}}
-                  @label="admin.dashboard.retry_section"
-                />
+            {{#if section.loaded}}
+              <div hidden={{section.error}}>
+                {{#if (eq section.id "highlights")}}
+                  <DashboardHighlights
+                    class={{concat "--" section.id}}
+                    @endDate={{section.endDate}}
+                    @highlights={{section.data}}
+                    @period={{section.period}}
+                    @startDate={{section.startDate}}
+                  />
+                {{else if (eq section.id "reports")}}
+                  <DashboardReports
+                    class={{concat "--" section.id}}
+                    @data={{section.data}}
+                    @endDate={{section.endDate}}
+                    @refreshSections={{fn @refreshSection section.id}}
+                    @startDate={{section.startDate}}
+                  />
+                {{else if (eq section.id "traffic")}}
+                  <DashboardTraffic
+                    class={{concat "--" section.id}}
+                    @endDate={{section.endDate}}
+                    @period={{section.period}}
+                    @startDate={{section.startDate}}
+                    @traffic={{section.data}}
+                  />
+                {{else if (eq section.id "engagement")}}
+                  <DashboardEngagement
+                    class={{concat "--" section.id}}
+                    @endDate={{section.endDate}}
+                    @engagement={{section.data}}
+                    @period={{section.period}}
+                    @startDate={{section.startDate}}
+                  />
+                {{else if (eq section.id "system")}}
+                  <DashboardSystem class="--system" @data={{section.data}} />
+                {{else if (eq section.id "search")}}
+                  <DashboardSearch
+                    class={{concat "--" section.id}}
+                    @endDate={{section.endDate}}
+                    @period={{section.period}}
+                    @search={{section.data}}
+                    @startDate={{section.startDate}}
+                  />
+                {{else}}
+                  {{#let (sectionComponentFor section.id) as |PluginSection|}}
+                    {{#if PluginSection}}
+                      <PluginSection
+                        class={{concat "--" section.id}}
+                        @data={{section.data}}
+                        @endDate={{section.endDate}}
+                        @fetchError={{false}}
+                        @loading={{section.loading}}
+                        @period={{section.period}}
+                        @startDate={{section.startDate}}
+                      />
+                    {{/if}}
+                  {{/let}}
+                {{/if}}
               </div>
             {{/if}}
-            {{#if section.loaded}}
-              {{#if (eq section.id "highlights")}}
-                <DashboardHighlights
-                  class={{concat "--" section.id}}
-                  @endDate={{section.endDate}}
-                  @highlights={{section.data}}
-                  @period={{section.period}}
-                  @startDate={{section.startDate}}
-                />
-              {{else if (eq section.id "reports")}}
-                <DashboardReports
-                  class={{concat "--" section.id}}
-                  @data={{section.data}}
-                  @endDate={{section.endDate}}
-                  @refreshSections={{fn @refreshSection section.id}}
-                  @startDate={{section.startDate}}
-                />
-              {{else if (eq section.id "traffic")}}
-                <DashboardTraffic
-                  class={{concat "--" section.id}}
-                  @endDate={{section.endDate}}
-                  @period={{section.period}}
-                  @startDate={{section.startDate}}
-                  @traffic={{section.data}}
-                />
-              {{else if (eq section.id "engagement")}}
-                <DashboardEngagement
-                  class={{concat "--" section.id}}
-                  @endDate={{section.endDate}}
-                  @engagement={{section.data}}
-                  @period={{section.period}}
-                  @startDate={{section.startDate}}
-                />
-              {{else if (eq section.id "system")}}
-                <DashboardSystem class="--system" @data={{section.data}} />
-              {{else if (eq section.id "search")}}
-                <DashboardSearch
-                  class={{concat "--" section.id}}
-                  @endDate={{section.endDate}}
-                  @period={{section.period}}
-                  @search={{section.data}}
-                  @startDate={{section.startDate}}
-                />
-              {{else}}
-                {{#let (sectionComponentFor section.id) as |PluginSection|}}
-                  {{#if PluginSection}}
-                    <PluginSection
-                      class={{concat "--" section.id}}
-                      @data={{section.data}}
-                      @endDate={{section.endDate}}
-                      @fetchError={{false}}
-                      @loading={{section.loading}}
-                      @period={{section.period}}
-                      @startDate={{section.startDate}}
-                    />
-                  {{/if}}
-                {{/let}}
-              {{/if}}
-            {{else if (not section.error)}}
+            {{#if (or (not section.loaded) section.error)}}
               <DashboardSkeleton
                 @id={{section.id}}
                 @isAdmin={{this.currentUser.admin}}
                 @layout={{@loadedSections.layout}}
+                @loading={{section.loading}}
                 @logSearchQueries={{this.siteSettings.log_search_queries}}
+                @retry={{if section.error (fn @refreshSection section.id)}}
                 @showTrafficCards={{this.showTrafficCards}}
                 @title={{sectionTitleFor section.id}}
               />

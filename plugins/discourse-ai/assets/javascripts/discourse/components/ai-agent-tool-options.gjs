@@ -2,6 +2,10 @@ import Component from "@glimmer/component";
 import { i18n } from "discourse-i18n";
 import AiLlmSelector from "./ai-llm-selector.gjs";
 
+function valueOptions(values) {
+  return values.map((value) => ({ id: value, name: value }));
+}
+
 const FIELD_TYPES = {
   enum: "select",
   llm: "custom",
@@ -36,15 +40,16 @@ export default class AiAgentToolOptions extends Component {
               as |field|
             >
               {{#if (eq option.type "enum")}}
-                <field.Control @includeNone={{false}} as |select|>
-                  {{#each option.values as |value|}}
-                    <select.Option @value={{value}}>{{value}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @includeNone={{false}}
+                  @options={{valueOptions option.values}}
+                  @variant="static"
+                />
               {{else if (eq option.type "llm")}}
                 <field.Control>
                   <AiLlmSelector
                     class="ai-agent-tool-option-editor__llms"
+                    @field={{field}}
                     @llms={{@llms}}
                     @noneLabel="discourse_ai.ai_agent.use_parent_llm"
                     @onChange={{field.set}}

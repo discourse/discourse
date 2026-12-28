@@ -271,6 +271,46 @@ RSpec.describe CategoriesController do
         )
       end
 
+      it "ignores restricted tags in scalar and array tag filters" do
+        hidden_tag = Fabricate(:tag, name: "cat-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        Fabricate(:topic, category: category, tags: [hidden_tag])
+        visible_topic = Fabricate(:topic, category: category, tags: [tag, tag_2])
+        CategoryFeaturedTopic.feature_topics
+
+        get "/categories.json", params: { tag: hidden_tag.name, include_topics: true }
+
+        expect(response.status).to eq(200)
+        topics =
+          response
+            .parsed_body
+            .dig("category_list", "categories")
+            .flat_map { |category_data| category_data["topics"] || [] }
+        expect(topics).to eq([])
+
+        get "/categories.json",
+            params: {
+              tag: [hidden_tag.name, tag.name, tag_2.name],
+              include_topics: true,
+            }
+
+        expect(response.status).to eq(200)
+        category_response =
+          response
+            .parsed_body
+            .dig("category_list", "categories")
+            .find { |category_data| category_data["id"] == category.id }
+        expect(category_response["topics"].map { |topic_data| topic_data["id"] }).to eq(
+          [visible_topic.id],
+        )
+      end
+
       it "includes filtered topics for subcategories" do
         subcategory = Fabricate(:category, user: admin, parent_category: category)
 

@@ -11,6 +11,7 @@ module Chat
 
       # ensures these haven't since the job was enqueued
       return if user.last_seen_at > 15.minutes.ago
+      return if user.do_not_disturb?
 
       allow_mentions = user.user_option.email_level != UserOption.email_level_types[:never]
       allow_dms = user.user_option.allow_private_messages
@@ -30,15 +31,21 @@ module Chat
       @preferences_path = "#{Discourse.base_url}/my/preferences/emails"
       @unsubscribe_link = UnsubscribeKey.create_url_for(user, "chat_summary")
 
-      build_summary_for(user)
+      locale = user_locale(user)
 
-      build_email(
-        user.email,
-        from_alias: chat_summary_from_alias,
-        subject: chat_summary_subject(@grouped_channels, @grouped_dms, @grouped_threads, @count),
-        add_unsubscribe_link: true,
-        unsubscribe_url: @unsubscribe_link,
-      )
+      I18n.with_locale(locale) do
+        build_summary_for(user)
+
+        build_email(
+          user.email,
+          from_alias: chat_summary_from_alias,
+          subject: chat_summary_subject(@grouped_channels, @grouped_dms, @grouped_threads, @count),
+          add_unsubscribe_link: true,
+          unsubscribe_url: @unsubscribe_link,
+          locale:,
+          recipient_user: user,
+        )
+      end
     end
 
     private

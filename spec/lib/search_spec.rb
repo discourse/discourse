@@ -1481,7 +1481,8 @@ RSpec.describe Search do
       user = Fabricate(:user)
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}|#{whisperers_group.id}"
 
-      post.update!(post_type: Post.types[:whisper], raw: "this is a tiger")
+      post.update_column(:post_type, Post.types[:whisper])
+      post.update!(raw: "this is a tiger")
 
       results = Search.execute("tiger")
 
@@ -4095,21 +4096,13 @@ RSpec.describe Search do
   end
 
   describe "whisper search" do
-    fab!(:topic2, :topic)
     fab!(:user)
     fab!(:whisperer, :user)
     fab!(:whisperers_group, :group)
     fab!(:regular_post) do
       Fabricate(:post, topic: topic, raw: "this is a regular post with whisper content")
     end
-    fab!(:whisper_post) do
-      Fabricate(
-        :post,
-        topic: topic2,
-        raw: "this is a whisper post",
-        post_type: Post.types[:whisper],
-      )
-    end
+    fab!(:whisper_post) { Fabricate(:whisper, raw: "this is a whisper post") }
 
     before do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}|#{whisperers_group.id}"
@@ -4217,6 +4210,64 @@ RSpec.describe Search do
 
       results = Search.execute("locale:en in:wiki")
       expect(results.posts.map(&:id)).to contain_exactly(en_post.id)
+    end
+  end
+
+  context "with restricted tags in in:tagged and in:untagged" do
+    fab!(:regular_user, :user)
+    fab!(:hidden_tag) { Fabricate(:tag, name: "search-hidden-tag") }
+    fab!(:visible_tag) { Fabricate(:tag, name: "search-visible-tag") }
+    fab!(:staff_group) do
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [hidden_tag],
+      )
+    end
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SearchIndexer.enable
+    end
+
+    it "includes hidden-only-tagged topics in in:untagged" do
+      hidden_post =
+        Fabricate(
+          :post,
+          topic: Fabricate(:topic, title: "Quantum untagged topic", tags: [hidden_tag]),
+          raw: "Quantum untagged content",
+        )
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Quantum visible topic", tags: [visible_tag]),
+        raw: "Quantum visible content",
+      )
+
+      post_ids =
+        Search.execute("Quantum in:untagged", guardian: regular_user.guardian).posts.map(&:id)
+
+      expect(post_ids).to contain_exactly(hidden_post.id)
+    end
+
+    it "excludes hidden-only-tagged topics from in:tagged" do
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Quantum hidden topic", tags: [hidden_tag]),
+        raw: "Quantum hidden content",
+      )
+      visible_post =
+        Fabricate(
+          :post,
+          topic: Fabricate(:topic, title: "Quantum tagged topic", tags: [visible_tag]),
+          raw: "Quantum tagged content",
+        )
+
+      post_ids =
+        Search.execute("Quantum in:tagged", guardian: regular_user.guardian).posts.map(&:id)
+
+      expect(post_ids).to contain_exactly(visible_post.id)
     end
   end
 end

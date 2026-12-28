@@ -1,17 +1,20 @@
+import Component from "@glimmer/component";
 import { i18n } from "discourse-i18n";
 
-const BooleanThree = <template>
-  <@Control name={{@info.identifier}} as |select|>
-    <select.Option @value="Y">
-      {{i18n "explorer.types.bool.true"}}
-    </select.Option>
-    <select.Option @value="N">
-      {{i18n "explorer.types.bool.false"}}
-    </select.Option>
-    <select.Option @value="#null">
-      {{i18n "explorer.types.bool.null_"}}
-    </select.Option>
-  </@Control>
-</template>;
+export default class BooleanThree extends Component {
+  get options() {
+    return [
+      { id: "Y", name: i18n("explorer.types.bool.true") },
+      { id: "N", name: i18n("explorer.types.bool.false") },
+      { id: "#null", name: i18n("explorer.types.bool.null_") },
+    ];
+  }
 
-export default BooleanThree;
+  <template>
+    <@Control
+      name={{@info.identifier}}
+      @options={{this.options}}
+      @variant="static"
+    />
+  </template>
+}

@@ -1,3 +1,4 @@
+import cappedCount from "discourse/lib/capped-count";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -29,15 +30,18 @@ export default class UserMenuTab {
    */
   get title() {
     const id = this.id.replaceAll(/-/g, "_");
+    const key = `user_menu.tabs.${id}`;
     const count = this.count;
-    let key;
-    if (this.count) {
-      key = `user_menu.tabs.${id}_with_unread`;
-    } else {
-      key = `user_menu.tabs.${id}`;
+    const capped = cappedCount(count);
+
+    if (capped !== count) {
+      return i18n("user_menu.tabs.with_capped_count", {
+        tab: i18n(key),
+        count: capped,
+      });
     }
 
-    return i18n(key, { count });
+    return i18n(count ? `${key}_with_unread` : key, { count });
   }
 
   /**

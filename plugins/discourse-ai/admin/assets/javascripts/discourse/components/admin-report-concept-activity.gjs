@@ -80,20 +80,21 @@ export default class AdminReportConceptActivity extends Component {
 
   <template>
     <div class="admin-report-concept-activity">
-      <div class="admin-report-concept-activity__actions">
-        <DButton
-          class="btn-default btn-small"
-          @action={{this.addToDashboard}}
-          @icon="plus"
-          @label="discourse_ai.concepts.activity.add_to_dashboard"
-          @title="discourse_ai.concepts.activity.add_to_dashboard_title"
-        />
-      </div>
       <AiConceptsActivityMap
         @data={{@model.data}}
         @filterParams={{this.filterParams}}
         @metric={{this.metric}}
-      />
+      >
+        <:toolbarActions>
+          <DButton
+            class="btn-default btn-small"
+            @action={{this.addToDashboard}}
+            @icon="plus"
+            @label="discourse_ai.concepts.activity.add_to_dashboard"
+            @title="discourse_ai.concepts.activity.add_to_dashboard_title"
+          />
+        </:toolbarActions>
+      </AiConceptsActivityMap>
     </div>
   </template>
 }

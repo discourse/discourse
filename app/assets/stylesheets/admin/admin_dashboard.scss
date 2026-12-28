@@ -270,18 +270,6 @@ $db-bar-height: var(--space-2);
     inset-inline-start: 50%;
     inset-block-start: 0;
   }
-
-  &__error {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin-block-end: var(--space-2);
-  }
-
-  &__error-message {
-    margin: 0;
-  }
 }
 
 .db-section {

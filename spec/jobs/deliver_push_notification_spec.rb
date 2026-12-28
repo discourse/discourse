@@ -87,6 +87,16 @@ RSpec.describe Jobs::DeliverPushNotification do
 
       Jobs::DeliverPushNotification.new.execute(user_id: user.id, payload: payload)
     end
+
+    it "does not deliver to a deactivated user" do
+      Fabricate(:bound_push_subscription, user: user)
+      user.update!(active: false, last_seen_at: 10.minutes.ago)
+
+      PushNotificationPusher.expects(:push).never
+      HubPushNotificationPusher.expects(:push).never
+
+      Jobs::DeliverPushNotification.new.execute(user_id: user.id, payload: payload)
+    end
   end
 
   describe "content localization" do

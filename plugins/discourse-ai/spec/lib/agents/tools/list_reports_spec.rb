@@ -11,17 +11,17 @@ describe DiscourseAi::Agents::Tools::ListReports do
       {},
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
   it "lists reports under the MCP tool's name for staff only" do
     expect(described_class.name).to eq("discourse_list_reports")
-    staff = DiscourseAi::Agents::BotContext.new(user: moderator)
+    staff = private_conversation_context(moderator)
     expect(described_class.available_for_context?(staff)).to eq(true)
     expect(tool_for(moderator).invoke[:reports]).to include(include(type: "signups"))
 
-    member = DiscourseAi::Agents::BotContext.new(user:)
+    member = private_conversation_context(user)
     expect(described_class.available_for_context?(member)).to eq(false)
     expect(tool_for(user).invoke).to eq(
       status: "error",

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Editing sidebar tags navigation" do
+  with_select_controls(false)
+
   fab!(:user)
   fab!(:tag1) { Fabricate(:tag, name: "tag").tap { |tag| Fabricate.times(3, :topic, tags: [tag]) } }
 

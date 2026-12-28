@@ -2761,6 +2761,31 @@ RSpec.describe Topic do
         expect(Topic.for_digest(user, 1.year.ago, top_order: true)).to eq([topic])
       end
 
+      it "ignores hidden tags when filtering muted tags from digests" do
+        SiteSetting.tagging_enabled = true
+        muted_tag = Fabricate(:tag, name: "digest-muted-tag")
+        other_visible_tag = Fabricate(:tag, name: "digest-other-tag")
+        hidden_tag = Fabricate(:tag, name: "digest-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        TagUser.change(user.id, muted_tag.id, NotificationLevels.all[:muted])
+        TagUser.change(user.id, hidden_tag.id, NotificationLevels.all[:muted])
+
+        hidden_only_topic = Fabricate(:topic, created_at: 1.minute.ago, tags: [hidden_tag])
+        Fabricate(:topic, created_at: 1.minute.ago, tags: [muted_tag, hidden_tag])
+        muted_and_visible_topic =
+          Fabricate(:topic, created_at: 1.minute.ago, tags: [muted_tag, other_visible_tag])
+
+        digest_topics = Topic.for_digest(user, 1.year.ago, top_order: true)
+
+        expect(digest_topics).to contain_exactly(hidden_only_topic, muted_and_visible_topic)
+      end
+
       it "doesn't return topics from muted categories" do
         category = Fabricate(:category_with_definition, created_at: 2.minutes.ago)
         Fabricate(:topic, category: category, created_at: 1.minute.ago)

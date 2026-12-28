@@ -61,6 +61,7 @@ export default class AdminPluginsExplorerQueriesDetails extends DiscourseRoute {
       results: showCachedResult ? cachedResult : null,
       showResults: showCachedResult,
       isCachedResult: showCachedResult,
+      previewing: false,
       dashboardMounted: !!model.model.dashboard_mounted,
       dashboardMountable: !!model.model.dashboard_mountable,
       shouldAutoRun,

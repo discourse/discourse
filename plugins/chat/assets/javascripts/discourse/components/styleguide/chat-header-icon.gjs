@@ -1,8 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
+import DSelect from "discourse/ui-kit/select/d-select";
 import Icon from "discourse/plugins/chat/discourse/components/chat/header/icon";
 import {
   HEADER_INDICATOR_PREFERENCE_ALL_NEW,
@@ -24,6 +26,8 @@ import StyleguideExample from "discourse/plugins/styleguide/discourse/components
 };
 
 export default class ChatStyleguideChatHeaderIcon extends Component {
+  @service siteSettings;
+
   @tracked isActive = false;
   @tracked currentUserInDnD = false;
   @tracked urgentCount;
@@ -37,6 +41,10 @@ export default class ChatStyleguideChatHeaderIcon extends Component {
       HEADER_INDICATOR_PREFERENCE_ONLY_MENTIONS,
       HEADER_INDICATOR_PREFERENCE_NEVER,
     ];
+  }
+
+  get indicatorPreferenceOptions() {
+    return this.indicatorPreferences.map((id) => ({ id, name: id }));
   }
 
   @action
@@ -114,13 +122,25 @@ export default class ChatStyleguideChatHeaderIcon extends Component {
         />
       </Row>
       <Row @name="Indicator preference">
-        <ComboBox
-          @content={{this.indicatorPreferences}}
-          @nameProperty={{null}}
-          @onChange={{this.updateIndicatorPreference}}
-          @value={{this.indicatorPreference}}
-          @valueProperty={{null}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @clearMode="never"
+            @onChange={{this.updateIndicatorPreference}}
+            @options={{this.indicatorPreferenceOptions}}
+            @texts={{hash ariaLabel="Indicator preference"}}
+            @value={{this.indicatorPreference}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{this.indicatorPreferences}}
+            @nameProperty={{null}}
+            @onChange={{this.updateIndicatorPreference}}
+            @value={{this.indicatorPreference}}
+            @valueProperty={{null}}
+          />
+        {{/if}}
 
       </Row>
     </StyleguideExample>

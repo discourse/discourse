@@ -593,6 +593,17 @@ class TopicsController < ApplicationController
     render json: result
   end
 
+  def lookup
+    Topic::LookupByIds.call(service_params) do
+      on_success do |topics:|
+        render_serialized(topics, SearchTopicListItemSerializer, root: :topics)
+      end
+      on_failed_contract do |contract|
+        render_json_error(contract.errors.full_messages, status: 400)
+      end
+    end
+  end
+
   def status
     params.require(:status)
     params.require(:enabled)
@@ -1287,7 +1298,7 @@ class TopicsController < ApplicationController
         topic_scope.joins(:tags).where(tags: { name: tag_name })
       else
         if params[:tracked].to_s == "true"
-          TopicQuery.tracked_filter(topic_scope, current_user.id)
+          TopicQuery.tracked_filter(topic_scope, current_user)
         else
           current_user.user_stat.update_column(:new_since, Time.zone.now)
           topic_scope
@@ -1790,7 +1801,7 @@ class TopicsController < ApplicationController
           whisperer: guardian.is_whisperer?,
         ).listable_topics
 
-      topics = TopicQuery.tracked_filter(topics, current_user.id) if params[:tracked].to_s == "true"
+      topics = TopicQuery.tracked_filter(topics, current_user) if params[:tracked].to_s == "true"
 
       if params[:category_id]
         category_ids =
@@ -1804,7 +1815,9 @@ class TopicsController < ApplicationController
       end
 
       if params[:tag_name].present?
-        topics = topics.joins(:tags).where("tags.name": params[:tag_name])
+        tag_ids =
+          DiscourseTagging.visible_tag_ids_resolving_synonyms(params[:tag_name].to_s, guardian)
+        topics = topics.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
       end
     end
 

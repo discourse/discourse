@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListThemes < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_themes"
 
         def self.signature
@@ -23,7 +25,7 @@ module DiscourseAi
           arguments = mcp_arguments
           # only the requester can authorize this, never the bot's own account
           mcp_operation.list!(
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             limit: arguments["limit"],
             offset: arguments["offset"],
           )

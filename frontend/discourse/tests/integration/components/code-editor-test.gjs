@@ -790,6 +790,7 @@ module("Integration | Component | code-editor", function (hooks) {
       .exists({ count: 1 })
       .hasText('"\\u006eame"');
     language.value = "text";
+    await settled();
     await waitUntil(() => !find(".cm-lintRange"));
     assert.dom(".cm-lint-marker").doesNotExist();
   });
@@ -959,6 +960,7 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-lintRange-warning").hasText("json");
 
     language.value = "text";
+    await settled();
     await waitUntil(
       () => find(".cm-lintRange-warning")?.textContent === "text"
     );
@@ -989,6 +991,7 @@ module("Integration | Component | code-editor", function (hooks) {
     );
     await waitFor(".cm-lintRange-error");
     language.value = "text";
+    await settled();
     await waitFor(".cm-lintRange-warning");
     pending.resolve([]);
     await settled();
@@ -1047,31 +1050,6 @@ module("Integration | Component | code-editor", function (hooks) {
     pending.resolve([]);
     await settled();
     assert.dom(".cm-lintRange-warning").hasText("name");
-  });
-
-  test("keeps extension diagnostics when switching languages", async function (assert) {
-    const language = tracked("javascript");
-    const extensions = () =>
-      linter(() => [
-        { from: 0, to: 3, message: "Check this", severity: "warning" },
-      ]);
-    await render(
-      <template>
-        <CodeEditor
-          @extensions={{extensions}}
-          @language={{language.value}}
-          @value="let a"
-        />
-      </template>
-    );
-    await waitFor(".cm-lintRange-warning");
-    const view = codeEditorView();
-    await waitUntil(
-      () => view.state.facet(activeLanguage)?.name === "javascript"
-    );
-    language.value = "css";
-    await waitUntil(() => view.state.facet(activeLanguage)?.name === "css");
-    assert.dom(".cm-lintRange-warning").hasText("let");
   });
 
   test("keeps line warnings when the value is swapped", async function (assert) {

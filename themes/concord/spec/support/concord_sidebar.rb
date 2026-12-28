@@ -60,7 +60,20 @@ RSpec.shared_context "with the Concord sidebar" do
     find(".d-modal__footer .btn-primary").click
   end
 
-  def group_chooser
-    PageObjects::Components::SelectKit.new(".form-kit__field[data-name='groupIds'] .select-kit")
+  # TODO (select-kit-replacement-cleanup): Remove the SelectKit branches after rollout.
+  def pick_group(group)
+    selector = ".form-kit__field[data-name='groupIds']"
+    if SiteSetting.enable_new_select_controls
+      chooser = PageObjects::Components::UiKit::DSelect.at("#{selector} .d-select")
+      chooser.search(group.name)
+      chooser.select(group.id)
+      chooser.close
+    else
+      chooser = PageObjects::Components::SelectKit.new("#{selector} .select-kit")
+      chooser.expand
+      chooser.search(group.name)
+      chooser.select_row_by_name(group.name)
+      chooser.collapse
+    end
   end
 end

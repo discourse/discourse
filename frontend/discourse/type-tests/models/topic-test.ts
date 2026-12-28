@@ -206,7 +206,7 @@ interface ExpectedTopicFields {
   has_activity_log?: boolean;
   has_deleted?: boolean;
   has_localized_content?: boolean;
-  has_new_replies?: true;
+  has_new_replies?: boolean;
   has_summary?: boolean;
   highest_post_number?: number | null;
   image_url?: string | null;

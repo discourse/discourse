@@ -17,10 +17,10 @@ import {
 } from "discourse/lib/content-localization";
 import cookie from "discourse/lib/cookie";
 import getURL from "discourse/lib/get-url";
-import MultiSelect from "discourse/select-kit/components/multi-select";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import I18n, { i18n } from "discourse-i18n";
 
 export default class ContentLanguagePreferencesModal extends Component {
@@ -175,8 +175,7 @@ export default class ContentLanguagePreferencesModal extends Component {
 
   #toOptions(locales) {
     return (locales ?? []).map(({ value }) => ({
-      name: this.languageNameLookup.getLanguageName(value),
-      value,
+      ...this.languageNameLookup.findLocale(value),
       id: value,
     }));
   }
@@ -205,13 +204,14 @@ export default class ContentLanguagePreferencesModal extends Component {
             @validation="required"
             as |field|
           >
-            <field.Control as |select|>
-              {{#each this.interfaceLanguageOptions as |language|}}
-                <select.Option @value={{language.value}}>
-                  {{language.name}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @options={{this.interfaceLanguageOptions}}
+              @recipe={{component
+                DSelectLocale
+                locales=this.interfaceLanguageOptions
+              }}
+              @valueField="value"
+            />
           </form.Field>
 
           {{#if this.currentUser}}
@@ -224,19 +224,14 @@ export default class ContentLanguagePreferencesModal extends Component {
               @onSet={{this.setUnderstoodLanguages}}
               @showOptional={{false}}
               @title={{i18n "user.content_languages.understood"}}
-              @type="custom"
+              @type="select"
               as |field|
             >
-              <field.Control>
-                <MultiSelect
-                  @content={{this.allLanguageOptions}}
-                  @langProperty="value"
-                  @onChange={{field.set}}
-                  @options={{hash filterable=true}}
-                  @value={{field.value}}
-                  @valueProperty="value"
-                />
-              </field.Control>
+              <field.Control
+                @multiple={{true}}
+                @options={{this.allLanguageOptions}}
+                @recipe={{DSelectLocale}}
+              />
             </form.Field>
           {{else}}
             <div class="content-language-preferences-modal__understood">

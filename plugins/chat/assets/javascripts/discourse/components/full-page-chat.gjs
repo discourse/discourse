@@ -4,8 +4,7 @@ const FullPageChat = <template>
   {{#each (array @channel) as |channel|}}
     <ChatChannel
       @channel={{channel}}
-      @isFiltering={{@isFiltering}}
-      @onToggleFilter={{@onToggleFilter}}
+      @filter={{@filter}}
       @targetMessageId={{@targetMessageId}}
     >
       <:aboveMessages>{{yield to="aboveMessages"}}</:aboveMessages>

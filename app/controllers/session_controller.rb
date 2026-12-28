@@ -262,7 +262,7 @@ class SessionController < ApplicationController
     begin
       invite = validate_invitation!(sso)
 
-      if user = sso.lookup_or_create_user(request.remote_ip)
+      if user = sso.lookup_or_create_user(request.remote_ip, context: :login)
         raise Discourse::ReadOnly if @staff_writes_only_mode && !user&.staff?
 
         if payload = login_error_check(user)

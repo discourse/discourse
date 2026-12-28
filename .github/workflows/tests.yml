@@ -46,7 +46,7 @@ jobs:
           MINIO_DOMAIN: minio.local
     timeout-minutes: >-
       ${{
-        matrix.build_type == 'system' && matrix.target != 'chat' && matrix.target != 'themes'
+        matrix.build_type == 'system' && matrix.target != 'themes'
         && 30
         || 20
       }}
@@ -69,7 +69,7 @@ jobs:
       DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS: ${{ (matrix.build_type == 'system' || matrix.build_type == 'backend') && '1' }}
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
-      DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && matrix.target != 'themes' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
@@ -87,30 +87,37 @@ jobs:
             build_type: frontend
           - target: core-1
             build_type: system
-            label: core (1/2)
+            label: core (1/3)
             core_shard: 1
           - target: core-2
             build_type: system
-            label: core (2/2)
+            label: core (2/3)
             core_shard: 2
+          - target: core-3
+            build_type: system
+            label: core (3/3)
+            core_shard: 3
           - target: plugins
             build_type: backend
             runner: cdck-linux-16-core
           - target: plugins
             build_type: frontend
-            label: plugins and themes
-          - target: core-plugins
+          - target: bundled-plugins-1
             build_type: system
-            label: plugins (core)
+            label: plugins (bundled 1/2)
+            bundled_shard: 1
             runner: cdck-linux-16-core
-          - target: chat
+          - target: bundled-plugins-2
             build_type: system
-            label: plugins (chat)
+            label: plugins (bundled 2/2)
+            bundled_shard: 2
+            runner: cdck-linux-16-core
           - target: official-plugins
             build_type: system
             label: plugins (official)
           - target: themes
             build_type: system
+            label: themes frontend and
 
     steps:
       - name: Set working directory owner
@@ -245,7 +252,7 @@ jobs:
             run: script/assemble_ember_build.rb
 
           - name: Checkout official themes
-            if: matrix.target == 'themes' || (matrix.build_type == 'frontend' && matrix.target == 'plugins')
+            if: matrix.target == 'themes'
             env:
               LOAD_PLUGINS: "0"
               SKIP_DB_AND_REDIS: "1"
@@ -329,9 +336,30 @@ jobs:
           cp -R "$source_map_path" tmp/system-test/node_modules/source-map-js
           echo "NODE_PATH=$PWD/tmp/system-test/node_modules${NODE_PATH:+:$NODE_PATH}" >> "$GITHUB_ENV"
 
+      - name: Theme QUnit
+        id: theme-qunit
+        if: matrix.target == 'themes'
+        timeout-minutes: 10
+        env:
+          LOAD_PLUGINS: "0"
+          RAISE_SEED_ERRORS: "1"
+          RAILS_DB: discourse_theme_test
+          DISCOURSE_DEV_DB: discourse_theme_test
+          DISCOURSE_REDIS_PORT: "6381"
+          QUNIT_PARALLEL: 2
+          DEPRECATION_REPORT_GROUP: frontend-themes
+        run: |
+          mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
+          dbus-daemon --system --fork 2>/dev/null || true
+          bus_addr=$(dbus-daemon --session --fork --print-address 2>/dev/null)
+          export DBUS_SESSION_BUS_ADDRESS="$bus_addr"
+          createdb "$RAILS_DB"
+          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+          bin/rake db:migrate themes:qunit_all_official
+
       # Drop node_modules to match production
       - name: Remove node_modules
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        if: ${{ (success() && (matrix.build_type == 'backend' || matrix.build_type == 'system')) || (!cancelled() && matrix.target == 'themes' && steps.theme-qunit.outcome == 'failure') }}
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
@@ -361,24 +389,8 @@ jobs:
           LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
 
       - name: Plugins QUnit
-        id: plugins-qunit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
         run: bin/rake 'plugin:qunit[*]'
-
-      - name: Theme QUnit
-        if: ${{ !cancelled() && (steps.plugins-qunit.outcome == 'success' || steps.plugins-qunit.outcome == 'failure') }}
-        env:
-          LOAD_PLUGINS: "0"
-          RAISE_SEED_ERRORS: "1"
-          RAILS_DB: discourse_theme_test
-          DISCOURSE_DEV_DB: discourse_theme_test
-          DISCOURSE_REDIS_PORT: "6381"
-          QUNIT_PARALLEL: 2
-          DEPRECATION_REPORT_GROUP: frontend-themes
-        run: |
-          createdb "$RAILS_DB"
-          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-          bin/rake db:migrate themes:qunit_all_official
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'
@@ -391,18 +403,30 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb')
-          half=$(( (${#files[@]} + 1) / 2 ))
-          offset=$(( (${{ matrix.core_shard }} - 1) * half ))
-          (( offset < ${#files[@]} ))
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]:offset:half}"
+          mapfile -d '' -t all_files < <(git ls-files -z 'spec/system/*_spec.rb')
+          files=()
+          for i in "${!all_files[@]}"; do
+            if (( i % 3 == ${{ matrix.core_shard }} - 1 )); then
+              files+=("${all_files[i]}")
+            fi
+          done
+          (( ${#files[@]} > 0 ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
-      - name: Core Plugins System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'core-plugins'
+      - name: Bundled Plugins System Tests
+        if: matrix.bundled_shard
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --verbose plugins/*/spec/system
+          mapfile -d '' -t all_files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb')
+          files=()
+          for i in "${!all_files[@]}"; do
+            if (( i % 2 == ${{ matrix.bundled_shard }} - 1 )); then
+              files+=("${all_files[i]}")
+            fi
+          done
+          (( ${#files[@]} > 0 ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
 
       - name: Official Plugins System Tests
         if: matrix.build_type == 'system' && matrix.target == 'official-plugins'
@@ -411,14 +435,8 @@ jobs:
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose plugins/*/spec/system
 
-      - name: Chat System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'chat'
-        env:
-          CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose plugins/chat/spec/system
-
       - name: Theme System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'themes'
+        if: ${{ !cancelled() && matrix.build_type == 'system' && matrix.target == 'themes' && (steps.theme-qunit.outcome == 'success' || steps.theme-qunit.outcome == 'failure') }}
         env:
           CHECKOUT_TIMEOUT: 10
         run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose tmp/themes/*/spec/system themes/*/spec/system

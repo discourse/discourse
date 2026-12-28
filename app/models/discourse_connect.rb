@@ -97,7 +97,7 @@ class DiscourseConnect < DiscourseConnectBase
 
   BANNED_EXTERNAL_IDS = %w[none nil blank null]
 
-  def lookup_or_create_user(ip_address = nil)
+  def lookup_or_create_user(ip_address = nil, context: :login)
     # we don't want to ban 0 from being an external id
     external_id = self.external_id.to_s
 
@@ -111,21 +111,23 @@ class DiscourseConnect < DiscourseConnectBase
     # we can get duplicate HTTP requests quite easily (client rapid refresh) and this path does stuff such
     # as updating groups for a users and so on that can happen even after the sso record and user is there
     DistributedMutex.synchronize("sso_lookup_or_create_user_#{external_id}") do
-      lookup_or_create_user_unsafe(ip_address)
+      lookup_or_create_user_unsafe(ip_address, context:)
     end
   end
 
   private
 
-  def lookup_or_create_user_unsafe(ip_address)
+  def lookup_or_create_user_unsafe(ip_address, context:)
     sso_record = SingleSignOnRecord.find_by(external_id: external_id)
 
     if sso_record && (user = sso_record.user)
       sso_record.last_payload = unsigned_payload
     else
-      user = match_email_or_create_user(ip_address)
+      user = match_email_or_create_user(ip_address, context:)
       sso_record = user.single_sign_on_record
     end
+
+    return user if refused_login?(user, context:)
 
     user.skip_username_watched_words_validation = true
 
@@ -246,7 +248,11 @@ class DiscourseConnect < DiscourseConnectBase
     end
   end
 
-  def match_email_or_create_user(ip_address)
+  def refused_login?(user, context:)
+    context == :login && user.suspended?
+  end
+
+  def match_email_or_create_user(ip_address, context:)
     # Use a mutex here to counter SSO requests that are sent at the same time with
     # the same email payload
     DistributedMutex.synchronize("discourse_single_sign_on_#{email}") do
@@ -296,7 +302,7 @@ class DiscourseConnect < DiscourseConnectBase
         end
       end
 
-      if user
+      if !refused_login?(user, context:)
         if sso_record = user.single_sign_on_record
           sso_record.last_payload = unsigned_payload
           sso_record.external_id = external_id
@@ -345,13 +351,24 @@ class DiscourseConnect < DiscourseConnectBase
     end
   end
 
+  def staff_after_login?(user)
+    (admin.nil? ? user.admin? : admin) || (moderator.nil? ? user.moderator? : moderator)
+  end
+
   def change_external_attributes_and_override(sso_record, user)
     @email_changed = false
 
     if SiteSetting.auth_overrides_email && email.present? && user.email != Email.downcase(email)
+      address_changed = user.email != Email.downcase(email.strip)
       user.email = email
       user.active = false if require_activation
       @email_changed = true
+
+      if address_changed && SiteSetting.must_approve_users? && !user.active? &&
+           !user.seen_before? && !staff_after_login?(user) && user.auto_approved? &&
+           !EmailValidator.can_auto_approve_user?(email.strip)
+        user.assign_attributes(approved: false, approved_by: nil, approved_at: nil)
+      end
     end
 
     if SiteSetting.auth_overrides_username? && username.present?

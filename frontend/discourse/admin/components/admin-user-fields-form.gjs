@@ -148,13 +148,7 @@ export default class AdminUserFieldsForm extends Component {
         @validation="required"
         as |field|
       >
-        <field.Control as |select|>
-          {{#each this.fieldTypes as |fieldType|}}
-            <select.Option
-              @value={{fieldType.id}}
-            >{{fieldType.name}}</select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control @options={{this.fieldTypes}} @variant="static" />
       </form.Field>
 
       <form.Field

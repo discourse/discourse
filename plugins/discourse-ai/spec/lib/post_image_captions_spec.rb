@@ -196,7 +196,7 @@ describe DiscourseAi::PostImageCaptions do
     pm_post.update_column(:cooked, post.cooked)
     pm_post.link_post_uploads
 
-    whisper = Fabricate(:post, raw: post.raw, post_type: Post.types[:whisper])
+    whisper = Fabricate(:whisper, raw: post.raw)
     whisper.update_column(:cooked, post.cooked)
     whisper.link_post_uploads
 

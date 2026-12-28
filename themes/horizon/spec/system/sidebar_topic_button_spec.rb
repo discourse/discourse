@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Sidebar New Topic Button" do
+  with_select_controls(false)
+
   before { upload_theme }
 
   fab!(:group)

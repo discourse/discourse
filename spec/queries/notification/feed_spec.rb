@@ -29,37 +29,6 @@ RSpec.describe Notification::Feed do
         Notification.types[:liked],
       )
     end
-
-    it "lists the same types when there are more notifications than it counts" do
-      stub_const(described_class, :MAX_COUNTED, 1) do
-        expect(described_class.new(user).types).to contain_exactly(
-          Notification.types[:edited],
-          Notification.types[:liked],
-        )
-      end
-    end
-
-    it "excludes already-counted types when falling back to every_type" do
-      stub_const(described_class, :MAX_COUNTED, 1) do
-        feed = described_class.new(user)
-        seen_types = feed.counts.seen_types
-        expect(seen_types).to eq([Notification.types[:edited]])
-
-        queries =
-          track_sql_queries do
-            expect(feed.types).to contain_exactly(
-              Notification.types[:edited],
-              Notification.types[:liked],
-            )
-          end
-
-        fallback_query = queries.find { |sql| sql.include?("ARRAY_AGG(id)") }
-        expect(fallback_query).to be_present
-        expect(fallback_query).to include(
-          "\"notifications\".\"notification_type\" != #{Notification.types[:edited]}",
-        )
-      end
-    end
   end
 
   describe "#notifications" do
@@ -193,7 +162,7 @@ RSpec.describe Notification::Feed do
       2.times { notify(:private_message, topic: message) }
       notify(:edited, topic: Fabricate(:topic))
 
-      stub_const(described_class, :MAX_COUNTED, 2) do
+      stub_const(described_class, :MAX_COUNTED_PER_TYPE, 2) do
         counts = described_class.new(user).counts
 
         expect(counts.high_priority).to eq(2)
@@ -253,18 +222,41 @@ RSpec.describe Notification::Feed do
       end
     end
 
-    it "counts the newest visible notifications past the unread limit" do
-      notify(:edited, topic: Fabricate(:topic))
+    it "counts the newest unread notifications of each type up to the limit" do
+      3.times { notify(:edited, topic: Fabricate(:topic)) }
       notify(:liked, topic: Fabricate(:topic))
-      notify(:edited, topic: Fabricate(:topic, category: Fabricate(:private_category, group:)))
-      notify(:private_message, topic: message)
+      notify(:replied, topic: Fabricate(:topic)).update!(read: true)
+      2.times { notify(:private_message, topic: message) }
 
-      stub_const(described_class, :MAX_COUNTED, 1) do
+      stub_const(described_class, :MAX_COUNTED_PER_TYPE, 2) do
         expect(described_class.new(user).counts.grouped).to eq(
+          Notification.types[:edited] => 2,
           Notification.types[:liked] => 1,
-          Notification.types[:private_message] => 1,
+          Notification.types[:private_message] => 2,
         )
       end
+    end
+
+    it "checks visibility in batches" do
+      3.times { notify(:edited, topic: Fabricate(:topic)) }
+      feed = described_class.new(user)
+
+      stub_const(described_class, :CHECK_BATCH_SIZE, 2) do
+        checks = track_sql_queries { feed.counts }.grep(/FROM "notifications".*"topics"/m)
+        expect(checks.size).to eq(2)
+      end
+
+      expect(feed.counts.grouped).to eq(Notification.types[:edited] => 3)
+    end
+
+    it "picks the notifications before checking whether they are visible" do
+      notification = notify(:edited, topic: Fabricate(:topic))
+      feed = described_class.new(user)
+
+      checks = track_sql_queries { feed.counts }.grep(/FROM "notifications".*"topics"/m)
+
+      expect(checks.size).to eq(1)
+      expect(checks.first).to include("\"notifications\".\"id\" = #{notification.id}")
     end
 
     it "counts high priority notifications before newer regular ones past the unread limit" do
@@ -272,7 +264,7 @@ RSpec.describe Notification::Feed do
       notify(:edited, topic: Fabricate(:topic))
       notify(:edited, topic: Fabricate(:topic))
 
-      stub_const(described_class, :MAX_COUNTED, 2) do
+      stub_const(described_class, :MAX_COUNTED_PER_TYPE, 2) do
         expect(described_class.new(user).counts.high_priority).to eq(1)
       end
     end

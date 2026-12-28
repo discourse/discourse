@@ -25,7 +25,7 @@ describe DiscourseAi::Agents::Tools::SearchTagGroups do
       bot_user: Discourse.system_user,
       llm: nil,
       agent_options: options,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
@@ -65,7 +65,7 @@ describe DiscourseAi::Agents::Tools::SearchTagGroups do
       id: tag_group.id,
     )
 
-    member = DiscourseAi::Agents::BotContext.new(user:)
+    member = private_conversation_context(user)
     expect(list.available_for_context?(member)).to eq(false)
     expect(tool(get, user, { tag_group_id: tag_group.id }).invoke).to eq(
       status: "error",

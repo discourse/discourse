@@ -235,6 +235,140 @@ module(
         );
       });
 
+      test("tag drop parity: the topic-list trigger rules, hover included, reach the trigger", async function (assert) {
+        await render(
+          <template>
+            <div class="uc-modernize-foundation-theme">
+              <div class="list-controls"><DSelectTagFilter /></div>
+            </div>
+          </template>
+        );
+
+        const selectors = [];
+        const collect = (rules) => {
+          for (const rule of rules) {
+            if (rule.cssRules) {
+              collect(rule.cssRules);
+            }
+            // eslint-disable-next-line no-restricted-syntax -- reads the stylesheets, not the page
+            if (rule.selectorText?.includes("d-select__trigger")) {
+              selectors.push(...rule.selectorText.split(","));
+            }
+          }
+        };
+        for (const sheet of document.styleSheets) {
+          try {
+            collect(sheet.cssRules);
+          } catch {
+            // Cross-origin sheets cannot be read.
+          }
+        }
+        const trigger = find(".d-select-tag-filter");
+        const matching = (hover) =>
+          selectors.filter(
+            (selector) =>
+              selector.includes(".list-controls") &&
+              selector.includes(":hover") === hover &&
+              trigger.matches(selector.replace(":hover", "").trim())
+          );
+
+        assert.true(
+          matching(false).length > 0,
+          "the base trigger rule applies"
+        );
+        assert.true(matching(true).length > 0, "the hover rule applies");
+      });
+
+      test("tag drop parity: the empty trigger draws its text and caret like the legacy header", async function (assert) {
+        await render(
+          <template>
+            <div class="list-controls">
+              <span class="high" style="color: var(--primary-high)">high</span>
+              <DSelectTagFilter />
+            </div>
+            <div class="uc-modernize-foundation-theme">
+              <div class="list-controls">
+                <span class="plain" style="color: var(--primary)">plain</span>
+                <DSelectTagFilter />
+              </div>
+            </div>
+          </template>
+        );
+
+        const color = (element) => getComputedStyle(element).color;
+        const classic = dSelect(find(".list-controls > .d-select"));
+        const modern = dSelect(".uc-modernize-foundation-theme .d-select");
+        const parts = {
+          placeholder: (select) => select.labelElement(),
+          caret: (select) => select.caretElement(),
+        };
+        for (const [part, read] of Object.entries(parts)) {
+          assert.strictEqual(color(read(classic)), color(find(".high")), part);
+          assert.strictEqual(
+            color(read(modern)),
+            color(find(".plain")),
+            `${part}, modernized`
+          );
+        }
+      });
+
+      test("tag drop parity: the open trigger shows the focus ring, and the modernized one fills instead", async function (assert) {
+        const probeColor = (selector) => getComputedStyle(find(selector)).color;
+        const variants = [
+          {
+            name: "classic",
+            host: <template>
+              <div class="list-controls">
+                <span class="probe" style="color: var(--d-input-focused-color)">
+                  probe
+                </span>
+                <DSelectTagFilter />
+              </div>
+            </template>,
+            expected: () => ({
+              outlineStyle: "solid",
+              outlineColor: probeColor(".probe"),
+              borderTopColor: probeColor(".probe"),
+            }),
+          },
+          {
+            name: "modernized",
+            host: <template>
+              <div class="uc-modernize-foundation-theme">
+                <div class="list-controls">
+                  <span class="fill" style="color: var(--primary-100)">
+                    fill
+                  </span>
+                  <span class="edge" style="color: var(--primary-300)">
+                    edge
+                  </span>
+                  <DSelectTagFilter />
+                </div>
+              </div>
+            </template>,
+            expected: () => ({
+              backgroundColor: probeColor(".fill"),
+              borderTopColor: probeColor(".edge"),
+              outlineStyle: "none",
+            }),
+          },
+        ];
+
+        for (const { name, host, expected } of variants) {
+          await render(host);
+          await dSelect().open();
+
+          const trigger = getComputedStyle(find(".d-select-tag-filter"));
+          for (const [property, value] of Object.entries(expected())) {
+            assert.strictEqual(
+              trigger[property],
+              value,
+              `${name}: ${property}`
+            );
+          }
+        }
+      });
+
       test("exports the shortcut values", function (assert) {
         assert.strictEqual(ALL_TAGS_ID, "all-tags");
         assert.strictEqual(NO_TAG_ID, "no-tags");

@@ -1,6 +1,9 @@
-import { find, render } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { click, find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import SupportSection from "discourse/plugins/discourse-solved/admin/components/dashboard/support";
 
@@ -39,6 +42,74 @@ const startDate = new Date("2026-04-01");
 const endDate = new Date("2026-04-30");
 module("Integration | Component | Dashboard | Support", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("retries a rate-limited support request with the selected categories and dates", async function (assert) {
+    const alert = sinon.stub(this.owner.lookup("service:dialog"), "alert");
+    const data = buildData({
+      category_ids: [1],
+      category_options: [{ id: 1 }, { id: 2 }],
+    });
+    const start = tracked(startDate);
+    const sectionData = tracked(data);
+    const requests = [];
+    let resolveRetry;
+    const pendingRetry = new Promise((resolve) => (resolveRetry = resolve));
+    pretender.get(
+      "/admin/plugins/solved/dashboard-support.json",
+      ({ queryParams }) => {
+        requests.push(queryParams);
+        if (requests.length === 2) {
+          return pendingRetry;
+        }
+        if (requests.length === 3) {
+          return response(500, {});
+        }
+        return requests.length === 1 ? response(429, {}) : response(data);
+      }
+    );
+
+    await render(
+      <template>
+        <SupportSection
+          @data={{sectionData.value}}
+          @endDate={{endDate}}
+          @startDate={{start.value}}
+        />
+      </template>
+    );
+    sectionData.value = { ...data, category_ids: [] };
+    start.value = new Date("2026-04-02");
+    await settled();
+    const retry = ".db-skeleton.--error button";
+    assert.dom(retry).exists("a 429 offers an inline retry");
+    assert
+      .dom(".db-support__filter .select-kit")
+      .exists("the category filter remains available");
+    const retryClick = click(retry);
+    await waitFor(`${retry}:disabled`);
+    assert
+      .dom(".db-skeleton.--animation [role=status]")
+      .exists("the placeholder animates during retry");
+    assert
+      .dom(".db-section__metrics")
+      .doesNotExist("stale metrics stay hidden during retry");
+    resolveRetry(response(429, {}));
+    await retryClick;
+    assert.dom(retry).isNotDisabled("a second 429 lets staff retry again");
+    await click(retry);
+    assert.true(alert.calledOnce, "only the server error opens a dialog");
+    assert
+      .dom(".db-section__metrics")
+      .doesNotExist("a failed retry keeps stale metrics hidden");
+    assert.dom(retry).isNotDisabled("staff can retry after the server error");
+    await click(retry);
+    assert.strictEqual(requests.length, 4, "each click sent one request");
+    assert.deepEqual(requests[1], requests[0], "retry preserves the filters");
+    assert.dom("[role=alert]").doesNotExist("the error clears");
+    assert
+      .dom(".db-section__metrics")
+      .exists("the dashboard shows the metrics again");
+  });
 
   test("renders a positive resolution-rate delta", async function (assert) {
     const data = buildData();

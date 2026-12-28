@@ -2918,6 +2918,21 @@ RSpec.describe Admin::UsersController do
         expect(user.username).to eq("Hokli")
       end
 
+      it "syncs a suspended user" do
+        suspended_user = Fabricate(:user, suspended_till: 1.day.from_now)
+        Fabricate(:single_sign_on_record, user: suspended_user, external_id: "1")
+
+        sso.name = "Bill"
+        sso.username = suspended_user.username
+        sso.email = suspended_user.email
+        sso.external_id = "1"
+
+        post "/admin/users/sync_sso.json", params: Rack::Utils.parse_query(sso.payload)
+
+        expect(response.status).to eq(200)
+        expect(suspended_user.reload.name).to eq("Bill")
+      end
+
       it "can sync up with the sso without email" do
         sso.name = "Bob The Bob"
         sso.username = "bob"

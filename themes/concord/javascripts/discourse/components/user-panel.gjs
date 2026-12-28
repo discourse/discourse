@@ -4,6 +4,7 @@ import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import Notifications from "discourse/components/header/user-dropdown/notifications";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import cappedCount from "discourse/lib/capped-count";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import ProfileMenuPopover from "./profile-menu-popover.gjs";
@@ -103,7 +104,9 @@ export default class UserPanel extends Component {
             {{on "click" this.openUserMenu}}
           >
             {{#if this.notificationCount}}
-              <span class="badge-notification">{{this.notificationCount}}</span>
+              <span class="badge-notification">{{cappedCount
+                  this.notificationCount
+                }}</span>
             {{/if}}
           </DButton>
         {{else}}

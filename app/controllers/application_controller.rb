@@ -698,7 +698,7 @@ class ApplicationController < ActionController::Base
 
   def rate_limit_second_factor_by_account!(user)
     return if params[:second_factor_token].blank? || user.blank?
-    RateLimiter.new(nil, "second-factor-min-#{user.username}", 6, 1.minute).performed!
+    RateLimiter.new(user, "second-factor-min", 6, 1.minute, apply_limit_to_staff: true).performed!
   end
 
   # This method is intended to be a no-op.

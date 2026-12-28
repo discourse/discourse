@@ -251,11 +251,11 @@ module PageObjects
       end
 
       def has_section_loading?(id)
-        has_css?("[data-section-id='#{id}'] .db-skeleton")
+        has_css?("[data-section-id='#{id}'] > .db-skeleton.--animation")
       end
 
       def has_no_section_loading?(id)
-        has_no_css?("[data-section-id='#{id}'] .db-skeleton")
+        has_no_css?("[data-section-id='#{id}'] > .db-skeleton.--animation")
       end
 
       def has_highlights_content?

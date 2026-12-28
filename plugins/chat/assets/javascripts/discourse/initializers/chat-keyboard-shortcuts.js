@@ -2,11 +2,85 @@ import { get } from "@ember/object";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { avatarUrl } from "discourse/lib/avatar-utils";
+import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 import ChatChatable from "discourse/plugins/chat/discourse/models/chat-chatable";
+
+function plainTextFromHtml(html) {
+  if (!html) {
+    return "";
+  }
+
+  const body = new DOMParser().parseFromString(html, "text/html").body;
+  for (const img of body.querySelectorAll("img[alt]")) {
+    img.replaceWith(img.getAttribute("alt") || "");
+  }
+  return (body.textContent || "").replace(/\s+/g, " ").trim();
+}
+
+async function fetchChatSearchMessages(
+  query,
+  { channelId, limit = 8, signal, awaitAbortable } = {}
+) {
+  try {
+    const response = await awaitAbortable(
+      ajax("/chat/api/search", {
+        data: {
+          query,
+          limit,
+          ...(channelId != null ? { channel_id: channelId } : {}),
+        },
+      }),
+      signal
+    );
+    return signal?.aborted || !response ? [] : response.messages || [];
+  } catch {
+    return [];
+  }
+}
+
+function mapChatMessageToItem(msg, { idPrefix, channel, extra = {} } = {}) {
+  const channelId = channel?.id ?? msg.chat_channel_id ?? msg.channel?.id;
+  if (channelId == null) {
+    return null;
+  }
+
+  const channelSlug = channel?.slug || msg.channel?.slug || "-";
+  const channelTitle = channel?.title || msg.channel?.title;
+  const subtitle = channel
+    ? msg.user?.username
+      ? `@${msg.user.username}`
+      : channelTitle
+    : [msg.user?.username ? `@${msg.user.username}` : null, channelTitle]
+        .filter(Boolean)
+        .join(" · ") || i18n("chat.command_center.message_subtitle");
+
+  return {
+    id: `${idPrefix}:${msg.id}`,
+    label: plainTextFromHtml(msg.excerpt) || msg.message || "",
+    subtitle,
+    icon: "d-chat",
+    url: getURL(`/chat/c/${channelSlug}/${channelId}/${msg.id}`),
+    matchAll: true,
+    keywords: [msg.user?.username, channelTitle, msg.message].filter(Boolean),
+    ...extra,
+  };
+}
+
+function buildSearchAllChatItem(query, extra = {}) {
+  return {
+    id: `chat:search-all:${query}`,
+    label: i18n("chat.command_center.search_chat_for", { query }),
+    icon: "magnifying-glass",
+    url: getURL(`/chat/search?q=${encodeURIComponent(query)}`),
+    matchAll: true,
+    keywords: ["chat", "search", query],
+    ...extra,
+  };
+}
 
 function isUnexpectedSelfDm(channel, currentUser, { allowSelf = false } = {}) {
   if (
@@ -159,6 +233,17 @@ function mapChatChannelToItem(
     user.name,
   ]);
 
+  const mentionCount = channel.tracking?.mentionCount ?? 0;
+  const unreadCount =
+    (channel.tracking?.unreadCount ?? 0) +
+    (channel.tracking?.watchedThreadsUnreadCount ?? 0);
+  const badgeProps =
+    mentionCount > 0
+      ? { badgeCount: mentionCount, badgeHighlight: true }
+      : unreadCount > 0
+        ? { badgeCount: unreadCount }
+        : {};
+
   return {
     id: `chat:channel:${channel.id}`,
     label: title,
@@ -170,6 +255,7 @@ function mapChatChannelToItem(
     group: "chat",
     groupLabel,
     modes: ["default"],
+    ...badgeProps,
     ...buildChatChannelPrefix(channel, { chatService, siteSettings }),
     ...(prioritized ? { prioritized: true } : {}),
     keywords: [
@@ -385,7 +471,225 @@ export default {
             perform: () => performToggleChatDrawer(),
           });
 
+          if (chatService.userCanChat) {
+            items.push({
+              id: "chat:mark-all-read",
+              label: i18n("chat.command_center.mark_all_read"),
+              icon: "check",
+              shortcut: "shift+esc",
+              group: "chat",
+              groupLabel,
+              modes: ["default", "commands"],
+              keywords: ["chat", "read", "mark", "unread", "clear"],
+              perform: () => chatChannelsManager.markAllChannelsRead(),
+            });
+
+            if (siteSettings.enable_public_channels) {
+              items.push({
+                id: "chat:browse-channels",
+                label: i18n("chat.command_center.browse_channels"),
+                icon: "d-chat",
+                url: getURL("/chat/browse/open"),
+                group: "chat",
+                groupLabel,
+                modes: ["default", "commands"],
+                keywords: ["chat", "browse", "channels", "discover"],
+              });
+
+              if (currentUser?.staff) {
+                items.push({
+                  id: "chat:create-channel",
+                  label: i18n("chat.command_center.create_channel"),
+                  icon: "plus",
+                  group: "chat",
+                  groupLabel,
+                  modes: ["default", "commands"],
+                  keywords: ["chat", "create", "new", "channel"],
+                  perform: () =>
+                    modal.show(
+                      () =>
+                        import("discourse/plugins/chat/discourse/components/chat/modal/create-channel")
+                    ),
+                });
+              }
+            }
+          }
+
+          if (prioritized && chatService.activeChannel) {
+            const activeChannel = chatService.activeChannel;
+            const channelRouteModels = activeChannel.routeModels;
+            const safeChannelUrl = (routeName) => {
+              try {
+                return router.urlFor(routeName, ...channelRouteModels);
+              } catch {
+                return null;
+              }
+            };
+
+            if (chatService.userCanChat) {
+              items.push(
+                {
+                  id: "chat:next-unread",
+                  label: i18n("chat.command_center.next_unread"),
+                  icon: "arrow-down",
+                  shortcut: "alt+shift+down",
+                  group: "contextual",
+                  modes: ["default", "commands"],
+                  keywords: ["chat", "unread", "next", "channel", "jump"],
+                  perform: () =>
+                    chatService.switchChannelUpOrDown("down", true),
+                },
+                {
+                  id: "chat:prev-unread",
+                  label: i18n("chat.command_center.prev_unread"),
+                  icon: "arrow-up",
+                  shortcut: "alt+shift+up",
+                  group: "contextual",
+                  modes: ["default", "commands"],
+                  keywords: ["chat", "unread", "previous", "channel", "jump"],
+                  perform: () => chatService.switchChannelUpOrDown("up", true),
+                }
+              );
+            }
+
+            if (siteSettings.chat_search_enabled) {
+              items.push({
+                id: "chat:search-in-channel",
+                label: i18n("chat.command_center.search_in_channel"),
+                icon: "magnifying-glass",
+                group: "contextual",
+                modes: ["default", "commands"],
+                submenuPlaceholder: i18n(
+                  "chat.command_center.search_in_channel_placeholder",
+                  { channel: activeChannel.title }
+                ),
+                keywords: ["chat", "search", "find", "messages", "channel"],
+                getChildren: async (searchQuery, childContext, signal) => {
+                  const cleanQuery = (searchQuery || "").trim();
+                  if (cleanQuery.length < 2) {
+                    return [];
+                  }
+
+                  const messages = await fetchChatSearchMessages(cleanQuery, {
+                    channelId: activeChannel.id,
+                    limit: 8,
+                    signal,
+                    awaitAbortable: childContext.awaitAbortable,
+                  });
+                  if (signal?.aborted) {
+                    return [];
+                  }
+
+                  return [
+                    ...messages
+                      .map((msg) =>
+                        mapChatMessageToItem(msg, {
+                          idPrefix: `chat:channel:${activeChannel.id}:message`,
+                          channel: activeChannel,
+                          extra: { preserveOrder: true },
+                        })
+                      )
+                      .filter(Boolean),
+                    buildSearchAllChatItem(cleanQuery, { preserveOrder: true }),
+                  ];
+                },
+              });
+            }
+
+            for (const entry of [
+              activeChannel.threadingEnabled && {
+                id: "chat:channel-threads",
+                labelKey: "chat.command_center.channel_threads",
+                icon: "discourse-threads",
+                route: "chat.channel.threads",
+                keywords: ["threads"],
+              },
+              {
+                id: "chat:channel-pins",
+                labelKey: "chat.command_center.channel_pins",
+                icon: "thumbtack",
+                route: "chat.channel.pins",
+                keywords: ["pins", "pinned"],
+              },
+              {
+                id: "chat:channel-settings",
+                labelKey: "chat.command_center.channel_settings",
+                icon: "gear",
+                route: "chat.channel.info.settings",
+                keywords: ["settings", "preferences"],
+              },
+              activeChannel.isCategoryChannel && {
+                id: "chat:channel-members",
+                labelKey: "chat.command_center.channel_members",
+                icon: "users",
+                route: "chat.channel.info.members",
+                keywords: ["members", "people"],
+              },
+            ]) {
+              if (!entry) {
+                continue;
+              }
+              const url = safeChannelUrl(entry.route);
+              if (url) {
+                items.push({
+                  id: entry.id,
+                  label: i18n(entry.labelKey),
+                  icon: entry.icon,
+                  url,
+                  group: "contextual",
+                  modes: ["default", "commands"],
+                  keywords: ["chat", "channel", ...entry.keywords],
+                });
+              }
+            }
+          }
+
           return items;
+        },
+      });
+
+      api.registerCommandCenterProvider({
+        id: "chat-messages-search",
+        async: true,
+        slow: true,
+        modes: ["default"],
+        priority: 42,
+        async getItems(query, context, signal) {
+          if (!siteSettings.chat_search_enabled || !chatService.userCanChat) {
+            return [];
+          }
+
+          const cleanTerm = (query || "").trim();
+          if (cleanTerm.length < 2) {
+            return [];
+          }
+
+          const messages = await fetchChatSearchMessages(cleanTerm, {
+            limit: 5,
+            signal,
+            awaitAbortable: context.awaitAbortable,
+          });
+          if (signal?.aborted) {
+            return [];
+          }
+
+          const groupExtra = {
+            group: "chat",
+            groupLabel: i18n("chat.command_center.group"),
+            modes: ["default"],
+          };
+
+          return [
+            ...messages
+              .map((msg) =>
+                mapChatMessageToItem(msg, {
+                  idPrefix: "chat:message",
+                  extra: groupExtra,
+                })
+              )
+              .filter(Boolean),
+            buildSearchAllChatItem(cleanTerm, groupExtra),
+          ];
         },
       });
 

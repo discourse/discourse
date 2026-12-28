@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Assign | User Preferences" do
+  with_select_controls(false)
+
   fab!(:user)
 
   let(:selector) { "[data-setting-name='user-notification-level-when-assigned'] .combobox" }
@@ -43,6 +45,31 @@ describe "Assign | User Preferences" do
       expect(when_assigned).to have_selected_value("track_topic")
     end
 
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      let(:when_assigned) do
+        PageObjects::Components::UiKit::DSelect.at(
+          "[data-setting-name='user-notification-level-when-assigned'] .d-select",
+        )
+      end
+
+      it "saves the 'when assigned' tracking user preference" do
+        visit "/my/preferences/tracking"
+
+        expect(when_assigned).to have_value("watch_topic")
+
+        when_assigned.select("track_topic")
+        page.find("button.save-changes").click
+
+        expect(page).to have_css(".save-button .saved")
+
+        page.refresh
+
+        expect(when_assigned).to have_value("track_topic")
+      end
+    end
+
     it "does not show the assignment emails preference to a user who can't be assigned" do
       visit "/my/preferences/emails"
 
@@ -73,6 +100,35 @@ describe "Assign | User Preferences" do
         page.refresh
 
         expect(email_level).to have_selected_value("never")
+      end
+
+      context "with the new select controls" do
+        with_select_controls(true)
+
+        let(:email_level) do
+          PageObjects::Components::UiKit::DSelect.at(
+            "[data-setting-name='user-email-level-when-assigned'] .d-select",
+          )
+        end
+
+        it "follows the site default for assignment emails until the user chooses a level" do
+          SiteSetting.assign_mailer = AssignMailer.levels[:always]
+          visit "/my/preferences/emails"
+
+          expect(email_level).to have_value("always")
+
+          save_changes
+          SiteSetting.assign_mailer = AssignMailer.levels[:different_users]
+          page.refresh
+
+          expect(email_level).to have_value("different_users")
+
+          email_level.select("never")
+          save_changes
+          page.refresh
+
+          expect(email_level).to have_value("never")
+        end
       end
     end
   end
