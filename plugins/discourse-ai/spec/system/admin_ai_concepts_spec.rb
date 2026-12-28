@@ -475,7 +475,13 @@ describe "Admin AI concepts" do
             anonymous_views: 5,
             logged_in_views: (entry[:views] / entry[:topics].size) + (topic_index.zero? ? 1 : 0),
           )
-          participants.each do |participant|
+          post_authors =
+            if entry[:name] == "Content localization" && topic_index.zero?
+              participants
+            else
+              [admin]
+            end
+          post_authors.each do |participant|
             created_post = Fabricate(:post, topic: topic, user: participant)
             ClassificationResult.create!(
               target: created_post,

@@ -152,7 +152,6 @@ export default class AiConceptsActivityMap extends Component {
     const classified = basis.reduce((sum, c) => sum + (c.classified || 0), 0);
     const positive = basis.reduce((sum, c) => sum + (c.positive || 0), 0);
 
-    const totalFormatted = number(totalValue);
     const totalKey =
       this.metric === "posts"
         ? "summary_posts"
@@ -166,7 +165,8 @@ export default class AiConceptsActivityMap extends Component {
         count: active.length,
       }),
       totalLabel: i18n(`discourse_ai.concepts.activity.${totalKey}`, {
-        count: totalFormatted,
+        count: totalValue,
+        formatted_number: number(totalValue),
       }),
       positiveLabel:
         classified > 0
@@ -280,10 +280,12 @@ export default class AiConceptsActivityMap extends Component {
     const seenPairs = new Set();
 
     if (selected) {
-      const selectedConcept = this.conceptsById.get(selected);
-      family.add(selected);
-      if (selectedConcept?.parent_id) {
-        family.add(selectedConcept.parent_id);
+      let ancestor = this.conceptsById.get(selected);
+      while (ancestor && !family.has(ancestor.id)) {
+        family.add(ancestor.id);
+        ancestor = ancestor.parent_id
+          ? this.conceptsById.get(ancestor.parent_id)
+          : null;
       }
       this.#collectDescendants(selected, family);
 
@@ -314,8 +316,8 @@ export default class AiConceptsActivityMap extends Component {
 
     const nodes = layout.nodes.map((node) => {
       const rectParts = [
-        `inset-inline-start: ${toPercent(node.x, layout.width)}`,
-        `inset-block-start: ${toPercent(node.y, layout.height)}`,
+        `left: ${toPercent(node.x, layout.width)}`,
+        `top: ${toPercent(node.y, layout.height)}`,
         `width: ${toPercent(node.w, layout.width)}`,
         `height: ${toPercent(node.h, layout.height)}`,
       ];
@@ -388,17 +390,42 @@ export default class AiConceptsActivityMap extends Component {
       : null;
     const isBranch = this.parentIds.has(concept.id);
 
+    const views = concept.views || 0;
+    const posts = concept.posts || 0;
+    const topics = concept.topic_count || 0;
+    const viewsKey = this.data?.group_views
+      ? "summary_post_reads"
+      : "summary_views";
+    const sentiment = sentimentPercentages(concept);
+
     return {
       name: concept.name,
       parentName: parent?.name,
-      viewsFormatted: number(concept.views || 0),
-      postsFormatted: number(concept.posts || 0),
-      topicsFormatted: number(concept.topic_count || 0),
-      sentiment: sentimentPercentages(concept),
+      viewsLabel: i18n(`discourse_ai.concepts.activity.${viewsKey}`, {
+        count: views,
+        formatted_number: number(views),
+      }),
+      postsLabel: i18n("discourse_ai.concepts.activity.summary_posts", {
+        count: posts,
+        formatted_number: number(posts),
+      }),
+      topicsLabel: i18n("discourse_ai.concepts.activity.summary_topics", {
+        count: topics,
+        formatted_number: number(topics),
+      }),
+      sentiment,
+      positiveLabel: i18n("discourse_ai.concepts.activity.summary_positive", {
+        percent: sentiment.positivePct,
+      }),
+      negativeLabel: i18n("discourse_ai.concepts.activity.summary_negative", {
+        percent: sentiment.negativePct,
+      }),
       segments: this.#buildSegmentStyles(concept),
-      hint: isBranch
-        ? i18n("discourse_ai.concepts.activity.tooltip_branch_hint")
-        : i18n("discourse_ai.concepts.activity.tooltip_hint"),
+      hint: this.args.compact
+        ? null
+        : isBranch
+          ? i18n("discourse_ai.concepts.activity.tooltip_branch_hint")
+          : i18n("discourse_ai.concepts.activity.tooltip_hint"),
     };
   }
 
@@ -407,7 +434,7 @@ export default class AiConceptsActivityMap extends Component {
       return null;
     }
     const { x, y } = this.tooltipPosition;
-    return trustHTML(`inset-inline-start: ${x}px; inset-block-start: ${y}px`);
+    return trustHTML(`left: ${x}px; top: ${y}px`);
   }
 
   get ranking() {
@@ -537,6 +564,9 @@ export default class AiConceptsActivityMap extends Component {
 
   @action
   zoomInto(id, event) {
+    if (this.args.compact) {
+      return;
+    }
     event?.stopPropagation();
     this.focusId = id;
     this.hoveredId = null;
@@ -545,9 +575,10 @@ export default class AiConceptsActivityMap extends Component {
 
   @action
   handleTileDblClick(node, event) {
-    if (node.hasChildren) {
-      this.zoomInto(node.id, event);
+    if (this.args.compact || !node.hasChildren) {
+      return;
     }
+    this.zoomInto(node.id, event);
   }
 
   @action
@@ -878,6 +909,7 @@ export default class AiConceptsActivityMap extends Component {
                         class="ai-concepts-activity__group-title"
                         type="button"
                         {{on "click" (fn this.select node.id)}}
+                        {{on "dblclick" (fn this.handleTileDblClick node)}}
                         {{on
                           "pointerenter"
                           (fn this.onNodePointerEnter node.id)
@@ -1005,14 +1037,11 @@ export default class AiConceptsActivityMap extends Component {
                   class="ai-concepts-activity__tooltip-title"
                 >{{this.hoveredConcept.name}}</div>
                 <div class="ai-concepts-activity__tooltip-metrics">
-                  <span>{{this.hoveredConcept.viewsFormatted}}
-                    {{this.viewsLabel}}</span>
+                  <span>{{this.hoveredConcept.viewsLabel}}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{{this.hoveredConcept.postsFormatted}}
-                    {{i18n "discourse_ai.concepts.activity.posts"}}</span>
+                  <span>{{this.hoveredConcept.postsLabel}}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{{this.hoveredConcept.topicsFormatted}}
-                    {{i18n "discourse_ai.concepts.activity.topics"}}</span>
+                  <span>{{this.hoveredConcept.topicsLabel}}</span>
                 </div>
                 {{#if this.hoveredConcept.sentiment.hasClassified}}
                   <div class="ai-concepts-activity__sentiment-bar --compact">
@@ -1024,21 +1053,19 @@ export default class AiConceptsActivityMap extends Component {
                     {{/each}}
                   </div>
                   <div class="ai-concepts-activity__tooltip-sentiment">
-                    <span class="--positive">{{i18n
-                        "discourse_ai.concepts.activity.percent"
-                        value=this.hoveredConcept.sentiment.positivePct
-                      }}
-                      {{i18n "discourse_ai.concepts.activity.positive"}}</span>
-                    <span class="--negative">{{i18n
-                        "discourse_ai.concepts.activity.percent"
-                        value=this.hoveredConcept.sentiment.negativePct
-                      }}
-                      {{i18n "discourse_ai.concepts.activity.negative"}}</span>
+                    <span
+                      class="--positive"
+                    >{{this.hoveredConcept.positiveLabel}}</span>
+                    <span
+                      class="--negative"
+                    >{{this.hoveredConcept.negativeLabel}}</span>
                   </div>
                 {{/if}}
-                <div
-                  class="ai-concepts-activity__tooltip-hint"
-                >{{this.hoveredConcept.hint}}</div>
+                {{#if this.hoveredConcept.hint}}
+                  <div
+                    class="ai-concepts-activity__tooltip-hint"
+                  >{{this.hoveredConcept.hint}}</div>
+                {{/if}}
               </div>
             {{/if}}
           {{else}}
@@ -1111,23 +1138,16 @@ export default class AiConceptsActivityMap extends Component {
                     </div>
                     <div class="ai-concepts-activity__sentiment-summary">
                       <span class="--positive">{{i18n
-                          "discourse_ai.concepts.activity.percent"
-                          value=this.selected.sentiment.positivePct
-                        }}
-                        {{i18n
-                          "discourse_ai.concepts.activity.positive"
+                          "discourse_ai.concepts.activity.summary_positive"
+                          percent=this.selected.sentiment.positivePct
                         }}</span>
                       <span class="--neutral">{{i18n
-                          "discourse_ai.concepts.activity.percent"
-                          value=this.selected.sentiment.neutralPct
-                        }}
-                        {{i18n "discourse_ai.concepts.activity.neutral"}}</span>
+                          "discourse_ai.concepts.activity.summary_neutral"
+                          percent=this.selected.sentiment.neutralPct
+                        }}</span>
                       <span class="--negative">{{i18n
-                          "discourse_ai.concepts.activity.percent"
-                          value=this.selected.sentiment.negativePct
-                        }}
-                        {{i18n
-                          "discourse_ai.concepts.activity.negative"
+                          "discourse_ai.concepts.activity.summary_negative"
+                          percent=this.selected.sentiment.negativePct
                         }}</span>
                     </div>
                   </div>

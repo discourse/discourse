@@ -264,6 +264,120 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       .doesNotExist("hides tooltip on pointer leave");
   });
 
+  test("keeps all ancestors un-dimmed when selecting a depth-2 leaf and zooms on group header dblclick", async function (assert) {
+    pretender.get("/admin/plugins/discourse-ai/ai-concepts/activity.json", () =>
+      response({
+        top_topics: { views: [], posts: [] },
+        participants: [],
+        participants_count: 0,
+      })
+    );
+
+    const data = {
+      concepts: [
+        concept(1, "Platform", null, 200),
+        concept(2, "Setup", 1, 150),
+        concept(3, "Wifi", 2, 100),
+        concept(4, "Zigbee", null, 40),
+      ],
+      neighbors: [],
+      group_views: false,
+    };
+
+    await render(
+      <template>
+        <AiConceptsActivityMap @data={{data}} @metric="views" />
+      </template>
+    );
+
+    await click(".ai-concepts-activity__node[data-concept-id='3']");
+
+    assert
+      .dom(".ai-concepts-activity__node[data-concept-id='2']")
+      .doesNotHaveClass("--dimmed", "keeps immediate parent un-dimmed");
+    assert
+      .dom(".ai-concepts-activity__node[data-concept-id='1']")
+      .doesNotHaveClass("--dimmed", "keeps grandparent group un-dimmed");
+    assert
+      .dom(".ai-concepts-activity__node[data-concept-id='4']")
+      .hasClass("--dimmed", "dims unrelated node");
+
+    await triggerEvent(
+      ".ai-concepts-activity__group[data-concept-id='1'] .ai-concepts-activity__group-title",
+      "dblclick"
+    );
+
+    assert
+      .dom(".ai-concepts-activity__breadcrumbs")
+      .includesText("Platform", "double-clicking group header zooms in");
+  });
+
+  test("disables double-click zoom and hides tooltip hints in compact mode", async function (assert) {
+    const data = buildSampleData();
+
+    await render(
+      <template>
+        <AiConceptsActivityMap
+          @compact={{true}}
+          @data={{data}}
+          @metric="views"
+        />
+      </template>
+    );
+
+    await triggerEvent(
+      ".ai-concepts-activity__group[data-concept-id='1'] .ai-concepts-activity__group-title",
+      "dblclick"
+    );
+
+    assert
+      .dom(".ai-concepts-activity__node")
+      .exists({ count: 3 }, "does not zoom in compact mode");
+
+    await triggerEvent(
+      ".ai-concepts-activity__node[data-concept-id='3']",
+      "pointerenter",
+      { clientX: 80, clientY: 80, pointerType: "mouse" }
+    );
+
+    assert
+      .dom(".ai-concepts-activity__tooltip")
+      .exists("still shows hover tooltip in compact mode");
+    assert
+      .dom(".ai-concepts-activity__tooltip-hint")
+      .doesNotExist("hides inspect/zoom hint in compact mode");
+  });
+
+  test("pluralizes tooltip metrics", async function (assert) {
+    const data = {
+      concepts: [{ ...concept(1, "Solo", null, 1), posts: 1, topic_count: 1 }],
+      neighbors: [],
+      group_views: false,
+    };
+
+    await render(
+      <template>
+        <AiConceptsActivityMap @data={{data}} @metric="views" />
+      </template>
+    );
+
+    await triggerEvent(
+      ".ai-concepts-activity__node[data-concept-id='1']",
+      "pointerenter",
+      { clientX: 80, clientY: 80, pointerType: "mouse" }
+    );
+
+    assert
+      .dom(".ai-concepts-activity__tooltip-metrics")
+      .includesText("1 logged-in view", "pluralizes singular views");
+    assert
+      .dom(".ai-concepts-activity__tooltip-metrics")
+      .includesText("1 post", "pluralizes singular posts");
+    assert
+      .dom(".ai-concepts-activity__tooltip-metrics")
+      .includesText("1 topic", "pluralizes singular topics");
+  });
+
   test("builds dashboard identifiers from the set filters", function (assert) {
     assert.strictEqual(
       dashboardIdentifier({ metric: "views", group: 5 }),
