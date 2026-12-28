@@ -67,7 +67,7 @@
     }
   }
 
-  .d-modal__footer {
+  &__footer {
     display: grid;
     gap: 0;
     grid-template-areas: "summarized regenerate" " outdated regenerate";

@@ -158,10 +158,10 @@ acceptance("Topic - Summary - Anon", function (needs) {
       .exists("summary metadata exists");
   });
 
-  test("clicking outside of summary should not close the summary box", async function (assert) {
+  test("clicking outside of summary closes the summary box", async function (assert) {
     await visit("/t/-/1");
     await click(".ai-summarization-button");
     await click("#main-outlet-wrapper");
-    assert.dom(".ai-summary-box").exists();
+    assert.dom(".ai-summary-box").doesNotExist();
   });
 });
