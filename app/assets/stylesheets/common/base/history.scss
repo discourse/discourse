@@ -79,18 +79,18 @@
     }
 
     > del {
-      background: color-mix(in srgb, var(--danger-low) 40%, transparent);
+      background: color-mix(in srgb, var(--highlight-danger) 40%, transparent);
 
       > span {
-        background: var(--danger-low);
+        background: var(--highlight-danger);
       }
     }
 
     > ins {
-      background: color-mix(in srgb, var(--success-low) 40%, transparent);
+      background: color-mix(in srgb, var(--highlight-success) 40%, transparent);
 
       > span {
-        background: var(--success-low);
+        background: var(--highlight-success);
       }
     }
 
@@ -328,7 +328,7 @@
 
   ins,
   .diff-ins {
-    background: var(--success-low);
+    background: var(--highlight-success);
 
     code,
     img {
@@ -347,7 +347,7 @@
 
   del,
   .diff-del {
-    background: var(--danger-low);
+    background: var(--highlight-danger);
 
     code,
     img {
