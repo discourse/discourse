@@ -47,6 +47,12 @@ module DiscourseAi
           schema
         end
 
+        # Whether the tool cut its result at item boundaries to the limit the bot gave
+        # it, so the bot's guard keeps it whole.
+        def fitted_result?
+          !!@fitted_result
+        end
+
         private
 
         # The bot's guard cuts a larger result in the middle of its JSON, so a tool that
@@ -54,6 +60,7 @@ module DiscourseAi
         # Infinite when nothing shortens results. Without the bot, such as in a direct
         # call, this comes from a guard without the bot's output reserve.
         def result_token_limit
+          @fitted_result = true
           context&.tool_result_token_limit || result_guard.next_result_limit(0)
         end
 

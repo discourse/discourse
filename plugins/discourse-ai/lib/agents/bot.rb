@@ -348,6 +348,7 @@ module DiscourseAi
           break if !reservation
           tool_batch_count = 0
           batch_used = 0
+          fitted_result_ids = Set.new
           unavailable_tool_names = Set.new
           batch_start = prompt.messages.length
           raw_batch_start = raw_context.length
@@ -413,13 +414,20 @@ module DiscourseAi
                       current_thinking: current_thinking,
                       batch_evidence: batch_evidence,
                     )
-                  # each result is counted once, as the batch grows
-                  batch_used +=
+                  new_results =
                     prompt
                       .messages
                       .drop(messages_before_tool)
                       .select { |message| message[:type] == :tool }
-                      .sum { |message| result_guard.batch_size(message[:content]) }
+                  # each result is counted once, as the batch grows
+                  new_sizes =
+                    new_results.map { |message| result_guard.batch_size(message[:content]) }
+                  batch_used += new_sizes.sum
+                  # kept whole only when within the limit this tool was given
+                  if tool.respond_to?(:fitted_result?) && tool.fitted_result? &&
+                       new_sizes.sum <= context.tool_result_token_limit
+                    fitted_result_ids.merge(new_results.filter_map { |message| message[:id] })
+                  end
 
                   tool_invocation_budget_exhausted ||=
                     tool_batch_count >= MAX_TOOL_CALLS_PER_COMPLETION ||
@@ -479,6 +487,7 @@ module DiscourseAi
               raw_context.drop(raw_batch_start),
               batch_evidence,
               context.execution_context.work_budget,
+              fitted_result_ids:,
             )
             if tool_batch_count > 1 && current_llm.llm_model.provider == "gemini_interactions"
               # Gemini reads a result as the end of the signed model step.
@@ -843,13 +852,22 @@ module DiscourseAi
           current_llm.llm_model.delegated_vision? && tool.name != Tools::ViewImage.name
       end
 
-      def cap_tool_batch!(guard, messages, raw_entries, evidence, work_budget)
+      def cap_tool_batch!(
+        guard,
+        messages,
+        raw_entries,
+        evidence,
+        work_budget,
+        fitted_result_ids: Set.new
+      )
         messages = messages.select { |message| message[:type] == :tool }
         return if messages.empty?
 
         raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
+        kept =
+          messages.each_index.select { |index| fitted_result_ids.include?(messages[index][:id]) }
         guard
-          .cap(messages.map { |message| message[:content] })
+          .cap(messages.map { |message| message[:content] }, kept:)
           .each_with_index do |content, index|
             messages[index][:content] = content
             raw_entry = raw_entries[index]

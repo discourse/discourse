@@ -24,13 +24,22 @@ module DiscourseAi
       end
 
       # @param results [Array<String>] contents of one batch of tool results
+      # @param kept [Array<Integer>] indices of results a tool already fitted at item
+      #   boundaries (see next_result_limit); these stay whole and the others share
+      #   what is left of the batch
       # @return [Array<String>] the same contents in order, shortened where needed
-      def cap(results)
+      def cap(results, kept: [])
         return results if results.empty? || result_limit <= 0
 
         sizes = results.map { |text| capped_size(text) }
-        limit = [batch_limit(sizes), notice_tokens].max
-        results.zip(sizes).map { |text, size| size > limit ? truncate(text, limit) : text }
+        kept = kept.select { |index| sizes[index] && sizes[index] <= result_limit }.to_set
+        shared =
+          sizes.each_index.reject { |index| kept.include?(index) }.map { |index| sizes[index] }
+        remaining = [batch_budget - kept.sum { |index| sizes[index] }, 0].max
+        limit = [batch_limit(shared, remaining), notice_tokens].max
+        results.each_with_index.map do |text, index|
+          !kept.include?(index) && sizes[index] > limit ? truncate(text, limit) : text
+        end
       end
 
       # Tokens the text can occupy once capped (result limit + 1 when over it).
@@ -55,7 +64,7 @@ module DiscourseAi
       def next_result_limit(used)
         return Float::INFINITY if result_limit <= 0
 
-        [result_limit, (input_budget * BATCH_SHARE).floor - used - SHORT_RESULT_TOKENS].min
+        [result_limit, batch_budget - used - SHORT_RESULT_TOKENS].min
       end
 
       # Tokens one result counts for in its batch.
@@ -67,10 +76,13 @@ module DiscourseAi
 
       private
 
-      # Largest per-result limit whose capped total fits the batch budget.
-      def batch_limit(sizes)
+      def batch_budget
+        (input_budget * BATCH_SHARE).floor
+      end
+
+      # Largest per-result limit whose capped total fits the remaining budget.
+      def batch_limit(sizes, remaining)
         sizes = sizes.map { |size| [size, result_limit].min }
-        remaining = (input_budget * BATCH_SHARE).floor
         return result_limit if sizes.sum <= remaining
 
         sorted = sizes.sort

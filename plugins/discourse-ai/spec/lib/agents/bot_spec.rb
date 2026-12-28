@@ -212,6 +212,57 @@ RSpec.describe DiscourseAi::Agents::Bot do
       end
     end
 
+    it "keeps a fitted PM result whole when later tools fill the batch, and shortens them" do
+      reader = Fabricate(:user, refresh_auto_groups: true)
+      small =
+        Fabricate(:llm_model, name: "gpt-4", max_prompt_tokens: 16_000, max_output_tokens: 1024)
+      record = Fabricate(:ai_agent, tools: %w[ReadPrivateMessage Read])
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: small)
+      long_raw = (1..300).map { |i| "This is sentence #{i} of a long reply." }.join(" ")
+      pm =
+        create_post(
+          user: reader,
+          raw: long_raw,
+          archetype: Archetype.private_message,
+          target_usernames: [Fabricate(:user).username],
+        ).topic
+      create_post(user: reader, topic_id: pm.id, raw: long_raw)
+      calls = [
+        DiscourseAi::Completions::ToolCall.new(
+          id: "pm",
+          name: "discourse_read_private_message",
+          parameters: {
+            topic_id: pm.id,
+          },
+        ),
+      ]
+      # over a third of the batch each, so without protection every result is cut
+      topic_raw = (1..300).map { |i| "Topic sentence #{i} of a public reply." }.join(" ")
+      2.times do |i|
+        topic = Fabricate(:post, raw: topic_raw).topic
+        calls << DiscourseAi::Completions::ToolCall.new(
+          id: "read#{i}",
+          name: "read",
+          parameters: {
+            topic_id: topic.id,
+          },
+        )
+      end
+      context = private_conversation_context(reader)
+      context.messages = [{ type: :user, content: "Compare my message with two topics" }]
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([calls, "Done"]) do |_, _, prompts|
+        agent_bot.reply(context)
+        pm_result, *reads =
+          prompts.last.messages.select { |message| message[:type] == :tool }.pluck(:content)
+
+        # one whole post fits the limit the PM read was given
+        expect(JSON.parse(pm_result)["posts"].pluck("raw")).to eq([long_raw])
+        expect(reads.length).to eq(2)
+        expect(reads).to all(include("omitted to fit"))
+      end
+    end
+
     it "lets tools that cut at item boundaries share a batch without the guard cutting them" do
       reader = Fabricate(:user, refresh_auto_groups: true)
       # a small output reserve gives the bot's guard a larger limit than a plain guard

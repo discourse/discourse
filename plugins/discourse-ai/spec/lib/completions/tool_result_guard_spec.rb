@@ -72,6 +72,18 @@ RSpec.describe DiscourseAi::Completions::ToolResultGuard do
     expect(sizes.max - sizes.min).to be < 20
   end
 
+  it "keeps a result a tool already fitted, and shrinks the others into what is left" do
+    fitted = numbered("Fitted row", 450)
+    others = Array.new(2) { |index| numbered("Other #{index} row", 1500) }
+    expect(tokenizer.size(fitted)).to be <= result_limit
+
+    capped = guard.cap([fitted, *others], kept: [0])
+
+    expect(capped.first).to eq(fitted)
+    expect(capped.drop(1)).to all(include("characters omitted"))
+    expect(capped.sum { |text| tokenizer.size(text) }).to be <= batch_limit
+  end
+
   it "never replaces a result with a notice longer than the result" do
     results = Array.new(400) { |index| numbered("Item #{index}", 50) } + ["tiny"]
 
