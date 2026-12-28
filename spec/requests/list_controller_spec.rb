@@ -2802,6 +2802,45 @@ RSpec.describe ListController do
       fab!(:private_category) { Fabricate(:private_category, group: group) }
       fab!(:topic_in_private_category) { Fabricate(:topic, category: private_category) }
 
+      it "limits deleted and unlisted results to categories the user moderates" do
+        SiteSetting.enable_category_group_moderation = true
+        group.add(user)
+        Fabricate(:category_moderation_group, category:, group:)
+        child = Fabricate(:category, parent_category: category)
+        deleted = Fabricate(:deleted_topic, category:)
+        unlisted = Fabricate(:topic, category:, visible: false)
+        Fabricate(:deleted_topic, category: child)
+        Fabricate(:topic, category: child, visible: false)
+        sign_in(user)
+
+        get "/filter.json", params: { q: "status:deleted" }
+        expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([deleted.id])
+
+        get "/filter.json", params: { q: "category:#{category.slug} status:unlisted" }
+        expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([unlisted.id])
+      end
+
+      it "hides deleted and unlisted topics in a category the moderator can read but does not moderate" do
+        SiteSetting.enable_category_group_moderation = true
+        group.add(user)
+        Fabricate(:category_moderation_group, category:, group:)
+        Fabricate(:deleted_topic, category: private_category)
+        Fabricate(:topic, category: private_category, visible: false)
+        sign_in(user)
+
+        get "/filter.json", params: { q: "category:#{private_category.slug}" }
+        expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq(
+          [topic_in_private_category.id],
+        )
+
+        %w[deleted unlisted].each do |status|
+          get "/filter.json", params: { q: "category:#{private_category.slug} status:#{status}" }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_list"]["topics"]).to be_empty
+        end
+      end
+
       it "does not return topics that are unlisted when `q` query param is `status:unlisted` for a user that cannot view unlisted topics" do
         Topic.update_all(deleted_at: Time.current)
         topic.update!(visible: false)
