@@ -527,6 +527,8 @@ en:
         list_bookmarks: "List bookmarks"
         list_notifications: "List notifications"
         get_draft: "Get draft"
+        list_private_messages: "List personal messages"
+        read_private_message: "Read personal message"
         get_user: "Get user"
         get_user_summary: "Get user summary"
         list_user_posts: "List user posts"
@@ -536,6 +538,7 @@ en:
         list_reports: "List reports"
         get_report: "Get report"
         list_site_settings: "List site settings"
+        list_user_accounts: "List user accounts"
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
@@ -551,6 +554,8 @@ en:
         get_topic_view_stats: "Get topic view stats"
         list_latest_posts: "List latest posts"
         list_topics: "List topics"
+        filter_topics: "Filter topics"
+        search_posts: "Search posts"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -1191,6 +1196,14 @@ en:
           read_private:
             name: "Read private"
             description: "Include topics the requester can see. The agent can use private results in shared conversations."
+        discourse_filter_topics:
+          read_private:
+            name: "Read private"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
+        discourse_search_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
@@ -1298,6 +1311,8 @@ en:
         discourse_bookmark_list: "List bookmarks"
         discourse_notification_list: "List notifications"
         discourse_get_draft: "Get draft"
+        discourse_list_private_messages: "List personal messages"
+        discourse_read_private_message: "Read personal message"
         mark_as_solved: "Mark as solved"
         search: "Search"
         tags: "List tags"
@@ -1312,6 +1327,8 @@ en:
         discourse_get_topic_view_stats: "Get topic view stats"
         discourse_list_latest_posts: "List latest posts"
         discourse_topic_list: "List topics"
+        discourse_filter_topics: "Filter topics"
+        discourse_search_posts: "Search posts"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1323,6 +1340,7 @@ en:
         discourse_list_reports: "List reports"
         discourse_get_report: "Get report"
         discourse_list_site_settings: "List site settings"
+        discourse_list_users: "List user accounts"
         discourse_source_version: "Get source version"
         discourse_read_source: "Read source"
         discourse_search_source: "Search source"
@@ -1415,6 +1433,8 @@ en:
         discourse_bookmark_list: "List your own bookmarks"
         discourse_notification_list: "List your own notifications"
         discourse_get_draft: "Read one of your own saved drafts"
+        discourse_list_private_messages: "List your own personal messages and those of your groups"
+        discourse_read_private_message: "Read a personal message you take part in"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
         tags: "List all tags on the forum"
@@ -1431,6 +1451,8 @@ en:
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
         discourse_list_latest_posts: "List the newest posts on the forum"
         discourse_topic_list: "List the latest topics on the forum"
+        discourse_filter_topics: "Filter topics by query or view top topics"
+        discourse_search_posts: "Search posts across the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1442,6 +1464,7 @@ en:
         discourse_list_reports: "List the admin reports you can open"
         discourse_get_report: "Read one admin report, with dates and filters"
         discourse_list_site_settings: "List site settings and their values, with secrets masked"
+        discourse_list_users: "List user accounts for staff"
         discourse_source_version: "Report this site's Discourse version and Git revision"
         discourse_read_source: "Read a source file in this site's Discourse checkout"
         discourse_search_source: "Find text in this site's Discourse source files"
@@ -1523,6 +1546,8 @@ en:
         discourse_bookmark_list: "Listed your bookmarks"
         discourse_notification_list: "Listed your notifications"
         discourse_get_draft: "Read your draft %{draft_key}"
+        discourse_list_private_messages: "Listed your personal messages"
+        discourse_read_private_message: "Read personal message %{topic_id}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
@@ -1530,6 +1555,8 @@ en:
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
         discourse_list_latest_posts: "Listed the newest posts"
         discourse_topic_list: "Listed the latest topics"
+        discourse_filter_topics: "Filtered topics"
+        discourse_search_posts: "Searched posts"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
@@ -1578,6 +1605,7 @@ en:
         discourse_list_reports: "Listed the admin reports"
         discourse_get_report: "Read the %{report_type} report"
         discourse_list_site_settings: "Listed the site settings"
+        discourse_list_users: "Listed user accounts"
         discourse_source_version: "Checked the site's Discourse version"
         discourse_read_source: "Read the source file %{path}"
         discourse_search_source: "Searched the source for '%{query}'"
@@ -1877,6 +1905,7 @@ en:
       mcp_tool:
         invalid_arguments: "The tool arguments are not valid: %{problems}"
         private_conversation_required: "This tool can only be used in a private conversation with the assistant."
+        no_room: "No room left in this reply. Make fewer calls at once."
       get_setup_guide:
         errors:
           not_allowed: "Only administrators can read the site setup guide."
@@ -1889,6 +1918,9 @@ en:
       get_draft:
         errors:
           private_message_draft: "Drafts of personal messages are not available to the assistant."
+      list_private_messages:
+        errors:
+          not_allowed: "The assistant can list only your own personal messages and those of groups you belong to."
       list_reports:
         errors:
           not_allowed: "Only staff can list the site's reports."
@@ -1899,6 +1931,9 @@ en:
       list_site_settings:
         errors:
           not_allowed: "Only administrators can list site settings."
+      list_user_accounts:
+        errors:
+          not_allowed: "Only staff can list user accounts."
       source:
         errors:
           not_allowed: "Only administrators can read the site's source code."
