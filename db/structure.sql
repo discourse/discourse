@@ -4539,6 +4539,41 @@ ALTER SEQUENCE public.data_explorer_query_tags_id_seq OWNED BY public.data_explo
 
 
 --
+-- Name: data_explorer_query_versions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.data_explorer_query_versions (
+    id bigint NOT NULL,
+    query_id bigint NOT NULL,
+    version_number integer NOT NULL,
+    name character varying,
+    description text,
+    sql text NOT NULL,
+    user_id integer,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.data_explorer_query_versions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.data_explorer_query_versions_id_seq OWNED BY public.data_explorer_query_versions.id;
+
+
+--
 -- Name: data_explorer_tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -15575,6 +15610,13 @@ ALTER TABLE ONLY public.data_explorer_query_tags ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: data_explorer_query_versions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions ALTER COLUMN id SET DEFAULT nextval('public.data_explorer_query_versions_id_seq'::regclass);
+
+
+--
 -- Name: data_explorer_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -18366,6 +18408,14 @@ ALTER TABLE ONLY public.data_explorer_query_tags
 
 
 --
+-- Name: data_explorer_query_versions data_explorer_query_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions
+    ADD CONSTRAINT data_explorer_query_versions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: data_explorer_tags data_explorer_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21019,6 +21069,13 @@ CREATE UNIQUE INDEX idx_data_explorer_query_tags_on_query_tag ON public.data_exp
 --
 
 CREATE UNIQUE INDEX idx_data_explorer_query_tags_on_tag_query ON public.data_explorer_query_tags USING btree (query_tag_id, query_id);
+
+
+--
+-- Name: idx_data_explorer_query_versions_on_query_version; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_data_explorer_query_versions_on_query_version ON public.data_explorer_query_versions USING btree (query_id, version_number);
 
 
 --
@@ -27580,6 +27637,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222132154'),
 ('20261221082728'),
 ('20261221081900'),
 ('20261221064616'),

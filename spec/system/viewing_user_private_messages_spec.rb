@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Viewing user private messages" do
+  with_select_controls(false)
+
   fab!(:user) { Fabricate(:user, username: "mIxed_caSE_usERNAME") }
   fab!(:user2, :user)
 

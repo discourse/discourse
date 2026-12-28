@@ -1413,7 +1413,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         post =
           create_post(
             user: admin,
-            title: "My public topic",
+            topic_id: Fabricate(:topic_with_op).id,
             raw: "Hey @#{agent.user.username}, can you help me?",
             post_type: Post.types[:whisper],
           )

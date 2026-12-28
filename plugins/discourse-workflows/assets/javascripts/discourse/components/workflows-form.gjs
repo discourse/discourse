@@ -132,7 +132,7 @@ export default class WorkflowsForm extends Component {
   focusFirstField(formElement) {
     schedule("afterRender", () => {
       formElement
-        .querySelector("input:not([type='hidden']), textarea, select")
+        .querySelector("input:not([type='hidden'], [hidden]), textarea, select")
         ?.focus({ preventScroll: true });
     });
   }

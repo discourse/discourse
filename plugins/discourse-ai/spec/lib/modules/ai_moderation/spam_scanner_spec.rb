@@ -304,6 +304,15 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       new_version = "This is a test Post" # Only capitalization change
       expect(described_class.significant_change?(old_version, new_version)).to eq(false)
     end
+
+    it "finds changes past the first 1000 characters" do
+      old_version = "This is a long post. " * 60
+
+      expect(
+        described_class.significant_change?(old_version, "#{old_version}Buy my cheap pills today"),
+      ).to eq(true)
+      expect(described_class.significant_change?(old_version, "#{old_version}Thanks")).to eq(false)
+    end
   end
 
   describe ".new_post" do
@@ -353,6 +362,61 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
         described_class.edited_post(post)
         described_class.after_cooked_post(post)
       }.to change(Jobs::AiSpamScan.jobs, :size).by(1)
+    end
+
+    it "rescans a small edit only when it adds an external link" do
+      cooked = %w[a b].to_h { |name| [name, "<p><a href='https://#{name}.example'>x</a></p>"] }
+      post.update_columns(raw: "Visit https://b.example", cooked: cooked["b"])
+      revision =
+        PostRevision.create!(
+          post: post,
+          modifications: {
+            "raw" => ["Visit https://b.example!", post.raw],
+            "cooked" => [cooked["b"], post.cooked],
+          },
+        )
+
+      expect { described_class.edited_post(post) }.not_to change {
+        post.reload.custom_fields[described_class::SHOULD_SCAN_POST_CUSTOM_FIELD]
+      }
+
+      revision.update!(
+        modifications: {
+          "raw" => ["Visit https://a.example", post.raw],
+          "cooked" => [cooked["a"], post.cooked],
+        },
+      )
+
+      expect { described_class.edited_post(post.reload) }.to change {
+        post.reload.custom_fields[described_class::SHOULD_SCAN_POST_CUSTOM_FIELD]
+      }.to("true")
+    end
+
+    it "rescans a link added late in a long post that was approved from the review queue" do
+      raw = "This is a harmless sentence about boats. " * 30
+      reviewable =
+        Fabricate(
+          :reviewable_queued_post,
+          target_created_by: user,
+          topic: topic,
+          payload: {
+            raw: raw,
+          },
+        )
+      approved_post = reviewable.perform(moderator, :approve_post).created_post
+      expect(
+        approved_post.reload.custom_fields[described_class::SHOULD_SCAN_POST_CUSTOM_FIELD],
+      ).to be_blank
+
+      PostRevisor.new(approved_post).revise!(
+        user,
+        { raw: "#{raw} https://spam.example/pills" },
+        force_new_version: true,
+      )
+
+      expect(
+        approved_post.reload.custom_fields[described_class::SHOULD_SCAN_POST_CUSTOM_FIELD],
+      ).to eq("true")
     end
 
     it "schedules delayed job when edited too soon after last scan" do
@@ -728,6 +792,131 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
     expect(context).to include("Registration Location: New York (ISP1)")
     expect(context).to include("Last Location: London (ISP2)")
     expect(context).to include(user.email)
+  end
+
+  describe "author activity in context" do
+    def sent_message(post = self.post)
+      DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do
+        described_class.test_post(post)[:sent_message]
+      end
+    end
+
+    it "includes signup delay, reading time and bio" do
+      user.update!(created_at: post.created_at - 7.minutes)
+      user.user_stat.update!(time_read: 65, topics_entered: 1, days_visited: 2)
+      user.user_profile.update!(bio_raw: "I sell AI receptionists")
+
+      expect(sent_message).to include(
+        "- Minutes from signup to this post: 7",
+        "- Read time: 65 seconds, topics entered: 1, days visited: 2",
+        "- Bio: I sell AI receptionists",
+        described_class::AUTHOR_ACTIVITY_NOTE,
+      )
+    end
+
+    it "compares typing time with post length" do
+      PostStat.create!(post: post, typing_duration_msecs: 1200, composer_open_duration_msecs: 4500)
+
+      expect(sent_message).to include(
+        "- Composer: 1.2 seconds typing, 4.5 seconds open, for #{post.raw.length} characters",
+      )
+    end
+
+    it "omits composer times that say nothing about the current text" do
+      stat =
+        PostStat.create!(
+          post: post,
+          typing_duration_msecs: 1200,
+          composer_open_duration_msecs: 4500,
+        )
+
+      post.update!(self_edits: 1)
+      expect(sent_message).not_to include("- Composer:")
+
+      post.update!(self_edits: 0, version: 2)
+      expect(sent_message).not_to include("- Composer:")
+
+      post.update!(version: 1, via_email: true)
+      expect(sent_message).not_to include("- Composer:")
+
+      post.update!(via_email: false)
+      stat.update!(typing_duration_msecs: 0, composer_open_duration_msecs: 0)
+      expect(sent_message).not_to include("- Composer:")
+
+      stat.update!(typing_duration_msecs: -1000, composer_open_duration_msecs: 4500)
+      expect(sent_message).not_to include("- Composer:")
+    end
+
+    it "includes how old and how quiet the topic was for replies" do
+      topic.update!(created_at: 90.days.ago)
+      Fabricate(:post, topic: topic, created_at: 60.days.ago)
+      Fabricate(:whisper, topic: topic, created_at: 2.days.ago)
+      reply = Fabricate(:post, topic: topic, user: user)
+
+      expect(sent_message(reply)).to include(
+        "- Topic age when posted: 90 days",
+        "- Time since the previous post: 60 days",
+      )
+      expect(sent_message(topic.first_post)).not_to include("- Topic age when posted:")
+    end
+
+    it "lists external links added since the original version" do
+      freeze_time
+      edited_post = create_post(user: user, raw: "I like https://original.example for this")
+      expect(sent_message(edited_post)).not_to include("- Edited:")
+
+      freeze_time(5.hours.from_now)
+      PostRevisor.new(edited_post).revise!(
+        user,
+        { raw: "I like https://original.example and https://spam.example/pills for this" },
+        force_new_version: true,
+      )
+      PostRevisor.new(edited_post).revise!(
+        user,
+        {
+          raw:
+            "I like https://original.example and https://spam.example/pills or #{Discourse.base_url}/about",
+        },
+        force_new_version: true,
+      )
+
+      expect(sent_message(edited_post)).to include(
+        "- Edited: 300 minutes after posting",
+        "- Links added since the original version: https://spam.example/pills\n",
+      )
+    end
+
+    it "includes only the author's latest posts that anyone can read" do
+      group = Fabricate(:group)
+      private_topic = Fabricate(:topic, category: Fabricate(:private_category, group: group))
+      unlisted_topic = Fabricate(:topic, visible: false)
+      Fabricate(:post, user: user, raw: "Oldest public post by this author")
+      public_posts =
+        3.times.map { |i| Fabricate(:post, user: user, raw: "Recent public post number #{i}") }
+      Fabricate(:post, user: user, topic: private_topic, raw: "Text from a private category")
+      Fabricate(:post, user: user, topic: unlisted_topic, raw: "Text from an unlisted topic")
+      Fabricate(:private_message_post, user: user, raw: "Text from a personal message")
+      Fabricate(:post, user: user, raw: "Text from a deleted post").trash!
+      Fabricate(:post, user: user, raw: "Text from a user-deleted post", user_deleted: true)
+      Post.create!(
+        topic: topic,
+        user: user,
+        raw: "",
+        post_type: Post.types[:small_action],
+        action_code: "closed.enabled",
+        skip_validation: true,
+      )
+      Fabricate(:post, raw: "Text from somebody else entirely")
+
+      message = sent_message
+
+      expect(message).to include(*public_posts.map(&:raw))
+      expect(message).not_to include("Oldest public post")
+      expect(message).not_to include("Text from")
+
+      SiteSetting.login_required = true
+      expect(sent_message).not_to include("- Other recent posts by this author:")
+    end
   end
 
   describe "the :ai_spam_scanner_target_content_msg modifier" do

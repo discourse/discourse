@@ -17,10 +17,10 @@ exception to the kit's domain-free primitives. A recipe:
   and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
   The test lists every recipe and fails on one it doesn't list;
 - roots in its own `d-select-<recipe>` block;
-- forwards the form field arguments listed in `FORM_FIELD_ARGS`, so a field can name, describe
-  and validate it: the id, the label and description ids, the required, invalid and disabled
-  states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none leaves out
-  the last two. The same test checks each one;
+- forwards the arguments a FormKit select field passes to its recipe, listed in
+  `FORM_FIELD_ARGS`: the id, the label and description ids, the required, invalid and disabled
+  states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none, such as
+  `DSelectPeriod` and `DSelectPermission`, leaves out the last two. The same test checks each one;
 - owns its source, because its rules (exclusion, caps, held lookups) apply to every option it
   lists. A call site with its own data passes it under DSelect's name for that kind of source,
   `@options` for a local list or `@load` for a server, as the recipe's domain type (groups,
@@ -34,9 +34,19 @@ exception to the kit's domain-free primitives. A recipe:
   block always counts as passed, so without it every recipe panel ends in an empty footer;
 - never sets its own `@identifier`, which would take the call-site tier away from its callers.
 
-Each recipe's root carries its own block class, named after the recipe (`d-select-<recipe>`). Style a recipe through that
+Each recipe's root carries its own block class, named after the recipe: `d-select-category`,
+`d-select-tag`, `d-select-tag-filter`, `d-select-user` and so on. Style a recipe through that
 block, and a single place through a class the call site adds. The old select-kit names
 (`.category-chooser`, `.mini-tag-chooser`, `.tag-drop`) are never on the new controls.
+
+## In a FormKit form
+
+A FormKit field renders `DSelect` through `@type="select"`, with `@options` or a curried recipe in
+`@recipe`. The field passes the id, the label and description ids, the required, invalid and
+disabled states, `@multiple`, the none option and `@onChange`, so a call site doesn't wire them.
+The FormKit guide's Select section
+(`docs/developer-guides/docs/03-code-internals/22-form-kit.md`) lists the arguments; a recipe
+used there forwards `FORM_FIELD_ARGS` (see [What a recipe does](#what-a-recipe-does)).
 
 ## What the engine already does
 
@@ -400,6 +410,16 @@ name alone doesn't say what is being granted. Descriptions may hold markup, so t
 them as plain text without loading or running anything in them, and cuts one longer than 200
 characters short (the server allows 500).
 
+## Form template recipe
+
+**`DSelectFormTemplate`** (kind `select-form-template`) picks form templates by name. The server
+can't search them, so the recipe fetches every template the user can see once, sorts them by
+name and hands them to the select as `@options`, which searches them in the list.
+`@formTemplateIds` limits the list to those templates, and a new set of ids changes the list
+without fetching again. `@value` and `@onChange` use the template's id, or an array of ids with
+`@multiple`. The picker is named "Form template", or "Form templates" when it holds several, and
+says "No form templates yet" when there are none at all.
+
 ## Color palette recipe
 
 **`DSelectColorPalette`** (kind `select-color-palette`) picks a color palette. `@palettes` takes
@@ -499,7 +519,8 @@ so existing arguments keep their positions:
 Code outside `DSelect`, such as markup around it, cannot read the resolved config.
 
 Use `@multiple={{false}}` for single fields. A call site that stores an array adapts between
-the recipe's single value and its array boundary.
+the recipe's single value and its array boundary; FormKit's tag chooser does this when its
+maximum is one.
 
 ## Recipe texts
 

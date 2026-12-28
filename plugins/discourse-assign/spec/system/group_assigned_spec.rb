@@ -39,16 +39,7 @@ RSpec.describe "Assign | Group assigned" do
     expect(topic_list_header).to have_bulk_select_modal
 
     # Assign User
-    assignee = admin.username
-    select_kit = PageObjects::Components::SelectKit.new("#assignee-chooser")
-
-    # This initial collapse is needed because for some reason the modal is
-    # opening with `is-expanded` property, but it isn't actually expanded.
-    select_kit.collapse
-
-    select_kit.search(assignee)
-    select_kit.select_row_by_value(assignee)
-    select_kit.collapse
+    PageObjects::Modals::Assign.new.search_for_assignee(admin)
 
     # Click Confirm
     topic_list_header.click_bulk_topics_confirm

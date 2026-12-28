@@ -19,7 +19,7 @@ describe DiscourseAi::Agents::Tools::ReadAuthoringGuide do
     end
   end
 
-  before { Rails.stubs(:root).returns(@root) }
+  before { DiscourseMcp::Tools::AuthoringGuideSupport.stubs(:root).returns(@root) }
 
   def tool(klass, user, parameters = {})
     klass.new(

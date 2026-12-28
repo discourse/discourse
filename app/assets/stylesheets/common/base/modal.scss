@@ -305,7 +305,8 @@ html:not(.keyboard-visible).mobile-device {
   }
 
   @include viewport.from(sm) {
-    .category-chooser {
+    .category-chooser,
+    .d-select-category:where(:not(.--multiple)) {
       width: 50%;
     }
   }

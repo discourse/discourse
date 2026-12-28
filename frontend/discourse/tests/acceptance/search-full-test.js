@@ -15,12 +15,14 @@ import {
 import { cloneJSON } from "discourse/lib/object";
 import { resetUserSearchCache } from "discourse/lib/user-search";
 import Site from "discourse/models/site";
+import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import pretender, {
   fixturesByUrl,
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance, selectDate } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const IN_OPTIONS_SELECTOR =
@@ -855,6 +857,24 @@ acceptance("Search - Full Page", function (needs) {
     );
   });
 
+  test("advanced search keeps tag names in the search term", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/search?expanded=true&q=tags:dog");
+
+    assert.dom(".advanced-search-tags .d-select").exists("renders DSelect");
+    assert
+      .dom(".advanced-search-tags .select-kit")
+      .doesNotExist("replaces the legacy tag chooser");
+    await dSelect(".advanced-search-tags .d-select").selectByName("monkey");
+
+    assert
+      .dom(".search-query")
+      .hasValue(
+        "tags:dog,monkey",
+        "preserves held names and appends the chosen tag name"
+      );
+  });
+
   test("all tags checkbox only visible for two or more tags", async function (assert) {
     await visit("/search?expanded=true");
 
@@ -1610,5 +1630,81 @@ acceptance("Search - Full Page | concurrent requests", function (needs) {
     assert
       .dom(".search-container .warning")
       .doesNotExist("the superseded search's failure is not reported");
+  });
+});
+
+acceptance("Search - Full Page | new select controls", function (needs) {
+  const FILTERS = ".advanced-search-topics-posts .d-select";
+  const STATUS = ".advanced-search-topic-status .d-select";
+  const POST_TIME = ".advanced-search-posted-date .d-select";
+  const SORT = ".sort-by .d-select";
+  let searches;
+
+  needs.user();
+  needs.settings({ enable_new_select_controls: true });
+  needs.hooks.beforeEach(() => (searches = []));
+  needs.pretender((server, helper) => {
+    server.get("/search", (request) => {
+      searches.push(request.queryParams.q);
+      return helper.response(cloneJSON(searchFixtures["/search.json"]));
+    });
+  });
+
+  test("the filters add to and leave the search term, the topic status sets it and any removes it, and the posted date is before or after the day picked", async function (assert) {
+    await visit("/search?expanded=true");
+    await fillIn(".search-query", "none in:likes");
+
+    assert.dSelect(FILTERS).hasValue(["likes"], "reads the typed filter");
+    assert
+      .dom(dSelect(FILTERS).combobox())
+      .hasAria("labelledby", "search-in-options-label");
+
+    await dSelect(FILTERS).select("title");
+    await dSelect(FILTERS).select("images");
+    assert.dom(".search-query").hasValue("none in:likes in:title with:images");
+
+    await dSelect(FILTERS).remove("likes");
+    assert.dom(".search-query").hasValue("none in:title with:images");
+    await fillIn(".search-query", "none status:nonsense");
+
+    assert.dSelect(STATUS).hasLabel(i18n("user.locale.any"));
+    assert
+      .dom(dSelect(STATUS).combobox())
+      .hasAria("labelledby", /\bsearch-status-options-label\b/);
+
+    await fillIn(".search-query", "none");
+    await dSelect(STATUS).select("closed");
+    assert.dom(".search-query").hasValue("none status:closed");
+
+    await dSelect(STATUS).selectNone();
+    assert.dom(".search-query").hasValue("none");
+
+    await fillIn(".search-query", "none");
+    await selectDate(".date-picker#search-post-date", "2016-10-05");
+
+    assert.dom(".search-query").hasValue("none before:2016-10-05");
+    assert
+      .dom(dSelect(POST_TIME).combobox())
+      .hasAria("labelledby", /\bsearch-post-time-label\b/);
+
+    await dSelect(POST_TIME).select("after");
+    assert.dom(".search-query").hasValue("none after:2016-10-05");
+  });
+
+  test("the sort order searches again, and the URL's order is selected", async function (assert) {
+    await visit("/search?q=consectetur%20order:likes");
+
+    assert.dSelect(SORT).hasLabel(i18n("search.most_liked"));
+    assert
+      .dom(dSelect(SORT).combobox())
+      .hasAria("labelledby", /\bsearch-sort-by-label\b/);
+
+    await dSelect(SORT).select(1);
+    assert.strictEqual(searches.at(-1), "consectetur order:latest");
+
+    await dSelect(SORT).press("Backspace");
+    assert
+      .dSelect(SORT)
+      .hasLabel(i18n("search.latest_post"), "the keyboard can't empty it");
   });
 });

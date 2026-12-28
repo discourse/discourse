@@ -10,6 +10,8 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
 import DTextField from "discourse/ui-kit/d-text-field";
 import DTextarea from "discourse/ui-kit/d-textarea";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 import CodeView from "discourse/plugins/discourse-data-explorer/discourse/components/code-view";
 import ExplorerSchema from "discourse/plugins/discourse-data-explorer/discourse/components/explorer-schema";
@@ -103,21 +105,40 @@ export default class QueriesEdit extends Component {
             <:content>
               <div class="query-edit__metadata-fields">
                 <div class="query-edit__metadata-field">
-                  <span class="query-edit__metadata-label">
+                  <span
+                    class="query-edit__metadata-label"
+                    id="query-edit-allow-groups-label"
+                  >
                     {{i18n "explorer.allow_groups"}}
                   </span>
-                  <GroupChooser
-                    @content={{@controller.groupOptions}}
-                    @onChange={{@controller.updateGroupIds}}
-                    @value={{@controller.model.group_ids}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  {{#if @controller.siteSettings.enable_new_select_controls}}
+                    <DSelectGroup
+                      @ariaLabelledBy="query-edit-allow-groups-label"
+                      @multiple={{true}}
+                      @onChange={{@controller.updateGroupIds}}
+                      @options={{@controller.groupOptions}}
+                      @value={{@controller.model.group_ids}}
+                    />
+                  {{else}}
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    <GroupChooser
+                      @content={{@controller.groupOptions}}
+                      @onChange={{@controller.updateGroupIds}}
+                      @value={{@controller.model.group_ids}}
+                    />
+                  {{/if}}
                 </div>
 
                 <div class="query-edit__metadata-field">
-                  <span class="query-edit__metadata-label">
+                  <span
+                    class="query-edit__metadata-label"
+                    id="query-edit-tags-label"
+                  >
                     {{i18n "explorer.query_tags"}}
                   </span>
                   <QueryTagChooser
+                    @ariaLabelledBy="query-edit-tags-label"
                     @automaticTags={{@controller.model.automatic_tags}}
                     @availableTags={{@controller.availableTags}}
                     @onChange={{@controller.updateTags}}
@@ -137,7 +158,14 @@ export default class QueriesEdit extends Component {
             @onRegenerate={{@controller.regenerate}}
             @regenerateDisabled={{@controller.regenerateDisabled}}
             @value={{@controller.aiPrompt}}
-          />
+          >
+            {{#if @controller.previewing}}
+              <span class="query-ai-prompt__notice">
+                {{dIcon "triangle-exclamation"}}
+                {{i18n "explorer.unsaved_result_notice"}}
+              </span>
+            {{/if}}
+          </QueryAiPrompt>
         {{else}}
           <div class="query-editor {{if @controller.hideSchema 'no-schema'}}">
             <div class="query-editor__header">
@@ -245,7 +273,7 @@ export default class QueriesEdit extends Component {
             />
           {{/if}}
           <QueryResultDownloadButtons
-            @content={{@controller.results}}
+            @content={{unless @controller.previewing @controller.results}}
             @includeQueryExport={{true}}
             @query={{@controller.model}}
           />

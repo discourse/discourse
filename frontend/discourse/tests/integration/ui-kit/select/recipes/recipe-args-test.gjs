@@ -21,9 +21,11 @@ import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-
 import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
 import DSelectColorPaletteList from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette-list";
 import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
+import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import DSelectNotificationLevel from "discourse/ui-kit/select/recipes/notification-levels/d-select-notification-level";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
@@ -124,7 +126,11 @@ const RECIPES = [
     },
     value: () => "arial",
   },
-
+  {
+    name: "DSelectFormTemplate",
+    component: DSelectFormTemplate,
+    values: () => [1, 2],
+  },
   {
     name: "DSelectGroup",
     component: DSelectGroup,
@@ -149,7 +155,13 @@ const RECIPES = [
     },
     value: () => 3,
   },
-
+  {
+    name: "DSelectPeriod",
+    component: DSelectPeriod,
+    single: true,
+    holdsNone: false,
+    value: () => "monthly",
+  },
   {
     name: "DSelectPermission",
     component: DSelectPermission,
@@ -454,6 +466,9 @@ module(
         })
       );
       pretender.get("/topics/lookup.json", () => response({ topics: [] }));
+      pretender.get("/form-templates.json", () =>
+        response({ form_templates: [{ id: 1, name: "Bug report" }] })
+      );
     });
 
     test("every form field argument has a probe", function (assert) {

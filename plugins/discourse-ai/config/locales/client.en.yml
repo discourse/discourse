@@ -810,6 +810,7 @@ en:
         select_option: "Select an option..."
 
       layout:
+        label: "Layout"
         table: "Table"
         card: "Card"
 
@@ -1132,6 +1133,7 @@ en:
         unattributed: "Unattributed"
         search_placeholder: "Search by @username or ID (e.g. @user1 topic:123 log:45)"
         feature_placeholder: "Feature name"
+        filter_by_feature: "Filter by “%{feature}”"
         time: "Time"
         when: "When"
         outcome: "Outcome"
@@ -2831,6 +2833,14 @@ en:
           show_all_matching: "Show all matching topics"
       user_preferences:
         empty: "There are no relevant settings available at this time"
+      command_center:
+        group: "AI"
+        new_conversation: "New AI conversation"
+        new_conversation_with_agent: "New AI conversation with agent"
+        conversation_subtitle: "AI conversation"
+        ask_ai: "Ask AI about \"%{query}\""
+        summarize_topic: "Summarize topic with AI"
+        summarize_chat: "Summarize chat channel with AI"
     review:
       statuses:
         approved_tool_action:

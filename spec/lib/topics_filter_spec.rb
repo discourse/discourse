@@ -17,6 +17,26 @@ RSpec.describe TopicsFilter do
       expect(options).to all(include(:name, :description))
     end
 
+    it "exposes chip merge rules for compatible topic filters" do
+      options = TopicsFilter.option_info(user.guardian).index_by { |option| option[:name] }
+      %w[category: topic:].each do |name|
+        expect(options.fetch(name)[:chip_merge]).to eq(mode: "any")
+      end
+      %w[tag: group: users:].each do |name|
+        expect(options.fetch(name)[:chip_merge]).to eq(mode: "all")
+      end
+      expect(options.fetch("created-by:")[:chip_merge]).to eq(mode: "same_type")
+      expect(options.fetch("in:")[:chip_merge][:only]).to contain_exactly(
+        *%w[watching tracking regular normal muted watching_first_post watching-first-post],
+      )
+      %w[views-min: likes-op-max: created-after: bookmarked-before:].each do |name|
+        expect(options.fetch(name)[:chip_merge]).to eq(mode: "replace")
+      end
+      %w[status: order: tag-group:].each do |name|
+        expect(options.fetch(name)).not_to have_key(:chip_merge)
+      end
+    end
+
     it "resolves a real translation for every option" do
       untranslated =
         options.select do |option|
@@ -24,6 +44,18 @@ RSpec.describe TopicsFilter do
         end
 
       expect(untranslated.map { |option| option[:name] }).to eq([])
+    end
+
+    it "offers the locale picker only when content localization has configured languages" do
+      SiteSetting.content_localization_enabled = true
+      expect(options.pluck(:name)).not_to include("locale:")
+
+      SiteSetting.content_localization_supported_locales = "fr|pt_BR"
+      locale = TopicsFilter.option_info(user.guardian).find { |option| option[:name] == "locale:" }
+      expect(locale).to include(type: "locale", chip_merge: { mode: "any" })
+
+      SiteSetting.content_localization_enabled = false
+      expect(TopicsFilter.option_info(user.guardian).pluck(:name)).not_to include("locale:")
     end
 
     it "does not include tag options when tagging is disabled" do
@@ -354,9 +386,7 @@ RSpec.describe TopicsFilter do
         fab!(:whisperer_group, :group)
         fab!(:whisperer_user) { Fabricate(:user).tap { |u| whisperer_group.add(u) } }
         fab!(:regular_user, :user)
-        fab!(:topic_with_whisper_only) do
-          Fabricate(:post, user: u1, post_type: Post.types[:whisper]).topic
-        end
+        fab!(:topic_with_whisper_only) { Fabricate(:whisper, user: u1).topic }
 
         before { SiteSetting.whispers_allowed_groups = "#{whisperer_group.id}" }
 
@@ -1285,6 +1315,14 @@ RSpec.describe TopicsFilter do
           )
         end
 
+        it "matches both the tag and its synonym in an all-tags filter" do
+          expect(filtered("tag:#{tag.name}+#{tag_synonym.name}")).to contain_exactly(
+            topic_with_tag.id,
+            topic_with_tag_and_tag2.id,
+          )
+          expect(filtered("tag:#{tag.name}+#{tag_synonym.name}+missing")).to be_empty
+        end
+
         it "excludes topics with the target tag for `-tag:synonym1`" do
           expect(filtered("-tag:synonym1")).to contain_exactly(
             topic_without_tag.id,
@@ -1309,6 +1347,15 @@ RSpec.describe TopicsFilter do
       it "returns only topics with all tags for `tags:tag1+tag2`" do
         expect(filtered("tags:#{tag.name}+#{tag2.name}")).to contain_exactly(
           topic_with_tag_and_tag2.id,
+        )
+      end
+
+      it "ignores spaces around tag delimiters while preserving other filters" do
+        expect(filtered("tags:tag1,  tag2 -tag:tag1")).to contain_exactly(topic_with_tag2.id)
+        expect(filtered("tag:tag1 + tag2")).to contain_exactly(topic_with_tag_and_tag2.id)
+        expect(filtered("-tags:tag1, tag2")).to contain_exactly(
+          topic_without_tag.id,
+          topic_with_group_only_tag.id,
         )
       end
 
@@ -1967,6 +2014,37 @@ RSpec.describe TopicsFilter do
       end
     end
 
+    it "uses calendar boundaries at midnight for relative topic dates" do
+      freeze_time Time.zone.local(2024, 3, 31, 12)
+      before_month = Fabricate(:topic, created_at: Time.zone.local(2024, 2, 28, 23, 59))
+      month = Fabricate(:topic, created_at: Time.zone.local(2024, 2, 29))
+      week = Fabricate(:topic, created_at: Time.zone.local(2024, 3, 24))
+
+      expect(filtered("created-after:1mo")).to contain_exactly(month.id, week.id)
+      expect(filtered("created-before:1mo")).to contain_exactly(before_month.id, month.id)
+      expect(filtered("created-after:1w")).to contain_exactly(week.id)
+      expect(filtered("-created-after:1w")).to contain_exactly(before_month.id, month.id)
+    end
+
+    it "resolves a relative year from leap day" do
+      freeze_time Time.zone.local(2024, 2, 29, 12)
+      before_year = Fabricate(:topic, created_at: Time.zone.local(2023, 2, 27, 23, 59))
+      year = Fabricate(:topic, created_at: Time.zone.local(2023, 2, 28))
+
+      expect(filtered("created-after:1y")).to contain_exactly(year.id)
+      expect(filtered("created-before:1y")).to contain_exactly(before_year.id, year.id)
+    end
+
+    it "rejects out-of-range relative dates instead of overflowing" do
+      topic = Fabricate(:topic)
+      filter = TopicsFilter.new(guardian: Guardian.new)
+
+      expect(filter.filter_from_query_string("created-after:10000y").pluck(:id)).to include(
+        topic.id,
+      )
+      expect(filter.invalid_filters).to eq(["created-after:10000y"])
+    end
+
     it_behaves_like "filtering for topics by date column", "activity", :bumped_at
     it_behaves_like "filtering for topics by date column", "created", :created_at
     it_behaves_like "filtering for topics by date column", "latest-post", :last_posted_at
@@ -2297,7 +2375,7 @@ RSpec.describe TopicsFilter do
       visible_post = Fabricate(:post, raw: "searchterm")
       _deleted_post = Fabricate(:post, raw: "searchterm", deleted_at: Time.zone.now)
       _hidden_post = Fabricate(:post, raw: "searchterm", hidden: true)
-      _whisper_post = Fabricate(:post, raw: "searchterm", post_type: Post.types[:whisper])
+      _whisper_post = Fabricate(:whisper, raw: "searchterm")
 
       filter = TopicsFilter.new(guardian: Guardian.new)
       scope = filter.filter_from_query_string("searchterm")

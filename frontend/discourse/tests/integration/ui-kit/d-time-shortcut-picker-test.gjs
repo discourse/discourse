@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DTimeShortcutPicker from "discourse/ui-kit/d-time-shortcut-picker";
 import { i18n } from "discourse-i18n";
 
@@ -134,5 +135,25 @@ module("Integration | ui-kit | DTimeShortcutPicker", function (hooks) {
     assert
       .dom("div#tap_tile_next_month div.tap-tile-date")
       .hasText("Feb 1, 8:00 am");
+  });
+
+  test("centres the relative unit caret on its label with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await render(
+      <template><DTimeShortcutPicker @_itsatrap={{this.itsatrap}} /></template>
+    );
+    await click("#tap_tile_custom");
+
+    const unit = dSelect(".custom-relative-wrap .d-select");
+    const middle = (element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    };
+
+    assert.true(
+      Math.abs(middle(unit.caretElement()) - middle(unit.labelElement())) < 1,
+      "the caret and the unit label share a vertical centre"
+    );
   });
 });

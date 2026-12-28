@@ -14,6 +14,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
 import DPill from "discourse/ui-kit/d-pill";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import { instructionsUrl, OUTCOME_ICONS } from "./ai-review-assessment.gjs";
 
@@ -22,6 +23,7 @@ const OUTCOMES = ["not_spam", "spam", "other", "uncertain", "waiting"];
 export default class AiReviewScanSummary extends Component {
   @service currentUser;
   @service router;
+  @service siteSettings;
 
   @tracked updatingScan = false;
   @resettableTracked summary = this.args.initialSummary;
@@ -226,17 +228,33 @@ export default class AiReviewScanSummary extends Component {
             {{#if @showReasonFilter}}
               <div class="ai-scan-summary__controls">
                 {{#if this.summary.score_types.length}}
-                  <ComboBox
-                    class="ai-scan-summary__reason"
-                    @content={{this.summary.score_types}}
-                    @disabled={{@reasonFilterDisabled}}
-                    @onChange={{this.selectScoreType}}
-                    @options={{hash
-                      none="review.filters.score_type.all"
-                      filterable=true
-                    }}
-                    @value={{this.selectedScoreType}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelect
+                      class="ai-scan-summary__reason"
+                      @disabled={{@reasonFilterDisabled}}
+                      @noneOption={{true}}
+                      @onChange={{this.selectScoreType}}
+                      @options={{this.summary.score_types}}
+                      @texts={{hash
+                        ariaLabel=(i18n "review.filters.score_type.title")
+                        noneLabel=(i18n "review.filters.score_type.all")
+                      }}
+                      @value={{this.selectedScoreType}}
+                    />
+                  {{else}}
+                    <ComboBox
+                      class="ai-scan-summary__reason"
+                      @content={{this.summary.score_types}}
+                      @disabled={{@reasonFilterDisabled}}
+                      @onChange={{this.selectScoreType}}
+                      @options={{hash
+                        none="review.filters.score_type.all"
+                        filterable=true
+                      }}
+                      @value={{this.selectedScoreType}}
+                    />
+                  {{/if}}
                 {{/if}}
                 {{yield}}
               </div>

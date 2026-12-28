@@ -2,6 +2,7 @@
 
 .region-input {
   width: 50%;
+  margin-bottom: 0.5em;
 
   @include viewport.until(md) {
     width: 100%;

@@ -121,9 +121,9 @@ describe "Admin AI concepts" do
     find("[data-concept-id='#{kubernetes.id}'] .ai-concepts-list__edit-btn").click
 
     expect(page).to have_css(".ai-concept-editor__form")
-    expect(
-      PageObjects::Components::SelectKit.new(".ai-concept-editor__parent-chooser"),
-    ).to have_selected_name("Infrastructure")
+    expect(PageObjects::Components::AiSelect.within("#control-parent_id")).to have_selected_name(
+      "Infrastructure",
+    )
     expect(page).to have_css(".ai-concept-editor__children-card", text: "Helm")
     expect(page).to have_css(".ai-concept-editor__neighbors-card")
     expect(page).to have_css(".ai-concept-editor__co-occurring-card", text: "Helm")
@@ -144,13 +144,7 @@ describe "Admin AI concepts" do
     find(".ai-concepts-list__merge-btn").click
 
     expect(page).to have_css(".ai-concept-merge-modal")
-    merge_target =
-      PageObjects::Components::SelectKit.new(
-        ".ai-concept-merge-modal .ai-concept-merge-modal__target-chooser",
-      )
-    merge_target.expand
-    merge_target.search("Kubernetes")
-    merge_target.select_row_by_name("Kubernetes")
+    PageObjects::Components::AiSelect.within(".ai-concept-merge-modal").pick_name("Kubernetes")
     find(".ai-concept-merge-modal__submit").click
 
     expect(page).to have_no_css(".ai-concept-merge-modal")

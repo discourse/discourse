@@ -38,6 +38,16 @@ en:
         board_id_placeholder: "All boards"
     boards:
       filter_boards: "Filter boards"
+      command_center:
+        group: "Boards"
+        all_boards: "View all boards"
+        board_subtitle: "Board"
+        on_board: "Topic is on this board"
+        add_topic_to_board: "Add topic to board…"
+        select_board_placeholder: "Select a board…"
+        add_to_column: "Add topic to column"
+        remove_from_column: "Remove from column"
+        configure_board: "Configure board"
       filter_boards_no_results: "No boards match your search"
       status:
         all: "All"

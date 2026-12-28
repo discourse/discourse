@@ -28,13 +28,11 @@ const ArgumentField = <template>
     @type="select"
     as |field|
   >
-    <field.Control as |control|>
-      {{#each @schema.options as |option|}}
-        <control.Option
-          @value={{option.value}}
-        >{{option.label}}</control.Option>
-      {{/each}}
-    </field.Control>
+    <field.Control
+      @labelField="label"
+      @options={{@schema.options}}
+      @valueField="value"
+    />
   </@form.Field>
 </template>;
 

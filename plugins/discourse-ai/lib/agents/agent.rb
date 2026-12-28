@@ -191,6 +191,7 @@ module DiscourseAi
             Tools::ListSiteSettings,
             Tools::GetSetupGuide,
             Tools::ListReports,
+            Tools::GetReport,
             Tools::GetSourceVersion,
             Tools::ReadSource,
             Tools::SearchSource,

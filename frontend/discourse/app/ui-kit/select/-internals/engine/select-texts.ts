@@ -212,6 +212,8 @@ export const RECIPE_TEXT_KEYS: ReadonlySet<string> = new Set([
   "noTags",
   "removeLabel",
   "removeDescription",
+  "customRangeTitle",
+  "customRangeApply",
   "unresolved",
   "groupType",
   "emailType",
