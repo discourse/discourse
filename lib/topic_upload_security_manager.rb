@@ -71,13 +71,11 @@ class TopicUploadSecurityManager
         post.topic = @topic
 
         secure_status_did_change = false
-        post.uploads.each do |upload|
-          first_post_upload_reference = upload.upload_references.where(target_type: "Post").first
-          if first_post_upload_reference.target_id == post.id
-            upload.update(access_control_post: post)
-            upload_did_change = upload.update_secure_status(source: "topic upload security")
-            secure_status_did_change = upload_did_change || secure_status_did_change
-          end
+        first_referenced_uploads = post.uploads.first_referenced_by(post)
+        first_referenced_uploads.each do |upload|
+          upload.update(access_control_post: post)
+          upload_did_change = upload.update_secure_status(source: "topic upload security")
+          secure_status_did_change = upload_did_change || secure_status_did_change
         end
 
         if secure_status_did_change

@@ -74,6 +74,32 @@ class Upload < ActiveRecord::Base
   scope :with_invalid_etag_verification_status,
         -> { where(verification_status: Upload.verification_statuses[:invalid_etag]) }
 
+  scope :first_referenced_by,
+        ->(target) do
+          where(
+            <<~SQL,
+              EXISTS (
+                SELECT 1
+                FROM upload_references own_reference
+                WHERE own_reference.upload_id = uploads.id
+                  AND own_reference.target_type = :target_type
+                  AND own_reference.target_id = :target_id
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM upload_references earlier_reference
+                    WHERE earlier_reference.upload_id = own_reference.upload_id
+                      AND (earlier_reference.created_at, earlier_reference.id) <
+                        (own_reference.created_at, own_reference.id)
+                      AND earlier_reference.target_type NOT IN (:ignored_target_types)
+                  )
+              )
+            SQL
+            target_type: target.class.polymorphic_name,
+            target_id: target.id,
+            ignored_target_types: UploadReference::IGNORED_TARGET_TYPES,
+          )
+        end
+
   def self.verification_statuses
     @verification_statuses ||=
       Enum.new(

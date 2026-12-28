@@ -186,6 +186,20 @@ RSpec.describe TopicUploadSecurityManager do
           expect(upload3.reload.access_control_post).to eq(nil)
         end
       end
+
+      context "when the upload was first used somewhere other than a post" do
+        before do
+          UploadReference.create(upload: upload3, target: Fabricate(:topic))
+          UploadReference.create(upload: upload3, target: post4)
+        end
+
+        it "does not change the upload secure status and does not set the access control post" do
+          Post.any_instance.expects(:rebake!).never
+          manager.run
+          expect(upload3.reload.secure?).to eq(false)
+          expect(upload3.reload.access_control_post).to eq(nil)
+        end
+      end
     end
   end
 
