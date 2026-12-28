@@ -157,7 +157,6 @@ en:
       unpublished: "Unpublished"
       unpublished_changes: "Unpublished changes"
       unpublished_changes_message: "You have unpublished changes"
-      unpublished_changes_message_detail: "Publish to make them live"
       unpublished_changes_confirmation: "This workflow has unpublished changes. If you leave now, those changes will stay in draft and won't run until you publish them."
       keep_editing: "Keep editing"
       name: "Name"
