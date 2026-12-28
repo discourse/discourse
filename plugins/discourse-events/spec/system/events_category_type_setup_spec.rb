@@ -79,6 +79,34 @@ RSpec.describe "Events Category Type Setup" do
       expect(SiteSetting.sidebar_show_upcoming_events).to eq(false)
     end
 
+    it "saves and reloads central calendar mode" do
+      visit("/c/#{category.slug}/edit/events")
+
+      field_name = "category_type_settings.events_calendar_centralized"
+
+      expect(form.field(field_name).value).to eq(false)
+
+      form.field(field_name).toggle
+      banner.click_save
+
+      expect(toast).to have_success(I18n.t("js.saved"))
+      expect(SiteSetting.calendar_categories).to include("centralCalendar=true")
+
+      visit("/c/#{category.slug}/edit/events")
+
+      expect(form.field(field_name).value).to eq(true)
+
+      form.field(field_name).toggle
+      banner.click_save
+
+      expect(toast).to have_success(I18n.t("js.saved"))
+      expect(SiteSetting.calendar_categories).not_to include("centralCalendar")
+
+      visit("/c/#{category.slug}/edit/events")
+
+      expect(form.field(field_name).value).to eq(false)
+    end
+
     it "preloads stored category_settings values onto the edit form" do
       DiscourseEvents::Categories::Types::Events.configure_category(
         category,

@@ -27,7 +27,10 @@ export default class CategoryCalendar extends Component {
   }
 
   get includeSubcategories() {
-    return !this.router.currentRoute?.attributes?.noSubcategories;
+    return (
+      this.categorySetting?.centralCalendar === "true" ||
+      !this.router.currentRoute?.attributes?.noSubcategories
+    );
   }
 
   get refreshKey() {
@@ -79,13 +82,27 @@ export default class CategoryCalendar extends Component {
   }
 
   get calendarCategory() {
+    const categorySettings = this.categorySettings;
     const categoryIds = [
       ...this.siteSettings.events_calendar_categories.split("|"),
-      ...this.categorySettings.map((item) => item.categoryId),
+      ...categorySettings.map((item) => item.categoryId),
     ];
     let category = this.category;
     while (category) {
-      if (categoryIds.includes(category.id.toString())) {
+      const categoryId = category.id.toString();
+
+      if (categoryIds.includes(categoryId)) {
+        const settings = categorySettings.find(
+          (item) => item.categoryId === categoryId
+        );
+
+        if (
+          category.id !== this.category.id &&
+          settings?.centralCalendar === "true"
+        ) {
+          return;
+        }
+
         return category;
       }
       category = category.parentCategory;

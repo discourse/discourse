@@ -148,6 +148,9 @@ en:
         year: "Year"
       display_weekends:
         label: "Display weekends"
+      central_calendar:
+        label: "Use a central calendar for this category and its descendants"
+        description: "Include events from subcategories regardless of the topic list filter, without automatically displaying calendars in those subcategories."
       discourse_post_event_allowed_on_groups:
         label: "Groups that can create events"
       use_local_event_date:
