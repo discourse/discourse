@@ -226,7 +226,12 @@ module DiscourseEvents
             SiteSetting.events_calendar_categories = ids.join("|")
           end
 
-          def update_calendar_categories_entry(category, default_view:, display_weekends:, central_calendar:)
+          def update_calendar_categories_entry(
+            category,
+            default_view:,
+            display_weekends:,
+            central_calendar:
+          )
             entry =
               "categoryId=#{category.id};weekends=#{display_weekends};defaultView=#{default_view}"
             entry += ";centralCalendar=true" if central_calendar

@@ -40,8 +40,7 @@ describe "Central category calendar", time: Time.utc(2026, 12, 28, 12) do
     @unrelated_topic = create_event(@unrelated, "Independent community gathering", 30)
 
     SiteSetting.events_calendar_categories = @root.id.to_s
-    SiteSetting.calendar_categories =
-      "categoryId=#{@root.id};weekends=true;defaultView=month"
+    SiteSetting.calendar_categories = "categoryId=#{@root.id};weekends=true;defaultView=month"
 
     sign_in(calendar_user)
   end
@@ -67,9 +66,7 @@ describe "Central category calendar", time: Time.utc(2026, 12, 28, 12) do
   end
 
   context "with central calendar mode enabled" do
-    before do
-      SiteSetting.calendar_categories += ";centralCalendar=true"
-    end
+    before { SiteSetting.calendar_categories += ";centralCalendar=true" }
 
     it "includes descendant events independently of the topic list" do
       category_page.visit(@root)
@@ -103,8 +100,7 @@ describe "Central category calendar", time: Time.utc(2026, 12, 28, 12) do
         restricted_category =
           Fabricate(:private_category, parent_category: @child, group: Fabricate(:group))
 
-        restricted_topic =
-          create_event(restricted_category, "Restricted planning meeting", 30)
+        restricted_topic = create_event(restricted_category, "Restricted planning meeting", 30)
 
         category_page.visit(@root)
 
@@ -116,8 +112,7 @@ describe "Central category calendar", time: Time.utc(2026, 12, 28, 12) do
     end
 
     it "preserves explicitly configured descendant calendars" do
-      SiteSetting.events_calendar_categories =
-        "#{@root.id}|#{@child.id}"
+      SiteSetting.events_calendar_categories = "#{@root.id}|#{@child.id}"
 
       category_page.visit(@child)
 

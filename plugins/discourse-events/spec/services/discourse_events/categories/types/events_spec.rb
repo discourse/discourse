@@ -74,28 +74,40 @@ RSpec.describe DiscourseEvents::Categories::Types::Events do
       described_class.configure_category(
         category,
         guardian: admin.guardian,
-        configuration_values: { events_calendar_centralized: true },
+        configuration_values: {
+          events_calendar_centralized: true,
+        },
       )
 
       expect(SiteSetting.calendar_categories).to include("centralCalendar=true")
-      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(true)
-
-      described_class.configure_category(
-        category,
-        guardian: admin.guardian,
-        configuration_values: { events_calendar_display_weekends: false },
+      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(
+        true,
       )
 
-      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(true)
+      described_class.configure_category(
+        category,
+        guardian: admin.guardian,
+        configuration_values: {
+          events_calendar_display_weekends: false,
+        },
+      )
+
+      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(
+        true,
+      )
 
       described_class.configure_category(
         category,
         guardian: admin.guardian,
-        configuration_values: { events_calendar_centralized: false },
+        configuration_values: {
+          events_calendar_centralized: false,
+        },
       )
 
       expect(SiteSetting.calendar_categories).not_to include("centralCalendar")
-      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(false)
+      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(
+        false,
+      )
     end
 
     it "uses defaults when configuration values are not provided" do
