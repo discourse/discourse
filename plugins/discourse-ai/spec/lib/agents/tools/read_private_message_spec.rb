@@ -85,6 +85,11 @@ describe DiscourseAi::Agents::Tools::ReadPrivateMessage do
 
     # with no room for even the PM's details, a short error, never a cut in the middle
     expect(tool(described_class).fit_result(page.deep_dup, fits_within(120))).to eq(no_room)
+    # a long translation of the error must not make the guard cut the PM instead
+    expect(tool(described_class).fit_result(page.deep_dup, fits_within(40))).to eq(
+      status: "error",
+      error: "no_room",
+    )
   end
 
   it "fits a mailbox page with a per_page that reads on from the same message" do

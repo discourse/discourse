@@ -36,7 +36,7 @@ module DiscourseAi
         def fit_result(result, fits)
           messages = result[:messages]
           meta = result[:meta]
-          return no_room if messages.blank? || meta.blank?
+          return no_room(fits) if messages.blank? || meta.blank?
 
           offset = meta[:page] * meta[:per_page]
           page_of =
@@ -58,14 +58,7 @@ module DiscourseAi
             .lazy
             .select { |size| (offset % size).zero? }
             .map { |size| page_of.call(size) }
-            .find { |page| fits.call(page) } || no_room
-        end
-
-        private
-
-        # a short error, so the guard never has to cut a mailbox page in the middle
-        def no_room
-          error_response(I18n.t("discourse_ai.ai_bot.mcp_tool.no_room"))
+            .find { |page| fits.call(page) } || no_room(fits)
         end
       end
     end

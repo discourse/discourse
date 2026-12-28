@@ -33,6 +33,11 @@ RSpec.describe DiscourseAi::Completions::ToolResultGuard do
 
     expect(capped.first).to eq(clean)
     expect(capped.last).to include("characters omitted")
+
+    # tools fall back to this when nothing fits; it must fit even the smallest share
+    no_room = DiscourseAi::Agents::Tools::McpTool::NO_ROOM.to_json
+    crowded = Array.new(400) { |index| numbered("Item #{index}", 50) }
+    expect(guard.cap(crowded, refit: ->(_index, _fits) { no_room })).to all(eq(no_room))
   end
 
   it "keeps a long but token-cheap result that fits" do

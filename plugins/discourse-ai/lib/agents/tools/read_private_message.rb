@@ -33,7 +33,7 @@ module DiscourseAi
         # falls between posts and the result stays true to what it holds.
         def fit_result(result, fits)
           posts = result[:posts]
-          return no_room if posts.blank?
+          return no_room(fits) if posts.blank?
 
           has_more = result[:meta][:has_more]
           page_of =
@@ -63,15 +63,10 @@ module DiscourseAi
             fits.call(result) ? low = length : high = length - 1
           end
           post[:raw] = raw[0, low]
-          fits.call(result) ? result : no_room
+          fits.call(result) ? result : no_room(fits)
         end
 
         protected
-
-        # a short error, so the guard never has to cut a PM in the middle
-        def no_room
-          error_response(I18n.t("discourse_ai.ai_bot.mcp_tool.no_room"))
-        end
 
         def description_args
           { topic_id: parameters[:topic_id] }
