@@ -504,6 +504,8 @@ en:
         get_topic_view_stats: "Get topic view stats"
         list_latest_posts: "List latest posts"
         list_topics: "List topics"
+        filter_topics: "Filter topics"
+        search_posts: "Search posts"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -1144,6 +1146,14 @@ en:
           read_private:
             name: "Read private"
             description: "Include topics the requester can see. The agent can use private results in shared conversations."
+        discourse_filter_topics:
+          read_private:
+            name: "Read private"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
+        discourse_search_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts the requester can see. Personal messages appear only in a private conversation."
         search:
           search_private:
             name: "Search Private"
@@ -1265,6 +1275,8 @@ en:
         discourse_get_topic_view_stats: "Get topic view stats"
         discourse_list_latest_posts: "List latest posts"
         discourse_topic_list: "List topics"
+        discourse_filter_topics: "Filter topics"
+        discourse_search_posts: "Search posts"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1384,6 +1396,8 @@ en:
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
         discourse_list_latest_posts: "List the newest posts on the forum"
         discourse_topic_list: "List the latest topics on the forum"
+        discourse_filter_topics: "Filter topics by query or view top topics"
+        discourse_search_posts: "Search posts across the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1483,6 +1497,8 @@ en:
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
         discourse_list_latest_posts: "Listed the newest posts"
         discourse_topic_list: "Listed the latest topics"
+        discourse_filter_topics: "Filtered topics"
+        discourse_search_posts: "Searched posts"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
