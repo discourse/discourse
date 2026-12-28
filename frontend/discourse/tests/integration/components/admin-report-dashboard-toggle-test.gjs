@@ -83,6 +83,11 @@ module(
               dashboard_mounted: true,
               dashboard_mountable: true,
             },
+            {
+              type: "concept_activity",
+              dashboard_mounted: false,
+              dashboard_mountable: false,
+            },
           ],
         })
       );
@@ -94,6 +99,16 @@ module(
       assert
         .dom(".admin-report-dashboard-toggle")
         .hasText(i18n("admin.reports.dashboard.remove"));
+
+      await render(
+        <template>
+          <AdminReportDashboardToggle @type="concept_activity" />
+        </template>
+      );
+
+      assert
+        .dom(".admin-report-dashboard-toggle")
+        .doesNotExist("nothing when the report can't be mounted");
     });
   }
 );

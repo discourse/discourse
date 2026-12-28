@@ -8,7 +8,9 @@ import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 // Data Explorer's dashboard toggle (explorer/index.gjs), for a report from
-// /admin/reports.json. Without `@report`, it loads the one of `@type`.
+// /admin/reports.json. Without `@report`, on the report's own page, it loads the
+// one of `@type` and only shows if it can be mounted: the report may have its
+// own way to the dashboard.
 export default class AdminReportDashboardToggle extends Component {
   @service toasts;
 
@@ -37,6 +39,10 @@ export default class AdminReportDashboardToggle extends Component {
 
   get mountable() {
     return this.mounted || this.report?.dashboard_mountable;
+  }
+
+  get isShown() {
+    return this.args.report || this.mountable;
   }
 
   @action
@@ -77,7 +83,7 @@ export default class AdminReportDashboardToggle extends Component {
   }
 
   <template>
-    {{#if this.report}}
+    {{#if this.isShown}}
       <DButton
         class="btn-default btn-small admin-report-dashboard-toggle
           {{if this.mounted '--mounted'}}"
