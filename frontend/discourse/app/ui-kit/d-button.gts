@@ -5,6 +5,7 @@ import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
+import { wantsNewWindow } from "discourse/lib/intercept-click";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dElement from "discourse/ui-kit/helpers/d-element";
@@ -244,7 +245,12 @@ export default class DButton<P = undefined> extends Component<
   }
 
   _triggerAction(event: Event) {
-    const { action: actionVal, route, routeModels } = this.args;
+    const { action: actionVal, href, route, routeModels } = this.args;
+
+    // Let the browser open the link in a new tab or window.
+    if (href && wantsNewWindow(event)) {
+      return;
+    }
 
     if (actionVal || route) {
       if (actionVal) {
