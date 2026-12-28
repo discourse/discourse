@@ -16,14 +16,20 @@ import { ajax } from "discourse/lib/ajax";
  *   }
  */
 export async function deferAnonymousAction(caller, type, params = {}) {
-  try {
-    await ajax("/anonymous-action", {
-      type: "POST",
-      data: { type, params },
-    });
-  } catch {
-    // If saving the intent fails, the user can still authenticate — they'll
-    // just have to re-trigger the action after login.
+  const owner = getOwner(caller);
+  const save = async () => {
+    try {
+      await ajax("/anonymous-action", {
+        type: "POST",
+        data: { type, params },
+      });
+    } catch {
+      // A failed intent save must not prevent login.
+    }
+  };
+  if (owner.lookup("service:discourse-connect-login-popup").start(save)) {
+    return;
   }
-  getOwner(caller).lookup("route:application").send("showLogin");
+  await save();
+  owner.lookup("route:application").send("showLogin");
 }

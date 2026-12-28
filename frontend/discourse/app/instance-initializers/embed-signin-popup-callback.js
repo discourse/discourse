@@ -1,3 +1,5 @@
+import { AUTH_POPUP_CHANNEL } from "discourse/lib/auth-popup";
+
 const SESSION_KEY_PENDING = "discourse:embed:popup-callback";
 
 export default {
@@ -7,15 +9,15 @@ export default {
     // The query param is the only reliable signal — Discourse's default COOP
     // (`same-origin-allow-popups`) mismatches a typical embedding host's
     // (`unsafe-none`), which severs `window.opener` on the first popup load.
-    if (paramPresent()) {
+    let pending = paramPresent();
+    if (pending) {
       try {
         sessionStorage.setItem(SESSION_KEY_PENDING, "1");
       } catch {}
     }
 
-    let pending = false;
     try {
-      pending = sessionStorage.getItem(SESSION_KEY_PENDING) === "1";
+      pending ||= sessionStorage.getItem(SESSION_KEY_PENDING) === "1";
     } catch {}
 
     if (!pending) {
@@ -31,7 +33,13 @@ export default {
       sessionStorage.removeItem(SESSION_KEY_PENDING);
     } catch {}
 
-    // The iframe detects sign-in via session polling, so this self-close is
+    try {
+      const channel = new BroadcastChannel(AUTH_POPUP_CHANNEL);
+      channel.postMessage("complete");
+      channel.close();
+    } catch {}
+
+    // The parent verifies sign-in via session polling, so this self-close is
     // just UX — silently no-ops if window.close() is disallowed.
     window.close();
   },

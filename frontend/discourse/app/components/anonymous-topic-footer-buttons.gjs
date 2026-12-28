@@ -1,6 +1,7 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
 import { concat } from "@ember/helper";
+import { service } from "@ember/service";
 import { compare } from "@ember/utils";
 import { tagName } from "@ember-decorators/component";
 import routeAction from "discourse/helpers/route-action";
@@ -10,6 +11,8 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 @tagName("")
 export default class AnonymousTopicFooterButtons extends Component {
+  @service discourseConnectLoginPopup;
+
   get allButtons() {
     return getTopicFooterButtons(this);
   }
@@ -48,6 +51,7 @@ export default class AnonymousTopicFooterButtons extends Component {
           class="btn-primary"
           @action={{routeAction "showLogin"}}
           @icon="reply"
+          @immediate={{this.discourseConnectLoginPopup.isEligible}}
           @label="topic.reply.title"
         />
       </div>

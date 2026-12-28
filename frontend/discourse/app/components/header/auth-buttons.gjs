@@ -3,6 +3,7 @@ import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 
 export default class AuthButtons extends Component {
+  @service discourseConnectLoginPopup;
   @service header;
   @service mobileTabBar;
 
@@ -37,6 +38,7 @@ export default class AuthButtons extends Component {
           class="btn-primary btn-small login-button"
           @action={{@showLogin}}
           @icon="user"
+          @immediate={{this.discourseConnectLoginPopup.isEligible}}
           @label="log_in"
         />
       {{/if}}

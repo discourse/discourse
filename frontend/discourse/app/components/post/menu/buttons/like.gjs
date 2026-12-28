@@ -17,6 +17,7 @@ export default class PostMenuLikeButton extends Component {
   }
 
   @service currentUser;
+  @service discourseConnectLoginPopup;
 
   @tracked isAnimated = false;
 
@@ -52,6 +53,10 @@ export default class PostMenuLikeButton extends Component {
 
   @action
   async toggleLike() {
+    if (!this.currentUser && this.discourseConnectLoginPopup.isEligible) {
+      return this.args.buttonActions.toggleLike();
+    }
+
     this.isAnimated = true;
 
     return new Promise((resolve) => {
@@ -89,6 +94,7 @@ export default class PostMenuLikeButton extends Component {
           @ariaLabel={{this.title}}
           @disabled={{this.disabled}}
           @icon={{this.likeButtonIcon}}
+          @immediate={{this.discourseConnectLoginPopup.isEligible}}
           @label={{if @showLabel "post.controls.like_action"}}
           @title={{this.title}}
         />

@@ -1,25 +1,15 @@
 import Service, { service } from "@ember/service";
 import EmbedAuthFlowModal from "discourse/components/modal/embed-auth-flow";
 import { ajax } from "discourse/lib/ajax";
+import AuthPopup from "discourse/lib/auth-popup";
 import EmbedMode from "discourse/lib/embed-mode";
 import getURL from "discourse/lib/get-url";
-
-const SESSION_POLL_INTERVAL_MS = 3000;
-const SESSION_POLL_MAX_MS = 5 * 60 * 1000;
 
 export default class EmbedAuthFlow extends Service {
   @service modal;
   @service siteSettings;
 
-  /** @type {Window | null} */
-  _popup = null;
-
-  /** @type {ReturnType<typeof setInterval> | null} */
-  _pollTimer = null;
-
-  /** @type {number | null} */
-  _pollStartedAt = null;
-  _pollInFlight = false;
+  #authPopup = new AuthPopup();
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -156,74 +146,27 @@ export default class EmbedAuthFlow extends Service {
     const url = new URL(getURL(path), window.location.origin);
     url.searchParams.set("embed_signin_callback", "1");
 
-    const popup = window.open(url.toString(), "_blank");
-    if (!popup) {
-      return;
-    }
-
-    this._popup = popup;
-    this._startPolling();
-  }
-
-  _startPolling() {
-    // Polled rather than postMessage-driven because OAuth providers (e.g.
-    // Discourse ID) typically set Cross-Origin-Opener-Policy, which severs
-    // window.opener once the popup navigates off-origin — so the popup
-    // can't reliably signal success back. The iframe just watches the
-    // session endpoint directly.
-    this._pollStartedAt = Date.now();
-    this._pollTimer = setInterval(
-      () => this._pollOnce(),
-      SESSION_POLL_INTERVAL_MS
-    );
-  }
-
-  async _pollOnce() {
-    if (this._pollInFlight) {
-      return;
-    }
-
-    const elapsed = Date.now() - this._pollStartedAt;
-    if (elapsed > SESSION_POLL_MAX_MS) {
-      this._giveUpWaiting();
-      return;
-    }
-
-    this._pollInFlight = true;
-    try {
-      await ajax("/session/current.json");
-      this._handleSigninSuccess();
-    } catch {
-      // 404 (not signed in) or transient — keep polling.
-    } finally {
-      this._pollInFlight = false;
+    if (
+      this.#authPopup.open(url.toString(), {
+        onSuccess: () => this._handleSigninSuccess(),
+        onTimeout: () => this._giveUpWaiting(),
+      })
+    ) {
+      this.#authPopup.startPolling();
     }
   }
 
   _stopPolling() {
-    if (this._pollTimer) {
-      clearInterval(this._pollTimer);
-      this._pollTimer = null;
-    }
-    if (this._popup && !this._popup.closed) {
-      this._popup.close();
-    }
-    this._popup = null;
-    this._pollStartedAt = null;
+    this.#authPopup.stop();
   }
 
   _giveUpWaiting() {
-    // Polling expired without a sign-in — dismiss the waiting modal so the
-    // user isn't left staring at a spinner that's no longer doing anything.
     this._stopPolling();
     this.modal.close();
   }
 
   _handleSigninSuccess() {
     this._stopPolling();
-    // Storage access (when needed) was granted before the popup opened and
-    // persists across iframe reload, so reloading is enough to pick up the
-    // session cookie that the popup just established first-party.
     this._reload();
   }
 }

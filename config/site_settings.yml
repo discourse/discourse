@@ -915,6 +915,10 @@ login:
     default: false
     validator: "EnableSsoValidator"
     area: "discourseconnect"
+  discourse_connect_login_popup:
+    client: true
+    default: false
+    area: "discourseconnect"
   discourse_connect_allowed_redirect_domains:
     default: ""
     type: list

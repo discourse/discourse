@@ -8,6 +8,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
 
 export default class MobileTabBarCreateButton extends Component {
+  @service discourseConnectLoginPopup;
   @service currentUser;
   @service mobileTabBar;
 
@@ -38,6 +39,7 @@ export default class MobileTabBarCreateButton extends Component {
         @action={{routeAction "showLogin"}}
         @ariaLabel="log_in"
         @icon="user"
+        @immediate={{this.discourseConnectLoginPopup.isEligible}}
         @label="log_in"
         @title="log_in"
       />
