@@ -35,7 +35,7 @@ module Chat
         {
           name: name,
           description:
-            "Reads a bounded page of messages from a chat channel the requester can see, without marking messages as read. Page with page_size, target_message_id, direction or target_date.",
+            "Reads a bounded page of messages from a chat channel the requester can see, without marking messages as read or updating last viewed state. Use page_size with direction (past or future) to narrow results; target_date or target_message_id without direction returns a fixed window around the target.",
           json_schema: mcp_json_schema,
         }
       end
@@ -45,7 +45,7 @@ module Chat
       end
 
       def invoke
-        mcp_operation.list!(mcp_arguments, guardian: context.user.guardian)
+        mcp_operation.list!(mcp_arguments, guardian: context.user.guardian, track_view: false)
       rescue DiscourseMcp::ToolError => e
         error_response(e.message)
       end

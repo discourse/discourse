@@ -81,7 +81,7 @@ module Chat
         )
       end
 
-      def self.list!(arguments, guardian:)
+      def self.list!(arguments, guardian:, track_view: true)
         raise DiscourseMcp::ToolError, "Unable to list chat messages" if !guardian.can_chat?
         result =
           Chat::ListChannelMessages.call(
@@ -91,6 +91,9 @@ module Chat
               target_message_id: arguments["target_message_id"],
               direction: arguments["direction"],
               target_date: arguments["target_date"],
+            },
+            options: {
+              track_view:,
             },
             guardian:,
           )

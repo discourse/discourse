@@ -71,10 +71,13 @@ describe Chat::AgentTools do
   end
 
   describe Chat::AgentTools::GetChatMessages do
-    it "matches MCP messages in a private conversation without marking read, and refuses shared conversations" do
+    it "matches MCP messages in a private conversation without changing read or viewed state, and refuses shared conversations" do
       expect(described_class.name).to eq("discourse_get_chat_messages")
+      previous_viewed_at = 2.days.ago.change(usec: 0)
       membership = channel.membership_for(user)
-      membership.update!(last_read_message_id: first_message.id)
+      membership.update!(last_read_message_id: first_message.id, last_viewed_at: previous_viewed_at)
+      previous_channel_id = channel.id + 999
+      user.upsert_custom_fields(Chat::LAST_CHAT_CHANNEL_ID => previous_channel_id)
 
       ctx = private_context
       expect(described_class.available_for_context?(ctx)).to eq(true)
@@ -82,11 +85,17 @@ describe Chat::AgentTools do
       params = {
         channel_id: channel.id,
         page_size: 1,
-        target_message_id: second_message.id,
-        direction: "past",
+        target_message_id: first_message.id,
+        direction: "future",
       }
       agent_result =
         described_class.new(params, bot_user: Discourse.system_user, llm: nil, context: ctx).invoke
+
+      expect(agent_result[:messages].pluck(:id)).to eq([second_message.id])
+      expect(membership.reload.last_read_message_id).to eq(first_message.id)
+      expect(membership.last_viewed_at.change(usec: 0)).to eq(previous_viewed_at)
+      expect(user.reload.custom_fields[Chat::LAST_CHAT_CHANNEL_ID]).to eq(previous_channel_id)
+
       mcp_result =
         Chat::McpTools::ListMessages.call(
           arguments: params.stringify_keys,
@@ -94,7 +103,6 @@ describe Chat::AgentTools do
         ).fetch(:structuredContent)
 
       expect(agent_result).to eq(mcp_result)
-      expect(membership.reload.last_read_message_id).to eq(first_message.id)
 
       shared = public_context
       expect(described_class.available_for_context?(shared)).to eq(false)
