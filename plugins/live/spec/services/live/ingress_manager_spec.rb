@@ -138,6 +138,54 @@ RSpec.describe Live::IngressManager do
 
       expect { described_class.start!(room, user) }.to raise_error(described_class::ForbiddenError)
     end
+
+    it "serializes creation per room and user with a distributed mutex" do
+      lock_held_during_create = false
+      mutex_key = "live:ingress:#{room.id}:#{user.id}"
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.Ingress/CreateIngress",
+      ).to_return do
+        lock_held_during_create = Discourse.redis.exists?(mutex_key)
+        {
+          body: {
+            ingressId: "IN_locked",
+            url: "https://whip.example.com",
+            streamKey: "sk_locked",
+            inputType: "WHIP_INPUT",
+          }.to_json,
+        }
+      end
+
+      described_class.start!(room, user)
+
+      expect(lock_held_during_create).to eq(true)
+      expect(Discourse.redis.exists?(mutex_key)).to eq(false)
+    end
+
+    it "revokes and discards a newly created ingress if the user left while creating" do
+      delete_stub = stub_delete
+      expel_stub = stub_expel
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.Ingress/CreateIngress",
+      ).to_return do
+        Live::ParticipantTracker.remove(room.id, user.id)
+        {
+          body: {
+            ingressId: "IN_raced",
+            url: "https://whip.example.com",
+            streamKey: "sk_raced",
+            inputType: "WHIP_INPUT",
+          }.to_json,
+        }
+      end
+
+      expect { described_class.start!(room, user) }.to raise_error(described_class::ForbiddenError)
+      expect(delete_stub).to have_been_requested.once
+      expect(expel_stub).to have_been_requested.once
+      expect(Live::ParticipantTracker.get_ingress(room.id, user.id)).to be_nil
+    end
   end
 
   describe ".stop_for_user!" do
@@ -255,6 +303,72 @@ RSpec.describe Live::IngressManager do
 
       expect(delete_stub).to have_been_requested.once
       expect(Live::ParticipantTracker.get_ingress(room.id, user.id)).to be_nil
+    end
+
+    it "retains failed DeleteIngress calls as pending revocations and retries on reconcile" do
+      stub_create(ingress_id: "IN_fail_once")
+      described_class.start!(room, user)
+      stub_expel
+      delete_stub =
+        stub_request(:post, "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress")
+          .to_return(status: 500, body: "boom")
+          .then
+          .to_return(status: 200, body: "{}")
+
+      described_class.stop_for_room!(room)
+
+      expect(delete_stub).to have_been_requested.once
+      expect(Live::ParticipantTracker.get_ingress(room.id, user.id)).to be_nil
+      expect(
+        Live::ParticipantTracker
+          .pending_ingress_revocations(room.id)
+          .map { |entry| entry[:ingress_id] },
+      ).to eq(["IN_fail_once"])
+      expect(Live::ParticipantTracker.active_ingress_room_ids).to include(room.id)
+
+      stub_list(
+        items: [{ "ingressId" => "IN_fail_once", "state" => { "status" => "ENDPOINT_INACTIVE" } }],
+      )
+      described_class.reconcile_pending!
+
+      expect(delete_stub).to have_been_requested.twice
+      expect(Live::ParticipantTracker.pending_ingress_revocations(room.id)).to be_empty
+      expect(Live::ParticipantTracker.active_ingress_room_ids).to be_empty
+    end
+
+    it "drops a pending revocation once ListIngress confirms the ingress is absent" do
+      Live::ParticipantTracker.add_pending_ingress_revocation(room.id, "IN_gone", user_id: user.id)
+      stub_list(items: [])
+      delete_stub = stub_delete
+
+      described_class.reconcile_pending!
+
+      expect(delete_stub).not_to have_been_requested
+      expect(Live::ParticipantTracker.pending_ingress_revocations(room.id)).to be_empty
+      expect(Live::ParticipantTracker.active_ingress_room_ids).to be_empty
+    end
+
+    it "retries pending revocations when ingress is disabled globally" do
+      stub_create(ingress_id: "IN_disabled")
+      described_class.start!(room, user)
+      stub_expel
+      delete_stub =
+        stub_request(:post, "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress")
+          .to_return(status: 500, body: "boom")
+          .then
+          .to_return(status: 200, body: "{}")
+
+      SiteSetting.live_livekit_ingress_enabled = false
+      expect(
+        Live::ParticipantTracker
+          .pending_ingress_revocations(room.id)
+          .map { |entry| entry[:ingress_id] },
+      ).to eq(["IN_disabled"])
+
+      described_class.reconcile_pending!
+      expect(delete_stub).to have_been_requested.twice
+      expect(Live::ParticipantTracker.pending_ingress_revocations(room.id)).to be_empty
+      expect(Live::ParticipantTracker.active_ingress_room_ids).to be_empty
     end
   end
 end

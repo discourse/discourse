@@ -573,13 +573,34 @@ module Live
 
       def remove_ingress(room_id, user_id)
         redis.hdel(ingresses_key(room_id), user_id)
-        if redis.hlen(ingresses_key(room_id)).to_i.zero?
-          redis.srem(ACTIVE_INGRESS_ROOMS_KEY, room_id)
-        end
+        prune_active_ingress_room(room_id)
+      end
+
+      def add_pending_ingress_revocation(room_id, ingress_id, user_id:)
+        return if ingress_id.blank?
+
+        entry = { ingress_id: ingress_id.to_s, user_id: user_id.to_i, revoked_at: Time.now.to_f }
+        redis.hset(pending_ingress_revocations_key(room_id), ingress_id.to_s, entry.to_json)
+        redis.sadd(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+      end
+
+      def pending_ingress_revocations(room_id)
+        redis
+          .hgetall(pending_ingress_revocations_key(room_id))
+          .values
+          .map { |value| JSON.parse(value, symbolize_names: true) }
+      end
+
+      def remove_pending_ingress_revocation(room_id, ingress_id)
+        return if ingress_id.blank?
+
+        redis.hdel(pending_ingress_revocations_key(room_id), ingress_id.to_s)
+        prune_active_ingress_room(room_id)
       end
 
       def clear_ingresses(room_id)
         redis.del(ingresses_key(room_id))
+        redis.del(pending_ingress_revocations_key(room_id))
         redis.srem(ACTIVE_INGRESS_ROOMS_KEY, room_id)
       end
 
@@ -702,6 +723,17 @@ module Live
 
       def ingresses_key(room_id)
         "#{KEY_NAMESPACE}:#{room_id}:ingresses"
+      end
+
+      def pending_ingress_revocations_key(room_id)
+        "#{KEY_NAMESPACE}:#{room_id}:pending_ingress_revocations"
+      end
+
+      def prune_active_ingress_room(room_id)
+        if redis.hlen(ingresses_key(room_id)).to_i.zero? &&
+             redis.hlen(pending_ingress_revocations_key(room_id)).to_i.zero?
+          redis.srem(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+        end
       end
     end
   end

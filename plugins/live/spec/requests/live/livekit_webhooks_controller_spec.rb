@@ -611,6 +611,31 @@ RSpec.describe Live::LivekitWebhooksController do
         expect(delete_stub).to have_been_requested.once
         expect(expel_stub).to have_been_requested.once
       end
+
+      it "ignores an obs participant_joined webhook for another site's room prefix" do
+        Live::ParticipantTracker.clear_ingresses(room.id)
+        SiteSetting.live_livekit_ingress_enabled = false
+        delete_stub =
+          stub_request(:post, "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress")
+        expel_stub =
+          stub_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+          )
+
+        post_webhook(
+          event_for(
+            event: "participant_joined",
+            room_name: "othersite-r#{room.id}",
+            identity: Live::Livekit.obs_identity(user.id),
+            sid: "PA_obs_foreign",
+          ),
+        )
+
+        expect(response.status).to eq(200)
+        expect(delete_stub).not_to have_been_requested
+        expect(expel_stub).not_to have_been_requested
+      end
     end
   end
 end

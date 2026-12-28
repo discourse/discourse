@@ -45,7 +45,10 @@ module Live
 
     def self.expel_unless_authorized!(livekit_room, identity)
       if (obs_user_id = Live::Livekit.obs_user_id(identity))
-        room = Live::Room.find_by(id: Live::Livekit.room_id_from_name(livekit_room))
+        room_id = Live::Livekit.room_id_from_name(livekit_room)
+        return false if room_id.nil?
+
+        room = Live::Room.find_by(id: room_id)
         user = User.find_by(id: obs_user_id)
         tracked = room ? Live::ParticipantTracker.get_ingress(room.id, obs_user_id) : nil
         authorized =
@@ -55,11 +58,11 @@ module Live
             Live::ParticipantTracker.user_ids(room.id).include?(obs_user_id)
         return false if authorized
 
-        if tracked&.dig(:ingress_id).present?
-          Live::Livekit::IngressClient.delete(tracked[:ingress_id])
+        if room && tracked
+          Live::IngressManager.stop_for_user!(room, obs_user_id, clear_screen_state: false)
+        else
+          Live::Livekit::RoomServiceClient.expel(livekit_room, identity)
         end
-        Live::Livekit::RoomServiceClient.expel(livekit_room, identity)
-        Live::ParticipantTracker.remove_ingress(room.id, obs_user_id) if room && tracked
         return true
       end
 

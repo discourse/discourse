@@ -39,52 +39,68 @@ module Live
       end
 
       def start!(room, user)
-        raise Error, I18n.t("live.errors.ingress_unavailable") unless available_for?(room)
-        unless user.guardian.can_use_live_ingress?(room)
-          raise ForbiddenError, I18n.t("live.errors.ingress_not_allowed")
+        DistributedMutex.synchronize("live:ingress:#{room.id}:#{user.id}", validity: 30) do
+          raise Error, I18n.t("live.errors.ingress_unavailable") unless available_for?(room)
+          unless user.guardian.can_use_live_ingress?(room)
+            raise ForbiddenError, I18n.t("live.errors.ingress_not_allowed")
+          end
+          if publisher_count(room, exclude_user_id: user.id) >=
+               SiteSetting.live_video_max_publishers
+            raise Error, I18n.t("live.errors.video_publisher_limit")
+          end
+
+          if Live::ParticipantTracker.get_ingress(room.id, user.id)
+            stop_for_user!(room, user.id, clear_screen_state: false)
+          end
+
+          mode = SiteSetting.live_livekit_ingress_mode.to_s
+          result = Live::Livekit::IngressClient.create(room, user: user, mode: mode)
+          raise Error, I18n.t("live.errors.ingress_failed") unless result[:ok]
+
+          data = result[:data] || {}
+          ingress_id = data["ingressId"] || data["ingress_id"]
+          url = data["url"]
+          stream_key = data["streamKey"] || data["stream_key"]
+          input_type =
+            data["inputType"] || data["input_type"] ||
+              (mode == "rtmp" ? "RTMP_INPUT" : "WHIP_INPUT")
+
+          if ingress_id.blank? || url.blank? || stream_key.blank?
+            revoke_ingress_id!(room, ingress_id, user_id: user.id) if ingress_id.present?
+            raise Error, I18n.t("live.errors.ingress_failed")
+          end
+
+          unless available_for?(room) && user.guardian.can_use_live_ingress?(room) &&
+                   Live::ParticipantTracker.user_ids(room.id).include?(user.id)
+            revoke_ingress_id!(room, ingress_id, user_id: user.id)
+            if Live::Livekit.configured?
+              Live::Livekit::RoomServiceClient.expel(
+                Live::Livekit.room_name(room),
+                Live::Livekit.obs_identity(user.id),
+              )
+            end
+            raise ForbiddenError, I18n.t("live.errors.ingress_not_allowed")
+          end
+
+          Live::ParticipantTracker.set_ingress(
+            room.id,
+            user.id,
+            ingress_id: ingress_id,
+            user_id: user.id,
+            input_type: input_type,
+            mode: mode,
+            created_at: Time.now.to_f,
+            active: false,
+          )
+
+          {
+            ingress_id: ingress_id,
+            protocol: mode == "rtmp" ? "rtmp" : "whip",
+            url: url,
+            stream_key: stream_key,
+            transcoding: mode != "whip_passthrough",
+          }
         end
-        if publisher_count(room, exclude_user_id: user.id) >= SiteSetting.live_video_max_publishers
-          raise Error, I18n.t("live.errors.video_publisher_limit")
-        end
-
-        if Live::ParticipantTracker.get_ingress(room.id, user.id)
-          stop_for_user!(room, user.id, clear_screen_state: false)
-        end
-
-        mode = SiteSetting.live_livekit_ingress_mode.to_s
-        result = Live::Livekit::IngressClient.create(room, user: user, mode: mode)
-        raise Error, I18n.t("live.errors.ingress_failed") unless result[:ok]
-
-        data = result[:data] || {}
-        ingress_id = data["ingressId"] || data["ingress_id"]
-        url = data["url"]
-        stream_key = data["streamKey"] || data["stream_key"]
-        input_type =
-          data["inputType"] || data["input_type"] || (mode == "rtmp" ? "RTMP_INPUT" : "WHIP_INPUT")
-
-        if ingress_id.blank? || url.blank? || stream_key.blank?
-          Live::Livekit::IngressClient.delete(ingress_id) if ingress_id.present?
-          raise Error, I18n.t("live.errors.ingress_failed")
-        end
-
-        Live::ParticipantTracker.set_ingress(
-          room.id,
-          user.id,
-          ingress_id: ingress_id,
-          user_id: user.id,
-          input_type: input_type,
-          mode: mode,
-          created_at: Time.now.to_f,
-          active: false,
-        )
-
-        {
-          ingress_id: ingress_id,
-          protocol: mode == "rtmp" ? "rtmp" : "whip",
-          url: url,
-          stream_key: stream_key,
-          transcoding: mode != "whip_passthrough",
-        }
       end
 
       def stop_for_user!(room, user_id, clear_screen_state: true)
@@ -94,7 +110,7 @@ module Live
         info = Live::ParticipantTracker.get_ingress(room.id, user_id)
         return false if info.nil?
 
-        Live::Livekit::IngressClient.delete(info[:ingress_id]) if info[:ingress_id].present?
+        revoke_ingress_id!(room, info[:ingress_id], user_id: user_id) if info[:ingress_id].present?
         if Live::Livekit.configured?
           Live::Livekit::RoomServiceClient.expel(
             Live::Livekit.room_name(room),
@@ -109,12 +125,15 @@ module Live
 
       def stop_for_room!(room, clear_screen_state: room.persisted?)
         ingresses = Live::ParticipantTracker.get_all_ingresses(room.id)
-        return if ingresses.empty?
+        pending = Live::ParticipantTracker.pending_ingress_revocations(room.id)
+        return if ingresses.empty? && pending.empty?
 
         ingresses.each_key do |user_id|
           stop_for_user!(room, user_id, clear_screen_state: clear_screen_state)
         end
-        Live::ParticipantTracker.clear_ingresses(room.id)
+        pending.each do |entry|
+          revoke_ingress_id!(room, entry[:ingress_id], user_id: entry[:user_id])
+        end
       end
 
       def stop_all!
@@ -142,7 +161,7 @@ module Live
             User.find_by(id: user_id)&.guardian&.can_use_live_ingress?(room)
 
         unless valid
-          Live::Livekit::IngressClient.delete(ingress_id) if ingress_id.present?
+          revoke_ingress_id!(room, ingress_id, user_id: user_id || 0) if ingress_id.present?
           if identity.present? && Live::Livekit.configured?
             Live::Livekit::RoomServiceClient.expel(Live::Livekit.room_name(room), identity)
           end
@@ -198,13 +217,15 @@ module Live
 
       def reconcile_room(room_id, room)
         ingresses = Live::ParticipantTracker.get_all_ingresses(room_id)
-        if ingresses.empty?
+        pending_revocations = Live::ParticipantTracker.pending_ingress_revocations(room_id)
+        if ingresses.empty? && pending_revocations.empty?
           Live::ParticipantTracker.clear_ingresses(room_id)
           return
         end
 
+        target_room = room || Live::Room.new(id: room_id)
         if room.nil? || !available_for?(room)
-          stop_for_room!(room || Live::Room.new(id: room_id), clear_screen_state: room.present?)
+          stop_for_room!(target_room, clear_screen_state: room.present?)
           return
         end
 
@@ -245,6 +266,40 @@ module Live
           elsif !info[:active] && age > IDLE_TTL.to_i
             stop_for_user!(room, user_id)
           end
+        end
+
+        pending_revocations.each do |entry|
+          if listed[:ok] && !remote_by_id.key?(entry[:ingress_id].to_s)
+            Live::ParticipantTracker.remove_pending_ingress_revocation(room_id, entry[:ingress_id])
+            next
+          end
+
+          revoke_ingress_id!(target_room, entry[:ingress_id], user_id: entry[:user_id])
+          if entry[:user_id].to_i.positive? &&
+               !Live::ParticipantTracker.get_ingress(room_id, entry[:user_id]) &&
+               Live::Livekit.configured?
+            Live::Livekit::RoomServiceClient.expel(
+              Live::Livekit.room_name(target_room),
+              Live::Livekit.obs_identity(entry[:user_id]),
+            )
+          end
+        end
+      end
+
+      def revoke_ingress_id!(room, ingress_id, user_id:)
+        return true if ingress_id.blank?
+
+        result = Live::Livekit::IngressClient.delete(ingress_id)
+        if result[:ok]
+          Live::ParticipantTracker.remove_pending_ingress_revocation(room.id, ingress_id)
+          true
+        else
+          Live::ParticipantTracker.add_pending_ingress_revocation(
+            room.id,
+            ingress_id,
+            user_id: user_id,
+          )
+          false
         end
       end
 
