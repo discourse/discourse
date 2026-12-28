@@ -12,6 +12,8 @@ const TOOL_GROUPS = {
     "GetTopicViewStats",
     "ListLatestPosts",
     "ListTopics",
+    "FilterTopics",
+    "SearchPosts",
     "ListEvents",
     "ReadDocumentationIndex",
     "ListUnindexedDocumentationTopics",
