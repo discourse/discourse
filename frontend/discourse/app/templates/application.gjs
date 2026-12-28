@@ -10,6 +10,7 @@ import DStyles from "discourse/components/d-styles";
 import DVirtualHeight from "discourse/components/d-virtual-height";
 import DesignWizardPanel from "discourse/components/design-wizard-panel";
 import DiscourseRoot from "discourse/components/discourse-root";
+import FloatingSidePanelContainer from "discourse/components/floating-side-panel-container";
 import FooterNav from "discourse/components/footer-nav";
 import GlimmerSiteHeader from "discourse/components/glimmer-site-header";
 import GlobalNotice from "discourse/components/global-notice";
@@ -168,6 +169,7 @@ export default <template>
     />
 
     <ModalContainer />
+    <FloatingSidePanelContainer />
     <DesignWizardPanel />
     <DialogHolder />
     {{#unless @controller.siteSettings.enable_main_outlet_grid_layout_change}}
