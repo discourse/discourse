@@ -157,7 +157,7 @@ Keep `DReorderableList` as close to its default look as possible, so that every 
 
 ## Overlays
 
-`DModal` and `DModalCancel` render modals; see the [DModal API](12-dmodal-api.md). `DDropdownMenu` renders the content of a menu opened through the `menu` service. `DConditionalInElement` renders its block into `@element` elsewhere in the DOM, or in place when `@inline` is set.
+`DModal` and `DModalCancel` render modals; see the [DModal API](12-dmodal-api.md). `DFloatingSidePanel` shows content beside a page that stays usable: it floats over the side of the page, with no backdrop. Use it to show information while the user keeps working, including in the composer, which it floats above. Keep interaction light, such as a link or a single button; for a form or a task, use `DModal` or a page. Menus opened from inside it appear behind it. See [Floating side panel](https://meta.discourse.org/styleguide/organisms/floating-side-panel). `DDropdownMenu` renders the content of a menu opened through the `menu` service. `DConditionalInElement` renders its block into `@element` elsewhere in the DOM, or in place when `@inline` is set.
 
 ## Helpers
 
