@@ -2801,7 +2801,12 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(topic.posts.count).to eq(2)
 
       tool_call =
-        DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "tool_1")
+        DiscourseAi::Completions::ToolCall.new(
+          name: "discourse_category_list",
+          parameters: {
+          },
+          id: "tool_1",
+        )
 
       fake_endpoint.fake_content = [tool_call, "this is the response after the tool"]
       # this simplifies function calls

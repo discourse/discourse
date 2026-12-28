@@ -177,6 +177,11 @@ module Stylesheet
             ColorScheme.base_colors
       end
 
+      if UpcomingChanges.enabled?(:refresh_state_colors)
+        colors = ColorScheme.refresh_state_colors(colors)
+        contents << "$refresh-state-colors: true; "
+      end
+
       colors.each { |n, hex| contents << "$#{n}: ##{hex} !default; " }
 
       contents
