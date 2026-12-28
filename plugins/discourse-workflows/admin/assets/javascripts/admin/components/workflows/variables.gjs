@@ -225,7 +225,11 @@ export default class WorkflowVariables extends Component {
       <VariablesPublishNotice @workflow={{this.workflow}} />
     {{/if}}
 
-    <AdminTable @canLoadMore={{false}} @items={{this.variables}}>
+    <AdminTable
+      @canLoadMore={{false}}
+      @items={{this.variables}}
+      @rowClass="workflows-variables__row"
+    >
       <:empty>
         <EmptyState
           @buttonLabel="discourse_workflows.variables.add_first"
@@ -294,7 +298,7 @@ export default class WorkflowVariables extends Component {
         <td class="d-table__cell --controls">
           <div class="d-table__cell-actions">
             <DButton
-              class="btn-default btn-small"
+              class="btn-default btn-small workflows-variables__edit"
               @action={{fn this.editVariable variable}}
               @label="discourse_workflows.edit"
               @title="discourse_workflows.workflow_variables.edit_variable"
@@ -303,13 +307,13 @@ export default class WorkflowVariables extends Component {
               @icon="ellipsis-vertical"
               @identifier="workflows-workflow-variable-menu"
               @title={{i18n "discourse_workflows.more_options"}}
-              @triggerClass="btn-default"
+              @triggerClass="btn-default workflows-variables__menu-trigger"
             >
               <:content>
                 <DDropdownMenu as |dropdown|>
                   <dropdown.item>
                     <DButton
-                      class="btn-danger"
+                      class="btn-danger workflows-variables__delete"
                       @action={{fn this.deleteVariable variable}}
                       @icon="trash-can"
                       @label="discourse_workflows.delete"

@@ -356,12 +356,12 @@ module PageObjects
         end
 
         def click_publish
-          find(".workflows-publish-banner__btn.btn-primary").click
+          find(".workflows-publish-banner .btn-primary").click
           self
         end
 
         def click_discard
-          find(".workflows-publish-banner__btn.btn-default").click
+          find(".workflows-publish-banner .btn-default").click
           self
         end
 

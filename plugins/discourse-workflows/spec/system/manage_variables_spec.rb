@@ -9,21 +9,19 @@ RSpec.describe "Manage workflow variables" do
 
   before { sign_in(admin) }
 
-  it "lets an admin add a variable from the empty state" do
-    variables_page.visit_manage(workflow.id)
+  it "lets an admin add a variable with a value from the empty state" do
+    variables_page.visit_index(workflow.id)
     variables_page.click_add_variable_empty_state
 
     variables_page.fill_in_key("priority")
+    variables_page.fill_in_value("urgent")
     variables_page.submit
 
-    expect(page).to have_current_path(
-      "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/variables/manage",
-    )
-    new_variable = workflow.variables.find_by(key: "priority")
-    expect(variables_page).to have_variable(new_variable)
+    expect(variables_page).to have_no_modal
+    expect(variables_page).to have_variable("priority", value: "urgent")
 
     page.refresh
-    expect(variables_page).to have_variable(new_variable)
+    expect(variables_page).to have_variable("priority", value: "urgent")
   end
 
   context "with an existing variable" do
@@ -31,59 +29,42 @@ RSpec.describe "Manage workflow variables" do
       Fabricate(
         :discourse_workflows_workflow_variable,
         workflow:,
-        key: "priority",
-        variable_type: "string",
+        key: "limit",
+        variable_type: "integer",
+        value: "5",
       )
     end
 
-    it "lets an admin add another variable via the Add variable button" do
-      variables_page.visit_manage(workflow.id)
-      variables_page.click_add_variable
-
-      variables_page.fill_in_key("notes")
-      variables_page.submit
-
-      expect(page).to have_current_path(
-        "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/variables/manage",
-      )
-      expect(variables_page).to have_variable(variable)
-      new_variable = workflow.variables.find_by(key: "notes")
-      expect(variables_page).to have_variable(new_variable)
-    end
-
-    it "lets an admin edit a variable's key" do
-      variables_page.visit_manage(workflow.id)
+    it "lets an admin change a variable's key, type and value" do
+      variables_page.visit_index(workflow.id)
       variables_page.click_edit(variable)
 
-      expect(variables_page).to have_key_value("priority")
+      expect(variables_page).to have_key_value("limit")
 
-      variables_page.fill_in_key("urgency")
+      variables_page.fill_in_key("label")
+      variables_page.select_type("string")
+      variables_page.fill_in_value("five")
       variables_page.submit
 
-      expect(page).to have_current_path(
-        "/admin/plugins/discourse-workflows/workflows/#{workflow.id}/variables/manage",
-      )
-      expect(variables_page).to have_variable(variable.reload)
-
-      page.refresh
-      expect(variables_page).to have_variable(variable.reload)
+      expect(variables_page).to have_no_modal
+      expect(variables_page).to have_variable("label", value: "five")
+      expect(variable.reload).to have_attributes(key: "label", variable_type: "string")
     end
 
     it "keeps a variable on cancel and deletes it after confirmation" do
-      variables_page.visit_manage(workflow.id)
+      variables_page.visit_index(workflow.id)
       variables_page.click_delete(variable)
       dialog.click_no
 
-      expect(variables_page).to have_variable(variable)
+      expect(variables_page).to have_variable("limit")
 
       variables_page.click_delete(variable)
-      dialog.click_yes
+      dialog.click_danger
 
-      expect(variables_page).to have_no_variable(variable)
+      expect(variables_page).to have_add_variable_empty_state
 
       page.refresh
       expect(variables_page).to have_add_variable_empty_state
-      expect(variables_page).to have_no_variable(variable)
     end
   end
 end
