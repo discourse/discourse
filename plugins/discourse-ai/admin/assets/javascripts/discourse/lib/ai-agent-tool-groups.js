@@ -65,6 +65,7 @@ const TOOL_GROUPS = {
     "ListUpcomingChanges",
     "LoadAdminTools",
     "ReadSiteSetting",
+    "ListSiteSettings",
     "SearchDiscourseNavigation",
     "SearchSettings",
     "SettingContext",
