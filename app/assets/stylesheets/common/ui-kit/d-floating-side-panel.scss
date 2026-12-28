@@ -63,3 +63,21 @@
     border-block-start: 1px solid var(--token-color-border-default);
   }
 }
+
+.d-floating-side-panel-modal {
+  .d-modal__body {
+    padding: 0;
+  }
+
+  .d-floating-side-panel__body {
+    padding-inline: var(--space-6);
+    overflow-y: visible;
+  }
+
+  .d-floating-side-panel__footer {
+    position: sticky;
+    inset-block-end: 0;
+    padding-inline: var(--space-6);
+    background: var(--secondary);
+  }
+}

@@ -1,10 +1,14 @@
 import Component from "@glimmer/component";
 import type { TOC } from "@ember/component/template-only";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import { animateClosing } from "discourse/lib/animation-utils";
+import { isTesting } from "discourse/lib/environment";
+import type Site from "discourse/models/site";
 import DButton from "discourse/ui-kit/d-button";
+import DModal from "discourse/ui-kit/d-modal";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
 import dCloseOnClickOutside from "discourse/ui-kit/modifiers/d-close-on-click-outside";
@@ -29,7 +33,7 @@ const Footer: TOC<SectionSignature> = <template>
 </template>;
 
 interface DFloatingSidePanelSignature {
-  Element: HTMLDivElement;
+  Element: HTMLDivElement | HTMLFormElement;
 
   Args: {
     /** The panel's title, already translated. It also names the panel for assistive technology. */
@@ -45,14 +49,15 @@ interface DFloatingSidePanelSignature {
     onClose: () => void;
 
     /**
-     * Whether a click on the page also closes the panel. The click still reaches
-     * what was clicked. Defaults to `false`.
+     * Desktop only. Whether a click on the page also closes the panel. The click
+     * still reaches what was clicked. Defaults to `false`.
      */
     closeOnClickOutside?: boolean;
 
     /**
-     * Whether the panel fills the height of the page, flush with its edge. By
-     * default it is a card, as tall as its content, with a gap around it.
+     * Desktop only. Whether the panel fills the height of the page, flush with
+     * its edge. By default it is a card, as tall as its content, with a gap
+     * around it.
      */
     fullHeight?: boolean;
   };
@@ -71,10 +76,11 @@ interface DFloatingSidePanelSignature {
 }
 
 /**
- * A panel that floats over the inline end of the page and leaves the page
- * usable. Use `DModal` when the user has to deal with the content first.
+ * On desktop, a panel that floats over the inline end of the page and leaves the
+ * page usable. On mobile, a regular `DModal`, which blocks the page.
  *
- * It is for showing information, so keep interaction light. Menus opened from
+ * It is for showing information, so keep interaction light. Use `DModal` when
+ * the user has to deal with the content first. On desktop, menus opened from
  * inside it appear behind it. Only one panel is open at a time.
  *
  * ```gjs
@@ -91,17 +97,23 @@ interface DFloatingSidePanelSignature {
  * ```
  */
 export default class DFloatingSidePanel extends Component<DFloatingSidePanelSignature> {
+  @service declare site: Site;
+
   titleId = dUniqueId();
 
   setup = modifier((element: HTMLElement) => {
     const previouslyFocused = document.activeElement;
     this.#element = element;
 
-    closeOpenPanel?.();
+    if (closeOpenPanel !== this.close) {
+      closeOpenPanel?.();
+    }
     closeOpenPanel = this.close;
 
-    element.focus({ preventScroll: true });
-    document.addEventListener("keydown", this.closeOnEscape);
+    if (this.site.desktopView) {
+      element.focus({ preventScroll: true });
+      document.addEventListener("keydown", this.closeOnEscape);
+    }
 
     return () => {
       document.removeEventListener("keydown", this.closeOnEscape);
@@ -150,6 +162,11 @@ export default class DFloatingSidePanel extends Component<DFloatingSidePanelSign
   }
 
   @action
+  closeSheet() {
+    this.args.onClose();
+  }
+
+  @action
   closeOnOutsideClick(event: MouseEvent | PointerEvent) {
     if (
       this.args.closeOnClickOutside &&
@@ -176,36 +193,52 @@ export default class DFloatingSidePanel extends Component<DFloatingSidePanelSign
   }
 
   <template>
-    <div
-      aria-labelledby={{this.titleId}}
-      class={{dConcatClass
-        "d-floating-side-panel"
-        (if @fullHeight "--full-height")
-      }}
-      role="dialog"
-      tabindex="-1"
-      ...attributes
-      {{this.setup}}
-      {{dCloseOnClickOutside this.closeOnOutsideClick (hash event="click")}}
-    >
-      <div class="d-floating-side-panel__header">
-        <div class="d-floating-side-panel__heading">
-          <h2
-            class="d-floating-side-panel__title"
-            id={{this.titleId}}
-          >{{@title}}</h2>
-          {{#if @byline}}
-            <div class="d-floating-side-panel__byline">{{@byline}}</div>
-          {{/if}}
+    {{#if this.site.mobileView}}
+      <DModal
+        class="d-floating-side-panel-modal"
+        ...attributes
+        @closeModal={{this.closeSheet}}
+        @inline={{(isTesting)}}
+        @subtitle={{@byline}}
+        @title={{@title}}
+        {{this.setup}}
+      >
+        <:body>
+          {{yield (hash Body=Body Footer=Footer)}}
+        </:body>
+      </DModal>
+    {{else}}
+      <div
+        aria-labelledby={{this.titleId}}
+        class={{dConcatClass
+          "d-floating-side-panel"
+          (if @fullHeight "--full-height")
+        }}
+        role="dialog"
+        tabindex="-1"
+        ...attributes
+        {{this.setup}}
+        {{dCloseOnClickOutside this.closeOnOutsideClick (hash event="click")}}
+      >
+        <div class="d-floating-side-panel__header">
+          <div class="d-floating-side-panel__heading">
+            <h2
+              class="d-floating-side-panel__title"
+              id={{this.titleId}}
+            >{{@title}}</h2>
+            {{#if @byline}}
+              <div class="d-floating-side-panel__byline">{{@byline}}</div>
+            {{/if}}
+          </div>
+          <DButton
+            class="btn-transparent d-floating-side-panel__close"
+            @action={{this.close}}
+            @icon="xmark"
+            @title="close"
+          />
         </div>
-        <DButton
-          class="btn-transparent d-floating-side-panel__close"
-          @action={{this.close}}
-          @icon="xmark"
-          @title="close"
-        />
+        {{yield (hash Body=Body Footer=Footer)}}
       </div>
-      {{yield (hash Body=Body Footer=Footer)}}
-    </div>
+    {{/if}}
   </template>
 }

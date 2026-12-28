@@ -11,6 +11,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DMenu from "discourse/float-kit/components/d-menu";
+import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DFloatingSidePanel from "discourse/ui-kit/d-floating-side-panel";
 
@@ -438,5 +439,47 @@ module("Integration | ui-kit | DFloatingSidePanel", function (hooks) {
     isOpen.value = false;
     await rerender();
     assert.dom(".outside").isFocused();
+  });
+
+  test("is a modal sheet on mobile", async function (assert) {
+    forceMobile();
+
+    await render(
+      <template>
+        <DFloatingSidePanel
+          class="custom-panel"
+          @byline="Updated today"
+          @onClose={{this.onClose}}
+          @title="Details"
+          as |panel|
+        >
+          <panel.Body>Body content</panel.Body>
+          <panel.Footer>Footer content</panel.Footer>
+        </DFloatingSidePanel>
+      </template>
+    );
+
+    assert.dom(PANEL).doesNotExist();
+    assert.dom(".d-modal.custom-panel").hasAttribute("aria-modal", "true");
+    assert.dom(".d-modal__title-text").hasText("Details");
+    assert.dom(".d-modal__subtitle-text").hasText("Updated today");
+    assert.dom(`.d-modal ${PANEL}__body`).hasText("Body content");
+    assert.dom(`.d-modal ${PANEL}__footer`).hasText("Footer content");
+
+    await click(".modal-close");
+    assert.strictEqual(this.closeCount, 1);
+  });
+
+  test("Escape closes the mobile sheet once", async function (assert) {
+    forceMobile();
+
+    await render(
+      <template>
+        <DFloatingSidePanel @onClose={{this.onClose}} @title="Details" />
+      </template>
+    );
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.strictEqual(this.closeCount, 1);
   });
 });
