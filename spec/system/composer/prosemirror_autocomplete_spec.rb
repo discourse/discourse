@@ -24,6 +24,15 @@ describe "Composer - ProseMirror - Autocomplete" do
     expect(composer).to have_hashtag_autocomplete
   end
 
+  it "keeps the editor focused after clicking a result" do
+    open_composer
+    composer.type_content(":grimac")
+    find(".autocomplete.ac-emoji .emoji-shortname", text: "grimacing").click
+
+    expect(page).to have_no_css(".autocomplete")
+    expect(page).to have_css(".d-editor-textarea-wrapper.in-focus .ProseMirror:focus")
+  end
+
   it "triggers an autocomplete on emoji" do
     open_composer
     composer.type_content(":smile")

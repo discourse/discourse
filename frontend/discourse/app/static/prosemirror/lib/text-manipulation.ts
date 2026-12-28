@@ -1213,6 +1213,7 @@ class ProsemirrorAutocompleteHandler implements AutocompleteHandler {
     tr.insertText(" ", tr.selection.from);
 
     this.view.dispatch(tr);
+    this.view.focus();
   }
 
   /**
