@@ -250,21 +250,29 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(
+            arguments,
+            guardian: request_context.guardian,
+            private_messages: ModerationSupport.private_messages?(request_context),
+          ),
+        )
+      end
+
+      def self.list!(arguments, guardian:, private_messages:)
         ModerationSupport.ensure_queue_access!(guardian)
         offset = arguments.fetch("offset", 0)
         filters = ModerationSupport.list_filters(arguments)
 
         ModerationSupport.with_deleted_content(guardian) do
-          query = Reviewable.list_for(request_context.user, **filters)
-          private_messages = ModerationSupport.private_messages?(request_context)
+          query = Reviewable.list_for(guardian.user, **filters)
           query = ModerationSupport.without_private_messages(query, private_messages)
           total = query.count
           reviewables = query.limit(ModerationSupport::PER_PAGE).offset(offset).to_a
           rows, side_loads =
             ModerationSupport.serialize_reviewables(reviewables, guardian, private_messages)
           has_more = offset + rows.length < total
-          ToolHelpers.text_and_structured(
+          {
             reviewables: rows,
             **side_loads,
             meta: {
@@ -277,7 +285,7 @@ module DiscourseMcp
               status: filters[:status].to_s,
               scope: "visible_to_authenticated_user",
             },
-          )
+          }
         end
       end
     end

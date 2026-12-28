@@ -592,19 +592,44 @@ module DiscourseMcp
         SchemaDefinition.object(categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
-        categories = Category.secured(request_context.guardian).order(:position, :id).limit(500)
-        ToolHelpers.text_and_structured(
+        ToolHelpers.text_and_structured(list!(guardian: request_context.guardian))
+      end
+
+      def self.list!(guardian:, limit: 500)
+        categories, visible_parent_ids =
+          visible_categories(
+            guardian:,
+            limit:,
+            columns: %i[id name slug parent_category_id topic_count],
+          )
+        {
           categories:
             categories.map do |category|
               {
                 id: category.id,
                 name: category.name,
                 slug: category.slug,
-                parent_category_id: category.parent_category_id,
+                parent_category_id:
+                  (
+                    if visible_parent_ids.include?(category.parent_category_id)
+                      category.parent_category_id
+                    end
+                  ),
                 topic_count: category.topic_count,
               }
             end,
-        )
+        }
+      end
+
+      def self.visible_categories(guardian:, limit: 500, columns: nil)
+        secured = Category.secured(guardian)
+        relation = secured.order(:position, :id).limit(limit)
+        relation = relation.select(*columns) if columns
+        categories = relation.to_a
+        parent_ids = categories.filter_map(&:parent_category_id).uniq
+        visible_parent_ids =
+          parent_ids.present? ? secured.where(id: parent_ids).pluck(:id).to_set : Set.new
+        [categories, visible_parent_ids]
       end
     end
 
