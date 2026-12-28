@@ -223,6 +223,8 @@ en:
         one: "%{count} requested permission won't be granted"
         other: "%{count} requested permissions won't be granted"
       withheld_explanation: "Your account can't give these permissions, so some of the app's features may not work."
+      # %{scope_id} is the ID of an OAuth scope, such as mcp:profile:read.
+      missing_required_scope: "This app must request permission to read your profile (%{scope_id}) to connect."
       acts_as_you: "The app acts as you, so it can only do what your account can do. Anything it reads through this connection is sent to it."
       # %{host} is the website, or the address of an app on this device, that authorizing opens.
       redirect_html: "Authorizing will redirect you to %{host}."
