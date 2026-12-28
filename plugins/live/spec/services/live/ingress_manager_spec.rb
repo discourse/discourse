@@ -213,6 +213,36 @@ RSpec.describe Live::IngressManager do
         false,
       )
     end
+
+    it "does not remove, expel, or clear screen state for a newer ingress when a stale stop races replacement" do
+      stub_create(ingress_id: "IN_old")
+      described_class.start!(room, user)
+      expel_stub = stub_expel
+
+      stub_request(:post, "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress")
+        .with(body: { ingressId: "IN_old" }.to_json)
+        .to_return do
+          Live::ParticipantTracker.set_ingress(
+            room.id,
+            user.id,
+            ingress_id: "IN_new",
+            user_id: user.id,
+            input_type: "WHIP_INPUT",
+            mode: "whip_passthrough",
+            created_at: Time.now.to_f,
+            active: true,
+          )
+          Live::ParticipantTracker.update_metadata(room.id, user.id, { is_screen_sharing: true })
+          { status: 200, body: "{}" }
+        end
+
+      expect(described_class.stop_for_user!(room, user.id)).to eq(false)
+      expect(expel_stub).not_to have_been_requested
+      expect(Live::ParticipantTracker.get_ingress(room.id, user.id)[:ingress_id]).to eq("IN_new")
+      expect(Live::ParticipantTracker.get_metadata(room.id, user.id)[:is_screen_sharing]).to eq(
+        true,
+      )
+    end
   end
 
   describe ".handle_ingress_started and .handle_ingress_ended" do
@@ -369,6 +399,39 @@ RSpec.describe Live::IngressManager do
       expect(delete_stub).to have_been_requested.twice
       expect(Live::ParticipantTracker.pending_ingress_revocations(room.id)).to be_empty
       expect(Live::ParticipantTracker.active_ingress_room_ids).to be_empty
+    end
+
+    it "does not overwrite active state when the stored ingress id was replaced" do
+      Live::ParticipantTracker.set_ingress(
+        room.id,
+        user.id,
+        ingress_id: "IN_new",
+        user_id: user.id,
+        input_type: "WHIP_INPUT",
+        mode: "whip_passthrough",
+        created_at: Time.now.to_f,
+        active: true,
+      )
+
+      updated =
+        Live::ParticipantTracker.update_ingress_active(
+          room.id,
+          user.id,
+          ingress_id: "IN_stale",
+          active: false,
+        )
+
+      expect(updated).to eq(false)
+      expect(Live::ParticipantTracker.get_ingress(room.id, user.id)[:active]).to eq(true)
+    end
+
+    it "keeps tracked ingress records without a TTL across set_ingress and heartbeat refresh" do
+      stub_create(ingress_id: "IN_no_ttl")
+      described_class.start!(room, user)
+      Live::ParticipantTracker.refresh_transport_pin(room.id)
+
+      key = "#{Live::ParticipantTracker::KEY_NAMESPACE}:#{room.id}:ingresses"
+      expect(Discourse.redis.ttl(key)).to eq(-1)
     end
   end
 end

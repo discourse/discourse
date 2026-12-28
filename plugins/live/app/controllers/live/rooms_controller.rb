@@ -448,9 +448,9 @@ module Live
       end
 
       session = Live::ParticipantEvictor.close_session(@room.id, current_user.id)
-      Live::IngressManager.stop_for_user!(@room, current_user.id, clear_screen_state: false)
       Live::ParticipantTracker.mark_left(@room.id, current_user.id)
       Live::ParticipantTracker.remove(@room.id, current_user.id)
+      Live::IngressManager.stop_for_user!(@room, current_user.id, clear_screen_state: false)
       if Live::ParticipantTracker.vacant?(@room.id)
         Live::IngressManager.stop_for_room!(@room, clear_screen_state: false)
         Live::StageRoles.clear_session_speakers!(@room)

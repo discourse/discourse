@@ -71,6 +71,30 @@ module Live
       return 1
     LUA
 
+    REMOVE_INGRESS_IF_MATCH = DiscourseRedis::EvalHelper.new <<~LUA
+      local raw = redis.call('HGET', KEYS[1], ARGV[1])
+      if not raw then return 0 end
+      if ARGV[2] ~= '' then
+        local stored = cjson.decode(raw)
+        if tostring(stored.ingress_id) ~= ARGV[2] then return 0 end
+      end
+      redis.call('HDEL', KEYS[1], ARGV[1])
+      if redis.call('HLEN', KEYS[1]) == 0 and redis.call('HLEN', KEYS[2]) == 0 then
+        redis.call('SREM', KEYS[3], ARGV[3])
+      end
+      return 1
+    LUA
+
+    UPDATE_INGRESS_ACTIVE_IF_MATCH = DiscourseRedis::EvalHelper.new <<~LUA
+      local raw = redis.call('HGET', KEYS[1], ARGV[1])
+      if not raw then return 0 end
+      local stored = cjson.decode(raw)
+      if tostring(stored.ingress_id) ~= ARGV[2] then return 0 end
+      stored.active = (ARGV[3] == '1')
+      redis.call('HSET', KEYS[1], ARGV[1], cjson.encode(stored))
+      return 1
+    LUA
+
     class << self
       # Admission and invalidation share an atomic boundary so a stale provider
       # snapshot cannot restore presence after a moderator has revoked it.
@@ -526,7 +550,6 @@ module Live
         # backstop for a room whose call died without a clean teardown.
         redis.expire(recording_key(room_id), SAFETY_TTL)
         redis.expire(session_speakers_key(room_id), SAFETY_TTL)
-        redis.expire(ingresses_key(room_id), SAFETY_TTL)
       end
 
       def clear_transport_pin(room_id)
@@ -549,11 +572,11 @@ module Live
       end
 
       # Whitelists non-secret metadata fields so stream_key and URL can never
-      # be persisted in Redis.
+      # be persisted in Redis. Kept without a TTL until LiveKit confirms
+      # deletion or absence so outages cannot orphan reusable stream keys.
       def set_ingress(room_id, user_id, info)
         sanitized = info.symbolize_keys.slice(*INGRESS_INFO_FIELDS)
         redis.hset(ingresses_key(room_id), user_id, sanitized.to_json)
-        redis.expire(ingresses_key(room_id), SAFETY_TTL)
         redis.sadd(ACTIVE_INGRESS_ROOMS_KEY, room_id)
       end
 
@@ -571,9 +594,25 @@ module Live
           .transform_values { |value| JSON.parse(value, symbolize_names: true) }
       end
 
-      def remove_ingress(room_id, user_id)
-        redis.hdel(ingresses_key(room_id), user_id)
-        prune_active_ingress_room(room_id)
+      def remove_ingress(room_id, user_id, ingress_id: nil)
+        keys = [
+          ingresses_key(room_id),
+          pending_ingress_revocations_key(room_id),
+          ACTIVE_INGRESS_ROOMS_KEY,
+        ]
+        REMOVE_INGRESS_IF_MATCH.eval(
+          redis.without_namespace,
+          keys.map { |name| redis.namespace_key(name) },
+          [user_id.to_s, ingress_id.to_s, room_id.to_s],
+        ) == 1
+      end
+
+      def update_ingress_active(room_id, user_id, ingress_id:, active:)
+        UPDATE_INGRESS_ACTIVE_IF_MATCH.eval(
+          redis.without_namespace,
+          [redis.namespace_key(ingresses_key(room_id))],
+          [user_id.to_s, ingress_id.to_s, active ? "1" : "0"],
+        ) == 1
       end
 
       def add_pending_ingress_revocation(room_id, ingress_id, user_id:)

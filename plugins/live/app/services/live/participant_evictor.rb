@@ -6,11 +6,11 @@ module Live
       Live::AgentManager.evict!(room: room, user_id: user_id) if user_id.negative?
 
       session = close_session(room.id, user_id)
+      Live::ParticipantTracker.mark_left(room.id, user_id)
+      Live::ParticipantTracker.remove(room.id, user_id)
       if user_id.positive?
         Live::IngressManager.stop_for_user!(room, user_id, clear_screen_state: false)
       end
-      Live::ParticipantTracker.mark_left(room.id, user_id)
-      Live::ParticipantTracker.remove(room.id, user_id)
       Live::StageRoles.revoke_session_speaker!(room, user_id) if user_id.positive?
 
       user = User.find_by(id: user_id)

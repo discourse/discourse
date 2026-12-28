@@ -111,6 +111,10 @@ module Live
         return false if info.nil?
 
         revoke_ingress_id!(room, info[:ingress_id], user_id: user_id) if info[:ingress_id].present?
+        removed =
+          Live::ParticipantTracker.remove_ingress(room.id, user_id, ingress_id: info[:ingress_id])
+        return false unless removed
+
         if Live::Livekit.configured?
           Live::Livekit::RoomServiceClient.expel(
             Live::Livekit.room_name(room),
@@ -118,7 +122,6 @@ module Live
           )
         end
 
-        Live::ParticipantTracker.remove_ingress(room.id, user_id)
         clear_screen_sharing_metadata(room, user_id) if clear_screen_state && room.persisted?
         true
       end
@@ -166,7 +169,7 @@ module Live
             Live::Livekit::RoomServiceClient.expel(Live::Livekit.room_name(room), identity)
           end
           if tracked && ingress_id.present? && tracked[:ingress_id] == ingress_id
-            Live::ParticipantTracker.remove_ingress(room.id, user_id)
+            Live::ParticipantTracker.remove_ingress(room.id, user_id, ingress_id: ingress_id)
           end
           return false
         end
@@ -261,7 +264,12 @@ module Live
               mark_ingress_inactive(room, user_id, info) if info[:active]
               stop_for_user!(room, user_id) if age > IDLE_TTL.to_i
             elsif ACTIVE_INGRESS_STATUSES.include?(status) && !info[:active]
-              Live::ParticipantTracker.set_ingress(room.id, user_id, info.merge(active: true))
+              Live::ParticipantTracker.update_ingress_active(
+                room.id,
+                user_id,
+                ingress_id: info[:ingress_id],
+                active: true,
+              )
             end
           elsif !info[:active] && age > IDLE_TTL.to_i
             stop_for_user!(room, user_id)
@@ -304,7 +312,15 @@ module Live
       end
 
       def mark_ingress_active(room, user_id, tracked)
-        Live::ParticipantTracker.set_ingress(room.id, user_id, tracked.merge(active: true))
+        updated =
+          Live::ParticipantTracker.update_ingress_active(
+            room.id,
+            user_id,
+            ingress_id: tracked[:ingress_id],
+            active: true,
+          )
+        return unless updated
+
         metadata = Live::ParticipantTracker.get_metadata(room.id, user_id)
         metadata[:is_screen_sharing] = true
         metadata[:is_video_on] = false
@@ -313,7 +329,15 @@ module Live
       end
 
       def mark_ingress_inactive(room, user_id, tracked)
-        Live::ParticipantTracker.set_ingress(room.id, user_id, tracked.merge(active: false))
+        updated =
+          Live::ParticipantTracker.update_ingress_active(
+            room.id,
+            user_id,
+            ingress_id: tracked[:ingress_id],
+            active: false,
+          )
+        return unless updated
+
         clear_screen_sharing_metadata(room, user_id) if room.persisted?
       end
 
