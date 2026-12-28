@@ -34,12 +34,12 @@ module DiscourseAi
           record_forum_reads(
             guardian,
             category_ids: topics.filter_map { it[:category_id] }.uniq,
-            pm_topic_ids: topics.select { it[:category_id].nil? }.pluck(:id),
+            pm_topic_ids: topics.select { it[:category_id].nil? && it[:tags].present? }.pluck(:id),
           )
           result
         rescue Discourse::InvalidAccess
           error_response(I18n.t("invalid_access"))
-        rescue DiscourseMcp::ToolError => e
+        rescue Discourse::InvalidParameters, DiscourseMcp::ToolError => e
           error_response(e.message)
         end
       end

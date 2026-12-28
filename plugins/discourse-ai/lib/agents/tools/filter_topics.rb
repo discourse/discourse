@@ -31,7 +31,7 @@ module DiscourseAi
             category_ids: result[:results].filter_map { it[:category_id] }.uniq,
           )
           result
-        rescue DiscourseMcp::ToolError => e
+        rescue Discourse::InvalidParameters, DiscourseMcp::ToolError => e
           error_response(e.message)
         end
       end

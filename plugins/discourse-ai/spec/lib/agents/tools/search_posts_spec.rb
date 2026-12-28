@@ -56,7 +56,14 @@ describe DiscourseAi::Agents::Tools::SearchPosts do
       ],
     ).to be_empty
 
+    snapshot =
+      DiscourseAi::Completions::HistorySnapshot.post(
+        pm_post,
+        guardian: user.guardian,
+        bot_usernames: [Discourse.system_user.username],
+      )
     private_ctx = private_conversation_context(user)
+    private_ctx.history_snapshot = snapshot
     expect(invoke_tool(query: "uniquezebra in:messages", context: private_ctx)[:status]).to eq(
       "error",
     )
@@ -69,6 +76,7 @@ describe DiscourseAi::Agents::Tools::SearchPosts do
           "read_private" => true,
         },
       )
+    expect(snapshot.evidence_scope["pm_topic_ids"]).to be_nil
     mcp_result =
       DiscourseMcp::Tools::SearchPosts.call(
         arguments: {
