@@ -30,6 +30,20 @@ RSpec.describe DiscoursePoll::Poll do
     [/poll]
     RAW
 
+  describe ".grouped_poll_results" do
+    it "groups a visible poll's votes by user field" do
+      SiteSetting.poll_groupable_user_fields = "department"
+      UserCustomField.create!(user:, name: "department", value: "engineering")
+      poll = post_with_regular_poll.polls.first
+      described_class.vote(user, poll.post_id, "poll", [poll.poll_options.first.digest])
+
+      results = described_class.grouped_poll_results(user, poll.post_id.to_s, "poll", "department")
+
+      expect(results.first[:group]).to eq("Engineering")
+      expect(results.first[:options].pluck(:votes)).to eq([1, 0])
+    end
+  end
+
   describe ".vote" do
     it "does not allow votes on posts the user cannot see" do
       visible_post = Fabricate(:post)

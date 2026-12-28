@@ -53,6 +53,11 @@ class Invite < ActiveRecord::Base
 
   before_validation { self.email = Email.downcase(email) unless email.nil? }
 
+  after_update(if: :saved_change_to_email?) do
+    # Clear grants for the old address while the update holds the invite lock.
+    topic_invites.where.not(deferred_recipient_id: nil).update_all(deferred_recipient_id: nil)
+  end
+
   attribute :email_already_exists
 
   def self.email_code_enabled?(user = nil)
@@ -111,6 +116,13 @@ class Invite < ActiveRecord::Base
 
   def email_matches?(email)
     email.downcase == self.email.downcase
+  end
+
+  # A skip-email invite key does not prove ownership of its address.
+  def email_token_matches?(token)
+    is_email_invite? && emailed_status != self.class.emailed_status_types[:not_required] &&
+      email_token.present? && token.present? &&
+      ActiveSupport::SecurityUtils.secure_compare(email_token, token.to_s)
   end
 
   def domain_matches?(email)
@@ -246,6 +258,7 @@ class Invite < ActiveRecord::Base
     session: nil,
     email_token: nil,
     email_verified: false,
+    invalidate_unverified_password: false,
     redeeming_user: nil
   )
     return if !redeemable?
@@ -261,15 +274,59 @@ class Invite < ActiveRecord::Base
       session: session,
       email_token: email_token,
       email_verified: email_verified,
+      invalidate_unverified_password: invalidate_unverified_password,
       redeeming_user: redeeming_user,
     ).redeem
   end
 
+  def self.complete_private_topic_grants_for(user, email_verified:, except_invite: nil)
+    invites = where(email: Email.downcase(user.email))
+    invites = invites.where.not(id: except_invite.id) if except_invite
+
+    pending = InvitedUser.where(user: user, private_topic_grants_pending: true).select(:invite_id)
+    deferred_topics =
+      TopicInvite.where(invite_id: invites.select(:id), deferred_recipient_id: user.id).select(
+        :invite_id,
+      )
+
+    invites
+      .where(id: pending)
+      .or(invites.where(id: deferred_topics, redemption_count: 0))
+      .find_each do |invite|
+        InviteRedeemer.new(
+          invite: invite,
+          redeeming_user: user,
+          email_verified: email_verified,
+        ).complete_private_topic_grants
+      end
+  end
+
+  def self.cancel_pending_private_topic_grants(topic, user)
+    invites_for_topic = where(id: topic.topic_invites.select(:invite_id))
+    pending = InvitedUser.where(user: user, private_topic_grants_pending: true).select(:invite_id)
+    deferred_topics = topic.topic_invites.where(deferred_recipient_id: user.id)
+
+    # Redemption and completion both lock the invite before writing grants.
+    locked_ids =
+      invites_for_topic
+        .where(email: Email.downcase(user.email))
+        .or(invites_for_topic.where(id: pending))
+        .or(invites_for_topic.where(id: deferred_topics.select(:invite_id)))
+        .order(:id)
+        .lock
+        .pluck(:id)
+
+    topic
+      .topic_invites
+      .where(invite_id: pending)
+      .or(deferred_topics)
+      .where(invite_id: locked_ids)
+      .delete_all
+  end
+
   def self.redeem_for_existing_user(user)
-    invite = Invite.find_by(email: Email.downcase(user.email))
-    if invite.present? && invite.redeemable?
-      InviteRedeemer.new(invite: invite, redeeming_user: user).redeem
-    end
+    invite = Invite.where(email: Email.downcase(user.email)).find_each.find(&:redeemable?)
+    InviteRedeemer.new(invite: invite, redeeming_user: user).redeem if invite.present?
     invite
   end
 
@@ -312,11 +369,22 @@ class Invite < ActiveRecord::Base
   end
 
   def self.invalidate_for_email(email)
-    Invite.find_by(email: Email.downcase(email))&.invalidate!
+    Invite.find_by(email: Email.downcase(email))&.invalidate_login_link!
+  end
+
+  def invalidate_login_link!
+    update_attribute(:invalidated_at, Time.current)
+    self
   end
 
   def invalidate!
-    update_attribute(:invalidated_at, Time.current)
+    with_lock do
+      invalidate_login_link!
+      invited_users.where(private_topic_grants_pending: true).update_all(
+        private_topic_grants_pending: false,
+      )
+      topic_invites.where.not(deferred_recipient_id: nil).update_all(deferred_recipient_id: nil)
+    end
     self
   end
 

@@ -133,9 +133,9 @@ RSpec.describe BookmarkQuery do
         )
       end
 
-      it "handles colons in search term" do
-        named_bookmark.update!(name: "Review with:images")
-        expect(bookmark_query(search_term: "with:images").list_all.map(&:id)).to eq(
+      it "treats colons and question marks in the search term as plain text" do
+        named_bookmark.update!(name: "Review with:images? 猫")
+        expect(bookmark_query(search_term: "with:images? 猫").list_all.map(&:id)).to eq(
           [named_bookmark.id],
         )
       end
@@ -164,7 +164,7 @@ RSpec.describe BookmarkQuery do
       fab!(:whisperers_group, :group)
 
       before do
-        post_bookmark.bookmarkable.update!(post_type: Post.types[:whisper])
+        post_bookmark.bookmarkable.update_column(:post_type, Post.types[:whisper])
         SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
       end
 

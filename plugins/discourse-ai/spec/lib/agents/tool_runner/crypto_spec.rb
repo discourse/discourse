@@ -127,6 +127,12 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         expect(result["decoded"]).to eq("Hello World!")
       end
 
+      it "replaces invalid UTF-8 in decoded text" do
+        tool =
+          create_tool(script: 'function invoke(params) { return crypto.base64Decode("/2Fi"); }')
+        expect(tool.runner({}, llm: nil, bot_user: nil).invoke).to eq("\uFFFDab")
+      end
+
       it "produces url-safe base64 without padding" do
         # Build a Uint8Array with bytes whose standard base64 contains '+' and '/'
         # and needs padding. 0xfb 0xff 0xfe -> standard "+//+", urlsafe "-__-".
@@ -289,7 +295,28 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         tool = create_tool(script: script)
         result = tool.runner({}, llm: nil, bot_user: nil).invoke
-        expect(result["error"]).to include("Invalid RSA private key")
+        expect(result["error"]).to eq("Invalid RSA private key")
+      end
+
+      it "accepts 4096-bit keys and rejects larger ones" do
+        script = <<~JS
+          function invoke(params) {
+            try {
+              return crypto.signRsaSha256(params.pem, "data").length;
+            } catch (e) {
+              return e.message;
+            }
+          }
+        JS
+
+        tool = create_tool(script: script)
+        sign = ->(bits) do
+          pem = OpenSSL::PKey::RSA.new(bits).to_pem
+          tool.runner({ "pem" => pem }, llm: nil, bot_user: nil).invoke
+        end
+
+        expect(sign.call(4096)).to eq(512)
+        expect(sign.call(4104)).to eq("RSA keys over 4096 bits are not supported")
       end
     end
 
@@ -341,9 +368,10 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
       it "counts crypto work against the timeout budget" do
         script = <<~JS
           function invoke(params) {
+            const data = "x".repeat(1000000);
             const safety = Date.now() + 1500;
             while (Date.now() < safety) {
-              crypto.sha256("x");
+              crypto.sha256(data);
             }
             return { ran_to_completion: true };
           }

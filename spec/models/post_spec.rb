@@ -1024,6 +1024,33 @@ RSpec.describe Post do
     end
   end
 
+  describe "whispers as first posts" do
+    fab!(:topic)
+
+    it "rejects a whisper in a topic without posts when validations are skipped" do
+      whisper = Fabricate.build(:post, topic:, post_type: Post.types[:whisper])
+
+      expect(whisper.save(validate: false)).to eq(false)
+      expect(whisper.errors[:base]).to eq([I18n.t("move_posts.first_post_is_whisper")])
+      expect(topic.posts.reload).to be_empty
+    end
+
+    it "rejects moving a whisper reply to the start of another topic when validations are skipped" do
+      whisper = Fabricate(:whisper)
+      whisper.assign_attributes(topic:, post_number: 1)
+
+      expect(whisper.save(validate: false)).to eq(false)
+      expect(topic.posts.reload).to be_empty
+    end
+
+    it "keeps an existing whispered first post editable" do
+      post = Fabricate(:post, topic:)
+      post.update_column(:post_type, Post.types[:whisper])
+
+      expect(post.reload.update(raw: "an edited whispered opening post")).to eq(true)
+    end
+  end
+
   describe "raw_hash" do
     let(:raw) { "this is our test post body" }
     let(:post) { post_with_body(raw) }
@@ -1507,6 +1534,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: post.last_editor_id,
             hashtag_user_ids: [post.user_id, post.last_editor_id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -1522,6 +1550,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: user_editor.id,
             hashtag_user_ids: [post.user_id, user_editor.id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -1545,6 +1574,7 @@ RSpec.describe Post do
             cook_method: Post.cook_methods[:regular],
             user_id: rendering_user.id,
             hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            topic_id: post.topic_id,
             post_id: post.id,
           },
         )
@@ -2952,12 +2982,12 @@ RSpec.describe Post do
     let(:user2) { topic.allowed_users.last }
 
     it "sends the post and topic stats to all private message participants" do
-      freeze_time
+      freeze_time(Time.utc(2026, 1, 2, 3, 4, 5, 123_000))
       participants = [user1.id, user2.id, user3.id]
       message = {
         id: post.id,
         post_number: post.post_number,
-        updated_at: Time.now,
+        updated_at: "2026-01-02T03:04:05.123Z",
         user_id: post.user_id,
         username: post.user.username,
         last_editor_id: post.last_editor_id,
@@ -3116,8 +3146,8 @@ RSpec.describe Post do
     end
 
     it "returns the correct number of public posts per day when there are no public posts" do
-      Fabricate(:post, post_type: Post.types[:whisper], created_at: 6.days.ago)
-      Fabricate(:post, post_type: Post.types[:whisper], created_at: 7.days.ago)
+      Fabricate(:whisper, created_at: 6.days.ago)
+      Fabricate(:whisper, created_at: 7.days.ago)
 
       expect(Post.public_posts_count_per_day(10.days.ago, 5.days.ago)).to be_empty
     end

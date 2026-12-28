@@ -105,36 +105,39 @@ module Jobs
     end
 
     def update_notifications
-      params = { user_id: @user_id, old_username: @old_username, new_username: @new_username }
+      params = {
+        old_usernames: [@old_username, User.normalize_username(@old_username)].uniq,
+        new_username: @new_username,
+      }
 
       DB.exec(<<~SQL, params)
         UPDATE notifications
         SET data = (data :: JSONB ||
                     jsonb_strip_nulls(
                         jsonb_build_object(
-                            'original_username', CASE data :: JSONB ->> 'original_username'
-                                                 WHEN :old_username
+                            'original_username', CASE
+                                                 WHEN data :: JSONB ->> 'original_username' IN (:old_usernames)
                                                    THEN :new_username
                                                  ELSE NULL END,
-                            'display_username', CASE data :: JSONB ->> 'display_username'
-                                                WHEN :old_username
+                            'display_username', CASE
+                                                WHEN data :: JSONB ->> 'display_username' IN (:old_usernames)
                                                   THEN :new_username
                                                 ELSE NULL END,
-                            'username', CASE data :: JSONB ->> 'username'
-                                        WHEN :old_username
+                            'username', CASE
+                                        WHEN data :: JSONB ->> 'username' IN (:old_usernames)
                                           THEN :new_username
                                         ELSE NULL END,
-                            'username2', CASE data :: JSONB ->> 'username2'
-                                        WHEN :old_username
-                                          THEN :new_username
-                                        ELSE NULL END
+                            'username2', CASE
+                                         WHEN data :: JSONB ->> 'username2' IN (:old_usernames)
+                                           THEN :new_username
+                                         ELSE NULL END
                         )
                     )) :: JSON
         WHERE
-          data :: JSONB ->> 'original_username' = :old_username OR
-          data :: JSONB ->> 'display_username' = :old_username OR
-          data :: JSONB ->> 'username' = :old_username OR
-          data :: JSONB ->> 'username2' = :old_username
+          data :: JSONB ->> 'original_username' IN (:old_usernames) OR
+          data :: JSONB ->> 'display_username' IN (:old_usernames) OR
+          data :: JSONB ->> 'username' IN (:old_usernames) OR
+          data :: JSONB ->> 'username2' IN (:old_usernames)
       SQL
     end
 
@@ -186,7 +189,7 @@ module Jobs
 
     def update_raw(raw)
       @quote_rewriter.rewrite_raw_username(
-        raw.gsub(@raw_mention_regex, "@#{@new_username}"),
+        raw.gsub(@raw_mention_regex) { "@#{@new_username}" },
         @old_username,
         @new_username,
       )
@@ -201,11 +204,12 @@ module Jobs
       doc
         .css("a.mention")
         .each do |a|
-          a.content = a.content.gsub(@cooked_mention_username_regex, "@#{@new_username}")
-          a["href"] = a["href"].gsub(
-            @cooked_mention_user_path_regex,
-            "/u/#{UrlHelper.encode_component(@new_username)}",
-          ) if a["href"]
+          a.content = a.content.gsub(@cooked_mention_username_regex) { "@#{@new_username}" }
+          if a["href"]
+            a["href"] = a["href"].gsub(@cooked_mention_user_path_regex) do
+              "/u/#{UrlHelper.encode_component(@new_username)}"
+            end
+          end
         end
 
       @quote_rewriter.rewrite_cooked_username(doc, @old_username, @new_username, @avatar_img)

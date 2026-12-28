@@ -3,6 +3,8 @@ import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import AiReviewScanSummary from "discourse/plugins/discourse-ai/discourse/components/ai-review-scan-summary";
 
@@ -61,6 +63,35 @@ module("Integration | Component | AiReviewScanSummary", function (hooks) {
     assert.deepEqual(JSON.parse(route[1].queryParams.additional_filters), {
       source: "test",
     });
+  });
+
+  test("filters by reason from the scan controls", async function (assert) {
+    const summary = {
+      ...SUMMARY,
+      score_types: [
+        ...SUMMARY.score_types,
+        { id: "reason:fast_typer", name: "Fast typing" },
+      ],
+    };
+    const patches = [];
+    const onFilter = (patch) => patches.push(patch);
+    await render(
+      <template>
+        <AiReviewScanSummary
+          @initialSummary={{summary}}
+          @onFilter={{onFilter}}
+          @scoreType="8"
+          @showReasonFilter={{true}}
+        />
+      </template>
+    );
+
+    const reason = selectKit(
+      ".ai-scan-summary__controls .ai-scan-summary__reason"
+    );
+    await reason.expand();
+    await reason.selectRowByValue("reason:fast_typer");
+    assert.deepEqual(patches, [{ score_type: "reason:fast_typer" }]);
   });
 
   test("exposes the selected outcome and clears it without clearing the reason", async function (assert) {
@@ -158,11 +189,8 @@ module("Integration | Component | AiReviewScanSummary", function (hooks) {
         i18n("discourse_ai.review_scan.scan_remaining")
       );
     assert
-      .dom(".ai-scan-summary__filters")
-      .includesText(
-        i18n("discourse_ai.review_scan.in_filter"),
-        "counts are scoped to the selected reason"
-      );
+      .dom('[data-outcome="not_spam"]')
+      .hasText(i18n("discourse_ai.review_scan.count_not_spam", { count: 1 }));
     assert.dom('[data-outcome="other"]').doesNotExist();
     await click('[data-outcome="not_spam"]');
     await click('[data-outcome="all"]');
@@ -188,6 +216,41 @@ module("Integration | Component | AiReviewScanSummary", function (hooks) {
     assert.dom('[data-outcome="other"]').hasText("1 other action");
     assert.dom(".ai-scan-summary__blocker").exists();
     assert.dom(".ai-scan-summary__scan-btn").doesNotExist();
+  });
+
+  test("filters by reason with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const patches = [];
+    const onFilter = (patch) => patches.push(patch);
+    const summary = {
+      ...SUMMARY,
+      score_types: [...SUMMARY.score_types, { id: 9, name: "Off-topic" }],
+    };
+    await render(
+      <template>
+        <AiReviewScanSummary
+          @initialSummary={{summary}}
+          @onFilter={{onFilter}}
+          @scoreType="8"
+          @showReasonFilter={{true}}
+        />
+      </template>
+    );
+    const reason = ".ai-scan-summary__reason";
+
+    assert.dSelect(reason).hasLabel("Spam");
+    assert.strictEqual(
+      dSelect(reason).accessibleName(),
+      i18n("review.filters.score_type.title")
+    );
+
+    await dSelect(reason).open();
+    assert.dSelect(reason).hasNoneOption(i18n("review.filters.score_type.all"));
+
+    await dSelect(reason).select(9);
+    await dSelect(reason).selectNone();
+
+    assert.deepEqual(patches, [{ score_type: "9" }, { score_type: null }]);
   });
 
   test("loads unseeded, ignores stale responses, and routes", async function (assert) {

@@ -31,14 +31,7 @@ module DiscourseAi
         end
 
         if fields.include?("description")
-          source =
-            (
-              if category.description_mode_simple?
-                category.simple_description
-              else
-                category.description_excerpt
-              end
-            )
+          source = description_source(category)
           localization.description =
             if source.present?
               PostRawTranslator.new(
@@ -52,6 +45,14 @@ module DiscourseAi
         end
         localization.save!
         localization
+      end
+
+      def self.description_source(category)
+        if category.description_mode_simple?
+          category.simple_description
+        else
+          category.description_excerpt
+        end
       end
     end
   end

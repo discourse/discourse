@@ -6,6 +6,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 let requestNumber;
 
@@ -142,5 +143,70 @@ module("Integration | Component | EmojiUploader", function (hooks) {
     await this.container
       .lookup("service:app-events")
       .trigger("upload-mixin:emoji-uploader:add-files", [image]);
+  });
+
+  module("with the new select controls", function (selectHooks) {
+    const select = ".form-kit__field-input-combo-box .d-select";
+
+    selectHooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+    });
+
+    test("uploads to the picked group", async function (assert) {
+      const done = assert.async();
+      const onDone = (upload, group) => {
+        assert.strictEqual(group, "cool-emojis");
+        done();
+      };
+
+      await render(
+        <template>
+          <EmojiUploader @done={{onDone}} @emojiGroups={{this.emojiGroups}} />
+        </template>
+      );
+
+      assert.dSelect(select).hasValue("default");
+      assert
+        .dom("#emoji-group-selector[role='combobox']")
+        .hasAria("labelledby", "emoji-group-selector-label");
+
+      await dSelect(select).select("cool-emojis");
+
+      await this.container
+        .lookup("service:app-events")
+        .trigger("upload-mixin:emoji-uploader:add-files", [
+          createFile("avatar.png"),
+        ]);
+    });
+
+    test("uploads to a new group", async function (assert) {
+      const done = assert.async();
+      const onDone = (upload, group) => {
+        assert.strictEqual(group, "night rides");
+        done();
+      };
+
+      await render(
+        <template>
+          <EmojiUploader @done={{onDone}} @emojiGroups={{this.emojiGroups}} />
+        </template>
+      );
+
+      const groups = dSelect(select);
+      await groups.search(" night rides ");
+      await groups.selectCreate();
+
+      await groups.open();
+      assert
+        .dSelect(groups)
+        .hasOption("night rides", "the new group joins the list");
+      await groups.close();
+
+      await this.container
+        .lookup("service:app-events")
+        .trigger("upload-mixin:emoji-uploader:add-files", [
+          createFile("avatar.png"),
+        ]);
+    });
   });
 });

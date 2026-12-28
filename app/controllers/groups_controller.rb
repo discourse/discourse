@@ -401,6 +401,7 @@ class GroupsController < ApplicationController
 
   def check_name
     group_name = params.require(:group_name)
+    raise Discourse::InvalidParameters.new(:group_name) if !group_name.is_a?(String)
     checker = UsernameCheckerService.new(allow_reserved_username: true)
     render json: checker.check_username(group_name, nil)
   end

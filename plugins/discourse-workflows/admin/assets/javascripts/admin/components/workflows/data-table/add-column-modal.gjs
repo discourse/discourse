@@ -10,6 +10,27 @@ const COLUMN_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 export default class AddColumnModal extends Component {
   formData = { name: "", type: "string" };
 
+  get columnTypes() {
+    return [
+      {
+        id: "string",
+        name: i18n("discourse_workflows.data_tables.column_types.string"),
+      },
+      {
+        id: "number",
+        name: i18n("discourse_workflows.data_tables.column_types.number"),
+      },
+      {
+        id: "boolean",
+        name: i18n("discourse_workflows.data_tables.column_types.boolean"),
+      },
+      {
+        id: "date",
+        name: i18n("discourse_workflows.data_tables.column_types.date"),
+      },
+    ];
+  }
+
   @action
   validateColumnName(name, value, { addError }) {
     if (value && !COLUMN_NAME_PATTERN.test(value)) {
@@ -63,20 +84,7 @@ export default class AddColumnModal extends Component {
             @validation="required"
             as |field|
           >
-            <field.Control as |select|>
-              <select.Option @value="string">{{i18n
-                  "discourse_workflows.data_tables.column_types.string"
-                }}</select.Option>
-              <select.Option @value="number">{{i18n
-                  "discourse_workflows.data_tables.column_types.number"
-                }}</select.Option>
-              <select.Option @value="boolean">{{i18n
-                  "discourse_workflows.data_tables.column_types.boolean"
-                }}</select.Option>
-              <select.Option @value="date">{{i18n
-                  "discourse_workflows.data_tables.column_types.date"
-                }}</select.Option>
-            </field.Control>
+            <field.Control @options={{this.columnTypes}} @variant="static" />
           </form.Field>
 
           <form.Submit />

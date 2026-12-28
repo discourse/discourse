@@ -84,11 +84,16 @@ export default class BaseField extends Component {
   }
 
   #accountId(item) {
-    if (!item || item.isUser !== true) {
+    let id;
+    if (item?.isUser === true) {
+      id = Number(item.userId ?? item.id);
+    } else if (item?.type === "user") {
+      // The new select controls hold the username as the id, and the account's id apart.
+      id = Number(item.sourceId);
+    } else {
       return 0;
     }
 
-    const id = Number(item.userId ?? item.id);
     return Number.isInteger(id) && id > 0 ? id : 0;
   }
 }

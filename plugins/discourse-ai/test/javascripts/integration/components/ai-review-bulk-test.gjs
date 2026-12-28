@@ -359,6 +359,11 @@ module("Integration | Component | AiReviewBulk", function (hooks) {
         <DialogHolder />
       </template>
     );
+    assert
+      .dom(".ai-review-bulk__eligible-only")
+      .hasAttribute("role", "switch")
+      .hasAttribute("aria-checked", "false");
+    assert.dom(".ai-review-bulk__eligible-label").hasText("Eligible only");
     assert.dom(r(1, "checkbox")).isNotChecked();
     assert.dom(r(3, "checkbox")).isDisabled();
     assert.dom(r(4, "open")).hasText("Private content");
@@ -410,11 +415,22 @@ module("Integration | Component | AiReviewBulk", function (hooks) {
       .dom("[data-reviewable-id='5'] .ai-review-assessment__badge")
       .hasText("Other action");
 
-    await click(".ai-review-bulk__select-all");
+    const selectAll = ".ai-review-bulk__select-all";
+    const label = ".ai-review-bulk__select-all-label";
+    assert.dom(selectAll).isNotChecked();
+    assert.dom(label).hasText("Select eligible on this page");
+    await click(selectAll);
+    assert.dom(selectAll).isChecked();
+    assert.dom(label).hasText("Select eligible on this page");
+    await click(label);
+    assert.dom(selectAll).isNotChecked();
+    assert.dom(".ai-review-bulk__row input:checked").doesNotExist();
+    await click(selectAll);
     assert.dom(".ai-review-bulk__conflict").includesText("alice");
     assert.dom(".ai-review-bulk__apply").isDisabled();
 
     await click(r(1, "checkbox"));
+    assert.dom(selectAll).isNotChecked();
     await click(".ai-review-bulk__apply");
     assert.dom(".dialog-body").includesText("Block (1)").includesText("IP");
     await click(".dialog-footer .btn-danger");

@@ -81,3 +81,44 @@
     }
   }
 }
+
+.d-select__content.--kind-select-category-filter {
+  .badge-category__wrapper {
+    font-size: var(--font-0);
+    max-width: 260px;
+  }
+
+  .d-select__option {
+    &[data-value="all-categories"],
+    &[data-value="no-categories"] {
+      color: var(--tertiary);
+      font-weight: 700;
+
+      @include viewport.until(sm) {
+        font-weight: normal;
+      }
+    }
+  }
+}
+
+.d-select.d-select-category-filter {
+  .badge-category__wrapper {
+    max-width: 260px;
+  }
+
+  :is(.d-select__placeholder, .d-select__caret) {
+    color: var(--primary-high);
+  }
+
+  &.d-select__trigger {
+    &[aria-expanded="true"],
+    &:focus,
+    &:active {
+      @include default-focus;
+    }
+
+    &.--filtering {
+      border-color: var(--d-nav-border-color--active);
+    }
+  }
+}

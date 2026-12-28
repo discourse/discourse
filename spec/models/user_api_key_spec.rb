@@ -73,6 +73,23 @@ RSpec.describe UserApiKey do
     end
   end
 
+  describe "#has_push?" do
+    def has_push?(push_url)
+      Fabricate(
+        :user_api_key,
+        push_url:,
+        scopes: [Fabricate.build(:user_api_key_scope, name: "notifications")],
+      ).has_push?
+    end
+
+    it "requires the push url to exactly match an allowed url" do
+      SiteSetting.allowed_user_api_push_urls = "https://push.example.com/notify"
+
+      expect(has_push?("https://push.example.com/notify")).to eq(true)
+      expect(has_push?("https://push.example.co")).to eq(false)
+    end
+  end
+
   describe ".push_clients_for" do
     it "excludes expired keys" do
       freeze_time
@@ -101,6 +118,25 @@ RSpec.describe UserApiKey do
 
       expect(described_class.push_clients_for(user)).to eq(
         [%w[active-client https://push.example.com]],
+      )
+    end
+
+    it "excludes keys whose push url is only a prefix of an allowed url" do
+      SiteSetting.allow_user_api_key_scopes = "push"
+      SiteSetting.allowed_user_api_push_urls = "https://push.example.com/notify"
+      user = Fabricate(:user)
+
+      %w[https://push.example.com/notify https://push.example.co].each do |push_url|
+        Fabricate(
+          :user_api_key,
+          user:,
+          push_url:,
+          scopes: [Fabricate.build(:user_api_key_scope, name: "push")],
+        )
+      end
+
+      expect(described_class.push_clients_for(user).map(&:last)).to eq(
+        ["https://push.example.com/notify"],
       )
     end
   end

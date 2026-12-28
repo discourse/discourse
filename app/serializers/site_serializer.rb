@@ -500,7 +500,7 @@ class SiteSerializer < ApplicationSerializer
   end
 
   def category_types
-    Categories::TypeRegistry.list(only_visible: true, guardian: scope)
+    Categories::TypeRegistry.summaries(only_visible: true, guardian: scope)
   end
 
   def include_category_types?

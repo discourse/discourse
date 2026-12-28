@@ -5,6 +5,7 @@ import NotificationsFilter from "discourse/select-kit/components/notifications-f
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -26,10 +27,25 @@ export default <template>
   {{else}}
     <PluginOutlet @name="user-notifications-above-filter" />
     <div class="user-notifications-filter">
-      <NotificationsFilter
-        @onChange={{@controller.updateFilter}}
-        @value={{@controller.filter}}
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if @controller.siteSettings.enable_new_select_controls}}
+        <DSelect
+          @clearMode="never"
+          @identifier="notifications-filter"
+          @onChange={{@controller.updateFilter}}
+          @options={{@controller.filterOptions}}
+          @texts={{hash
+            caption=(i18n "user.user_notifications.filters.filter_by")
+          }}
+          @value={{@controller.filter}}
+          @variant="static"
+        />
+      {{else}}
+        <NotificationsFilter
+          @onChange={{@controller.updateFilter}}
+          @value={{@controller.filter}}
+        />
+      {{/if}}
       <PluginOutlet
         @name="user-notifications-after-filter"
         @outletArgs={{lazyHash items=@controller.items}}

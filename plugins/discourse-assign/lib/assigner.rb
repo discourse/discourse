@@ -575,6 +575,7 @@ class ::Assigner
 
   def add_small_action_post(action_code, assign_to, text)
     custom_fields = small_action_username_or_name(assign_to)
+    custom_fields["action_code_who_id"] = assign_to.id if assign_to.is_a?(User)
 
     if post_target?
       custom_fields.merge!(

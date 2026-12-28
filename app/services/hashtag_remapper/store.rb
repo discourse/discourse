@@ -7,7 +7,6 @@ class HashtagRemapper
     def self.raw_column = raise(NotImplementedError)
     def self.cooked(record) = nil
     def self.cook_options(record) = {}
-    def self.hashtag_context = nil
     def self.raw(record) = record.public_send(raw_column)
 
     def self.write!(record, raw)
@@ -15,10 +14,16 @@ class HashtagRemapper
       record.save!(validate: false)
     end
 
-    def self.candidates(old_ref)
-      column = "#{relation.table_name}.#{raw_column}"
+    def self.candidates(old_refs)
+      patterns = Array(old_refs).map { |ref| HashtagRewriter.sql_like_pattern(ref) }.uniq
+      return relation.none if patterns.empty?
 
-      relation.where("#{column} ILIKE ?", HashtagRewriter.sql_like_pattern(old_ref))
+      column = "#{relation.table_name}.#{raw_column}"
+      if patterns.one?
+        relation.where("#{column} ILIKE ?", patterns.first)
+      else
+        relation.where("#{column} ILIKE ANY (ARRAY[?])", patterns)
+      end
     end
   end
 end

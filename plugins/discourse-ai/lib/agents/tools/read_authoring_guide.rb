@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ReadAuthoringGuide < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_read_authoring_guide"
 
         def self.signature
@@ -23,7 +25,7 @@ module DiscourseAi
           # only the requester can authorize this, never the bot's own account
           mcp_operation.read!(
             parameters[:path].to_s,
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             start_line: parameters[:start_line],
             max_lines: parameters[:max_lines],
           )

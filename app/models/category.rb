@@ -245,6 +245,40 @@ class Category < ActiveRecord::Base
   scope :post_create_allowed,
         ->(guardian) { scoped_to_permissions(guardian, POST_CREATION_PERMISSIONS) }
 
+  scope :readable_by_groups,
+        ->(group_ids) do
+          all_group_ids =
+            (
+              Array(group_ids) +
+                [Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:logged_in_users]]
+            ).uniq
+          where(read_restricted: false).or(
+            where(id: CategoryGroup.where(group_id: all_group_ids).select(:category_id)),
+          )
+        end
+
+  scope :post_create_allowed_for_groups,
+        ->(group_ids) do
+          permissions = POST_CREATION_PERMISSIONS.map { |p| CategoryGroup.permission_types[p] }
+          all_group_ids =
+            (
+              Array(group_ids) +
+                [Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:logged_in_users]]
+            ).uniq
+          where(
+            "(NOT categories.read_restricted
+              AND categories.id NOT IN (SELECT category_id FROM category_groups))
+             OR categories.id IN (
+               SELECT category_id
+                 FROM category_groups
+                WHERE permission_type IN (:permissions)
+                  AND group_id IN (:group_ids)
+             )",
+            permissions:,
+            group_ids: all_group_ids,
+          )
+        end
+
   scope :with_ancestors, ->(id) { where(<<~SQL, id) }
         id IN (
           WITH RECURSIVE ancestors(category_id) AS (
@@ -1186,7 +1220,7 @@ class Category < ActiveRecord::Base
 
   def full_slug(separator = "-")
     start_idx = "#{Discourse.base_path}/c/".size
-    url[start_idx..-1].gsub("/", separator)
+    url[start_idx..-1].gsub("/") { separator }
   end
 
   @@url_cache = DistributedCache.new("category_url")

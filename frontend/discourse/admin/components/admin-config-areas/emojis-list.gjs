@@ -59,6 +59,7 @@ export default class AdminConfigAreasEmojisList extends Component {
       <DFilterControls
         @array={{this.emojis}}
         @dropdownOptions={{this.groupFilterOptions}}
+        @dropdownVariant="typeahead"
         @inputPlaceholder={{i18n "admin.emoji.filter_placeholder"}}
         @noResultsMessage={{i18n "admin.emoji.no_results"}}
         @searchableProps={{this.searchableProps}}

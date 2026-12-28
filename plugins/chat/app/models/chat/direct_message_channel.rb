@@ -36,6 +36,13 @@ module Chat
         direct_message.users.delete(user)
       end
     end
+
+    def hashtag_audience
+      user_ids = direct_message&.direct_message_users&.pluck(:user_id) || []
+      return HashtagAudience.public_audience if user_ids.empty?
+
+      HashtagAudience.for_users(user_ids)
+    end
   end
 end
 

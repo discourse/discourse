@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import TopicNotificationsButton from "discourse/select-kit/components/topic-notifications-button";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import I18n, { i18n } from "discourse-i18n";
@@ -56,6 +57,33 @@ module(
       assert
         .dom(".notifications-tracking-trigger")
         .hasText("Tracking", "has the correct label");
+    });
+
+    test("the new control shows only its icon on a small screen", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const viewport = sinon.stub(
+        this.owner.lookup("service:capabilities"),
+        "viewport"
+      );
+      viewport.value({ sm: false });
+      const topic = buildTopic.call(this, { level: 2 });
+
+      await render(
+        <template>
+          <TopicNotificationsButton @expanded={{true}} @topic={{topic}} />
+        </template>
+      );
+
+      assert.dom(".notifications-tracking-trigger").hasNoText();
+
+      viewport.value({ sm: true });
+      await render(
+        <template>
+          <TopicNotificationsButton @expanded={{true}} @topic={{topic}} />
+        </template>
+      );
+
+      assert.dom(".notifications-tracking-trigger").hasText("Tracking");
     });
 
     test("the header has a localized title", async function (assert) {

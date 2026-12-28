@@ -907,7 +907,7 @@ RSpec.describe TopicsBulkAction do
       end
 
       it "does not include the topic in changed_ids and logs a warning" do
-        Rails.logger.expects(:warn).with(includes("restricted-tag"))
+        Rails.logger.expects(:warn).with(includes(I18n.t("tags.forbidden.invalid", count: 1)))
 
         topic_ids =
           TopicsBulkAction.new(
@@ -1022,7 +1022,7 @@ RSpec.describe TopicsBulkAction do
       end
 
       it "does not include the topic in changed_ids and logs a warning" do
-        Rails.logger.expects(:warn).with(includes("restricted-tag"))
+        Rails.logger.expects(:warn).with(includes(I18n.t("tags.forbidden.invalid", count: 1)))
 
         topic_ids =
           TopicsBulkAction.new(
@@ -1034,6 +1034,46 @@ RSpec.describe TopicsBulkAction do
 
         expect(topic_ids).to eq([])
         expect(topic.reload.tags).to contain_exactly(tag1, tag2)
+      end
+
+      it "preserves existing hidden tags on append and blocks inaccessible tag synonyms" do
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        secret_cat_tag = Fabricate(:tag, name: "bulk-secret-cat")
+        secret_cat_syn = Fabricate(:tag, name: "bulk-secret-cat-alias", target_tag: secret_cat_tag)
+        CategoryTag.create!(category: private_category, tag: secret_cat_tag)
+        topic.tags = [tag1, restricted_tag]
+
+        action =
+          TopicsBulkAction.new(
+            topic.user,
+            [topic.id],
+            type: "append_tags",
+            tag_ids: [secret_cat_syn.id],
+          )
+        expect(action.perform!).to eq([])
+        expect(action.tag_category_errors).to be_empty
+        expect(action.errors.keys.join).not_to include(secret_cat_tag.name, secret_cat_syn.name)
+
+        expect do
+          expect(
+            TopicsBulkAction.new(
+              topic.user,
+              [topic.id],
+              type: "append_tags",
+              tag_ids: [tag1.id],
+            ).perform!,
+          ).to eq([])
+        end.not_to change { topic.first_post.revisions.count }
+
+        expect(
+          TopicsBulkAction.new(
+            topic.user,
+            [topic.id],
+            type: "append_tags",
+            tag_ids: [tag3.id],
+          ).perform!,
+        ).to eq([topic.id])
+        expect(topic.reload.tags).to contain_exactly(tag1, restricted_tag, tag3)
       end
     end
 
@@ -1436,6 +1476,41 @@ RSpec.describe TopicsBulkAction do
 
       expect(topic_ids).to be_empty
       expect(topic_1.reload.tags).to contain_exactly(tag_1, tag_2)
+    end
+
+    it "refuses invisible tag ids on change_tags and ignores them on manage_tags" do
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      secret_cat_tag = Fabricate(:tag, name: "bulk-id-secret-cat")
+      CategoryTag.create!(category: private_category, tag: secret_cat_tag)
+      topic_1.tags << secret_cat_tag
+
+      bulk_change =
+        TopicsBulkAction.new(user, [topic_1.id], type: "change_tags", tag_ids: [secret_cat_tag.id])
+      expect(bulk_change.perform!).to be_empty
+      expect(bulk_change.tag_category_errors).to be_empty
+      expect(bulk_change.errors.keys.join).not_to include(secret_cat_tag.name)
+      expect(topic_1.reload.tags).to contain_exactly(tag_1, tag_2, secret_cat_tag)
+
+      bulk_replace =
+        TopicsBulkAction.new(
+          user,
+          [topic_1.id],
+          type: "manage_tags",
+          replace_tags: [{ from_tag_id: secret_cat_tag.id, to_tag_id: tag_4.id }],
+        )
+      expect(bulk_replace.perform!).to be_empty
+      expect(topic_1.reload.tags).to contain_exactly(tag_1, tag_2, secret_cat_tag)
+
+      bulk_manage =
+        TopicsBulkAction.new(
+          user,
+          [topic_1.id],
+          type: "manage_tags",
+          remove_tag_ids: [tag_1.id, secret_cat_tag.id],
+          add_tag_ids: [tag_4.id],
+        )
+      expect(bulk_manage.perform!).to eq([topic_1.id])
+      expect(topic_1.reload.tags).to contain_exactly(tag_2, tag_4, secret_cat_tag)
     end
   end
 

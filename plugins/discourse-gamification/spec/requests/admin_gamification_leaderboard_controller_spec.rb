@@ -70,6 +70,72 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
       job_data = Jobs::RefreshLeaderboardPositions.jobs.first["args"].first
       expect(job_data).to include("leaderboard_id" => leaderboard.id)
     end
+
+    it "enqueues score recalculation when from_date moves earlier" do
+      leaderboard =
+        Fabricate(
+          :gamification_leaderboard,
+          created_by_id: admin.id,
+          from_date: 10.days.ago.to_date,
+        )
+
+      put "/admin/plugins/gamification/leaderboard/#{leaderboard.id}.json",
+          params: {
+            name: leaderboard.name,
+            from_date: 30.days.ago.to_date,
+          }
+
+      expect(response.status).to eq(200)
+      expect(Jobs::RecalculateLeaderboardScores.jobs.size).to eq(1)
+      expect(Jobs::RefreshLeaderboardPositions.jobs.size).to eq(0)
+
+      job_data = Jobs::RecalculateLeaderboardScores.jobs.first["args"].first
+      expect(job_data).to include("leaderboard_id" => leaderboard.id)
+    end
+
+    it "enqueues score recalculation when from_date is cleared" do
+      leaderboard =
+        Fabricate(
+          :gamification_leaderboard,
+          created_by_id: admin.id,
+          from_date: 10.days.ago.to_date,
+        )
+
+      put "/admin/plugins/gamification/leaderboard/#{leaderboard.id}.json",
+          params: {
+            name: leaderboard.name,
+            from_date: nil,
+          }
+
+      expect(response.status).to eq(200)
+      expect(Jobs::RecalculateLeaderboardScores.jobs.size).to eq(1)
+      expect(Jobs::RefreshLeaderboardPositions.jobs.size).to eq(0)
+
+      job_data = Jobs::RecalculateLeaderboardScores.jobs.first["args"].first
+      expect(job_data).to include("leaderboard_id" => leaderboard.id)
+    end
+
+    it "enqueues positions refresh when from_date moves later" do
+      leaderboard =
+        Fabricate(
+          :gamification_leaderboard,
+          created_by_id: admin.id,
+          from_date: 30.days.ago.to_date,
+        )
+
+      put "/admin/plugins/gamification/leaderboard/#{leaderboard.id}.json",
+          params: {
+            name: leaderboard.name,
+            from_date: 10.days.ago.to_date,
+          }
+
+      expect(response.status).to eq(200)
+      expect(Jobs::RefreshLeaderboardPositions.jobs.size).to eq(1)
+      expect(Jobs::RecalculateLeaderboardScores.jobs.size).to eq(0)
+
+      job_data = Jobs::RefreshLeaderboardPositions.jobs.first["args"].first
+      expect(job_data).to include("leaderboard_id" => leaderboard.id)
+    end
   end
 
   describe "#show" do

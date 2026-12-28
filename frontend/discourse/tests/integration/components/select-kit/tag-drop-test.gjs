@@ -1,5 +1,6 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import { defaultRenderTag, replaceTagRenderer } from "discourse/lib/render-tag";
 import TagDrop from "discourse/select-kit/components/tag-drop";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -74,6 +75,31 @@ module("Integration | Component | SelectKit | TagDrop", function (hooks) {
     await this.subject.fillInFilter("dav");
 
     assert.dom(this.subject.rows()[0]).hasText("David x2", "has the tag count");
+  });
+
+  test("lists the site's top tags without their counts or descriptions", async function (assert) {
+    this.site.top_tags = [
+      { id: 1, name: "jeff", count: 5, description: "Loud music" },
+    ];
+    const rendered = [];
+    replaceTagRenderer((tag, params) => {
+      rendered.push({ count: params?.count, description: params?.description });
+      return defaultRenderTag(tag, params);
+    });
+
+    try {
+      await render(<template><TagDrop /></template>);
+      await this.subject.expand();
+    } finally {
+      replaceTagRenderer(defaultRenderTag);
+    }
+
+    assert.dom(this.subject.rowByName("jeff").el()).hasText("jeff");
+    assert.deepEqual(
+      rendered,
+      [{ count: undefined, description: undefined }],
+      "the tag renderer gets neither"
+    );
   });
 
   test("default global (no category, max tags)", async function (assert) {

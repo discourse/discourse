@@ -25,7 +25,12 @@ describe "New Category" do
 
     click_button I18n.t("js.category.empty_state.create_topic")
 
-    expect(composer.category_chooser).to have_selected_name("New Category")
+    # TODO (select-kit-replacement-cleanup)
+    if SiteSetting.enable_new_select_controls
+      expect(composer.category_chooser).to have_name("New Category")
+    else
+      expect(composer.category_chooser).to have_selected_name("New Category")
+    end
   end
 
   it "takes the creator to the About topic when they choose it for the description" do

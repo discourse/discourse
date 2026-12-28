@@ -211,7 +211,7 @@ module DiscourseAutomation
         map.each do |key, value|
           token = "placeholder_#{SecureRandom.hex}"
           values[token] = value
-          input = input.gsub("%%#{key.upcase}%%", "{{{#{token}}}}")
+          input = input.gsub("%%#{key.upcase}%%") { "{{{#{token}}}}" }
         end
 
         input =

@@ -16,7 +16,7 @@ class QuoteRewriter
         /(?<pre>\[quote\s*=\s*["'']?)#{escaped_old_username}(?<post>\,?[^\]]*\])/i,
       )
 
-    raw.gsub(pattern, "\\k<pre>#{new_username}\\k<post>")
+    raw.gsub(pattern) { "#{Regexp.last_match[:pre]}#{new_username}#{Regexp.last_match[:post]}" }
   end
 
   def rewrite_cooked_username(cooked, old_username, new_username, avatar_img)
@@ -36,7 +36,7 @@ class QuoteRewriter
         div.children.each do |child|
           if child.text?
             content = child.content
-            username_replaced = content.gsub!(pattern, new_username).present?
+            username_replaced = content.gsub!(pattern) { new_username }.present?
             child.content = content if username_replaced
           end
         end
@@ -136,7 +136,7 @@ class QuoteRewriter
         div.children.each do |child|
           if child.text?
             content = child.content
-            display_name_replaced = content.gsub!(pattern, new_display_name).present?
+            display_name_replaced = content.gsub!(pattern) { new_display_name }.present?
             child.content = content if display_name_replaced
           end
         end

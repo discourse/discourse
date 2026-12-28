@@ -28,7 +28,7 @@ module DiscourseWorkflows
       end
 
       def global_limiter
-        RateLimiter.new(nil, "discourse_workflows_executions", global_max, 1.minute, global: true)
+        RateLimiter.new(nil, "discourse_workflows_executions", global_max, 1.minute)
       end
 
       def per_workflow_limiter

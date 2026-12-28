@@ -248,19 +248,51 @@ export function searchTermScopesToPMs(searchTerm) {
   return PM_FILTER_PATTERN.test(searchTerm || "");
 }
 
+function searchTermBlocks(term) {
+  return (
+    (term || "")
+      .match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g)
+      ?.filter(Boolean) ?? []
+  );
+}
+
 function searchTokens(term) {
-  return ((term || "").match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [])
+  return searchTermBlocks(term).map((token) => {
+    const block = token.replace(/["']/g, "");
+    return {
+      token,
+      hashtag: block.match(/^#([\p{L}\p{M}0-9\-:=]+)$/iu),
+      named: block.match(/^categor(?:y|ies):(.+)$/i),
+      isFilter:
+        /^(?:#\S+|@\S+|-?[a-z_]+:\S)/i.test(block) || /^[lrtfF]$/.test(block),
+    };
+  });
+}
+
+/**
+ * Returns the blocks of a search term that match a filter, e.g. `/^status:/i`.
+ */
+export function searchTermFilters(searchTerm, filterRegex) {
+  return searchTermBlocks(searchTerm).filter(
+    (block) => block.search(filterRegex) !== -1
+  );
+}
+
+/**
+ * Replaces the first block of a search term that matches `filterRegex` with `filter`,
+ * appends `filter` when no block matches, and removes the block when `filter` is empty.
+ */
+export function replaceSearchTermFilter(searchTerm, filterRegex, filter) {
+  const term = searchTerm || "";
+  const [block] = searchTermFilters(term, filterRegex);
+  const index = block ? term.indexOf(block) : term.length;
+  return [
+    term.slice(0, index).trim(),
+    filter,
+    term.slice(index + (block?.length ?? 0)).trim(),
+  ]
     .filter(Boolean)
-    .map((token) => {
-      const block = token.replace(/["']/g, "");
-      return {
-        token,
-        hashtag: block.match(/^#([\p{L}\p{M}0-9\-:=]+)$/iu),
-        named: block.match(/^categor(?:y|ies):(.+)$/i),
-        isFilter:
-          /^(?:#\S+|@\S+|-?[a-z_]+:\S)/i.test(block) || /^[lrtfF]$/.test(block),
-      };
-    });
+    .join(" ");
 }
 
 // For name lookups on the Categories & Tags tab, approximate advanced-filter
@@ -407,7 +439,6 @@ export function isValidSearchTerm(searchTerm, siteSettings) {
   return trimmed.length >= siteSettings.min_search_term_length;
 }
 
-const SEARCH_TERM_BLOCKS_REGEXP = /(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g;
 const MIN_POSTS_PREFIX = /^min_posts:/i;
 const MAX_POSTS_PREFIX = /^max_posts:/i;
 const MIN_VIEWS_PREFIX = /^min_views:/i;
@@ -438,7 +469,7 @@ export function validateSearchRangeFilters(searchTerm) {
     return { invalidPostsRange: false, invalidViewsRange: false };
   }
 
-  const blocks = searchTerm.match(SEARCH_TERM_BLOCKS_REGEXP) || [];
+  const blocks = searchTermBlocks(searchTerm);
   let minPosts = null;
   let maxPosts = null;
   let minViews = null;

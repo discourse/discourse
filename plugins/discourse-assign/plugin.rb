@@ -155,7 +155,7 @@ after_initialize do
   add_model_callback(Group, :before_update) do
     if name_changed?
       SiteSetting.assign_allowed_on_groups =
-        SiteSetting.assign_allowed_on_groups.gsub(name_was, name)
+        SiteSetting.assign_allowed_on_groups.gsub(name_was) { name }
     end
   end
 
@@ -1059,6 +1059,11 @@ after_initialize do
     if guardian.can_assign_globally?
       results << {
         name: "assigned:",
+        icon: "user-plus",
+        chip_merge: {
+          mode: "any",
+          standalone: %w[nobody *],
+        },
         description: I18n.t("discourse_assign.filter.description.assigned"),
         type: "username_group_list",
         extra_entries: [

@@ -25,7 +25,7 @@ module DiscourseAi
             Jobs.enqueue(:refresh_ai_mcp_server_tools, ai_mcp_server_id: server.id)
           end
 
-          Array(payload["definitions"])
+          normalize_definitions(payload["definitions"])
         rescue ArgumentError
           refresh!(server, raise_on_error: false)
         end
@@ -54,7 +54,9 @@ module DiscourseAi
           )
 
           cached = Rails.cache.read(cache_key(server.id))
-          return Array(cached&.dig("definitions")) if cached.present? && !raise_on_error
+          if cached.present? && !raise_on_error
+            return normalize_definitions(cached&.dig("definitions"))
+          end
 
           raise if raise_on_error
 
@@ -66,7 +68,7 @@ module DiscourseAi
 
           definitions_by_server =
             servers.each_with_object({}) do |server, hash|
-              definitions = tool_definitions_for(server)
+              definitions = normalize_definitions(tool_definitions_for(server))
               selected_tool_names =
                 normalize_selected_tool_names(selected_tool_names_by_server, server)
 
@@ -112,6 +114,10 @@ module DiscourseAi
         end
 
         private
+
+        def normalize_definitions(definitions)
+          Array(definitions).select { |definition| definition.is_a?(Hash) }
+        end
 
         def normalize_selected_tool_names(selected_tool_names_by_server, server)
           selected_tool_names_by_server[server.id] || selected_tool_names_by_server[server.id.to_s]

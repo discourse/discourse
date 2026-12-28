@@ -1229,7 +1229,7 @@ RSpec.describe PostsController do
 
       it "does not update the bump date for whispers" do
         created_at = freeze_time 1.day.ago
-        post = Fabricate(:post, post_type: Post.types[:whisper], user: user)
+        post = Fabricate(:whisper, user: user)
 
         unfreeze_time
         put "/posts/#{post.id}.json", params: update_params
@@ -1750,6 +1750,33 @@ RSpec.describe PostsController do
         expect(post.post_type).to eq(2)
       end
     end
+
+    it "does not deliver a queued group SMTP email after the reply is converted to a whisper" do
+      SiteSetting.enable_smtp = true
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      smtp_group = Fabricate(:smtp_group)
+      participant = Fabricate(:user, email: "participant@test.com")
+      pm_topic = Fabricate(:private_message_topic, user: user)
+      TopicAllowedGroup.create!(group: smtp_group, topic: pm_topic)
+      TopicAllowedUser.create!(user: participant, topic: pm_topic)
+      Fabricate(:post, topic: pm_topic, user: user, raw: "the original private message")
+      reply = Fabricate(:post, topic: pm_topic, user: user, raw: "internal reply content")
+      PostAlerter.post_created(reply)
+      job_args = Jobs::GroupSmtpEmail.jobs.last["args"].first
+      expect(job_args["post_id"]).to eq(reply.id)
+
+      sign_in(admin)
+      put "/posts/#{reply.id}/post_type.json", params: { post_type: Post.types[:whisper] }
+      expect(response.status).to eq(200)
+      put "/posts/#{reply.id}.json", params: { post: { raw: "staff only whisper content" } }
+      expect(response.status).to eq(200)
+      expect(reply.reload.post_type).to eq(Post.types[:whisper])
+
+      ActionMailer::Base.deliveries.clear
+      Jobs::GroupSmtpEmail.new.execute(job_args)
+
+      expect(ActionMailer::Base.deliveries).to be_empty
+    end
   end
 
   describe "#rebake" do
@@ -2118,6 +2145,26 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(403)
+      end
+
+      it "rejects a whisper as the first post of a new topic" do
+        staff_key = ApiKey.create!(user: admin).key
+
+        expect do
+          post "/posts.json",
+               params: {
+                 title: "this is a whispered topic",
+                 raw: "this is a staff whisper",
+                 whisper: true,
+               },
+               headers: {
+                 HTTP_API_USERNAME: admin.username,
+                 HTTP_API_KEY: staff_key,
+               }
+        end.not_to change { Topic.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq([I18n.t("move_posts.first_post_is_whisper")])
       end
 
       it "allows staff to create whispers with boolean parameter" do

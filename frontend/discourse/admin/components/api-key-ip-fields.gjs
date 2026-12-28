@@ -17,6 +17,24 @@ function validateAddresses(name, value, { addError }) {
   }
 }
 
+/**
+ * Lists the ways a key can limit the addresses it is used from.
+ *
+ * @param {boolean} editing - Whether an existing key is edited; only then can it block every address.
+ * @returns {Array<{id: string, name: string}>} The modes, in the order they are offered.
+ */
+function ipModeOptions(editing) {
+  const options = [
+    { id: "site", name: i18n("admin.api.ip.site") },
+    { id: "only", name: i18n("admin.api.ip.only") },
+    { id: "extend", name: i18n("admin.api.ip.extend") },
+  ];
+  if (editing) {
+    options.push({ id: "block", name: i18n("admin.api.ip.block") });
+  }
+  return options;
+}
+
 const ApiKeyIpFields = <template>
   <div class="api-key-ip-fields" ...attributes>
     {{#if @invalid}}
@@ -34,22 +52,11 @@ const ApiKeyIpFields = <template>
       @validation="required"
       as |field|
     >
-      <field.Control aria-label={{i18n "admin.api.ip.title"}} as |select|>
-        <select.Option @value="site">{{i18n
-            "admin.api.ip.site"
-          }}</select.Option>
-        <select.Option @value="only">{{i18n
-            "admin.api.ip.only"
-          }}</select.Option>
-        <select.Option @value="extend">{{i18n
-            "admin.api.ip.extend"
-          }}</select.Option>
-        {{#if @editing}}
-          <select.Option @value="block">{{i18n
-              "admin.api.ip.block"
-            }}</select.Option>
-        {{/if}}
-      </field.Control>
+      <field.Control
+        aria-label={{i18n "admin.api.ip.title"}}
+        @options={{ipModeOptions @editing}}
+        @variant="static"
+      />
     </@form.Field>
     {{#if (includesSiteDefault @data.ipMode)}}
       <ApiKeyIpSummary

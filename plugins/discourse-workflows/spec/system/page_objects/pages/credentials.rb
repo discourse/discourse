@@ -30,7 +30,10 @@ module PageObjects
         end
 
         def select_credential_type(type)
-          find(".d-modal select[name='credential_type']").select(type)
+          PageObjects::Components::FormKit
+            .new(".d-modal .form-kit")
+            .field("credential_type")
+            .select(type)
           self
         end
 

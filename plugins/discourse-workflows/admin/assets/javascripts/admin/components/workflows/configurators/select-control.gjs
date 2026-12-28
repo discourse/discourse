@@ -41,13 +41,11 @@ export default class SelectControl extends Component {
     >
       <@field.Control
         @includeNone={{this.includeNone}}
+        @labelField="label"
         @nonePlaceholder={{this.nonePlaceholder}}
-        as |c|
-      >
-        {{#each this.options as |choice|}}
-          <c.Option @value={{choice.value}}>{{choice.label}}</c.Option>
-        {{/each}}
-      </@field.Control>
+        @options={{this.options}}
+        @valueField="value"
+      />
     </ExpressionWrapper>
   </template>
 }

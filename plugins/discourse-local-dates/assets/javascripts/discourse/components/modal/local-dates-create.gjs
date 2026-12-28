@@ -20,6 +20,8 @@ import DCalendarDateTimeInput from "discourse/ui-kit/d-calendar-date-time-input"
 import DModal from "discourse/ui-kit/d-modal";
 import DTextField from "discourse/ui-kit/d-text-field";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import { i18n } from "discourse-i18n";
 import generateDateMarkup from "discourse/plugins/discourse-local-dates/lib/local-date-markup-generator";
 
@@ -443,11 +445,22 @@ export default class LocalDatesCreate extends Component {
               </div>
 
               {{#if this.site.desktopView}}
-                <TimezoneInput
-                  @onChange={{fn (mut this.timezone)}}
-                  @options={{hash icon="globe"}}
-                  @value={{this.timezone}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectTimezone
+                    @icon="globe"
+                    @identifier="local-dates-timezone"
+                    @onChange={{fn (mut this.timezone)}}
+                    @showCurrentTime={{false}}
+                    @value={{this.timezone}}
+                  />
+                {{else}}
+                  <TimezoneInput
+                    @onChange={{fn (mut this.timezone)}}
+                    @options={{hash icon="globe"}}
+                    @value={{this.timezone}}
+                  />
+                {{/if}}
               {{/if}}
             </div>
 
@@ -465,11 +478,22 @@ export default class LocalDatesCreate extends Component {
             </div>
 
             {{#if this.site.mobileView}}
-              <TimezoneInput
-                @onChange={{fn (mut this.timezone)}}
-                @options={{hash icon="globe"}}
-                @value={{this.timezone}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectTimezone
+                  @icon="globe"
+                  @identifier="local-dates-timezone"
+                  @onChange={{fn (mut this.timezone)}}
+                  @showCurrentTime={{false}}
+                  @value={{this.timezone}}
+                />
+              {{else}}
+                <TimezoneInput
+                  @onChange={{fn (mut this.timezone)}}
+                  @options={{hash icon="globe"}}
+                  @value={{this.timezone}}
+                />
+              {{/if}}
             {{/if}}
           </div>
 
@@ -477,7 +501,10 @@ export default class LocalDatesCreate extends Component {
             <div class="advanced-options">
               {{#unless this.isRange}}
                 <div class="control-group recurrence">
-                  <label class="control-label">
+                  <label
+                    class="control-label"
+                    id="local-dates-recurrence-label"
+                  >
                     {{i18n "discourse_local_dates.create.form.recurring_title"}}
                   </label>
                   <p>{{trustHTML
@@ -486,36 +513,67 @@ export default class LocalDatesCreate extends Component {
                       )
                     }}</p>
                   <div class="controls">
-                    <ComboBox
-                      class="recurrence-input"
-                      @content={{this.recurringOptions}}
-                      @onChange={{fn (mut this.recurring)}}
-                      @options={{hash
-                        none="discourse_local_dates.create.form.recurring_none"
-                      }}
-                      @value={{this.recurring}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelect
+                        class="recurrence-input"
+                        @ariaLabelledBy="local-dates-recurrence-label"
+                        @noneOption={{true}}
+                        @onChange={{fn (mut this.recurring)}}
+                        @options={{this.recurringOptions}}
+                        @texts={{hash
+                          noneLabel=(i18n
+                            "discourse_local_dates.create.form.recurring_none"
+                          )
+                        }}
+                        @value={{this.recurring}}
+                        @variant="static"
+                      />
+                    {{else}}
+                      <ComboBox
+                        class="recurrence-input"
+                        @content={{this.recurringOptions}}
+                        @onChange={{fn (mut this.recurring)}}
+                        @options={{hash
+                          none="discourse_local_dates.create.form.recurring_none"
+                        }}
+                        @value={{this.recurring}}
+                      />
+                    {{/if}}
                   </div>
                 </div>
               {{/unless}}
 
               <div class="control-group timezones">
-                <label>{{i18n
-                    "discourse_local_dates.create.form.timezones_title"
-                  }}</label>
+                <label id="local-dates-timezones-label">
+                  {{~i18n "discourse_local_dates.create.form.timezones_title"~}}
+                </label>
                 <p>{{i18n
                     "discourse_local_dates.create.form.timezones_description"
                   }}</p>
                 <div class="controls">
-                  <MultiSelect
-                    class="timezones-input"
-                    @content={{this.allTimezones}}
-                    @nameProperty={{null}}
-                    @onChange={{this.updateTimezones}}
-                    @options={{hash allowAny=false maximum=5}}
-                    @value={{this.timezones}}
-                    @valueProperty={{null}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectTimezone
+                      class="timezones-input"
+                      @ariaLabelledBy="local-dates-timezones-label"
+                      @maximum={{5}}
+                      @multiple={{true}}
+                      @onChange={{this.updateTimezones}}
+                      @showCurrentTime={{false}}
+                      @value={{this.timezones}}
+                    />
+                  {{else}}
+                    <MultiSelect
+                      class="timezones-input"
+                      @content={{this.allTimezones}}
+                      @nameProperty={{null}}
+                      @onChange={{this.updateTimezones}}
+                      @options={{hash allowAny=false maximum=5}}
+                      @value={{this.timezones}}
+                      @valueProperty={{null}}
+                    />
+                  {{/if}}
                 </div>
               </div>
 

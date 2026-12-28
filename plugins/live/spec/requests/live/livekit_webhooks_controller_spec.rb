@@ -187,7 +187,7 @@ RSpec.describe Live::LivekitWebhooksController do
 
       it "rejects a body that does not match the signed hash" do
         signed_body = event_for.to_json
-        tampered_body = event_for(identity: "999").to_json
+        tampered_body = event_for(identity: (user.id + 1).to_s).to_json
 
         post "/live/livekit/webhook", params: tampered_body, headers: signed_headers(signed_body)
 

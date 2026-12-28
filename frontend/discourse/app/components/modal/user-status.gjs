@@ -33,6 +33,7 @@ export default class UserStatusModal extends Component {
   @service siteSettings;
 
   @tracked emojiChosen = false;
+  @tracked customTimeIncomplete = false;
   @tracked loadedUser;
 
   status = trackedObject({
@@ -96,7 +97,11 @@ export default class UserStatusModal extends Component {
   }
 
   get saveDisabled() {
-    return !this.status?.emoji || !this.status?.description;
+    return (
+      !this.status?.emoji ||
+      !this.status?.description ||
+      this.customTimeIncomplete
+    );
   }
 
   get customTimeShortcutLabels() {
@@ -115,8 +120,9 @@ export default class UserStatusModal extends Component {
   }
 
   @action
-  onTimeSelected(_, time) {
+  onTimeSelected(type, time) {
     this.status.endsAt = time;
+    this.customTimeIncomplete = type === TIME_SHORTCUT_TYPES.CUSTOM && !time;
   }
 
   @action

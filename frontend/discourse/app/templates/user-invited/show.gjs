@@ -85,9 +85,9 @@ export default <template>
                     @label="user.invited.reinvited_all"
                   />
                 </span>
-              {{else if @controller.hasEmailInvites}}
+              {{else if @controller.canResendAllInvites}}
                 <DButton
-                  class="btn-default"
+                  class="btn-default reinvite-all"
                   @action={{@controller.reinviteAll}}
                   @icon="arrows-rotate"
                   @label="user.invited.reinvite_all"

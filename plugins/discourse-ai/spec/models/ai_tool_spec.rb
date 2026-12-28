@@ -71,7 +71,7 @@ RSpec.describe AiTool do
     expect(tool.missing_secret_aliases).to eq([])
   end
 
-  it "can timeout slow JS" do
+  it "stops slow JS when it runs out of fuel" do
     script = <<~JS
       function invoke(params) {
         while (true) {}
@@ -81,10 +81,9 @@ RSpec.describe AiTool do
     tool = create_tool(script: script)
     runner = tool.runner({ "query" => "test" }, llm: nil, bot_user: nil)
 
-    runner.timeout = 5
-
-    result = runner.invoke
-    expect(result[:error]).to eq("Script terminated due to timeout")
+    stub_const(DiscourseAi::Agents::ToolRunner, :FUEL, 100_000_000) do
+      expect(runner.invoke[:error]).to eq("all fuel consumed by JavaScript")
+    end
   end
 
   it "can use sleep function with limits" do

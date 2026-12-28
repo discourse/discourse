@@ -16,7 +16,7 @@ import selectKit, {
   setDefaultState,
 } from "discourse/tests/helpers/select-kit-helper";
 
-const DEPRECATION_ID = "discourse.select-kit-rollout.legacy-render";
+const DEPRECATION_ID = "discourse.legacy-select.select-kit-render";
 
 /** A dropdown of its own that borrows the retired row, as some themes do. */
 class LevelsDropdown extends DropdownSelectBox {

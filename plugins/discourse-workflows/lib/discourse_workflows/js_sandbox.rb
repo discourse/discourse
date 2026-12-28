@@ -2,10 +2,10 @@
 
 module DiscourseWorkflows
   class JsSandbox
-    EVAL_TIMEOUT_MS = 100
+    FUEL = 2_500_000_000
     MAX_INJECTED_JSON_BYTES = 5.megabytes
-    MAX_MEMORY_BYTES = 50.megabytes
-    MARSHAL_STACK_DEPTH = 20
+    MAX_MEMORY_BYTES = 64.megabytes
+    MAX_CALLS = 500
 
     attr_reader :js_context, :log
 
@@ -13,6 +13,10 @@ module DiscourseWorkflows
     end
 
     class SandboxError < StandardError
+    end
+
+    # The sandbox can't run any more JavaScript.
+    class SandboxTerminatedError < SandboxError
     end
 
     class PayloadTooLargeError < StandardError
@@ -38,42 +42,23 @@ module DiscourseWorkflows
     end
 
     def eval(code)
-      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      @js_context.eval(code)
-    rescue MiniRacer::ScriptTerminatedError
-      raise BudgetExceededError, "JavaScript evaluation exceeded #{EVAL_TIMEOUT_MS}ms time limit"
-    rescue MiniRacer::Error => e
-      raise SandboxError, "Sandbox execution failed: #{e.message}"
-    rescue SandboxError, PayloadTooLargeError
-      raise
-    rescue StandardError => e
-      raise SandboxError, "Sandbox execution failed: #{e.message}"
-    ensure
-      finish_eval!(started_at)
+      run_js { @js_context.eval(code) }
     end
 
     def rebind_code_item(item, item_index: 0)
-      item_js = serialize_json_payload(item, label: "$input.item")
-      self.eval("$input.item = #{item_js}; __itemIndex = #{item_index};")
+      call_js("__rebindCodeItem", json_value(item, label: "$input.item"), item_index)
     end
 
     def rebind_expression_item(item, item_index: 0)
-      item_js = serialize_json_payload(item, label: "$input.item")
-      self.eval(
-        "$input.item = #{item_js}; " \
-          "__data[\"__inputItem\"] = $input.item; " \
-          "__data[\"$json\"] = $input.item.json; " \
-          "__data[\"$itemIndex\"] = #{item_index};",
-      )
+      call_js("__rebindExpressionItem", json_value(item, label: "$input.item"), item_index)
     end
 
     def declare_json(name, value)
-      value_js = serialize_json_payload(value, label: name)
-      self.eval("var #{name} = #{value_js};")
+      call_js("__declareGlobal", name, json_value(value, label: name))
     end
 
-    def attach(name, callable)
-      @js_context.attach(name, callable)
+    def attach(name, callable, max_calls: MAX_CALLS)
+      @js_context.attach(name, callable, max_calls:)
     end
 
     def self.serialize_json_payload(value, label:)
@@ -83,6 +68,10 @@ module DiscourseWorkflows
 
       raise PayloadTooLargeError,
             "Sandbox payload '#{label}' exceeds #{MAX_INJECTED_JSON_BYTES} bytes"
+    end
+
+    def disposed?
+      @js_context.nil? || @js_context.disposed?
     end
 
     def dispose
@@ -110,22 +99,80 @@ module DiscourseWorkflows
 
     private
 
+    def call_js(function_name, *args)
+      run_js { @js_context.call(function_name, *args) }
+    end
+
+    def run_js(&block)
+      raise @termination_error if @termination_error
+
+      guarded(&block)
+    rescue BudgetExceededError, SandboxTerminatedError => e
+      @termination_error ||= e if disposed?
+      raise
+    end
+
+    def guarded
+      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      yield
+    rescue QuickRacer::ScriptTerminatedError => e
+      raise BudgetExceededError, e.message
+    rescue QuickRacer::Error => e
+      message = e.try(:js_message) || e.message
+      raise SandboxTerminatedError, "JavaScript sandbox stopped: #{message}" if disposed?
+      raise SandboxError, "Sandbox execution failed: #{message}"
+    rescue SandboxError, PayloadTooLargeError
+      raise
+    rescue StandardError => e
+      raise SandboxError, "Sandbox execution failed: #{e.message}"
+    ensure
+      finish_eval!(started_at)
+    end
+
     def create_js_context
-      MiniRacer::Context.new(
-        timeout: EVAL_TIMEOUT_MS,
-        max_memory: MAX_MEMORY_BYTES,
-        marshal_stack_depth: MARSHAL_STACK_DEPTH,
-      )
+      QuickRacer::Context.new(fuel: FUEL, max_memory: MAX_MEMORY_BYTES)
     end
 
     def setup_core_environment!
-      @js_context.attach("__getSiteSetting", method(:fetch_site_setting))
-      @js_context.attach("__getNodeItem", method(:fetch_node_item))
-      @js_context.attach("__getNodeItems", method(:fetch_node_items))
-      @js_context.attach("__getNodeContext", method(:fetch_node_context))
-      @js_context.attach("__getNodeParams", method(:fetch_node_params))
-      @js_context.attach("__isNodeExecuted", method(:node_executed?))
-      @js_context.attach("__absoluteUrl", method(:absolute_url))
+      attach("__getSiteSetting", method(:fetch_site_setting))
+      attach("__getNodeItem", method(:fetch_node_item))
+      attach("__getNodeItems", method(:fetch_node_items))
+      attach("__getNodeContext", method(:fetch_node_context))
+      attach("__getNodeParams", method(:fetch_node_params))
+      attach("__isNodeExecuted", method(:node_executed?))
+      attach("__absoluteUrl", method(:absolute_url))
+
+      eval(<<~JS)
+        (function(global) {
+          var defineProperty = Object.defineProperty;
+          var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+
+          function hostFunction(name, fn) {
+            defineProperty(global, name, { value: fn });
+          }
+
+          // Behaves like a global `var`, so inherited setters such as `__proto__` never run.
+          hostFunction("__declareGlobal", function(name, value) {
+            if (getOwnPropertyDescriptor(global, name)) {
+              global[name] = value;
+            } else {
+              defineProperty(global, name, { value: value, writable: true, enumerable: true });
+            }
+          });
+
+          hostFunction("__rebindCodeItem", function(item, itemIndex) {
+            $input.item = item;
+            __itemIndex = itemIndex;
+          });
+
+          hostFunction("__rebindExpressionItem", function(item, itemIndex) {
+            $input.item = item;
+            __data["__inputItem"] = $input.item;
+            __data["$json"] = $input.item.json;
+            __data["$itemIndex"] = itemIndex;
+          });
+        })(globalThis);
+      JS
 
       execution = @workflow_context.fetch("__execution") { {} }
       declare_json("__vars", @vars)
@@ -289,9 +336,9 @@ module DiscourseWorkflows
     def setup_console_capture!
       @log = Executor::StepLog.new
       capture = proc { |level, *args| @log.public_send(level, args.map(&:to_s).join(" ")) }
-      @js_context.attach("__captureLog", proc { |*args| capture.call(:info, *args) })
-      @js_context.attach("__captureWarn", proc { |*args| capture.call(:warn, *args) })
-      @js_context.attach("__captureError", proc { |*args| capture.call(:error, *args) })
+      attach("__captureLog", proc { |*args| capture.call(:info, *args) })
+      attach("__captureWarn", proc { |*args| capture.call(:warn, *args) })
+      attach("__captureError", proc { |*args| capture.call(:error, *args) })
 
       eval(<<~JS)
         Object.defineProperty(this, 'console', {
@@ -306,14 +353,26 @@ module DiscourseWorkflows
     end
 
     def finish_eval!(started_at)
-      return unless started_at
+      return unless started_at && @budget_tracker
 
-      elapsed_ms = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1000.0
-      @budget_tracker&.charge!(elapsed_ms)
+      @budget_tracker.charge!(
+        fuel: @js_context&.fuel_consumed.to_i,
+        elapsed_ms: elapsed_ms(started_at),
+      )
+    end
+
+    def elapsed_ms(started_at)
+      (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1000.0
     end
 
     def serialize_json_payload(value, label:)
       self.class.serialize_json_payload(value, label:)
+    end
+
+    def json_value(value, label:)
+      json = value.as_json
+      serialize_json_payload(json, label:)
+      json
     end
   end
 end

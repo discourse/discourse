@@ -605,6 +605,19 @@ class User < ActiveRecord::Base
     end
   end
 
+  def self.ids_by_username_or_email(values, allow_emails: true)
+    emails, usernames = values.partition { |value| allow_emails && value.include?("@") }
+    usernames = usernames.index_with { |username| normalize_username(username) }
+    emails = emails.index_with { |email| Email.downcase(email) }
+
+    ids = where(username_lower: usernames.values).pluck(:username_lower, :id).to_h
+    if emails.present?
+      ids.merge!(with_email(emails.values).pluck("lower(user_emails.email)", :id).to_h)
+    end
+
+    usernames.merge(emails).transform_values { |key| ids[key] }.compact
+  end
+
   def self.find_by_email(email, primary: false)
     if primary
       with_primary_email(Email.downcase(email)).first
@@ -800,7 +813,8 @@ class User < ActiveRecord::Base
     notification_feed.counts.unseen_of_type(Notification.types[:private_message])
   end
 
-  MAX_UNREAD_NOTIFICATIONS = 99
+  # One more than the 99 we display, so that clients know when to show "99+"
+  MAX_UNREAD_NOTIFICATIONS = 100
 
   def self.max_unread_notifications
     @max_unread_notifications ||= MAX_UNREAD_NOTIFICATIONS
@@ -1034,6 +1048,15 @@ class User < ActiveRecord::Base
 
   def seen_before?
     last_seen_at.present?
+  end
+
+  def unverified_registration?
+    !active? && !seen_before? && !email_tokens.where(confirmed: true).exists? &&
+      single_sign_on_record&.external_email.blank?
+  end
+
+  def unverified_registration_password?
+    unverified_registration? && user_password.present?
   end
 
   def seen_since?(datetime)
@@ -1499,9 +1522,18 @@ class User < ActiveRecord::Base
       single_sign_on_record&.external_email&.downcase == email
   end
 
-  def activate(activation_email = email)
+  def activate(
+    activation_email = email,
+    invalidate_unverified_password: false,
+    preserve_associated_account_id: nil
+  )
     email_token = email_tokens.create!(email: activation_email, scope: EmailToken.scopes[:signup])
-    EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
+    EmailToken.confirm(
+      email_token.token,
+      scope: EmailToken.scopes[:signup],
+      invalidate_unverified_password:,
+      preserve_associated_account_id:,
+    )
     reload
   end
 
@@ -1511,6 +1543,10 @@ class User < ActiveRecord::Base
     if reviewable = ReviewableUser.pending.find_by(target: self)
       reviewable.perform(performed_by, :delete_user)
     end
+  end
+
+  def auto_approved?
+    approved? && (approved_by_id.blank? || approved_by_id == Discourse::SYSTEM_USER_ID)
   end
 
   def revoke_approval!

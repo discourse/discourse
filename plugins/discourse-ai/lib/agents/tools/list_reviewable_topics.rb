@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListReviewableTopics < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_reviewable_topics"
 
         def self.signature
@@ -16,7 +18,7 @@ module DiscourseAi
         end
 
         def self.available_for_context?(context)
-          !!context&.user && Guardian.new(context.user).can_see_review_queue?
+          !!context&.user&.guardian&.can_see_review_queue?
         end
 
         def invoke
@@ -24,7 +26,7 @@ module DiscourseAi
           # only the requester can authorize this, never the bot's own account
           # private message reads need their own decision, so the agent leaves them out
           mcp_operation.list!(
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             offset: arguments["offset"],
             limit: arguments["limit"],
             private_messages: false,

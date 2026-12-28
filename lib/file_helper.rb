@@ -72,6 +72,16 @@ class FileHelper
     nil
   end
 
+  MAX_FILENAME_LENGTH = 255
+
+  def self.short_filename(filename)
+    return filename if filename.blank? || filename.length <= MAX_FILENAME_LENGTH
+
+    extension = File.extname(filename)
+    extension = "" if extension.length >= MAX_FILENAME_LENGTH
+    "#{filename[0, MAX_FILENAME_LENGTH - extension.length]}#{extension}"
+  end
+
   # https://guides.rubyonrails.org/security.html#file-uploads
   def self.sanitize_filename(filename)
     filename.strip.tap do |name|

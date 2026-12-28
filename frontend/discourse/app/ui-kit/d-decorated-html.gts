@@ -4,7 +4,7 @@ import { untrack } from "@glimmer/validator";
 import { trackedArray } from "@ember/reactive/collections";
 import { cancel, next } from "@ember/runloop";
 import { isTrustedHTML, type TrustedHTML, trustHTML } from "@ember/template";
-import type { ComponentLike, HelperLike } from "@glint/template";
+import type { ComponentLike } from "@glint/template";
 import helperFn from "discourse/helpers/helper-fn";
 import {
   isProduction,
@@ -126,15 +126,6 @@ interface DecoratedContentArgs {
   decorateArgs?: Record<string, unknown>;
 }
 
-/**
- * TODO(typescript-pending): helperFn returns an untyped Helper class; drop the cast
- * when helperFn takes a typed callback.
- */
-type DecoratedContentHelper = HelperLike<{
-  Args: { Named: DecoratedContentArgs };
-  Return: HTMLDivElement;
-}>;
-
 interface DDecoratedHtmlSignature {
   Args: {
     /** The HTML content to render. It must be wrapped with `trustHTML`. */
@@ -228,7 +219,7 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
     document.adoptNode(cookedDiv);
 
     return cookedDiv;
-  }) as unknown as DecoratedContentHelper;
+  });
   #htmlHelper: DecorateHtmlHelper | undefined;
   #renderDeferred = false;
   #pressedElement: HTMLDivElement | undefined;

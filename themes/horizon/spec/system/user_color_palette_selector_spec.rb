@@ -3,6 +3,8 @@
 require_relative "page_objects/components/user_color_palette_selector"
 
 describe "Horizon theme | User color palette selector" do
+  with_select_controls(false)
+
   let(:set_theme_as_default) { true }
   let!(:theme) do
     horizon_theme = upload_theme(set_theme_as_default: set_theme_as_default)

@@ -9,11 +9,11 @@ RSpec.describe DiscourseAi::Admin::AiFeaturesController do
   fab!(:summarizer_agent, :ai_agent)
   fab!(:alternate_summarizer_agent, :ai_agent)
 
+  include_context "with AI bot enabled"
+
   before do
-    enable_current_plugin
     sign_in(admin)
     assign_fake_provider_to(:ai_default_llm_model)
-    SiteSetting.ai_bot_enabled = true
   end
 
   describe "#index" do

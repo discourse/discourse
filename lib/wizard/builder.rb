@@ -81,7 +81,7 @@ class Wizard
       new_value = updater.fields[field_name.to_sym]
       new_value = field_name if new_value.blank?
 
-      raw.gsub!("<ins>#{old_value}</ins>", new_value) || raw.gsub!(old_value, new_value)
+      raw.gsub!("<ins>#{old_value}</ins>") { new_value } || raw.gsub!(old_value) { new_value }
     end
   end
 end

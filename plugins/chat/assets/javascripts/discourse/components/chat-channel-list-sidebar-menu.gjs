@@ -1,13 +1,16 @@
 import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import { MODES } from "discourse/plugins/chat/discourse/components/chat/message-creator/constants";
 import {
+  CHAT_CHANNEL_LIST_ACTIVE_DAYS,
   CHAT_CHANNEL_LIST_FILTERS,
   CHAT_CHANNEL_LIST_SORTS,
 } from "discourse/plugins/chat/discourse/lib/chat-constants";
@@ -43,6 +46,7 @@ export default class ChatChannelListSidebarMenu extends Component {
   @service currentUser;
   @service modal;
   @service router;
+  @service siteSettings;
 
   get showCreateChannel() {
     return this.args.data?.showCreateChannel && this.currentUser?.staff;
@@ -72,10 +76,65 @@ export default class ChatChannelListSidebarMenu extends Component {
     return this.showCreateChannel || this.showBrowse || this.showNewMessage;
   }
 
+  /**
+   * The role of the menu's rows. A `menu` can't hold a select, so with the new selects the menu is
+   * a dialog with plain buttons.
+   */
+  get itemRole() {
+    return this.siteSettings.enable_new_select_controls
+      ? undefined
+      : "menuitem";
+  }
+
+  get currentFilter() {
+    return this.chatChannelListPreferences.filterFor(this.section);
+  }
+
+  get currentSort() {
+    return this.chatChannelListPreferences.sortFor(this.section);
+  }
+
+  get isSavingFilter() {
+    return this.chatChannelListPreferences.isSavingFilterFor(this.section);
+  }
+
+  get isSavingSort() {
+    return this.chatChannelListPreferences.isSavingSortFor(this.section);
+  }
+
+  @cached
+  get filterOptions() {
+    return Object.entries(FILTER_LABEL_KEYS).map(([id, labelKey]) => ({
+      id,
+      name: i18n(labelKey),
+      description:
+        id === CHAT_CHANNEL_LIST_FILTERS.ACTIVE
+          ? i18n("chat.channel_list.filter.active_description", {
+              days: CHAT_CHANNEL_LIST_ACTIVE_DAYS,
+            })
+          : undefined,
+    }));
+  }
+
+  @cached
+  get sortOptions() {
+    const priorityDescriptionKey =
+      this.section === "dms"
+        ? "chat.channel_list.sort.priority_description_dms"
+        : "chat.channel_list.sort.priority_description";
+
+    return Object.entries(SORT_LABEL_KEYS).map(([id, labelKey]) => ({
+      id,
+      name: i18n(labelKey),
+      description:
+        id === CHAT_CHANNEL_LIST_SORTS.PRIORITY
+          ? i18n(priorityDescriptionKey)
+          : undefined,
+    }));
+  }
+
   get currentFilterLabel() {
-    return i18n(
-      FILTER_LABEL_KEYS[this.chatChannelListPreferences.filterFor(this.section)]
-    );
+    return i18n(FILTER_LABEL_KEYS[this.currentFilter]);
   }
 
   get currentFilterAriaLabel() {
@@ -89,15 +148,27 @@ export default class ChatChannelListSidebarMenu extends Component {
   }
 
   get currentSortLabel() {
-    return i18n(
-      SORT_LABEL_KEYS[this.chatChannelListPreferences.sortFor(this.section)]
-    );
+    return i18n(SORT_LABEL_KEYS[this.currentSort]);
   }
 
   get currentSortAriaLabel() {
     return i18n("chat.channel_list.options.current_sort", {
       sort: this.currentSortLabel,
     });
+  }
+
+  @action
+  async pickFilter(filter) {
+    const { section, chatChannelListPreferences } = this;
+    await this.args.close?.();
+    await chatChannelListPreferences.setFilter(section, filter);
+  }
+
+  @action
+  async pickSort(sort) {
+    const { section, chatChannelListPreferences } = this;
+    await this.args.close?.();
+    await chatChannelListPreferences.setSort(section, sort);
   }
 
   @action
@@ -147,7 +218,7 @@ export default class ChatChannelListSidebarMenu extends Component {
         <dropdown.item role="none">
           <DButton
             data-menu-option-id="createChannel"
-            role="menuitem"
+            role={{this.itemRole}}
             @action={{this.openCreateChannel}}
             @label="chat.channels_list_popup.create"
             @suffixIcon="plus"
@@ -159,7 +230,7 @@ export default class ChatChannelListSidebarMenu extends Component {
         <dropdown.item role="none">
           <DButton
             data-menu-option-id="browseChannels"
-            role="menuitem"
+            role={{this.itemRole}}
             @action={{this.browseChannels}}
             @label="chat.channels_list_popup.browse"
           />
@@ -170,7 +241,7 @@ export default class ChatChannelListSidebarMenu extends Component {
         <dropdown.item role="none">
           <DButton
             data-menu-option-id="startDm"
-            role="menuitem"
+            role={{this.itemRole}}
             @action={{this.openNewMessage}}
             @label="chat.direct_messages.new"
             @suffixIcon="plus"
@@ -182,7 +253,7 @@ export default class ChatChannelListSidebarMenu extends Component {
         <dropdown.item role="none">
           <DButton
             data-menu-option-id="startGroupChat"
-            role="menuitem"
+            role={{this.itemRole}}
             @action={{this.openNewGroupChat}}
             @label="chat.direct_messages.new_group"
             @suffixIcon="plus"
@@ -194,72 +265,113 @@ export default class ChatChannelListSidebarMenu extends Component {
         <dropdown.divider role="none" />
       {{/if}}
 
-      {{#if this.showFilter}}
-        <dropdown.subheader role="presentation">
-          {{i18n "chat.channel_list.options.filter"}}
-        </dropdown.subheader>
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        {{#if this.showFilter}}
+          <dropdown.item role="none">
+            <DSelect
+              data-menu-option-id="filterChannels"
+              @clearMode="never"
+              @descriptionField="description"
+              @disabled={{this.isSavingFilter}}
+              @identifier="chat-channel-list-filter"
+              @menuItem={{true}}
+              @onSelect={{this.pickFilter}}
+              @options={{this.filterOptions}}
+              @texts={{hash caption=(i18n "chat.channel_list.options.filter")}}
+              @value={{this.currentFilter}}
+              @variant="static"
+            />
+          </dropdown.item>
+        {{/if}}
 
-        <dropdown.item role="none">
-          <DMenu
-            aria-haspopup="menu"
-            data-menu-option-id="filterChannels"
-            role="menuitem"
-            @ariaLabel={{this.currentFilterAriaLabel}}
-            @contentRole="menu"
-            @groupIdentifier="chat-channel-list-options-submenu"
-            @identifier="chat-channel-list-filter-menu"
-            @label={{this.currentFilterLabel}}
-            @modalForMobile={{true}}
-            @offset={{hash mainAxis=10 crossAxis=-5}}
-            @placement="right-start"
-          >
-            <:trigger>
-              <span class="d-button__suffix-icon">{{dIcon "angle-right"}}</span>
-            </:trigger>
-            <:content as |submenu|>
-              <ChatChannelListFilterMenu
-                @closeParent={{@close}}
-                @closeSubmenu={{submenu.close}}
-                @section={{this.section}}
-              />
-            </:content>
-          </DMenu>
-        </dropdown.item>
-      {{/if}}
+        {{#if this.showSort}}
+          <dropdown.item role="none">
+            <DSelect
+              data-menu-option-id="sortChannels"
+              @clearMode="never"
+              @descriptionField="description"
+              @disabled={{this.isSavingSort}}
+              @identifier="chat-channel-list-sort"
+              @menuItem={{true}}
+              @onSelect={{this.pickSort}}
+              @options={{this.sortOptions}}
+              @texts={{hash caption=(i18n "chat.channel_list.options.sort")}}
+              @value={{this.currentSort}}
+              @variant="static"
+            />
+          </dropdown.item>
+        {{/if}}
+      {{else}}
+        {{#if this.showFilter}}
+          <dropdown.subheader role="presentation">
+            {{i18n "chat.channel_list.options.filter"}}
+          </dropdown.subheader>
 
-      {{#if this.showSort}}
-        <dropdown.subheader role="presentation">
-          {{i18n "chat.channel_list.options.sort"}}
-        </dropdown.subheader>
+          <dropdown.item role="none">
+            <DMenu
+              aria-haspopup="menu"
+              data-menu-option-id="filterChannels"
+              role="menuitem"
+              @ariaLabel={{this.currentFilterAriaLabel}}
+              @contentRole="menu"
+              @groupIdentifier="chat-channel-list-options-submenu"
+              @identifier="chat-channel-list-filter-menu"
+              @label={{this.currentFilterLabel}}
+              @modalForMobile={{true}}
+              @offset={{hash mainAxis=10 crossAxis=-5}}
+              @placement="right-start"
+            >
+              <:trigger>
+                <span class="d-button__suffix-icon">{{dIcon
+                    "angle-right"
+                  }}</span>
+              </:trigger>
+              <:content as |submenu|>
+                <ChatChannelListFilterMenu
+                  @closeParent={{@close}}
+                  @closeSubmenu={{submenu.close}}
+                  @section={{this.section}}
+                />
+              </:content>
+            </DMenu>
+          </dropdown.item>
+        {{/if}}
 
-        <dropdown.item role="none">
-          <DMenu
-            aria-haspopup="menu"
-            data-menu-option-id="sortChannels"
-            role="menuitem"
-            @ariaLabel={{this.currentSortAriaLabel}}
-            @contentRole="menu"
-            @groupIdentifier="chat-channel-list-options-submenu"
-            @identifier="chat-channel-list-sort-menu"
-            @label={{this.currentSortLabel}}
-            @modalForMobile={{true}}
-            @offset={{hash mainAxis=10 crossAxis=-5}}
-            @placement="right-start"
-          >
-            <:trigger>
-              <span class="d-button__suffix-icon">
-                {{dIcon "angle-right"}}
-              </span>
-            </:trigger>
-            <:content as |submenu|>
-              <ChatChannelListSortMenu
-                @closeParent={{@close}}
-                @closeSubmenu={{submenu.close}}
-                @section={{this.section}}
-              />
-            </:content>
-          </DMenu>
-        </dropdown.item>
+        {{#if this.showSort}}
+          <dropdown.subheader role="presentation">
+            {{i18n "chat.channel_list.options.sort"}}
+          </dropdown.subheader>
+
+          <dropdown.item role="none">
+            <DMenu
+              aria-haspopup="menu"
+              data-menu-option-id="sortChannels"
+              role="menuitem"
+              @ariaLabel={{this.currentSortAriaLabel}}
+              @contentRole="menu"
+              @groupIdentifier="chat-channel-list-options-submenu"
+              @identifier="chat-channel-list-sort-menu"
+              @label={{this.currentSortLabel}}
+              @modalForMobile={{true}}
+              @offset={{hash mainAxis=10 crossAxis=-5}}
+              @placement="right-start"
+            >
+              <:trigger>
+                <span class="d-button__suffix-icon">
+                  {{dIcon "angle-right"}}
+                </span>
+              </:trigger>
+              <:content as |submenu|>
+                <ChatChannelListSortMenu
+                  @closeParent={{@close}}
+                  @closeSubmenu={{submenu.close}}
+                  @section={{this.section}}
+                />
+              </:content>
+            </DMenu>
+          </dropdown.item>
+        {{/if}}
       {{/if}}
     </DDropdownMenu>
   </template>

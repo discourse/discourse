@@ -40,9 +40,16 @@ Only map a negative verdict to an **explicitly allowed action identifier** for t
 ## AI suggestions and bulk safety
 
 - Include all five outcomes, not just actionable rows. Show the user (including the target of an account review), item link, reason, excerpt, assessment, proposed effect and any blocker. Link to individual review for waiting, uncertain and blocked rows. When an action requires moderator input, use its label as the link to individual review and keep the bulk checkbox disabled. Use the actual stored reason and only show timing or other details when available.
-- Start unchecked. Select all applies only to eligible rows on the displayed page. Changing filters cannot leave hidden selections. No bulk action for waiting, uncertain, private conversations, missing permissions, unmet claims, required input, client-only actions, custom modals or required DSA classification.
+- **Eligible only** is off by default. It filters across all pages after the outcome and reason filters, respecting the viewing moderator’s permissions and claims.
+- **Select eligible on this page** starts unchecked and selects only eligible rows on the displayed page. Changing filters cannot leave hidden selections. No bulk action for waiting, uncertain, private conversations, missing permissions, unmet claims, required input, client-only actions, custom modals or required DSA classification.
 - Confirm the exact selected actions grouped by effect and affected users. Distinguish approval-only batches from destructive ones. Explain email/IP blocking when applicable. Show when approval or restoration also lifts an associated automatic silence, both on the item and before confirming the batch. Do not infer that effect from fast typing alone or promise to remove an unrelated silence.
 - Apply through the existing review action endpoint as the current moderator with the item version, suggestion ID and displayed silence effect. Recheck the suggestion and effect on submission. **Agree and edit** deliberately replaces the assessed text; let the native composer verify the saved revision. Respect Guardian, claims, confirmations and conflict handling. Report partial failures and refresh counts; never reapply a successful action when retrying a failure.
+
+### Troubleshooting unavailable actions
+
+When **Other action** appears with **Action unavailable**, an older scan scored an action that the viewing moderator cannot currently use. For example, a hidden flagged post can offer **Ignore** to the system account alone. Compare the saved `action_name` with `actions_for` for the moderator and the system account. The browser response omits unavailable action names.
+
+**Eligible only** hides blocked rows. **Scan remaining** handles missing or outdated versions. **Re-scan uncertain items** skips confident action-only scans. Neither a claim nor a required input makes an otherwise available action eligible for the repair.
 
 ## Scanning and community instructions
 
@@ -50,7 +57,7 @@ Only map a negative verdict to an **explicitly allowed action identifier** for t
 - Reuse bounded background batches, the credit checks and the consecutive-error cutoff. Allow admins to **Scan remaining** and pause the backlog without applying any actions. A pause stops further backlog work, not a request already in flight. Refresh progress while work is outstanding. Explain missing configuration or unavailable credits instead of implying that a scan is running.
 - Do not repeatedly charge for completed refusals or low-confidence results. Avoid duplicate work across scheduled and requested scans. Leave transient failures retryable. Check pending state and version before persisting; discard stale results and invalidate outdated assessments on a new review cycle, content edit or flag change, even when suggestions are disabled. Never advance the core review version just to invalidate an assessment.
 - In the existing **Discourse AI → Review queue** feature editor, add an optional, admin-only **Custom instructions** multiline setting (maximum 2,000 characters) beside the detection and action confidence settings. Example guidance: “Members often paste translated drafts. Fast typing alone is not spam. Check for unsolicited promotion.”
-- Save instructions for future scans of all supported types. Offer an explicit **Re-scan uncertain items** option with a count, scoped to pending uncertain assessments, not confident suggestions, resolved items or the waiting backlog. Saving alone must not trigger a paid full re-scan. Make clear that re-scanning uses the model and never applies moderation. Record whether custom instructions were used; do not expose the text to non-admins. A preview may show an existing assessment or a changed cutoff, never a fabricated model response.
+- Save instructions for future scans of all supported types. Offer **Re-scan uncertain items** with a count and the credit notice beneath its checkbox. Skip resolved items and the waiting backlog. Saving alone must not trigger a paid full re-scan. Make clear that re-scanning uses the model and never applies moderation. Record whether custom instructions were used; do not expose the text to non-admins. A preview may show an existing assessment or a changed cutoff, never a fabricated model response.
 
 ## Integration boundaries
 

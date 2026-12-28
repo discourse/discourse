@@ -76,11 +76,16 @@ RSpec.describe Tag do
   end
 
   describe "#top_tags" do
+    # Leaves out the counts, which only the count spec checks.
+    def top_tags(**opts)
+      Tag.top_tags(**opts).map { |tag| tag.except(:count) }
+    end
+
     context "when nothing has been tagged" do
       let!(:tags) { Fabricate.times(3, :tag) }
 
       it "returns nothing" do
-        expect(Tag.top_tags.sort).to be_empty
+        expect(top_tags.sort).to be_empty
       end
     end
 
@@ -89,9 +94,34 @@ RSpec.describe Tag do
       let!(:tags) { Fabricate.times(3, :tag, topics: [tagged_topic]) }
 
       it "returns all tags" do
-        expect(Tag.top_tags).to contain_exactly(
+        expect(top_tags).to contain_exactly(
           *tags.map { |t| { id: t.id, name: t.name, slug: t.slug } },
         )
+      end
+
+      it "adds a tag's description when it has one, up to 201 characters" do
+        tags[0].update!(description: "x" * 300)
+        tags[1].update!(description: "Loud music")
+        expected = [
+          { id: tags[0].id, name: tags[0].name, slug: tags[0].slug, description: "x" * 201 },
+          { id: tags[1].id, name: tags[1].name, slug: tags[1].slug, description: "Loud music" },
+          { id: tags[2].id, name: tags[2].name, slug: tags[2].slug },
+        ]
+
+        expect(top_tags).to contain_exactly(*expected)
+
+        SiteSetting.content_localization_enabled = true
+        expect(top_tags).to contain_exactly(*expected)
+      end
+
+      it "adds each tag's topic count, counted as the tag search counts it" do
+        tags[0].update_columns(public_topic_count: 3, staff_topic_count: 5)
+        count_for = ->(guardian) do
+          Tag.top_tags(guardian:).find { |tag| tag[:id] == tags[0].id }[:count]
+        end
+
+        expect(count_for.(Guardian.new)).to eq(3)
+        expect(count_for.(Guardian.new(Fabricate(:admin)))).to eq(5)
       end
     end
 
@@ -113,27 +143,27 @@ RSpec.describe Tag do
       end
 
       it "works correctly" do
-        expect(Tag.top_tags(category: category1)).to eq(
+        expect(top_tags(category: category1)).to eq(
           [{ id: tags[0].id, name: tags[0].name, slug: tags[0].slug }],
         )
-        expect(Tag.top_tags(guardian: Guardian.new(Fabricate(:admin)))).to contain_exactly(
+        expect(top_tags(guardian: Guardian.new(Fabricate(:admin)))).to contain_exactly(
           { id: tags[0].id, name: tags[0].name, slug: tags[0].slug },
           { id: tags[1].id, name: tags[1].name, slug: tags[1].slug },
           { id: tags[2].id, name: tags[2].name, slug: tags[2].slug },
         )
         expect(
-          Tag.top_tags(category: private_category, guardian: Guardian.new(Fabricate(:admin))),
+          top_tags(category: private_category, guardian: Guardian.new(Fabricate(:admin))),
         ).to eq([{ id: tags[2].id, name: tags[2].name, slug: tags[2].slug }])
 
-        expect(Tag.top_tags).to contain_exactly(
+        expect(top_tags).to contain_exactly(
           { id: tags[0].id, name: tags[0].name, slug: tags[0].slug },
           { id: tags[1].id, name: tags[1].name, slug: tags[1].slug },
         )
-        expect(Tag.top_tags(category: private_category)).to be_empty
+        expect(top_tags(category: private_category)).to be_empty
 
         sub_category = Fabricate(:category, parent_category_id: category1.id)
         Fabricate(:topic, category: sub_category, tags: [tags[1]])
-        expect(Tag.top_tags(category: category1)).to contain_exactly(
+        expect(top_tags(category: category1)).to contain_exactly(
           { id: tags[0].id, name: tags[0].name, slug: tags[0].slug },
           { id: tags[1].id, name: tags[1].name, slug: tags[1].slug },
         )
@@ -153,20 +183,20 @@ RSpec.describe Tag do
       end
 
       it "for category with restricted tags, lists those tags" do
-        expect(Tag.top_tags(category: category1)).to eq(
+        expect(top_tags(category: category1)).to eq(
           [{ id: tags[0].id, name: tags[0].name, slug: tags[0].slug }],
         )
       end
 
       it "for category without tags, lists allowed tags" do
-        expect(Tag.top_tags(category: category2)).to contain_exactly(
+        expect(top_tags(category: category2)).to contain_exactly(
           { id: tags[1].id, name: tags[1].name, slug: tags[1].slug },
           { id: tags[2].id, name: tags[2].name, slug: tags[2].slug },
         )
       end
 
       it "for no category arg, lists all tags" do
-        expect(Tag.top_tags).to contain_exactly(
+        expect(top_tags).to contain_exactly(
           { id: tags[2].id, name: tags[2].name, slug: tags[2].slug },
           { id: tags[0].id, name: tags[0].name, slug: tags[0].slug },
           { id: tags[1].id, name: tags[1].name, slug: tags[1].slug },
@@ -183,19 +213,19 @@ RSpec.describe Tag do
       let!(:topic2) { Fabricate(:topic, tags: [tag, hidden_tag]) }
 
       it "returns all tags to staff" do
-        expect(Tag.top_tags(guardian: Guardian.new(Fabricate(:admin)))).to include(
+        expect(top_tags(guardian: Guardian.new(Fabricate(:admin)))).to include(
           { id: hidden_tag.id, name: hidden_tag.name, slug: hidden_tag.slug },
         )
       end
 
       it "doesn't return hidden tags to anon" do
-        expect(Tag.top_tags).to_not include(
+        expect(top_tags).to_not include(
           { id: hidden_tag.id, name: hidden_tag.name, slug: hidden_tag.slug },
         )
       end
 
       it "doesn't return hidden tags to non-staff" do
-        expect(Tag.top_tags(guardian: Guardian.new(Fabricate(:user)))).to_not include(
+        expect(top_tags(guardian: Guardian.new(Fabricate(:user)))).to_not include(
           { id: hidden_tag.id, name: hidden_tag.name, slug: hidden_tag.slug },
         )
       end
@@ -205,7 +235,7 @@ RSpec.describe Tag do
         Fabricate(:tag_group, permissions: { "admins" => 1 }, tag_names: [admin_only_tag.name])
         Fabricate(:topic, tags: [admin_only_tag])
 
-        expect(Tag.top_tags(guardian: Guardian.new(moderator))).to_not include(
+        expect(top_tags(guardian: Guardian.new(moderator))).to_not include(
           { id: admin_only_tag.id, name: admin_only_tag.name, slug: admin_only_tag.slug },
         )
       end
@@ -216,8 +246,8 @@ RSpec.describe Tag do
       Fabricate(:topic, tags: [target_tag, Fabricate(:tag, target_tag: target_tag)])
       serialized_target_tag = { id: target_tag.id, name: target_tag.name, slug: target_tag.slug }
 
-      expect(Tag.top_tags).to contain_exactly(serialized_target_tag)
-      expect(Tag.top_tags(guardian: Guardian.new(Fabricate(:admin)))).to contain_exactly(
+      expect(top_tags).to contain_exactly(serialized_target_tag)
+      expect(top_tags(guardian: Guardian.new(Fabricate(:admin)))).to contain_exactly(
         serialized_target_tag,
       )
     end
@@ -245,7 +275,7 @@ RSpec.describe Tag do
         SiteSetting.content_localization_enabled = false
         I18n.locale = "ja"
 
-        expect(Tag.top_tags).to include(
+        expect(top_tags).to include(
           { id: localized_tag.id, name: "cats", slug: localized_tag.slug },
         )
       end
@@ -256,7 +286,7 @@ RSpec.describe Tag do
         user = Fabricate(:user, locale: "ja")
         user.user_option.update!(automatically_translate: false)
 
-        expect(Tag.top_tags(guardian: Guardian.new(user))).to include(
+        expect(top_tags(guardian: Guardian.new(user))).to include(
           { id: localized_tag.id, name: "猫", slug: localized_tag.slug },
         )
       end
@@ -266,7 +296,7 @@ RSpec.describe Tag do
         I18n.locale = "en"
         Fabricate(:tag_localization, tag: localized_tag, locale: "en", name: "felines")
 
-        expect(Tag.top_tags).to include(
+        expect(top_tags).to include(
           { id: localized_tag.id, name: "cats", slug: localized_tag.slug },
         )
       end
@@ -276,7 +306,7 @@ RSpec.describe Tag do
         I18n.locale = "ja"
         localized_tag.update!(locale: nil)
 
-        expect(Tag.top_tags).to contain_exactly(
+        expect(top_tags).to contain_exactly(
           { id: localized_tag.id, name: localized_tag.name, slug: localized_tag.slug },
         )
       end
@@ -285,7 +315,7 @@ RSpec.describe Tag do
         SiteSetting.content_localization_enabled = true
         I18n.locale = "de"
 
-        expect(Tag.top_tags).to include(
+        expect(top_tags).to include(
           { id: localized_tag.id, name: "cats", slug: localized_tag.slug },
         )
       end

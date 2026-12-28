@@ -100,7 +100,7 @@ describe AdPlugin::HouseAdSetting do
 
     before { AdPlugin::HouseAdSetting.update("topic_list_top", "logged-in-ad|anon-ad") }
 
-    it "publishes different payloads to different channels for anons and logged in users" do
+    it "publishes anonymous creatives and a logged in refresh signal" do
       messages = MessageBus.track_publish { AdPlugin::HouseAdSetting.publish_settings }
       expect(messages.size).to eq(2)
 
@@ -118,15 +118,7 @@ describe AdPlugin::HouseAdSetting do
       expect(anon_message.group_ids).to eq(nil)
       expect(anon_message.user_ids).to eq(nil)
 
-      expect(logged_in_message.data[:creatives]).to match(
-        "logged-in-ad" => {
-          html:
-            '<section id="logged-in-banner" data-track="true"><a href="https://example.com" target="_blank" rel="noopener">logged-in ad</a></section>',
-          category_ids: [],
-          id: a_kind_of(Integer),
-          routes: [],
-        },
-      )
+      expect(logged_in_message.data).to eq({})
       expect(logged_in_message.group_ids).to eq([Group::AUTO_GROUPS[:trust_level_0]])
       expect(logged_in_message.user_ids).to eq(nil)
     end

@@ -209,6 +209,41 @@ function buildLiveCallActions({
     perform: () => liveWebrtc.toggleDeafen(),
   });
 
+  if (liveWebrtc.subtitlesAvailable) {
+    const transcribing = liveWebrtc.isTranscribingRoom(room.id);
+    items.push(
+      {
+        ...baseItem,
+        id: "live:call:toggle-captions",
+        label: liveWebrtc.subtitlesEnabled
+          ? i18n("live.caption_settings.turn_off")
+          : i18n("live.caption_settings.turn_on"),
+        icon: liveWebrtc.subtitlesEnabled
+          ? "far-closed-captioning"
+          : "closed-captioning",
+        keywords: ["live", "call", "captions", "subtitles", "cc"],
+        perform: () => liveWebrtc.toggleSubtitles(),
+      },
+      {
+        ...baseItem,
+        id: "live:call:toggle-transcript",
+        label: transcribing
+          ? i18n("live.transcript.stop")
+          : i18n("live.transcript.start"),
+        icon: transcribing ? "stop" : "far-file-lines",
+        keywords: [
+          "live",
+          "call",
+          "transcript",
+          "transcribe",
+          "record",
+          "notes",
+        ],
+        perform: () => liveWebrtc.toggleTranscriptRecording(room.id),
+      }
+    );
+  }
+
   const currentRoute = router?.currentRoute;
   const onActiveRoomPage =
     currentRoute?.name === "live-room" &&

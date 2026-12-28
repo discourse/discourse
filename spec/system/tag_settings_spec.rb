@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Tag Settings" do
+  with_select_controls(false)
+
   let(:tags_page) { PageObjects::Pages::Tag.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:form) { PageObjects::Components::FormKit.new(".form-kit") }
@@ -172,6 +174,43 @@ describe "Tag Settings" do
 
       expect(toasts).to have_success(I18n.t("js.tagging.settings.saved"))
       expect(tag_settings_page).to have_synonym(tag_2.name)
+    end
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    it "switches tags, and removes and adds synonyms, with the new select controls" do
+      sign_in(admin)
+      tag_settings_page.visit(tag_1)
+
+      expect(tag_settings_page.tag_dropdown).to have_name(tag_1.name)
+      tag_settings_page.tag_dropdown.search(tag_2.name)
+      tag_settings_page.tag_dropdown.select_by_name(tag_2.name)
+
+      expect(page).to have_current_path("/tag/#{tag_2.slug_for_url}/#{tag_2.id}/edit/general")
+      expect(tag_settings_page).to have_name_value(tag_2.name)
+      expect(tag_settings_page.tag_dropdown).to have_name(tag_2.name)
+
+      tag_settings_page.visit(tag_1)
+      expect(tag_settings_page).to have_synonym(synonym.name)
+      tag_settings_page.remove_synonym(synonym.name)
+      expect(tag_settings_page).to have_no_synonyms
+      tag_settings_page.click_save
+      expect(toasts).to have_success(I18n.t("js.tagging.settings.saved"))
+
+      page.refresh
+      expect(tag_settings_page).to have_tag_settings_page
+      expect(tag_settings_page).to have_no_synonyms
+      expect(synonym.reload.target_tag_id).to be_nil
+
+      tag_settings_page.add_synonym(tag_2.name)
+      tag_settings_page.click_save
+      dialog.click_yes
+
+      expect(toasts).to have_success(I18n.t("js.tagging.settings.saved"))
+      expect(tag_settings_page).to have_synonym(tag_2.name)
+      expect(tag_2.reload.target_tag_id).to eq(tag_1.id)
     end
   end
 

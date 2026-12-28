@@ -10,8 +10,12 @@ module DiscourseMcp
 
       module_function
 
+      def root
+        Rails.root
+      end
+
       def available?
-        ROOTS.any? { |directory| Rails.root.join(directory).directory? }
+        ROOTS.any? { |directory| root.join(directory).directory? }
       end
 
       def read_path(path)
@@ -19,7 +23,7 @@ module DiscourseMcp
           raise ToolError, I18n.t("mcp.errors.authoring_guide_unavailable")
         end
 
-        root = Rails.root.realpath
+        root = self.root.realpath
         file = root.join(path).realpath
         allowed = ROOTS.any? { |directory| file.to_s.start_with?(root.join(directory).to_s + "/") }
         unless allowed && file.file? && file.extname == ".md" && file.size <= MAX_BYTES
@@ -57,12 +61,12 @@ module DiscourseMcp
       def self.list!(guardian:)
         guardian.ensure_is_admin!
         skills =
-          Rails
+          AuthoringGuideSupport
             .root
             .glob(".skills/*/SKILL.md")
             .sort
             .filter_map do |file|
-              path = file.relative_path_from(Rails.root).to_s
+              path = file.relative_path_from(AuthoringGuideSupport.root).to_s
               content = AuthoringGuideSupport.read_path(path).read
               metadata = AuthoringGuideSupport.metadata(content)
               {
@@ -74,11 +78,11 @@ module DiscourseMcp
               nil
             end
         theme_guides =
-          Rails
+          AuthoringGuideSupport
             .root
             .glob("docs/developer-guides/docs/*theme*/*.md")
             .sort
-            .map { |file| file.relative_path_from(Rails.root).to_s }
+            .map { |file| file.relative_path_from(AuthoringGuideSupport.root).to_s }
         { skills:, theme_guides:, roots: AuthoringGuideSupport::ROOTS }
       end
     end
@@ -132,7 +136,7 @@ module DiscourseMcp
         selected = lines.drop(start_line - 1).first(max_lines)
         next_line = start_line + selected.length
         {
-          path: path.relative_path_from(Rails.root.realpath).to_s,
+          path: path.relative_path_from(AuthoringGuideSupport.root.realpath).to_s,
           content: selected.join,
           start_line: start_line,
           total_lines: lines.length,

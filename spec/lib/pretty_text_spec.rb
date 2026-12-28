@@ -1450,6 +1450,26 @@ RSpec.describe PrettyText do
           expect(fragment.at_css("iframe")["data-original-href"]).to eq("javascript:alert(1)")
         end
       end
+
+      it "leaves an iframe with a data-original-href that cannot be normalized unchanged" do
+        hrefs = [
+          "http://a b/",
+          "https://#{"é" * 300}.com/",
+          "http://attacker.example/#{"a" * 2_100}",
+        ]
+
+        hrefs.each do |href|
+          html =
+            %(<iframe src="https://player.vimeo.com/video/1" data-original-href="#{href}"></iframe>)
+
+          fragment = Nokogiri::HTML5.fragment(described_class.format_for_email(html, post))
+
+          aggregate_failures do
+            expect(fragment.css("a")).to be_empty
+            expect(fragment.at_css("iframe")["data-original-href"]).to eq(href)
+          end
+        end
+      end
     end
 
     describe ".strip_secure_uploads" do
@@ -2163,6 +2183,34 @@ HTML
 
   describe "watched words - replace & link" do
     after { Discourse.redis.flushdb }
+
+    it "cooks bounded leading and inner wildcards across censor, replace, and link" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*gr*en c*t",
+        replacement: "good",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*blue cat",
+        replacement: "https://example.com/",
+      )
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("green cat/darkgreen cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+    end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do

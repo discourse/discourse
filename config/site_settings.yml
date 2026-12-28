@@ -4870,6 +4870,14 @@ experimental:
       status: "permanent"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/414613"
+  enable_new_select_controls:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "conceptual"
+      impact: "other,all_members"
   enable_composer_redesign:
     default: false
     client: true
@@ -4890,6 +4898,18 @@ experimental:
       impact: "other,all_members"
       body_class: true
       learn_more_url: "https://meta.discourse.org/t/-/414357"
+  refresh_state_colors:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "experimental"
+      impact: "other,all_members"
+      body_class: true
+      learn_more_url: "https://meta.discourse.org/t/-/421051"
+      allow_enabled_for:
+        - everyone
   flaggable_user_profiles:
     default: false
     client: true
@@ -4935,6 +4955,15 @@ experimental:
       status: "experimental"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/415332"
+  easy_filter_builder:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "experimental"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/419615"
   prioritize_recently_used_tags:
     default: false
     client: true

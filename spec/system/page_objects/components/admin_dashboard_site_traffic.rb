@@ -146,6 +146,10 @@ module PageObjects
         has_empty_state_in?("Top referrers", "No referrer data for this period.")
       end
 
+      def has_top_entry_urls_loading?
+        within_top_card("Top entry URLs") { has_css?(".db-traffic__list-shell .spinner") }
+      end
+
       def has_top_entry_urls_empty_state?
         has_empty_state_in?("Top entry URLs", "No entry URL data for this period.")
       end

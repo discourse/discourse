@@ -287,7 +287,7 @@ class NewPostManager
   # Enqueue this post
   def enqueue(reason = nil, creator_opts: {})
     result = NewPostResult.new(:enqueued)
-    payload = { raw: @args[:raw], tags: @args[:tags] }
+    payload = { raw: @args[:raw], tags: (SiteSetting.tagging_enabled ? @args[:tags] : nil) }
     %w[typing_duration_msecs composer_open_duration_msecs reply_to_post_number].each do |a|
       payload[a] = @args[a].to_i if @args[a]
     end
@@ -325,6 +325,10 @@ class NewPostManager
     creator.errors.full_messages.each { |msg| errors << msg }
     errors = creator.errors.full_messages.uniq
     if errors.blank?
+      if @args[:topic_id].blank? && @args[:tags].present? && creator.resolved_tag_names
+        reviewable.payload["tags"] = creator.resolved_tag_names
+      end
+
       ReviewableQueuedPost.transaction do
         if reviewable.save
           reviewable.add_score(

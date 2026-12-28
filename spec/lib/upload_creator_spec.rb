@@ -806,7 +806,7 @@ RSpec.describe UploadCreator do
     end
 
     context "when the thumbnail is named after a video's sha1" do
-      fab!(:video) { Fabricate(:upload, extension: "mp4") }
+      fab!(:video) { Fabricate(:upload, user:, extension: "mp4") }
       let(:file) { file_from_fixtures("smallest.png", "images") }
       let(:opts) { { type: "thumbnail" } }
 

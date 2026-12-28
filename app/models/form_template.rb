@@ -115,8 +115,10 @@ class FormTemplate < ActiveRecord::Base
   # Counts, by locale, the saved translations the assigned template would remove.
   def translation_removals
     items = FormTemplate::TranslationItems.new(self)
+    renames = items.choice_renames(translation_items_for(attribute_in_database(:template)))
     localizations.each_with_object({}) do |localization, removals|
-      count = localization.entry_count - localization.editor_entries(items).size
+      kept = localization.dup.tap { |copy| copy.prune(items, renames) }.entry_count
+      count = localization.entry_count - kept
       removals[localization.locale] = count if count > 0
     end
   end
@@ -131,10 +133,18 @@ class FormTemplate < ActiveRecord::Base
 
   def prune_translations
     items = FormTemplate::TranslationItems.new(self)
+    renames = items.choice_renames(translation_items_for(template_before_last_save))
     localizations.each do |localization|
-      localization.prune(items)
+      localization.prune(items, renames)
       localization.empty? ? localization.destroy! : localization.save!(validate: false)
     end
+  end
+
+  def translation_items_for(yaml)
+    fields = YAML.safe_load(yaml) if yaml.present?
+    FormTemplate::TranslationItems.new(fields:)
+  rescue Psych::Exception
+    FormTemplate::TranslationItems.new(fields: nil)
   end
 
   def validate_output_template

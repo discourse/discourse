@@ -211,7 +211,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_css(".ai-feature-editor")
 
     field = form.field("ai_bot_allowed_groups")
-    expect(field.component).to have_css(".list-setting")
+    expect(field.component).to have_css(".list-setting, .d-select")
     expect(field.component).to have_content(group_1.name)
     expect(field.component).to have_content(group_2.name)
   end
@@ -252,6 +252,27 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_feature_decision_model("reviewable_action", model)
     expect(SiteSetting.ai_reviewable_detection_min_confidence).to eq(0.9)
     expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
+  end
+
+  it "shows the uncertain re-scan description below the checkbox label" do
+    model = Fabricate(:decision_model)
+    SiteSetting.ai_reviewable_action_decision_model = model.id
+    SiteSetting.ai_reviewable_action_suggestions_enabled = true
+    AiReviewableSuggestion.create!(
+      reviewable: Fabricate(:reviewable_queued_post_topic),
+      decision_model: model,
+      action_name: "approve_post",
+      confidence: 0.5,
+    )
+
+    ai_features_page.visit
+    ai_features_page.click_edit_module("review_queue")
+    uncertain = form.field("rescanUncertain")
+    expect(uncertain).to be_unchecked
+    expect(uncertain.component).to have_css(
+      ".form-kit__control-checkbox-description",
+      text: I18n.t("js.discourse_ai.review_scan.admin.rescan_description"),
+    )
   end
 
   it "returns to filtered AI suggestions after saving review instructions" do

@@ -27,9 +27,8 @@ DiscourseAutomation::Scriptable.add(
 
       # find users with the custom field who aren't in their designated group
       User
-        .joins(
-          "JOIN user_custom_fields ucf ON users.id = ucf.user_id AND ucf.name = '#{custom_field_name}'",
-        )
+        .joins("JOIN user_custom_fields ucf ON users.id = ucf.user_id")
+        .where("ucf.name = ?", custom_field_name)
         .where(active: true)
         .where("ucf.value IS NOT NULL AND ucf.value != ''")
         .where(

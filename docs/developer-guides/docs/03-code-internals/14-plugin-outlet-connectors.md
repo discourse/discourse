@@ -49,7 +49,7 @@ For our hypothetical "brand official topics" connector, the file might look like
 
 # Using outlet arguments
 
-Plugin Outlets provide information about the surrounding context via `@outletArgs`. The arguments passed to each outlet vary. An easy way to view the arguments is to add this to your template:
+Plugin Outlets provide information about the surrounding context as named arguments (e.g. `@model`). The arguments vary per outlet, and `@outletArgs` holds the full set. An easy way to view them is to add this to your template:
 
 ```hbs
 {{log @outletArgs}}
@@ -57,13 +57,13 @@ Plugin Outlets provide information about the surrounding context via `@outletArg
 
 This will log the arguments to your browser's developer console. They will appear as a `Proxy` object - to explore the list of arguments, expand the `[[Target]]` of the proxy.
 
-In our `topic-above-posts` example, the rendered topic is available under `@outletArgs.model`. So we can add the username of the team member like this:
+In our `topic-above-posts` example, the rendered topic is available as `@model`. So we can add the username of the team member like this:
 
 ```gjs
 <template>
   <div class="alert alert-info">
     This topic was created by
-    {{@outletArgs.model.details.created_by.username}}
+    {{@model.details.created_by.username}}
     (a member of the
     <a href="https://discourse.org/team">Discourse Team</a>)
   </div>
@@ -86,7 +86,7 @@ export default class BrandOfficialTopics extends Component {
   @service siteSettings;
 
   get displayName() {
-    const user = this.args.outletArgs.model.details.created_by;
+    const user = this.args.model.details.created_by;
     if (this.siteSettings.prioritize_username_in_ux) {
       return user.username;
     } else {

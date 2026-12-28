@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -11,6 +10,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import DTabs from "discourse/ui-kit/d-tabs";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import {
   defaultBlog,
@@ -26,6 +26,7 @@ function withoutSlash(path) {
 export default class BlogArticleSettings extends Component {
   @service dialog;
   @service site;
+  @service siteSettings;
 
   @tracked kind = this.#savedKind;
   @tracked saving = false;
@@ -44,6 +45,13 @@ export default class BlogArticleSettings extends Component {
 
   get canPickBlog() {
     return this.site.blogs?.length > 1 && this.publication.can_change_blog;
+  }
+
+  get kindOptions() {
+    return KINDS.map((id) => ({
+      id,
+      name: i18n(`blog.article_settings.kind_${id}`),
+    }));
   }
 
   get #savedKind() {
@@ -199,13 +207,11 @@ export default class BlogArticleSettings extends Component {
                   @type="select"
                   as |field|
                 >
-                  <field.Control @includeNone={{false}} as |select|>
-                    {{#each KINDS as |kind|}}
-                      <select.Option @value={{kind}}>{{i18n
-                          (concat "blog.article_settings.kind_" kind)
-                        }}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @includeNone={{false}}
+                    @options={{this.kindOptions}}
+                    @variant="static"
+                  />
                 </form.Field>
                 {{#if this.canPickBlog}}
                   <form.Field
@@ -217,13 +223,10 @@ export default class BlogArticleSettings extends Component {
                     @type="select"
                     as |field|
                   >
-                    <field.Control @includeNone={{false}} as |select|>
-                      {{#each this.site.blogs as |blog|}}
-                        <select.Option
-                          @value={{blog.id}}
-                        >{{blog.name}}</select.Option>
-                      {{/each}}
-                    </field.Control>
+                    <field.Control
+                      @includeNone={{false}}
+                      @options={{this.site.blogs}}
+                    />
                   </form.Field>
                 {{/if}}
                 <form.Field
@@ -322,16 +325,35 @@ export default class BlogArticleSettings extends Component {
                     as |field|
                   >
                     <field.Control>
-                      <EmailGroupUserChooser
-                        @onChange={{field.set}}
-                        @options={{hash
-                          maximum=1
-                          includeGroups=true
-                          customSearchOptions=(hash blogAuthorGroups=true)
-                          excludedUsernames=draft.co_authors
-                        }}
-                        @value={{field.value}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectUser
+                          @describedBy={{field.describedBy}}
+                          @disabled={{field.disabled}}
+                          @exclude={{draft.co_authors}}
+                          @id={{field.id}}
+                          @includeGroups="visible"
+                          @invalid={{if field.error true false}}
+                          @maximum={{1}}
+                          @multiple={{true}}
+                          @onChange={{field.set}}
+                          @searchParams={{hash blogAuthorGroups=true}}
+                          @texts={{hash ariaLabel=field.title}}
+                          @value={{field.value}}
+                        />
+                      {{else}}
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        <EmailGroupUserChooser
+                          @onChange={{field.set}}
+                          @options={{hash
+                            maximum=1
+                            includeGroups=true
+                            customSearchOptions=(hash blogAuthorGroups=true)
+                            excludedUsernames=draft.co_authors
+                          }}
+                          @value={{field.value}}
+                        />
+                      {{/if}}
                     </field.Control>
                   </form.Field>
                   <form.Field
@@ -344,16 +366,33 @@ export default class BlogArticleSettings extends Component {
                     as |field|
                   >
                     <field.Control>
-                      <UserChooser
-                        @onChange={{field.set}}
-                        @options={{hash
-                          maximum=10
-                          excludedUsernames=(this.coAuthorExclusions
-                            draft.author
-                          )
-                        }}
-                        @value={{field.value}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectUser
+                          @describedBy={{field.describedBy}}
+                          @disabled={{field.disabled}}
+                          @exclude={{this.coAuthorExclusions draft.author}}
+                          @id={{field.id}}
+                          @invalid={{if field.error true false}}
+                          @maximum={{10}}
+                          @multiple={{true}}
+                          @onChange={{field.set}}
+                          @texts={{hash ariaLabel=field.title}}
+                          @value={{field.value}}
+                        />
+                      {{else}}
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        <UserChooser
+                          @onChange={{field.set}}
+                          @options={{hash
+                            maximum=10
+                            excludedUsernames=(this.coAuthorExclusions
+                              draft.author
+                            )
+                          }}
+                          @value={{field.value}}
+                        />
+                      {{/if}}
                     </field.Control>
                   </form.Field>
                 </form.Section>

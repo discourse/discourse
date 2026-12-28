@@ -23,7 +23,7 @@ describe DiscourseAi::Agents::Tools::GetReviewable do
       parameters,
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
@@ -41,9 +41,9 @@ describe DiscourseAi::Agents::Tools::GetReviewable do
         discourse_get_user_moderation_summary
       ],
     )
-    expect(
-      tools.map { _1.available_for_context?(DiscourseAi::Agents::BotContext.new(user: moderator)) },
-    ).to all(eq(true))
+    expect(tools.map { _1.available_for_context?(private_conversation_context(moderator)) }).to all(
+      eq(true),
+    )
     expect(tool(described_class, moderator, { reviewable_id: reviewable.id }).invoke).to include(
       reviewable: include(id: reviewable.id),
     )
@@ -71,7 +71,7 @@ describe DiscourseAi::Agents::Tools::GetReviewable do
   end
 
   it "is not offered to people who can't use the review queue" do
-    member = DiscourseAi::Agents::BotContext.new(user:)
+    member = private_conversation_context(user)
 
     expect(tools.map { _1.available_for_context?(member) }).to all(eq(false))
     expect(tool(tools.first, user).invoke).to eq(

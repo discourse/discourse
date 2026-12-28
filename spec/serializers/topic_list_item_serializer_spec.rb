@@ -327,18 +327,18 @@ RSpec.describe TopicListItemSerializer do
       expect(json[:has_new_replies]).to eq(true)
     end
 
-    it "is omitted when last_visited_at is more recent than bumped_at" do
+    it "is false when last_visited_at is more recent than bumped_at" do
       nested_topic_record.update!(bumped_at: 5.minutes.ago, last_post_user_id: other_user.id)
       json = serialize_with_user_data(last_visited_at: 1.minute.ago)
 
-      expect(json.key?(:has_new_replies)).to eq(false)
+      expect(json[:has_new_replies]).to eq(false)
     end
 
-    it "is omitted when the current user was the last poster" do
+    it "is false when the current user was the last poster" do
       nested_topic_record.update!(bumped_at: 1.minute.ago, last_post_user_id: user.id)
       json = serialize_with_user_data(last_visited_at: 5.minutes.ago)
 
-      expect(json.key?(:has_new_replies)).to eq(false)
+      expect(json[:has_new_replies]).to eq(false)
     end
 
     it "is omitted when the user has never visited the topic" do

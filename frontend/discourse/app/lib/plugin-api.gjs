@@ -116,6 +116,10 @@ import {
   addLogSearchLinkClickedCallbacks,
   addSearchResultsCallback,
 } from "discourse/lib/search";
+import {
+  deprecateModifySelectKit,
+  deprecateSelectKitModifyClass,
+} from "discourse/lib/select-kit-modify-class-deprecation";
 import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
@@ -369,6 +373,8 @@ class _PluginApi {
           Object.getOwnPropertyDescriptors(changes)
         );
       }
+
+      this.#deprecateSelectKitModifyClass(klass, resolverName, "modifyClass");
     }
 
     deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
@@ -405,6 +411,12 @@ class _PluginApi {
       withPrependsRolledBack(klass.class, () => {
         klass.class.reopenClass(changes);
       });
+
+      this.#deprecateSelectKitModifyClass(
+        klass,
+        resolverName,
+        "modifyClassStatic"
+      );
     }
 
     deprecateRetiredSelectKitModifyClass(
@@ -1744,15 +1756,28 @@ class _PluginApi {
    *
    * Access SelectKit plugin api
    *
+   * The callbacks apply to the legacy select-kit components only. While
+   * `enable_new_select_controls` is on, registering for a component that core replaced with the
+   * new select controls reports a deprecation. Customize the new controls with the
+   * `d-select-extensions` value transformer instead.
+   *
    * Example:
    *
    * api.modifySelectKit("topic-footer-mobile-dropdown").appendContent(() => [{
    *   name: "discourse",
    *   id: 1
    * }])
+   *
+   * @param {string} pluginApiKey - The select-kit identifier to customize.
    */
   modifySelectKit(pluginApiKey) {
-    return modifySelectKit(pluginApiKey);
+    const chain = modifySelectKit(pluginApiKey);
+    deprecateModifySelectKit(
+      pluginApiKey,
+      this.source,
+      this._lookupContainer("service:site-settings")
+    );
+    return chain;
   }
 
   /**
@@ -3177,22 +3202,22 @@ class _PluginApi {
    * match the one registered there, and the loader block registered there
    * produces the `@data` this component receives.
    *
-   * The component is rendered once for each visible section with a matching id.
-   * The render site also stamps a `--<id>` class and a `data-section-id="<id>"`
-   * attribute on it, so forward `...attributes` onto your root element (wrapping
-   * the shared `<DashboardSection>` component does this for you).
+   * The component is rendered after its dedicated section request succeeds.
+   * Its wrapper carries `data-section-id="<id>"`. Forward `...attributes` to
+   * apply the `--<id>` class to the component root (wrapping
+   * the shared `<DashboardSection>` component does this for you). Define the
+   * `admin.dashboard.sections.<id>.title` translation used by the loading and
+   * error states.
    *
    * The component receives these args:
    * - `@data` {Object} — the section payload: the hash returned by the
    *   server-side loader block passed to `register_admin_dashboard_section`.
    * - `@startDate` {Date} — start of the selected dashboard period.
    * - `@endDate` {Date} — end of the selected dashboard period.
-   * - `@fetchError` {boolean} — true when the dashboard sections request failed.
+   * - `@fetchError` {boolean} — always false. The dashboard handles failures.
    * - `@period` {string} — the selected period preset (e.g. "monthly"), or
    *   "custom" for a custom range.
-   * - `@loading` {boolean} — true while the dashboard is (re)loading sections.
-   *   Provided for convenience; a section that refetches on its own (as Solved's
-   *   "support" section does) may track its own loading state instead.
+   * - `@loading` {boolean} — true while refreshing previously loaded data.
    *
    * ```
    * import MySection from "discourse/plugins/my-plugin/admin/components/dashboard/my-section";
@@ -3200,7 +3225,8 @@ class _PluginApi {
    * api.registerAdminDashboardSection("my_section", MySection);
    * ```
    *
-   * @param {string} id - The section id, matching the server-side registration.
+   * @param {string} id - The section id, which must contain only ASCII
+   * letters, digits, hyphens, and underscores and match the server-side registration.
    * @param {Component} componentClass - A Glimmer component for the section.
    */
   registerAdminDashboardSection(id, componentClass) {
@@ -3934,6 +3960,16 @@ class _PluginApi {
         id: "discourse.modify-class-model",
         since: "2026.8",
       }
+    );
+  }
+
+  #deprecateSelectKitModifyClass(klass, resolverName, apiName) {
+    deprecateSelectKitModifyClass(
+      klass,
+      resolverName,
+      apiName,
+      this.source,
+      (path) => this._lookupContainer(path)
     );
   }
 

@@ -135,12 +135,10 @@ export default class EditUserDirectoryColumns extends Component {
           <DReorderableList
             class="edit-directory-columns-container"
             @items={{this.columns}}
-            @itemTag="div"
             @key="id"
             @label={{this.columnLabel}}
             @onMove={{this.handleMove}}
             @rowClass="edit-directory-column"
-            @tag="div"
           >
             <:row as |column|>
               <div class="left-content">
