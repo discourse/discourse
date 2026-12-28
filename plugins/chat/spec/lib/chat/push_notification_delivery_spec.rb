@@ -115,6 +115,34 @@ RSpec.describe Jobs::DeliverPushNotification do
     described_class.new.execute(args)
   end
 
+  context "when the recipient mutes the thread during the wait" do
+    fab!(:thread) { Fabricate(:chat_thread, channel:) }
+
+    before { thread.add(user) }
+
+    def deliver_after_muting(type: :chat_message, broadcasted: false)
+      reply = Fabricate(:chat_message, chat_channel: channel, thread:, broadcasted:)
+      args = schedule_push(reply, type:)
+      thread.membership_for(user).update!(notification_level: :muted)
+      described_class.new.execute(args)
+    end
+
+    it "skips the push" do
+      PushNotificationPusher.expects(:push).never
+      deliver_after_muting
+    end
+
+    it "still delivers a reply that was also sent to the channel" do
+      PushNotificationPusher.expects(:push).once
+      deliver_after_muting(broadcasted: true)
+    end
+
+    it "still delivers a mention" do
+      PushNotificationPusher.expects(:push).once
+      deliver_after_muting(type: :chat_mention)
+    end
+  end
+
   it "only delivers mentions after switching from all messages to mentions only" do
     ordinary = schedule_push(message)
     user.update!(last_seen_at: Time.zone.now)
