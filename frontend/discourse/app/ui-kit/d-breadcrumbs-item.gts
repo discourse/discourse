@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import type { TOC } from "@ember/component/template-only";
-import { isDestroying } from "@ember/destroyable";
 import type Owner from "@ember/owner";
 import { LinkTo } from "@ember/routing";
 import type RouterService from "@ember/routing/router-service";
@@ -58,9 +57,7 @@ export default class DBreadcrumbsItem extends Component<DBreadcrumbsItemSignatur
 
   willDestroy() {
     super.willDestroy();
-    if (!isDestroying(this.breadcrumbs)) {
-      this.breadcrumbs.items.delete(this);
-    }
+    this.breadcrumbs.items.delete(this);
   }
 
   // @cached

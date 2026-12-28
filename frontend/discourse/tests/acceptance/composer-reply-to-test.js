@@ -1,6 +1,5 @@
 import { click, visit, waitFor } from "@ember/test-helpers";
 import { test } from "qunit";
-import { stubLongTopic } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Composer - Reply target picker", function (needs) {
@@ -10,7 +9,6 @@ acceptance("Composer - Reply target picker", function (needs) {
   // `store.find("post", ...)` has to fetch it fresh — mock that response
   // with a reply target set.
   needs.pretender((server, helper) => {
-    stubLongTopic(server);
     server.get("/posts/3654", () =>
       helper.response({
         id: 3654,

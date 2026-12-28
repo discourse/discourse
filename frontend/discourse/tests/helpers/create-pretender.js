@@ -113,22 +113,6 @@ for (const module of Object.values(
   }
 }
 
-export function stubLongTopic(server) {
-  server.get("/t/280.json", () => response(fixturesByUrl["/t/280/1.json"]));
-}
-
-export function stubLongLatest(server) {
-  server.get("/latest.json", () => {
-    const json = cloneJSON(fixturesByUrl["/latest.json"]);
-
-    if (loggedIn()) {
-      json.topic_list.can_create_topic = true;
-    }
-
-    return response(json);
-  });
-}
-
 let defaultHandlers;
 
 class DiscoursePretender extends Pretender {
@@ -197,7 +181,6 @@ export function applyDefaultHandlers() {
 
   pretender.get("/latest.json", () => {
     const json = cloneJSON(fixturesByUrl["/latest.json"]);
-    json.topic_list.topics = json.topic_list.topics.slice(0, 6);
 
     if (loggedIn()) {
       // Stuff to let us post
@@ -578,16 +561,7 @@ export function applyDefaultHandlers() {
 
   pretender.put("/u/eviltrout.json", () => response({ user: {} }));
 
-  pretender.get("/t/280.json", () => {
-    const topic = cloneJSON(fixturesByUrl["/t/280/1.json"]);
-    const posts = topic.post_stream.posts.slice(0, 5);
-    topic.post_stream.posts = posts;
-    topic.post_stream.stream = posts.map((post) => post.id);
-    topic.highest_post_number = posts.length;
-    topic.last_read_post_number = posts.length;
-    topic.posts_count = posts.length;
-    return response(topic);
-  });
+  pretender.get("/t/280.json", () => response(fixturesByUrl["/t/280/1.json"]));
   pretender.get("/t/34.json", () => response(fixturesByUrl["/t/34/1.json"]));
   pretender.get("/t/34/4.json", () => response(fixturesByUrl["/t/34/1.json"]));
   pretender.get("/t/280/:post_number.json", () =>

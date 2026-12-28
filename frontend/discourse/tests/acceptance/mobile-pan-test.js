@@ -1,31 +1,5 @@
 import { click, triggerEvent, visit } from "@ember/test-helpers";
-import sinon from "sinon";
 import { acceptance, chromeTest } from "discourse/tests/helpers/qunit-helpers";
-
-async function triggerTouchAt(target, eventName, touch, timestamp) {
-  const realNow = Date.now.bind(Date);
-  let active = false;
-  const onCapture = () => {
-    active = true;
-    queueMicrotask(() => {
-      active = false;
-    });
-  };
-  window.addEventListener(eventName, onCapture, { capture: true, once: true });
-  const clock = sinon
-    .stub(Date, "now")
-    .callsFake(() => (active ? timestamp : realNow()));
-  try {
-    await triggerEvent(target, eventName, {
-      touches: [touch],
-      targetTouches: [touch],
-    });
-  } finally {
-    window.removeEventListener(eventName, onCapture, { capture: true });
-    active = false;
-    clock.restore();
-  }
-}
 
 async function triggerSwipeStart(touchTarget) {
   const emberTesting = document.querySelector("#ember-testing-container");
@@ -41,7 +15,6 @@ async function triggerSwipeStart(touchTarget) {
 
   const touchStart = {
     touchTarget,
-    timestamp: Date.now(),
     x:
       touchTarget.getBoundingClientRect().x +
       (scale * touchTarget.offsetWidth) / 2,
@@ -55,30 +28,37 @@ async function triggerSwipeStart(touchTarget) {
     clientX: touchStart.x,
     clientY: touchStart.y,
   });
-  await triggerTouchAt(touchTarget, "touchstart", touch, touchStart.timestamp);
+  await triggerEvent(touchTarget, "touchstart", {
+    touches: [touch],
+    targetTouches: [touch],
+  });
   return touchStart;
 }
 
-async function triggerSwipeMove(swipe) {
-  swipe.timestamp += 16;
+async function triggerSwipeMove({ x, y, touchTarget }) {
   const touch = new Touch({
     identifier: "test",
-    target: swipe.touchTarget,
-    clientX: swipe.x,
-    clientY: swipe.y,
+    target: touchTarget,
+    clientX: x,
+    clientY: y,
   });
-  await triggerTouchAt(swipe.touchTarget, "touchmove", touch, swipe.timestamp);
+  await triggerEvent(touchTarget, "touchmove", {
+    touches: [touch],
+    targetTouches: [touch],
+  });
 }
 
-async function triggerSwipeEnd(swipe) {
-  swipe.timestamp += 16;
+async function triggerSwipeEnd({ x, y, touchTarget }) {
   const touch = new Touch({
     identifier: "test",
-    target: swipe.touchTarget,
-    clientX: swipe.x,
-    clientY: swipe.y,
+    target: touchTarget,
+    clientX: x,
+    clientY: y,
   });
-  await triggerTouchAt(swipe.touchTarget, "touchend", touch, swipe.timestamp);
+  await triggerEvent(touchTarget, "touchend", {
+    touches: [touch],
+    targetTouches: [touch],
+  });
 }
 
 // new Touch() isn't available in Firefox, so this is skipped there

@@ -1,4 +1,3 @@
-import { next } from "@ember/runloop";
 import {
   click,
   currentURL,
@@ -1566,7 +1565,7 @@ acceptance("Search - Full Page | concurrent requests", function (needs) {
     // the controller cannot abort the Users lookup, so its response arrives
     pretender.resolve(userSearches[0]);
     // a macrotask, not `settled()`: the posts request is still in flight
-    await new Promise((resolve) => next(resolve));
+    await new Promise((resolve) => setTimeout(resolve));
 
     assert
       .dom(".search-results")

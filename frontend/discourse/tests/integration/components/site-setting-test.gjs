@@ -1,6 +1,5 @@
 import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
-import { next } from "@ember/runloop";
 import {
   clearRender,
   click,
@@ -2087,7 +2086,7 @@ module(
         </template>
       );
       // `settled` would wait on the held count requests
-      const rendered = () => new Promise((resolve) => next(resolve));
+      const rendered = () => new Promise((resolve) => setTimeout(resolve));
 
       find(".ip-address-list__remove").click();
       await rendered();

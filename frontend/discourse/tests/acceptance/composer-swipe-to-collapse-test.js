@@ -1,6 +1,5 @@
 import { click, focus, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 async function swipeDown(selector, { to = 120 } = {}) {
@@ -9,27 +8,16 @@ async function swipeDown(selector, { to = 120 } = {}) {
     changedTouches: [{ clientX: 0, clientY: y }],
   });
 
-  const realNow = Date.now.bind(Date);
-  let offsetMs = 0;
-  const clock = sinon.stub(Date, "now").callsFake(() => realNow() + offsetMs);
-  try {
-    await triggerEvent(selector, "touchstart", at(0));
-    offsetMs += 16;
-    await triggerEvent(selector, "touchmove", at(to / 2));
-    offsetMs += 16;
-    await triggerEvent(selector, "touchmove", at(to));
-    // settle at the final position so the release velocity is ~0 and the
-    // dismiss decision is distance-based, not a synthetic velocity spike
-    offsetMs += 16;
-    await triggerEvent(selector, "touchmove", at(to));
-    offsetMs += 16;
-    await triggerEvent(selector, "touchend", {
-      touches: [],
-      changedTouches: [{ clientX: 0, clientY: to }],
-    });
-  } finally {
-    clock.restore();
-  }
+  await triggerEvent(selector, "touchstart", at(0));
+  await triggerEvent(selector, "touchmove", at(to / 2));
+  await triggerEvent(selector, "touchmove", at(to));
+  // settle at the final position so the release velocity is ~0 and the
+  // dismiss decision is distance-based, not a synthetic velocity spike
+  await triggerEvent(selector, "touchmove", at(to));
+  await triggerEvent(selector, "touchend", {
+    touches: [],
+    changedTouches: [{ clientX: 0, clientY: to }],
+  });
 }
 
 acceptance("Composer - swipe to collapse", function (needs) {
