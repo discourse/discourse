@@ -5,11 +5,12 @@ import type { TrustedHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import bodyClass from "discourse/helpers/body-class";
 import DButton from "discourse/ui-kit/d-button";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 interface MatchWidthSignature {
   Element: HTMLElement;
   Args: {
-    Positional: [source: HTMLElement | null | undefined];
+    Positional: [source: HTMLElement | null | undefined, skip?: boolean];
   };
 }
 
@@ -32,10 +33,10 @@ interface MatchWidthSignature {
  * reports visual pixels — under a scaled ancestor the width would be read in one
  * coordinate space and written back in another.
  */
-const matchWidth = modifier<MatchWidthSignature>((element, [source]) => {
+const matchWidth = modifier<MatchWidthSignature>((element, [source, skip]) => {
   const target = source ?? element.parentElement;
 
-  if (!target) {
+  if (skip || !target) {
     return;
   }
 
@@ -68,8 +69,8 @@ interface DFloatingControlBarSignature {
     /** The save button's text, already translated. */
     saveLabel: string;
 
-    /** The discard button's text, already translated. */
-    discardLabel: string;
+    /** The discard button's text, already translated. Needed with `onDiscard`. */
+    discardLabel?: string;
 
     /** Whether the consumer is temporarily preventing discard. */
     discardDisabled?: boolean;
@@ -81,8 +82,11 @@ interface DFloatingControlBarSignature {
      */
     onSave: () => unknown;
 
-    /** Discard was pressed. A notification; the return is ignored. */
-    onDiscard: () => unknown;
+    /**
+     * Discard was pressed. A notification; the return is ignored. Without it the
+     * bar offers no discard button, for changes there is nothing to revert to.
+     */
+    onDiscard?: () => unknown;
 
     /**
      * The element the bar matches its width to. Defaults to the element the bar
@@ -90,6 +94,13 @@ interface DFloatingControlBarSignature {
      * only when that parent is not the right box to measure.
      */
     widthSource?: HTMLElement | null;
+
+    /**
+     * Render the bar in place, as part of the layout, instead of pinned to the
+     * bottom of the page. It then takes its width from the layout and reserves
+     * no room at the end of the main outlet.
+     */
+    inline?: boolean;
 
     /**
      * An `id` for the save button, for consumers that need to address it
@@ -138,20 +149,24 @@ export default class DFloatingControlBar extends Component<DFloatingControlBarSi
   }
 
   <template>
-    {{bodyClass "d-floating-control-bar-visible"}}
+    {{#unless @inline}}
+      {{bodyClass "d-floating-control-bar-visible"}}
+    {{/unless}}
     <div
-      class="d-floating-control-bar"
+      class={{dConcatClass "d-floating-control-bar" (if @inline "--inline")}}
       ...attributes
-      {{matchWidth @widthSource}}
+      {{matchWidth @widthSource @inline}}
     >
       <span class="d-floating-control-bar__label">{{@label}}</span>
       <div class="d-floating-control-bar__controls">
-        <DButton
-          class="btn-default btn-small"
-          @action={{@onDiscard}}
-          @disabled={{or this.isSaving @discardDisabled}}
-          @translatedLabel={{@discardLabel}}
-        />
+        {{#if @onDiscard}}
+          <DButton
+            class="btn-default btn-small"
+            @action={{@onDiscard}}
+            @disabled={{or this.isSaving @discardDisabled}}
+            @translatedLabel={{@discardLabel}}
+          />
+        {{/if}}
         <DButton
           class="btn-primary btn-small"
           @action={{this.save}}

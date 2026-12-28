@@ -65,7 +65,7 @@ module DiscourseWorkflows
       when "boolean"
         %w[true false].include?(value)
       when "enum"
-        Array(type_options["choices"]).include?(value)
+        Array(type_options.to_h.with_indifferent_access[:choices]).include?(value)
       when "category"
         ids_exist?(::Category, [value])
       when "category_list"

@@ -10,6 +10,7 @@ module DiscourseWorkflows
       attribute :description, :string
       attribute :variable_type, :string
       attribute :type_options, default: -> { {} }
+      attribute :value, :string
 
       validates :workflow_id, presence: true
       validates :key,
@@ -21,6 +22,11 @@ module DiscourseWorkflows
                   with: /\A[a-zA-Z_][a-zA-Z0-9_]*\z/,
                 }
       validates :description, length: { maximum: 500 }, allow_nil: true
+      validates :value,
+                length: {
+                  maximum: WorkflowVariable::UpdateValue::MAX_VALUE_LENGTH,
+                },
+                allow_nil: true
       validates :variable_type,
                 presence: true,
                 inclusion: {
@@ -37,6 +43,8 @@ module DiscourseWorkflows
 
     lock(:workflow_id) do
       model :workflow
+      policy :value_compatible_with_type,
+             class_name: WorkflowVariable::Policy::ValueCompatibleWithType
 
       transaction do
         model :variable, :create_variable
@@ -59,6 +67,7 @@ module DiscourseWorkflows
         description: params.description,
         variable_type: params.variable_type,
         type_options: params.type_options,
+        value: params.value,
         created_by: guardian.user,
       )
     end

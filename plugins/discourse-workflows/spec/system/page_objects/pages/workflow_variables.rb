@@ -11,80 +11,68 @@ module PageObjects
           self
         end
 
-        def visit_manage(workflow_id)
-          page.visit("#{BASE_PATH}/#{workflow_id}/variables/manage")
-          self
+        def has_variable?(key, value: nil)
+          row = ".workflows-variables__row"
+          return has_css?(row, text: key) if value.nil?
+
+          has_css?(row, text: key) && find(row, text: key).has_text?(value)
         end
 
-        def visit_new(workflow_id)
-          page.visit("#{BASE_PATH}/#{workflow_id}/variables/new")
-          self
+        def has_no_variable?(key)
+          has_no_css?(".workflows-variables__row", text: key)
         end
 
-        def visit_edit(workflow_id, variable)
-          page.visit("#{BASE_PATH}/#{workflow_id}/variables/#{variable.id}/edit")
-          self
+        def has_add_variable_empty_state?
+          has_css?(".workflows-empty-state")
         end
 
-        def has_variable?(variable)
-          has_css?(".d-table__overview-name", text: variable.label) &&
-            has_css?(".workflows-variable-key", text: variable.key)
-        end
-
-        def has_no_variable?(variable)
-          has_no_css?(".d-table__overview-name", text: variable.label)
-        end
-
-        def has_variable_value?(variable, value)
-          within(value_row_for(variable)) { has_field?(with: value) }
-        end
-
-        def fill_in_variable_value(variable, value)
-          within(value_row_for(variable)) { fill_in(with: value) }
-          self
-        end
-
-        def save_variable_value(variable)
-          within(value_row_for(variable)) { find(".setting-controls .btn-success").click }
+        def click_add_variable_empty_state
+          find(".workflows-empty-state .btn-primary").click
           self
         end
 
         def click_add_variable
-          find(".workflows-variables__add").click
-          self
-        end
-
-        def has_add_variable_empty_state?
-          has_css?(".admin-config-area-empty-list__cta-button")
-        end
-
-        def click_add_variable_empty_state
-          find(".admin-config-area-empty-list__cta-button").click
+          find(".workflows-admin-table__toolbar .btn-primary").click
           self
         end
 
         def click_edit(variable)
-          within(row_for(variable)) { find(".workflows-variables-table__edit").click }
+          find("#{row_selector(variable)} .workflows-variables__edit").click
           self
         end
 
         def click_delete(variable)
-          within(row_for(variable)) { find(".workflows-variables-table__delete").click }
+          find("#{row_selector(variable)} .workflows-variables__menu-trigger").click
+          find(".workflows-variables__delete").click
           self
         end
 
         def has_key_value?(value)
-          has_field?("key", with: value)
+          modal_form.field("key").has_value?(value)
         end
 
         def fill_in_key(key)
-          fill_in("key", with: key)
+          modal_form.field("key").fill_in(key)
+          self
+        end
+
+        def select_type(type)
+          modal_form.field("variable_type").select(type)
+          self
+        end
+
+        def fill_in_value(value)
+          modal_form.field("value").fill_in(value)
           self
         end
 
         def submit
-          find(".form-kit__button").click
+          modal_form.submit
           self
+        end
+
+        def has_no_modal?
+          has_no_css?(".workflows-variable-modal")
         end
 
         def has_publish_notice?
@@ -96,23 +84,23 @@ module PageObjects
         end
 
         def click_publish
-          find(".workflows-variables-publish-notice__btn.btn-primary").click
+          find(".workflows-variables-publish-notice .btn-primary").click
           self
         end
 
         def click_discard
-          find(".workflows-variables-publish-notice__btn.btn-default").click
+          find(".workflows-variables-publish-notice .btn-default").click
           self
         end
 
         private
 
-        def row_for(variable)
-          find(".workflows-variables-table__row", text: variable.label)
+        def modal_form
+          PageObjects::Components::FormKit.new(".workflows-variable-modal form")
         end
 
-        def value_row_for(variable)
-          "[data-setting='#{variable.key}']"
+        def row_selector(variable)
+          ".workflows-variables__row[data-item-id='#{variable.id}']"
         end
       end
     end

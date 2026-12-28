@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -48,6 +49,20 @@ import {
 import UndoManager from "./undo-manager.js";
 
 const MAX_NODES = 50;
+
+// Lets CSS end the canvas at the bottom of the viewport. Content above it
+// (tags, stats) can change height after render, so re-measure on resize.
+const trackTopOffset = modifier((element) => {
+  const update = () => {
+    const top = element.getBoundingClientRect().top + window.scrollY;
+    element.style.setProperty("--workflows-editor-top", `${top}px`);
+  };
+
+  update();
+  const observer = new ResizeObserver(update);
+  observer.observe(document.body);
+  return () => observer.disconnect();
+});
 
 function nodeTypeIdentifier(nodeType) {
   return nodeType?.name || nodeType?.identifier || nodeType?.type || "";
@@ -256,7 +271,7 @@ export default class WorkflowsEditor extends Component {
 
     if (!this.editNode(this.args.initialNodeId, { updateUrl: false })) {
       this.router.replaceWith(
-        "adminPlugins.show.discourse-workflows.show.index",
+        "adminPlugins.show.discourse-workflows.edit.index",
         this.args.workflow.id
       );
     }
@@ -1181,7 +1196,7 @@ export default class WorkflowsEditor extends Component {
                   action: ({ close }) => {
                     close();
                     this.router.transitionTo(
-                      "adminPlugins.show.discourse-workflows.show.executions.show",
+                      "adminPlugins.show.discourse-workflows.edit.executions.show",
                       message.execution.workflow_id,
                       message.execution.id
                     );
@@ -1483,7 +1498,7 @@ export default class WorkflowsEditor extends Component {
   #openNewWorkflow() {
     if (this.args.isNew) {
       this.router.replaceWith(
-        "adminPlugins.show.discourse-workflows.show",
+        "adminPlugins.show.discourse-workflows.edit",
         this.args.workflow.id
       );
     }
@@ -1630,7 +1645,7 @@ export default class WorkflowsEditor extends Component {
       @onSubmit={{this.handleSubmit}}
       as |form transientData|
     >
-      <div class="workflows-editor__body">
+      <div class="workflows-editor__body" {{trackTopOffset}}>
         <WorkflowCanvas
           @autoArrangeRequest={{this.autoArrangeRequest}}
           @canRedo={{this.canRedo}}

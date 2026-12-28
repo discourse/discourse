@@ -41,4 +41,8 @@ body.d-floating-control-bar-visible #main-outlet {
     display: flex;
     gap: var(--space-3);
   }
+
+  &.--inline {
+    position: static;
+  }
 }

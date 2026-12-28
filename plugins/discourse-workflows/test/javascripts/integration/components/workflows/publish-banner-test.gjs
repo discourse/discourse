@@ -27,10 +27,15 @@ module("Integration | Component | Workflows | PublishBanner", function (hooks) {
 
     await render(<template><PublishBanner @workflow={{workflow}} /></template>);
 
-    assert.dom(".workflows-publish-banner").exists();
     assert
-      .dom(".workflows-publish-banner__title")
+      .dom(".workflows-publish-banner")
+      .hasClass("--inline", "it stays in the canvas toolbar");
+    assert
+      .dom(".workflows-publish-banner .d-floating-control-bar__label")
       .hasText("You have unpublished changes");
+    assert
+      .dom(".workflows-publish-banner .btn-default")
+      .hasText("Discard changes", "the published version can be restored");
   });
 
   test("shows for a never-published workflow", async function (assert) {
@@ -43,5 +48,8 @@ module("Integration | Component | Workflows | PublishBanner", function (hooks) {
     await render(<template><PublishBanner @workflow={{workflow}} /></template>);
 
     assert.dom(".workflows-publish-banner").exists();
+    assert
+      .dom(".workflows-publish-banner .btn-default")
+      .doesNotExist("there is no published version to discard to");
   });
 });

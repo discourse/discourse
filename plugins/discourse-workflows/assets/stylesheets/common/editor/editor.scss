@@ -2,10 +2,13 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  height: calc(100vh - 200px);
 
   &__body {
     flex: 1 0 auto;
+    height: max(
+      25rem,
+      calc(100dvh - var(--workflows-editor-top, 0px) - var(--space-4))
+    );
     overflow: hidden;
     position: relative;
     display: flex;

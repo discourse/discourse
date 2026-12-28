@@ -50,7 +50,7 @@ export default class VersionsManager extends PaginatedListManager {
             },
           });
           this.router.transitionTo(
-            "adminPlugins.show.discourse-workflows.show.index",
+            "adminPlugins.show.discourse-workflows.edit.index",
             this.args.workflow.id
           );
         } catch (e) {

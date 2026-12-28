@@ -34,6 +34,58 @@ module("Integration | ui-kit | DFloatingControlBar", function (hooks) {
       .hasText("Discard");
   });
 
+  test("offers no discard button without onDiscard", async function (assert) {
+    await render(
+      <template>
+        <DFloatingControlBar
+          @label="Unpublished"
+          @onSave={{noop}}
+          @saveLabel="Publish"
+        />
+      </template>
+    );
+
+    assert
+      .dom(".d-floating-control-bar__controls .btn-primary")
+      .hasText("Publish", "the save button still renders");
+    assert
+      .dom(".d-floating-control-bar__controls .btn-default")
+      .doesNotExist("there is nothing to discard to");
+  });
+
+  test("renders in place when inline", async function (assert) {
+    await render(
+      <template>
+        <div class="host" style="width: 480px">
+          <DFloatingControlBar
+            @discardLabel="Discard"
+            @inline={{true}}
+            @label="Unsaved"
+            @onDiscard={{noop}}
+            @onSave={{noop}}
+            @saveLabel="Save"
+          />
+        </div>
+      </template>
+    );
+
+    assert
+      .dom(".d-floating-control-bar")
+      .hasClass("--inline")
+      .hasStyle({ position: "static" }, "it takes part in the layout");
+    assert.strictEqual(
+      document.querySelector(".d-floating-control-bar").style.width,
+      "",
+      "it does not copy its parent's width"
+    );
+    assert
+      .dom(document.body)
+      .doesNotHaveClass(
+        "d-floating-control-bar-visible",
+        "it reserves no room at the end of the page"
+      );
+  });
+
   test("escapes a plain string label", async function (assert) {
     const label = "<em>1</em> unsaved change";
 

@@ -744,7 +744,7 @@ export default class WorkflowCanvas extends Component {
 
     await this.#queueSync();
     this.isLoading = false;
-    element.focus();
+    element.focus({ preventScroll: true });
     this.args.onReady?.();
   }
 
@@ -1098,7 +1098,6 @@ export default class WorkflowCanvas extends Component {
                       <DButton
                         class="btn-transparent"
                         @action={{fn this.addStickyNoteAtCenter args.close}}
-                        @icon="note-sticky"
                         @translatedLabel={{i18n
                           "discourse_workflows.sticky_note.add"
                         }}
@@ -1109,7 +1108,6 @@ export default class WorkflowCanvas extends Component {
                         class="btn-transparent"
                         @action={{fn this.exportWorkflow args.close}}
                         @disabled={{this.showEmptyState}}
-                        @icon="download"
                         @translatedLabel={{i18n
                           "discourse_workflows.canvas.export_nodes"
                         }}
@@ -1119,7 +1117,6 @@ export default class WorkflowCanvas extends Component {
                       <DButton
                         class="btn-transparent"
                         @action={{fn this.openImportDialog args.close}}
-                        @icon="upload"
                         @translatedLabel={{i18n
                           "discourse_workflows.canvas.import_nodes"
                         }}

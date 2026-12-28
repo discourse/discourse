@@ -20,6 +20,9 @@ module DiscourseWorkflows
         end
         on_failure { render(json: failed_json, status: :unprocessable_entity) }
         on_failed_policy(:can_manage_workflows) { raise Discourse::InvalidAccess }
+        on_failed_policy(:value_compatible_with_type) do |policy|
+          render(json: failed_json.merge(errors: [policy.reason]), status: :unprocessable_entity)
+        end
         on_failed_contract do |contract|
           render(
             json: failed_json.merge(errors: contract.errors.full_messages),
@@ -51,7 +54,7 @@ module DiscourseWorkflows
         end
         on_failure { render(json: failed_json, status: :unprocessable_entity) }
         on_failed_policy(:can_manage_workflows) { raise Discourse::InvalidAccess }
-        on_failed_policy(:existing_value_compatible_with_new_type) do |policy|
+        on_failed_policy(:value_compatible_with_type) do |policy|
           render(json: failed_json.merge(errors: [policy.reason]), status: :unprocessable_entity)
         end
         on_failed_contract do |contract|

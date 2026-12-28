@@ -391,7 +391,7 @@ module(
         transitions,
         [
           [
-            "adminPlugins.show.discourse-workflows.show.executions.show",
+            "adminPlugins.show.discourse-workflows.edit.executions.show",
             31,
             11472,
           ],
@@ -441,7 +441,7 @@ module(
         transitions,
         [
           [
-            "adminPlugins.show.discourse-workflows.show.executions.show",
+            "adminPlugins.show.discourse-workflows.edit.executions.show",
             30,
             11471,
           ],

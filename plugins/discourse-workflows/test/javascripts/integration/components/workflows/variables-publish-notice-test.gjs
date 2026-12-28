@@ -34,10 +34,14 @@ module(
         <template><VariablesPublishNotice @workflow={{workflow}} /></template>
       );
 
-      assert.dom(".workflows-variables-publish-notice").exists();
       assert
-        .dom(".workflows-variables-publish-notice__title")
+        .dom(
+          ".workflows-variables-publish-notice .d-floating-control-bar__label"
+        )
         .hasText("You have unpublished changes");
+      assert
+        .dom(".workflows-variables-publish-notice .btn-default")
+        .hasText("Discard changes", "the published version can be restored");
     });
 
     test("shows for a never-published workflow", async function (assert) {
@@ -52,6 +56,9 @@ module(
       );
 
       assert.dom(".workflows-variables-publish-notice").exists();
+      assert
+        .dom(".workflows-variables-publish-notice .btn-default")
+        .doesNotExist("there is no published version to discard to");
     });
 
     test("publish failure surfaces an error and leaves the workflow's state untouched", async function (assert) {
@@ -74,7 +81,7 @@ module(
         <template><VariablesPublishNotice @workflow={{workflow}} /></template>
       );
 
-      await click(".workflows-variables-publish-notice__btn.btn-primary");
+      await click(".workflows-variables-publish-notice .btn-primary");
 
       assert.true(
         String(alertedWith).includes("Something went wrong"),
