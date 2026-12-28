@@ -4,6 +4,7 @@ import sinon from "sinon";
 import { createHelperContext, helperContext } from "discourse/lib/helpers";
 import logout from "discourse/lib/logout";
 import {
+  allowSubscriptionReuse,
   isPushNotificationsEnabled,
   keyValueStore,
   register,
@@ -120,7 +121,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
     this.pushManager.getSubscription.resolves(outdated);
 
     assert.true(await register(this.currentUser, VAPID_KEY));
-    assert.true(await subscribe(null, VAPID_KEY));
+    assert.true(await subscribe(null, VAPID_KEY, this.currentUser));
 
     assert.true(outdated.unsubscribe.calledTwice);
     assert.deepEqual(
@@ -133,7 +134,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
     const leftover = fakeSubscription("https://push.example.com/leftover");
     this.pushManager.getSubscription.resolves(leftover);
 
-    assert.true(await subscribe(null, VAPID_KEY));
+    assert.true(await subscribe(null, VAPID_KEY, this.currentUser));
 
     assert.true(leftover.unsubscribe.calledBefore(this.pushManager.subscribe));
   });
@@ -210,33 +211,39 @@ module("Unit | Lib | push-notifications", function (hooks) {
     assert.true(this.pushManager.subscribe.notCalled);
   });
 
-  test("register keeps the browser's subscription after logging back in", async function (assert) {
-    keyValueStore.setItem(this.choiceKey, "subscribed");
-    const existing = fakeSubscription("https://push.example.com/existing");
-    this.pushManager.getSubscription.resolves(existing);
+  for (const [ending, endLogin] of [
+    ["logging out", logout],
+    ["the session ends", allowSubscriptionReuse],
+  ]) {
+    test(`register keeps the browser's subscription when the same user returns after ${ending}`, async function (assert) {
+      await subscribe(null, VAPID_KEY, this.currentUser);
+      keyValueStore.setItem(this.choiceKey, "subscribed");
+      this.pushManager.getSubscription.resolves(this.created);
 
-    logout();
-    assert.true(await register(this.currentUser, VAPID_KEY));
+      endLogin();
+      assert.true(await register(this.currentUser, VAPID_KEY));
 
-    assert.strictEqual(this.subscribed[0].known_endpoint, undefined);
-    assert.true(existing.unsubscribe.notCalled);
-    assert.true(this.pushManager.subscribe.notCalled);
+      assert.strictEqual(this.subscribed.at(-1).known_endpoint, undefined);
+      assert.true(this.created.unsubscribe.notCalled);
+      assert.true(this.pushManager.subscribe.calledOnce);
 
-    assert.true(await register(this.currentUser, VAPID_KEY));
-    assert.true(
-      existing.unsubscribe.calledOnce,
-      "later checks still replace one the server dropped"
-    );
-  });
+      assert.true(await register(this.currentUser, VAPID_KEY));
+      assert.true(
+        this.created.unsubscribe.calledOnce,
+        "later checks still replace one the server dropped"
+      );
+    });
+  }
 
-  test("register replaces the subscription of a user who never logged out", async function (assert) {
+  test("register replaces the subscription of another user whose session ended", async function (assert) {
     const previousUser = { id: this.currentUser.id + 1 };
     const previous = fakeSubscription("https://push.example.com/previous");
+    this.pushManager.subscribe.onFirstCall().resolves(previous);
+    await subscribe(null, VAPID_KEY, previousUser);
     this.pushManager.getSubscription.resolves(previous);
-    logout();
-    assert.true(await register(previousUser, VAPID_KEY));
-
     keyValueStore.setItem(this.choiceKey, "subscribed");
+
+    allowSubscriptionReuse();
     assert.true(await register(this.currentUser, VAPID_KEY));
 
     assert.true(previous.unsubscribe.calledOnce);
@@ -244,6 +251,18 @@ module("Unit | Lib | push-notifications", function (hooks) {
       this.subscribed.at(-1).subscription.endpoint,
       this.created.endpoint
     );
+  });
+
+  test("register does not reuse a subscription without a known owner", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const existing = fakeSubscription("https://push.example.com/existing");
+    this.pushManager.getSubscription.resolves(existing);
+
+    allowSubscriptionReuse();
+    assert.true(await register(this.currentUser, VAPID_KEY));
+
+    assert.strictEqual(this.subscribed[0].known_endpoint, existing.endpoint);
+    assert.true(existing.unsubscribe.calledOnce);
   });
 
   test("register replaces a subscription the server no longer uses", async function (assert) {
@@ -329,14 +348,14 @@ module("Unit | Lib | push-notifications", function (hooks) {
   test("subscribe confirms only once the server accepts", async function (assert) {
     const callback = sinon.spy();
 
-    assert.true(await subscribe(callback, VAPID_KEY));
+    assert.true(await subscribe(callback, VAPID_KEY, this.currentUser));
     assert.true(callback.calledOnce);
     assert.strictEqual(this.subscribed[0].send_confirmation, "true");
 
     pretender.post("/push_notifications/subscribe", () => response(429, {}));
     sinon.stub(console, "error");
 
-    assert.false(await subscribe(callback, VAPID_KEY));
+    assert.false(await subscribe(callback, VAPID_KEY, this.currentUser));
     assert.true(callback.calledOnce);
     assert.true(this.created.unsubscribe.calledOnce);
   });

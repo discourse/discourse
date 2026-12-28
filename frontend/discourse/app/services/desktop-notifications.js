@@ -182,9 +182,11 @@ export default class DesktopNotificationsService extends Service {
   @action
   async enable() {
     if (this.isPushNotificationsPreferred) {
-      const subscribed = await subscribePushNotification(() => {
-        this.setIsEnabledPush(true);
-      }, this.siteSettings.vapid_public_key_bytes);
+      const subscribed = await subscribePushNotification(
+        () => this.setIsEnabledPush(true),
+        this.siteSettings.vapid_public_key_bytes,
+        this.currentUser
+      );
 
       if (!subscribed) {
         this.toasts.error({

@@ -11,6 +11,7 @@ export function userSubscriptionKey(user) {
 
 // Set when a login ends, until the server accepts a subscription again.
 const reuseKey = "reuse-subscription";
+export const subscriptionOwnerKey = "subscription-owner";
 
 const LOCK_TIMEOUT = 60000;
 // Settle when the request never reaches the server, instead of hanging.
@@ -25,6 +26,7 @@ async function sendSubscriptionToServer(subscription, options) {
     return false;
   }
   keyValueStore.remove(reuseKey);
+  keyValueStore.setItem(subscriptionOwnerKey, options.user_id);
   return true;
 }
 
@@ -134,8 +136,11 @@ async function restorePush(user, pushManager, applicationServerKey) {
     subscription = await pushManager.getSubscription();
 
     // Logging out only removes the subscription from the server. The next login
-    // sends it back, as Safari may need a tap to replace it.
-    const canReuse = !!keyValueStore.getItem(reuseKey);
+    // sends it back, as Safari may need a tap to replace it. A session can also end
+    // while the server still delivers to it, so another user must not take it over.
+    const canReuse =
+      !!keyValueStore.getItem(reuseKey) &&
+      keyValueStore.getItem(subscriptionOwnerKey) === String(user.id);
 
     if (
       subscription &&
@@ -174,7 +179,7 @@ async function restorePush(user, pushManager, applicationServerKey) {
   }
 }
 
-export async function subscribe(callback, applicationServerKey) {
+export async function subscribe(callback, applicationServerKey, user) {
   if (!isPushNotificationsSupported()) {
     return;
   }
@@ -190,7 +195,7 @@ export async function subscribe(callback, applicationServerKey) {
     const registered = await createSubscription(
       pushManager,
       applicationServerKey,
-      { sendConfirmation: true }
+      { sendConfirmation: true, userId: user.id }
     );
     if (registered) {
       callback?.();
