@@ -347,6 +347,7 @@ module DiscourseAi
           batch_start = prompt.messages.length
           raw_batch_start = raw_context.length
           batch_evidence = []
+          batch_refits = []
 
           begin
             result =
@@ -402,6 +403,7 @@ module DiscourseAi
                       context: context,
                       current_thinking: current_thinking,
                       batch_evidence: batch_evidence,
+                      batch_refits: batch_refits,
                     )
 
                   tool_invocation_budget_exhausted ||=
@@ -461,6 +463,7 @@ module DiscourseAi
               prompt.messages.drop(batch_start),
               raw_context.drop(raw_batch_start),
               batch_evidence,
+              batch_refits,
               context.execution_context.work_budget,
             )
             if tool_batch_count > 1 && current_llm.llm_model.provider == "gemini_interactions"
@@ -725,6 +728,7 @@ module DiscourseAi
         context:,
         current_thinking:,
         batch_evidence:,
+        batch_refits:,
         execute: true
       )
         tool_call_id = tool.tool_call_id
@@ -790,6 +794,12 @@ module DiscourseAi
         prompt.push(**tool_call_message)
         prompt.push(**tool_message)
         batch_evidence << tool.work_evidence(invocation_result)
+        # the final result, image list included, so a refit sees what the model would
+        batch_refits << (
+          if tool.respond_to?(:fit_result) && invocation_result.is_a?(Hash)
+            [tool, invocation_result]
+          end
+        )
 
         raw_context << [
           tool_call_message[:content],
@@ -805,13 +815,19 @@ module DiscourseAi
 
       # Results are capped once the whole batch is known, so they can share its budget,
       # and the work budget is charged for what the model will see, not the raw output.
-      def cap_tool_batch!(guard, messages, raw_entries, evidence, work_budget)
+      def cap_tool_batch!(guard, messages, raw_entries, evidence, refits, work_budget)
         messages = messages.select { |message| message[:type] == :tool }
         return if messages.empty?
 
         raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
+        # tools that can cut at item boundaries do so, instead of a cut in the middle
+        refit =
+          lambda do |index, fits|
+            tool, result = refits[index]
+            tool&.fit_result(result.deep_dup, ->(value) { fits.call(value.to_json) })&.to_json
+          end
         guard
-          .cap(messages.map { |message| message[:content] })
+          .cap(messages.map { |message| message[:content] }, refit:)
           .each_with_index do |content, index|
             messages[index][:content] = content
             raw_entry = raw_entries[index]
