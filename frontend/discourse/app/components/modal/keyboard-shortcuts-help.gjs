@@ -235,6 +235,10 @@ export default class KeyboardShortcutsHelp extends Component {
           create_or_reply: buildShortcut("composing.create_or_reply", {
             keys1: [META, ENTER],
           }),
+          blockActions: buildShortcut("composing.block_actions", {
+            keys1: capabilities.isIpadOS ? [] : [ALT, ENTER],
+            keys2: [SHIFT, "F10"],
+          }),
           insertCurrentTime: buildShortcut("composing.insert_current_time", {
             keys1: [META, SHIFT, "."],
           }),

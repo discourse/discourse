@@ -1,0 +1,255 @@
+.ProseMirror.has-touch-drag-handle {
+  --block-handle-gutter: calc(max(44px, 2.75rem) + 0.75rem);
+  padding-inline-end: var(--block-handle-gutter);
+}
+
+.ProseMirror.has-block-actions .ProseMirror-selectednode {
+  outline: none;
+  background-color: var(--token-color-surface-selected);
+
+  &:is(li)::after {
+    border: 0;
+  }
+
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight;
+  }
+}
+
+.ProseMirror.is-dragging-block .ProseMirror-selectednode {
+  opacity: 0.45;
+}
+
+.composer-drag-handle {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  width: 1.25rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--token-radius-normal);
+  opacity: 0;
+  background-color: transparent;
+  color: var(--token-color-icon-subtle);
+  cursor: grab;
+  place-items: center;
+  pointer-events: none;
+  transition:
+    opacity 0.12s ease,
+    background-color 0.12s ease;
+
+  &.--visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  // moving from one block to another, as opposed to appearing beside one
+  &.--gliding {
+    transition:
+      opacity 0.12s ease,
+      background-color 0.12s ease,
+      top 0.08s ease,
+      left 0.08s ease;
+  }
+
+  &.--touch {
+    width: max(44px, 2.75rem);
+    height: max(44px, 2.75rem);
+
+    .d-icon {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  &[aria-expanded="true"],
+  &:hover {
+    background-color: var(--token-color-surface-hovered);
+    color: var(--token-color-icon-default);
+  }
+
+  &:active {
+    cursor: grabbing;
+    background-color: var(--token-color-surface-pressed);
+  }
+
+  // follows the pointer exactly, so nothing may ease it
+  &.is-dragging {
+    opacity: 1;
+    cursor: grabbing;
+    pointer-events: none;
+    transition: none;
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    outline: 2px solid var(--token-color-border-focused);
+    outline-offset: 2px;
+  }
+
+  .d-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &.--gliding {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    border: 1px solid ButtonText;
+
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+.composer-drag-handle__preview {
+  position: absolute;
+  z-index: 3;
+  max-width: min(22rem, 65vw, 80%);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+  border: 1px solid var(--token-color-border-default);
+  border-radius: var(--token-radius-normal);
+  background-color: var(--secondary);
+  color: var(--token-color-text-default);
+  box-shadow: var(--shadow-dropdown);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-down-1);
+
+  &.--inactive {
+    opacity: 0.6;
+    box-shadow: none;
+  }
+}
+
+.composer-drag-handle__drop-indicator {
+  position: absolute;
+  z-index: 2;
+  height: 2px;
+  border-radius: 999px;
+  opacity: 0;
+  background-color: var(--tertiary-high);
+  pointer-events: none;
+  transform: translateY(-50%);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -3px;
+    top: -2px;
+    width: 6px;
+    height: 6px;
+    background-color: inherit;
+    border-radius: 50%;
+  }
+
+  &.--visible {
+    opacity: 1;
+  }
+
+  @media (forced-colors: active) {
+    background-color: Highlight;
+  }
+}
+
+.composer-node-menu {
+  min-width: 12rem;
+  gap: 0;
+  padding: var(--space-1);
+
+  .dropdown-menu__divider {
+    margin-block: var(--space-1);
+    border-color: var(--token-color-border-default);
+  }
+
+  .btn {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 2.125rem;
+    height: auto;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--token-radius-normal);
+    background: transparent;
+    color: var(--token-color-text-default);
+    font-size: var(--font-down-1);
+
+    .mobile-view & {
+      min-height: 44px;
+    }
+
+    .d-button-label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex: 1;
+      text-align: start;
+    }
+
+    .d-button-label__active-icon {
+      margin-inline-start: auto;
+    }
+
+    .d-icon {
+      width: 1rem;
+      color: var(--token-color-icon-subtle);
+      font-size: var(--font-down-1);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--token-color-surface-hovered);
+    }
+
+    // the menu focuses its first entry on opening, and the shared hover and
+    // focus fill would otherwise paint over the current choice
+    &.--active,
+    .discourse-no-touch &.--active:hover,
+    .discourse-no-touch &.--active:focus-visible {
+      background-color: var(--token-color-surface-selected);
+
+      .d-icon {
+        color: var(--token-color-icon-default);
+      }
+    }
+
+    &.--active:focus-visible {
+      outline: 1px solid var(--token-color-border-focused);
+      outline-offset: -1px;
+    }
+
+    &.--dangerous:hover,
+    &.--dangerous:focus-visible {
+      background-color: var(--danger-low);
+      color: var(--danger);
+
+      .d-icon {
+        color: var(--token-color-icon-danger);
+      }
+    }
+  }
+}
+
+.fk-d-menu[data-identifier="composer-node-menu"] {
+  // the composer sits above the default dropdown layer
+  z-index: z("composer", "dropdown");
+  user-select: none;
+
+  // the fullscreen composer is raised above that layer, and the menu is a
+  // sibling of it rather than a child
+  .fullscreen-composer & {
+    z-index: z("header") + 1;
+  }
+}

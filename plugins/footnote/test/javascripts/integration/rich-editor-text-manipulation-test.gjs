@@ -37,6 +37,9 @@ module(
       assert
         .dom(".footnote-tooltip .ProseMirror")
         .hasText("note", "the selected text can be edited in the footnote");
+      assert
+        .dom(".composer-drag-handle")
+        .exists({ count: 1 }, "only the outer editor owns a block handle");
     });
 
     test("keeps text around an existing footnote selected after surrounding", async function (assert) {

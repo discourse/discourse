@@ -1,8 +1,8 @@
 import { Plugin, PluginKey } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import { i18n } from "discourse-i18n";
+import dragAutoscroll from "../drag-autoscroll.js";
 import { moveColumn, moveRow, runCommand } from "./commands.js";
-import dragAutoscroll from "./drag-autoscroll.js";
 import {
   cellAround,
   cellCoords,

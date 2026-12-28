@@ -6,6 +6,7 @@ import {
 import bulletList from "./bullet-list.js";
 import code from "./code.ts";
 import codeBlock from "./code-block.js";
+import dragHandle from "./drag-handle.js";
 import emoji from "./emoji.js";
 import grid from "./grid.js";
 import hardBreak from "./hard-break.ts";
@@ -16,6 +17,7 @@ import htmlInline, { htmlInlineInput } from "./html-inline.js";
 import image from "./image.js";
 import link from "./link.ts";
 import linkToolbar from "./link-toolbar.js";
+import listActions from "./list-actions.js";
 import markdownPaste from "./markdown-paste.js";
 import mention from "./mention.js";
 import onebox from "./onebox.js";
@@ -64,6 +66,7 @@ const defaultExtensions: RichEditorExtension[] = [
   wordPaste,
   orderedList,
   bulletList,
+  listActions,
   wrap,
   trailingInlineSpace,
   overrideDragGhost,
@@ -72,6 +75,8 @@ const defaultExtensions: RichEditorExtension[] = [
   uploadPlaceholder,
   previewSource,
   previewToolbar,
+  // Last: its context-menu gesture is a fallback for nodes without one.
+  dragHandle,
 ];
 
 defaultExtensions.forEach(registerRichEditorExtension);
