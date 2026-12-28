@@ -5,6 +5,8 @@ module Live
     # Pre-rename key, kept so in-flight state survives the deploy.
     KEY_NAMESPACE = "voice:room"
     RECENTLY_ACTIVE_ROOMS_KEY = "voice:recently_active_rooms"
+    ACTIVE_INGRESS_ROOMS_KEY = "live:active_ingress_rooms"
+    INGRESS_INFO_FIELDS = %i[ingress_id user_id input_type mode created_at active].freeze
     SAFETY_TTL = 30.minutes.to_i
     AGENT_PRESENCE_TTL = 3.minutes.to_i
     RoomState =
@@ -368,6 +370,7 @@ module Live
         redis.del(transport_key(room_id))
         redis.del(recording_key(room_id))
         redis.del(livekit_sid_key(room_id))
+        clear_ingresses(room_id)
       end
 
       # Never resets an existing timestamp — queue position is first-come.
@@ -523,6 +526,7 @@ module Live
         # backstop for a room whose call died without a clean teardown.
         redis.expire(recording_key(room_id), SAFETY_TTL)
         redis.expire(session_speakers_key(room_id), SAFETY_TTL)
+        redis.expire(ingresses_key(room_id), SAFETY_TTL)
       end
 
       def clear_transport_pin(room_id)
@@ -542,6 +546,45 @@ module Live
 
       def clear_recording(room_id)
         redis.del(recording_key(room_id))
+      end
+
+      # Whitelists non-secret metadata fields so stream_key and URL can never
+      # be persisted in Redis.
+      def set_ingress(room_id, user_id, info)
+        sanitized = info.symbolize_keys.slice(*INGRESS_INFO_FIELDS)
+        redis.hset(ingresses_key(room_id), user_id, sanitized.to_json)
+        redis.expire(ingresses_key(room_id), SAFETY_TTL)
+        redis.sadd(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+      end
+
+      def get_ingress(room_id, user_id)
+        raw = redis.hget(ingresses_key(room_id), user_id)
+        return nil if raw.nil?
+
+        JSON.parse(raw, symbolize_names: true)
+      end
+
+      def get_all_ingresses(room_id)
+        redis
+          .hgetall(ingresses_key(room_id))
+          .transform_keys(&:to_i)
+          .transform_values { |value| JSON.parse(value, symbolize_names: true) }
+      end
+
+      def remove_ingress(room_id, user_id)
+        redis.hdel(ingresses_key(room_id), user_id)
+        if redis.hlen(ingresses_key(room_id)).to_i.zero?
+          redis.srem(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+        end
+      end
+
+      def clear_ingresses(room_id)
+        redis.del(ingresses_key(room_id))
+        redis.srem(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+      end
+
+      def active_ingress_room_ids
+        redis.smembers(ACTIVE_INGRESS_ROOMS_KEY).map(&:to_i).reject(&:zero?)
       end
 
       def transport_pin_ttl
@@ -655,6 +698,10 @@ module Live
 
       def session_speakers_key(room_id)
         "#{KEY_NAMESPACE}:#{room_id}:session_speakers"
+      end
+
+      def ingresses_key(room_id)
+        "#{KEY_NAMESPACE}:#{room_id}:ingresses"
       end
     end
   end

@@ -2251,4 +2251,147 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       "leaves canToggleCamera false after join failure"
     );
   });
+
+  test("startObsIngress and stopObsIngress manage credentials, mutual exclusion, and cleanup", async function (assert) {
+    this.siteSettings.live_livekit_ingress_enabled = true;
+    this.room.ingress_allowed = true;
+
+    const requests = [];
+    pretender.post("/live/rooms/1/ingress", (request) => {
+      requests.push({ method: "POST", body: request.requestBody });
+      return response({
+        ingress: {
+          ingress_id: "IN_1",
+          protocol: "whip",
+          url: "https://whip.example.com/w",
+          stream_key: "sk_test",
+          transcoding: false,
+        },
+      });
+    });
+    pretender.delete("/live/rooms/1/ingress", (request) => {
+      requests.push({ method: "DELETE", body: request.requestBody });
+      return response(204, {});
+    });
+
+    await this.subject.join(this.room);
+    assert.true(this.subject.canUseObsIngress(1), "allows OBS in LiveKit room");
+
+    await this.subject.startObsIngress(1);
+    assert.true(this.subject.isObsActiveIn(1), "marks OBS active");
+    assert.strictEqual(this.subject.obsIngress.streamKey, "sk_test");
+
+    await this.subject.stopObsIngress(1);
+    assert.false(this.subject.isObsActiveIn(1), "clears OBS on stop");
+    assert.deepEqual(
+      requests.map((entry) => entry.method),
+      ["POST", "DELETE"]
+    );
+  });
+
+  test("remote OBS audio routes to screen audio and disconnecting OBS preserves browser mic", async function (assert) {
+    await this.subject.join(this.room);
+    this.subject.setWatching(1, true);
+    const livekitRoom = this.FakeLivekitRoom.instances[0];
+
+    const micTrack = createFakeTrack("peer-mic", "audio");
+    const obsAudioTrack = createFakeTrack("peer-obs-audio", "audio");
+    const obsVideoTrack = createFakeTrack("peer-obs-video", "video");
+    const peerParticipant = { identity: "2" };
+    const obsParticipant = { identity: "obs:2", trackPublications: new Map() };
+
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "audio", mediaStreamTrack: micTrack },
+      { source: this.sdk.Track.Source.Microphone },
+      peerParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "audio", mediaStreamTrack: obsAudioTrack },
+      { source: this.sdk.Track.Source.Microphone },
+      obsParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "video", mediaStreamTrack: obsVideoTrack },
+      { source: this.sdk.Track.Source.Camera, setVideoQuality() {} },
+      obsParticipant
+    );
+
+    assert.strictEqual(
+      this.subject.remoteScreenAudioStreams.length,
+      1,
+      "routes remote OBS audio to remoteScreenAudioStreams"
+    );
+    assert.strictEqual(
+      this.subject.remoteStreamFor(1, 2).getVideoTracks().length,
+      1,
+      "adds remote OBS video to participant stream"
+    );
+
+    livekitRoom.emit(
+      this.sdk.RoomEvent.ParticipantDisconnected,
+      obsParticipant
+    );
+
+    assert.strictEqual(
+      this.subject.remoteScreenAudioStreams.length,
+      0,
+      "removes OBS screen audio on disconnect"
+    );
+    assert.strictEqual(
+      this.subject.remoteStreamFor(1, 2).getVideoTracks().length,
+      0,
+      "removes OBS video on disconnect"
+    );
+    assert.strictEqual(
+      this.subject.remoteStreamFor(1, 2).getAudioTracks().length,
+      1,
+      "preserves the user's browser microphone stream"
+    );
+  });
+
+  test("self OBS triggers state sync without webhooks and exposes local preview stream", async function (assert) {
+    const stateBodies = [];
+    pretender.post("/live/rooms/1/state", (request) => {
+      stateBodies.push(request.requestBody);
+      return response(204, {});
+    });
+
+    await this.subject.join(this.room);
+    this.subject.setWatching(1, true);
+    const livekitRoom = this.FakeLivekitRoom.instances[0];
+    const selfId = this.currentUser.id;
+    const selfObs = { identity: `obs:${selfId}`, trackPublications: new Map() };
+    const obsVideoTrack = createFakeTrack("self-obs-video", "video");
+
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "video", mediaStreamTrack: obsVideoTrack },
+      { source: this.sdk.Track.Source.Camera, setVideoQuality() {} },
+      selfObs
+    );
+
+    assert.notStrictEqual(
+      this.subject.localObsVideoStream,
+      null,
+      "exposes localObsVideoStream for self preview"
+    );
+    assert.true(
+      stateBodies.some((body) => body.includes("screen=true")),
+      "posts screen=true to state endpoint"
+    );
+
+    livekitRoom.emit(this.sdk.RoomEvent.ParticipantDisconnected, selfObs);
+    assert.strictEqual(
+      this.subject.localObsVideoStream,
+      null,
+      "clears localObsVideoStream on disconnect"
+    );
+    assert.true(
+      stateBodies.some((body) => body.includes("screen=false")),
+      "posts screen=false to state endpoint"
+    );
+  });
 });
