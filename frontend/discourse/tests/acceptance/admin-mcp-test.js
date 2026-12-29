@@ -1666,6 +1666,7 @@ acceptance("Admin - MCP", function (needs) {
     );
   });
 
+  // parity: mcp.access.edit-scopes.new-select-controls
   test("edits the eligible scopes for one group with the new controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     await visit("/admin/config/mcp/access/42/edit");
