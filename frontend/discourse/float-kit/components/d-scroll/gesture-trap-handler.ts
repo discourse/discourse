@@ -59,7 +59,6 @@ export default class GestureTrapHandler {
 
   setup() {
     const viewElement = this.view.viewElement;
-    const axis = this.view.axis;
     const values = this.#normalizedTrapValues;
 
     this.xTrap = values.xStart;
@@ -94,7 +93,7 @@ export default class GestureTrapHandler {
         }
 
         const fits = atStart && atEnd;
-        if (axis === "x") {
+        if (values.xStart !== values.xEnd) {
           this.xTrap = !fits && (atStart ? values.xStart : values.xEnd);
         } else {
           this.yTrap = !fits && (atStart ? values.yStart : values.yEnd);

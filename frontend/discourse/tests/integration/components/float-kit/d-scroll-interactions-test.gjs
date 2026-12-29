@@ -206,6 +206,29 @@ module(
         .exists("the start trap returns when only the end spy leaves");
     });
 
+    test.each(
+      "the horizontal end trap follows the active edge",
+      { horizontal: "x", "explicit null": null },
+      async function (assert, axis) {
+        const observations = stubIntersectionObserver();
+        await render(
+          <template>
+            <ScrollView @axis={{axis}} @scrollGestureTrap={{hash xEnd=true}}>
+              <p>Content</p>
+            </ScrollView>
+          </template>
+        );
+
+        const endSpy = find("[data-d-scroll~='spy-end']");
+        const end = observations.find(({ element }) => element === endSpy);
+        await end.trigger();
+
+        assert
+          .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-x']`)
+          .exists("the observed end enables horizontal trapping");
+      }
+    );
+
     test("horizontal gesture spies occupy opposing grid edges", async function (assert) {
       await render(
         <template>
