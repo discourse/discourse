@@ -418,6 +418,51 @@ A field can be disabled to prevent any changes to it.
 </form.Field>
 ```
 
+## @format
+
+Fields accept a `@format` property which can be: `small`, `medium`, `large`, `max`, or `full`.
+
+Set it on the field, not on `<field.Control />`, where it has no effect.
+
+Form Kit sets defaults for each control, but you can override them using `@format`:
+
+- small: `75px`
+- medium: `200px`
+- large: `325px`
+- max: `75ch`
+- full: `100%`
+
+**Example**
+
+```hbs
+<form.Field
+  @name="age"
+  @title="Age"
+  @type="input-number"
+  @format="small"
+  as |field|
+>
+  <field.Control />
+</form.Field>
+```
+
+Below the `sm` breakpoint (40rem), every format except `small` fills the row.
+
+A field that holds a `<DSelect />` with several values is `max` wide whatever its `@format`, because chips need the room. Only `full` is wider.
+
+Additionally, the following CSS variables are provided to customize these defaults:
+
+- small: `--form-kit-small-input`
+- medium: `--form-kit-medium-input`
+- large: `--form-kit-large-input`
+- max: `--form-kit-max-input`
+
+The variables are defined on the page's root, so a control outside a form can use them to match one.
+
+## @labelFormat
+
+Overrides the width of the title and description (the label area) independently of `@format`. Useful when long descriptions need more room than the input itself — e.g. `@format="small"` with `@labelFormat="full"` keeps a small input but lets the description span the form. Only emit it when the label area should differ from the field; otherwise both inherit from `@format`. See `@format` for the available values.
+
 ## @tooltip
 
 Allows to display a tooltip next to the field's title. Won't display if title is not shown.
@@ -567,35 +612,6 @@ Controls, as we use the term here, refer to the UI widgets that allow a user to 
   </form.Field>
 </Form>
 ```
-
-## @format
-
-Controls accept a `@format` property which can be: `small`, `medium`, `large`, `max`, or `full`.
-
-Form Kit sets defaults for each control, but you can override them using `@format`:
-
-- small: `75px`
-- medium: `200px`
-- large: `325px`
-- max: `75ch`
-- full: `100%`
-
-Below the `sm` breakpoint (40rem), every format except `small` fills the row.
-
-A field that holds a `<DSelect />` with several values is `max` wide whatever its `@format`, because chips need the room. Only `full` is wider.
-
-Additionally, the following CSS variables are provided to customize these defaults:
-
-- small: `--form-kit-small-input`
-- medium: `--form-kit-medium-input`
-- large: `--form-kit-large-input`
-- max: `--form-kit-max-input`
-
-The variables are defined on the page's root, so a control outside a form can use them to match one.
-
-## @labelFormat
-
-Overrides the width of the title and description (the label area) independently of `@format`. Useful when long descriptions need more room than the input itself — e.g. `@format="small"` with `@labelFormat="full"` keeps a small input but lets the description span the form. Only emit it when the label area should differ from the field; otherwise both inherit from `@format`. See `@format` for the available values.
 
 ## Checkbox
 
