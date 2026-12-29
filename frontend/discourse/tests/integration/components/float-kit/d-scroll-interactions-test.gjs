@@ -132,6 +132,13 @@ module(
       const startSpy = find("[data-d-scroll~='spy-start']");
       const endSpy = find("[data-d-scroll~='spy-end']");
 
+      const previousStart = observations.find(
+        ({ element }) => element === startSpy
+      );
+      const previousEnd = observations.find(
+        ({ element }) => element === endSpy
+      );
+      await previousEnd.trigger();
       observations.length = 0;
       scrollGestureTrap.value = { yStart: true, yEnd: false };
       await settled();
@@ -148,6 +155,16 @@ module(
         undefined,
         "the replacement observer watches the existing end spy"
       );
+
+      await start.trigger();
+      assert
+        .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
+        .exists("the new observer starts without the old end measurement");
+
+      await previousStart.trigger();
+      assert
+        .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
+        .exists("a late delivery from the old observer cannot change the trap");
 
       await start.trigger({ isIntersecting: false });
       await end.trigger();
@@ -175,6 +192,18 @@ module(
       assert
         .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
         .exists("the unseen end spy is not assumed to be intersecting");
+
+      const endSpy = find("[data-d-scroll~='spy-end']");
+      const end = observations.find(({ element }) => element === endSpy);
+      await end.trigger();
+      assert
+        .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
+        .doesNotExist("visible spies on both edges mean the content fits");
+
+      await end.trigger({ isIntersecting: false });
+      assert
+        .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
+        .exists("the start trap returns when only the end spy leaves");
     });
 
     test("horizontal gesture spies occupy opposing grid edges", async function (assert) {

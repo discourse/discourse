@@ -13,8 +13,6 @@ export default class GestureTrapHandler {
   @tracked yTrap = false;
   @tracked keyboardVisible = false;
   declare view: DScrollView;
-  #isAtStart = false;
-  #isAtEnd = false;
   #startSpyElement: Element | null = null;
   #endSpyElement: Element | null = null;
   #observer: IntersectionObserver | null = null;
@@ -74,14 +72,37 @@ export default class GestureTrapHandler {
       return;
     }
 
-    this.#observer = new IntersectionObserver(
-      this.#handleIntersection.bind(this, axis, values),
-      {
-        root: viewElement,
-        rootMargin: "0px",
-        threshold: [1],
-      }
+    let atStart = false;
+    let atEnd = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (observer !== this.#observer) {
+          return;
+        }
+
+        for (const { target, isIntersecting } of entries) {
+          if (target === this.#startSpyElement) {
+            atStart = isIntersecting;
+          } else if (target === this.#endSpyElement) {
+            atEnd = isIntersecting;
+          }
+        }
+
+        // Between edges, retain the last trap until another edge comes into view.
+        if (!atStart && !atEnd) {
+          return;
+        }
+
+        const fits = atStart && atEnd;
+        if (axis === "x") {
+          this.xTrap = !fits && (atStart ? values.xStart : values.xEnd);
+        } else {
+          this.yTrap = !fits && (atStart ? values.yStart : values.yEnd);
+        }
+      },
+      { root: viewElement, threshold: 1 }
     );
+    this.#observer = observer;
 
     if (this.#startSpyElement) {
       this.#observer.observe(this.#startSpyElement);
@@ -139,33 +160,5 @@ export default class GestureTrapHandler {
     }
 
     return typeof trap[edge] === "boolean" ? trap[edge] : trap[axis] === true;
-  }
-
-  #handleIntersection(
-    axis: Axis | null,
-    values: Record<Edge, boolean>,
-    entries: IntersectionObserverEntry[]
-  ) {
-    for (const { target, isIntersecting } of entries) {
-      const atStart = target === this.#startSpyElement;
-      if (atStart) {
-        this.#isAtStart = isIntersecting;
-      } else if (target === this.#endSpyElement) {
-        this.#isAtEnd = isIntersecting;
-      } else {
-        continue;
-      }
-
-      if (!isIntersecting) {
-        continue;
-      }
-
-      const fits = this.#isAtStart && this.#isAtEnd;
-      if (axis === "x") {
-        this.xTrap = !fits && (atStart ? values.xStart : values.xEnd);
-      } else {
-        this.yTrap = !fits && (atStart ? values.yStart : values.yEnd);
-      }
-    }
   }
 }
