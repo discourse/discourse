@@ -86,7 +86,7 @@ export function createTravelEasing(
   progressValues: number[],
   linearEasingSupported = supportsLinearEasing()
 ) {
-  return linearEasingSupported && progressValues.length > 1
+  return linearEasingSupported && progressValues.length > 2
     ? `linear(${progressValues.join(",")})`
     : "linear";
 }
@@ -474,12 +474,12 @@ function executeSheetTravel(options: SmoothTravel) {
     return;
   }
 
-  const filteredProgressValues = [];
-  for (let i = 0; i < progressValuesArray.length - 1; i += 8) {
+  // Spring samples stop within a tolerance. Persist the exact detent on outlets.
+  const filteredProgressValues = [0];
+  for (let i = 8; i < progressValuesArray.length - 1; i += 8) {
     filteredProgressValues.push(progressValuesArray[i]);
   }
-  const lastSample = progressValuesArray[progressValuesArray.length - 1];
-  filteredProgressValues.push(lastSample);
+  filteredProgressValues.push(1);
 
   const useLinearEasing = supportsLinearEasing();
   const animationOptions: KeyframeAnimationOptions = {
@@ -489,9 +489,7 @@ function executeSheetTravel(options: SmoothTravel) {
     easing: createTravelEasing(filteredProgressValues, useLinearEasing),
   };
   // With linear() the easing curve supplies all intermediate samples.
-  const samples = useLinearEasing
-    ? [filteredProgressValues[0], lastSample]
-    : filteredProgressValues;
+  const samples = useLinearEasing ? [0, 1] : filteredProgressValues;
 
   const animateContent = () => {
     const distance = currentOffset - targetOffset;

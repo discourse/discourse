@@ -101,6 +101,11 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
 
     assert.true(animate.calledOnce, "the content animates once");
     assert.strictEqual(
+      animate.firstCall.args[0].at(-1).transform,
+      "translateY(0px)",
+      "even a one-sample spring reaches its resting position"
+    );
+    assert.strictEqual(
       animate.firstCall.args[1].easing,
       "linear",
       "Element.animate never receives a one-stop linear() easing"
@@ -220,34 +225,43 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     }
   );
 
-  test("finishing an outlet persists its origin and final style", function (assert) {
-    const frames = stubAnimationFrames();
-    const target = document.createElement("div");
-    const animation = new FakeAnimation();
-    sinon.stub(target, "animate").returns(animation);
-    const cancel = startSmoothTravel({
-      travelAnimations: [
-        {
-          config: {
-            opacity: ({ progress }) => progress,
-            transformOrigin: "50% 20%",
+  test.each(
+    "finishing an outlet persists its origin and final style",
+    { linear: { duration: 2, easing: "linear" }, spring },
+    function (assert, animationConfig) {
+      const frames = stubAnimationFrames();
+      const target = document.createElement("div");
+      const animation = new FakeAnimation();
+      sinon.stub(target, "animate").returns(animation);
+      const cancel = startSmoothTravel({
+        animationConfig,
+        travelAnimations: [
+          {
+            config: {
+              opacity: ({ progress }) => progress,
+              transformOrigin: "50% 20%",
+            },
+            target,
           },
-          target,
-        },
-      ],
-    });
+        ],
+      });
 
-    frames.flush(0, 1);
-    assert.strictEqual(
-      target.style.transformOrigin,
-      serializedTransformOrigin("50% 20%")
-    );
-    assert.strictEqual(target.style.opacity, "");
+      frames.flush(0, 1);
+      assert.strictEqual(
+        target.style.transformOrigin,
+        serializedTransformOrigin("50% 20%")
+      );
+      assert.strictEqual(target.style.opacity, "");
 
-    animation.finish();
-    assert.strictEqual(target.style.opacity, "1");
-    cancel();
-  });
+      animation.finish();
+      assert.strictEqual(
+        target.style.opacity,
+        "1",
+        "the outlet retains the exact destination opacity"
+      );
+      cancel();
+    }
+  );
 
   test("smooth travel uses default motion when settings are omitted", function (assert) {
     const frames = stubAnimationFrames();
