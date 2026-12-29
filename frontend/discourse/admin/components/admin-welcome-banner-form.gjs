@@ -10,8 +10,19 @@ import getURL from "discourse/lib/get-url";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import I18n, { i18n } from "discourse-i18n";
+
+/**
+ * Reads the ids of the held themes, which the select holds by id.
+ *
+ * @param {Array<{id: number}>|null} themes - The themes the field holds.
+ * @returns {number[]} Their ids.
+ */
+function themeIds(themes) {
+  return (themes || []).map((theme) => theme.id);
+}
 
 export default class AdminWelcomeBannerForm extends Component {
   @service siteSettings;
@@ -151,6 +162,19 @@ export default class AdminWelcomeBannerForm extends Component {
     } catch (error) {
       popupAjaxError(error);
     }
+  }
+
+  /**
+   * Stores the picked themes. The field holds theme records, so the ids the select also hands
+   * over are not needed.
+   *
+   * @param {Function} set - The form field's setter.
+   * @param {number[]} _ids - The picked theme ids.
+   * @param {Array<object>} themes - The picked themes.
+   */
+  @action
+  setEnabledThemes(set, _ids, themes) {
+    set(themes);
   }
 
   @action
@@ -431,21 +455,40 @@ export default class AdminWelcomeBannerForm extends Component {
           as |field|
         >
           <field.Control>
-            <DMultiSelect
-              @label={{i18n
-                "admin.config.welcome_banner.form.enabled_themes.select_label"
-              }}
-              @loadFn={{this.loadThemes}}
-              @onChange={{field.set}}
-              @selection={{field.value}}
-            >
-              <:selection as |theme|>
-                {{theme.name}}
-              </:selection>
-              <:result as |theme|>
-                {{theme.name}}
-              </:result>
-            </DMultiSelect>
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                @describedBy={{field.describedBy}}
+                @id={{field.id}}
+                @multiple={{true}}
+                @onChange={{fn this.setEnabledThemes field.set}}
+                @options={{this.allThemes}}
+                @texts={{hash
+                  ariaLabel=field.title
+                  placeholder=(i18n
+                    "admin.config.welcome_banner.form.enabled_themes.select_label"
+                  )
+                }}
+                @value={{themeIds field.value}}
+              />
+            {{else}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              <DMultiSelect
+                @label={{i18n
+                  "admin.config.welcome_banner.form.enabled_themes.select_label"
+                }}
+                @loadFn={{this.loadThemes}}
+                @onChange={{field.set}}
+                @selection={{field.value}}
+              >
+                <:selection as |theme|>
+                  {{theme.name}}
+                </:selection>
+                <:result as |theme|>
+                  {{theme.name}}
+                </:result>
+              </DMultiSelect>
+            {{/if}}
           </field.Control>
         </form.Field>
 

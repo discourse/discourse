@@ -1,3 +1,4 @@
+import "./polyfills.ts";
 import "./global-compat.js";
 import "./setup-deprecation-workflow.js";
 import "./array-shim.js";

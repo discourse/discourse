@@ -399,6 +399,7 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       @kind="select-timezone"
       @kindTexts={{this.kindTexts}}
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @minimum={{@minimum}}
       @multiple={{@multiple}}
@@ -407,7 +408,6 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       @onShow={{this.refreshTimes}}
       @options={{this.options}}
       @resolveValues={{this.resolveValues}}
-      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @variant={{@variant}}
