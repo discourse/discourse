@@ -123,12 +123,11 @@ export default class LoadFeedbackTracker {
 
   /**
    * Whether the previous rows should give way to the loading skeleton: a re-query has been in
-   * flight long enough, or rows from another source are being replaced. Excludes a reveal,
-   * whose rows are still correct and stay put.
+   * flight long enough. Excludes a reveal, whose rows are still correct and stay put.
    */
   get #replaceRowsWhileReloading(): boolean {
     return (
-      (this.#feedbackDue || this.#engine.replacingRows) &&
+      this.#feedbackDue &&
       this.#engine.serverPending &&
       !this.#engine.serverRevealPending
     );

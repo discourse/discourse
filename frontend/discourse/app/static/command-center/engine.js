@@ -262,10 +262,17 @@ export function sanitizeItem(item) {
   const hasValidChildren = hasChildrenArray && sanitizedChildren.length > 0;
   const hasGetChildren = typeof item.getChildren === "function";
   const hasPerform = typeof item.perform === "function";
+  const hasPanel = Boolean(item.panel?.component);
   const safeUrl =
     item.url == null ? undefined : sanitizeCommandUrl(item.url) || undefined;
 
-  if (!safeUrl && !hasPerform && !hasValidChildren && !hasGetChildren) {
+  if (
+    !safeUrl &&
+    !hasPerform &&
+    !hasValidChildren &&
+    !hasGetChildren &&
+    !hasPanel
+  ) {
     if (item.url != null || hasChildrenArray) {
       return null;
     }
@@ -705,7 +712,10 @@ export function getSyncItems({
       ...item,
       score: match.score + bonus,
       matchTier: effectiveMatchTier(item, match.matchTier),
-      labelSegments: highlightSegments(item.label, match.labelRanges),
+      labelSegments:
+        item.group !== "search"
+          ? highlightSegments(item.label, match.labelRanges)
+          : [{ text: item.label || "", match: false }],
     });
   }
 
@@ -758,9 +768,10 @@ function formatAsyncProviderItems(
           frecencyBonus(item.id, store.counts) +
           flagBonus(item),
         matchTier: match ? effectiveMatchTier(item, match.matchTier) : 0,
-        labelSegments: match
-          ? highlightSegments(item.label, match.labelRanges)
-          : [{ text: item.label || "", match: false }],
+        labelSegments:
+          match && item.group !== "search"
+            ? highlightSegments(item.label, match.labelRanges)
+            : [{ text: item.label || "", match: false }],
       });
     } else {
       items.push({
@@ -817,7 +828,10 @@ export function filterStaleAsyncItems(
       score:
         match.score + frecencyBonus(item.id, store.counts) + flagBonus(item),
       matchTier: effectiveMatchTier(item, match.matchTier),
-      labelSegments: highlightSegments(item.label, match.labelRanges),
+      labelSegments:
+        item.group !== "search"
+          ? highlightSegments(item.label, match.labelRanges)
+          : [{ text: item.label || "", match: false }],
     });
   }
 

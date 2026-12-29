@@ -1,6 +1,12 @@
 import { tracked } from "@glimmer/tracking";
 import { trustHTML } from "@ember/template";
-import { find, findAll, render, settled } from "@ember/test-helpers";
+import {
+  find,
+  findAll,
+  getRootElement,
+  render,
+  settled,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
@@ -207,6 +213,107 @@ module("Integration | ui-kit | DVirtualList | measurement", function (hooks) {
       "every mounted row starts where its predecessor ends"
     );
   });
+
+  for (const [change, when] of [
+    ["render", "on the list's first render"],
+    ["replace", "when they replace the list's rows"],
+  ]) {
+    test(`rows taller than their estimate are measured at the width they keep, ${when}`, async function (assert) {
+      // Rows sit at estimated offsets until they are measured. Taller ones stick out below a
+      // list sized from those estimates, which would show a scrollbar while they are measured.
+      // These rows grow when the list narrows, as wrapping text does next to a scrollbar.
+      // Measured narrow, such rows can keep the list switching between two heights, so it
+      // never settles: the time limit fails that quickly.
+      assert.timeout(5000);
+      const items = tracked(
+        change === "render" ? buildRows(3) : [{ id: "first", text: "first" }]
+      );
+      const heights = [];
+      const observer = new MutationObserver(() => {
+        const sizer = find(".d-virtual-list__sizer");
+        if (sizer?.style.height) {
+          heights.push(sizer.style.height);
+        }
+      });
+      const watch = () =>
+        observer.observe(getRootElement(), {
+          attributes: true,
+          attributeFilter: ["style"],
+          subtree: true,
+        });
+
+      try {
+        if (change === "render") {
+          watch();
+        }
+        await render(
+          <template>
+            {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+            <style>
+              .test-panel {
+                display: flex;
+                flex-direction: column;
+                width: 300px;
+                max-height: 400px;
+              }
+              .test-panel .d-virtual-list {
+                min-height: 40px;
+                overflow-y: auto;
+              }
+              .test-panel .d-virtual-list::-webkit-scrollbar {
+                width: 15px;
+              }
+              .d-virtual-list__sizer {
+                container-type: inline-size;
+              }
+              .row {
+                height: 60px;
+              }
+              @container (max-width: 299px) {
+                .row {
+                  height: 120px;
+                }
+              }
+            </style>
+            <div class="test-panel">
+              <DVirtualList
+                @estimateSize={{estimate}}
+                @items={{items.value}}
+                @key="id"
+                as |item|
+              >
+                <div class="row">{{item.text}}</div>
+              </DVirtualList>
+            </div>
+          </template>
+        );
+        if (change === "replace") {
+          await settledAfterFrame();
+          watch();
+          items.value = buildRows(3);
+        }
+        await settledAfterFrame();
+      } finally {
+        observer.disconnect();
+      }
+
+      assert.strictEqual(
+        heights.at(-1),
+        "180px",
+        "the list settles at the rows' full-width heights"
+      );
+      assert.deepEqual(
+        heights.filter((height) => parseFloat(height) > 180),
+        [],
+        `the list never takes a height its rows lose (took ${heights.join(", ")})`
+      );
+      assert.strictEqual(
+        getComputedStyle(find(".d-virtual-list__sizer")).overflow,
+        "visible",
+        "the rows are no longer clipped once measured"
+      );
+    });
+  }
 
   test("rows that change element when the list changes keep their own heights", async function (assert) {
     // A plain row is exactly the estimate, so the list never records its size.

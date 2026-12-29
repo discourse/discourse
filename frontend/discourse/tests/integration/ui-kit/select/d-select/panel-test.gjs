@@ -18,7 +18,10 @@ import sinon from "sinon";
 import { forceMobile } from "discourse/lib/mobile";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
+import dSelect, {
+  settledWhileLoading,
+} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   ITEMS,
   optionWithText,
@@ -870,8 +873,7 @@ module(
       // Don't settle: the panel is measured while skeleton rows stand in for the results.
       await dSelect().search("g", { settle: false });
       await waitUntil(() => find(".d-select__skeleton"), { timeout: 1000 });
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settledWhileLoading();
 
       assert.strictEqual(
         find(PANEL).offsetHeight,
@@ -959,7 +961,7 @@ module(
       await open();
 
       await fillIn("[role='combobox']", "zzz");
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settledAfterFrame();
       assert.dom(PANEL).doesNotHaveClass("--sizing", "nothing is clipped");
       assert.strictEqual(
         find(PANEL).style.height,
@@ -968,7 +970,7 @@ module(
       );
 
       await fillIn("[role='combobox']", "");
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settledAfterFrame();
       assert.true(
         find(PANEL).offsetHeight > 100,
         "a later change still reaches the panel"
@@ -990,8 +992,7 @@ module(
             fillIn("[role='combobox']", "zzz").then(resolve);
           })
         );
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await settledAfterFrame();
 
         assert.dom(".d-select__empty").exists("the list gave way to a message");
         assert.true(

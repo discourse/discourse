@@ -14,7 +14,9 @@ import sinon from "sinon";
 import SelectLiveRegions from "discourse/components/a11y/live-regions";
 import { disableClearA11yAnnouncementsInTests as retainA11yAnnouncements } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect, {
+  settledWhileLoading,
+} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   probedEngine,
@@ -288,9 +290,7 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
       await waitUntil(() => load.called);
       const signal = load.firstCall.args[1].signal;
       state.label = "After";
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve))
-      );
+      await settledWhileLoading();
       assert.strictEqual(
         load.callCount,
         1,
