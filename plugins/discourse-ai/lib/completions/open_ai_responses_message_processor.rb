@@ -179,6 +179,10 @@ module DiscourseAi::Completions
     end
 
     def finish
+      unless @status
+        @status = "failed"
+        @stop_reason = "unexpected_eof"
+      end
       return [] if incomplete? || @tool || !@output_thinking
       [build_response_output_items_thinking].compact
     end

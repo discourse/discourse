@@ -327,6 +327,15 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       expect(reply.reload.raw).to eq(I18n.t("discourse_ai.ai_bot.reply_incomplete"))
     end
 
+    it "shows an incomplete reply notice when the stream ends without a final event" do
+      answer = stream({ type: "response.output_text.delta", delta: "Unfinished" })
+      stub_request(:post, model.url).to_return(body: answer)
+
+      reply = playground.reply_to(third_post)
+
+      expect(reply.reload.raw).to eq(I18n.t("discourse_ai.ai_bot.reply_incomplete"))
+    end
+
     it "does not publish failed response text as a completed answer" do
       answer =
         stream(

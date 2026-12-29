@@ -420,7 +420,8 @@ module DiscourseAi
           end
         end
 
-        if on_incomplete && (reason = gateway.try(:incomplete_reason))
+        if on_incomplete && !effective_cancel_manager&.cancelled? &&
+             (reason = gateway.try(:incomplete_reason))
           on_incomplete.call(reason)
         end
         result

@@ -290,9 +290,11 @@ module DiscourseAi
             return
           end
 
-          log.stop_reason = output_stop_reason&.to_s&.slice(0, 50).presence
           # Cancellation is a user action, not an incomplete completion.
-          return if cancelled || call_status != :success
+          return if cancelled
+
+          log.stop_reason = output_stop_reason&.to_s&.slice(0, 50).presence
+          return if call_status != :success
 
           log.completion_state =
             if !@visible_output
