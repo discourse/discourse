@@ -721,7 +721,9 @@ RSpec.describe FinalDestination do
       end
 
       it "returns true if the host is in allowed_internal_hosts" do
-        SiteSetting.allowed_internal_hosts = %w[minio.local discoursetest.minio.local].join("|")
+        GlobalSetting.stubs(:allowed_internal_hosts).returns(
+          %w[minio.local discoursetest.minio.local].join("|"),
+        )
         expect(fd("http://discoursetest.minio.local:9000").validate_uri_format).to eq(true)
       end
     end
