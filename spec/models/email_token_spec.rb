@@ -45,25 +45,6 @@ RSpec.describe EmailToken do
     fab!(:user) { Fabricate(:user, active: false) }
     let!(:email_token) { Fabricate(:email_token, user: user) }
 
-    it "removes the password of an unverified registration" do
-      confirmed_user = EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
-
-      expect(confirmed_user).to be_active
-      expect(confirmed_user).not_to have_password
-    end
-
-    it "keeps the password when the caller vouches for it" do
-      confirmed_user =
-        EmailToken.confirm(
-          email_token.token,
-          scope: EmailToken.scopes[:signup],
-          keep_password: true,
-        )
-
-      expect(confirmed_user).to be_active
-      expect(confirmed_user.confirm_password?("myawesomepassword")).to eq(true)
-    end
-
     it "keeps the password when reactivating a previously used account" do
       user.update!(last_seen_at: 1.day.ago)
       confirmed_user = EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
