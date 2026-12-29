@@ -49,6 +49,38 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .includesText("Saved", "the toast renders on the top track");
   });
 
+  test("a toast leaves the site header accessible", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.success({ autoClose: false, data: { message: "Approved" } });
+
+    await render(
+      <template>
+        <div style="--header-offset: 64px;">
+          <header
+            style="position: fixed; inset: 0 0 auto; height: var(--header-offset);"
+          ></header>
+          <DToasts />
+        </div>
+      </template>
+    );
+    await waitForSheetOpen();
+
+    const siteHeader = find("header");
+    const { left, width, top } = find(
+      ".fk-d-default-toast"
+    ).getBoundingClientRect();
+    const bounds = siteHeader.getBoundingClientRect();
+    assert.true(top >= bounds.bottom, "the toast opens below the header");
+    assert.strictEqual(
+      document.elementFromPoint(
+        left + width / 2,
+        bounds.top + bounds.height / 2
+      ),
+      siteHeader,
+      "the header still receives clicks"
+    );
+  });
+
   test("only the visible toast intercepts taps", async function (assert) {
     const toasts = this.owner.lookup("service:toasts");
     toasts.show({ autoClose: false, data: { message: "Saved" } });

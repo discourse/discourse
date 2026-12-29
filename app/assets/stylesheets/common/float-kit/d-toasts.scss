@@ -16,6 +16,7 @@
     --toast-box-shadow: var(--shadow-card);
     --toast-border-radius: var(--d-border-radius-large);
     --toast-background-color: var(--secondary);
+    top: var(--header-offset, 0);
     z-index: var(--z-index);
 
     &--error {
