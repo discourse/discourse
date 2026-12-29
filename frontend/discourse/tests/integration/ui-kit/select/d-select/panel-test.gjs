@@ -887,7 +887,7 @@ module(
       await finishEase();
     });
 
-    test("rows that take their real height while the panel eases turn the ease, without finishing it first", async function (assert) {
+    test("content that changes height while the panel eases turns the ease, without a second ease", async function (assert) {
       slowMotion();
       const few = MANY.slice(0, 5);
       await render(
@@ -900,7 +900,6 @@ module(
         parseFloat(heightTransition()?.effect.getKeyframes()[1].height);
       const first = target();
 
-      // Rows are first drawn at an estimated height and measured a moment later.
       find(".d-select__option").style.height = "80px";
       await waitUntil(() => target() !== first, { timeout: 1000 }).catch(
         () => {}
@@ -909,7 +908,7 @@ module(
       assert.notStrictEqual(
         turned,
         first,
-        `the running ease turns toward the rows' real height (aimed at ${first}px)`
+        `the running ease turns toward the content's new height (aimed at ${first}px)`
       );
 
       finishTransitions(find(PANEL));
@@ -921,7 +920,7 @@ module(
       );
       assert.true(
         Math.abs(find(PANEL).offsetHeight - turned) <= 1,
-        `the turned ease ends at the rows' real height (${turned}px, now ${find(PANEL).offsetHeight}px)`
+        `the turned ease ends at the content's new height (${turned}px, now ${find(PANEL).offsetHeight}px)`
       );
     });
 
@@ -989,54 +988,6 @@ module(
       assert.false(
         heights.includes("0px"),
         `the panel is never held at no height (held at ${heights.join(", ") || "nothing"})`
-      );
-    });
-
-    test("the panel waits for the list to place its rows before it takes their height", async function (assert) {
-      slowMotion();
-      // The windowed list places its rows from the heights it measured, as in production.
-      enableVirtualization();
-      const few = MANY.slice(0, 5);
-      await render(
-        <template><DSelect @options={{few}} @variant="typeahead" /></template>
-      );
-      await click("[role='combobox']");
-      await finishEase();
-      await fillIn("[role='combobox']", "zzz");
-      await finishEase();
-
-      // A row changes height after the list measured it, as when a scrollbar that showed for
-      // a moment goes away and its text unwraps. The list places it again a frame later.
-      const resize = new MutationObserver(() => {
-        const row = document.querySelector(`${PANEL} .d-select__option`);
-        if (row) {
-          resize.disconnect();
-          row.style.height = "120px";
-        }
-      });
-      resize.observe(find(PANEL), { childList: true, subtree: true });
-      // Every height an ease aims at, as it starts.
-      const aims = [];
-      const eases = new MutationObserver(() => {
-        const aim = heightTransition()?.effect.getKeyframes()[1].height;
-        if (aim && aims.at(-1) !== aim) {
-          aims.push(aim);
-        }
-      });
-      eases.observe(find(PANEL), { attributeFilter: ["style"] });
-      await fillIn("[role='combobox']", "");
-      resize.disconnect();
-      await waitUntil(() => heightTransition(), { timeout: 1000 });
-
-      for (let ease = 0; ease < 5 && heightTransition(); ease++) {
-        finishTransitions(find(PANEL));
-        await settledAfterFrame();
-      }
-      eases.disconnect();
-      assert.deepEqual(
-        aims,
-        [`${find(PANEL).offsetHeight}px`],
-        "the panel eases once, to the height it settles at"
       );
     });
 

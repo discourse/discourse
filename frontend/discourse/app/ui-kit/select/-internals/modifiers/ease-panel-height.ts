@@ -6,9 +6,6 @@ import Modifier, { type ArgsFor } from "ember-modifier";
 /** Holds `settled()` while a check of the panel's height waits for its frame. */
 const WAITER = buildWaiter("ease-panel-height");
 
-/** The most frames the panel waits for its list to place its rows before measuring anyway. */
-const MAX_ROW_WAITS = 4;
-
 /**
  * An element's border-box height in layout pixels. Unlike `offsetHeight` it keeps the fraction,
  * so a height the panel is held or eased to matches the one it takes when it lets go.
@@ -75,7 +72,7 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
   /** The panel's list of results, watched for its height. */
   #list: HTMLElement | null = null;
 
-  /** The list's content, watched for rows taking their measured height while the panel eases. */
+  /** The list's content, watched for changes in its height while the panel eases. */
   #listContent: HTMLElement | null = null;
   #listContentHeight = 0;
 
@@ -83,8 +80,6 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
   #listHeight: number | null = null;
   #mutations: MutationObserver | null = null;
 
-  /** How many checks in a row have waited for the list to place its rows. */
-  #waits = 0;
   #resizes: ResizeObserver | null = null;
   #sizingTo: number | null = null;
 
@@ -117,20 +112,13 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
       return;
     }
     if (this.#sizingTo !== null) {
-      if (this.#awaitsRows()) {
-        this.#scheduleCheck();
-      } else if (!this.#showsSkeleton() || this.#holdsList()) {
+      if (!this.#showsSkeleton() || this.#holdsList()) {
         // Skeleton rows that replace the whole panel keep the height it eases to, as on release.
         this.#retarget();
       }
       return;
     }
     this.#eases = this.#readEases();
-    if (this.#eases && this.#awaitsRows()) {
-      this.#holdForRows();
-      this.#scheduleCheck();
-      return;
-    }
     element.classList.remove("--holding");
     element.style.removeProperty("height");
     const from = this.#height;
@@ -153,7 +141,7 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
     );
     if (content) {
       const height = content.borderBoxSize[0]?.blockSize ?? 0;
-      // Rows measured after the ease began change where it should end.
+      // Content that changes height after the ease began changes where it should end.
       if (
         this.#sizingTo !== null &&
         !this.#check &&
@@ -241,60 +229,9 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
   }
 
   /**
-   * Whether to wait a frame for the list to place its rows at their heights. A new list first
-   * sizes itself from estimated rows, so taller rows overflow it, show a scrollbar and are
-   * measured at the width it leaves; the list measures them again a frame or two later. Waits
-   * a few frames at most.
-   */
-  #awaitsRows(): boolean {
-    if (this.#rowsPlaced() || this.#waits >= MAX_ROW_WAITS) {
-      this.#waits = 0;
-      return false;
-    }
-    this.#waits++;
-    return true;
-  }
-
-  /**
-   * Whether the list's rows sit where their heights put them: each starts where the one before
-   * it ends, and the list ends where its last row does, as far apart as its first row is from
-   * its start.
-   */
-  #rowsPlaced(): boolean {
-    const content = this.#listContent;
-    if (!content?.isConnected) {
-      return true;
-    }
-    const rows = [...content.children]
-      .filter((row) => row instanceof HTMLElement && row.dataset.index)
-      .map((row) => ({
-        index: Number((row as HTMLElement).dataset.index),
-        box: row.getBoundingClientRect(),
-      }))
-      .sort((a, b) => a.index - b.index);
-    for (let i = 1; i < rows.length; i++) {
-      if (
-        rows[i].index === rows[i - 1].index + 1 &&
-        Math.abs(rows[i].box.top - rows[i - 1].box.bottom) > 1
-      ) {
-        return false;
-      }
-    }
-    const first = rows[0];
-    const last = rows.at(-1);
-    const count = Number(content.dataset.itemCount);
-    if (first?.index === 0 && last?.index === count - 1) {
-      const box = content.getBoundingClientRect();
-      const inset = first.box.top - box.top;
-      return Math.abs(box.bottom - inset - last.box.bottom) <= 1;
-    }
-    return true;
-  }
-
-  /**
    * Keeps the panel at the height it was painted at, if it has one yet, with the list's scrollbar
-   * hidden. New rows squeezed into the old height, or overflowing a list sized from estimated
-   * rows, would show a scrollbar, and the list would measure them at the width it leaves.
+   * hidden. New rows squeezed into the old height would show a scrollbar, and the list would
+   * measure them at the width it leaves.
    */
   #holdForRows(): void {
     const element = this.#element!;
@@ -521,7 +458,6 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
     this.#element = null;
     this.#list = null;
     this.#listContent = null;
-    this.#waits = 0;
     this.#listHeight = null;
     this.#eases = false;
     this.#height = 0;
