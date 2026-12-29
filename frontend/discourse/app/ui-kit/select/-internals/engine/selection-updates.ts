@@ -45,7 +45,7 @@ export class UpdateRecord {
   /** Whether the work has ended. */
   ended = false;
   #controller = new AbortController();
-  #resolve!: () => void;
+  #resolve: () => void;
 
   /**
    * @param key - The held value's key when the update starts.
@@ -53,7 +53,9 @@ export class UpdateRecord {
    */
   constructor(key: string, scope: (record: UpdateRecord) => SelectUpdateScope) {
     this.keys = new Set([key]);
-    this.done = new Promise((resolve) => (this.#resolve = resolve));
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.done = promise;
+    this.#resolve = resolve;
     this.scope = scope(this);
   }
 

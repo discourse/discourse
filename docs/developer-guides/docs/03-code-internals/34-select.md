@@ -242,6 +242,18 @@ multi-select shows its held values as chips instead. Held options stay listed an
 selected, which keeps them reachable for assistive technology. `@hideSelected` leaves them out of
 the list, but use it only when a design needs it.
 
+### Markers
+
+A multi-select draws a checkbox on each option, and a single select a check on its held option.
+`@markerIcon` changes the marker, and `false` leaves a single select without one:
+
+- An icon, such as `"check"`, shows on held options only.
+- A pair, `(hash selected="far-circle-dot" unselected="far-circle")`, shows `selected` on held
+  options and `unselected` on the others, and animates between them. Any two icons work.
+
+An extension sets the same values with a `markerIcon` config step. Markers are decorative and
+hidden from assistive technology.
+
 ## Creating options
 
 `@allowCreate` and `@createOption(filter, config)` let the user add what they type.
@@ -599,7 +611,7 @@ Named blocks control what the select renders: `:option`, `:selection`, `:selecti
 and `:error`.
 
 **Supply a block only when an argument can't express the content.** `@labelField`, `@iconField`,
-`@descriptionField`, `@selectedIcon`, `@icon` and `@texts` cover most needs. The select draws an
+`@descriptionField`, `@markerIcon`, `@icon` and `@texts` cover most needs. The select draws an
 option's icon before the content of `:option` and `:selection`, so those blocks never draw it
 again.
 
@@ -755,7 +767,8 @@ announced count follow the result.
 the option is or does. Its context adds `option`, `record`, `selected` and `disabled`.
 
 **`config`** overrides presentation. The keys are `caretIcon`, `iconOnly`, `searchIcon`, `icon`,
-`showCaret`, `clearMode`, `noneOption`, `ariaRequired`, `loadingStatus`, `disabled` and `texts`,
+`showCaret`, `clearMode`, `noneOption`, `ariaRequired`, `loadingStatus`, `disabled`, `markerIcon`
+and `texts`,
 plus the keys a component built on `DSelect` declares in `@kindConfig`. `current` holds the values
 so far. Every key is last-wins except `disabled`, which can add a lock but never lift one, and
 `texts`, which merges per entry. An unknown key warns in development and is ignored.
@@ -771,7 +784,8 @@ development.
 
 ### Contexts
 
-Every step gets `kind` and `identifier`, and two namespaces of outside data:
+Every step gets `kind`, `identifier`, `multiple` (whether the select holds several values), and
+two namespaces of outside data:
 
 - `kindContext` comes from `@kindContext`, the state of a component built on `DSelect`.
 - `instanceContext` comes from `@instanceContext`, which a call site sets, such as the topic being
@@ -1014,7 +1028,7 @@ a longer chain takes more lines than separate checks.
 An icon is checked by its name, such as `globe`. The trigger's icon is the select's own `@icon`, or
 else the held option's icon or glyph. A glyph counts by the icon inside it, and an image glyph has
 no name. `option(value)` also reads a row's `icon`, and the icon that marks a held row as
-`selectedIcon` (`selected_icon` in system specs). `hasCaret` without an icon only looks for the
+`markerIcon` (`marker_icon` in system specs). `hasCaret` without an icon only looks for the
 caret. The hidden chip count is checked as it reads, such as `+2`.
 
 The label of the none row and the text of the create row are optional. Without them, the check
