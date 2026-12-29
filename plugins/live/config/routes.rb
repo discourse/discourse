@@ -17,6 +17,8 @@ Live::Engine.routes.draw do
       post :livekit_token
       post :recording, action: :start_recording, as: :start_recording
       delete :recording, action: :stop_recording, as: :stop_recording
+      post :ingress, action: :create_ingress, as: :create_ingress
+      delete :ingress, action: :destroy_ingress, as: :destroy_ingress
       delete :kick
       post :flag
       post :reaction

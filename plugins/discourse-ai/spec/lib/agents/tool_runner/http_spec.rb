@@ -30,7 +30,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
       gzip = ActiveSupport::Gzip.compress({ image: image }.to_json)
       server = TCPServer.new("127.0.0.1", 0)
       SiteSetting.s3_endpoint = "http://example.com:#{server.addr[1]}"
-      SiteSetting.allowed_internal_hosts = "example.com"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("example.com")
       responder =
         Thread.new do
           2.times do
@@ -301,7 +301,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
     it "uses plain HTTP for the configured S3 endpoint on a custom port" do
       SiteSetting.s3_endpoint = "http://minio.local:9000"
-      SiteSetting.allowed_internal_hosts = "minio.local"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local")
       script = <<~JS
         function invoke(params) {
           return http.get("http://minio.local:9000/bucket/file.txt").body;

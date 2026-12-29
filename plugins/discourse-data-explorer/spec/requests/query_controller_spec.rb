@@ -1026,6 +1026,18 @@ RSpec.describe DiscourseDataExplorer::QueryController do
         expect(response.status).to eq(200)
       end
 
+      it "runs a downloaded query as the current user" do
+        query = make_query("-- [params]\n-- current_user_id :me\n\nSELECT :me AS user_id")
+
+        post "/admin/plugins/discourse-data-explorer/queries/#{query.id}/run.json",
+             params: {
+               download: 1,
+             }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["rows"]).to eq([[admin.id]])
+      end
+
       context "with the `limit` parameter" do
         before do
           create_post
@@ -1535,6 +1547,20 @@ RSpec.describe DiscourseDataExplorer::QueryController do
 
         get "/g/#{group.name}/reports/#{query.id}.json"
         expect(response.status).to eq(200)
+      end
+
+      it "leaves out a default email address the user cannot see" do
+        other_user = Fabricate(:user)
+        query = make_query(<<~SQL, {}, [group.id.to_s])
+          -- [params]
+          -- user_id :user = #{other_user.email}
+          SELECT :user AS user_id
+        SQL
+
+        get "/g/#{group.name}/reports/#{query.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(other_user.email)
       end
 
       it "does not expose admin dashboard state" do

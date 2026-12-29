@@ -1,6 +1,8 @@
 import EmojiPanel from "discourse/components/composer-picker/emoji-panel";
 import GifPanel from "discourse/components/composer-picker/gif-panel";
 
+export const COMPOSER_PICKER_MAX_WIDTH = 500;
+
 const CORE_TABS = [
   {
     id: "emoji",

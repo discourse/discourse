@@ -228,7 +228,6 @@ module TurboTests
             seed: @seed,
             selectors: @selectors,
             multisite: worker.id == "multisite",
-            report_example_counts: worker.id == "multisite" && @regular_worker_count > 1,
             telemetry_path: @telemetry&.examples_path(worker.id),
             ordered: @ordered,
           )
@@ -244,8 +243,6 @@ module TurboTests
               remaining += 1
             end
           end
-        when "example_counts"
-          prioritize_remaining_files(event.fetch(:counts))
         when "ready"
           dispatch(worker)
         when "example_passed", "example_pending", "example_failed"
@@ -300,26 +297,10 @@ module TurboTests
     end
 
     def prepare_queues(files:, ids:)
-      @regular_worker_count = ids.count { |id| id != "multisite" }
-      @files_after_first_round = files.size - @regular_worker_count
       @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
 
       # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
       @multisite_queue = ids.include?("multisite") ? files.dup : []
-    end
-
-    def prioritize_remaining_files(counts)
-      return if counts.empty?
-
-      # Preserve the seeded first round even if multisite finishes loading first.
-      waiting = @regular_queue.pop(@files_after_first_round)
-      share = counts.values.sum / @regular_worker_count
-      large, rest = waiting.partition { |file| counts.fetch(file, 0) > share }
-
-      # Start files larger than a worker's share next. Leave short files for the end.
-      tail = rest.pop(rest.size / 2)
-      tail.sort_by! { |file| [-counts.fetch(file, 0), -File.size?(file).to_i] }
-      @regular_queue.concat(large, rest, tail)
     end
 
     def dispatch(worker)

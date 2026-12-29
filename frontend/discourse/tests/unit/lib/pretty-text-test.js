@@ -1581,6 +1581,14 @@ eviltrout</p>
     );
   });
 
+  test("bbcode quoted attribute values cannot contain their own opening mark", function (assert) {
+    QUOTATION_MARKS.forEach(([open, close]) => {
+      const tag = `[wrap=toc a=${open}x ${open}y${close}]`;
+
+      assert.strictEqual(parseBBCodeTag(tag, 0, tag.length), null, tag);
+    });
+  });
+
   test("urls", function (assert) {
     assert.cookedPara(
       "[url]not a url[/url]",

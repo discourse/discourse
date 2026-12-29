@@ -291,6 +291,10 @@ export default async function setupTests(config) {
   pretender.checkPassthrough = (request) =>
     request.requestHeaders["Discourse-Script"];
 
+  const pristineTestContainer = document
+    .getElementById("ember-testing-container")
+    .cloneNode(true);
+
   let app;
   QUnit.testStart(async function (ctx) {
     resetSettings();
@@ -317,11 +321,6 @@ export default async function setupTests(config) {
     resetSite();
 
     resetCategoryCache();
-
-    // Access the container that's set up in createApplication
-    const scrollManager = app.__container__.lookup("service:scroll-manager");
-    sinon.stub(scrollManager, "bindScrolling");
-    sinon.stub(scrollManager, "unbindScrolling");
 
     disableLoadMoreObserver();
 
@@ -387,13 +386,9 @@ export default async function setupTests(config) {
     let html = document.documentElement;
     html.removeAttribute("class");
     html.removeAttribute("style");
-    let testing = document.getElementById("ember-testing");
-    testing.removeAttribute("class");
-    testing.removeAttribute("style");
 
     const testContainer = document.getElementById("ember-testing-container");
-    testContainer.scrollTop = 0;
-    testContainer.scrollLeft = 0;
+    testContainer.replaceWith(pristineTestContainer.cloneNode(true));
 
     flushMap();
     clearExtraAttributes();

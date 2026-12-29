@@ -1,5 +1,7 @@
+import { i18n } from "discourse-i18n";
 import ColorExample from "discourse/plugins/styleguide/discourse/components/color-example";
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example";
+import StateColorsExample from "../../examples/atoms/colors/state-colors.gjs";
 
 const Colors = <template>
   <StyleguideExample @title="primary">
@@ -84,21 +86,10 @@ const Colors = <template>
     </section>
   </StyleguideExample>
 
-  <StyleguideExample @title="danger">
-    <section class="color-row">
-      <ColorExample @color="danger-low" />
-      <ColorExample @color="danger-low-mid" />
-      <ColorExample @color="danger-medium" />
-      <ColorExample @color="danger" />
-    </section>
-  </StyleguideExample>
-
-  <StyleguideExample @title="success">
-    <section class="color-row">
-      <ColorExample @color="success-low" />
-      <ColorExample @color="success-medium" />
-      <ColorExample @color="success" />
-    </section>
+  <StyleguideExample
+    @title={{i18n "styleguide.sections.colors.state_colors.title"}}
+  >
+    <StateColorsExample />
   </StyleguideExample>
 
   <StyleguideExample @title="love">

@@ -279,132 +279,142 @@ RSpec.describe "Shared AI profile inspection" do
   end
 
   it "keeps the target and publication boundary through artifact filtering and pagination in both directions" do
-    conversation
-    shares =
-      22.times.map do
-        source = Fabricate(:ai_artifact, post: source_post, user: owner)
-        AiArtifactShare
-          .new(ai_artifact: source, user: owner)
-          .tap { |record| record.pin!(version_number: 0) }
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 3) do
+      conversation
+      shares =
+        5.times.map do
+          source = Fabricate(:ai_artifact, post: source_post, user: owner)
+          AiArtifactShare
+            .new(ai_artifact: source, user: owner)
+            .tap { |record| record.pin!(version_number: 0) }
+        end
+      admin_source = Fabricate(:ai_artifact, user: admin)
+      admin_share = AiArtifactShare.new(ai_artifact: admin_source, user: admin)
+      admin_share.pin!(version_number: 0)
+      sign_in(admin)
+
+      %w[newest oldest].each do |order|
+        get "#{artifact_path}.json", params: { user_id: owner.id, type: "standalone", order: order }
+        page = response.parsed_body
+        expect(page["items"].size).to eq(3)
+        expect(page["has_more"]).to eq(true)
+        urls = page["items"].pluck("url")
+        get "#{artifact_path}.json",
+            params: {
+              user_id: owner.id,
+              type: "standalone",
+              order: order,
+              cursor: page["next_cursor"].to_json,
+            }
+        expect(response).to have_http_status(:ok)
+        expect(urls + response.parsed_body["items"].pluck("url")).to match_array(shares.map(&:url))
+        expect(response.parsed_body["has_more"]).to eq(false)
       end
-    admin_source = Fabricate(:ai_artifact, user: admin)
-    admin_share = AiArtifactShare.new(ai_artifact: admin_source, user: admin)
-    admin_share.pin!(version_number: 0)
-    sign_in(admin)
 
-    %w[newest oldest].each do |order|
-      get "#{artifact_path}.json", params: { user_id: owner.id, type: "standalone", order: order }
-      page = response.parsed_body
-      expect(page["items"].size).to eq(20)
-      expect(page["has_more"]).to eq(true)
-      urls = page["items"].pluck("url")
-      get "#{artifact_path}.json",
-          params: {
-            user_id: owner.id,
-            type: "standalone",
-            order: order,
-            cursor: page["next_cursor"].to_json,
-          }
-      expect(response).to have_http_status(:ok)
-      expect(urls + response.parsed_body["items"].pluck("url")).to match_array(shares.map(&:url))
-      expect(response.parsed_body["has_more"]).to eq(false)
+      get "#{artifact_path}.json", params: { user_id: owner.id, type: "conversation" }
+      expect(response.parsed_body["items"].pluck("url")).to eq([conversation.url])
+      get "#{artifact_path}.json"
+      expect(response.parsed_body["items"].pluck("url")).to eq([admin_share.url])
     end
-
-    get "#{artifact_path}.json", params: { user_id: owner.id, type: "conversation" }
-    expect(response.parsed_body["items"].pluck("url")).to eq([conversation.url])
-    get "#{artifact_path}.json"
-    expect(response.parsed_body["items"].pluck("url")).to eq([admin_share.url])
   end
 
   it "continues past empty bounded inspection pages without exposing unavailable labels" do
-    shares =
-      101.times.map do |index|
-        AiArtifactShare.create!(
-          ai_artifact_id: artifact.id + index + 1,
-          user: owner,
-          name: "Orphan #{index}",
-        )
+    stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :FEED_PAGE_SIZE, 2) do
+      stub_const(DiscourseAi::AiBot::ArtifactSharesQuery, :MAX_INSPECTION_SCAN, 4) do
+        shares =
+          5.times.map do |index|
+            AiArtifactShare.create!(
+              ai_artifact_id: artifact.id + index + 1,
+              user: owner,
+              name: "Orphan #{index}",
+            )
+          end
+        sign_in(admin)
+        get "#{artifact_path}.json", params: { user_id: owner.id, type: "standalone" }
+        page = response.parsed_body
+        expect(page["items"]).to eq([])
+        expect(page["has_more"]).to eq(true)
+        expect(response.body).not_to include(shares.first.name)
+        get "#{artifact_path}.json",
+            params: {
+              user_id: owner.id,
+              type: "standalone",
+              cursor: page["next_cursor"].to_json,
+            }
+        expect(response.parsed_body["items"]).to eq([])
+        expect(response.parsed_body["has_more"]).to eq(false)
       end
-    sign_in(admin)
-    get "#{artifact_path}.json", params: { user_id: owner.id, type: "standalone" }
-    page = response.parsed_body
-    expect(page["items"]).to eq([])
-    expect(page["has_more"]).to eq(true)
-    expect(response.body).not_to include(shares.first.name)
-    get "#{artifact_path}.json",
-        params: {
-          user_id: owner.id,
-          type: "standalone",
-          cursor: page["next_cursor"].to_json,
-        }
-    expect(response.parsed_body["items"]).to eq([])
-    expect(response.parsed_body["has_more"]).to eq(false)
+    end
   end
 
   it "paginates available conversation publications in both directions without changing owners" do
-    snapshots =
-      22.times.map do |index|
-        shared_topic = Fabricate(:private_message_topic, user: owner, recipient: agent.user)
-        shared_post = Fabricate(:post, topic: shared_topic, user: owner)
-        SharedAiConversation.create!(
-          user: owner,
-          target: shared_topic,
-          title: "Published #{index}",
-          llm_name: "Bot",
-          excerpt: shared_post.excerpt,
-          context: [{ id: shared_post.id, cooked: shared_post.cooked }],
-        )
+    stub_const(DiscourseAi::AiBot::SharedConversationsQuery, :PAGE_SIZE, 3) do
+      snapshots =
+        5.times.map do |index|
+          shared_topic = Fabricate(:private_message_topic, user: owner, recipient: agent.user)
+          shared_post = Fabricate(:post, topic: shared_topic, user: owner)
+          SharedAiConversation.create!(
+            user: owner,
+            target: shared_topic,
+            title: "Published #{index}",
+            llm_name: "Bot",
+            excerpt: shared_post.excerpt,
+            context: [{ id: shared_post.id, cooked: shared_post.cooked }],
+          )
+        end
+      sign_in(admin)
+      %w[newest oldest].each do |order|
+        get "#{conversation_path}.json", params: { user_id: owner.id, order: order }
+        page = response.parsed_body
+        expect(page["items"].size).to eq(3)
+        expect(page["can_manage"]).to eq(false)
+        expect(page["has_more"]).to eq(true)
+        get "#{conversation_path}.json",
+            params: {
+              user_id: owner.id,
+              order: order,
+              cursor: page["next_cursor"].to_json,
+            }
+        expect(response).to have_http_status(:ok)
+        items = page["items"] + response.parsed_body["items"]
+        expected = order == "newest" ? snapshots.reverse : snapshots
+        expect(items.pluck("url")).to eq(expected.map(&:url))
+        expect(items.all? { |item| item["available"] && !item.key?("share_key") }).to eq(true)
+        expect(response.parsed_body["has_more"]).to eq(false)
       end
-    sign_in(admin)
-    %w[newest oldest].each do |order|
-      get "#{conversation_path}.json", params: { user_id: owner.id, order: order }
-      page = response.parsed_body
-      expect(page["items"].size).to eq(20)
-      expect(page["can_manage"]).to eq(false)
-      expect(page["has_more"]).to eq(true)
-      get "#{conversation_path}.json",
-          params: {
-            user_id: owner.id,
-            order: order,
-            cursor: page["next_cursor"].to_json,
-          }
-      expect(response).to have_http_status(:ok)
-      items = page["items"] + response.parsed_body["items"]
-      expected = order == "newest" ? snapshots.reverse : snapshots
-      expect(items.pluck("url")).to eq(expected.map(&:url))
-      expect(items.all? { |item| item["available"] && !item.key?("share_key") }).to eq(true)
-      expect(response.parsed_body["has_more"]).to eq(false)
     end
   end
 
   it "keeps unavailable conversation pages bounded and scoped to the inspected owner" do
-    snapshots =
-      22.times.map do |index|
-        SharedAiConversation.create!(
-          user: owner,
-          target: Fabricate(:private_message_topic, user: owner, recipient: agent.user),
-          title: "Withdrawn #{index}",
-          llm_name: "Bot",
-          excerpt: "Withdrawn excerpt",
-          context: [{ id: source_post.id, cooked: source_post.cooked }],
-        )
+    stub_const(DiscourseAi::AiBot::SharedConversationsQuery, :PAGE_SIZE, 3) do
+      snapshots =
+        5.times.map do |index|
+          SharedAiConversation.create!(
+            user: owner,
+            target: Fabricate(:private_message_topic, user: owner, recipient: agent.user),
+            title: "Withdrawn #{index}",
+            llm_name: "Bot",
+            excerpt: "Withdrawn excerpt",
+            context: [{ id: source_post.id, cooked: source_post.cooked }],
+          )
+        end
+      sign_in(admin)
+      %w[newest oldest].each do |order|
+        get "#{conversation_path}.json", params: { user_id: owner.id, order: order }
+        page = response.parsed_body
+        expect(page["items"]).to eq([])
+        expect(page["has_more"]).to eq(true)
+        expect(response.body).not_to include(snapshots.first.title)
+        get "#{conversation_path}.json",
+            params: {
+              user_id: owner.id,
+              order: order,
+              cursor: page["next_cursor"].to_json,
+            }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["items"]).to eq([])
+        expect(response.parsed_body["has_more"]).to eq(false)
       end
-    sign_in(admin)
-    %w[newest oldest].each do |order|
-      get "#{conversation_path}.json", params: { user_id: owner.id, order: order }
-      page = response.parsed_body
-      expect(page["items"]).to eq([])
-      expect(page["has_more"]).to eq(true)
-      expect(response.body).not_to include(snapshots.first.title)
-      get "#{conversation_path}.json",
-          params: {
-            user_id: owner.id,
-            order: order,
-            cursor: page["next_cursor"].to_json,
-          }
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["items"]).to eq([])
-      expect(response.parsed_body["has_more"]).to eq(false)
     end
   end
 

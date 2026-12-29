@@ -46,9 +46,14 @@ module DiscourseAi
         return if !reference.is_a?(String)
 
         source, id = reference.split(":", 2)
+        return if id.blank?
+
         case source
         when "builtin"
-          tool = built_ins.find { |candidate| candidate.name == id }
+          tool =
+            built_ins.find do |candidate|
+              candidate.name == id || (candidate < Tools::McpTool && candidate::LEGACY_NAME == id)
+            end
         when "custom"
           return if !id&.match?(/\A[1-9][0-9]*\z/)
           tool = custom_tools.find_by(id: id)

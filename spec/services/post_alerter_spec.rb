@@ -2518,12 +2518,11 @@ RSpec.describe PostAlerter do
       end
 
       it "notifies staff about whispered post" do
-        topic = Fabricate(:topic, category: category)
+        topic = Fabricate(:topic_with_op, category: category)
         level = CategoryUser.notification_levels[:watching]
         CategoryUser.set_notification_level_for_category(admin, level, category.id)
         CategoryUser.set_notification_level_for_category(user, level, category.id)
-        whispered_post =
-          Fabricate(:post, user: Fabricate(:admin), topic: topic, post_type: Post.types[:whisper])
+        whispered_post = Fabricate(:whisper, user: Fabricate(:admin), topic: topic)
         expect { PostAlerter.post_created(whispered_post) }.to add_notification(
           admin,
           :watching_category_or_tag,

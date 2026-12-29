@@ -83,13 +83,13 @@
   }
 
   &.--emoji {
-    transition: transform 0.1s ease-in-out;
-
-    &:hover {
+    &:hover .d-icon {
       transform: scale(1.1);
     }
 
     .d-icon {
+      transition: transform 0.1s ease-in-out;
+
       .is-focused & {
         color: var(--tertiary);
       }

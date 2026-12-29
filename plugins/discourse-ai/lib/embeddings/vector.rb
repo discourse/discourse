@@ -31,6 +31,9 @@ module DiscourseAi
         schema = DiscourseAi::Embeddings::Schema.for(relation.first.class, vector_def: @vdef)
 
         queued = 0
+        unchanged_ids = []
+        # taken before loading records, so edits made while we run still count as newer
+        checked_at = Time.zone.now
         results = Queue.new
         # map so we release the DB connection
         relation.map do |record|
@@ -38,7 +41,10 @@ module DiscourseAi
           next if prepared_text.blank?
 
           new_digest = OpenSSL::Digest::SHA1.hexdigest(prepared_text)
-          next if schema.find_by_target(record)&.digest == new_digest
+          if schema.find_by_target(record)&.digest == new_digest
+            unchanged_ids << record.id
+            next
+          end
 
           pool.post do
             results << { target: record, text: prepared_text, digest: new_digest }.merge(
@@ -49,6 +55,8 @@ module DiscourseAi
           end
           queued += 1
         end
+
+        schema.touch(unchanged_ids, checked_at)
 
         errors = []
         while queued > 0

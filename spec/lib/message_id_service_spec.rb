@@ -49,6 +49,14 @@ RSpec.describe Email::MessageIdService do
         ],
       )
     end
+
+    it "replaces an existing outbound_message_id containing control characters" do
+      post.update!(outbound_message_id: "blah\n1234@host.test")
+      generated = "<discourse/post/#{post.id}@#{Email::MessageIdService.host}>"
+
+      expect(described_class.generate_or_use_existing(post.id)).to eq([generated])
+      expect(post.reload.outbound_message_id).to eq(generated[1..-2])
+    end
   end
 
   describe "find_post_from_message_ids" do
