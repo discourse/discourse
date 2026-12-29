@@ -54,8 +54,6 @@ RSpec.describe Email::Receiver do
     end
   end
 
-<<<<<<< refs/backport/target
-=======
   it "ignores a forwarded email's recipients when they push the total over the limit" do
     SiteSetting.email_in = true
     group = Fabricate(:group, incoming_email: "team@bar.com")
@@ -86,21 +84,6 @@ RSpec.describe Email::Receiver do
     expect(topic.incoming_email.first.cc_addresses).to be_blank
   end
 
-  context "when email is addressed to an automatic group" do
-    let(:group) { Group.find(Group::AUTO_GROUPS[:moderators]) }
-
-    before { group.update!(incoming_email: "meat@bar.com") }
-
-    it "creates a private message in the group inbox" do
-      expect { process(:encoded_display_name) }.to change(Topic, :count).by(1)
-
-      topic = Topic.last
-      expect(topic).to be_private_message
-      expect(topic.allowed_groups).to contain_exactly(group)
-    end
-  end
-
->>>>>>> refs/backport/source
   it "raises an EmptyEmailError when 'mail_string' is blank" do
     expect { Email::Receiver.new(nil) }.to raise_error(Email::Receiver::EmptyEmailError)
     expect { Email::Receiver.new("") }.to raise_error(Email::Receiver::EmptyEmailError)
