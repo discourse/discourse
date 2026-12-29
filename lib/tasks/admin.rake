@@ -85,13 +85,10 @@ task "admin:create" => :environment do
       admin.name.blank?
 
     # save/update user account
+    admin.active = true
     saved = admin.save
     say(admin.errors.full_messages.join("\n")) unless saved
   end while !saved
-
-  say "\nEnsuring account is active!"
-  admin.active = true
-  admin.save
 
   if existing_user
     say("\nAccount updated successfully!")

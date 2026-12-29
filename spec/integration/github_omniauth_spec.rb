@@ -143,6 +143,72 @@ describe "GitHub Oauth2" do
     expect(session[:current_user_id]).to eq(user2.id)
   end
 
+  it "removes an unverified password when a verified non-primary email activates the account" do
+    user2.update!(active: false)
+    post "/auth/github"
+    setup_github_emails_stub(
+      [
+        { email: "octocat@github.com", primary: true, verified: true, visibility: "private" },
+        { email: user2.email, primary: false, verified: true, visibility: "private" },
+      ],
+    )
+
+    post "/auth/github/callback", params: { state: session["omniauth.state"], code: temp_code }
+
+    expect(session[:current_user_id]).to eq(user2.id)
+    expect(user2.reload).to be_active
+    expect(user2).not_to have_password
+  end
+
+  it "leaves a linked account inactive when its email is an unverified non-primary email" do
+    user2.update!(active: false)
+    Fabricate(:user_associated_account, user: user2, provider_name: "github", provider_uid: "1")
+    post "/auth/github"
+    setup_github_emails_stub(
+      [
+        { email: "octocat@github.com", primary: true, verified: true, visibility: "private" },
+        { email: user2.email, primary: false, verified: false, visibility: "private" },
+      ],
+    )
+
+    post "/auth/github/callback", params: { state: session["omniauth.state"], code: temp_code }
+
+    expect(session[:current_user_id]).to be_blank
+    expect(user2.reload).not_to be_active
+  end
+
+  it "applies auth_overrides_email when an active user's email is now a verified non-primary email" do
+    SiteSetting.email_editable = false
+    SiteSetting.auth_overrides_email = true
+    post "/auth/github"
+    setup_github_emails_stub(
+      [
+        { email: "octocat@github.com", primary: true, verified: true, visibility: "private" },
+        { email: user2.email, primary: false, verified: true, visibility: "private" },
+      ],
+    )
+
+    post "/auth/github/callback", params: { state: session["omniauth.state"], code: temp_code }
+
+    expect(session[:current_user_id]).to eq(user2.id)
+    expect(user2.reload.email).to eq("octocat@github.com")
+  end
+
+  it "offers the primary email at signup when a verified non-primary email belongs to a staged user" do
+    staged_user = Fabricate(:staged, active: false)
+    post "/auth/github"
+    setup_github_emails_stub(
+      [
+        { email: "octocat@github.com", primary: true, verified: true, visibility: "private" },
+        { email: staged_user.email, primary: false, verified: true, visibility: "private" },
+      ],
+    )
+
+    post "/auth/github/callback", params: { state: session["omniauth.state"], code: temp_code }
+
+    expect(JSON.parse(cookies[:authentication_data])["email"]).to eq("octocat@github.com")
+  end
+
   it "doesn't match a non-primary email if it's not verified" do
     post "/auth/github"
     expect(response.status).to eq(302)
