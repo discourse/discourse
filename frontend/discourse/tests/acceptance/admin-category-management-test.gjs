@@ -1,5 +1,6 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
@@ -76,5 +77,25 @@ acceptance("Admin - Category management", function (needs) {
     await click(".d-page-header__actions .btn-primary");
 
     assert.strictEqual(currentURL(), "/new-category/setup");
+  });
+
+  // parity: category-management.create-category.plugin-outlet
+  test("a plugin can replace Create category", async function (assert) {
+    withPluginApi((api) =>
+      api.renderInOutlet(
+        "admin-category-management-create",
+        <template>
+          <@outletArgs.actions.Default
+            class="upgrade"
+            @translatedLabel="Upgrade"
+          />
+        </template>
+      )
+    );
+
+    await visit("/admin/config/category-management/all");
+
+    assert.dom(".d-page-header__actions .upgrade").hasText("Upgrade");
+    assert.dom(".d-page-header__actions .btn-primary").doesNotExist();
   });
 });
