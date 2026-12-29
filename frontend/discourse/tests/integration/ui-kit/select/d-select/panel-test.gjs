@@ -1423,7 +1423,8 @@ module(
           .dom(".d-select__type-hint-copy")
           .doesNotExist("no hint at the maximum, so no copy of it");
 
-        click(dSelect().chipElement(2));
+        // The chip's remove button, as `remove()` clicks, without settling on the load.
+        click(dSelect().chipElement(2).querySelector("button"));
         await waitUntil(() => !find(".d-select__limit"), { timeout: 1000 });
         await settledWhileLoading();
         if (motion) {
