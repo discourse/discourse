@@ -1190,6 +1190,14 @@ RSpec.describe ReviewableAiToolAction do
           root: false,
         ).as_json
       expect(serialized[:tool_parameters]).to eq("name" => "[FILTERED]")
+      tool =
+        DiscourseAi::Agents::Tools::CreateTagGroup.new(
+          { name: "secret-tag-group" },
+          bot_user: Discourse.system_user,
+          llm: nil,
+          context: DiscourseAi::Agents::BotContext.new(messages: []),
+        )
+      expect(tool.redacted_parameters).to eq(name: "[FILTERED]")
 
       expect(reviewable.perform(admin, :approve)).to be_success
       expect(TagGroup.exists?(name: "secret-tag-group")).to eq(true)
