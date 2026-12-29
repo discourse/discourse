@@ -100,6 +100,8 @@ describe "Admin editing objects type" do
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       admin_objects_setting_editor_page.click_child_link("Community guidelines")
       expect(admin_objects_setting_editor_page).to have_translation_key(key)
+      admin_objects_setting_editor_page.manage_translations
+      expect(page).to have_current_path("/admin/customize/site_texts?theme_id=#{theme.id}")
 
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       admin_objects_setting_editor_page.fill_in_field("title", "Unsaved title")
@@ -130,26 +132,28 @@ describe "Admin editing objects type" do
       expect(admin_objects_setting_editor_page).to have_setting_field("title", "Resources")
     end
 
-    it "validates identifiers before saving and refreshes theme translations after saving" do
+    it "refreshes theme translations after saving and validates identifiers before saving" do
       themes_page = PageObjects::Pages::AdminCustomizeThemes.new
       themes_page.visit(theme)
       expect(themes_page).to have_translation(key, "Community guidelines")
       themes_page.click_edit_objects_setting_button("resource_sections")
       admin_objects_setting_editor_page.click_child_link("Community guidelines")
-      admin_objects_setting_editor_page.fill_in_field("translation_key", "Invalid key").save
-      expect(admin_objects_setting_editor_page).to have_validation_error
-      page.refresh
-      admin_objects_setting_editor_page.click_child_link("Community guidelines")
-      expect(admin_objects_setting_editor_page).to have_setting_field(
-        "translation_key",
-        "guidelines",
-      )
-
       admin_objects_setting_editor_page.fill_in_field("label", "Updated guidelines").save
 
       expect(themes_page).to have_translation(key, "Updated guidelines")
       page.refresh
       expect(themes_page).to have_translation(key, "Updated guidelines")
+
+      themes_page.click_edit_objects_setting_button("resource_sections")
+      admin_objects_setting_editor_page.click_child_link("Updated guidelines")
+      admin_objects_setting_editor_page.fill_in_field("translation_key", "Invalid key").save
+      expect(admin_objects_setting_editor_page).to have_validation_error
+      page.refresh
+      admin_objects_setting_editor_page.click_child_link("Updated guidelines")
+      expect(admin_objects_setting_editor_page).to have_setting_field(
+        "translation_key",
+        "guidelines",
+      )
     end
   end
 

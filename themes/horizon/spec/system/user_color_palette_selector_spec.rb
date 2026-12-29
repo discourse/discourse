@@ -52,6 +52,9 @@ describe "Horizon theme | User color palette selector" do
       expect(palette_selector).to have_tertiary_color(marigold_palette)
       expect(palette_selector).to have_computed_color("oklch(0.92 0.0708528 68.5036)")
 
+      page.refresh
+      expect(palette_selector).to have_selected_palette(marigold_palette)
+
       interface_color_selector.expand
       interface_color_selector.dark_option.click
       expect(interface_color_mode).to have_dark_mode_forced

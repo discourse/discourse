@@ -37,7 +37,7 @@ describe "About page" do
 
     Fabricate(:user, created_at: 3.hours.ago, last_seen_at: 1.hour.ago)
     Fabricate(:user, created_at: 8.days.ago, last_seen_at: 1.day.ago)
-    Fabricate(:user, created_at: 1.month.ago, last_seen_at: 3.days.ago)
+    Fabricate(:user, created_at: 3.days.ago, last_seen_at: 3.days.ago)
     Fabricate(:user, created_at: 1.month.ago, last_seen_at: 6.days.ago)
     Fabricate(:user, created_at: 1.month.ago, last_seen_at: 8.days.ago)
 
@@ -66,7 +66,7 @@ describe "About page" do
     expect(about_page.site_activities.posts).to have_1_day_period
     expect(about_page.site_activities.active_users).to have_count(4, "4")
     expect(about_page.site_activities.active_users).to have_7_days_period
-    expect(about_page.site_activities.sign_ups).to have_count(1, "1")
+    expect(about_page.site_activities.sign_ups).to have_count(2, "2")
     expect(about_page.site_activities.sign_ups).to have_7_days_period
     expect(about_page.site_activities.likes).to have_count(5, "5")
     expect(about_page.site_activities.likes).to have_all_time_period
