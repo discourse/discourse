@@ -10,7 +10,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Adds or removes members from a custom group by usernames or user_ids. Needs approval from an administrator or staff group owner.",
+              "Adds or removes members from a custom group by usernames or user_ids. Needs an administrator's approval. Administrators only.",
             json_schema: mcp_json_schema(without: %w[user_emails]),
           }
         end

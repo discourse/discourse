@@ -10,7 +10,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Updates supplied settings on a group. Needs approval from an administrator or staff group owner.",
+              "Updates supplied settings on a group. Needs an administrator's approval. Administrators only.",
             json_schema: mcp_json_schema,
           }
         end

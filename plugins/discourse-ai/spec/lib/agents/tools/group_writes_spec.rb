@@ -104,6 +104,9 @@ describe DiscourseAi::Agents::Tools::CreateGroup do
     ]
 
     expect(create_tool.available_for_context?(public_context)).to eq(false)
+    expect(members_tool.available_for_context?(private_conversation_context(moderator))).to eq(
+      false,
+    )
     expect(rejected.map { it.validation_error&.dig(:status) }).to all(eq("error"))
     # admins can update automatic groups (e.g. trust_level_1 bio)
     expect(

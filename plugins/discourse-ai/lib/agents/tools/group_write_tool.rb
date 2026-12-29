@@ -5,8 +5,7 @@ module DiscourseAi
     module Tools
       class GroupWriteTool < McpWriteTool
         def self.authorized_guardian?(guardian)
-          guardian.is_admin? ||
-            (guardian.is_staff? && GroupUser.where(user_id: guardian.user.id, owner: true).exists?)
+          guardian.is_admin?
         end
 
         # Group membership lists and requests may be restricted to admins or group owners.

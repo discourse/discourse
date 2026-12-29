@@ -10,7 +10,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Approves or denies a pending membership request for a group. Needs approval from an administrator or staff group owner.",
+              "Approves or denies a pending membership request for a group. Needs an administrator's approval. Administrators only.",
             json_schema: mcp_json_schema,
           }
         end
