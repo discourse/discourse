@@ -3379,4 +3379,39 @@ HTML
       expect(cook_duration(raw)).to be < 2
     end
   end
+
+  describe "V8 garbage collection" do
+    def grow_heap
+      PrettyText.v8.eval("Array.from({ length: 2500 }, () => new Array(1000).fill(1.5)); 0")
+    end
+
+    before do
+      global_setting :mini_racer_single_threaded, true
+      PrettyText.reset_context
+    end
+
+    it "leaves the garbage of a small call to V8" do
+      PrettyText.v8.expects(:low_memory_notification).never
+      PrettyText.cook("hello")
+    end
+
+    it "runs a full GC once the heap has grown" do
+      before = PrettyText.v8.heap_stats[:used_heap_size]
+      grow_heap
+      PrettyText.cook("hello")
+
+      expect(PrettyText.v8.heap_stats[:used_heap_size] - before).to be < 5.megabytes
+
+      PrettyText.v8.expects(:low_memory_notification).never
+      PrettyText.cook("hello")
+    end
+
+    it "leaves it to MiniRacer outside single-threaded mode" do
+      global_setting :mini_racer_single_threaded, false
+      grow_heap
+
+      PrettyText.v8.expects(:low_memory_notification).never
+      PrettyText.cook("hello")
+    end
+  end
 end
