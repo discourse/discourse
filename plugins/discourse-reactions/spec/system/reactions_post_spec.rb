@@ -83,14 +83,6 @@ describe "Reactions | Post reactions" do
     expect(post_3_button).to have_expanded_reactions_picker(post_3.id)
     expect(post_3_button).to have_no_emoji("middle_finger")
 
-    SiteSetting.discourse_reactions_enabled_reactions = "clap|hugs"
-    visit post_3.url
-    post_3_button.hover_like_button(post_3.id)
-    expect(post_3_button).to have_expanded_reactions_picker(post_3.id)
-    expect(post_3_button).to have_no_emoji("open_mouth")
-    expect(post_3_button).to have_emoji("clap")
-    expect(post_3_button).to have_emoji("hugs")
-
     SiteSetting.discourse_reactions_allow_any_emoji = true
     visit post_3.url
     post_3_button.hover_like_button(post_3.id)
@@ -104,6 +96,15 @@ describe "Reactions | Post reactions" do
     expect(post_3_button).to have_expanded_reactions_picker(post_3.id)
     post_3_button.pick_any_reaction("yawning_face")
     expect(post_3_list).to have_reaction("yawning_face")
+
+    SiteSetting.discourse_reactions_allow_any_emoji = false
+    SiteSetting.discourse_reactions_enabled_reactions = "clap|hugs"
+    visit post_3.url
+    post_3_button.hover_like_button(post_3.id)
+    expect(post_3_button).to have_expanded_reactions_picker(post_3.id)
+    expect(post_3_button).to have_no_emoji("open_mouth")
+    expect(post_3_button).to have_emoji("clap")
+    expect(post_3_button).to have_emoji("hugs")
   end
 
   context "when emojis are disabled" do

@@ -144,32 +144,46 @@ RSpec.describe "Channel - Info - Settings page" do
       form.field("name").fill_in("test channel")
       form.field("description").fill_in("A new description")
       form.field("slug").fill_in("gonzo-slug")
-      channel_settings_page.select_emoji("wink")
       form.submit
 
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(page).to have_current_path("/chat/c/gonzo-slug/#{channel_1.id}/info/settings")
-      expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
       expect(channel_1.reload).to have_attributes(
         name: "test channel",
         description: "A new description",
       )
 
+      toasts.close_button.click
+      expect(toasts).to have_no_message
+
+      channel_settings_page.select_emoji("wink")
+      form.submit
+
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
+
       page.refresh
       expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
+
+      channel_settings_page.reset_emoji
+      form.submit
+
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_no_selector(".chat-channel-title .emoji")
+      expect(page).to have_selector(".chat-channel-title .d-icon-d-chat")
+
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
       form.field("slug").fill_in("")
       expect(page).to have_css(
         ".c-channel-settings__channel-form [data-name='slug'] input[placeholder='test-channel']",
       )
-      channel_settings_page.reset_emoji
       form.submit
 
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(page).to have_current_path("/chat/c/test-channel/#{channel_1.id}/info/settings")
       expect(form.field("slug")).to have_value("test-channel")
-      expect(page).to have_no_selector(".chat-channel-title .emoji")
-      expect(page).to have_selector(".chat-channel-title .d-icon-d-chat")
 
       toasts.close_button.click
       expect(toasts).to have_no_message

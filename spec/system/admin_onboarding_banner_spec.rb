@@ -263,6 +263,7 @@ describe "Admin Onboarding Banner" do
       design_wizard_panel.next_step
       design_wizard_panel.save
 
+      expect(design_wizard_panel).to be_hidden
       expect(banner).to be_visible
       expect(Theme.find_default.dark_color_scheme_id).to eq(dark_only_palette.id)
     end

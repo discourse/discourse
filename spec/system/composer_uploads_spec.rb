@@ -98,6 +98,8 @@ describe "Uploading files in the composer" do
       expect(composer).to have_no_in_progress_uploads
       expect(composer.preview).to have_css(".onebox-placeholder-container")
 
+      topic.fill_in_composer_title("")
+      composer.clear_content
       visit "/new-topic"
       expect(composer).to be_opened
       expect(composer.preview).to have_no_css(".onebox-placeholder-container")
@@ -194,6 +196,7 @@ describe "Uploading files in the composer" do
       expect(composer).to have_no_in_progress_uploads
       expect(composer.composer_input.value).to match(three_image_grid)
 
+      composer.clear_content
       SiteSetting.enable_auto_grid_images = false
       visit "/new-topic"
       expect(composer).to be_opened
@@ -225,6 +228,7 @@ describe "Uploading files in the composer" do
         expect(composer.composer_input.value).to match(
           %r{\[grid\].*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*!\[.*?\]\(upload://.*?\).*?\[/grid\]}m,
         )
+        composer.clear_content
       end
     end
   end

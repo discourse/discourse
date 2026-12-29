@@ -291,14 +291,12 @@ describe "Login via email code" do
     expect(page).to have_css(".header-dropdown-toggle.current-user")
   end
 
-  context "with a required checkbox user field and optional full name at signup" do
+  context "with a required checkbox user field" do
     fab!(:user_field) do
       Fabricate(:user_field, name: "Terms", field_type: "confirm", required: true)
     end
 
-    before { SiteSetting.full_name_requirement = "optional_at_signup" }
-
-    it "renders the checkbox at a usable size and offers the optional name field" do
+    it "renders the checkbox at a usable size and lets it be toggled" do
       new_email = "new.person@example.com"
 
       visit("/login?mode=code")
@@ -327,13 +325,8 @@ describe "Login via email code" do
       find(".code-login-form__user-fields-step .code-login-form__verify").click
 
       expect(page).to have_css(".code-login-form__signup-details-step")
-      expect(page).to have_css(
-        "label[for='code-login-name']",
-        exact_text: I18n.t("js.user.name.title_optional"),
-      )
 
       fill_in("code-login-username", with: "new-person")
-      fill_in("code-login-name", with: "New Person")
       expect(page).to have_no_css(".code-login-form__continue-to-site[disabled]")
       find(".code-login-form__continue-to-site").click
 
@@ -341,7 +334,34 @@ describe "Login via email code" do
 
       user = User.find_by_email(new_email)
       expect(user.custom_fields["user_field_#{user_field.id}"]).to eq("true")
-      expect(user.name).to eq("New Person")
+    end
+  end
+
+  context "when the full name is optional at signup" do
+    before { SiteSetting.full_name_requirement = "optional_at_signup" }
+
+    it "offers the optional name field when choosing a username" do
+      new_email = "new.person@example.com"
+
+      visit("/login?mode=code")
+      find(".code-login-form__email-step input[type='email']").fill_in(with: new_email)
+      find(".code-login-form__continue").click
+      expect(page).to have_css(".code-login-form__code-step")
+
+      fill_code(latest_emailed_code(new_email))
+
+      expect(page).to have_css(".code-login-form__signup-details-step")
+      expect(page).to have_css(
+        "label[for='code-login-name']",
+        exact_text: I18n.t("js.user.name.title_optional"),
+      )
+      fill_in("code-login-username", with: "new-person")
+      fill_in("code-login-name", with: "New Person")
+      expect(page).to have_no_css(".code-login-form__continue-to-site[disabled]")
+      find(".code-login-form__continue-to-site").click
+
+      expect(page).to have_css(".header-dropdown-toggle.current-user")
+      expect(User.find_by_email(new_email).name).to eq("New Person")
     end
   end
 end
