@@ -1,3 +1,4 @@
+import { isDocumentRTL } from "discourse/lib/text-direction";
 import { capabilities } from "discourse/services/capabilities";
 import type { Placement, SnapOutAcceleration, Track } from "./types.ts";
 
@@ -267,6 +268,15 @@ export default class DimensionCalculator {
     style.setProperty("--d-sheet-content-cross-axis", content.crossAxis.px);
     style.setProperty("--d-sheet-front-spacer", frontSpacer.travelAxis.px);
     style.setProperty("--d-sheet-back-spacer", backSpacer.travelAxis.px);
+
+    // WebKit measures sticky insets from the far edge of an RTL scroll range.
+    if (capabilities.isWebKit && isDocumentRTL()) {
+      const range =
+        frontSpacer.travelAxis.unitless +
+        backSpacer.travelAxis.unitless -
+        view.travelAxis.unitless;
+      style.setProperty("--d-sheet-sticky-origin", `${range}px`);
+    }
 
     if (detentMarkers.length) {
       style.setProperty(

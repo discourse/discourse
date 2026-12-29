@@ -2,6 +2,8 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import DimensionCalculator from "discourse/float-kit/components/d-sheet/dimensions-calculator";
 import ScrollProgressCalculator from "discourse/float-kit/components/d-sheet/scroll-progress-calculator";
+import { resetSiteDirForTesting } from "discourse/lib/text-direction";
+import { capabilities } from "discourse/services/capabilities";
 import { fixture } from "discourse/tests/helpers/qunit-helpers";
 
 function elementWithHeight(height) {
@@ -67,6 +69,28 @@ module("Unit | Lib | float-kit | dimensions-calculator", function (hooks) {
       1,
       "the sheet rests at half the combined height plus the accelerator"
     );
+  });
+
+  test("WebKit offsets sticky RTL edges by the full scroll range", function (assert) {
+    sinon.stub(capabilities, "isWebKit").value(true);
+    const root = document.documentElement;
+    const wasRTL = root.classList.contains("rtl");
+    root.classList.add("rtl");
+    resetSiteDirForTesting();
+
+    try {
+      calculator.calculateDimensions("right", "right", {
+        snapOutAcceleration: 10,
+      });
+      assert.strictEqual(
+        view.style.getPropertyValue("--d-sheet-sticky-origin"),
+        "50px",
+        "the scroll range includes the sheet width and snap accelerator"
+      );
+    } finally {
+      root.classList.toggle("rtl", wasRTL);
+      resetSiteDirForTesting();
+    }
   });
 
   test("preserves the WebKit small spacer mode on calculated dimensions", function (assert) {
