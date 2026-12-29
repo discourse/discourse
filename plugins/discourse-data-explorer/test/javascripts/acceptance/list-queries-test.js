@@ -10,6 +10,7 @@ import { test } from "qunit";
 import { JSON_API_VERSION } from "discourse/data/handlers/json-api";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 function listDocument(id, name) {
   return {
@@ -93,6 +94,24 @@ acceptance("List Queries", function (needs) {
       "staff",
     ]);
     assert.strictEqual(lastRequest.queryParams["filter[search]"], "likers");
+  });
+
+  test("filters by the tags picked with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/plugins/discourse-data-explorer/queries?tags=default");
+
+    const tags = dSelect(".query-tag-filter");
+    assert.dSelect(tags).hasChips(["default"], "the URL's tags are held");
+
+    await tags.select("staff");
+    assert.deepEqual(
+      lastRequest.queryParams["filter[tag]"],
+      ["default", "staff"],
+      "the picked tags filter the queries"
+    );
+
+    await tags.remove("default");
+    assert.deepEqual(lastRequest.queryParams["filter[tag]"], ["staff"]);
   });
 
   test("ignores an older tag-filter response that finishes last", async function (assert) {
