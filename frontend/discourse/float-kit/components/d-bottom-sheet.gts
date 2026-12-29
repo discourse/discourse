@@ -158,7 +158,7 @@ const BottomSheetContent: TemplateOnlyComponent<{
           {{yield
             (hash
               ScrollArea=(component
-                BottomSheetScrollArea reachedLastDetent=false sheet=@sheet
+                BottomSheetScrollArea reachedLastDetent=true sheet=@sheet
               )
               Trigger=(component DSheet.Trigger sheet=@sheet)
               dismiss=@sheet.requestDismiss

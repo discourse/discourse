@@ -265,6 +265,61 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       .isFocused("travel from the expanded detent moves focus to the View");
   });
 
+  test("a non-expandable sheet allows scrolling at its only detent", async function (assert) {
+    await render(
+      <template>
+        <DBottomSheet @defaultPresented={{true}} as |bs|>
+          <bs.Content as |content|>
+            <h2 class="list-heading">Messages</h2>
+            <content.ScrollArea>
+              <div style="height: 200vh;">Long list</div>
+            </content.ScrollArea>
+          </bs.Content>
+        </DBottomSheet>
+      </template>
+    );
+    await waitForSheetOpen();
+
+    const list = find(
+      ".bottom-sheet__scroll-view [data-d-scroll~='scroll-container']"
+    );
+    assert
+      .dom(list)
+      .hasStyle(
+        { overflowY: "auto" },
+        "the sheet does not block list gestures"
+      );
+    const heading = find(".list-heading").getBoundingClientRect();
+    assert.true(heading.top >= 0, "the heading remains in the viewport");
+    assert.true(
+      list.getBoundingClientRect().top >= heading.bottom,
+      "the scroll area starts below the heading"
+    );
+    list.scrollTo({ top: 100, behavior: "instant" });
+    assert.strictEqual(list.scrollTop, 100, "the long list scrolls");
+  });
+
+  test("a short scroll area keeps the sheet at its natural height", async function (assert) {
+    await render(
+      <template>
+        <DBottomSheet @defaultPresented={{true}} as |bs|>
+          <bs.Content as |content|>
+            <content.ScrollArea>
+              <p>One message</p>
+            </content.ScrollArea>
+          </bs.Content>
+        </DBottomSheet>
+      </template>
+    );
+    await waitForSheetOpen();
+
+    const content = find(".bottom-sheet__content");
+    assert.true(
+      content.offsetHeight < window.innerHeight / 2,
+      "the scroll area does not stretch short content to fill the viewport"
+    );
+  });
+
   test("the list accepts the next swipe as soon as the sheet reaches full height", async function (assert) {
     await render(
       <template>
