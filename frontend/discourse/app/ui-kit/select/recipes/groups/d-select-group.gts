@@ -187,6 +187,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @kindContext={{hash value=@value exclude=@exclude only=@only}}
       @kindTexts={{this.kindTexts}}
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
       @minimum={{@minimum}}
@@ -196,7 +197,6 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
       @options={{this.options}}
-      @markerIcon={{@markerIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedValue}}
