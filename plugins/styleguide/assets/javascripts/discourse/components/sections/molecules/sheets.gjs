@@ -1,172 +1,78 @@
-import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
-import { action } from "@ember/object";
-import { service } from "@ember/service";
-import DBottomSheet from "discourse/float-kit/components/d-bottom-sheet";
-import DCard from "discourse/float-kit/components/d-card";
-import DStack from "discourse/float-kit/components/d-stack";
-import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import StyleguideComponent from "discourse/plugins/styleguide/discourse/components/styleguide/component";
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example";
+import BottomExample from "../../examples/molecules/sheets/bottom.gjs";
+import bottomSource from "../../examples/molecules/sheets/bottom?source=file";
+import CardExample from "../../examples/molecules/sheets/card.gjs";
+import cardSource from "../../examples/molecules/sheets/card?source=file";
+import ControlledExample from "../../examples/molecules/sheets/controlled.gjs";
+import controlledSource from "../../examples/molecules/sheets/controlled?source=file";
+import ExpandableExample from "../../examples/molecules/sheets/expandable.gjs";
+import expandableSource from "../../examples/molecules/sheets/expandable?source=file";
+import StacksExample from "../../examples/molecules/sheets/stacks.gjs";
+import stacksSource from "../../examples/molecules/sheets/stacks?source=file";
+import ToastExample from "../../examples/molecules/sheets/toast.gjs";
+import toastSource from "../../examples/molecules/sheets/toast?source=file";
 
-const scrollItems = Array.from({ length: 100 }, (_, i) => i + 1);
+const Sheets = <template>
+  <StyleguideExample
+    @code={{bottomSource}}
+    @description={{i18n "styleguide.sections.sheets.bottom_description"}}
+    @kind="component"
+    @title={{i18n "styleguide.sections.sheets.bottom"}}
+    @tryThis={{i18n "styleguide.sections.sheets.bottom_try_this"}}
+  >
+    <BottomExample />
+  </StyleguideExample>
 
-export default class Sheets extends Component {
-  @service toasts;
+  <StyleguideExample
+    @code={{controlledSource}}
+    @description={{i18n "styleguide.sections.sheets.controlled_description"}}
+    @kind="component"
+    @title={{i18n "styleguide.sections.sheets.controlled"}}
+    @tryThis={{i18n "styleguide.sections.sheets.controlled_try_this"}}
+  >
+    <ControlledExample />
+  </StyleguideExample>
 
-  @tracked controlledSheetPresented = false;
+  <StyleguideExample
+    @code={{expandableSource}}
+    @description={{i18n "styleguide.sections.sheets.expandable_description"}}
+    @kind="component"
+    @title={{i18n "styleguide.sections.sheets.expandable"}}
+    @tryThis={{i18n "styleguide.sections.sheets.expandable_try_this"}}
+  >
+    <ExpandableExample />
+  </StyleguideExample>
 
-  @action
-  exampleToastAction() {
-    // eslint-disable-next-line no-alert
-    alert(i18n("styleguide.sections.sheets.action_message"));
-  }
+  <StyleguideExample
+    @code={{cardSource}}
+    @description={{i18n "styleguide.sections.sheets.card_description"}}
+    @kind="component"
+    @title={{i18n "styleguide.sections.sheets.card"}}
+    @tryThis={{i18n "styleguide.sections.sheets.card_try_this"}}
+  >
+    <CardExample />
+  </StyleguideExample>
 
-  @action
-  showToast() {
-    this.toasts.success({
-      showProgressBar: true,
-      data: {
-        cancel: { label: i18n("cancel") },
-        action: {
-          label: i18n("styleguide.sections.sheets.toast_action"),
-          onClick: this.exampleToastAction,
-        },
-        title: i18n("styleguide.sections.sheets.toast_title"),
-        message: i18n("styleguide.sections.sheets.toast_message"),
-      },
-    });
-  }
+  <StyleguideExample
+    @code={{toastSource}}
+    @description={{i18n "styleguide.sections.sheets.toast_description"}}
+    @kind="service"
+    @title={{i18n "styleguide.sections.sheets.toast"}}
+    @tryThis={{i18n "styleguide.sections.sheets.toast_try_this"}}
+  >
+    <ToastExample />
+  </StyleguideExample>
 
-  @action
-  setControlledSheetPresented(value) {
-    this.controlledSheetPresented = value;
-  }
+  <StyleguideExample
+    @code={{stacksSource}}
+    @description={{i18n "styleguide.sections.sheets.stacks_description"}}
+    @kind="component"
+    @title={{i18n "styleguide.sections.sheets.stacks"}}
+    @tryThis={{i18n "styleguide.sections.sheets.stacks_try_this"}}
+  >
+    <StacksExample />
+  </StyleguideExample>
+</template>;
 
-  <template>
-    <StyleguideExample @title={{i18n "styleguide.sections.sheets.title"}}>
-      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.bottom"}}>
-        <DBottomSheet as |bs|>
-          <bs.Trigger>
-            {{i18n "styleguide.sections.sheets.open_bottom"}}
-          </bs.Trigger>
-          <bs.Content as |content|>
-            <p>{{i18n "styleguide.sections.sheets.bottom_content"}}</p>
-            <content.Trigger @action="dismiss">
-              {{i18n "close"}}
-            </content.Trigger>
-          </bs.Content>
-        </DBottomSheet>
-      </StyleguideComponent>
-
-      <StyleguideComponent
-        @tag={{i18n "styleguide.sections.sheets.controlled"}}
-      >
-        <DButton
-          class="btn-default"
-          @action={{fn this.setControlledSheetPresented true}}
-          @label="styleguide.sections.sheets.open_controlled"
-        />
-        <DBottomSheet
-          @onPresentedChange={{this.setControlledSheetPresented}}
-          @presented={{this.controlledSheetPresented}}
-          as |bs|
-        >
-          <bs.Content as |content|>
-            <p>{{i18n "styleguide.sections.sheets.controlled_content"}}</p>
-            <content.Trigger @action="dismiss">
-              {{i18n "close"}}
-            </content.Trigger>
-          </bs.Content>
-        </DBottomSheet>
-      </StyleguideComponent>
-
-      <StyleguideComponent
-        @tag={{i18n "styleguide.sections.sheets.expandable"}}
-      >
-        <DBottomSheet @expandable={{true}} as |bs|>
-          <bs.Trigger>
-            {{i18n "styleguide.sections.sheets.open_expandable"}}
-          </bs.Trigger>
-          <bs.Content as |content|>
-            <input
-              aria-label={{i18n "styleguide.sections.sheets.expand_input"}}
-              class="bottom-sheet__input"
-              placeholder={{i18n "styleguide.sections.sheets.expand_input"}}
-              {{on "focus" content.expand}}
-            />
-
-            <content.ScrollArea>
-              <ul>
-                {{#each scrollItems as |item|}}
-                  <li>
-                    {{i18n "styleguide.sections.sheets.item" number=item}}
-                  </li>
-                {{/each}}
-              </ul>
-            </content.ScrollArea>
-          </bs.Content>
-        </DBottomSheet>
-      </StyleguideComponent>
-
-      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.card"}}>
-        <DCard as |card|>
-          <card.Trigger>
-            {{i18n "styleguide.sections.sheets.open_card"}}
-          </card.Trigger>
-          <card.Content as |content|>
-            <p>{{i18n "styleguide.sections.sheets.card_content"}}</p>
-            <content.Trigger @action="dismiss">
-              {{i18n "close"}}
-            </content.Trigger>
-          </card.Content>
-        </DCard>
-      </StyleguideComponent>
-
-      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.toast"}}>
-        <DButton
-          class="btn-default"
-          @action={{this.showToast}}
-          @label="styleguide.sections.sheets.show_toast"
-        />
-      </StyleguideComponent>
-
-      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.stacks"}}>
-        <DStack as |stack|>
-          <stack.Trigger>
-            {{i18n "styleguide.sections.sheets.open_stack"}}
-          </stack.Trigger>
-          <stack.Content as |content|>
-            <p>{{i18n "styleguide.sections.sheets.level" level=1}}</p>
-            <content.Stack as |nested|>
-              <nested.Trigger>
-                {{i18n "styleguide.sections.sheets.open_nested"}}
-              </nested.Trigger>
-              <nested.Content as |nestedContent|>
-                <p>{{i18n "styleguide.sections.sheets.level" level=2}}</p>
-                <nestedContent.Stack as |deepNested|>
-                  <deepNested.Trigger>
-                    {{i18n "styleguide.sections.sheets.open_deep"}}
-                  </deepNested.Trigger>
-                  <deepNested.Content as |deepNestedContent|>
-                    <p>{{i18n "styleguide.sections.sheets.level" level=3}}</p>
-                    <deepNestedContent.Trigger @action="dismiss">
-                      {{i18n "styleguide.sections.sheets.close_deep"}}
-                    </deepNestedContent.Trigger>
-                  </deepNested.Content>
-                </nestedContent.Stack>
-                <nestedContent.Trigger @action="dismiss">
-                  {{i18n "styleguide.sections.sheets.close_nested"}}
-                </nestedContent.Trigger>
-              </nested.Content>
-            </content.Stack>
-            <content.Trigger @action="dismiss">
-              {{i18n "close"}}
-            </content.Trigger>
-          </stack.Content>
-        </DStack>
-      </StyleguideComponent>
-    </StyleguideExample>
-  </template>
-}
+export default Sheets;

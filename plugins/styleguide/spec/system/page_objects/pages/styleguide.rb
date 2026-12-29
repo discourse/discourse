@@ -36,7 +36,7 @@ module PageObjects
             level: level,
             locale: SiteSetting.default_locale,
           )
-        has_css?(".d-stack__view:focus-within p", exact_text: label)
+        has_css?(".d-stack__view[aria-labelledby]:focus-within h2", exact_text: label)
       end
 
       def has_breadcrumb?(text)

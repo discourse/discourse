@@ -7,6 +7,7 @@ import withEventValue from "discourse/helpers/with-event-value";
 import DButton from "discourse/ui-kit/d-button";
 import DIconGridPicker from "discourse/ui-kit/d-icon-grid-picker";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
+import DTextField from "discourse/ui-kit/d-text-field";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import { i18n } from "discourse-i18n";
 import StyleguideComponent from "discourse/plugins/styleguide/discourse/components/styleguide/component";
@@ -38,17 +39,8 @@ const ToastCustomComponent = <template>
   </div>
 </template>;
 
-function exampleButton(label, message) {
-  return {
-    label,
-    onClick() {
-      // eslint-disable-next-line no-alert
-      alert(message);
-    },
-  };
-}
-
 export default class Toasts extends Component {
+  @service dialog;
   @service toasts;
 
   @tracked title = i18n("styleguide.sections.toasts.example_title");
@@ -84,14 +76,14 @@ export default class Toasts extends Component {
     const data = { title, message, icon };
 
     if (this.action) {
-      data.action = exampleButton(
+      data.action = this.#exampleButton(
         i18n("styleguide.sections.toasts.ok"),
         i18n("styleguide.sections.toasts.closing", { title })
       );
     }
 
     if (this.cancel) {
-      data.cancel = exampleButton(
+      data.cancel = this.#exampleButton(
         i18n("cancel"),
         i18n("styleguide.sections.toasts.cancelled")
       );
@@ -102,6 +94,10 @@ export default class Toasts extends Component {
       showProgressBar: this.showProgressBar,
       data,
     });
+  }
+
+  #exampleButton(label, message) {
+    return { label, onClick: () => this.dialog.alert(message) };
   }
 
   <template>
@@ -153,10 +149,9 @@ export default class Toasts extends Component {
           </Row>
         {{/if}}
         <Row @name="[@options.class]">
-          <input
+          <DTextField
             aria-label="[@options.class]"
-            type="text"
-            value={{this.class}}
+            @value={{this.class}}
             {{on "input" (withEventValue (fn (mut this.class)))}}
           />
         </Row>
@@ -164,18 +159,16 @@ export default class Toasts extends Component {
           <b>{{i18n "styleguide.sections.toasts.model_props"}}</b>
         </Row>
         <Row @name="[@options.data.title]">
-          <input
+          <DTextField
             aria-label="[@options.data.title]"
-            type="text"
-            value={{this.title}}
+            @value={{this.title}}
             {{on "input" (withEventValue (fn (mut this.title)))}}
           />
         </Row>
         <Row @name="[@options.data.message]">
-          <input
+          <DTextField
             aria-label="[@options.data.message]"
-            type="text"
-            value={{this.message}}
+            @value={{this.message}}
             {{on "input" (withEventValue (fn (mut this.message)))}}
           />
         </Row>
