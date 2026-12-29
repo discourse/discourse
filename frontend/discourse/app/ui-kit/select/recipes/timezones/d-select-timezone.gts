@@ -31,6 +31,7 @@ interface DSelectTimezoneSignature {
     | "id"
     | "invalid"
     | "maximum"
+    | "minimum"
     | "multiple"
     | "noneOption"
     | "texts"
@@ -400,6 +401,7 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       @lockedValues={{@lockedValues}}
       @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}

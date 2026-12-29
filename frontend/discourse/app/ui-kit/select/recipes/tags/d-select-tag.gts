@@ -600,6 +600,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @parsePaste={{this.parsePaste}}
+      @skeletonCount={{this.siteSettings.max_tag_search_results}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedIds}}

@@ -109,6 +109,7 @@ interface DSelectUserSignature {
     | "invalid"
     | "maximum"
     | "maxVisibleChips"
+    | "minimum"
     | "noneOption"
     | "onClose"
     | "extraOptions"
@@ -494,6 +495,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @normalizeKey={{caseInsensitiveKey}}

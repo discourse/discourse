@@ -46,6 +46,8 @@ module Live
                     livekit_token
                     start_recording
                     stop_recording
+                    create_ingress
+                    destroy_ingress
                     request_to_speak
                     withdraw_request_to_speak
                     invite_to_speak
@@ -121,6 +123,9 @@ module Live
 
       if @room.update(room_params)
         Live::StageRoles.sync_room_type_change!(@room) if @room.saved_change_to_room_type?
+        if @room.saved_change_to_video_enabled?(from: true, to: false)
+          Live::IngressManager.stop_for_room!(@room)
+        end
         Live::DirectoryBroadcaster.broadcast(action: :updated, room: @room)
         Live::ParticipantEvictor.evict_unauthorized!(@room)
         if @room.saved_change_to_public? ||
@@ -140,6 +145,7 @@ module Live
       broadcaster = Live::DirectoryBroadcaster.new(@room, :destroyed)
       @room.destroy!
       broadcaster.broadcast
+      Live::IngressManager.stop_for_room!(@room, clear_screen_state: false)
       Live::Livekit::RoomServiceClient.delete_room(@room)
       Live::ParticipantTracker.clear_transport_pin(@room.id)
       render json: success_json
@@ -387,6 +393,48 @@ module Live
       render_json_error(e.message, status: 422)
     end
 
+    def create_ingress
+      guardian.ensure_can_join_live_room!(@room)
+      ensure_participant_session!
+      RateLimiter.new(current_user, "live-ingress-create", 10, 1.minute).performed!
+      response.headers["Cache-Control"] = "no-store"
+
+      unless guardian.can_use_live_ingress?(@room)
+        return render_json_error(I18n.t("live.errors.ingress_not_allowed"), status: 403)
+      end
+
+      room = @room
+      user = current_user
+      hijack do
+        response.headers["Cache-Control"] = "no-store"
+        render json: { ingress: Live::IngressManager.start!(room, user) }
+      rescue Live::IngressManager::ForbiddenError => e
+        render_json_error(e.message, status: 403)
+      rescue Live::IngressManager::Error => e
+        render_json_error(e.message, status: 422)
+      end
+    end
+
+    def destroy_ingress
+      guardian.ensure_can_join_live_room!(@room)
+      ensure_participant_session!
+      clear_screen_state =
+        if params.key?(:clear_screen_state)
+          ActiveModel::Type::Boolean.new.cast(params[:clear_screen_state])
+        else
+          true
+        end
+      Live::IngressManager.stop_for_user!(
+        @room,
+        current_user.id,
+        clear_screen_state: clear_screen_state,
+        raise_on_failure: true,
+      )
+      head :no_content
+    rescue Live::IngressManager::Error => e
+      render_json_error(e.message, status: 422)
+    end
+
     def leave
       guardian.ensure_can_join_live_room!(@room)
 
@@ -405,7 +453,9 @@ module Live
       session = Live::ParticipantEvictor.close_session(@room.id, current_user.id)
       Live::ParticipantTracker.mark_left(@room.id, current_user.id)
       Live::ParticipantTracker.remove(@room.id, current_user.id)
+      Live::IngressManager.stop_for_user!(@room, current_user.id, clear_screen_state: false)
       if Live::ParticipantTracker.vacant?(@room.id)
+        Live::IngressManager.stop_for_room!(@room, clear_screen_state: false)
         Live::StageRoles.clear_session_speakers!(@room)
         Live::AgentManager.evict_agents_in_room!(@room)
       end
@@ -950,14 +1000,7 @@ module Live
     end
 
     def video_publisher_count(room, exclude_user_id: nil)
-      active_ids = Live::ParticipantTracker.user_ids(room.id)
-      all_metadata = Live::ParticipantTracker.get_all_metadata(room.id)
-
-      active_ids.count do |user_id|
-        next false if user_id == exclude_user_id
-        metadata = all_metadata[user_id] || {}
-        metadata[:is_video_on] || metadata[:is_screen_sharing]
-      end
+      Live::IngressManager.publisher_count(room, exclude_user_id: exclude_user_id)
     end
 
     def room_params

@@ -37,6 +37,12 @@ DiscourseWorkflows::Engine.routes.draw do
       get "/workflows/:id/versions" => "admin#index", :constraints => { id: /\d+/ }
     end
 
+    get "/data-tables/:data_table_id/rows" => "data_table_rows#export",
+        :format => true,
+        :constraints => {
+          format: "csv",
+        }
+
     scope format: :json do
       get "/workflows" => "workflows#index"
       post "/workflows" => "workflows#create"

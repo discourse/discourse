@@ -41,6 +41,7 @@ interface DSelectCategorySignature {
     | "ariaRequired"
     | "maximum"
     | "maxVisibleChips"
+    | "minimum"
     | "clearMode"
     | "disabled"
     | "ariaLabelledBy"
@@ -432,6 +433,7 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
       @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}

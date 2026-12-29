@@ -775,7 +775,8 @@ export default class SelectEngine {
   /**
    * Whether a server source is loading rows that replace another source's: after a changed
    * `@loadContext`, or when a loader that answered synchronously answers with a promise. The rows
-   * on screen don't answer the query, so they must not stay pickable.
+   * on screen stay until the loading delay, so a fast answer replaces them in one step, but they
+   * don't answer the query and can't be picked.
    */
   get replacingRows(): boolean {
     return this.serverPending && (this.#paged?.replacesRows() ?? false);
@@ -1215,10 +1216,14 @@ export default class SelectEngine {
 
   /**
    * Activates an option: runs its `onSelect` if it is an action (which never becomes a value
-   * and does not close the overlay), otherwise toggles its record.
+   * and does not close the overlay), otherwise toggles its record. Does nothing while the rows
+   * on screen are being replaced, as they may not be valid any more.
    */
   @bind
   activate(entry: SelectOptionLike): void {
+    if (this.replacingRows) {
+      return;
+    }
     const option = optionOf(entry);
     if (option?.action) {
       option.settings.onSelect!(option.record, this.#control);

@@ -360,6 +360,84 @@ RSpec.describe DiscourseAi::Completions::Report do
       expect(period_data.total_cache_read_tokens).to eq(2000)
       expect(period_data.total_cache_write_tokens).to eq(1000)
     end
+
+    it "keeps day buckets in UTC for users west of UTC" do
+      freeze_time Time.utc(2026, 12, 29, 18, 0, 0)
+
+      AiApiRequestStat.create!(
+        provider_id: AiApiAuditLog::Provider::Anthropic,
+        user_id: user.id,
+        llm_id: claude_model.id,
+        language_model: "claude-3-opus",
+        request_tokens: 100,
+        response_tokens: 50,
+        created_at: Time.current,
+      )
+
+      report =
+        described_class.new(
+          start_date: 7.days.ago,
+          end_date: Time.current,
+          timezone: "America/New_York",
+          exact_range: true,
+        )
+      period = report.tokens_by_period.last.period
+
+      expect(period.zone).to eq("UTC")
+      expect(period.iso8601).to eq("2026-12-29T00:00:00Z")
+    end
+
+    it "keeps month buckets in UTC for users west of UTC" do
+      freeze_time Time.utc(2026, 12, 29, 18, 0, 0)
+
+      AiApiRequestStat.create!(
+        provider_id: AiApiAuditLog::Provider::Anthropic,
+        user_id: user.id,
+        llm_id: claude_model.id,
+        language_model: "claude-3-opus",
+        request_tokens: 100,
+        response_tokens: 50,
+        created_at: Time.current,
+      )
+
+      report =
+        described_class.new(
+          start_date: 120.days.ago,
+          end_date: Time.current,
+          timezone: "America/New_York",
+          exact_range: true,
+        )
+      period = report.tokens_by_period.last.period
+
+      expect(period.zone).to eq("UTC")
+      expect(period.iso8601).to eq("2026-12-01T00:00:00Z")
+    end
+
+    it "converts hour buckets to the user's timezone" do
+      freeze_time Time.utc(2026, 12, 29, 18, 0, 0)
+
+      AiApiRequestStat.create!(
+        provider_id: AiApiAuditLog::Provider::Anthropic,
+        user_id: user.id,
+        llm_id: claude_model.id,
+        language_model: "claude-3-opus",
+        request_tokens: 100,
+        response_tokens: 50,
+        created_at: Time.current,
+      )
+
+      report =
+        described_class.new(
+          start_date: 1.day.ago,
+          end_date: Time.current,
+          timezone: "America/New_York",
+          exact_range: true,
+        )
+      period = report.tokens_by_period.last.period
+
+      expect(period.time_zone.name).to eq("America/New_York")
+      expect(period.hour).to eq(13)
+    end
   end
 
   describe "#filter_by_model" do

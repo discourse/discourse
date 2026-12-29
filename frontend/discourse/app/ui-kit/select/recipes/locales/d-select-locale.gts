@@ -65,6 +65,7 @@ interface DSelectLocaleSignature {
     | "id"
     | "invalid"
     | "maximum"
+    | "minimum"
     | "multiple"
     | "noneOption"
     | "onChange"
@@ -132,6 +133,7 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
       @lockedValues={{@lockedValues}}
       @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{@onChange}}

@@ -99,7 +99,7 @@ module DiscourseDev
       admin.grant_admin!
       admin.change_trust_level!(1) if admin.trust_level < 1
       admin.email_tokens.update_all confirmed: true
-      admin.activate
+      admin.activate(keep_password: true)
     end
 
     def create_admin_user_from_input
@@ -118,6 +118,7 @@ module DiscourseDev
 
         admin.name = ask("Full name:  ") if SiteSetting.full_name_requirement ==
           "required_at_signup"
+        admin.active = true
         saved = admin.save
 
         if saved
@@ -131,9 +132,6 @@ module DiscourseDev
           say(admin.errors.full_messages.join("\n"))
         end
       end while !saved
-
-      admin.active = true
-      admin.save
 
       admin.grant_admin!
       admin.change_trust_level!(1) if admin.trust_level < 1

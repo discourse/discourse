@@ -360,7 +360,7 @@ class ImportScripts::Base
         end
       end
 
-      u.activate if opts[:active] && opts[:password].present?
+      u.activate(keep_password: true) if opts[:active] && opts[:password].present?
     rescue ActiveRecord::RecordInvalid => e
       puts "Invalid user info, skipped: #{original_opts.inspect}"
       return

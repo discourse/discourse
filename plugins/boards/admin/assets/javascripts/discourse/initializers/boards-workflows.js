@@ -26,6 +26,7 @@ export default {
         "action:create_board": () => ({
           acl: buildDefaultBoardAcl(site, siteSettings),
         }),
+        "action:move_card_to_column": () => ({ source_type: "topic" }),
       }));
 
       api.registerValueTransformer(

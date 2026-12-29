@@ -45,6 +45,7 @@ interface DSelectGroupSignature {
     | "invalid"
     | "maximum"
     | "maxVisibleChips"
+    | "minimum"
     | "noneOption"
     | "onClose"
     | "variant"
@@ -188,6 +189,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @lockedValues={{@lockedValues}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @normalizeKey={{caseInsensitiveKey}}

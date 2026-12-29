@@ -32,7 +32,7 @@ describe "Post translations" do
   end
 
   context "when a post does not have translations" do
-    it "shows only languages configured in the site setting" do
+    it "shows only configured languages and allows translating the post" do
       post.update!(locale: "en")
 
       topic_page.visit_topic(topic)
@@ -40,21 +40,14 @@ describe "Post translations" do
       topic_page.click_post_action_button(post, :show_more)
       topic_page.click_post_action_button(post, :add_translation)
       find(".update-translations-menu__add .post-action-menu__add-translation").click
+      expect(composer).to be_opened
       translation_selector.expand
       expect(all(".translation-selector-dropdown .select-kit-collection li").count).to eq(3)
       expect(translation_selector).to have_option_value("fr")
       expect(translation_selector).to have_option_value("es")
       expect(translation_selector).to have_option_value("pt_BR")
       expect(translation_selector).to have_no_option_value("de")
-    end
 
-    it "allows a user to translate a post" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-      expect(composer).to be_opened
-      translation_selector.expand
       translation_selector.select_row_by_value("fr")
       find("#translated-topic-title").fill_in(with: "Ceci est un sujet de test 0")
       composer.fill_content("Bonjour le monde")
@@ -66,18 +59,7 @@ describe "Post translations" do
       expect(TopicLocalization.find_by(topic_id: topic.id, locale: "fr").title).to eq(
         "Ceci est un sujet de test 0",
       )
-    end
-  end
 
-  context "when a post already has translations" do
-    fab!(:post_localization) do
-      Fabricate(:post_localization, post: post, locale: "fr", raw: "Bonjour le monde")
-    end
-    let(:confirmation_dialog) { PageObjects::Components::Dialog.new }
-
-    it "allows a user to add a new translation" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
       topic_page.click_post_action_button(post, :add_translation)
       find(".update-translations-menu__add .post-action-menu__add-translation").click
       expect(composer).to be_opened
@@ -94,9 +76,18 @@ describe "Post translations" do
         "Este es un tema de prueba 0",
       )
     end
+  end
 
-    it "allows a user to see locales translated" do
+  context "when a post already has translations" do
+    fab!(:post_localization) do
+      Fabricate(:post_localization, post: post, locale: "fr", raw: "Bonjour le monde")
+    end
+    let(:confirmation_dialog) { PageObjects::Components::Dialog.new }
+
+    it "allows viewing, editing, and deleting translations" do
       topic_page.visit_topic(topic)
+      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be true
+
       topic_page.click_post_action_button(post, :show_more)
       topic_page.click_post_action_button(post, :add_translation)
       view_translation_button = find(".post-action-menu__view-translation")
@@ -108,6 +99,29 @@ describe "Post translations" do
       view_translation_button.click
       expect(view_translations_modal).to be_open
       expect(find(".post-translations-modal__locale")).to have_text("fr")
+
+      find(".post-translations-modal__edit-action .btn").click
+      expect(composer).to be_opened
+      expect(translation_selector).to have_selected_value("fr")
+      find("#translated-topic-title").fill_in(with: "C'est un sujet de test 0.")
+      composer.fill_content("Bonjour le monde")
+      composer.submit
+
+      expect(TopicLocalization.exists?(topic_id: topic.id, locale: "fr")).to be true
+      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be true
+      expect(PostLocalization.find_by(post_id: post.id, locale: "fr").raw).to eq("Bonjour le monde")
+      expect(TopicLocalization.find_by(topic_id: topic.id, locale: "fr").title).to eq(
+        "C'est un sujet de test 0.",
+      )
+
+      topic_page.click_post_action_button(post, :add_translation)
+      find(".update-translations-menu__add .post-action-menu__add-translation").click
+      find(".post-action-menu__view-translation").click
+      find(".post-translations-modal__delete-action .btn").click
+      expect(confirmation_dialog).to be_open
+      confirmation_dialog.click_yes
+
+      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be false
     end
 
     it "lets a user set independent post and topic title languages without closing the modal" do
@@ -176,63 +190,7 @@ describe "Post translations" do
       end
     end
 
-    it "allows a user to edit a translation" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".post-action-menu__view-translation").click
-      find(".post-translations-modal__edit-action .btn").click
-      expect(composer).to be_opened
-      expect(translation_selector).to have_selected_value("fr")
-      find("#translated-topic-title").fill_in(with: "C'est un sujet de test 0.")
-      composer.fill_content("Bonjour le monde")
-      composer.submit
-
-      expect(TopicLocalization.exists?(topic_id: topic.id, locale: "fr")).to be true
-      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be true
-      expect(PostLocalization.find_by(post_id: post.id, locale: "fr").raw).to eq("Bonjour le monde")
-      expect(TopicLocalization.find_by(topic_id: topic.id, locale: "fr").title).to eq(
-        "C'est un sujet de test 0.",
-      )
-    end
-
-    it "allows a user in content_localization_allowed_groups to delete a translation" do
-      topic_page.visit_topic(topic)
-      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be true
-
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-      find(".post-action-menu__view-translation").click
-      find(".post-translations-modal__delete-action .btn").click
-      expect(confirmation_dialog).to be_open
-      confirmation_dialog.click_yes
-
-      expect(PostLocalization.exists?(post_id: post.id, locale: "fr")).to be false
-    end
-
-    it "prompts to discard changes when abandoning modified translation" do
-      discard_modal = PageObjects::Modals::DiscardDraft.new
-
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-      expect(composer).to be_opened
-
-      translation_selector.expand
-      translation_selector.select_row_by_value("fr")
-
-      composer.fill_content("Salut le monde")
-      composer.minimize
-      expect(composer).to be_minimized
-
-      find("#post_#{post.post_number} .post-action-menu__reply").click
-
-      expect(discard_modal).to be_open
-    end
-
-    it "auto-closes when abandoning unchanged translation" do
+    it "auto-closes unchanged translations and prompts to discard modified ones" do
       discard_modal = PageObjects::Modals::DiscardDraft.new
 
       topic_page.visit_topic(topic)
@@ -251,6 +209,22 @@ describe "Post translations" do
 
       expect(discard_modal).to be_closed
       expect(composer).to be_opened
+      composer.close
+
+      topic_page.click_post_action_button(post, :add_translation)
+      find(".update-translations-menu__add .post-action-menu__add-translation").click
+      expect(composer).to be_opened
+
+      translation_selector.expand
+      translation_selector.select_row_by_value("fr")
+
+      composer.fill_content("Salut le monde")
+      composer.minimize
+      expect(composer).to be_minimized
+
+      find("#post_#{post.post_number} .post-action-menu__reply").click
+
+      expect(discard_modal).to be_open
     end
   end
 
@@ -290,27 +264,10 @@ describe "Post translations" do
     end
     let(:translation_preview) { PageObjects::Components::DEditorOriginalTranslationPreview.new }
 
-    it "displays raw markdown when toggle is enabled" do
+    it "shows rendered content by default, displays raw markdown when toggled, and resets on tab switch" do
       topic_page.visit_topic(topic)
       topic_page.click_post_action_button(markdown_post.post_number, :show_more)
       topic_page.click_post_action_button(markdown_post.post_number, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-
-      expect(composer).to be_opened
-      translation_preview.raw_toggle.toggle
-
-      expect(translation_preview).to have_raw_markdown_content
-      raw_content = translation_preview.raw_markdown_content
-      expect(raw_content).to include("# Heading")
-      expect(raw_content).to include("**Bold**")
-      expect(raw_content).to include("[link](https://example.com)")
-      expect(raw_content).to include("*italic*")
-    end
-
-    it "shows rendered content by default and resets the Original tab's markdown toggle after switching tabs" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
       find(".update-translations-menu__add .post-action-menu__add-translation").click
 
       expect(composer).to be_opened
@@ -321,6 +278,11 @@ describe "Post translations" do
 
       translation_preview.raw_toggle.toggle
       expect(translation_preview).to have_raw_markdown_content
+      raw_content = translation_preview.raw_markdown_content
+      expect(raw_content).to include("# Heading")
+      expect(raw_content).to include("**Bold**")
+      expect(raw_content).to include("[link](https://example.com)")
+      expect(raw_content).to include("*italic*")
 
       translation_preview.raw_toggle.toggle
       expect(translation_preview).to have_rendered_content
