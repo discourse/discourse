@@ -855,9 +855,9 @@ export default class WireframeSelectionService extends Service {
   }
 
   /**
-   * The validation failures stamped on an entry. An outlet root starts out
-   * empty and the canvas already invites the first block, so its missing
-   * children aren't reported as an error.
+   * The validation failures stamped on an entry. An empty container is
+   * unfinished rather than wrong (the canvas already invites its first
+   * block), so its missing children aren't reported as an error.
    *
    * @param key - Composite key of the entry.
    */
@@ -866,9 +866,7 @@ export default class WireframeSelectionService extends Service {
       this.wireframeLayoutQuery.findEntryAndOutletSync(key)?.entry
     );
     const details = entry?.__failureDetails ?? [];
-    return this.wireframeLayoutQuery.isOutletRoot(key)
-      ? details.filter((d) => !isEmptyContainerFailure(d))
-      : details;
+    return details.filter((d) => !isEmptyContainerFailure(d));
   }
 
   /**

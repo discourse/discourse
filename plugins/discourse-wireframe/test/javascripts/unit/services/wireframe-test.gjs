@@ -10,6 +10,7 @@ import {
 } from "discourse/blocks/block-outlet";
 import Card from "discourse/blocks/builtin/card";
 import Layout from "discourse/blocks/builtin/layout";
+import Section from "discourse/blocks/builtin/section";
 import { ERROR_CODES } from "discourse/lib/blocks/-internals/validation/error-codes";
 import {
   registerBlock,
@@ -802,7 +803,7 @@ module("Unit | Discourse Wireframe | service:wireframe", function (hooks) {
       );
     });
 
-    test("an outlet root with no blocks yet isn't reported as an issue", async function (assert) {
+    test("a container with no blocks yet isn't reported as an issue", async function (assert) {
       const validation = getOwner(this).lookup("service:wireframe-validation");
       const query = queryOf(this.editor);
       const key = this.editor.wireframeSelection.selectedBlockKey;
@@ -831,11 +832,11 @@ module("Unit | Discourse Wireframe | service:wireframe", function (hooks) {
 
       query.clearOutletRoots();
       assert.deepEqual(
-        validation.validationIssues.map((issue) => issue.messages[0].text),
-        ["Add at least one block inside."],
-        "an empty container that isn't the root is still reported"
+        validation.validationIssues,
+        [],
+        "an empty container that isn't the root isn't reported either"
       );
-      assert.true(this.editor.wireframeSelection.selectedBlockHasErrors);
+      assert.false(this.editor.wireframeSelection.selectedBlockHasErrors);
     });
 
     test("validationIssues collapses fields that share a message into one line", async function (assert) {
@@ -1405,6 +1406,92 @@ module("Unit | Discourse Wireframe | service:wireframe", function (hooks) {
         entryKey(inner),
         "the dropped block stays selected through the wrap (same reference)"
       );
+    });
+  });
+
+  module("placement on move", function (innerHooks) {
+    innerHooks.beforeEach(async function () {
+      withTestBlockRegistration(() => registerBlock(TestTile));
+      await _renderBlocks(
+        "homepage-blocks",
+        [
+          {
+            block: Layout,
+            args: { mode: "row" },
+            children: [
+              {
+                block: TestTile,
+                args: { title: "Wide" },
+                containerArgs: { row: { width: "2/3" } },
+              },
+              {
+                block: Section,
+                children: [{ block: TestTile, args: { title: "Inside" } }],
+              },
+              {
+                block: Layout,
+                args: { mode: "row" },
+                children: [{ block: TestTile, args: { title: "Other row" } }],
+              },
+            ],
+          },
+        ],
+        getOwner(this)
+      );
+      this.editor.siteSettings.wireframe_enabled = true;
+      logIn(getOwner(this));
+      this.editor = getOwner(this).lookup("service:wireframe-workspace");
+      this.editor.enter();
+
+      const [wide, section, otherRow] = queryOf(this.editor).readResolvedLayout(
+        "homepage-blocks"
+      )[0].children;
+      this.wideKey = `wf:svc-test-tile:${wide.__stableKey}`;
+      this.sectionKey = `section:${section.__stableKey}`;
+      this.otherRowKey = `layout:${otherRow.__stableKey}`;
+      this.findWide = () => {
+        const find = (entries) => {
+          for (const entry of entries ?? []) {
+            if (entry.args?.title === "Wide") {
+              return entry;
+            }
+            const found = find(entry.children);
+            if (found) {
+              return found;
+            }
+          }
+        };
+        return find(queryOf(this.editor).readResolvedLayout("homepage-blocks"));
+      };
+    });
+
+    test("drops a row width when the block moves into a section", function (assert) {
+      const ok = mutationsOf(this.editor).moveBlock({
+        sourceKey: this.wideKey,
+        targetKey: this.sectionKey,
+        position: "inside",
+        targetOutletName: "homepage-blocks",
+      });
+
+      assert.true(ok);
+      assert.strictEqual(
+        this.findWide().containerArgs,
+        undefined,
+        "a section declares no placement for its children"
+      );
+    });
+
+    test("keeps a row width when the block moves into another row", function (assert) {
+      mutationsOf(this.editor).moveBlock({
+        sourceKey: this.wideKey,
+        targetKey: this.otherRowKey,
+        position: "inside",
+        targetOutletName: "homepage-blocks",
+      });
+
+      assert.deepEqual(this.findWide().containerArgs, {
+        row: { width: "2/3" },
+      });
     });
   });
 

@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import type DialogService from "discourse/dialog-holder/services/dialog";
+import { humanizeList } from "discourse/lib/text";
 import { i18n } from "discourse-i18n";
 import type { BlockChange } from "discourse/plugins/discourse-wireframe/discourse/lib/outlet-change-summary";
 import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
@@ -186,10 +187,19 @@ export default class WireframeLayoutStatusService extends Service {
 
   async #confirmSaveWithWarnings(): Promise<boolean> {
     let confirmed = false;
+    const issues = this.wireframeValidation.validationIssues;
+    const names = issues
+      .map(({ blockName }) => blockName)
+      .filter((name): name is string => !!name);
     await this.dialog.confirm({
-      message: i18n("wireframe.chrome.save_with_warnings_confirm", {
-        count: this.wireframeValidation.validationWarnings.length,
-      }),
+      message: names.length
+        ? i18n("wireframe.chrome.save_with_issues_confirm", {
+            count: issues.length,
+            blocks: humanizeList(names),
+          })
+        : i18n("wireframe.chrome.save_with_warnings_confirm", {
+            count: issues.length,
+          }),
       confirmButtonLabel: "wireframe.chrome.save_anyway",
       didConfirm: () => (confirmed = true),
     });
