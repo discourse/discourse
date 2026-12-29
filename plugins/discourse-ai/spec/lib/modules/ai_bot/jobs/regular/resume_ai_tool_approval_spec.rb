@@ -273,6 +273,38 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       end
     end
 
+    it "runs tools with the visibility user's permissions rather than the authorization user's" do
+      flagged_post_reviewable = Fabricate(:reviewable_flagged_post)
+      ai_agent.update!(tools: ["PerformReviewableAction"])
+      approval_post.upsert_custom_fields(
+        DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD => admin.id,
+      )
+      reviewable.perform(admin, :reject, post_id: approval_post.id)
+      tool_call =
+        DiscourseAi::Completions::ToolCall.new(
+          name: "perform_reviewable_action",
+          id: "agree-with-flag",
+          parameters: {
+            reviewable_id: flagged_post_reviewable.id,
+            action_id: "agree_and_keep",
+            reason: "The post breaks the rules",
+          },
+        )
+      prompts = nil
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [tool_call, "I cannot do that."],
+      ) do |_, _, captured_prompts|
+        job.execute(reviewable_id: reviewable.id)
+        prompts = captured_prompts
+      end
+
+      expect(prompts.last.messages.last[:content]).to include(
+        I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.not_allowed"),
+      )
+      expect(flagged_post_reviewable.reload).to be_pending
+    end
+
     it "skips continuation when the agent is no longer available to the requester" do
       reviewable.perform(admin, :reject, post_id: approval_post.id)
       ai_agent.update!(allowed_group_ids: [Group::AUTO_GROUPS[:admins]])
