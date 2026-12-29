@@ -42,6 +42,7 @@ task "admin:create" => :environment do
   begin
     email = ask("Email:  ")
     existing_user = User.find_by_email(email)
+    had_password = existing_user&.has_password?
 
     # check if user account already exists
     if existing_user
@@ -92,6 +93,11 @@ task "admin:create" => :environment do
 
   if existing_user
     say("\nAccount updated successfully!")
+    if had_password && !admin.has_password?
+      say(
+        "The existing password was removed because nobody had verified this email address. Set a new one with a password reset.",
+      )
+    end
   else
     say("\nAccount created successfully with username #{admin.username}")
   end

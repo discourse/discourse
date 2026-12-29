@@ -38,8 +38,8 @@ RSpec.describe UserAuthenticator do
   end
 
   describe "#unstage!" do
-    it "treats the account as unverified despite earlier visits and confirmations" do
-      user = Fabricate(:staged, active: false, last_seen_at: 1.year.ago)
+    it "treats a staged account that staff activated as unverified" do
+      user = Fabricate(:staged, active: true)
       Fabricate(:email_token, user:, confirmed: true)
 
       UserAuthenticator.new(user, {}).unstage!(signup_email: user.email)

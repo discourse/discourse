@@ -59,9 +59,8 @@ class UserAuthenticator
     if @user.email == signup_email && authenticated? && @auth_result.skip_email_validation
       @user.skip_email_validation = true
     end
-    @user.last_seen_at = nil
+    @user.active = false
     @user.unstage!
-    @user.email_tokens.where(confirmed: true).destroy_all
   end
 
   def authenticated?(email: @user.email)

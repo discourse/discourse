@@ -2123,10 +2123,7 @@ class UsersController < ApplicationController
 
   def create_user_from_params(user, new_user_params, signup_email: nil)
     authentication = UserAuthenticator.new(user, server_session)
-    if signup_email
-      user.active = false
-      authentication.unstage!(signup_email:)
-    end
+    authentication.unstage!(signup_email:) if signup_email
 
     user.attributes = new_user_params
 
