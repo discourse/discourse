@@ -64,7 +64,6 @@ export default class DDefaultToast extends Component<DDefaultToastSignature> {
           <div
             class="fk-d-default-toast__progress-bar"
             style={{this.progress.progressBarStyle}}
-            {{on "animationend" this.progress.onProgressComplete}}
           ></div>
         </div>
       {{/if}}

@@ -116,12 +116,6 @@
     animation-name: d-toast-progress;
     animation-timing-function: linear;
     animation-fill-mode: forwards;
-
-    &.--hidden {
-      position: absolute;
-      visibility: hidden;
-      pointer-events: none;
-    }
   }
 }
 

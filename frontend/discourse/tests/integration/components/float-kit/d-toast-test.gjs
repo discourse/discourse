@@ -4,6 +4,7 @@ import {
   findAll,
   focus,
   render,
+  settled,
   triggerEvent,
   triggerKeyEvent,
   waitFor,
@@ -27,10 +28,16 @@ import {
 const FRONT_TOAST = ".d-toast__inner-content[data-front='true']";
 const PROGRESS_BAR = ".fk-d-default-toast__progress-bar";
 
-function finishProgress() {
-  return triggerEvent(`${FRONT_TOAST} ${PROGRESS_BAR}`, "animationend", {
-    animationName: "d-toast-progress",
+function useToastClock() {
+  const clock = sinon.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "performance"],
+    shouldAdvanceTime: true,
   });
+
+  return async (ms = 15000) => {
+    clock.tick(ms);
+    await settled();
+  };
 }
 
 module("Integration | Component | FloatKit | DToast", function (hooks) {
@@ -119,6 +126,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("an incoming toast leaves focus in the current input", async function (assert) {
+    const advance = useToastClock();
     skipSheetAnimations();
     const toasts = this.owner.lookup("service:toasts");
     await render(
@@ -135,13 +143,30 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .dom("input")
       .isFocused("typing can continue while the toast is visible");
 
-    const finishUnmount = useSheetUnmountClock();
-    await finishProgress();
-    await finishUnmount();
+    await advance();
+    await waitFor(".d-toast[data-d-sheet~='closed']");
+    await advance(3000);
+    assert.dom(".d-toast").doesNotExist();
     assert.dom("input").isFocused("auto-close leaves the input focused");
   });
 
+  test("a toast expires even when CSS animations are disabled", async function (assert) {
+    skipSheetAnimations();
+    const advance = useToastClock();
+    this.owner.lookup("service:toasts").success({
+      data: { message: "Saved" },
+      showProgressBar: true,
+    });
+
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen();
+    find(PROGRESS_BAR).style.setProperty("animation", "none", "important");
+    await advance(3000);
+    assert.dom(FRONT_TOAST).doesNotExist();
+  });
+
   test("a custom body can auto-close without rendering a progress bar", async function (assert) {
+    const advance = useToastClock();
     skipSheetAnimations();
     const Body = <template>
       <div ...attributes>{{@data.message}}</div>
@@ -157,9 +182,9 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
     await render(<template><DToasts /></template>);
     await waitForSheetOpen();
     assert.dom(".d-toast").includesText("Saved", "the custom body is visible");
-    assert.dom(PROGRESS_BAR).exists({ count: 1 }).hasClass("--hidden");
+    assert.dom(PROGRESS_BAR).doesNotExist();
 
-    await finishProgress();
+    await advance();
     assert
       .dom(".d-toast__inner-content")
       .hasAttribute(
@@ -170,6 +195,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("a paused progress bar cannot dismiss a toast", async function (assert) {
+    const advance = useToastClock();
     skipSheetAnimations();
     const toasts = this.owner.lookup("service:toasts");
     toasts.success({
@@ -179,10 +205,11 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
     });
     await render(<template><DToasts /></template>);
     await waitForSheetOpen();
-    assert.dom(PROGRESS_BAR).exists({ count: 1 }).doesNotHaveClass("--hidden");
+    assert.dom(PROGRESS_BAR).exists({ count: 1 });
 
     const content = ".d-toast__inner-content";
 
+    await advance(5000);
     await triggerEvent(content, "pointerenter", { pointerType: "mouse" });
     await triggerEvent(content, "pointerdown", { pointerType: "touch" });
     await triggerEvent(content, "pointerup", { pointerType: "touch" });
@@ -192,7 +219,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
         { animationPlayState: "paused" },
         "the mouse still hovers over the toast after a tap"
       );
-    await finishProgress();
+    await advance();
     assert
       .dom(content)
       .hasAttribute("data-presented", "true", "the paused toast remains open");
@@ -202,7 +229,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
 
     await triggerEvent(content, "pointerdown", { pointerType: "touch" });
     assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "paused" });
-    await finishProgress();
+    await advance();
     assert
       .dom(content)
       .hasAttribute("data-presented", "true", "holding the toast pauses it");
@@ -219,7 +246,9 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
 
     await triggerEvent(content, "pointerup", secondTouch);
     assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "running" });
-    await finishProgress();
+    await advance(9000);
+    assert.dom(content).hasAttribute("data-presented", "true");
+    await advance(1000);
     assert
       .dom(content)
       .hasAttribute(
@@ -360,13 +389,14 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("auto-close promotes the previous toast as soon as dismissal starts", async function (assert) {
+    const advance = useToastClock();
     const toasts = this.owner.lookup("service:toasts");
     toasts.show({ autoClose: false, data: { message: "First" } });
     toasts.show({ duration: "extra-long", data: { message: "Second" } });
     await render(<template><DToasts /></template>);
     await waitForSheetOpen({ count: 2 });
 
-    assert.dom(PROGRESS_BAR).exists({ count: 1 }).hasClass("--hidden");
+    assert.dom(PROGRESS_BAR).doesNotExist();
     assert
       .dom(FRONT_TOAST)
       .includesText("Second", "the newest toast starts in front");
@@ -379,7 +409,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       `${second.offsetHeight}px`,
       "the front toast limits the height of the one behind it"
     );
-    await finishProgress();
+    await advance();
 
     assert
       .dom(".d-toast")

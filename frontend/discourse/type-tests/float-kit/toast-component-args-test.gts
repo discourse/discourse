@@ -7,7 +7,6 @@ const Positives: TOC<{ Args: ToastComponentArgs }> = <template>
   <DDefaultToast
     @close={{@close}}
     @isFront={{@isFront}}
-    @onProgressComplete={{@onProgressComplete}}
     @progressBarStyle={{@progressBarStyle}}
     @toast={{@toast}}
   />

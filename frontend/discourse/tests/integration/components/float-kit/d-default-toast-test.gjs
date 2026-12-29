@@ -14,7 +14,6 @@ function renderToast(owner, options, close = noop()) {
       <DDefaultToast
         @close={{close}}
         @isFront={{true}}
-        @onProgressComplete={{(noop)}}
         @progressBarStyle={{trustHTML ""}}
         @toast={{toast}}
       />

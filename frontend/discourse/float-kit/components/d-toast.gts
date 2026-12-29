@@ -5,7 +5,6 @@ import { action } from "@ember/object";
 import { trackedSet } from "@ember/reactive/collections";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
-import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import type DToastInstance from "discourse/float-kit/lib/d-toast-instance";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSheet from "./d-sheet.ts";
@@ -47,6 +46,30 @@ export default class DToast extends Component<DToastSignature> {
     };
   });
 
+  // CSS animations can finish while the toast is still opening, or be disabled entirely.
+  autoClose = modifier(() => {
+    if (!this.args.toast.options.autoClose || this.#isPaused) {
+      // Replace the last cleanup so a later update cannot subtract paused time.
+      return () => {};
+    }
+
+    const remaining = this.#remaining ?? this.args.toast.duration;
+    const startedAt = performance.now();
+    const timer = setTimeout(
+      () => this.handlePresentedChange(false),
+      remaining
+    );
+
+    return () => {
+      clearTimeout(timer);
+      this.#remaining = Math.max(
+        0,
+        remaining - (performance.now() - startedAt)
+      );
+    };
+  });
+
+  #remaining?: number;
   #hovered = tracked(false);
   #touches = trackedSet<number>();
   #travelStatus = tracked("idleOutside");
@@ -93,11 +116,6 @@ export default class DToast extends Component<DToastSignature> {
     );
   }
 
-  get needsHiddenTimer() {
-    const { autoClose, component, showProgressBar } = this.args.toast.options;
-    return autoClose && (!showProgressBar || component !== DDefaultToast);
-  }
-
   get progressBarStyle() {
     const styles = [
       `animation-duration: ${this.args.toast.duration}ms`,
@@ -105,17 +123,6 @@ export default class DToast extends Component<DToastSignature> {
     ];
 
     return trustHTML(styles.join("; "));
-  }
-
-  @action
-  handleProgressComplete(event: AnimationEvent) {
-    if (
-      event.animationName === "d-toast-progress" &&
-      this.args.toast.options.autoClose &&
-      !this.#isPaused
-    ) {
-      this.handlePresentedChange(false);
-    }
   }
 
   @action
@@ -199,25 +206,18 @@ export default class DToast extends Component<DToastSignature> {
                 data-front={{if this.isFront "true" "false"}}
                 data-presented={{if this.presented "true" "false"}}
                 style={{this.innerStyles}}
+                {{this.autoClose}}
                 {{on "pointerenter" this.handleHover}}
                 {{on "pointerleave" this.handleHover}}
                 {{on "pointerdown" this.handleTouch}}
                 {{on "pointerup" this.handleTouch}}
                 {{on "pointercancel" this.handleTouch}}
               >
-                {{#if this.needsHiddenTimer}}
-                  <div
-                    class="fk-d-default-toast__progress-bar --hidden"
-                    style={{this.progressBarStyle}}
-                    {{on "animationend" this.handleProgressComplete}}
-                  ></div>
-                {{/if}}
                 <@toast.options.component
                   style={{this.clampingStyles}}
                   @close={{sheet.requestDismiss}}
                   @data={{@toast.options.data}}
                   @isFront={{this.isFront}}
-                  @onProgressComplete={{this.handleProgressComplete}}
                   @progressBarStyle={{this.progressBarStyle}}
                   @toast={{@toast}}
                   {{this.measureHeight}}

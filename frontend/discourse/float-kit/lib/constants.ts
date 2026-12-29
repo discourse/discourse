@@ -388,9 +388,6 @@ export interface ToastComponentArgs {
 
   /** Inline animation styles for the auto-close progress bar. */
   progressBarStyle: string | TrustedHTML;
-
-  /** Handles completion of the auto-close progress animation. */
-  onProgressComplete: (event: AnimationEvent) => void;
 }
 
 /** The signature of a toast component (the default is `DDefaultToast`). */
