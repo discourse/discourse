@@ -92,8 +92,11 @@ describe "Doc Category Index Editor" do
   context "when the index editor setting is disabled" do
     before { SiteSetting.documentation_index_editor = false }
 
-    it "hides the doc index tab even with an existing index and advanced settings enabled" do
+    it "hides the doc index tab and editor even with an existing index" do
       Fabricate(:documentation_index, category: category, index_topic_id: -1)
+      visit "/c/#{category.slug}/edit/documentation"
+      expect(editor).to have_no_editor
+
       category_page = PageObjects::Pages::Category.new
       category_page.visit_general(category)
 
@@ -103,16 +106,6 @@ describe "Doc Category Index Editor" do
 
       expect(page).to have_css(".edit-category-security")
       expect(page).to have_no_css(".edit-category-documentation")
-    end
-
-    it "keeps the editor hidden on a direct visit to the Documentation tab" do
-      Documentation::Index.create!(
-        category: category,
-        index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
-      )
-
-      visit "/c/#{category.slug}/edit/documentation"
-      expect(editor).to have_no_editor
     end
   end
 
@@ -553,7 +546,7 @@ describe "Doc Category Index Editor" do
       expect(page).to have_field(with: "/api")
     end
 
-    it "saves doc-index sections atomically with the category via Save Category" do
+    it "saves doc-index sections atomically, clears them when disabled, and preserves them across tab switches" do
       editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
       expect(editor).to have_editor
 
@@ -571,16 +564,18 @@ describe "Doc Category Index Editor" do
       expect(index.sidebar_sections.first.title).to eq("My Section")
       expect(index.sidebar_sections.first.sidebar_links.count).to eq(1)
       expect(index.sidebar_sections.first.sidebar_links.first.title).to eq("My Link")
-    end
 
-    it "preserves saved doc-index state across tab switches" do
-      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
-      expect(editor).to have_editor
+      editor.switch_to_mode("mode_none")
+      expect(editor).to have_none_help
+      expect(index.reload).to be_mode_direct
 
-      editor.add_section(title: "Persistent Section").add_manual_link(
-        title: "Persistent Link",
-        url: "https://example.com/persistent",
-      )
+      editor.save_category
+      expect(editor).to have_no_pending_changes
+
+      expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
+
+      editor.switch_to_mode("mode_direct")
+      editor.add_section(title: "Preserved Section")
       editor.save_category
       expect(editor).to have_no_pending_changes
 
@@ -589,25 +584,21 @@ describe "Doc Category Index Editor" do
 
       editor.switch_to_doc_index_tab
       expect(editor).to have_editor
-      expect(editor).to have_section_title("Persistent Section")
+      expect(editor).to have_section_title("Preserved Section")
     end
   end
 
   context "with first section empty title" do
-    it "focuses the optional title field when adding the first section" do
+    it "focuses the optional title field and saves an untitled section with links" do
       editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
+      expect(editor).to have_editor
+
       editor.add_section_without_title
       expect(page).to have_css(
         "input.doc-category-index-editor__section-title:focus:placeholder-shown",
       )
       expect(editor).to have_no_section_validation_error
-    end
 
-    it "saves a first section with empty title via Save Category" do
-      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
-      expect(editor).to have_editor
-
-      editor.add_section_without_title
       editor.add_manual_link(title: "My Link", url: "https://example.com")
 
       editor.save_category
@@ -620,11 +611,14 @@ describe "Doc Category Index Editor" do
       expect(index.sidebar_sections.first.sidebar_links.first.title).to eq("My Link")
     end
 
-    it "saves a named section before any topics are added" do
+    it "saves a named section without links" do
       editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
+      expect(editor).to have_editor
+
       editor.add_section(title: "Getting started")
       editor.save_category
       expect(editor).to have_no_pending_changes
+
       page.refresh
       expect(editor).to have_section_order(["Getting started"])
       expect(editor).to have_links_in_section("Getting started", count: 0)
@@ -632,21 +626,12 @@ describe "Doc Category Index Editor" do
   end
 
   context "with index topic mode" do
-    def switch_to_topic_mode_and_select_topic
+    it "displays the selected topic with the save banner and saves the index topic" do
       editor.visit_doc_index_tab(category).switch_to_mode("mode_topic")
       expect(editor).to have_topic_mode
       editor.select_index_topic(topic_1)
-    end
-
-    it "displays the selected topic in the TopicChooser after picking one" do
-      switch_to_topic_mode_and_select_topic
       expect(editor).to have_selected_topic(topic_1)
       expect(editor).to have_save_banner
-    end
-
-    it "saves the category with the selected index topic" do
-      switch_to_topic_mode_and_select_topic
-      expect(editor).to have_selected_topic(topic_1)
 
       editor.save_category
       expect(editor).to have_no_pending_changes
@@ -654,33 +639,6 @@ describe "Doc Category Index Editor" do
       index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
       expect(index.index_topic_id).to eq(topic_1.id)
-    end
-  end
-
-  context "when switching to disabled mode" do
-    it "clears doc-index when switching to disabled mode and saving" do
-      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
-      expect(editor).to have_editor
-
-      editor.add_section(title: "To Be Deleted").add_manual_link(
-        title: "Delete Me",
-        url: "https://example.com/delete",
-      )
-
-      editor.save_category
-      expect(editor).to have_no_pending_changes
-
-      index = Documentation::Index.find_by(category_id: category.id)
-      expect(index).to be_present
-
-      editor.switch_to_mode("mode_none")
-      expect(editor).to have_none_help
-      expect(index.reload).to be_mode_direct
-
-      editor.save_category
-      expect(editor).to have_no_pending_changes
-
-      expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
     end
   end
 end

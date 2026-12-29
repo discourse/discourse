@@ -6,7 +6,7 @@ class UserActivator
     if !user.email_tokens.active.exists?
       user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
     end
-    user.activate
+    user.activate(keep_password: true)
     StaffActionLogger.new(guardian.user).log_user_activate(user, I18n.t("user.activated_by_staff"))
   end
 

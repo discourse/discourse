@@ -122,8 +122,22 @@ describe "Admin Flags Page" do
     )
   end
 
-  it "has settings tab" do
+  it "shows settings tab, restricts actions on system flags, edits and deletes the first custom flag, and creates a custom flag with a system flag name" do
+    SiteSetting.custom_flags_limit = 4
+
     admin_flags_page.visit
+
+    expect(admin_flags_page).to have_no_action_for_flag("notify_user")
+    expect(admin_flags_page).to have_disabled_edit_for_flag("off_topic")
+
+    admin_flags_page.toggle_flag_menu("notify_moderators")
+    expect(admin_flags_page).to have_no_item_action("move-down")
+    expect(admin_flags_page).to have_disabled_item_action("delete")
+    admin_flags_page.toggle_flag_menu("notify_moderators")
+
+    admin_flags_page.toggle_flag_menu("off_topic")
+    expect(admin_flags_page).to have_no_item_action("move-up")
+    admin_flags_page.toggle_flag_menu("off_topic")
 
     expect(admin_flags_page).to have_tabs(
       [
@@ -148,10 +162,26 @@ describe "Admin Flags Page" do
         email_address_to_report_illegal_content
       ],
     )
-  end
 
-  it "allows to create custom flag with same name as system flag" do
-    admin_flags_page.visit
+    # 1001 is where the flags id sequence starts, so this is the id every site's
+    # first custom flag gets. Unused custom flags must stay editable/deletable
+    # whatever their id.
+    Fabricate(
+      :flag,
+      id: 1001,
+      name: "colliding",
+      description: "custom flag at id 1001",
+      applies_to: %w[Post Topic],
+    )
+
+    admin_flags_page.visit.click_edit_flag("custom_colliding")
+    admin_flag_form_page.fill_in_description("edited description").click_save
+
+    expect(page).to have_current_path("/admin/features/flags-and-moderation/flags")
+    admin_flags_page.click_delete_flag("custom_colliding").confirm_delete
+
+    expect(admin_flags_page).to have_no_flag("custom_colliding")
+
     admin_flags_page.click_add_flag
     admin_flag_form_page
       .fill_in_name("Inappropriate")
@@ -176,70 +206,12 @@ describe "Admin Flags Page" do
     )
   end
 
-  it "allows editing and deleting the first custom flag" do
-    SiteSetting.custom_flags_limit = 4
-
-    # 1001 is where the flags id sequence starts, so this is the id every site's
-    # first custom flag gets. Unused custom flags must stay editable/deletable
-    # whatever their id.
-    Fabricate(
-      :flag,
-      id: 1001,
-      name: "colliding",
-      description: "custom flag at id 1001",
-      applies_to: %w[Post Topic],
-    )
-
-    admin_flags_page.visit.click_edit_flag("custom_colliding")
-    admin_flag_form_page.fill_in_description("edited description").click_save
-
-    expect(page).to have_current_path("/admin/features/flags-and-moderation/flags")
-    admin_flags_page.click_delete_flag("custom_colliding").confirm_delete
-
-    expect(admin_flags_page).to have_no_flag("custom_colliding")
-  end
-
-  it "restricts actions on certain flags" do
-    admin_flags_page.visit
-
-    expect(admin_flags_page).to have_no_action_for_flag("notify_user")
-    expect(admin_flags_page).to have_disabled_edit_for_flag("off_topic")
-
-    admin_flags_page.toggle_flag_menu("notify_moderators")
-    expect(admin_flags_page).to have_no_item_action("move-down")
-    expect(admin_flags_page).to have_disabled_item_action("delete")
-    admin_flags_page.toggle_flag_menu("notify_moderators")
-
-    admin_flags_page.visit.toggle_flag_menu("off_topic")
-    expect(admin_flags_page).to have_no_item_action("move-up")
-  end
-
   # TODO (ui-kit-reorderable-list-cleanup) fold these over the reordering in
   # the first example once the change ships.
   context "when enable_new_reordering_controls is enabled" do
     before { SiteSetting.enable_new_reordering_controls = true }
 
-    it "keeps a flag where the admin moved it through the menu" do
-      admin_flags_page.visit
-
-      admin_flags_page.move_up_via_list("illegal")
-      expect(admin_flags_page).to have_saved_flag("illegal")
-      admin_flags_page.move_to_top_via_list("notify_moderators")
-      expect(admin_flags_page).to have_saved_flag("notify_moderators")
-
-      page.refresh
-
-      expect(admin_flags_page).to have_flags_in_order(
-        "Send @%{username} a message",
-        "Something Else",
-        "Off-Topic",
-        "Inappropriate",
-        "Illegal",
-        "Spam",
-      )
-    end
-
-    it "keeps a flag where the admin dragged it" do
+    it "keeps flags where the admin dragged them or moved them through the menu" do
       admin_flags_page.visit
 
       admin_flags_page.drag_flag_above("off_topic", "illegal")
@@ -262,6 +234,22 @@ describe "Admin Flags Page" do
         "Off-Topic",
         "Illegal",
         "Something Else",
+      )
+
+      admin_flags_page.move_up_via_list("illegal")
+      expect(admin_flags_page).to have_saved_flag("illegal")
+      admin_flags_page.move_to_top_via_list("notify_moderators")
+      expect(admin_flags_page).to have_saved_flag("notify_moderators")
+
+      page.refresh
+
+      expect(admin_flags_page).to have_flags_in_order(
+        "Send @%{username} a message",
+        "Something Else",
+        "Inappropriate",
+        "Spam",
+        "Illegal",
+        "Off-Topic",
       )
     end
   end

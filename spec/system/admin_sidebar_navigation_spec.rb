@@ -22,7 +22,25 @@ describe "Admin | Sidebar Navigation" do
     sign_in(admin)
   end
 
-  it "shows the sidebar when navigating to an admin route and hides it when leaving" do
+  it "switches between forum and admin sidebars, collapses sections, and highlights active links" do
+    Discourse.plugins_by_name["discourse-workflows"]&.stubs(enabled?: false)
+
+    {
+      "themes" => "themes/themes",
+      "components" => "components/components",
+      "theme-site-settings" => "themes/theme-site-settings",
+    }.each do |page_name, path|
+      visit("/admin/config/customize/#{page_name}")
+      expect(page).to have_current_path("/admin/features/#{path}")
+      expect(page).to have_css(active_link("admin_ia_section_appearance"))
+    end
+
+    visit("/admin/all-settings")
+    expect(page).to have_css(active_link("admin_ia_section_advanced"))
+
+    visit("/")
+    expect(sidebar).to have_add_section_button
+
     visit("/latest")
     expect(sidebar).to have_section("categories")
     sidebar.click_link_in_section("community", "admin")
@@ -30,34 +48,18 @@ describe "Admin | Sidebar Navigation" do
     expect(sidebar).to be_visible
     expect(sidebar).to have_no_section("categories")
     expect(page).to have_no_css(".admin-main-nav")
+    expect(sidebar).to have_no_add_section_button
 
     sidebar.click_back_to_forum
     expect(page).to have_current_path("/latest")
     expect(sidebar).to have_no_section("admin-root")
-  end
 
-  it "goes back to exactly the same page when clicking back to forum" do
     visit("/hot")
-
     sidebar.click_link_in_section("community", "admin")
-
+    expect(page).to have_current_path("/admin")
     sidebar.click_back_to_forum
     expect(page).to have_current_path("/hot")
-  end
 
-  context "with subfolder" do
-    before { set_subfolder "/discuss" }
-
-    it "navigates back to homepage correctly" do
-      visit("/discuss/admin")
-
-      sidebar.click_back_to_forum
-      expect(page).to have_current_path("/discuss/")
-    end
-  end
-
-  it "shows a panel header, the pinned links and the sections, which can be collapsed" do
-    Discourse.plugins_by_name["discourse-workflows"]&.stubs(enabled?: false)
     visit("/admin")
     expect(sidebar).to have_panel_header
 
@@ -87,7 +89,6 @@ describe "Admin | Sidebar Navigation" do
       ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-link-prefix",
     )
     expect(sidebar).to have_section_expanded("admin-customize")
-
     expect(page).to have_no_css(".sidebar-toggle-all-sections")
 
     customize = ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-header"
@@ -96,6 +97,17 @@ describe "Admin | Sidebar Navigation" do
 
     find(customize).click
     expect(sidebar).to have_section_expanded("admin-customize")
+  end
+
+  context "with subfolder" do
+    before { set_subfolder "/discuss" }
+
+    it "navigates back to homepage correctly" do
+      visit("/discuss/admin")
+
+      sidebar.click_back_to_forum
+      expect(page).to have_current_path("/discuss/")
+    end
   end
 
   context "when on mobile" do
@@ -116,31 +128,6 @@ describe "Admin | Sidebar Navigation" do
       sidebar_dropdown.click
       expect(sidebar).to have_no_section("admin-root")
     end
-  end
-
-  it "highlights Appearance on the Themes and Components pages" do
-    {
-      "themes" => "themes/themes",
-      "components" => "components/components",
-      "theme-site-settings" => "themes/theme-site-settings",
-    }.each do |page_name, path|
-      visit("/admin/config/customize/#{page_name}")
-
-      expect(page).to have_current_path("/admin/features/#{path}")
-      expect(page).to have_css(active_link("admin_ia_section_appearance"))
-    end
-  end
-
-  it "highlights Advanced on All settings" do
-    visit("/admin/all-settings")
-    expect(page).to have_css(active_link("admin_ia_section_advanced"))
-  end
-
-  it "does not show the button to customize sidebar sections, that is only supported in the main panel" do
-    visit("/")
-    expect(sidebar).to have_add_section_button
-    visit("/admin")
-    expect(sidebar).to have_no_add_section_button
   end
 
   it "displays limited links for moderator" do

@@ -39,8 +39,12 @@ describe "Admin About Config Area Page" do
       SiteSetting.about_page_hidden_groups = extra_group_3.id.to_s
     end
 
-    it "populates all input fields correctly" do
+    it "populates all input fields correctly and hides language controls when localization is disabled" do
+      SiteSetting.content_localization_enabled = false
+
       config_area.visit
+
+      expect(config_area).to have_no_language_toolbar
 
       expect(config_area.general_settings_section.community_name_input.value).to eq(
         "my forums title",
@@ -93,8 +97,8 @@ describe "Admin About Config Area Page" do
     end
   end
 
-  describe "the general settings card" do
-    it "can saves its fields to their corresponding site settings" do
+  describe "saving config area cards" do
+    it "saves general, contact, organization, and group listing fields to their site settings" do
       config_area.visit
 
       image_file = file_from_fixtures("logo.png", "images")
@@ -129,70 +133,7 @@ describe "Admin About Config Area Page" do
       )
       expect(SiteSetting.short_site_description).to eq("here's a title for my site")
       expect(SiteSetting.about_banner_image.sha1).to eq(Upload.generate_digest(image_file))
-    end
 
-    describe "the banner image field" do
-      it "can remove the uploaded image" do
-        SiteSetting.about_banner_image = image_upload
-
-        config_area.visit
-
-        config_area.general_settings_section.banner_image_uploader.remove_image
-
-        config_area.save_changes
-        expect(config_area).to have_no_unsaved_changes
-
-        expect(SiteSetting.about_banner_image).to eq(nil)
-      end
-
-      it "can upload an image using keyboard nav" do
-        config_area.visit
-
-        image_file = file_from_fixtures("logo.png", "images")
-        config_area.general_settings_section.banner_image_uploader.select_image_with_keyboard(
-          image_file.path,
-        )
-
-        expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
-      end
-
-      it "can remove the uploaded image using keyboard nav" do
-        SiteSetting.about_banner_image = image_upload
-
-        config_area.visit
-
-        config_area.general_settings_section.banner_image_uploader.remove_image_with_keyboard
-
-        config_area.save_changes
-        expect(config_area).to have_no_unsaved_changes
-
-        expect(SiteSetting.about_banner_image).to eq(nil)
-      end
-
-      context "when login_required is true" do
-        before { SiteSetting.login_required = true }
-
-        it "doesn't mark the banner image upload as secure" do
-          setup_or_skip_s3_system_test(enable_secure_uploads: true)
-
-          config_area.visit
-
-          image_file = file_from_fixtures("logo.png", "images")
-          config_area.general_settings_section.banner_image_uploader.select_image(image_file.path)
-          expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
-
-          config_area.save_changes
-
-          expect(config_area).to have_no_unsaved_changes
-
-          expect(SiteSetting.about_banner_image.secure).to eq(false)
-        end
-      end
-    end
-  end
-
-  describe "the contact information card" do
-    it "can saves its fields to their corresponding site settings" do
       config_area.visit_organization
 
       config_area.contact_information_section.community_owner_input.fill_in("awesome owner")
@@ -222,12 +163,6 @@ describe "Admin About Config Area Page" do
       expect(SiteSetting.contact_url).to eq("https://website.owner.com/blah")
       expect(SiteSetting.site_contact_username).to eq(admin.username)
       expect(SiteSetting.site_contact_group_name).to eq(group.id.to_s)
-    end
-  end
-
-  describe "the your organization card" do
-    it "can saves its fields to their corresponding site settings" do
-      config_area.visit_organization
 
       config_area.your_organization_section.company_name_input.fill_in("lil' company")
       config_area.your_organization_section.company_url_input.fill_in("https://lil.company")
@@ -237,11 +172,7 @@ describe "Admin About Config Area Page" do
 
       expect(SiteSetting.company_name).to eq("lil' company")
       expect(SiteSetting.company_url).to eq("https://lil.company")
-    end
-  end
 
-  describe "the group listing card" do
-    it "can saves its fields to their corresponding site settings" do
       config_area.visit
 
       config_area.group_listing_section.groups_input.select("extra3")
@@ -261,6 +192,55 @@ describe "Admin About Config Area Page" do
       expect(SiteSetting.about_page_hidden_groups).to eq(extra_group_2.id.to_s)
     end
 
+    describe "the banner image field" do
+      it "can upload and remove the banner image via mouse and keyboard nav" do
+        SiteSetting.about_banner_image = image_upload
+
+        config_area.visit
+
+        config_area.general_settings_section.banner_image_uploader.remove_image
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
+        expect(SiteSetting.about_banner_image).to eq(nil)
+
+        image_file = file_from_fixtures("logo.png", "images")
+        config_area.general_settings_section.banner_image_uploader.select_image_with_keyboard(
+          image_file.path,
+        )
+        expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
+        expect(SiteSetting.about_banner_image.sha1).to eq(Upload.generate_digest(image_file))
+
+        config_area.general_settings_section.banner_image_uploader.remove_image_with_keyboard
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
+        expect(SiteSetting.about_banner_image).to eq(nil)
+      end
+
+      context "when login_required is true" do
+        before { SiteSetting.login_required = true }
+
+        it "doesn't mark the banner image upload as secure" do
+          setup_or_skip_s3_system_test(enable_secure_uploads: true)
+
+          config_area.visit
+
+          image_file = file_from_fixtures("logo.png", "images")
+          config_area.general_settings_section.banner_image_uploader.select_image(image_file.path)
+          expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
+
+          config_area.save_changes
+
+          expect(config_area).to have_no_unsaved_changes
+
+          expect(SiteSetting.about_banner_image.secure).to eq(false)
+        end
+      end
+    end
+  end
+
+  describe "the group listing card" do
     context "with the new select controls" do
       with_select_controls(true)
 
@@ -382,13 +362,5 @@ describe "Admin About Config Area Page" do
 
       expect(about_page).to have_header_title("English community")
     end
-  end
-
-  it "keeps language controls hidden when content localization is disabled" do
-    SiteSetting.content_localization_enabled = false
-
-    config_area.visit
-
-    expect(config_area).to have_no_language_toolbar
   end
 end
