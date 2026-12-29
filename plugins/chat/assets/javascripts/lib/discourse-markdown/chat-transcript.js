@@ -6,6 +6,7 @@ import { i18n } from "discourse-i18n";
 // for chat transcripts, because it manually constructs the same HTML structure as this rule.
 
 let customMarkdownCookFn;
+let currentDepth = 0;
 
 const chatTranscriptRule = {
   tag: "chat",
@@ -34,6 +35,10 @@ const chatTranscriptRule = {
 
     if (!username || !messageIdStart || !messageTimeStart) {
       return;
+    }
+
+    if (currentDepth >= state.md.options.maxNesting) {
+      return true;
     }
 
     const isThread = threadId && content.includes("[chat");
@@ -342,6 +347,8 @@ const chatTranscriptRule = {
 };
 
 export function setup(helper) {
+  currentDepth = 0;
+
   helper.allowList([
     "svg[class=fa d-icon d-icon-discourse-threads svg-icon svg-node]",
     "use[href=#discourse-threads]",
@@ -401,7 +408,15 @@ export function setup(helper) {
         hashtagIcons: opts.discourse.hashtagIcons,
       },
       (customCookFn) => {
-        customMarkdownCookFn = customCookFn;
+        customMarkdownCookFn = (raw) => {
+          currentDepth++;
+
+          try {
+            return customCookFn(raw);
+          } finally {
+            currentDepth--;
+          }
+        };
       }
     );
   });

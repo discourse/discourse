@@ -116,7 +116,7 @@ RSpec.describe EmailLog do
   end
 
   describe "#bounce_key" do
-    it "should format the bounce_key correctly" do
+    it "formats the bounce_key correctly" do
       hex = SecureRandom.hex
       email_log = Fabricate(:email_log, user: user, bounce_key: hex)
 
@@ -161,6 +161,7 @@ RSpec.describe EmailLog do
 
   describe ".addressed_to_user scope" do
     let(:user) { Fabricate(:user, email: "test@test.com") }
+
     before do
       Fabricate(:email_log, to_address: "john@smith.com")
       Fabricate(:email_log, cc_addresses: "jane@jones.com;elle@someplace.org")
@@ -178,6 +179,18 @@ RSpec.describe EmailLog do
     end
 
     it "returns nothing if no emails match" do
+      expect(EmailLog.addressed_to_user(user).count).to eq(0)
+    end
+
+    it "matches cc addresses regardless of case" do
+      cc_user = Fabricate(:user, email: "case@example.org")
+      Fabricate(:email_log, cc_addresses: "Case@Example.ORG")
+      expect(EmailLog.addressed_to_user(cc_user).count).to eq(1)
+    end
+
+    it "does not treat a cc address that only contains the user's address as a substring as involved" do
+      Fabricate(:email_log, cc_addresses: "alice@jones.com")
+      user.user_emails.first.update!(email: "ice@jones.com")
       expect(EmailLog.addressed_to_user(user).count).to eq(0)
     end
   end
