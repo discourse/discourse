@@ -1,6 +1,7 @@
 import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -36,6 +37,25 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
     assert.dom(".d-page-subheader__title").doesNotExist();
     assert.dom(".admin-feature-categories__new").exists();
     assert.deepEqual(this.requestedTypes, ["all"]);
+  });
+
+  test("a plugin can replace the new category button", async function (assert) {
+    withPluginApi((api) =>
+      api.renderInOutlet(
+        "admin-category-management-create",
+        <template>
+          <@outletArgs.actions.Default
+            class="upgrade"
+            @translatedLabel="Upgrade"
+          />
+        </template>
+      )
+    );
+
+    await render(<template><AdminFeatureCategories /></template>);
+
+    assert.dom(".upgrade").hasText("Upgrade");
+    assert.dom(".admin-feature-categories__new").doesNotExist();
   });
 
   test("lists the type in ?type=, and writes the picked type there", async function (assert) {
