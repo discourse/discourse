@@ -983,6 +983,27 @@ acceptance(`Composer`, function (needs) {
       .doesNotExist("composer is not stuck in saving state");
   });
 
+  test("shows a failed draft deletion when the composer reopens", async function (assert) {
+    pretender.post("/posts", () =>
+      response({ success: true, action: "enqueued" })
+    );
+    pretender.delete("/drafts/:draft_key", () =>
+      response(500, { errors: ["The draft could not be deleted"] })
+    );
+
+    await visit("/t/internationalization-localization/280");
+    await click("#topic-footer-buttons .btn.create");
+    await fillIn(".d-editor-input", "enqueue this content please");
+    await click("#reply-control button.create");
+    await click(".d-modal__footer button");
+    await this.container.lookup("service:composer").close();
+    await click("#topic-footer-buttons .btn.create");
+
+    assert
+      .dom(".dialog-body")
+      .includesText("The draft could not be deleted", "the error is shown");
+  });
+
   test("Edit the first post", async function (assert) {
     await visit("/t/internationalization-localization/280");
 

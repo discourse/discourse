@@ -6,6 +6,7 @@ import { getOwner } from "@ember/owner";
 import { trackedSet } from "@ember/reactive/collections";
 import { cancel, next, scheduleOnce } from "@ember/runloop";
 import Service, { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import { observes } from "@ember-decorators/object";
 import { Promise } from "rsvp";
@@ -20,7 +21,7 @@ import {
   isRestrictedBySlowMode,
   remainingCooldownSeconds,
 } from "discourse/helpers/slow-mode";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { buildToolbarEvent } from "discourse/lib/composer/toolbar";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
@@ -36,7 +37,7 @@ import { wantsNewWindow } from "discourse/lib/intercept-click";
 import discourseLater from "discourse/lib/later";
 import { isSameLocale } from "discourse/lib/locale-normalizer";
 import { buildQuote } from "discourse/lib/quote";
-import { emojiUnescape } from "discourse/lib/text";
+import { emojiUnescape, sanitize } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import {
   authorizesOneOrMoreExtensions,
@@ -1610,7 +1611,9 @@ export default class ComposerService extends Service {
                   return i;
                 })
             ) {
-              this.dialog.alert(error);
+              const message =
+                typeof error === "string" ? error : extractError(error);
+              this.dialog.alert({ message: trustHTML(sanitize(message)) });
             }
           });
         }

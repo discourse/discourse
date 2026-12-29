@@ -6,6 +6,7 @@ import {
   extractError,
   extractErrorInfo,
   isRateLimitError,
+  popupAjaxError,
   rateLimitWaitSeconds,
 } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
@@ -204,6 +205,21 @@ module("Unit | Lib | ajax-error", function (hooks) {
         error: "Not allowed.",
       }),
       "shows the error detail"
+    );
+  });
+
+  test("popupAjaxError sanitizes the server message", function (assert) {
+    popupAjaxError({
+      responseJSON: {
+        errors: ['Used by <a href="/t/1">another topic</a><form></form>'],
+        skip_error_prefix: true,
+      },
+    });
+
+    assert.strictEqual(
+      this.owner.lookup("service:dialog").message.toHTML(),
+      'Used by <a href="/t/1">another topic</a>',
+      "links are kept and other markup is removed"
     );
   });
 });
