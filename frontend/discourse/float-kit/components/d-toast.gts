@@ -8,14 +8,9 @@ import { modifier } from "ember-modifier";
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import type DToastInstance from "discourse/float-kit/lib/d-toast-instance";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import SheetContent from "../d-sheet/content.gts";
-import SheetPortal from "../d-sheet/portal.gts";
-import SheetRoot from "../d-sheet/root.gts";
-import SheetSpecialWrapperContent from "../d-sheet/special-wrapper/content.gts";
-import SheetSpecialWrapperRoot from "../d-sheet/special-wrapper/root.gts";
-import SheetView from "../d-sheet/view.gts";
+import DSheet from "./d-sheet.ts";
 
-export interface DToastSignature {
+interface DToastSignature {
   Args: {
     /** The toast instance to render. */
     toast: DToastInstance;
@@ -162,15 +157,15 @@ export default class DToast extends Component<DToastSignature> {
 
   <template>
     {{! eslint-disable ember/template-no-pointer-down-event-binding }}
-    <SheetRoot
+    <DSheet.Root
       @inertOutside={{false}}
       @onClosed={{@toast.close}}
       @onPresentedChange={{this.handlePresentedChange}}
       @presented={{this.presented}}
       as |sheet|
     >
-      <SheetPortal @container={{this.toastContainer}}>
-        <SheetView
+      <DSheet.Portal @container={{this.toastContainer}}>
+        <DSheet.View
           class={{dConcatClass
             "d-toast d-toast--top"
             (if
@@ -193,13 +188,13 @@ export default class DToast extends Component<DToastSignature> {
           @sheet={{sheet}}
           {{this.setStackOrder}}
         >
-          <SheetContent @sheet={{sheet}} as |ContentTag|>
-            <SheetSpecialWrapperRoot
+          <DSheet.Content @sheet={{sheet}} as |ContentTag|>
+            <DSheet.SpecialWrapper.Root
               class="d-toast__content"
               @sheet={{sheet}}
               @tag={{ContentTag}}
             >
-              <SheetSpecialWrapperContent
+              <DSheet.SpecialWrapper.Content
                 class="d-toast__inner-content"
                 data-front={{if this.isFront "true" "false"}}
                 data-presented={{if this.presented "true" "false"}}
@@ -227,11 +222,11 @@ export default class DToast extends Component<DToastSignature> {
                   @toast={{@toast}}
                   {{this.measureHeight}}
                 />
-              </SheetSpecialWrapperContent>
-            </SheetSpecialWrapperRoot>
-          </SheetContent>
-        </SheetView>
-      </SheetPortal>
-    </SheetRoot>
+              </DSheet.SpecialWrapper.Content>
+            </DSheet.SpecialWrapper.Root>
+          </DSheet.Content>
+        </DSheet.View>
+      </DSheet.Portal>
+    </DSheet.Root>
   </template>
 }

@@ -136,7 +136,7 @@ class DStackNested extends Component<{
   </template>
 }
 
-export interface Signature {
+interface Signature {
   Element: HTMLDivElement;
   Args: PresentationArgs;
   Blocks: StackBlocks;

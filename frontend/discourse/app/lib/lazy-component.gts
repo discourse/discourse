@@ -18,9 +18,6 @@ interface LazyComponentOptions {
 interface ForwardingSignature {
   Args: Record<string, unknown>;
   Element: Element;
-  Blocks: {
-    default: [value: unknown];
-  };
 }
 
 type Forwarding = ComponentLike<ForwardingSignature>;
@@ -50,11 +47,7 @@ class LazyComponent extends Component<ForwardingSignature> {
       </:loading>
       <:content as |LoadedComponent|>
         {{#let (curryComponent LoadedComponent this.args) as |Loaded|}}
-          {{#if (has-block)}}
-            <Loaded ...attributes as |value|>{{yield value}}</Loaded>
-          {{else}}
-            <Loaded ...attributes />
-          {{/if}}
+          <Loaded ...attributes />
         {{/let}}
       </:content>
     </DAsyncContent>
@@ -66,9 +59,9 @@ class LazyComponent extends Component<ForwardingSignature> {
  * to keep a large component that is rarely shown out of the code that loads
  * up front.
  *
- * The wrapper forwards arguments, attributes and a default block with up to
- * one yielded value. Named blocks are not supported. Once the code has
- * loaded, later renders show the component straight away.
+ * The wrapper passes its arguments and attributes through to the loaded
+ * component. It does not pass blocks through. Once the code has loaded, later
+ * renders show the component straight away.
  *
  * ```gjs
  * const ComplexChart = lazyComponent(() => import("./complex-chart"));
@@ -91,11 +84,7 @@ export default function lazyComponent<S>(
     load: () =>
       loaded ??
       (promise ??= loader().then(
-        (module) => (loaded = module.default as unknown as Forwarding),
-        (error) => {
-          promise = undefined;
-          throw error;
-        }
+        (module) => (loaded = module.default as unknown as Forwarding)
       )),
     loading,
   };
