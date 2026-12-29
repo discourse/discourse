@@ -873,6 +873,7 @@ en:
           custom: "Custom reactions"
       command_center:
         group: "Chat"
+        messages_group: "Chat messages"
         channel_subtitle: "Chat channel"
         dm_subtitle: "Direct message"
         message_subtitle: "Chat message"

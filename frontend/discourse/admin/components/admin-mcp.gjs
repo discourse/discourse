@@ -34,7 +34,9 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 const CLIENT_PRESETS = {
@@ -66,6 +68,16 @@ const CLIENT_PRESETS = {
   },
   custom: { name: "", client_id: "", redirect_uris: "" },
 };
+
+/**
+ * Reads the ids of the held scope records, which the select holds by id.
+ *
+ * @param {Array<{id: string}>|null} records - The scope records the field holds.
+ * @returns {string[]} Their ids.
+ */
+function recordIds(records) {
+  return (records || []).map((record) => record.id);
+}
 
 function listValue(value) {
   return Array.isArray(value) ? value.join(", ") : value || "";
@@ -411,6 +423,30 @@ export default class AdminMcp extends Component {
     }));
   }
 
+  /**
+   * The scopes the select offers, each described by how many primitives it grants.
+   *
+   * @returns {Array<object>} One option per scope.
+   */
+  get scopeChoices() {
+    return this.scopeOptions.map((scope) =>
+      selectOption(scope, {
+        description: i18n("admin.config.mcp.access.scope_primitives", {
+          count: scope.primitiveCount,
+        }),
+      })
+    );
+  }
+
+  /**
+   * The scope every connection needs, which can't be removed from a group's list.
+   *
+   * @returns {string[]} The initial scope's id, or nothing when the server sends none.
+   */
+  get lockedScopes() {
+    return this.model.initial_scope ? [this.model.initial_scope] : [];
+  }
+
   get groupChooserOptions() {
     return { maximum: 1 };
   }
@@ -520,6 +556,19 @@ export default class AdminMcp extends Component {
       }),
       "polite"
     );
+  }
+
+  /**
+   * Stores the picked scopes. The field holds scope records, so the ids the select also hands
+   * over are not needed.
+   *
+   * @param {Function} set - The form field's setter.
+   * @param {string[]} _ids - The picked scope ids.
+   * @param {Array<object>} scopes - The picked scope records.
+   */
+  @action
+  setScopes(set, _ids, scopes) {
+    set(scopes);
   }
 
   @action
@@ -1347,26 +1396,50 @@ export default class AdminMcp extends Component {
               as |field|
             >
               <field.Control>
-                <DMultiSelect
-                  class="admin-mcp__scope-select"
-                  id={{field.id}}
-                  @contentClass="admin-mcp__scope-select-content"
-                  @label={{i18n "admin.config.mcp.access.scopes_placeholder"}}
-                  @loadFn={{this.loadScopeOptions}}
-                  @onChange={{field.set}}
-                  @selection={{field.value}}
-                >
-                  <:selection as |scope|>{{scope.name}}</:selection>
-                  <:result as |scope|>
-                    <span class="admin-mcp__scope-option">
-                      <span>{{scope.name}}</span>
-                      <small>{{i18n
-                          "admin.config.mcp.access.scope_primitives"
-                          count=scope.primitiveCount
-                        }}</small>
-                    </span>
-                  </:result>
-                </DMultiSelect>
+                {{! TODO (select-kit-replacement-cleanup) }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    class="admin-mcp__scope-select"
+                    @contentClass="admin-mcp__scope-select-content"
+                    @describedBy={{field.describedBy}}
+                    @id={{field.id}}
+                    @invalid={{if field.error true false}}
+                    @lockedValues={{this.lockedScopes}}
+                    @multiple={{true}}
+                    @onChange={{fn this.setScopes field.set}}
+                    @options={{this.scopeChoices}}
+                    @texts={{hash
+                      ariaLabel=field.title
+                      placeholder=(i18n
+                        "admin.config.mcp.access.scopes_placeholder"
+                      )
+                    }}
+                    @value={{recordIds field.value}}
+                    @valueRecords={{field.value}}
+                  />
+                {{else}}
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  <DMultiSelect
+                    class="admin-mcp__scope-select"
+                    id={{field.id}}
+                    @contentClass="admin-mcp__scope-select-content"
+                    @label={{i18n "admin.config.mcp.access.scopes_placeholder"}}
+                    @loadFn={{this.loadScopeOptions}}
+                    @onChange={{field.set}}
+                    @selection={{field.value}}
+                  >
+                    <:selection as |scope|>{{scope.name}}</:selection>
+                    <:result as |scope|>
+                      <span class="admin-mcp__scope-option">
+                        <span>{{scope.name}}</span>
+                        <small>{{i18n
+                            "admin.config.mcp.access.scope_primitives"
+                            count=scope.primitiveCount
+                          }}</small>
+                      </span>
+                    </:result>
+                  </DMultiSelect>
+                {{/if}}
               </field.Control>
             </form.Field>
             <div class="admin-mcp__access-form-actions">

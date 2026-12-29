@@ -7,6 +7,8 @@ const userLinks = new Map();
  *
  * Returned items may set `prioritized: true` to lift their group ahead of
  * standard groups and boost their ranking in the current context, set
+ * `lowPriority: true` to place a group below standard groups and above the
+ * `search` fallback group, set
  * `prefixType` (`"icon" | "emoji" | "image" | "text" | "square"`), `prefixValue`,
  * `prefixColor`, `prefixBadge`, and `prefixActive` for rich prefix rendering,
  * set `badgeCount` and `badgeHighlight` for numeric status badges, and define

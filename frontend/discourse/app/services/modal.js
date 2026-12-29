@@ -59,11 +59,11 @@ export default class ModalService extends Service {
 
     await waitForClosedKeyboard(this.site, this.capabilities);
 
-    let resolveShowPromise, rejectShowPromise;
-    const promise = new Promise((resolve, reject) => {
-      resolveShowPromise = resolve;
-      rejectShowPromise = reject;
-    });
+    const {
+      promise,
+      resolve: resolveShowPromise,
+      reject: rejectShowPromise,
+    } = Promise.withResolvers();
 
     this.opts = opts ??= {};
     const activeModal = {
