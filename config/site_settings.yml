@@ -4873,8 +4873,9 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "conceptual"
+      status: "experimental"
       impact: "other,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/420982"
   enable_composer_redesign:
     default: false
     client: true
