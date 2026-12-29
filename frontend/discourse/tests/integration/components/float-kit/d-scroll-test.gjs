@@ -653,8 +653,9 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       ),
       "null arguments do not emit default or boolean style variants"
     );
-    assert.strictEqual(scrollContainer.style.scrollPadding, "");
-    assert.strictEqual(scrollContainer.style.scrollTimeline, "");
+    assert
+      .dom(scrollContainer)
+      .doesNotHaveAttribute("style", "null padding and timeline emit no CSS");
     assert.dom("[data-d-scroll~='start-spacer']").doesNotExist();
     assert.dom("[data-d-scroll~='end-spacer']").doesNotExist();
 

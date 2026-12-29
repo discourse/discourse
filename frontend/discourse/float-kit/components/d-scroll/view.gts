@@ -252,11 +252,14 @@ export default class DScrollView extends Component<{
 
   get combinedStyle() {
     const { scrollPadding = "auto", scrollTimelineName = "none" } = this.args;
-    const padding =
-      scrollPadding === null ? "" : `scroll-padding: ${scrollPadding}; `;
-    return trustHTML(
-      `${padding}scroll-timeline: ${scrollTimelineName} ${this.axis};`
-    );
+    const declarations = [];
+    if (scrollPadding !== null) {
+      declarations.push(`scroll-padding: ${scrollPadding};`);
+    }
+    if (scrollTimelineName !== null && this.axis !== null) {
+      declarations.push(`scroll-timeline: ${scrollTimelineName} ${this.axis};`);
+    }
+    return declarations.length ? trustHTML(declarations.join(" ")) : undefined;
   }
 
   get shouldPreventNativeFocus() {
