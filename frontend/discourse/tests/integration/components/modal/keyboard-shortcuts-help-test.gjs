@@ -30,5 +30,23 @@ module(
         .includesText(keycaps("mod+k"))
         .includesText(keycaps("mod+/"));
     });
+
+    test("lists no full page search with the new admin navigation, which has none", async function (assert) {
+      const fullPage = i18n("keyboard_shortcuts_help.admin.search_full_page");
+      this.siteSettings.enable_command_center = true;
+
+      await render(<template><ModalContainer /></template>);
+      const modal = this.owner.lookup("service:modal");
+      modal.show(KeyboardShortcutsHelp);
+      await settled();
+      assert.dom(".shortcut-category-admin").includesText(fullPage);
+      modal.close();
+      await settled();
+
+      this.siteSettings.admin_new_navigation = true;
+      modal.show(KeyboardShortcutsHelp);
+      await settled();
+      assert.dom(".shortcut-category-admin").doesNotIncludeText(fullPage);
+    });
   }
 );

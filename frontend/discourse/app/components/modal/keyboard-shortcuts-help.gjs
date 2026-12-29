@@ -88,6 +88,7 @@ function buildShortcut(
 export default class KeyboardShortcutsHelp extends Component {
   @service commandCenter;
   @service currentUser;
+  @service siteSettings;
 
   @tracked searchTerm = "";
 
@@ -337,9 +338,14 @@ export default class KeyboardShortcutsHelp extends Component {
           keys2: ["down"],
           shortcutsDelimiter: "slash",
         }),
-        admin_search_full_page: buildShortcut("admin.search_full_page", {
-          keys1: [ENTER],
-        }),
+        // With the new admin navigation, enter opens the selected result.
+        ...(this.commandCenter.enabled && this.siteSettings.admin_new_navigation
+          ? {}
+          : {
+              admin_search_full_page: buildShortcut("admin.search_full_page", {
+                keys1: [ENTER],
+              }),
+            }),
       },
     };
 
