@@ -28,7 +28,7 @@ class EmailAddressValidator
 
     def decode(email)
       Mail::Address.new(email).decoded
-    rescue Mail::Field::ParseError, Mail::Field::IncompleteParseError
+    rescue Mail::Field::ParseError, Mail::Field::IncompleteParseError, EncodingError
       nil
     end
   end

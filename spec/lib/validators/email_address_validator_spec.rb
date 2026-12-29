@@ -20,6 +20,7 @@ RSpec.describe EmailAddressValidator do
       "te=?utf-8?q?st?=@discourse.org",
       "=?utf-8?q??=test@discourse.org",
       "=?utf-8?q?te?st?=@discourse.org",
+      "=?iso-2022-jp-2?q?te?st?=@discourse.org",
       "",
       "test" * 100 + "@" + "test" * 100 + ".com",
     ].each { |email| expect(EmailAddressValidator.valid_value?(email)).to eq(false) }
