@@ -1,5 +1,12 @@
 import { tracked } from "@glimmer/tracking";
-import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  render,
+  settled,
+  triggerEvent,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DSheet from "discourse/float-kit/components/d-sheet";
@@ -573,6 +580,28 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
         "true",
         "the reopened sheet restores its active modal semantics"
       );
+  });
+
+  test("a cancelled touch releases the sheet gesture", async function (assert) {
+    await render(
+      <template>
+        <DSheet.Root @defaultPresented={{true}} as |sheet|>
+          <DetentView @sheet={{sheet}} />
+        </DSheet.Root>
+      </template>
+    );
+
+    await waitForSheetOpen();
+    const sheet = findSheet(this.owner);
+    const container = find("[data-d-sheet~='scroll-container']");
+    await triggerEvent(container, "touchstart");
+    assert.true(sheet.gestures.isTouching, "the sheet tracks the active touch");
+
+    await triggerEvent(container, "touchcancel");
+    assert.false(
+      sheet.gestures.isTouching,
+      "edge correction no longer waits for a touchend"
+    );
   });
 
   async function assertScrollDismissalReopen(assert, owner, shouldRenderView) {

@@ -72,6 +72,7 @@ const Content: TemplateOnlyComponent<{
     }}
     {{on "scroll" @sheet.handleScrollStateChange passive=true}}
     {{on "touchstart" @sheet.handleTouchStart passive=true}}
+    {{on "touchcancel" @sheet.handleTouchEnd passive=true}}
     {{on "touchend" @sheet.handleTouchEnd passive=true}}
   >
     <div data-d-sheet={{concatClass "front-spacer" @sheet.tracks}}></div>
