@@ -66,15 +66,10 @@ export default function mergeDataAttributeTokens(
       const changed = this.#observer
         ?.takeRecords()
         .some((record) => record.target === element);
-      const current = read(element);
-      this.#consumer =
-        target && changed
-          ? current
-          : current.filter(
-              (token) =>
-                !this.#structural.includes(token) ||
-                this.#consumer.includes(token)
-            );
+      this.#consumer = this.#consumerTokens(
+        read(element),
+        Boolean(target && changed)
+      );
       this.#structural = tokenize(positional.flat().filter(Boolean).join(" "));
 
       if (!this.#observer || target !== this.#mirror) {
@@ -88,13 +83,26 @@ export default function mergeDataAttributeTokens(
       this.#syncMirror();
     }
 
+    #consumerTokens(tokens: string[], mirrorSourceChanged: boolean) {
+      // Sibling modifiers append tokens in place. A template replacement can
+      // remove our structure and claim tokens that previously belonged to us.
+      if (
+        mirrorSourceChanged ||
+        this.#structural.some((token) => !tokens.includes(token))
+      ) {
+        return tokens;
+      }
+      return tokens.filter(
+        (token) =>
+          !this.#structural.includes(token) || this.#consumer.includes(token)
+      );
+    }
+
     #observe(element: Element, target: Element | null) {
       this.#observer = new MutationObserver((records) => {
         if (records.some((record) => record.target === element)) {
           const tokens = read(element);
-          if (this.#mirror) {
-            this.#consumer = tokens;
-          }
+          this.#consumer = this.#consumerTokens(tokens, Boolean(this.#mirror));
           // Another modifier can share this attribute. Only append missing tokens.
           write(element, [...tokens, ...this.#structural]);
         }

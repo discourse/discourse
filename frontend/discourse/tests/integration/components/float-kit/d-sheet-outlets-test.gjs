@@ -112,6 +112,50 @@ module(
         .doesNotExist("the animation token is removed");
     });
 
+    test.each(
+      "a caller can change its animation token while the sheet animates",
+      {
+        "claim the token": {
+          before: "first",
+          after: "second animating",
+          retained: true,
+        },
+        "withdraw the token": {
+          before: "first animating",
+          after: "second",
+          retained: false,
+        },
+      },
+      async function (assert, { before, after, retained }) {
+        const sheet = trackedObject(
+          createBackdropSheet({ isStackAnimating: true })
+        );
+        const token = tracked(before);
+        await render(
+          <template>
+            <DSheet.Backdrop data-d-sheet={{token.value}} @sheet={{sheet}} />
+          </template>
+        );
+
+        token.value = after;
+        await settled();
+        assert
+          .dom("[data-d-sheet~='animating']")
+          .exists("the sheet still owns the token");
+
+        sheet.isStackAnimating = false;
+        await settled();
+        const backdrop = find(
+          "[data-d-sheet~='backdrop'][data-d-sheet~='outlet'][data-d-sheet~='second']"
+        );
+        assert.strictEqual(
+          backdrop.matches("[data-d-sheet~='animating']"),
+          retained,
+          "only the latest caller tokens remain after animation"
+        );
+      }
+    );
+
     test("Outlet merges structural and animation state tokens", async function (assert) {
       const sheet = trackedObject({ isStackAnimating: false });
 
