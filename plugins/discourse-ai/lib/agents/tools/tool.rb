@@ -202,6 +202,15 @@ module DiscourseAi
           parameters
         end
 
+        def redacted_parameters
+          redacted = self.class.redacted_approval_parameters.map(&:to_s)
+          return parameters if redacted.blank? || !parameters.is_a?(Hash)
+
+          parameters.each_with_object({}) do |(key, value), result|
+            result[key] = redacted.include?(key.to_s) && value.present? ? "[FILTERED]" : value
+          end
+        end
+
         def approval_parameters
           parameters.filter_map do |key, value|
             next if key.to_s == "reason"
