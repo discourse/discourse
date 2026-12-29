@@ -12,6 +12,8 @@ describe PostRevisor do
     category
   end
 
+  before { DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache }
+
   it "refreshes post stream when topic category changes to a solved category" do
     topic = Fabricate(:topic, category: Fabricate(:category_with_definition))
     post = Fabricate(:post, topic: topic)

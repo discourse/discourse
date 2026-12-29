@@ -18,13 +18,11 @@ describe "Live subtitles" do
   end
 
   def stub_webgpu
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.add_init_script(script: <<~JS)
+    page.driver.with_browser_page { |browser_page| browser_page.add_init_script(script: <<~JS) }
         if (!navigator.gpu) {
           Object.defineProperty(navigator, "gpu", { configurable: true, value: {} });
         }
       JS
-    end
   end
 
   def join_room
@@ -52,7 +50,7 @@ describe "Live subtitles" do
     end
   end
 
-  it "offers the subtitles toggle and enables the caption overlay" do
+  it "enables the caption overlay with the default model and then saves a different model" do
     SiteSetting.live_subtitles_enabled = true
     stub_webgpu
     join_room
@@ -62,22 +60,20 @@ describe "Live subtitles" do
       expect(page).to have_content(I18n.t("js.live.voice_settings.subtitles"))
     end
 
+    select = PageObjects::Components::SelectKit.new(".live-voice-settings__subtitles-model-select")
+    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.ultra"))
+    expect(page.evaluate_script("localStorage.getItem('voice:stt-model') === null")).to eq(true)
+
     toggle = PageObjects::Components::DToggleSwitch.new(".live-voice-settings__subtitles-toggle")
     toggle.toggle
     expect(toggle.checked?).to eq(true)
 
     find(".modal-close").click
     expect(page).to have_css(".live-captions", visible: :all)
-  end
 
-  it "lets the user pick the smaller subtitles model" do
-    SiteSetting.live_subtitles_enabled = true
-    stub_webgpu
-    join_room
     open_voice_settings
-
-    select = PageObjects::Components::SelectKit.new(".live-voice-settings__subtitles-model-select")
-    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.ultra"))
+    toggle.toggle
+    expect(toggle.unchecked?).to eq(true)
 
     select.expand
     select.select_row_by_value("redux")

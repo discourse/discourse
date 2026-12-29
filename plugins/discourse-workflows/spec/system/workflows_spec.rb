@@ -204,6 +204,7 @@ RSpec.describe "Discourse Workflows" do
     workflows_page.visit_index
 
     expect(workflows_page).to have_failed_workflow(failed_workflow)
+    expect(workflows_page).to have_workflow(recovered_workflow.name)
     expect(workflows_page).to have_no_failed_workflow(recovered_workflow)
   end
 
@@ -293,7 +294,30 @@ RSpec.describe "Discourse Workflows" do
   end
 
   context "with a persisted workflow node" do
-    fab!(:workflow) { Fabricate(:discourse_workflows_workflow, created_by: admin) }
+    fab!(:workflow) do
+      Fabricate(
+        :discourse_workflows_workflow,
+        created_by: admin,
+        nodes: [
+          {
+            "id" => "trigger.1",
+            "type" => "trigger:manual",
+            "typeVersion" => "1.0",
+            "name" => "Manual trigger",
+            "position" => {
+              "x" => 100,
+              "y" => 100,
+            },
+            "parameters" => {
+            },
+            "credentials" => {
+            },
+          },
+        ],
+        connections: {
+        },
+      )
+    end
     fab!(:unavailable_workflow) do
       Fabricate(
         :discourse_workflows_workflow,
@@ -320,29 +344,6 @@ RSpec.describe "Discourse Workflows" do
     end
 
     let(:node_id) { "trigger.1" }
-
-    before do
-      workflow.update!(
-        nodes: [
-          {
-            "id" => node_id,
-            "type" => "trigger:manual",
-            "typeVersion" => "1.0",
-            "name" => "Manual trigger",
-            "position" => {
-              "x" => 100,
-              "y" => 100,
-            },
-            "parameters" => {
-            },
-            "credentials" => {
-            },
-          },
-        ],
-        connections: {
-        },
-      )
-    end
 
     def count_workflow_updates
       count = 0

@@ -85,7 +85,7 @@ lazy_support_files.each { |constant, file| Object.autoload(constant, file) }
 Dir[Rails.root.join("spec/requests/examples/*.rb")].each { |f| require f }
 
 if system_specs_requested
-  require "capybara-playwright-driver"
+  require_relative "support/system/driver"
   system_support_files.each { |f| require f }
   Dir[Rails.root.join("spec/system/helpers/**/*.rb")].each { |f| require f }
   Dir[Rails.root.join("spec/system/page_objects/**/base.rb")].each { |f| require f }
@@ -94,6 +94,7 @@ if system_specs_requested
 end
 
 require_relative "helpers/redis_snapshot_helper"
+require_relative "helpers/example_count_announcer"
 
 # Require plugin helpers at plugin/[plugin]/spec/plugin_helper.rb (includes symlinked plugins).
 if ENV["LOAD_PLUGINS"] == "1"
@@ -119,6 +120,7 @@ RSpec.configure do |config|
 
   config.fail_fast = ENV["RSPEC_FAIL_FAST"] == "1"
   config.silence_filter_announcements = ENV["RSPEC_SILENCE_FILTER_ANNOUNCEMENTS"] == "1"
+  ExampleCountAnnouncer.install(config)
   config.extend RedisSnapshotHelper
   config.include Helpers
   config.include MessageBus
@@ -184,7 +186,22 @@ RSpec.configure do |config|
       %r{spec/spec_helper\.rb},
       %r{spec/rails_helper\.rb},
       %r{lib/rspec/(core|expectations|matchers|mocks)},
+      %r{\A#{Regexp.escape(Rails.root.join("lib/turbo_tests").to_s)}/},
     ]
+  end
+
+  if system_specs_requested
+    # Append after group setup so the clock freezes after the group's sign_in hook.
+    config.on_example_group_definition do |group|
+      group.descendants.each do |descendant|
+        descendant.before(:each, type: :system) do |example|
+          if example.example_group == descendant && (time = example.metadata[:time])
+            freeze_time(time)
+            BrowserTime.freeze(page, time)
+          end
+        end
+      end
+    end
   end
 
   config.before(:suite) do
@@ -199,20 +216,7 @@ RSpec.configure do |config|
       s3_system_test_urls = [s3_endpoint.to_s, s3_bucket_endpoint.to_s]
     end
 
-    WebMock.disable_net_connect!(
-      allow_localhost: true,
-      allow: [*s3_system_test_urls, ENV["CAPYBARA_REMOTE_DRIVER_URL"]].compact,
-    )
-
-    # Registering this from inside before(:suite) makes it run at the end of the
-    # before(:each) chain. It must run after the specs' `sign_in`, so the auth
-    # cookie is made using the correct (current) time.
-    config.before(:each, type: :system) do |example|
-      if example.metadata[:time]
-        freeze_time(example.metadata[:time])
-        BrowserTime.freeze(page, example.metadata[:time])
-      end
-    end
+    WebMock.disable_net_connect!(allow_localhost: true, allow: s3_system_test_urls)
 
     # Prevents 500 errors for site setting URLs pointing to test.localhost in system specs.
     SiteIconManager.clear_cache!
@@ -220,7 +224,7 @@ RSpec.configure do |config|
 
   config.after(:suite) { Downloads.clear } if system_specs_requested
 
-  config.before(:each) { TestSetup.test_setup }
+  config.before(:each) { |example| TestSetup.test_setup(example.metadata[:type]) }
 
   # Match the request hostname to the value in `database.yml`
   config.before(:each, type: %i[request multisite system]) { host! "test.localhost" }
@@ -228,9 +232,9 @@ RSpec.configure do |config|
   config.before(:context, type: :system) { PrettyText.v8 }
 
   config.before(:each, type: :system) do |example|
+    $system_browser_logger = nil
     SystemDrivers.preload_model_schemas!
-    SystemDrivers.register!(example)
-    driven_by SystemDrivers.driver_for(example)
+    driven_by SystemDrivers.register!(example)
 
     setup_system_test
 
@@ -241,14 +245,13 @@ RSpec.configure do |config|
     # they click things in the composer.
     SiteSetting.educate_until_posts = 0
 
-    SystemArtifacts.record_video(example)
-    SystemArtifacts.start_trace(page, example)
+    SystemArtifacts.start(page, example)
 
-    page.driver.with_playwright_page do |pw_page|
-      $playwright_logger = PlaywrightLogger.new(pw_page)
+    page.driver.with_browser_page do |browser_page|
+      $system_browser_logger = SystemBrowserLogger.new(browser_page)
 
       if (tz = example.metadata[:timezone])
-        BrowserTime.override_timezone(pw_page, tz)
+        BrowserTime.override_timezone(browser_page, tz)
       end
     end
   end
@@ -262,6 +265,13 @@ RSpec.configure do |config|
   end
 
   config.before(:each, type: :system) { MessageBusTestSync.start }
+
+  config.around(:each, type: :system) do |example|
+    raise_on_deprecation = ENV["EMBER_RAISE_ON_DEPRECATION"]
+    example.run
+  ensure
+    ENV["EMBER_RAISE_ON_DEPRECATION"] = raise_on_deprecation
+  end
 
   config.before(:each, type: :system) do |example|
     EmberDeprecations.set_raise_on_deprecation!(example)
@@ -282,7 +292,7 @@ RSpec.configure do |config|
   end
 
   config.after(:each, type: :system) do |example|
-    SystemArtifacts.stop_trace(page, example)
+    SystemArtifacts.stop(page, example)
 
     lines = example.metadata[:extra_failure_lines]
 
@@ -291,31 +301,43 @@ RSpec.configure do |config|
       CapybaraTimeoutExtension.append_server_thread_backtraces(lines, backtraces)
     end
 
-    # Recommended that this is not disabled, since it makes debugging
-    # failed system tests a lot trickier.
-    if ENV["PLAYWRIGHT_DISABLE_VERBOSE_JS_LOGS"].blank? && $playwright_logger && example.exception
-      $playwright_logger.append_failure_logs(lines)
+    browser_logs = $system_browser_logger&.logs
+    if $system_browser_logger && example.exception
+      $system_browser_logger.append_failure_logs(lines, logs: browser_logs)
     end
 
-    deprecation_error = EmberDeprecations.fatal_error($playwright_logger&.logs)
+    deprecation_error = EmberDeprecations.fatal_error(browser_logs)
     expect(deprecation_error).to be_nil, deprecation_error
 
-    EmberDeprecations.record_counts($playwright_logger&.logs, example.metadata)
-    EmberDeprecations.record_details($playwright_logger&.logs, example.metadata)
+    EmberDeprecations.record_counts(browser_logs, example.metadata)
+    EmberDeprecations.record_details(browser_logs, example.metadata)
 
-    page.execute_script("if (typeof MessageBus !== 'undefined') { MessageBus.stop(); }")
-
+    if $system_browser_logger
+      page.execute_script("if (typeof MessageBus !== 'undefined') { MessageBus.stop(); }")
+    end
+  ensure
     # Block all incoming requests before resetting Capybara session which will wait for all requests to finish
-    BlockRequestsMiddleware.block_requests!
-
-    Capybara.reset_session!
-    MessageBus.backend_instance.reset! # Clears all existing backlog from memory backend
+    begin
+      BlockRequestsMiddleware.block_requests!
+      if TestTelemetry.enabled?
+        sessions = Capybara.send(:session_pool).values
+        TestTelemetry.value(:sessions, sessions.size)
+        TestTelemetry.value(
+          :touched_sessions,
+          sessions.count { _1.instance_variable_get(:@touched) },
+        )
+      end
+      TestTelemetry.time(:teardown_reset) { Capybara.reset_session! }
+    ensure
+      MessageBus.backend_instance.reset! # Clears all existing backlog from memory backend
+    end
   end
 
   # Registered last so that, running in reverse order, it executes before the
   # teardown hook above. `MessageBusTestSync.stop` must come before the timeout
   # re-raise, otherwise the raise would skip it.
   config.after(:each, type: :system) do |example|
+    TestTelemetry.mark_teardown
     MessageBusTestSync.stop
 
     # If test passed, but we had a capybara finder timeout, raise it now

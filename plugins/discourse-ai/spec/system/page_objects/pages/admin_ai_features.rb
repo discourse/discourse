@@ -10,6 +10,10 @@ module PageObjects
         self
       end
 
+      def show_all_modules
+        filter_by_status("all")
+      end
+
       def toggle_enabled
         filter_by_status("enabled")
       end

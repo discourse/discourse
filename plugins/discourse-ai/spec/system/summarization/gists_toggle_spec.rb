@@ -20,13 +20,7 @@ describe "Gists Toggle Functionality" do
   end
 
   context "when viewing public topic lists" do
-    it "shows toggle when topics have gists" do
-      visit("/latest")
-
-      expect(find(".topic-list-layout-trigger")).to be_present
-    end
-
-    it "shows gists for public topics" do
+    it "offers the layout toggle and shows gists beneath topic links on desktop" do
       visit("/latest")
 
       find(".topic-list-layout-trigger").click
@@ -36,6 +30,7 @@ describe "Gists Toggle Functionality" do
       ).click
 
       expect(page).to have_css("body.topic-list-layout-table-ai")
+      expect(page).to have_css(".link-bottom-line .excerpt__contents")
     end
 
     it "shows toggle and gists on filter route" do
@@ -71,13 +66,7 @@ describe "Gists Toggle Functionality" do
       Fabricate(:topic_ai_gist, target: pm_topic, locale: SiteSetting.default_locale)
     end
 
-    it "shows toggle when PMs have gists" do
-      visit("/u/#{admin.username}/messages/new")
-
-      expect(find(".topic-list-layout-trigger")).to be_present
-    end
-
-    it "enables gists for PM topics" do
+    it "offers and enables the gist layout for PM topics" do
       visit("/u/#{admin.username}/messages/new")
 
       find(".topic-list-layout-trigger").click
@@ -96,21 +85,8 @@ describe "Gists Toggle Functionality" do
     it "does not show toggle for topics without gists" do
       visit("/latest")
 
-      expect(page).not_to have_css(".topic-list-layout-trigger")
-    end
-  end
-
-  context "when viewing gists on desktop" do
-    it "renders gist component in desktop outlet" do
-      visit("/latest")
-
-      find(".topic-list-layout-trigger").click
-      find(
-        ".dropdown-menu__item .d-button-label",
-        text: I18n.t("js.discourse_ai.summarization.topic_list_layout.button.expanded"),
-      ).click
-
-      expect(page).to have_css(".link-bottom-line .excerpt__contents")
+      expect(PageObjects::Components::TopicList.new).to have_topic(topic_with_gist)
+      expect(page).to have_no_css(".topic-list-layout-trigger")
     end
   end
 end

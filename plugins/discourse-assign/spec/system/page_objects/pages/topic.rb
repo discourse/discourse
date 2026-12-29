@@ -32,8 +32,8 @@ module PageObjects
         find("[data-value='reassign']").click
       end
 
-      def find_post_assign(post_number)
-        within("#post_#{post_number}") { find(".assigned-to") }
+      def has_post_assignment?(post, assignee)
+        has_css?("#post_#{post.post_number} .assigned-to", text: assignee)
       end
 
       def has_assigned?(args)
@@ -55,9 +55,6 @@ module PageObjects
       def has_assignment_action?(args)
         assignee = args[:group]&.name || args[:user]&.username
 
-        container =
-          args[:at_post] ? find("#post_#{args[:at_post]}#{args[:class_attribute] || ""}") : page
-
         post_content =
           I18n.t(
             "js.action_codes.#{args[:action]}",
@@ -70,7 +67,11 @@ module PageObjects
           post_content.gsub!(%r{<a[^>]*>(.*?)</a>}, '\1')
         end
 
-        container.has_content?(:all, post_content)
+        if args[:at_post]
+          has_css?("#post_#{args[:at_post]}#{args[:class_attribute]}", text: post_content)
+        else
+          has_content?(post_content)
+        end
       end
     end
   end

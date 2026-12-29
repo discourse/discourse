@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 module TurboTests
-  # An RSpec formatter that prepends the process id to all messages
-  class DocumentationFormatter < ::TurboTests::BaseFormatter
+  class VerboseFormatter < ::TurboTests::BaseFormatter
     RSpec::Core::Formatters.register(
       self,
       :example_failed,
@@ -14,7 +13,7 @@ module TurboTests
 
     def start(*args)
       super(*args)
-      output.puts "::group:: Verbose turbo_spec output" if ENV["GITHUB_ACTIONS"]
+      output.puts "::group:: RSpec examples" if ENV["GITHUB_ACTIONS"]
     end
 
     def stop(*args)

@@ -6,6 +6,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
   let(:tab_bar) { PageObjects::Components::MobileTabBar.new }
   let(:user_menu) { PageObjects::Components::UserMenu.new }
+  let(:forum_sidebar) { PageObjects::Components::SidebarHeaderDropdown.new }
   let(:admin_menu) { ".sidebar-hamburger-dropdown .sidebar-sections.admin-panel" }
   let(:admin_page) { ".admin-menu .sidebar-panel-page" }
   let(:forum_menu) do
@@ -49,19 +50,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_current_path("/admin/menu")
   end
 
-  it "opens the forum's menu from sections that hold their navigation on their own page" do
-    visit("/admin/menu")
-
-    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
-
-    tab_bar.open_menu
-
-    expect(page).to have_css(forum_menu)
-    expect(page).to have_no_css(admin_menu)
-    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
-  end
-
-  it "leaves links to topics and to sections with their own tab out of the menu" do
+  it "offers forum links without duplicating tabs, and opens search outside every section" do
     visit("/latest")
 
     tab_bar.open_menu
@@ -71,6 +60,14 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_css("#{forum_menu} .sidebar-section-link[data-link-name='invite']")
     expect(page).to have_no_css(".sidebar-section-link[data-link-name='everything']")
     expect(page).to have_no_css(".sidebar-section-link[data-link-name='admin']")
+
+    forum_sidebar.click_outside
+    expect(forum_sidebar).to be_hidden
+
+    find(".d-header-icons .search-dropdown").click
+
+    expect(page).to have_current_path("/search")
+    expect(tab_bar).to have_no_active_tab
   end
 
   it "offers the user's drafts from the create button" do
@@ -103,8 +100,9 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     expect(topic_list).to have_bulk_select_enabled
 
-    visit("/categories")
+    PageObjects::Pages::Discovery.new.nav_item("categories").click
 
+    expect(page).to have_current_path("/categories")
     expect(page).to have_css("#create-category", text: "New category")
     expect(page).to have_no_css(".category-breadcrumb")
 
@@ -247,26 +245,21 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
   end
 
   it "tucks the list's views away while scrolling down, and brings them back on the way up" do
-    Fabricate.times(30, :post)
+    Fabricate.times(12, :post)
+    page.driver.with_browser_page { |browser_page| browser_page.clock.install }
 
     visit("/latest")
 
     expect(page).to have_css(".mobile-tab-bar__views #navigation-bar")
     expect(page).to have_no_css(".mobile-tab-bar.--views-tucked")
 
-    # Scrolling counts only once a page settles, so keep scrolling down
-    # between the same points, clear of the page's ends, until it does
-    8.times do
-      page.execute_script("window.scrollTo(0, 300)")
-      sleep 0.2
-      page.execute_script("window.scrollTo(0, 700)")
-      sleep 0.5
-      break if page.evaluate_script("!!document.querySelector('.mobile-tab-bar.--views-tucked')")
-    end
+    # Advance through the scroll-direction service's post-transition pause.
+    page.driver.with_browser_page { |browser_page| browser_page.clock.fast_forward(1100) }
+    page.execute_script("window.scrollTo(0, 500)")
 
     expect(page).to have_css(".mobile-tab-bar.--views-tucked")
 
-    page.execute_script("window.scrollTo(0, 400)")
+    page.execute_script("window.scrollTo(0, 200)")
 
     expect(page).to have_no_css(".mobile-tab-bar.--views-tucked")
   end
@@ -332,22 +325,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     )
   end
 
-  it "takes the user from a topic back to the list they opened it from when they tap the current tab" do
-    category = Fabricate(:category)
-    topic = Fabricate(:post, topic: Fabricate(:topic, category:)).topic
-    visit(category.url)
-
-    PageObjects::Components::TopicList.new.visit_topic(topic)
-
-    expect(page).to have_current_path(%r{\A/t/})
-    expect(page).to have_css("html.mobile-tab-bar-nested")
-
-    tab_bar.click_tab("main")
-
-    expect(page).to have_current_path(category.url)
-  end
-
-  it "shows the full logo on a section's top level and a back button below it" do
+  it "shows the logo at the top level and returns there with the back button or active tab" do
     category = Fabricate(:category)
     topic = Fabricate(:post, topic: Fabricate(:topic, category:)).topic
     visit(category.url)
@@ -366,6 +344,16 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     expect(page).to have_current_path(category.url)
 
+    PageObjects::Components::TopicList.new.visit_topic(topic)
+    expect(page).to have_current_path(topic.url)
+    expect(page).to have_css("html.mobile-tab-bar-nested")
+
+    tab_bar.click_tab("main")
+
+    expect(page).to have_current_path(category.url)
+  end
+
+  it "shows the admin page title and back button in the header after a direct visit" do
     visit("/admin/users")
 
     expect(page).to have_css(".mobile-tab-bar-back")
@@ -377,15 +365,6 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_current_path("/admin/menu")
     expect(page).to have_no_css(".mobile-tab-bar-back")
     expect(page).to have_css(".d-header .title:not(.title--minimized)")
-  end
-
-  it "takes the user to search from the header, a page of its own outside the sections" do
-    visit("/latest")
-
-    find(".d-header-icons .search-dropdown").click
-
-    expect(page).to have_current_path("/search")
-    expect(tab_bar).to have_no_active_tab
   end
 
   it "leaves pages of their own outside the topics section" do
@@ -419,10 +398,21 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_css(forum_menu)
   end
 
-  it "keeps each tab leading to its own section after a profile opened from it" do
+  it "offers the forum menu on the admin page and keeps tab destinations after opening a profile" do
     visit("/admin/menu")
-    user_menu.open.click_profile_tab
-    find("#quick-access-profile .summary a").click
+
+    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
+
+    tab_bar.open_menu
+
+    expect(page).to have_css(forum_menu)
+    expect(page).to have_no_css(admin_menu)
+    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
+
+    forum_sidebar.click_outside
+    expect(forum_sidebar).to be_hidden
+
+    user_menu.open.click_profile_tab.click_summary
 
     expect(page).to have_current_path("/u/#{current_user.username}/summary")
     expect(tab_bar).to have_no_active_tab

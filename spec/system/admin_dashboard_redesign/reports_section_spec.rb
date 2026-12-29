@@ -73,7 +73,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       expect(modal).to have_no_move_down("core_report:topics")
     end
 
-    it "lets the admin select a report's text" do
+    it "lets admins drag reports by the handle without preventing text selection" do
       # A row is a drag source, and a draggable element turns a press-drag into a
       # drag rather than a selection. The grip is what should be draggable, so the
       # title and description stay selectable like any other text.
@@ -97,15 +97,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       )
 
       expect(page.evaluate_script("window.getSelection().toString()")).to be_present
-    end
-
-    it "reorders reports with a real browser drag" do
-      AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
-      AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
-
-      page.visit("/admin")
-      dashboard.open_manage_reports_via_cog
-      expect(modal).to have_open
+      expect(modal.enabled_identifiers).to eq(%w[core_report:signups core_report:topics])
 
       modal.drag_report("core_report:topics", "core_report:signups")
 
@@ -248,6 +240,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
     page.visit("/admin")
+    expect(dashboard).to have_card("core_report:signups")
     expect(dashboard).to have_no_label_for("core_report:signups")
   end
 

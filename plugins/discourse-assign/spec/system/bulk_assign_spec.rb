@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 describe "Assign | Bulk Assign" do
-  let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:assign_modal) { PageObjects::Modals::Assign.new }
   let(:assignee_chooser) { PageObjects::Components::SelectKit.new("#assignee-chooser") }
   let(:topic_list_header) { PageObjects::Components::TopicListHeader.new }
@@ -10,7 +9,7 @@ describe "Assign | Bulk Assign" do
   fab!(:staff_user) { Fabricate(:user, groups: [Group[:staff]]) }
   fab!(:admin)
   fab!(:assignable_group) { Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone]) }
-  fab!(:topics) { Fabricate.times(10, :post).map(&:topic) }
+  fab!(:topic) { Fabricate(:post).topic }
 
   before do
     SiteSetting.assign_enabled = true
@@ -23,7 +22,6 @@ describe "Assign | Bulk Assign" do
     it "can assign and unassign topics" do
       ## Assign
       visit "/latest"
-      topic = topics.first
 
       # Select Topic
       topic_list_header.click_bulk_select_button
@@ -36,7 +34,7 @@ describe "Assign | Bulk Assign" do
       expect(topic_list_header).to have_bulk_select_modal
 
       # Assign User
-      assign_modal.assignee = staff_user
+      assign_modal.search_for_assignee(staff_user)
 
       # Click Confirm
       topic_list_header.click_bulk_topics_confirm
@@ -62,14 +60,14 @@ describe "Assign | Bulk Assign" do
       topic_list_header.click_bulk_topics_confirm
       expect(assign_modal).to be_closed
 
-      # Reload and check that topic is now assigned
+      # Reload and check that the assignment is gone
       visit "/latest"
+      expect(topic_list).to have_topic(topic)
       expect(topic_list).to have_unassigned_status(topic)
     end
 
     it "can assign topics to a group" do
       visit "/latest"
-      topic = topics.first
 
       topic_list_header.click_bulk_select_button
       topic_list.click_topic_checkbox(topic)

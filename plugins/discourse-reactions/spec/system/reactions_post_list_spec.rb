@@ -26,14 +26,29 @@ describe "Reactions | Post reaction user list" do
     ).toggle!
   end
 
-  it "shows more info about reactions when clicking" do
+  it "filters the reaction users and opens a user card from the unfiltered popup" do
     sign_in(current_user)
     visit(post.url)
     expect(reactions_list).to have_reaction("heart")
 
     reactions_list.click_counter
-
     expect(popup).to be_open
+
+    expect(popup).to have_user(user_2.username)
+    expect(popup).to have_user(user_3.username)
+
+    popup.click_filter("heart")
+    expect(popup).to have_user(user_2.username)
+    expect(popup).to have_no_user(user_3.username)
+
+    popup.click_filter("clap")
+    expect(popup).to have_user(user_3.username)
+    expect(popup).to have_no_user(user_2.username)
+
+    popup.click_filter("all")
+    expect(popup).to have_user(user_2.username)
+    expect(popup).to have_user(user_3.username)
+
     find(".users-popup .users-popup__name[data-user-card=#{user_2.username}]").click
 
     expect(page).to have_css(".user-card.user-card-#{user_2.username}")
@@ -69,29 +84,5 @@ describe "Reactions | Post reaction user list" do
       text: user_2.username,
     )
     expect(page).to have_no_css(".users-popup__username")
-  end
-
-  it "filters the users popup by reaction" do
-    sign_in(current_user)
-    visit(post.url)
-    expect(reactions_list).to have_reaction("heart")
-
-    reactions_list.click_counter
-    expect(popup).to be_open
-
-    expect(popup).to have_user(user_2.username)
-    expect(popup).to have_user(user_3.username)
-
-    popup.click_filter("heart")
-    expect(popup).to have_user(user_2.username)
-    expect(popup).to have_no_user(user_3.username)
-
-    popup.click_filter("clap")
-    expect(popup).to have_user(user_3.username)
-    expect(popup).to have_no_user(user_2.username)
-
-    popup.click_filter("all")
-    expect(popup).to have_user(user_2.username)
-    expect(popup).to have_user(user_3.username)
   end
 end

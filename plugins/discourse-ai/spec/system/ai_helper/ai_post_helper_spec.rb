@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "AI Post helper" do
-  fab!(:user, :admin)
+  fab!(:user) { Fabricate(:admin, refresh_auto_groups: true) }
+  fab!(:fake_model)
   fab!(:non_member_group, :group)
   fab!(:topic)
   fab!(:post) do
@@ -28,8 +29,7 @@ RSpec.describe "AI Post helper" do
 
   before do
     enable_current_plugin
-    Group.find_by(id: Group::AUTO_GROUPS[:admins]).add(user)
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = fake_model.id
     SiteSetting.ai_helper_enabled = true
     Jobs.run_immediately!
     sign_in(user)
@@ -49,28 +49,15 @@ RSpec.describe "AI Post helper" do
   end
 
   context "when triggering AI helper in post" do
-    it "shows the Ask AI button in the post selection toolbar" do
+    it "opens desktop AI options, highlights the selection, and clears it on close" do
       select_post_text(post)
       expect(post_ai_helper).to have_post_selection_toolbar
       expect(post_ai_helper).to have_post_ai_helper
-    end
 
-    it "shows AI helper options after clicking the AI button" do
-      select_post_text(post)
       post_ai_helper.click_ai_button
-      expect(post_ai_helper).to have_no_post_selection_primary_buttons
       expect(post_ai_helper).to have_post_ai_helper_options
-    end
-
-    it "does not display the mobile post AI helper" do
-      select_post_text(post)
-      post_ai_helper.click_ai_button
+      expect(post_ai_helper).to have_no_post_selection_primary_buttons
       expect(post_ai_helper).to have_no_mobile_post_ai_helper
-    end
-
-    it "highlights the selected text after clicking the AI button and removes after closing" do
-      select_post_text(post)
-      post_ai_helper.click_ai_button
       expect(post_ai_helper).to have_highlighted_text
       find("article[data-post-id='#{post.id}']").click
       expect(post_ai_helper).to have_no_highlighted_text
@@ -80,8 +67,8 @@ RSpec.describe "AI Post helper" do
       select_post_text(post)
       post_ai_helper.click_ai_button
       topic_page.click_like_reaction_for(post)
-      wait_for { post.reload.like_count == 1 }
-      expect(post.like_count).to eq(1)
+      expect(topic_page).to have_like_count_for(post, 1)
+      expect(post.reload.like_count).to eq(1)
     end
 
     context "when using proofread mode" do

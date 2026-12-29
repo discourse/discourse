@@ -17,7 +17,7 @@ describe "Composer - Create event action" do
     sign_in(admin)
   end
 
-  it "opens the composer in event mode for events-type categories" do
+  it "starts in event mode for an Events category and creates a public event" do
     visit("/new-topic?category_id=#{events_category.id}")
 
     expect(composer).to have_value(
@@ -29,10 +29,7 @@ describe "Composer - Create event action" do
     expect(page).to have_css(
       "#reply-title[placeholder='#{I18n.t("js.discourse_post_event.composer.event_title_placeholder")}']",
     )
-  end
 
-  it "creates a topic with a parsed public event post when submitted" do
-    visit("/new-topic?category_id=#{events_category.id}")
     composer.fill_title("Team offsite kickoff")
     composer.create
 

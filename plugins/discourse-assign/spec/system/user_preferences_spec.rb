@@ -22,19 +22,16 @@ describe "Assign | User Preferences" do
 
     let(:when_assigned) { PageObjects::Components::SelectKit.new(selector) }
 
-    it "shows the 'when assigned' tracking user preference" do
+    it "supports changing the 'when assigned' tracking user preference" do
       visit "/my/preferences/tracking"
 
       expect(when_assigned).to have_selected_value("watch_topic")
-    end
-
-    it "supports changing the 'when assigned' tracking user preference" do
-      visit "/my/preferences/tracking"
 
       when_assigned.expand
       when_assigned.select_row_by_value("track_topic")
 
       page.find("button.save-changes").click
+      expect(page).to have_css(".save-button .saved")
       page.refresh
 
       expect(when_assigned).to have_selected_value("track_topic")

@@ -45,7 +45,7 @@ class QunitRunner
   end
 
   def run
-    ensure_playwright_chromium! if browser == "Chrome" && !@dry_run
+    ensure_chromium! if browser == "Chrome" && !@dry_run
 
     if @standalone_mode
       with_standalone_rails { run_tests }
@@ -202,18 +202,19 @@ class QunitRunner
 
     Dir
       .children(plugins_dir)
-      .sort
-      .select do |plugin_dir_name|
+      .filter_map do |plugin_dir_name|
         plugin_path = File.join(plugins_dir, plugin_dir_name)
-        next false unless File.directory?(plugin_path)
+        next unless File.directory?(plugin_path)
 
         # Check if plugin has tests
-        test_dirs = %w[test/javascripts test].map { |subdir| File.join(plugin_path, subdir) }
-        test_dirs.any? do |test_dir|
-          Dir.exist?(test_dir) && Dir.glob(File.join(test_dir, "**", TEST_FILE_GLOB)).any?
-        end
+        test_dir = File.join(plugin_path, "test")
+        next unless Dir.exist?(test_dir)
+
+        test_file_count = Dir.glob("{javascripts/,}**/#{TEST_FILE_GLOB}", base: test_dir).uniq.size
+        [plugin_dir_name, test_file_count] if test_file_count.positive?
       end
-      .map { |plugin_dir_name| resolve_plugin_namespace(plugin_dir_name) }
+      .sort_by { |plugin, test_file_count| [-test_file_count, plugin] }
+      .map { |plugin, _| resolve_plugin_namespace(plugin) }
   end
 
   def expand_directory_paths!
@@ -461,21 +462,12 @@ class QunitRunner
     ENV["TESTEM_DEFAULT_BROWSER"] || "Chrome"
   end
 
-  def ensure_playwright_chromium!
-    path =
-      IO.popen(
-        %w[node -p require('playwright-core').chromium.executablePath()],
-        chdir: rails_root,
-        err: File::NULL,
-        &:read
-      ).strip
+  def ensure_chromium!
+    path = IO.popen(["script/test-chromium"], chdir: rails_root, &:read).strip
+    exit 1 unless $?.success?
 
-    if !$?.success? || !File.exist?(path)
-      abort "Playwright's Chromium isn't installed. Run `pnpm playwright-install` and try again."
-    end
-
-    if !system(path, "--version", out: File::NULL, err: File::NULL)
-      abort "Playwright's Chromium is installed but can't start. On Linux, install its system libraries with `pnpm exec playwright install-deps chromium`."
+    unless system(path, "--version", out: File::NULL, err: File::NULL)
+      abort "Chromium is installed but can't start. On Linux, run `bundle exec mini_capybara_driver install-deps chromium` and try again."
     end
   end
 

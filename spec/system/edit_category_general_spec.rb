@@ -9,7 +9,7 @@ describe "Edit Category General" do
   before { sign_in(admin) }
 
   context "when changing background color" do
-    it "displays an error when the hex code is invalid" do
+    it "shows errors for invalid hex colors and saves a corrected color" do
       category_page.visit_general(category)
 
       form.field("color").fill_in("ABZ")
@@ -23,10 +23,6 @@ describe "Edit Category General" do
       expect(form.field("color")).to have_errors(
         I18n.t("js.category.color_validations.incorrect_length"),
       )
-    end
-
-    it "saves successfully when the hex code is valid" do
-      category_page.visit_general(category)
 
       form.field("color").fill_in("AB1")
       category_page.save_settings

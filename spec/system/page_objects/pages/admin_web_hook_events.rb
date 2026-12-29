@@ -12,6 +12,10 @@ module PageObjects
         find(".select-kit-header", text: "All Events").click
       end
 
+      def open_filter(current_option)
+        find(".select-kit-header", text: current_option).click
+      end
+
       def click_filter_delivered
         find(".select-kit-row", text: "Delivered").click
       end

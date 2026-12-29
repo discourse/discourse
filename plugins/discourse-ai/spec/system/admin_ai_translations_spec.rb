@@ -2,13 +2,14 @@
 
 describe "Admin AI translations" do
   fab!(:admin)
+  fab!(:llm_model, :fake_model)
   let(:translations_page) { PageObjects::Pages::AdminAiTranslations.new }
   let(:form) { PageObjects::Components::FormKit.new(".ai-translations__settings-panel") }
   let(:toasts) { PageObjects::Components::Toasts.new }
 
   before do
     enable_current_plugin
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = llm_model.id
 
     allow(DiscourseAi::Translation).to receive(:has_llm_model?).and_return(true)
     allow(DiscourseAi::Translation::Progress).to receive(:fetch).and_return(
@@ -67,7 +68,7 @@ describe "Admin AI translations" do
       translations_page.visit
     end
 
-    it "displays the translations page with model progress cards" do
+    it "shows translation progress and links to core language settings" do
       expect(translations_page).to have_translations_page
       expect(page).to have_content(I18n.t("js.discourse_ai.translations.title"))
       expect(page).to have_content(I18n.t("js.discourse_ai.translations.description"))
@@ -104,24 +105,14 @@ describe "Admin AI translations" do
       )
 
       screenshot_marker(label: "ai-admin-translations", only: "desktop")
-    end
 
-    it "links to the remaining core language settings" do
       find(".ai-translations__more-settings").click
       expect(page).to have_current_path("/admin/config/localization")
     end
 
-    it "toggles the selected target for the upcoming details panel" do
-      translations_page.toggle_target("post")
-      expect(translations_page).to have_expanded_target("post")
-
-      translations_page.toggle_target("post")
-      expect(translations_page).to have_no_expanded_target
-    end
-
     it "loads and reuses per-target locale details when a card is expanded" do
       translations_page.toggle_target("post")
-
+      expect(translations_page).to have_expanded_target("post")
       expect(translations_page).to have_detail_table
       expect(translations_page).to have_detail_row(
         locale: "en",
@@ -131,6 +122,7 @@ describe "Admin AI translations" do
       )
 
       translations_page.toggle_target("post")
+      expect(translations_page).to have_no_expanded_target
       expect(translations_page).to have_no_detail_table
 
       translations_page.toggle_target("post")

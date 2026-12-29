@@ -16,12 +16,12 @@ module PageObjects
       end
 
       def accept_solution(post)
-        within_post(post) { find(UNACCEPTED_BUTTON_SELECTOR).click }
+        change_solution(post, UNACCEPTED_BUTTON_SELECTOR)
         self
       end
 
       def unaccept_solution(post)
-        within_post(post) { find(ACCEPTED_BUTTON_SELECTOR).click }
+        change_solution(post, ACCEPTED_BUTTON_SELECTOR)
         self
       end
 
@@ -63,7 +63,7 @@ module PageObjects
       end
 
       def toggle_solution_excerpt(post)
-        within(accepted_answer_selector(post)) { find(QUOTE_TOGGLE_SELECTOR).click }
+        locator("#{accepted_answer_selector(post)} #{QUOTE_TOGGLE_SELECTOR}").click
         self
       end
 
@@ -75,7 +75,20 @@ module PageObjects
         has_css?("#{accepted_answer_selector(post)}:not([data-expanded])")
       end
 
+      def wait_for_solution_update(topic, message_id)
+        wait_for_browser_condition(<<~JS, "/topic/#{topic.id}", message_id)
+          window.MessageBus?.callbacks.some(
+            (callback) => callback.channel === arguments[0] && callback.last_id >= arguments[1]
+          )
+        JS
+        page.driver.with_browser_page(&:settled)
+      end
+
       private
+
+      def change_solution(post, button)
+        within_post(post) { find(button).click }
+      end
 
       def accepted_answer_selector(post)
         "#{ACCEPTED_ANSWER_SELECTOR}[data-post='#{post.post_number}']"
