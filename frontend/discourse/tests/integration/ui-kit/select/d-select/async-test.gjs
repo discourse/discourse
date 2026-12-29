@@ -1531,7 +1531,7 @@ module(
       assert.deepEqual(names(), ["Bilberry"], "the answer replaces them");
     });
 
-    test("a promise after a synchronous answer shows the skeleton on the keystroke", async function (assert) {
+    test("a promise after a synchronous answer keeps the earlier rows until the loading delay", async function (assert) {
       const answers = {};
       const load = (filter) =>
         filter
@@ -1550,10 +1550,17 @@ module(
       const typed = dSelect().search("b", { settle: false });
       assert.true(Boolean(answers.b), "the query is asked at once");
       await typed;
-      assert.deepEqual(names(), [], "the earlier rows are gone");
-      assert
-        .dom(".d-select__skeleton")
-        .exists("the skeleton shows in the keystroke's render");
+      assert.deepEqual(
+        names(),
+        ["Apple", "Banana"],
+        "the earlier rows stay in the keystroke's render"
+      );
+      await waitUntil(() => find(".d-select__skeleton"));
+      assert.deepEqual(
+        names(),
+        [],
+        "the skeleton replaces them once the loading delay passes"
+      );
 
       await dSelect().search("bi", { settle: false });
       assert.deepEqual(
