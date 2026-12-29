@@ -261,4 +261,82 @@ module("Unit | Service | media-optimization-worker", function (hooks) {
       "preserves the GIF fileId"
     );
   });
+
+  test("terminates an idle worker and clears upload data after file completion", async function (assert) {
+    const job = this.optimize("photo");
+    await this.clock.tickAsync(0);
+    assert.notStrictEqual(
+      this.service.currentComposerUploadData,
+      null,
+      "retains upload data while the job is pending"
+    );
+
+    this.workers[0].onmessage({
+      data: {
+        type: "file",
+        fileId: "photo",
+        fileName: "photo.jpg",
+        outputType: "image/jpeg",
+        file: new ArrayBuffer(4),
+      },
+    });
+    await this.clock.tickAsync(0);
+
+    assert.true(job.settled, "settles the completed upload");
+    assert.strictEqual(
+      this.service.currentComposerUploadData,
+      null,
+      "clears upload data once no jobs remain pending"
+    );
+    assert.false(
+      this.workers[0].terminate.called,
+      "keeps the worker warm before the idle timeout expires"
+    );
+
+    await this.clock.tickAsync(29_999);
+    assert.false(
+      this.workers[0].terminate.called,
+      "does not terminate before 30 seconds of idleness"
+    );
+
+    await this.clock.tickAsync(1);
+    assert.true(
+      this.workers[0].terminate.calledOnce,
+      "terminates the worker after 30 seconds of idleness"
+    );
+  });
+
+  test("a new upload cancels the pending idle termination timer", async function (assert) {
+    this.optimize("first");
+    await this.clock.tickAsync(0);
+    this.workers[0].onmessage({
+      data: { type: "skipped", fileId: "first", fileName: "first.jpg" },
+    });
+    await this.clock.tickAsync(20_000);
+
+    const second = this.optimize("second");
+    await this.clock.tickAsync(15_000);
+
+    assert.false(
+      this.workers[0].terminate.called,
+      "keeps the worker alive past the first idle deadline while a new upload runs"
+    );
+    assert.strictEqual(
+      this.workers.length,
+      1,
+      "reuses the existing worker for the second upload"
+    );
+
+    this.workers[0].onmessage({
+      data: { type: "skipped", fileId: "second", fileName: "second.jpg" },
+    });
+    await this.clock.tickAsync(0);
+    assert.true(second.settled, "settles the second upload");
+
+    await this.clock.tickAsync(30_000);
+    assert.true(
+      this.workers[0].terminate.calledOnce,
+      "terminates 30 seconds after the second upload finishes"
+    );
+  });
 });
