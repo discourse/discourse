@@ -848,7 +848,7 @@ def update_specific_upload_security_no_login_required
   SQL
   puts "Marked #{post_upload_ids_marked_secure.length} uploads as secure."
 
-  # Anything in a public category or a regular topic should not be secure.
+  # Anything outside of a secure context should not be secure.
   post_upload_ids_marked_not_secure =
     DB.query_single(<<~SQL, pm_only: SiteSetting.secure_uploads_pm_only?)
     WITH upl AS (
@@ -857,9 +857,8 @@ def update_specific_upload_security_no_login_required
       INNER JOIN posts ON posts.id = upload_references.target_id AND upload_references.target_type = 'Post'
       INNER JOIN topics ON topics.id = posts.topic_id
       LEFT JOIN categories ON categories.id = topics.category_id
-      WHERE (topics.archetype = 'regular' AND topics.category_id IS NOT NULL AND NOT categories.read_restricted) OR
-            (topics.archetype = 'regular' AND topics.category_id IS NULL) OR
-            (topics.archetype = 'regular' AND :pm_only)
+      WHERE topics.archetype <> 'private_message' AND
+            (:pm_only OR topics.category_id IS NULL OR NOT categories.read_restricted)
     )
     UPDATE uploads
     SET secure = false,

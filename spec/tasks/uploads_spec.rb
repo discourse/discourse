@@ -192,6 +192,13 @@ RSpec.describe "tasks/uploads" do
           end
         end
 
+        it "sets the upload in a public banner topic to not secure" do
+          post_3.topic.update!(archetype: Archetype.banner)
+          upload_2.update!(secure: true)
+          invoke_task
+          expect(upload_2.reload.secure).to eq(false)
+        end
+
         it "keeps private uploads secure when another upload changes to not secure" do
           pm_upload, draft_upload = Fabricate.times(2, :upload_s3, secure: true)
           UploadReference.create!(target: Fabricate(:private_message_post), upload: pm_upload)
