@@ -3659,6 +3659,45 @@ RSpec.describe Email::Receiver do
         expect { process(:reply_user_not_matching_but_known) }.to change { topic.posts.count }
       end
 
+      context "when other headers name a user copied on an earlier email" do
+        fab!(:copied_user) { Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true) }
+
+        let(:mail) do
+          mail = Mail.new(email(:reply_user_matching))
+          mail.reply_to = copied_user.email
+          mail[:x_original_from] = copied_user.email
+          mail
+        end
+
+        before do
+          Fabricate(
+            :incoming_email,
+            to_addresses: "reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com",
+            cc_addresses: copied_user.email,
+            topic: topic,
+            post: post,
+            user: user,
+          )
+        end
+
+        it "posts the reply as the sender in the From header" do
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(topic.posts.last.user).to eq(user)
+        end
+
+        it "posts as the sender in the From header when also sent to a category" do
+          SiteSetting.email_in = true
+          SiteSetting.email_in_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+          category.update!(email_in: "category@bar.com")
+          mail.to = ["category@bar.com", *mail.to]
+
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(Post.last.user).to eq(user)
+        end
+      end
+
       it "re-enables user's PM email notifications when user replies to a private topic" do
         topic.update_columns(category_id: nil, archetype: Archetype.private_message)
         topic.allowed_users << user
