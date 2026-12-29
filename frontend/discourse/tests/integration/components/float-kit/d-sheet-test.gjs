@@ -12,6 +12,7 @@ import sinon from "sinon";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
+  assertSheetCollapsed,
   assertSheetOpen,
   setupSheetLayout,
   SHORT_SHEET_ANIMATION,
@@ -214,6 +215,9 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       sheetController.isOpen,
       "the opening completion still resolves to open"
     );
+
+    await click(".dismiss-during-opening");
+    await assertSheetCollapsed(assert);
   });
 
   test.each(

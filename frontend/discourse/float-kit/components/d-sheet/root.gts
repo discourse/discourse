@@ -216,7 +216,10 @@ export default class Root extends Component<{
 
   @action
   dismiss() {
-    if (this.isControlled) {
+    // A request during entry can set presentation to false before closing is allowed.
+    if (!this.effectivePresented && this.sheet.isOpen) {
+      this.sheet.close();
+    } else if (this.isControlled) {
       this.args.onPresentedChange?.(false);
     } else {
       this.internalPresented = false;
