@@ -3487,10 +3487,37 @@ RSpec.describe User do
       expect(user.staged).to eq(false)
     end
 
+    it "keeps the email confirmed" do
+      Fabricate(:email_token, user:, confirmed: true)
+
+      user.unstage!
+
+      expect(user).to be_email_confirmed
+    end
+
     it "triggers an event" do
       event = DiscourseEvent.track(:user_unstaged) { user.unstage! }
       expect(event).to be_present
       expect(event[:params].first).to eq(user)
+    end
+  end
+
+  describe "#update!" do
+    fab!(:registrant, :inactive_user)
+
+    it "removes unverified credentials when activating the account" do
+      Fabricate(:user_associated_account, user: registrant, provider_name: "github")
+
+      registrant.update!(active: true)
+
+      expect(registrant).not_to have_password
+      expect(registrant.user_associated_accounts).to be_empty
+    end
+
+    it "keeps a password set while activating the account" do
+      registrant.update!(active: true, password: "a-brand-new-password")
+
+      expect(registrant.reload.confirm_password?("a-brand-new-password")).to eq(true)
     end
   end
 
