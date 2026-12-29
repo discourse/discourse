@@ -52,13 +52,7 @@ export default class extends DiscourseRoute {
             this.#openComposer(params, groupname);
           } else {
             this.dialog.alert(
-<<<<<<< refs/backport/target
               i18n("composer.cant_send_pm", { username: groupname })
-=======
-              i18n("composer.cant_send_pm", {
-                username: groupname,
-              })
->>>>>>> refs/backport/source
             );
           }
         })

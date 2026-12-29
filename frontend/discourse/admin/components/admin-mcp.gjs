@@ -22,12 +22,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
-<<<<<<< refs/backport/target
-import { clipboardCopy, escapeExpression } from "discourse/lib/utilities";
-=======
-import legacyPickOne from "discourse/lib/legacy-pick-one";
 import { clipboardCopy } from "discourse/lib/utilities";
->>>>>>> refs/backport/source
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
