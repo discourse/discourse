@@ -33,8 +33,6 @@ export default class ScrollController {
   @tracked scrollOngoing = false;
   @tracked overflowX = true;
   @tracked overflowY = true;
-  @tracked scrollTrapX = false;
-  @tracked scrollTrapY = false;
   declare axis: "x" | "y" | null;
   declare pageScroll: boolean | null;
   declare safeArea: Required<ScrollConfiguration>["safeArea"];

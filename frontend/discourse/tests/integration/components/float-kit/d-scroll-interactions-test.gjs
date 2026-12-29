@@ -100,6 +100,9 @@ module(
       assert
         .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
         .doesNotExist("the initial gesture trap is disabled");
+      assert
+        .dom("[data-d-scroll~='content'][data-d-scroll~='trap-y']")
+        .doesNotExist("the content starts untrapped");
 
       scrollGestureTrap.value = true;
       await settled();
@@ -107,6 +110,11 @@ module(
       assert
         .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
         .exists("the updated gesture trap is enabled");
+      assert
+        .dom(
+          "[data-d-scroll~='content'][data-d-scroll~='trap-x'][data-d-scroll~='trap-y']"
+        )
+        .exists("the content applies both updated traps");
     });
 
     test("reconnects asymmetric gesture observers when trap values change", async function (assert) {

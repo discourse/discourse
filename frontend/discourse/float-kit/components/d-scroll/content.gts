@@ -41,11 +41,6 @@ export default class DScrollContent extends Component<{
       role={{this.view.computedRole}}
       style={{this.view.combinedStyle}}
       tabindex={{this.view.computedTabIndex}}
-      {{this.view.syncScrollTrapState
-        @controller
-        this.view.scrollTrapX
-        this.view.scrollTrapY
-      }}
       {{this.view.registerElement @controller}}
       {{on "scroll" this.view.onScrollEvent passive=true}}
       {{on "scrollend" this.view.handleScrollEnd}}
@@ -83,8 +78,8 @@ export default class DScrollContent extends Component<{
           "content"
           (if @controller.overflowX "overflow-x" "no-overflow-x")
           (if @controller.overflowY "overflow-y" "no-overflow-y")
-          (if @controller.scrollTrapX "trap-x")
-          (if @controller.scrollTrapY "trap-y")
+          (if this.view.scrollTrapX "trap-x")
+          (if this.view.scrollTrapY "trap-y")
           mirrorTargetTokens=this.view.scrollContainerDataAttribute
           mirrorTo=parentElement
         }}

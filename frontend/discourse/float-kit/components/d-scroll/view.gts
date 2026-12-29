@@ -127,19 +127,6 @@ export default class DScrollView extends Component<{
     this.gestureTrapHandler.registerEndSpy(element);
     return () => this.gestureTrapHandler.unregisterEndSpy(element);
   });
-  syncScrollTrapState = modifier(
-    (
-      _element: HTMLElement,
-      [controller, scrollTrapX, scrollTrapY]: [
-        ScrollController,
-        boolean,
-        boolean,
-      ]
-    ) => {
-      controller.scrollTrapX = scrollTrapX;
-      controller.scrollTrapY = scrollTrapY;
-    }
-  );
 
   configureController = modifier(
     (
