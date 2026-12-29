@@ -35,7 +35,7 @@ export default class StaffActionLogsState extends EmberObject {
   /** @type {import("discourse/models/result-set").default | (import("@ember/object").default & { loadingMore: boolean }) | null} */
   model = null;
 
-  /** @type {import("@ember/object").default & { action_name?: string, action_id?: number, custom_type?: string, acting_user?: string, target_user?: string, subject?: string, search?: string } | null} */
+  /** @type {{ action_name?: string, action_id?: number, custom_type?: string, acting_user?: string, target_user?: string, subject?: string, search?: string } | null} */
   filters = null;
 
   /** What the search starts with. @type {string | undefined} */
@@ -155,34 +155,23 @@ export default class StaffActionLogsState extends EmberObject {
   resetFilters() {
     this.setProperties({
       model: EmberObject.create({ loadingMore: true }),
-      filters: EmberObject.create(),
+      filters: {},
     });
     this.scheduleRefresh();
   }
 
+  // Replaces the filters: Ember misses changes to keys deleted in place.
   changeFilters(props) {
-    this.set("model", EmberObject.create({ loadingMore: true }));
-
-    if (!this.filters) {
-      this.set("filters", EmberObject.create());
-    }
-
-    Object.keys(props).forEach((key) => {
-      if (props[key] === undefined || props[key] === null) {
-        this.filters.set(key, undefined);
-        delete this.filters[key];
-      } else {
-        this.filters.set(key, props[key]);
-      }
+    const filters = Object.fromEntries(
+      Object.entries({ ...this.filters, ...props }).filter(
+        ([, value]) => value !== undefined && value !== null
+      )
+    );
+    this.setProperties({
+      model: EmberObject.create({ loadingMore: true }),
+      filters,
     });
-
-    if (this.onFiltersChange) {
-      this.onFiltersChange(this.filters);
-    } else {
-      // Today's page gets new filters back from the URL; without one, the
-      // mutated filters need a change notification.
-      this.notifyPropertyChange("filters");
-    }
+    this.onFiltersChange?.(filters);
     this.scheduleRefresh();
   }
 

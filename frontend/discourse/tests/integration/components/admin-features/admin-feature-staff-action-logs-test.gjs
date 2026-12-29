@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { click, render, select } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
@@ -69,6 +69,48 @@ module(
         target_user: "sam",
         acting_user: "eviltrout",
       });
+    });
+
+    test("shows the action picked after resetting saved filters", async function (assert) {
+      pretender.get("/admin/logs/staff_action_logs", () =>
+        response({
+          staff_action_logs: [],
+          extras: {
+            user_history_actions: [
+              { id: "change_site_setting", action_id: 3 },
+              { id: "suspend_user", action_id: 10 },
+            ],
+          },
+        })
+      );
+      const params = new TabQueryParams({
+        filters: '{"action_name":"change_site_setting","action_id":3}',
+      });
+
+      await render(
+        <template>
+          <AdminFeatureStaffActionLogs
+            @onChangeQueryParams={{params.change}}
+            @queryParams={{params.values}}
+          />
+        </template>
+      );
+      assert
+        .dom(".d-filter-controls__dropdown")
+        .hasValue("change_site_setting");
+
+      await click(".d-filter-controls__reset");
+      await select(".d-filter-controls__dropdown", "suspend_user");
+
+      assert.dom(".d-filter-controls__dropdown").hasValue("suspend_user");
+      assert.dom(".d-filter-controls__reset").isEnabled();
+      assert.deepEqual(JSON.parse(params.values.filters), {
+        action_name: "suspend_user",
+        action_id: 10,
+      });
+
+      await click(".d-filter-controls__reset");
+      assert.strictEqual(params.values.filters, null);
     });
 
     test("keeps the date range in the tab's query params", async function (assert) {

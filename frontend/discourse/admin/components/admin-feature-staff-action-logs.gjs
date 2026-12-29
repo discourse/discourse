@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import EmberObject from "@ember/object";
 import { getOwner, setOwner } from "@ember/owner";
 import AdminStaffActionLogs from "discourse/admin/components/admin-staff-action-logs";
 import StaffActionLogsState from "discourse/admin/lib/staff-action-logs-state";
@@ -41,7 +40,7 @@ export default class AdminFeatureStaffActionLogs extends Component {
     const filters = parseFilters(savedFilters);
     if (filters) {
       state.setProperties({
-        filters: EmberObject.create(filters),
+        filters,
         initialSearch: filters.search,
         search: filters.search,
       });
@@ -51,7 +50,6 @@ export default class AdminFeatureStaffActionLogs extends Component {
       this.args.onChangeQueryParams?.({
         filters: empty ? null : JSON.stringify(changed),
       });
-      state.notifyPropertyChange("filters");
     };
     state.onDateRangeChange = ({ from, to }) =>
       this.args.onChangeQueryParams?.({
