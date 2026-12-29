@@ -48,9 +48,8 @@ export interface SelectPresentationConfig {
   disabled?: boolean;
   /**
    * The marker of the held options: an icon shown on held options, or a pair that shows
-   * `selected` on held options and `unselected` on the others. Without one, a single select draws
-   * a check, and `false` leaves it without a marker. A multi-select draws checkboxes without one,
-   * and asserts on `false`.
+   * `selected` on held options and `unselected` on the others. A single select has no marker
+   * without one. A multi-select draws checkboxes without one, and asserts on `false`.
    */
   markerIcon?: SelectMarkerIcon | false | null;
 }
