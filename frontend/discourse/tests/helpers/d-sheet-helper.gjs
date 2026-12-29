@@ -17,12 +17,20 @@ const VIEW = "[data-d-sheet~='view']";
 const OPEN_VIEW = `${VIEW}[data-d-sheet~='staging-none']:not([data-d-sheet~='closed'])`;
 const CLOSED_VIEW = `${VIEW}[data-d-sheet~='closed']`;
 
+export const SHORT_SHEET_ANIMATION = {
+  duration: 200,
+  easing: "linear",
+  skip: false,
+};
+
 export function skipSheetAnimations() {
+  const reducedMotion = { matches: true };
   sinon
     .stub(window, "matchMedia")
     .callThrough()
     .withArgs("(prefers-reduced-motion: reduce)")
-    .returns({ matches: true });
+    .returns(reducedMotion);
+  return reducedMotion;
 }
 
 export function setupSheetLayout(hooks) {

@@ -7,6 +7,7 @@ import {
   triggerEvent,
   triggerKeyEvent,
   waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -137,6 +138,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("a paused progress bar cannot dismiss a toast", async function (assert) {
+    skipSheetAnimations();
     const toasts = this.owner.lookup("service:toasts");
     toasts.success({
       data: { message: "Saved" },
@@ -280,6 +282,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("a burst of notifications releases a displaced closing toast", async function (assert) {
+    const reducedMotion = skipSheetAnimations();
     const toasts = this.owner.lookup("service:toasts");
     const show = (message) =>
       toasts.show({ autoClose: false, data: { message } });
@@ -287,10 +290,31 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
     const outgoing = show("Exiting");
     await render(<template><DToasts /></template>);
     await waitForSheetOpen({ count: 2 });
+    reducedMotion.matches = false;
     await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
     assert.true(outgoing.dismissed);
+    const closing = find(".d-toast[data-d-sheet~='staging-closing']");
+    assert
+      .dom(closing)
+      .includesText("Exiting", "the burst interrupts a closing toast");
+    const wrapper = closing.querySelector("[data-d-sheet~='content-wrapper']");
+    await waitUntil(
+      () =>
+        wrapper
+          .getAnimations()
+          .some((animation) => animation.playState === "running"),
+      {
+        timeoutMessage:
+          "the outgoing toast starts animating before displacement",
+      }
+    );
 
+    reducedMotion.matches = true;
     const incoming = ["A", "B", "C"].map(show);
+    assert.false(
+      toasts.activeToasts.includes(outgoing),
+      "displacement releases the closing toast immediately"
+    );
     await waitForSheetOpen({ count: 3 });
     assert.dom(".d-toast").exists({ count: 3 });
     for (const toast of incoming) {

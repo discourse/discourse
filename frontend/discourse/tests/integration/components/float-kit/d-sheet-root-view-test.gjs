@@ -14,11 +14,11 @@ import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   setupSheetLayout,
+  SHORT_SHEET_ANIMATION,
   waitForSheetOpen,
 } from "discourse/tests/helpers/d-sheet-helper";
 
 const SKIPPED_ANIMATION_SETTINGS = { skip: true };
-const ANIMATED_ANIMATION_SETTINGS = { skip: false };
 
 async function renderStackedSheet(
   owner,
@@ -356,7 +356,8 @@ module(
           >
             <DSheet.Portal @sheet={{sheet}}>
               <DSheet.View
-                @enteringAnimationSettings={{ANIMATED_ANIMATION_SETTINGS}}
+                @enteringAnimationSettings={{SHORT_SHEET_ANIMATION}}
+                @exitingAnimationSettings={{SHORT_SHEET_ANIMATION}}
                 @onTravel={{onTravel}}
                 @sheet={{sheet}}
                 @swipe={{false}}

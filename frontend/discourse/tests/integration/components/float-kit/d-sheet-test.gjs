@@ -14,6 +14,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetOpen,
   setupSheetLayout,
+  SHORT_SHEET_ANIMATION,
   skipSheetAnimations,
   useSheetUnmountClock,
   waitForSheetOpen,
@@ -140,6 +141,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View
               data-render-count={{renderCount.value}}
+              @enteringAnimationSettings={{SHORT_SHEET_ANIMATION}}
               @onTravel={{onTravel}}
               @sheet={{sheet}}
             >
@@ -274,7 +276,11 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       <template>
         <DSheet.Root @defaultPresented={{true}} as |sheet|>
           <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @sheet={{sheet}} @swipe={{false}}>
+            <DSheet.View
+              @enteringAnimationSettings={{hash skip=true}}
+              @sheet={{sheet}}
+              @swipe={{false}}
+            >
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
                 <ContentTag>
                   <DSheet.Trigger
@@ -509,7 +515,11 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
             Open
           </DSheet.Trigger>
           <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @sheet={{sheet}}>
+            <DSheet.View
+              @enteringAnimationSettings={{SHORT_SHEET_ANIMATION}}
+              @exitingAnimationSettings={{SHORT_SHEET_ANIMATION}}
+              @sheet={{sheet}}
+            >
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
                 <ContentTag>
                   <DSheet.Trigger
@@ -624,6 +634,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
           >Open</DSheet.Trigger>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View
+              @enteringAnimationSettings={{SHORT_SHEET_ANIMATION}}
               @sheet={{sheet}}
               @shouldRenderView={{shouldRenderView}}
             >

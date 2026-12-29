@@ -143,6 +143,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   );
 
   test("the WebKit backdrop dims the theme color until dismissal", async function (assert) {
+    skipSheetAnimations();
     await withWebKitThemeColor(async (meta) => {
       await renderSheet(DBottomSheet);
       await click(".open-sheet");
@@ -230,6 +231,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   });
 
   test("travel only dismisses the keyboard after expansion", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DBottomSheet

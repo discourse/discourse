@@ -231,7 +231,9 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
   });
 
   test("closing nested stack returns to parent", async function (assert) {
+    const reducedMotion = skipSheetAnimations();
     const { parentView, parentContent } = await openParentStack();
+    reducedMotion.matches = false;
     const parentScrollContainer = parentContent.closest(
       "[data-d-sheet~='scroll-container']"
     );
