@@ -95,15 +95,8 @@ import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
 import { _clearSnapshots as _clearComposerActionsSnapshotsOld } from "discourse/select-kit/components/composer-actions";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
-import {
-<<<<<<< refs/backport/target
-=======
-  noteKeyboardEvidence,
-  resetInteractionModality,
-} from "discourse/services/capabilities";
 import { clearComposerSaveErrorCallback } from "discourse/services/composer";
 import {
->>>>>>> refs/backport/source
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
   PLATFORM_KEY_MODIFIER,

@@ -1,7 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { setOwner } from "@ember/owner";
 import { service } from "@ember/service";
-import { trustHTML } from "@ember/template";
 import { isPresent } from "@ember/utils";
 import SidebarSectionForm from "discourse/components/modal/sidebar-section-form";
 import { ajax } from "discourse/lib/ajax";
@@ -90,7 +89,6 @@ export default class Section {
     this.links.splice(position - 1, 0, link);
   }
 
-<<<<<<< refs/backport/target
   @bind
   reorder() {
     return ajax(`/sidebar_sections/reorder`, {
@@ -101,25 +99,6 @@ export default class Section {
         sidebar_section_id: this.section.id,
         links_order: this.links.map((link) => link.id),
       }),
-=======
-  /**
-   * Where a link sits right now. The drag payload only snapshots the list at
-   * `dragstart`, and the drop may land in a different one.
-   */
-  #indexOfLink(linkId) {
-    return this.links.findIndex((link) => link.id === linkId);
-  }
-
-  #confirmPublicChange() {
-    return new Promise((resolve) => {
-      this.dialog.yesNoConfirm({
-        message: trustHTML(
-          i18n("sidebar.sections.custom.update_public_confirm")
-        ),
-        didConfirm: () => resolve(true),
-        didCancel: () => resolve(false),
-      });
->>>>>>> refs/backport/source
     });
   }
 }

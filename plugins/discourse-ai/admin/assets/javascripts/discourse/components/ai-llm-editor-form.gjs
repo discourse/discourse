@@ -13,10 +13,7 @@ import {
   removeValueFromArray,
 } from "discourse/lib/array-tools";
 import { groupPath } from "discourse/lib/url";
-<<<<<<< refs/backport/target
 import { eq, gt, not } from "discourse/truth-helpers";
-=======
->>>>>>> refs/backport/source
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -288,7 +285,6 @@ export default class AiLlmEditorForm extends Component {
   }
 
   @action
-<<<<<<< refs/backport/target
   delete() {
     return this.dialog.confirm({
       message: i18n("discourse_ai.llms.confirm_delete"),
@@ -304,66 +300,6 @@ export default class AiLlmEditorForm extends Component {
           .catch(popupAjaxError);
       },
     });
-=======
-  async delete() {
-    if (this.isDeleting) {
-      return;
-    }
-
-    this.isDeleting = true;
-    const model = this.args.model;
-
-    try {
-      const {
-        agent_names: agentNames = [],
-        clear_site_default: clearSiteDefault,
-      } = await model.deletionPreview();
-      const reassignAgents = agentNames.length > 0;
-      const confirmation = {};
-      if (reassignAgents || clearSiteDefault) {
-        confirmation.title = i18n("discourse_ai.llms.delete_model_title", {
-          model: model.display_name,
-        });
-      }
-      if (reassignAgents) {
-        confirmation.bodyComponent = AiLlmReassignment;
-        confirmation.bodyComponentModel = {
-          agentNames,
-          clearSiteDefault,
-        };
-        confirmation.confirmButtonLabel =
-          "discourse_ai.llms.delete_and_reassign";
-      } else if (clearSiteDefault) {
-        confirmation.message = i18n("discourse_ai.llms.confirm_clear_default");
-        confirmation.confirmButtonLabel =
-          "discourse_ai.llms.clear_default_and_delete";
-      } else {
-        confirmation.message = i18n("discourse_ai.llms.confirm_delete");
-      }
-
-      const confirmed = await this.dialog.deleteConfirm(confirmation);
-
-      if (!confirmed) {
-        return;
-      }
-
-      if (reassignAgents || clearSiteDefault) {
-        await model.destroyWithOptions({
-          reassign_agents: reassignAgents,
-          clear_site_default: clearSiteDefault,
-        });
-      } else {
-        await model.destroyRecord();
-      }
-
-      removeValueFromArray(this.args.llms.content, model);
-      this.router.transitionTo("adminPlugins.show.discourse-ai-models.index");
-    } catch (error) {
-      this.dialog.alert(extractError(error));
-    } finally {
-      this.isDeleting = false;
-    }
->>>>>>> refs/backport/source
   }
 
   @action
