@@ -10,9 +10,7 @@ const FIXED_ELEMENT_SELECTOR = '[data-d-sheet~="view"]';
 export default class SheetRegistry extends Service {
   @service declare sheetLayerStore: SheetLayerStoreService;
 
-  #scrollLocks = new Set<string>();
-  #scrollLockListeners?: AbortController;
-  #scrollbarCompensation?: { x: string; y: string };
+  #scrollLock?: ReturnType<typeof lockPageScroll>;
   #deactivatedViewState = new WeakMap<
     HTMLElement,
     {
@@ -20,14 +18,13 @@ export default class SheetRegistry extends Service {
       releaseInert?: () => void;
     }
   >();
-  #scrollLockStyles = new Map<HTMLElement, InlineStyles>();
 
   willDestroy(): void {
     super.willDestroy();
 
     this.sheetLayerStore.cleanupInert();
-    this.#disableScrollLock();
-    this.#scrollLocks.clear();
+    this.#scrollLock?.release();
+    this.#scrollLock = undefined;
   }
 
   /** Activate a sheet, even if its view has yet to mount. */
@@ -62,7 +59,7 @@ export default class SheetRegistry extends Service {
     }
 
     const recoverFocus =
-      Boolean(inertOutside) && !this.#scrollLocks.has(controller.id);
+      Boolean(inertOutside) && !this.#scrollLock?.owners.has(controller.id);
     this.#updateScrollLock(controller.id, inertOutside);
     this.#syncView(controller.view, inertOutside);
     this.sheetLayerStore.recalculateInertOutside({ recoverFocus });
@@ -76,7 +73,7 @@ export default class SheetRegistry extends Service {
       ?.setAttribute("tabindex", "-1");
 
     if (!this.sheetLayerStore.hasSheet(controller)) {
-      this.#applyScrollbarCompensation(view);
+      this.#scrollLock?.compensate(view);
       view.removeAttribute("aria-modal");
       return;
     }
@@ -98,76 +95,15 @@ export default class SheetRegistry extends Service {
 
   #updateScrollLock(id: string, shouldLock: boolean) {
     if (shouldLock) {
-      if (!this.#scrollLocks.size) {
-        this.#enableScrollLock();
-      }
-      this.#scrollLocks.add(id);
-    } else if (this.#scrollLocks.delete(id) && !this.#scrollLocks.size) {
-      this.#disableScrollLock();
+      this.#scrollLock ??= lockPageScroll();
+      this.#scrollLock.owners.add(id);
+    } else if (
+      this.#scrollLock?.owners.delete(id) &&
+      !this.#scrollLock.owners.size
+    ) {
+      this.#scrollLock.release();
+      this.#scrollLock = undefined;
     }
-  }
-
-  #enableScrollLock() {
-    const { scrollX, scrollY } = window;
-    const root = document.documentElement;
-    const { scrollbarGutter } = getComputedStyle(root);
-    const xScrollbarThickness = scrollbarGutter?.includes("stable")
-      ? 0
-      : window.innerWidth - root.clientWidth;
-    const yScrollbarThickness = window.innerHeight - root.clientHeight;
-    this.#scrollbarCompensation = {
-      x: `${xScrollbarThickness}px`,
-      y: `${yScrollbarThickness}px`,
-    };
-
-    const { paddingRight, paddingBottom } = getComputedStyle(document.body);
-    const bodyStyles = this.#scrollLockStylesFor(document.body);
-    bodyStyles.set("overflow-x", "hidden");
-    bodyStyles.set("overflow-y", "hidden");
-    if (xScrollbarThickness > 0) {
-      bodyStyles.set(
-        "padding-right",
-        `${parseFloat(paddingRight) + xScrollbarThickness}px`
-      );
-    }
-    if (yScrollbarThickness > 0) {
-      bodyStyles.set(
-        "padding-bottom",
-        `${parseFloat(paddingBottom) + yScrollbarThickness}px`
-      );
-    }
-
-    for (const element of document.querySelectorAll<HTMLElement>(
-      FIXED_ELEMENT_SELECTOR
-    )) {
-      this.#applyScrollbarCompensation(element);
-    }
-
-    this.#scrollLockListeners = new AbortController();
-    const { signal } = this.#scrollLockListeners;
-    let resumeAt = 0;
-    const handleResize = () => {
-      resumeAt = performance.now() + 50;
-    };
-
-    const handleScroll = () => {
-      if (performance.now() >= resumeAt) {
-        window.scrollTo(scrollX, scrollY);
-      }
-    };
-
-    window.addEventListener("resize", handleResize, { signal });
-    window.addEventListener("scroll", handleScroll, { signal });
-  }
-
-  #disableScrollLock() {
-    for (const styles of this.#scrollLockStyles.values()) {
-      styles.restoreAll();
-    }
-    this.#scrollLockStyles.clear();
-    this.#scrollbarCompensation = undefined;
-    this.#scrollLockListeners?.abort();
-    this.#scrollLockListeners = undefined;
   }
 
   #syncView(view: HTMLElement | null, inertOutside: boolean) {
@@ -176,7 +112,7 @@ export default class SheetRegistry extends Service {
     }
 
     this.#restoreView(view);
-    this.#applyScrollbarCompensation(view);
+    this.#scrollLock?.compensate(view);
 
     if (inertOutside) {
       view.setAttribute("aria-modal", "true");
@@ -213,25 +149,71 @@ export default class SheetRegistry extends Service {
     state.releaseInert?.();
     this.#deactivatedViewState.delete(view);
   }
+}
 
-  #applyScrollbarCompensation(element: HTMLElement) {
-    if (!this.#scrollbarCompensation) {
-      return;
-    }
+function lockPageScroll() {
+  const { scrollX, scrollY } = window;
+  const root = document.documentElement;
+  const { scrollbarGutter } = getComputedStyle(root);
+  const x = scrollbarGutter?.includes("stable")
+    ? 0
+    : window.innerWidth - root.clientWidth;
+  const y = window.innerHeight - root.clientHeight;
 
-    const styles = this.#scrollLockStylesFor(element);
-    const { x, y } = this.#scrollbarCompensation;
-    styles.set("--x-collapsed-scrollbar-thickness", x);
-    styles.set("--y-collapsed-scrollbar-thickness", y);
+  const { paddingRight, paddingBottom } = getComputedStyle(document.body);
+  const bodyStyles = new InlineStyles(document.body.style);
+  bodyStyles.set("overflow-x", "hidden");
+  bodyStyles.set("overflow-y", "hidden");
+  if (x > 0) {
+    bodyStyles.set("padding-right", `${parseFloat(paddingRight) + x}px`);
+  }
+  if (y > 0) {
+    bodyStyles.set("padding-bottom", `${parseFloat(paddingBottom) + y}px`);
   }
 
-  #scrollLockStylesFor(element: HTMLElement) {
-    let styles = this.#scrollLockStyles.get(element);
-    if (!styles) {
-      styles = new InlineStyles(element.style);
-      this.#scrollLockStyles.set(element, styles);
+  const styles = new Map<HTMLElement, InlineStyles>([
+    [document.body, bodyStyles],
+  ]);
+  function compensate(element: HTMLElement) {
+    let overrides = styles.get(element);
+    if (!overrides) {
+      overrides = new InlineStyles(element.style);
+      styles.set(element, overrides);
     }
-
-    return styles;
+    overrides.set("--x-collapsed-scrollbar-thickness", `${x}px`);
+    overrides.set("--y-collapsed-scrollbar-thickness", `${y}px`);
   }
+
+  for (const element of document.querySelectorAll<HTMLElement>(
+    FIXED_ELEMENT_SELECTOR
+  )) {
+    compensate(element);
+  }
+
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let resumeAt = 0;
+  const handleResize = () => {
+    resumeAt = performance.now() + 50;
+  };
+
+  const handleScroll = () => {
+    if (performance.now() >= resumeAt) {
+      window.scrollTo(scrollX, scrollY);
+    }
+  };
+
+  window.addEventListener("resize", handleResize, { signal });
+  window.addEventListener("scroll", handleScroll, { signal });
+
+  return {
+    owners: new Set<string>(),
+    compensate,
+    release() {
+      listeners.abort();
+      for (const overrides of styles.values()) {
+        overrides.restoreAll();
+      }
+    },
+  };
 }
