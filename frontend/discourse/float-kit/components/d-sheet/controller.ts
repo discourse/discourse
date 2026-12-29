@@ -502,7 +502,7 @@ export default class Controller {
   }
 
   prepareOpeningTravel() {
-    this.resetViewStyles();
+    this.domAttributes.resetViewStyles();
     this.#layout.recalculateForCurrentTrack();
     this.#layout.setInitialScrollPosition();
     this.domAttributes.setHidden();
@@ -618,7 +618,7 @@ export default class Controller {
   @action
   registerView(view: HTMLElement) {
     this.view = view;
-    this.resetViewStyles();
+    this.domAttributes.resetViewStyles();
     if (this.isOpening) {
       this.domAttributes.setHidden();
     }
@@ -960,10 +960,6 @@ export default class Controller {
     if (this.detentManager.isValidDetent(detent)) {
       this.session?.step(detent);
     }
-  }
-
-  resetViewStyles() {
-    this.domAttributes.resetViewStyles();
   }
 
   #scheduleSegmentNotifications(segment: Segment) {

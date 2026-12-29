@@ -123,7 +123,6 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
 
     controller.contentWrapper = document.createElement("div");
     controller.open();
-    sinon.stub(controller, "resetViewStyles");
     sinon.stub(controller.domAttributes, "setHidden");
     sinon
       .stub(controller.animationTravel, "animateToDetent")
