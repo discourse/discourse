@@ -19,6 +19,7 @@ describe "Admin search for chat pages" do
   end
 
   it "has Cmd/Ctrl+K in the admin, and the channel selector has it elsewhere" do
+    SiteSetting.enable_command_center = false
     visit "/admin"
     expect(page).to have_css(".admin-home")
     send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "k"])
