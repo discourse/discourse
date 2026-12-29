@@ -349,7 +349,7 @@ Most of these can be found in [SystemHelpers](https://github.com/discourse/disco
 - `wait_for_animation` - Waits for an element to stop moving on the page, and for other animations to settle. Uses `try_until_success` to wait for a maximum amount of time.
 - `resize_window` - Temporarily resizes the browser window to a specific width and height.
 - `using_browser_timezone` - Sets the timezone of the browser to something different to your local timezone using a [TZ identifier](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) (e.g. `Africa/Algiers`)
-- `setup_system_test` - Run automatically before every system spec, it sets various `SiteSetting` values that make sense, e.g. disabling "user tips" so they don't get in the way when searching for DOM elements.
+- `setup_system_test` - Run automatically before every system spec, it sets various `SiteSetting` values that make sense for tests, e.g. disabling `login_required` and `persistent_sessions`.
 
 ### Common Components
 

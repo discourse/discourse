@@ -230,19 +230,6 @@ RSpec.describe UserUpdater do
         )
       end
 
-      it "clears seen_popups for a form-encoded empty string" do
-        user.user_option.update!(seen_popups: [1, 2])
-
-        expect(UserUpdater.new(user, user).update(seen_popups: "")).to eq(true)
-        expect(user.user_option.reload.seen_popups).to eq([])
-      end
-
-      it "rejects a non-empty string for seen_popups" do
-        expect { UserUpdater.new(user, user).update(seen_popups: "1,2") }.to raise_error(
-          Discourse::InvalidParameters,
-        )
-      end
-
       it "rejects mismatched list container types" do
         expect { UserUpdater.new(user, user).update(theme_ids: "1,2") }.to raise_error(
           Discourse::InvalidParameters,
@@ -824,20 +811,12 @@ RSpec.describe UserUpdater do
     end
 
     context "when skip_new_user_tips is edited" do
-      it "updates seen_popups too" do
+      it "updates skip_new_user_tips" do
         UserUpdater.new(Discourse.system_user, user).update(skip_new_user_tips: true)
-
         expect(user.user_option.skip_new_user_tips).to eq(true)
-        expect(user.user_option.seen_popups).to eq([-1])
-      end
-
-      it "does not reset seen_popups" do
-        user.user_option.update!(seen_popups: [1, 2, 3])
 
         UserUpdater.new(Discourse.system_user, user).update(skip_new_user_tips: false)
-
         expect(user.user_option.skip_new_user_tips).to eq(false)
-        expect(user.user_option.seen_popups).to eq([1, 2, 3])
       end
     end
 

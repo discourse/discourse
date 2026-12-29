@@ -8,10 +8,8 @@ import PinnedButton from "discourse/components/pinned-button";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import TopicAdminMenu from "discourse/components/topic-admin-menu";
 import TopicBookmarksMenu from "discourse/components/topic-bookmarks-menu";
-import UserTip from "discourse/components/user-tip";
 import DMenu from "discourse/float-kit/components/d-menu";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { NotificationLevels } from "discourse/lib/notification-levels";
 import { getTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
 import { getTopicFooterDropdowns } from "discourse/lib/register-topic-footer-dropdown";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
@@ -90,13 +88,6 @@ export default class TopicFooterButtons extends Component {
   @computed("topic.isPrivateMessage")
   get showNotificationsButton() {
     return !this.topic?.isPrivateMessage || this.canSendPms;
-  }
-
-  @computed("topic.details.notification_level")
-  get showNotificationUserTip() {
-    return (
-      this.topic?.details?.notification_level >= NotificationLevels.TRACKING
-    );
   }
 
   @computed("topic.message_archived")
@@ -297,18 +288,6 @@ export default class TopicFooterButtons extends Component {
             @expanded={{true}}
             @topic={{this.topic}}
           />
-
-          {{#if this.showNotificationUserTip}}
-            <UserTip
-              @contentText={{i18n
-                "user_tips.topic_notification_levels.content"
-              }}
-              @id="topic_notification_levels"
-              @priority={{800}}
-              @titleText={{i18n "user_tips.topic_notification_levels.title"}}
-              @triggerSelector=".notifications-button-footer [data-identifier='notifications-tracking']"
-            />
-          {{/if}}
         {{/if}}
       {{/if}}
 

@@ -129,9 +129,6 @@ expectTypeOf(user.user_option?.interface_color_mode).toEqualTypeOf<
   number | undefined
 >();
 expectTypeOf(user.user_option?.theme_ids).toEqualTypeOf<number[] | undefined>();
-expectTypeOf(user.user_option?.seen_popups).toEqualTypeOf<
-  number[] | null | undefined
->();
 
 /* Derived state. */
 
