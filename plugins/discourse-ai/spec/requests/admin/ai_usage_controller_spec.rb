@@ -410,6 +410,7 @@ RSpec.describe DiscourseAi::Admin::AiUsageController do
       end
     end
 
+    # parity: plugin-ai.usage.utc-days
     it "returns today's daily bucket in UTC for users west of UTC" do
       freeze_time Time.utc(2026, 12, 29, 18, 0, 0) do
         AiApiRequestStat.create!(
