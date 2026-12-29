@@ -125,7 +125,19 @@ describe DiscourseAi::Agents::Tools::CreateWebhook do
     expect(
       tool(update_tool, admin, { webhook_id: web_hook.id, category_ids: [] }).validation_error,
     ).to be_nil
+    # failed update inside an outer transaction rolls back its savepoint instead of leaving partial writes
+    original_event_type_ids = web_hook.web_hook_event_type_ids
+    WebHook.transaction do
+      expect do
+        DiscourseMcp::Tools::UpdateWebhook.update!(
+          { "webhook_id" => web_hook.id, "category_ids" => [], "event_type_ids" => [] },
+          guardian: admin.guardian,
+          require_confirmation: false,
+        )
+      end.to raise_error(DiscourseMcp::ToolError)
+    end
     expect(web_hook.reload.category_ids).to eq([category.id])
+    expect(web_hook.web_hook_event_type_ids).to eq(original_event_type_ids)
   end
 
   it "masks secrets in approval previews and runs approved create, update, ping, redeliver, and delete" do

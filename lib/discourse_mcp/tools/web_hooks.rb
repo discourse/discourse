@@ -509,7 +509,7 @@ module DiscourseMcp
         WebHookSupport.confirmed!(arguments, "confirm_external_delivery") if require_confirmation
         hook = WebHook.new
         attributes = WebHookSupport.attributes(arguments, hook, require_confirmation:)
-        WebHook.transaction do
+        WebHook.transaction(requires_new: true) do
           hook.assign_attributes(attributes)
           hook.save!
           WebHookSupport.log(guardian, hook, :web_hook_create, changed_fields: attributes.keys)
@@ -564,7 +564,7 @@ module DiscourseMcp
       def self.update!(arguments, guardian:, require_confirmation: true)
         hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
         WebHookSupport.confirmed!(arguments, "confirm_update") if require_confirmation
-        WebHook.transaction do
+        WebHook.transaction(requires_new: true) do
           WebHookSupport.lock!(hook)
           WebHookSupport.check_identity!(hook, arguments, active: true) if require_confirmation
           attributes = WebHookSupport.attributes(arguments, hook, require_confirmation:)
@@ -606,7 +606,7 @@ module DiscourseMcp
       def self.delete!(arguments, guardian:, require_confirmation: true)
         hook = check!(arguments, guardian:)
         WebHookSupport.confirmed!(arguments, "confirm_delete") if require_confirmation
-        WebHook.transaction do
+        WebHook.transaction(requires_new: true) do
           WebHookSupport.lock!(hook)
           WebHookSupport.check_identity!(hook, arguments) if require_confirmation
           hook.destroy!
