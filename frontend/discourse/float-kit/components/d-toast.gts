@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import { trackedSet } from "@ember/reactive/collections";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
@@ -46,7 +47,8 @@ export default class DToast extends Component<DToastSignature> {
     };
   });
 
-  #pointerOver = tracked(false);
+  #hovered = tracked(false);
+  #touches = trackedSet<number>();
   #travelStatus = tracked("idleOutside");
 
   get presented() {
@@ -85,7 +87,8 @@ export default class DToast extends Component<DToastSignature> {
   get #isPaused() {
     return (
       !this.isFront ||
-      this.#pointerOver.value ||
+      this.#hovered.value ||
+      this.#touches.size > 0 ||
       this.#travelStatus.value !== "idleInside"
     );
   }
@@ -120,23 +123,30 @@ export default class DToast extends Component<DToastSignature> {
     this.#travelStatus.value = status;
 
     if (status === "idleOutside") {
-      this.#pointerOver.value = false;
+      this.#hovered.value = false;
+      this.#touches.clear();
     }
 
     this.args.onTravelStatusChange?.(status);
   }
 
   @action
-  handleTouch(event: PointerEvent) {
-    if (event.pointerType === "touch") {
-      this.#pointerOver.value = event.type === "pointerdown";
+  handleTouch({ pointerType, pointerId, type }: PointerEvent) {
+    if (pointerType !== "touch") {
+      return;
+    }
+
+    if (type === "pointerdown") {
+      this.#touches.add(pointerId);
+    } else {
+      this.#touches.delete(pointerId);
     }
   }
 
   @action
   handleHover(event: PointerEvent) {
     if (event.pointerType === "mouse") {
-      this.#pointerOver.value = event.type === "pointerenter";
+      this.#hovered.value = event.type === "pointerenter";
     }
   }
 
