@@ -551,9 +551,11 @@ class User < ActiveRecord::Base
     if staged
       ActiveRecord::Base.transaction do
         self.staged = false
+        self.last_seen_at = nil if !active
         custom_fields[FROM_STAGED] = true
         notifications.destroy_all
         save!
+        email_tokens.where(confirmed: true).destroy_all if !active
       end
 
       DiscourseEvent.trigger(:user_unstaged, self)

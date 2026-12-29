@@ -3018,6 +3018,23 @@ RSpec.describe User do
       expect(user.staged).to eq(false)
     end
 
+    it "treats an inactive account as unverified despite earlier visits and confirmations" do
+      user.update!(active: false, last_seen_at: 1.year.ago)
+      Fabricate(:email_token, user:, confirmed: true)
+
+      user.unstage!
+
+      expect(user.reload).to be_unverified_registration
+    end
+
+    it "keeps the email of an active account confirmed" do
+      Fabricate(:email_token, user:, confirmed: true)
+
+      user.unstage!
+
+      expect(user.reload).to be_email_confirmed
+    end
+
     it "triggers an event" do
       event = DiscourseEvent.track(:user_unstaged) { user.unstage! }
       expect(event).to be_present

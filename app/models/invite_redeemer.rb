@@ -177,8 +177,13 @@ class InviteRedeemer
           raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
         end
         authenticator = UserAuthenticator.new(user, session, require_password: false)
+<<<<<<< refs/backport/target
         if (verified_by_invite_token || authenticator.authenticated?(email: email)) &&
              user.unverified_registration?
+=======
+        authenticator.unstage!(signup_email:)
+        if email_verified || verified_by_invite_token || authenticator.authenticated?(email: email)
+>>>>>>> refs/backport/source
           user.user_password&.destroy!
           user.association(:user_password).reset
           user
@@ -186,7 +191,14 @@ class InviteRedeemer
             .where.not(id: authenticator.authenticated_associated_account_id(email: email))
             .destroy_all
         end
+<<<<<<< refs/backport/target
         authenticator.unstage!
+=======
+<<<<<<< refs/backport/target
+        user.unstage!
+=======
+>>>>>>> refs/backport/source
+>>>>>>> refs/backport/source
       end
       user ||= User.new
       authenticator ||= UserAuthenticator.new(user, session, require_password: false)
