@@ -87,7 +87,7 @@ export default class SheetSession {
       typeof request === "number"
         ? request
         : detentManager.calculateStep(request);
-    if (target === null || !detentManager.isValidDetent(target)) {
+    if (!detentManager.isValidDetent(target)) {
       return;
     }
 

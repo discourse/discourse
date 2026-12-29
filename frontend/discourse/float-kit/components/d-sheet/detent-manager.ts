@@ -27,28 +27,13 @@ export default class DetentManager {
     return this.effectiveDetents.length;
   }
 
-  calculateStep(
-    direction: "up" | "down" = "up",
-    targetDetent: number | null = null
-  ): number | null {
+  calculateStep(direction: "up" | "down"): number {
     const { activeDetent } = this.controller;
-    const detentCount = this.maxDetent;
-
-    let resolvedDetent = targetDetent;
-
-    if (resolvedDetent === null) {
-      if (direction === "up") {
-        resolvedDetent = activeDetent < detentCount ? activeDetent + 1 : 1;
-      } else {
-        resolvedDetent = activeDetent > 1 ? activeDetent - 1 : detentCount;
-      }
+    if (direction === "up") {
+      return activeDetent < this.maxDetent ? activeDetent + 1 : 1;
     }
 
-    if (resolvedDetent === 0 || resolvedDetent === activeDetent) {
-      return null;
-    }
-
-    return resolvedDetent;
+    return activeDetent > 1 ? activeDetent - 1 : this.maxDetent;
   }
 
   isValidDetent(detent: number) {
