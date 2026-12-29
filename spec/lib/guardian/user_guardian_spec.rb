@@ -327,6 +327,16 @@ RSpec.describe UserGuardian do
       end
     end
 
+    it "counts starting a topic as posting" do
+      tl0_user.user_stat.update!(topic_count: 1)
+      tl1_user.user_stat.update!(topic_count: 1)
+
+      expect(Guardian.new.can_see_profile?(tl1_user)).to eq(true)
+      expect(Guardian.new(tl0_user).can_see_profile?(tl1_user)).to eq(true)
+      expect(Guardian.new(tl1_user).can_see_profile?(tl0_user)).to eq(true)
+      expect(Guardian.new.can_see_profile?(tl0_user)).to eq(false)
+    end
+
     context "when viewing the profile of a TL0 user with more than 0 posts" do
       before { tl0_user.user_stat.update!(post_count: 1) }
 

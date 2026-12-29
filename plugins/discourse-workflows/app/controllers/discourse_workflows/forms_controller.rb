@@ -129,7 +129,13 @@ module DiscourseWorkflows
     end
 
     def check_form_submit_rate_limit
-      RateLimiter.new(current_user, "workflow_form_submit:#{request.remote_ip}", 10, 60).performed!
+      type = "workflow_form_submit:#{params[:uuid] || params[:token]}"
+
+      if current_user
+        RateLimiter.new(current_user, type, 5, 60).performed!
+      else
+        RateLimiter.new(nil, "#{type}:#{request.remote_ip}", 10, 60).performed!
+      end
     end
 
     def check_form_resume_rate_limit

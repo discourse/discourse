@@ -80,6 +80,14 @@ function hasSubmenu(item) {
   );
 }
 
+function hasPanel(item) {
+  return Boolean(item?.panel?.component);
+}
+
+function hasDrilldown(item) {
+  return hasSubmenu(item) || hasPanel(item);
+}
+
 function formatBadgeCount(count) {
   return count > 99 ? "99+" : String(count);
 }
@@ -349,7 +357,7 @@ const CommandCenterItemBody = <template>
         {{/each}}
       </span>
     {{/if}}
-    {{#if (hasSubmenu @item)}}
+    {{#if (hasDrilldown @item)}}
       {{dIcon "chevron-right" class="command-center__item-arrow"}}
     {{/if}}
   </span>
@@ -363,6 +371,7 @@ export default class CommandCenter extends Component {
 
   @tracked query = this.args.initialQuery ?? "";
   @tracked scope = this.args.initialScope ?? null;
+  @tracked activePanel = null;
   @tracked subMenuStack = [];
   @tracked activeIndex = 0;
   @tracked asyncItems = [];
@@ -407,6 +416,15 @@ export default class CommandCenter extends Component {
   }
 
   get placeholderText() {
+    if (this.activePanel) {
+      return (
+        this.activePanel.placeholder ||
+        i18n("command_center.placeholder_submenu", {
+          title: this.activePanel.label,
+        })
+      );
+    }
+
     if (this.activeSubMenu) {
       return (
         this.activeSubMenu.placeholder ||
@@ -527,6 +545,10 @@ export default class CommandCenter extends Component {
   }
 
   get activeOptionId() {
+    if (this.activePanel) {
+      return undefined;
+    }
+
     return this.activeItem
       ? `command-center-option-${this.activeItem.flatIndex}`
       : undefined;
@@ -584,6 +606,10 @@ export default class CommandCenter extends Component {
   @action
   onInput(event) {
     this.query = event.target.value;
+    if (this.activePanel) {
+      return;
+    }
+
     this.activeIndex = 0;
     this.#selectedItemId = null;
     this.#resetOrderLock();
@@ -626,6 +652,35 @@ export default class CommandCenter extends Component {
   @action
   onKeyDown(event) {
     if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+
+    if (this.activePanel) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        const trimmed = this.query.trim();
+        if (trimmed) {
+          this.activePanel = {
+            ...this.activePanel,
+            query: trimmed,
+            submitCount: (this.activePanel.submitCount || 0) + 1,
+          };
+        }
+        return;
+      }
+
+      if (event.key === "Backspace" && this.query === "") {
+        event.preventDefault();
+        this.closePanel();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closePanel();
+      }
       return;
     }
 
@@ -716,6 +771,24 @@ export default class CommandCenter extends Component {
   @action
   onSelectItem(item, event) {
     if (!item) {
+      return;
+    }
+
+    if (hasPanel(item)) {
+      event?.preventDefault?.();
+      this.#cancelAsyncSearch();
+      const panelQuery = item.panel.query ?? this.query.trim();
+      this.activePanel = {
+        id: item.id,
+        label: item.panel.label || item.label,
+        component: item.panel.component,
+        query: panelQuery,
+        placeholder: item.panel.placeholder || null,
+        previousQuery: this.query,
+        submitCount: 0,
+      };
+      this.query = panelQuery;
+      this.#focusInput();
       return;
     }
 
@@ -859,6 +932,29 @@ export default class CommandCenter extends Component {
   }
 
   @action
+  closePanel() {
+    if (!this.activePanel) {
+      return;
+    }
+
+    const previousQuery = this.activePanel.previousQuery ?? "";
+    this.activePanel = null;
+    this.query = previousQuery;
+    this.activeIndex = 0;
+    this.#selectedItemId = null;
+    this.#resetOrderLock();
+
+    if (
+      !this.asyncItems.length &&
+      (this.query.trim() || this.scope === "admin")
+    ) {
+      this.#runAsyncSearch();
+    }
+
+    this.#focusInput();
+  }
+
+  @action
   popSubMenu() {
     this.subMenuStack = this.subMenuStack.slice(0, -1);
     this.clearQuery();
@@ -866,6 +962,12 @@ export default class CommandCenter extends Component {
 
   @action
   clearQuery() {
+    if (this.activePanel) {
+      this.query = "";
+      this.#focusInput();
+      return;
+    }
+
     this.query = "";
     this.#asyncItemsByProvider.clear();
     this.asyncItems = [];
@@ -1164,6 +1266,11 @@ export default class CommandCenter extends Component {
   }
 
   #handleEscapeBeforeClose() {
+    if (this.activePanel) {
+      this.closePanel();
+      return false;
+    }
+
     if (this.subMenuStack.length > 0) {
       this.popSubMenu();
       return false;
@@ -1235,7 +1342,19 @@ export default class CommandCenter extends Component {
         <div class="command-center__input-group">
           {{dIcon "magnifying-glass" class="command-center__input-icon"}}
 
-          {{#if this.activeSubMenu}}
+          {{#if this.activePanel}}
+            <span class="command-center__scope">
+              <DButton
+                class="btn-transparent command-center__scope-back"
+                @action={{this.closePanel}}
+                @icon="chevron-left"
+                @title="command_center.back_to_parent"
+              />
+              <span class="command-center__scope-label">
+                {{dReplaceEmoji this.activePanel.label}}
+              </span>
+            </span>
+          {{else if this.activeSubMenu}}
             <span class="command-center__scope">
               <DButton
                 class="btn-transparent command-center__scope-back"
@@ -1264,8 +1383,8 @@ export default class CommandCenter extends Component {
           <input
             aria-activedescendant={{this.activeOptionId}}
             aria-autocomplete="list"
-            aria-controls="command-center-listbox"
-            aria-expanded="true"
+            aria-controls={{unless this.activePanel "command-center-listbox"}}
+            aria-expanded={{if this.activePanel "false" "true"}}
             aria-label={{this.placeholderText}}
             class="command-center__input"
             placeholder={{this.placeholderText}}
@@ -1296,88 +1415,100 @@ export default class CommandCenter extends Component {
         {{/if}}
       </div>
 
-      <div
-        aria-label={{i18n "command_center.modal_title"}}
-        class="command-center__results"
-        id="command-center-listbox"
-        role="listbox"
-      >
-        {{#if (and this.isLoading (not this.hasResults))}}
-          <DConditionalLoadingSpinner @condition={{true}} />
-        {{else if this.hasResults}}
-          {{#each this.groupedResults key="key" as |group|}}
-            <div
-              aria-label={{group.label}}
-              class="command-center__group"
-              data-group={{group.key}}
-              role="group"
-            >
-              <div class="command-center__group-label">{{group.label}}</div>
-              {{! eslint-disable ember/template-require-context-role }}
-              {{#each group.items key="id" as |item|}}
-                {{#if item.url}}
-                  <a
-                    aria-selected={{if
-                      (eq item.flatIndex this.clampedActiveIndex)
-                      "true"
-                      "false"
-                    }}
-                    class={{dConcatClass
-                      "command-center__item"
-                      (if
+      {{#if this.activePanel}}
+        <div class="command-center__panel">
+          <this.activePanel.component
+            @closeModal={{@closeModal}}
+            @context={{this.context}}
+            @onBack={{this.closePanel}}
+            @query={{this.activePanel.query}}
+            @submitCount={{this.activePanel.submitCount}}
+          />
+        </div>
+      {{else}}
+        <div
+          aria-label={{i18n "command_center.modal_title"}}
+          class="command-center__results"
+          id="command-center-listbox"
+          role="listbox"
+        >
+          {{#if (and this.isLoading (not this.hasResults))}}
+            <DConditionalLoadingSpinner @condition={{true}} />
+          {{else if this.hasResults}}
+            {{#each this.groupedResults key="key" as |group|}}
+              <div
+                aria-label={{group.label}}
+                class="command-center__group"
+                data-group={{group.key}}
+                role="group"
+              >
+                <div class="command-center__group-label">{{group.label}}</div>
+                {{! eslint-disable ember/template-require-context-role }}
+                {{#each group.items key="id" as |item|}}
+                  {{#if item.url}}
+                    <a
+                      aria-selected={{if
                         (eq item.flatIndex this.clampedActiveIndex)
-                        "is-selected"
-                      )
-                    }}
-                    data-command-id={{item.id}}
-                    data-flat-index={{item.flatIndex}}
-                    href={{item.url}}
-                    id="command-center-option-{{item.flatIndex}}"
-                    role="option"
-                    tabindex="-1"
-                    {{on "click" (fn this.onSelectItem item)}}
-                  >
-                    <CommandCenterItemBody
-                      @item={{item}}
-                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
-                    />
-                  </a>
-                {{else}}
-                  <button
-                    aria-selected={{if
-                      (eq item.flatIndex this.clampedActiveIndex)
-                      "true"
-                      "false"
-                    }}
-                    class={{dConcatClass
-                      "command-center__item"
-                      (if
+                        "true"
+                        "false"
+                      }}
+                      class={{dConcatClass
+                        "command-center__item"
+                        (if
+                          (eq item.flatIndex this.clampedActiveIndex)
+                          "is-selected"
+                        )
+                      }}
+                      data-command-id={{item.id}}
+                      data-flat-index={{item.flatIndex}}
+                      href={{item.url}}
+                      id="command-center-option-{{item.flatIndex}}"
+                      role="option"
+                      tabindex="-1"
+                      {{on "click" (fn this.onSelectItem item)}}
+                    >
+                      <CommandCenterItemBody
+                        @item={{item}}
+                        @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                      />
+                    </a>
+                  {{else}}
+                    <button
+                      aria-selected={{if
                         (eq item.flatIndex this.clampedActiveIndex)
-                        "is-selected"
-                      )
-                    }}
-                    data-command-id={{item.id}}
-                    data-flat-index={{item.flatIndex}}
-                    id="command-center-option-{{item.flatIndex}}"
-                    role="option"
-                    tabindex="-1"
-                    type="button"
-                    {{on "click" (fn this.onSelectItem item)}}
-                  >
-                    <CommandCenterItemBody
-                      @item={{item}}
-                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
-                    />
-                  </button>
-                {{/if}}
-              {{/each}}
-              {{! eslint-enable ember/template-require-context-role }}
-            </div>
-          {{/each}}
-        {{else}}
-          <p class="command-center__empty">{{this.emptyMessage}}</p>
-        {{/if}}
-      </div>
+                        "true"
+                        "false"
+                      }}
+                      class={{dConcatClass
+                        "command-center__item"
+                        (if
+                          (eq item.flatIndex this.clampedActiveIndex)
+                          "is-selected"
+                        )
+                      }}
+                      data-command-id={{item.id}}
+                      data-flat-index={{item.flatIndex}}
+                      id="command-center-option-{{item.flatIndex}}"
+                      role="option"
+                      tabindex="-1"
+                      type="button"
+                      {{on "click" (fn this.onSelectItem item)}}
+                    >
+                      <CommandCenterItemBody
+                        @item={{item}}
+                        @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                      />
+                    </button>
+                  {{/if}}
+                {{/each}}
+                {{! eslint-enable ember/template-require-context-role }}
+              </div>
+            {{/each}}
+          {{else}}
+            <p class="command-center__empty">{{this.emptyMessage}}</p>
+          {{/if}}
+        </div>
+      {{/if}}
 
       {{#if this.showAnonCta}}
         <div class="command-center__anon-cta">

@@ -130,30 +130,43 @@ describe "Boards Board Viewer" do
       expect(layout["viewerRight"]).to eq(layout["viewportWidth"])
     end
 
-    it "displays columns and cards" do
+    it "displays columns, filtered tags, read-only cards, fullscreen mode, and topic card details" do
+      SiteSetting.assign_enabled = true
+      done_tag = Fabricate(:tag, name: "shipped")
       result =
         create_board(
-          { tag_ids: [tag1.id, tag2.id] },
+          { show_tags: true, tag_ids: [tag2.id, done_tag.id] },
           with_columns: [
             { title: "To Do", position: 0, icon: "list", tag_id: tag1.id },
-            { title: "Done", position: 1, icon: "check", tag_id: tag2.id },
+            { title: "Done", position: 1, icon: "check", tag_id: done_tag.id },
           ],
         )
       board = result.board
 
-      topic_1 = Fabricate(:topic, title: "Implement login page", category: category, tags: [tag1])
-      topic2 =
-        Fabricate(
-          :topic,
-          title: "Write integration test coverage",
-          category: category,
-          tags: [tag1],
-        )
-      topic3 = Fabricate(:topic, title: "Deploy to staging", category: category, tags: [tag2])
+      topic_1 =
+        Fabricate(:topic, title: "Implement search feature", category: category, tags: [tag1, tag2])
+      Fabricate(:post, topic: topic_1, raw: "Here is the **plan** for implementing search.")
+      Fabricate(:post, topic: topic_1, raw: "Looks great, let's do it!")
 
-      add_topic_card(board, result.column("To Do"), topic_1)
-      add_topic_card(board, result.column("To Do"), topic2)
-      add_topic_card(board, result.column("Done"), topic3)
+      topic_2 =
+        Fabricate(:topic, title: "Review unread replies", category: category, tags: [tag1, tag2])
+      4.times { Fabricate(:post, topic: topic_2) }
+      TopicUser.change(user.id, topic_2.id, last_read_post_number: 2)
+
+      topic_3 = Fabricate(:topic, title: "Deploy to staging", category: category, tags: [done_tag])
+
+      card_1 = add_topic_card(board, result.column("To Do"), topic_1)
+      add_topic_card(board, result.column("To Do"), topic_2)
+      add_topic_card(board, result.column("Done"), topic_3)
+      board.cards.create!(
+        card_type: :floater,
+        title: "Read only card",
+        notes: "Some **bold** notes",
+        assigned_to: admin,
+        column_id: result.column("Done").id,
+        position: 1,
+        created_by_id: admin.id,
+      )
 
       sign_in(user)
       board_viewer.visit_board(board)
@@ -161,11 +174,52 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_board_title("Sprint Board")
       expect(board_viewer).to have_column("To Do")
       expect(board_viewer).to have_column("Done")
-      expect(board_viewer).to have_card_in_column("To Do", "Implement login page")
-      expect(board_viewer).to have_card_in_column("To Do", "Write integration test coverage")
+      expect(board_viewer).to have_card_in_column("To Do", "Implement search feature")
+      expect(board_viewer).to have_card_in_column("To Do", "Review unread replies")
       expect(board_viewer).to have_card_in_column("Done", "Deploy to staging")
       expect(board_viewer.card_count_in_column("To Do")).to eq(2)
-      expect(board_viewer.card_count_in_column("Done")).to eq(1)
+      expect(board_viewer.card_count_in_column("Done")).to eq(2)
+      expect(board_viewer).to have_no_draggable_card("Implement search feature")
+      expect(board_viewer).to have_no_add_card_button_in_column("To Do")
+      expect(board_viewer).to have_no_controls_menu
+      expect(board_viewer).to have_tag_on_card("Implement search feature", "frontend")
+      expect(board_viewer).to have_no_tag_on_card("Implement search feature", "priority")
+
+      expect(board_viewer).to have_no_fullscreen
+      board_viewer.click_fullscreen
+      expect(board_viewer).to have_fullscreen
+      board_viewer.click_exit_fullscreen
+      expect(board_viewer).to have_no_fullscreen
+
+      board_viewer.click_floater_card("Read only card")
+      expect(board_viewer).to have_card_detail_header_title("Read only card")
+      expect(board_viewer).to have_card_detail_notes("strong", text: "bold")
+      expect(board_viewer).to have_card_detail_assignee(admin.username)
+      expect(board_viewer).to have_no_card_detail_form
+      find(".modal-close").click
+      expect(board_viewer).to have_no_card_detail_modal
+
+      board_viewer.click_topic_card("Implement search feature")
+      expect(board_viewer).to have_topic_card_detail_modal
+      expect(board_viewer).to have_topic_card_detail_cooked
+      expect(board_viewer).to have_topic_card_detail_category
+      expect(board_viewer).to have_topic_card_detail_tags
+      expect(board_viewer).to have_topic_card_detail_reply_count
+      expect(page).to have_current_path("/boards/sprint-board/#{board.id}/cards/#{card_1.id}")
+
+      find(".modal-close").click
+      expect(board_viewer).to have_no_topic_card_detail_modal
+      expect(page).to have_current_path("/boards/sprint-board/#{board.id}")
+
+      board_viewer.visit_card(board, card_1)
+      expect(board_viewer).to have_board_title("Sprint Board")
+      expect(board_viewer).to have_topic_card_detail_modal
+      expect(board_viewer).to have_topic_card_detail_cooked
+      find(".modal-close").click
+
+      board_viewer.click_topic_card("Review unread replies")
+      board_viewer.click_topic_card_view_topic
+      expect(page).to have_current_path("/t/#{topic_2.slug}/#{topic_2.id}/3")
     end
   end
 
@@ -196,21 +250,28 @@ describe "Boards Board Viewer" do
     end
   end
 
-  context "when dragging cards with confirmation" do
-    it "moves card after confirming" do
-      result =
+  context "when dragging cards" do
+    it "moves cards with and without confirmation" do
+      confirm_result =
         create_board(
-          {},
+          { slug: "confirm-board" },
           write_groups: [write_group],
           with_columns: [{ title: "To Do", position: 0 }, { title: "Done", position: 1 }],
         )
-      board = result.board
+      immediate_result =
+        create_board(
+          { slug: "immediate-board", require_confirmation: false },
+          write_groups: [write_group],
+          with_columns: [{ title: "To Do", position: 0 }, { title: "Done", position: 1 }],
+        )
 
       topic_1 = Fabricate(:topic, title: "Fix critical checkout regression", category: category)
-      add_topic_card(board, result.column("To Do"), topic_1)
+      add_topic_card(confirm_result.board, confirm_result.column("To Do"), topic_1)
+      topic_2 = Fabricate(:topic, title: "Polish release checklist", category: category)
+      add_topic_card(immediate_result.board, immediate_result.column("To Do"), topic_2)
 
       sign_in(user)
-      board_viewer.visit_board(board)
+      board_viewer.visit_board(confirm_result.board)
 
       expect(board_viewer).to have_card_in_column("To Do", "Fix critical checkout regression")
 
@@ -219,24 +280,8 @@ describe "Boards Board Viewer" do
 
       expect(board_viewer).to have_card_in_column("Done", "Fix critical checkout regression")
       expect(board_viewer).to have_no_card_in_column("To Do", "Fix critical checkout regression")
-    end
-  end
 
-  context "when dragging cards without confirmation" do
-    it "moves card immediately" do
-      result =
-        create_board(
-          { require_confirmation: false },
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }, { title: "Done", position: 1 }],
-        )
-      board = result.board
-
-      topic_1 = Fabricate(:topic, title: "Polish release checklist", category: category)
-      add_topic_card(board, result.column("To Do"), topic_1)
-
-      sign_in(user)
-      board_viewer.visit_board(board)
+      board_viewer.visit_board(immediate_result.board)
 
       board_viewer.drag_card_to_column("Polish release checklist", "Done")
 
@@ -245,149 +290,12 @@ describe "Boards Board Viewer" do
     end
   end
 
-  context "when user has read-only access" do
-    it "cards are not draggable" do
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-      board = result.board
-
-      topic_1 = Fabricate(:topic, title: "Read only topic", category: category)
-      add_topic_card(board, result.column("To Do"), topic_1)
-
-      sign_in(user)
-      board_viewer.visit_board(board)
-
-      expect(board_viewer).to have_card_in_column("To Do", "Read only topic")
-      expect(board_viewer).to have_no_draggable_card("Read only topic")
-    end
-
-    it "shows a floater card as rendered content instead of the form" do
-      SiteSetting.assign_enabled = true
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-      board = result.board
-      board.cards.create!(
-        card_type: :floater,
-        title: "Read only card",
-        notes: "Some **bold** notes",
-        assigned_to: admin,
-        column_id: result.column("To Do").id,
-        position: 0,
-        created_by_id: admin.id,
-      )
-
-      sign_in(user)
-      board_viewer.visit_board(board)
-      board_viewer.click_floater_card("Read only card")
-
-      expect(board_viewer).to have_card_detail_header_title("Read only card")
-      expect(board_viewer).to have_card_detail_notes("strong", text: "bold")
-      expect(board_viewer).to have_card_detail_assignee(admin.username)
-      expect(board_viewer).to have_no_card_detail_form
-    end
-  end
-
-  context "when cards have tags" do
-    it "shows tags but filters column tags" do
-      result =
-        create_board(
-          { show_tags: true },
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0, tag_id: tag1.id }],
-        )
-      board = result.board
-
-      topic_1 =
-        Fabricate(
-          :topic,
-          title: "Refine frontend labeling workflow",
-          category: category,
-          tags: [tag1, tag2],
-        )
-      add_topic_card(board, result.column("To Do"), topic_1)
-
-      sign_in(user)
-      board_viewer.visit_board(board)
-
-      expect(board_viewer).to have_tag_on_card("Refine frontend labeling workflow", "frontend")
-      expect(board_viewer).to have_no_tag_on_card("Refine frontend labeling workflow", "priority")
-    end
-  end
-
   context "with floater cards" do
-    it "creates a floater card via the add card button" do
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-
-      sign_in(user)
-      board_viewer.visit_board(board)
-
-      expect(board_viewer).to have_add_card_button_in_column("To Do")
-      board_viewer.click_add_card("To Do")
-      board_viewer.fill_card_title("My new task")
-      board_viewer.submit_card
-
-      expect(board_viewer).to have_floater_card_in_column("To Do", "My new task")
-      expect(Boards::Card.find_by(title: "My new task")).to be_present
-    end
-
-    it "persists tags when creating a floater card" do
+    it "creates, renames, tags, creates tags, and checks tab order in the card detail modal" do
       SiteSetting.tagging_enabled = true
+      SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:logged_in_users]
+      Tag.find_or_create_by!(name: "urgent")
 
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-
-      sign_in(admin)
-      board_viewer.visit_board(board)
-
-      board_viewer.click_add_card("To Do")
-      board_viewer.fill_card_title("Tagged task")
-      board_viewer.select_card_detail_tag(tag1.name)
-      board_viewer.submit_card
-
-      expect(board_viewer).to have_floater_card_in_column("To Do", "Tagged task")
-      expect(board_viewer).to have_card_tag("Tagged task", tag1.name)
-      expect(Boards::Card.find_by!(title: "Tagged task").tag_ids).to eq([tag1.id])
-    end
-
-    it "renders stored floater-card titles as text for read-only users" do
-      payload =
-        'Read this <img src="data:image/png;base64,invalid" onerror="document.body.dataset.boardsXss=\'executed\'">'
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-
-      sign_in(user)
-      board_viewer.visit_board(board)
-      board_viewer.click_add_card("To Do")
-      board_viewer.fill_card_title(payload)
-      board_viewer.submit_card
-
-      expect(Boards::Card.find_by!(title: payload)).to be_present
-
-      sign_in(manager)
-      board_viewer.visit_board(board)
-      board_viewer.click_floater_card(payload)
-
-      expect(board_viewer).to have_card_detail_modal
-      expect(board_viewer).to have_read_only_card_title(payload)
-      expect(board_viewer).to have_no_image_with_error_handler_in_card_detail
-      expect(page).to have_no_css("body[data-boards-xss='executed']")
-    end
-
-    it "opens a floater card from its menu and lets the user rename it by clicking the card" do
       result =
         create_board(
           {},
@@ -402,109 +310,18 @@ describe "Boards Board Viewer" do
         position: 0,
         created_by_id: admin.id,
       )
-
-      sign_in(admin)
-      board_viewer.visit_board(board)
-
-      expect(board_viewer).to have_floater_card_in_column("To Do", "Old task name")
-
-      board_viewer.open_card_actions("Old task name")
-      expect(board_viewer).to have_edit_card_action
-      board_viewer.click_edit_card
-      expect(board_viewer).to have_card_detail_modal
-      board_viewer.cancel_card_detail
-      expect(board_viewer).to have_no_card_detail_modal
-
-      board_viewer.click_floater_card("Old task name")
-      expect(board_viewer).to have_card_detail_modal
-      board_viewer.fill_card_detail_title("Updated task name")
-      board_viewer.save_card_detail
-
-      expect(board_viewer).to have_floater_card_in_column("To Do", "Updated task name")
-      expect(Boards::Card.find_by(title: "Updated task name")).to be_present
-    end
-
-    it "adds tags to a card via the tag chooser" do
-      SiteSetting.tagging_enabled = true
-      Tag.find_or_create_by!(name: "urgent")
-
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-      board.cards.create!(
-        card_type: :floater,
-        title: "Tag me",
-        column_id: result.column("To Do").id,
-        position: 0,
-        created_by_id: admin.id,
-      )
-
-      sign_in(admin)
-      board_viewer.visit_board(board)
-
-      board_viewer.click_floater_card("Tag me")
-      expect(board_viewer).to have_card_detail_modal
-
-      board_viewer.select_card_detail_tag("urgent")
-      expect(board_viewer).to have_card_detail_tag("urgent")
-
-      board_viewer.save_card_detail
-      expect(board_viewer).to have_card_tag("Tag me", "urgent")
-    end
-
-    it "creates a new tag from the card detail modal" do
-      SiteSetting.tagging_enabled = true
-      SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:logged_in_users]
-
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
       board.cards.create!(
         card_type: :floater,
         title: "Needs new tag",
         column_id: result.column("To Do").id,
-        position: 0,
+        position: 1,
         created_by_id: admin.id,
       )
 
       sign_in(admin)
       board_viewer.visit_board(board)
 
-      board_viewer.click_floater_card("Needs new tag")
-      expect(board_viewer).to have_card_detail_modal
-
-      board_viewer.create_card_detail_tag("brand-new-tag")
-      expect(board_viewer).to have_card_detail_tag("brand-new-tag")
-
-      board_viewer.save_card_detail
-
-      expect(board_viewer).to have_card_tag("Needs new tag", "brand-new-tag")
-      card = Boards::Card.find_by!(title: "Needs new tag")
-      tag = Tag.find_by(name: "brand-new-tag")
-      expect(tag).to be_present
-      expect(card.tag_ids).to include(tag.id)
-    end
-
-    it "tabs from the title to notes and leaves close last" do
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-
-      sign_in(admin)
-      board_viewer.visit_board(board)
-
+      expect(board_viewer).to have_add_card_button_in_column("To Do")
       board_viewer.click_add_card("To Do")
       expect(board_viewer).to have_card_detail_modal
 
@@ -531,15 +348,70 @@ describe "Boards Board Viewer" do
       expect(page.active_element).to eq(
         find(".discourse-boards-card-detail-modal .discourse-boards-card-detail-modal__close"),
       )
+
+      board_viewer.fill_card_title("My new task")
+      board_viewer.submit_card
+
+      expect(board_viewer).to have_floater_card_in_column("To Do", "My new task")
+      expect(Boards::Card.find_by(title: "My new task")).to be_present
+
+      board_viewer.click_add_card("To Do")
+      board_viewer.fill_card_title("Tagged task")
+      board_viewer.select_card_detail_tag(tag1.name)
+      board_viewer.submit_card
+
+      expect(board_viewer).to have_floater_card_in_column("To Do", "Tagged task")
+      expect(board_viewer).to have_card_tag("Tagged task", tag1.name)
+      expect(Boards::Card.find_by!(title: "Tagged task").tag_ids).to eq([tag1.id])
+
+      expect(board_viewer).to have_floater_card_in_column("To Do", "Old task name")
+
+      board_viewer.open_card_actions("Old task name")
+      expect(board_viewer).to have_edit_card_action
+      board_viewer.click_edit_card
+      expect(board_viewer).to have_card_detail_modal
+      board_viewer.cancel_card_detail
+      expect(board_viewer).to have_no_card_detail_modal
+
+      board_viewer.click_floater_card("Old task name")
+      expect(board_viewer).to have_card_detail_modal
+      board_viewer.fill_card_detail_title("Updated task name")
+      board_viewer.save_card_detail
+
+      expect(board_viewer).to have_floater_card_in_column("To Do", "Updated task name")
+      expect(Boards::Card.find_by(title: "Updated task name")).to be_present
+
+      board_viewer.click_floater_card("Updated task name")
+      expect(board_viewer).to have_card_detail_modal
+      board_viewer.select_card_detail_tag("urgent")
+      expect(board_viewer).to have_card_detail_tag("urgent")
+      board_viewer.save_card_detail
+
+      expect(board_viewer).to have_card_tag("Updated task name", "urgent")
+
+      board_viewer.click_floater_card("Needs new tag")
+      expect(board_viewer).to have_card_detail_modal
+      board_viewer.create_card_detail_tag("brand-new-tag")
+      expect(board_viewer).to have_card_detail_tag("brand-new-tag")
+      board_viewer.save_card_detail
+
+      expect(board_viewer).to have_card_tag("Needs new tag", "brand-new-tag")
+      card = Boards::Card.find_by!(title: "Needs new tag")
+      tag = Tag.find_by(name: "brand-new-tag")
+      expect(tag).to be_present
+      expect(card.tag_ids).to include(tag.id)
     end
 
-    it "keeps an unsaved card open while adding and editing a link in its notes" do
+    it "formats notes, edits links, and renders stored titles safely for read-only users" do
+      payload =
+        'Read this <img src="data:image/png;base64,invalid" onerror="document.body.dataset.boardsXss=\'executed\'">'
       result =
         create_board(
           {},
           write_groups: [write_group],
           with_columns: [{ title: "To Do", position: 0 }],
         )
+      board = result.board
       upsert_hyperlink_modal =
         PageObjects::Modals::UpsertHyperlink.new(
           modal_selector: ".upsert-hyperlink-modal",
@@ -547,7 +419,7 @@ describe "Boards Board Viewer" do
         )
 
       sign_in(user)
-      board_viewer.visit_board(result.board)
+      board_viewer.visit_board(board)
 
       board_viewer.click_add_card("To Do")
       board_viewer.fill_card_title("Card with a link")
@@ -580,18 +452,6 @@ describe "Boards Board Viewer" do
       expect(Boards::Card.find_by(title: "Card with a link").notes).to eq(
         "[Example](https://example.com)",
       )
-    end
-
-    it "applies headings and lists from the notes toolbar menus" do
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-
-      sign_in(user)
-      board_viewer.visit_board(result.board)
 
       board_viewer.click_add_card("To Do")
       board_viewer.fill_card_title("Formatted card")
@@ -620,85 +480,28 @@ describe "Boards Board Viewer" do
         ".discourse-boards-card-detail-modal .ProseMirror ul li",
         text: "hello",
       )
-    end
+      board_viewer.cancel_card_detail
+      expect(board_viewer).to have_no_card_detail_modal
 
-    it "does not show add card button for read-only users" do
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
+      board_viewer.click_add_card("To Do")
+      board_viewer.fill_card_title(payload)
+      board_viewer.submit_card
 
-      sign_in(user)
-      board_viewer.visit_board(result.board)
+      expect(Boards::Card.find_by!(title: payload)).to be_present
 
-      expect(board_viewer).to have_no_add_card_button_in_column("To Do")
-    end
-  end
-
-  context "with topic card detail modal" do
-    it "opens the topic at the latest unread post" do
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-      board = result.board
-
-      topic = Fabricate(:topic, title: "Review unread replies", category: category)
-      4.times { Fabricate(:post, topic:) }
-      TopicUser.change(user.id, topic.id, last_read_post_number: 2)
-
-      add_topic_card(board, result.column("To Do"), topic)
-
-      sign_in(user)
+      sign_in(manager)
       board_viewer.visit_board(board)
-      board_viewer.click_topic_card("Review unread replies")
-      board_viewer.click_topic_card_view_topic
+      board_viewer.click_floater_card(payload)
 
-      expect(page).to have_current_path("/t/#{topic.slug}/#{topic.id}/3")
-    end
-
-    it "opens the topic detail modal when clicking a topic card" do
-      result = create_board({ show_tags: true }, with_columns: [{ title: "To Do", position: 0 }])
-      board = result.board
-
-      topic = Fabricate(:topic, title: "Implement search feature", category: category, tags: [tag1])
-      Fabricate(:post, topic: topic, raw: "Here is the **plan** for implementing search.")
-      Fabricate(:post, topic: topic, raw: "Looks great, let's do it!")
-
-      add_topic_card(board, result.column("To Do"), topic)
-
-      sign_in(user)
-      board_viewer.visit_board(board)
-
-      board_viewer.click_topic_card("Implement search feature")
-      expect(board_viewer).to have_topic_card_detail_modal
-      expect(board_viewer).to have_topic_card_detail_cooked
-      expect(board_viewer).to have_topic_card_detail_category
-      expect(board_viewer).to have_topic_card_detail_tags
-      expect(board_viewer).to have_topic_card_detail_reply_count
-      expect(page).to have_current_path(
-        "/boards/sprint-board/#{board.id}/cards/#{board.cards.last.id}",
-      )
-
-      find(".modal-close").click
-      expect(board_viewer).to have_no_topic_card_detail_modal
-      expect(page).to have_current_path("/boards/sprint-board/#{board.id}")
-    end
-
-    it "opens the topic detail modal when visiting a card URL directly" do
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-      board = result.board
-
-      topic = Fabricate(:topic, title: "Fix the login bug on mobile", category: category)
-      Fabricate(:post, topic: topic, raw: "Login is broken on mobile.")
-
-      card = add_topic_card(board, result.column("To Do"), topic)
-
-      sign_in(user)
-      board_viewer.visit_card(board, card)
-
-      expect(board_viewer).to have_board_title("Sprint Board")
-      expect(board_viewer).to have_topic_card_detail_modal
-      expect(board_viewer).to have_topic_card_detail_cooked
+      expect(board_viewer).to have_card_detail_modal
+      expect(board_viewer).to have_read_only_card_title(payload)
+      expect(board_viewer).to have_no_image_with_error_handler_in_card_detail
+      expect(page).to have_no_css("body[data-boards-xss='executed']")
     end
   end
 
   context "when adding a topic as card via URL" do
-    it "adds topic cards from local URLs by clicking Submit or pressing Enter" do
+    it "adds local topic URLs and rejects external topic URLs" do
       result =
         create_board(
           { require_confirmation: false },
@@ -711,6 +514,8 @@ describe "Boards Board Viewer" do
       Fabricate(:post, topic: topic)
       another_topic = Fabricate(:topic, title: "Ship onboarding tour", category: category)
       Fabricate(:post, topic: another_topic)
+      external_topic = Fabricate(:topic, title: "Legit local topic", category: category)
+      Fabricate(:post, topic: external_topic)
 
       sign_in(user)
       board_viewer.visit_board(board)
@@ -730,61 +535,30 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_no_add_topic_as_card_modal
       expect(board_viewer).to have_card_in_column("To Do", another_topic.title)
       expect(board.cards.where(topic_id: another_topic.id)).to exist
-    end
-
-    it "does not add a card when pasting an external URL that shares a local topic id" do
-      result =
-        create_board(
-          { require_confirmation: false },
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-
-      topic = Fabricate(:topic, title: "Legit local topic", category: category)
-      Fabricate(:post, topic: topic)
-
-      sign_in(user)
-      board_viewer.visit_board(board)
-
-      board_viewer.click_add_topic_as_card("To Do")
-      board_viewer.fill_topic_search("https://other-discourse.example/t/imposter-slug/#{topic.id}")
-      board_viewer.submit_topic_search
-
-      expect(page).to have_css(".discourse-boards-add-topic-as-card-modal")
-      expect(board_viewer).to have_no_card_in_column("To Do", "Legit local topic")
-      expect(board.cards.where(topic_id: topic.id)).not_to exist
-    end
-
-    it "does not add a card when an external topic URL is embedded in surrounding text" do
-      result =
-        create_board(
-          { require_confirmation: false },
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-
-      topic = Fabricate(:topic, title: "Other legit topic", category: category)
-      Fabricate(:post, topic: topic)
-
-      sign_in(user)
-      board_viewer.visit_board(board)
 
       board_viewer.click_add_topic_as_card("To Do")
       board_viewer.fill_topic_search(
-        "see https://other-discourse.example/t/imposter-slug/#{topic.id}",
+        "https://other-discourse.example/t/imposter-slug/#{external_topic.id}",
       )
       board_viewer.submit_topic_search
 
       expect(page).to have_css(".discourse-boards-add-topic-as-card-modal")
-      expect(board_viewer).to have_no_card_in_column("To Do", "Other legit topic")
-      expect(board.cards.where(topic_id: topic.id)).not_to exist
+      expect(board_viewer).to have_no_card_in_column("To Do", "Legit local topic")
+      expect(board.cards.where(topic_id: external_topic.id)).not_to exist
+
+      board_viewer.fill_topic_search(
+        "see https://other-discourse.example/t/imposter-slug/#{external_topic.id}",
+      )
+      board_viewer.submit_topic_search
+
+      expect(page).to have_css(".discourse-boards-add-topic-as-card-modal")
+      expect(board_viewer).to have_no_card_in_column("To Do", "Legit local topic")
+      expect(board.cards.where(topic_id: external_topic.id)).not_to exist
     end
   end
 
   context "when archiving a board" do
-    it "archives through the menu and restores editing after unarchiving" do
+    it "shows board settings, archives through the menu, and restores editing after unarchiving" do
       board =
         Fabricate(
           :boards_board,
@@ -797,6 +571,7 @@ describe "Boards Board Viewer" do
       board_viewer.visit_board(board)
 
       board_viewer.open_controls_menu
+      expect(board_viewer).to have_board_settings_option
       find("[data-content] [data-identifier='archive-board'] button").click
       within(".discourse-boards-archive-modal") do
         expect(page).to have_link("the boards list", href: "/boards")
@@ -825,41 +600,6 @@ describe "Boards Board Viewer" do
       expect(page).to have_current_path("/boards/archive-roundtrip/#{board.id}")
       expect(board_viewer).to have_add_card_button_in_column("To Do")
       expect(page).to have_css("[data-card-id='#{card.id}'][data-drag-source]")
-    end
-  end
-
-  context "with controls menu" do
-    it "toggles fullscreen mode" do
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-
-      sign_in(user)
-      board_viewer.visit_board(result.board)
-
-      expect(board_viewer).to have_no_fullscreen
-      board_viewer.click_fullscreen
-
-      expect(board_viewer).to have_fullscreen
-      board_viewer.click_exit_fullscreen
-      expect(board_viewer).to have_no_fullscreen
-    end
-
-    it "shows board settings option for users in the manage group" do
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-
-      sign_in(manager)
-      board_viewer.visit_board(result.board)
-
-      board_viewer.open_controls_menu
-      expect(board_viewer).to have_board_settings_option
-    end
-
-    it "hides the controls menu for users without board management actions" do
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-
-      sign_in(user)
-      board_viewer.visit_board(result.board)
-
-      expect(board_viewer).to have_no_controls_menu
     end
   end
 

@@ -610,7 +610,7 @@ export default class PostEventBuilder extends Component {
       });
 
       if (confirmResult) {
-        const result = await this.args.model.onDelete();
+        const result = await this.args.model.onDelete(this.event);
         if (result) {
           this.args.closeModal();
         }

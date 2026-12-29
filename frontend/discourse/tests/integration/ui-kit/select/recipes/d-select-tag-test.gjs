@@ -660,6 +660,20 @@ module(
         assert.deepEqual(tags[1], ROWS[0], "the picked row is the server row");
       });
 
+      test("a held tag's chip is no taller than the field's text", async function (assert) {
+        const held = { id: 2, name: "ui" };
+
+        await render(
+          <template><TagFieldHost @tags={{array held}} /></template>
+        );
+
+        assert.strictEqual(
+          dSelect().chipElement(2).getBoundingClientRect().height,
+          dSelect().searchField().getBoundingClientRect().height,
+          "picking a tag doesn't make the field taller"
+        );
+      });
+
       test("a forbidden term offers no create row", async function (assert) {
         stubSearch([], { forbidden: "evil", forbidden_message: "No" });
 

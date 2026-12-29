@@ -1339,7 +1339,7 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
     }
 
     &.--invited {
-      border-color: var(--success-medium);
+      border-color: var(--success);
     }
 
     // The server lost contact with this listener, but their media may still be

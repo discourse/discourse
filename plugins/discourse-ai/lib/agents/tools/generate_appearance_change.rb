@@ -99,18 +99,21 @@ module DiscourseAi
           AppearanceAuthoring.visible?(context&.user)
         end
 
+        def self.inject_prompt(prompt:, context:, agent:)
+          return if !context.tool_discovery || context.runtime_tools.include?(self)
+
+          prompt.append_system_instructions(<<~TEXT.strip)
+            For questions about this site's themes, colors, fonts or look, load `#{name}` with `tool_discovery` before answering. Loading it lists the appearance options and themes this site can use, and does not change anything. Skip this when the appearance options are already in your instructions.
+          TEXT
+        end
+
         # What the administrator can do is checked again for every reply, so
         # a plan that changed mid-conversation shows up straight away.
-        def self.inject_prompt(prompt:, context:, agent:)
+        def self.system_message_for(context)
           user = context&.user
-          return if !user&.admin?
+          return custom_system_message if !user&.admin?
 
-          system_message = prompt.messages.first
-          return if system_message&.dig(:type) != :system
-
-          system_message[
-            :content
-          ] = "#{system_message[:content]}\n\n#{AppearanceAuthoring.access_summary(user)}"
+          "#{custom_system_message}\n#{AppearanceAuthoring.access_summary(user)}"
         end
 
         def invoke
