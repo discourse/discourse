@@ -69,6 +69,10 @@ module FileStore
       not_implemented
     end
 
+    def url_for_path(path)
+      not_implemented
+    end
+
     def relative_base_url
       not_implemented
     end
