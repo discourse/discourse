@@ -15,6 +15,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
@@ -1185,17 +1186,26 @@ module(
         );
         await click(".d-select__trigger");
 
-        // These searches don't settle: settling would end the debounce before the checks.
-        await dSelect().search("on", { settle: false });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        await rerender();
+        // The clock stands still until the check, so a slow runner can't end the debounce first.
+        const clock = sinon.useFakeTimers({
+          now: Date.now(),
+          toFake: ["setTimeout", "clearTimeout", "Date"],
+        });
+        try {
+          await dSelect().search("on", { settle: false });
+          await clock.tickAsync(0);
+          await rerender();
 
-        assert.strictEqual(
-          filters.includes("on"),
-          sentAtOnce,
-          `${name}: ${message}`
-        );
+          assert.strictEqual(
+            filters.includes("on"),
+            sentAtOnce,
+            `${name}: ${message}`
+          );
 
+          await clock.tickAsync(INPUT_DELAY);
+        } finally {
+          clock.restore();
+        }
         await settled();
 
         assert.strictEqual(

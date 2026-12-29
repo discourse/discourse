@@ -8,6 +8,8 @@ module Boards
     options do
       attribute :raw_card_params, default: -> { {} }
       attribute :constraint_fix
+      attribute :skip_workflows, :boolean, default: false
+      attribute :publish_evictions, :boolean, default: true
     end
 
     params do
@@ -120,7 +122,13 @@ module Boards
     def apply_column_changes!(topic, column, guardian, options)
       constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
       changes = ColumnTopicChanges.new(topic:, column:, guardian:, constraint_fix:)
-      TopicMutator.apply!(topic:, column:, guardian:, changes:)
+      TopicMutator.apply!(
+        topic:,
+        column:,
+        guardian:,
+        changes:,
+        skip_workflows: options.skip_workflows,
+      )
     end
 
     def update_attributes(card:, params:, guardian:, options:)
@@ -204,8 +212,13 @@ module Boards
       card.topic? && (context[:promoted] || card.column_id != original_column_id)
     end
 
-    def ensure_topic_placement(card:, column:, guardian:)
-      TopicSync.ensure_placement!(card:, column:, guardian:)
+    def ensure_topic_placement(card:, column:, guardian:, options:)
+      TopicSync.ensure_placement!(
+        card:,
+        column:,
+        guardian:,
+        publish_evictions: options.publish_evictions,
+      )
     end
 
     # TODO (martin) These are very light on details for now,

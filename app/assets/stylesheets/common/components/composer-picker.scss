@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 $composer-picker-width: 500px;
 $composer-picker-panel-height: 420px;
 
@@ -33,10 +35,26 @@ $composer-picker-panel-height: 420px;
     height: 100%;
   }
 
+  .emoji-picker__filter-container,
+  .gif-panel__input {
+    flex-shrink: 0;
+    padding-top: 0;
+  }
+
   .emoji-picker__content {
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
+  }
+
+  @include viewport.from(sm) {
+    .emoji-picker__sections-nav {
+      height: 100%;
+    }
+
+    .emoji-picker__section-btn {
+      min-height: var(--space-8);
+    }
   }
 }
 

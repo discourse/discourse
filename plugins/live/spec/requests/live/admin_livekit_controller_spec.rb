@@ -304,5 +304,55 @@ RSpec.describe Live::AdminLivekitController do
       expect(response.status).to eq(200)
       expect(response.body).not_to include("lk_api_secret")
     end
+
+    it "includes ingress_check without secrets when ingress is enabled and ignores obs identities in room diffs" do
+      SiteSetting.live_livekit_ingress_enabled = true
+      Live::ParticipantTracker.pin_transport!(room.id, "livekit")
+      Live::ParticipantTracker.add(room.id, user.id)
+      list_rooms_stub.to_return(status: 200, body: { rooms: [] }.to_json)
+      list_participants_stub.to_return(
+        status: 200,
+        body: {
+          participants: [
+            { identity: user.id.to_s },
+            { identity: Live::Livekit.obs_identity(user.id) },
+          ],
+        }.to_json,
+      )
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.Ingress/ListIngress",
+      ).to_return(
+        status: 200,
+        body: {
+          items: [
+            {
+              ingressId: "IN_1",
+              url: "https://whip.secret.example.com",
+              streamKey: "sk_admin_must_not_see",
+            },
+          ],
+        }.to_json,
+      )
+
+      get_status
+
+      body = response.parsed_body
+      expect(body["ingress_check"]["ok"]).to eq(true)
+      expect(body["ingress_check"]["active_count"]).to eq(1)
+      expect(body["ingress_check"]["latency_ms"]).to be_a(Integer)
+      expect(response.body).not_to include("sk_admin_must_not_see")
+      expect(response.body).not_to include("whip.secret.example.com")
+      expect(body["rooms"].first["missing_in_presence"]).to be_empty
+    end
+
+    it "omits ingress_check when ingress is disabled" do
+      SiteSetting.live_livekit_ingress_enabled = false
+      list_rooms_stub.to_return(status: 200, body: { rooms: [] }.to_json)
+
+      get_status
+
+      expect(response.parsed_body).not_to have_key("ingress_check")
+    end
   end
 end

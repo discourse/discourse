@@ -85,6 +85,8 @@ export interface SelectExtensionContext extends SelectNames {
   kindContext: object;
   /** Data published by the call site. */
   instanceContext: object;
+  /** Whether the select holds several values. */
+  multiple: boolean;
 }
 
 /** What a content step receives. */
@@ -123,6 +125,7 @@ const CORE_CONFIG_KEYS = new Set<keyof SelectPresentationConfig>([
   "noneOption",
   "ariaRequired",
   "disabled",
+  "markerIcon",
 ]);
 
 /** Texts a recipe may not wrap; checked in development. */
@@ -667,8 +670,8 @@ export default class SelectExtensions {
   }
 
   /**
-   * Copies nested caret state and the merged texts, so freezing a snapshot never freezes
-   * caller-owned data, then attaches a resolver over the text layers seen so far.
+   * Copies the nested caret and marker pairs and the merged texts, so freezing a snapshot never
+   * freezes caller-owned data, then attaches a resolver over the text layers seen so far.
    */
   #configSnapshot(
     config: SelectPresentationConfig & Record<string, unknown>,
@@ -683,6 +686,10 @@ export default class SelectExtensions {
         typeof config.caretIcon === "object" && config.caretIcon !== null
           ? Object.freeze({ ...config.caretIcon })
           : config.caretIcon,
+      markerIcon:
+        typeof config.markerIcon === "object" && config.markerIcon !== null
+          ? Object.freeze({ ...config.markerIcon })
+          : config.markerIcon,
     };
     const required = new Set(REQUIRED_SELECT_TEXTS);
     if (textInputs.labelledBy) {

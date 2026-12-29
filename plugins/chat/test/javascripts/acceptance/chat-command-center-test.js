@@ -12,6 +12,7 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
+import pretender from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   metaModifier,
@@ -913,9 +914,18 @@ acceptance(
 
       await triggerKeyEvent(document, "keydown", "K", metaModifier);
       await fillIn(".command-center__input", "deployment");
-      await waitUntil(() => find('[data-command-id="chat:message:501"]'));
+      await waitUntil(() =>
+        find(
+          '[data-group="chat_messages"] [data-command-id="chat:message:501"]'
+        )
+      );
       assert
-        .dom('[data-command-id="chat:message:501"]')
+        .dom('[data-group="chat_messages"] .command-center__group-label')
+        .hasText("Chat messages", "groups message matches under Chat messages");
+      assert
+        .dom(
+          '[data-group="chat_messages"] [data-command-id="chat:message:501"]'
+        )
         .exists("surfaces slow chat message search results")
         .hasAttribute(
           "href",
@@ -928,6 +938,16 @@ acceptance(
           'Matched @alice & "deployment"',
           "strips HTML tags and decodes entities in message excerpts"
         );
+      assert
+        .dom(
+          '[data-group="search"] [data-command-id="chat:search-all:deployment"]'
+        )
+        .exists("groups Search chat fallback under Search");
+      assert
+        .dom(
+          '[data-command-id="chat:search-all:deployment"] mark.command-center__highlight'
+        )
+        .doesNotExist("does not highlight echoed query in Search chat row");
     });
 
     test("surfaces active channel contextual actions and channel-scoped search", async function (assert) {
@@ -978,3 +998,114 @@ acceptance(
     });
   }
 );
+
+acceptance("Chat | Command center search priority", function (needs) {
+  let searchRequests = [];
+
+  needs.user({ has_chat_enabled: true });
+  needs.settings({
+    chat_enabled: true,
+    enable_public_channels: true,
+    chat_search_enabled: true,
+    enable_command_center: true,
+  });
+
+  needs.hooks.beforeEach(() => {
+    searchRequests = [];
+  });
+
+  needs.pretender((server, helper) => {
+    const deployChannel = buildPublicChannel(
+      11,
+      "Deployment Updates",
+      "deployment-updates",
+      { id: 7, color: "0088CC", name: "ops" }
+    );
+
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+    server.get("/tags/filter/search", () => helper.response({ results: [] }));
+    server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+    server.get("/chat/api/me/channels", () =>
+      helper.response(
+        buildChannelsResponse({ publicChannels: [deployChannel] })
+      )
+    );
+    server.get("/chat/api/search", () =>
+      helper.response({
+        messages: [
+          {
+            id: 501,
+            message: "deployment checklist ready",
+            excerpt: "deployment checklist ready",
+            chat_channel_id: 11,
+            channel: deployChannel,
+            user: { id: 2, username: "alice" },
+          },
+        ],
+        meta: {},
+      })
+    );
+    server.get(
+      "/search/query",
+      (request) => {
+        searchRequests.push(request);
+        return helper.response({
+          ...EMPTY_SEARCH,
+          topics: [
+            {
+              id: 901,
+              title: "Quarterly review notes",
+              fancy_title: "Quarterly review notes",
+              slug: "quarterly-review-notes",
+            },
+          ],
+        });
+      },
+      true
+    );
+  });
+
+  test("orders chat message search results below topics and above search while keeping chat channels above topics", async function (assert) {
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    const fillPromise = fillIn(".command-center__input", "deployment");
+
+    await waitUntil(
+      () =>
+        find(
+          '[data-group="chat_messages"] [data-command-id="chat:message:501"]'
+        ) && searchRequests.length > 0
+    );
+
+    for (const request of searchRequests.splice(0)) {
+      pretender.resolve(request);
+    }
+
+    await fillPromise;
+    await waitUntil(() =>
+      find('[data-group="topics"] [data-command-id="topic:901"]')
+    );
+
+    const groupOrder = findAll("[data-group]").map((el) => el.dataset.group);
+    assert.true(
+      groupOrder.indexOf("chat") < groupOrder.indexOf("topics"),
+      "keeps matching chat channel ahead of topics"
+    );
+    assert.true(
+      groupOrder.indexOf("topics") < groupOrder.indexOf("chat_messages"),
+      "places body-matched topics ahead of prefix-matched chat messages even when chat search resolves first"
+    );
+    assert.true(
+      groupOrder.indexOf("chat_messages") < groupOrder.indexOf("search"),
+      "places chat messages ahead of search fallback"
+    );
+    assert.strictEqual(
+      groupOrder[groupOrder.length - 1],
+      "search",
+      "keeps search fallback group last"
+    );
+  });
+});

@@ -617,6 +617,18 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(catalog_tools.fetch("ListReports")).not_to have_key("unavailable")
     end
 
+    it "lists the tools each agent loads upfront for the cost estimate" do
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      assistant_id = DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::AdminAssistant]
+      agents = response.parsed_body["ai_agents"].index_by { |agent| agent["id"] }
+      expect(agents[assistant_id]["upfront_tools"]).to include(
+        "SearchSettings",
+        "ListUpcomingChanges",
+      )
+      expect(agents[ai_agent.id]["upfront_tools"]).to eq([])
+    end
+
     it "offers uploaded document search in the tool catalog" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
@@ -658,7 +670,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
       tool = response.parsed_body.dig("meta", "tools").find { |item| item["id"] == "ReadPost" }
-      expect(tool).to include("name" => "Read Post", "help" => "Read one exact post on the forum")
+      expect(tool).to include("name" => "Read post", "help" => "Read one exact post on the forum")
       expect(tool["options"].keys).to contain_exactly("read_private", "max_invocations")
     end
 
@@ -2769,7 +2781,12 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(topic.posts.count).to eq(2)
 
       tool_call =
-        DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "tool_1")
+        DiscourseAi::Completions::ToolCall.new(
+          name: "discourse_category_list",
+          parameters: {
+          },
+          id: "tool_1",
+        )
 
       fake_endpoint.fake_content = [tool_call, "this is the response after the tool"]
       # this simplifies function calls

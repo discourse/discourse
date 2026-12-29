@@ -508,6 +508,106 @@ module("Integration | Component | CommandCenter", function (hooks) {
     );
   });
 
+  test("keeps lowPriority slow groups below later standard slow groups unless locked by user interaction", async function (assert) {
+    let resolveTopics;
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [], tags: [] })
+    );
+
+    registerCommandCenterProvider({
+      id: "low-slow-provider",
+      async: true,
+      priority: 40,
+      slow: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "zzlowprio") {
+          return Promise.resolve([]);
+        }
+        return Promise.resolve([
+          {
+            id: "low:1",
+            label: "zzlowprio message",
+            group: "low-results",
+            groupLabel: "Low results",
+            lowPriority: true,
+            url: "/low/1",
+          },
+          {
+            id: "search:low:zzlowprio",
+            label: 'Search low for "zzlowprio"',
+            group: "search",
+            url: "/search?q=zzlowprio",
+          },
+        ]);
+      },
+    });
+
+    registerCommandCenterProvider({
+      id: "topics-slow-provider",
+      async: true,
+      priority: 50,
+      slow: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "zzlowprio") {
+          return Promise.resolve([]);
+        }
+        return new Promise((resolve) => {
+          resolveTopics = () =>
+            resolve([
+              {
+                id: "topic:1",
+                label: "Release checklist",
+                group: "topics",
+                url: "/t/release-checklist/1",
+              },
+            ]);
+        });
+      },
+    });
+
+    const groupKeys = () =>
+      findAll(".command-center__group").map((element) => element.dataset.group);
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "zzlowprio");
+    await waitUntil(() => find('[data-command-id="low:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["low-results", "search"],
+      "renders lowPriority results ahead of search while topics are pending"
+    );
+
+    resolveTopics();
+    await waitUntil(() => find('[data-command-id="topic:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["topics", "low-results", "search"],
+      "places later-arriving topics ahead of unlocked lowPriority results and keeps search last"
+    );
+
+    resolveTopics = null;
+    await fillIn(".command-center__input", "");
+    await fillIn(".command-center__input", "zzlowprio");
+    await waitUntil(() => find('[data-command-id="low:1"]'));
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+
+    resolveTopics();
+    await waitUntil(() => find('[data-command-id="topic:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["low-results", "topics", "search"],
+      "keeps lowPriority group locked in place after user navigation while search stays last"
+    );
+  });
+
   test("ignores IME composition keydown events and announces empty async results with accessible labels", async function (assert) {
     const performSpy = sinon.spy();
     const a11y = this.owner.lookup("service:a11y");
@@ -1201,6 +1301,89 @@ module("Integration | Component | CommandCenter", function (hooks) {
       closeSpy.calledOnce,
       "invokes @closeModal when Cancel button is clicked"
     );
+  });
+
+  test("omits highlights on search group rows and supports inline panels", async function (assert) {
+    const FakePanel = <template>
+      <div class="test-inline-panel" data-submit-count={{@submitCount}}>
+        {{@query}}
+      </div>
+    </template>;
+
+    registerCommandCenterProvider({
+      id: "panel-test-provider",
+      modes: ["default"],
+      getItems(query) {
+        if (!query.trim()) {
+          return [];
+        }
+
+        return [
+          {
+            id: "test:search-panel",
+            label: `Explore "${query.trim()}"`,
+            group: "search",
+            modes: ["default"],
+            keywords: [query.trim()],
+            panel: {
+              component: FakePanel,
+              label: "Explore",
+              query: query.trim(),
+            },
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "thumbnails");
+
+    assert
+      .dom('[data-command-id="test:search-panel"] .command-center__item-arrow')
+      .exists("renders drilldown arrow on inline panel item");
+    assert
+      .dom(
+        '[data-command-id="test:search-panel"] mark.command-center__highlight'
+      )
+      .doesNotExist("does not highlight echoed query in search group rows");
+
+    await click('[data-command-id="test:search-panel"]');
+    assert
+      .dom(".command-center__panel .test-inline-panel")
+      .hasText("thumbnails", "opens inline panel with the current query")
+      .hasAttribute("data-submit-count", "0");
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("Explore", "shows panel label in header pill");
+
+    await fillIn(".command-center__input", "backups");
+    await triggerKeyEvent(".command-center__input", "keydown", "Enter");
+    assert
+      .dom(".command-center__panel .test-inline-panel")
+      .hasText("backups", "updates panel query on Enter")
+      .hasAttribute("data-submit-count", "1");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert
+      .dom(".command-center__panel")
+      .doesNotExist("closes inline panel on Escape");
+    assert
+      .dom(".command-center__input")
+      .hasValue("thumbnails", "restores previous query when leaving panel");
+    assert
+      .dom('[data-command-id="test:search-panel"]')
+      .exists("restores Command Center results when leaving panel");
+
+    await click('[data-command-id="test:search-panel"]');
+    assert.dom(".command-center__panel").exists("reopens inline panel cleanly");
+
+    await click(".command-center__scope-back");
+    assert
+      .dom(".command-center__panel")
+      .doesNotExist("closes inline panel via back button");
+    assert
+      .dom(".command-center__input")
+      .hasValue("thumbnails", "restores previous query on back button");
   });
 });
 

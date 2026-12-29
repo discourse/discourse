@@ -109,6 +109,7 @@ interface DSelectUserSignature {
     | "invalid"
     | "maximum"
     | "maxVisibleChips"
+    | "minimum"
     | "noneOption"
     | "onClose"
     | "extraOptions"
@@ -491,8 +492,10 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @normalizeKey={{caseInsensitiveKey}}
@@ -501,7 +504,6 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @openOn={{@openOn}}
       @parsePaste={{this.parsePaste}}
       @resolveValues={{this.resolveValues}}
-      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedValue}}

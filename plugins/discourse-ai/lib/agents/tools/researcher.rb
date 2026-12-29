@@ -221,14 +221,14 @@ module DiscourseAi
             DiscourseAi::Completions::Prompt.new(
               system_prompt,
               messages: [{ type: :user, content: user_prompt }],
-              post_id: post.id,
-              topic_id: post.topic_id,
+              post_id: post&.id,
+              topic_id: post&.topic_id,
             )
 
           results = []
           researcher_llm.generate(
             prompt,
-            user: post.user,
+            user: post&.user || context.user,
             feature_name: context.feature_name,
             cancel_manager: context.cancel_manager,
             execution_context: context.execution_context,

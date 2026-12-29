@@ -7,6 +7,25 @@ RSpec.describe DiscourseChatIntegration::Provider::GroupmeProvider do
     expect(SiteSetting.secret_settings).to include(:chat_integration_groupme_bot_ids)
   end
 
+  it "filters bot IDs from single and bulk setting parameters" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    value = "example-bot-id"
+
+    expect(filter.filter("chat_integration_groupme_bot_ids" => value)).to eq(
+      "chat_integration_groupme_bot_ids" => "[FILTERED]",
+    )
+    expect(
+      filter.filter(
+        "settings" => {
+          "chat_integration_groupme_bot_ids" => {
+            "value" => value,
+            "backfill" => false,
+          },
+        },
+      ),
+    ).to eq("settings" => { "chat_integration_groupme_bot_ids" => "[FILTERED]" })
+  end
+
   describe ".trigger_notifications" do
     before do
       SiteSetting.chat_integration_groupme_enabled = true
