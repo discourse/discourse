@@ -4,6 +4,7 @@ import { Input } from "@ember/component";
 import { uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import SectionFormLinks from "discourse/components/sidebar/section-form-links";
 import SectionFormLinksReorderable from "discourse/components/sidebar/section-form-links-reorderable";
@@ -969,7 +970,7 @@ export default class SidebarSectionForm extends Component {
     }
 
     return this.dialog.yesNoConfirm({
-      message: messages.join("<br><br>"),
+      message: trustHTML(messages.join("<br><br>")),
       didConfirm: () => {
         return this.#updateCall();
       },

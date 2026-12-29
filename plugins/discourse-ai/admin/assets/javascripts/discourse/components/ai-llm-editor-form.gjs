@@ -13,7 +13,6 @@ import {
   removeValueFromArray,
 } from "discourse/lib/array-tools";
 import { groupPath } from "discourse/lib/url";
-import { escapeExpression } from "discourse/lib/utilities";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -402,7 +401,7 @@ export default class AiLlmEditorForm extends Component {
       removeValueFromArray(this.args.llms.content, model);
       this.router.transitionTo("adminPlugins.show.discourse-ai-models.index");
     } catch (error) {
-      this.dialog.alert(escapeExpression(extractError(error)));
+      this.dialog.alert(extractError(error));
     } finally {
       this.isDeleting = false;
     }
