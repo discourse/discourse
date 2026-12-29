@@ -193,4 +193,51 @@ RSpec.describe DiscourseDiff do
       )
     end
   end
+<<<<<<< refs/backport/target
+=======
+
+  describe "comparison budget" do
+    let(:before_html) { "<p>a b c d</p><p>same</p><p>e f g h</p>" }
+    let(:after_html) { "<p>i j k l</p><p>same</p><p>m n o p</p>" }
+
+    it "limits the total work across changed HTML blocks" do
+      stub_const(ONPDiff, :MAX_COMPARISON_BUDGET, 40) do
+        expect { DiscourseDiff.new(before_html, after_html).inline_html }.to raise_error(
+          ONPDiff::DiffLimitExceeded,
+        )
+      end
+    end
+
+    it "limits the total work across changed Markdown lines" do
+      before = "a b c d\nsame\ne f g h"
+      after = "i j k l\nsame\nm n o p"
+
+      stub_const(ONPDiff, :MAX_COMPARISON_BUDGET, 40) do
+        expect { DiscourseDiff.new(before, after).side_by_side_markdown }.to raise_error(
+          ONPDiff::DiffLimitExceeded,
+        )
+      end
+    end
+
+    it "counts HTML blocks once when rendering both layouts" do
+      stub_const(ONPDiff, :MAX_COMPARISON_BUDGET, 60) do
+        diff = DiscourseDiff.new(before_html, after_html)
+
+        expect(diff.inline_html).to include("<ins>")
+        expect(diff.side_by_side_html).to include("<ins>")
+      end
+    end
+  end
+
+  describe "side_by_side_markdown tokenization" do
+    it "groups word characters with trailing spaces/tabs while splitting leading spaces and symbols" do
+      before = "  configure `redis_1`   \tand **yjit**!\nsecond line"
+      after = "  configure `redis_2`   \tand **ruby_yjit**?\nsecond line"
+
+      expect(DiscourseDiff.new(before, after).side_by_side_markdown).to eq(
+        "<table class=\"markdown\"><tr><td class=\"--previous\">  configure `<del>redis_1</del>`   \tand **<del>yjit</del>**<del>!</del>\n</td><td class=\"--current\">  configure `<ins>redis_2</ins>`   \tand **<ins>ruby_yjit</ins>**<ins>?</ins>\n</td></tr><tr><td class=\"--previous\">second line</td><td class=\"--current\">second line</td></tr></table>",
+      )
+    end
+  end
+>>>>>>> refs/backport/source
 end

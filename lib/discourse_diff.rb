@@ -6,6 +6,7 @@ class DiscourseDiff
   def initialize(before, after)
     @before = before
     @after = after
+    @remaining_comparisons = ONPDiff::MAX_COMPARISON_BUDGET
   end
 
   def inline_html
@@ -29,11 +30,7 @@ class DiscourseDiff
         end
 
         if i + 1 < block_by_block_diff.size && block_by_block_diff[i + 1][1] == opposite_op_code
-          diff =
-            ONPDiff.new(
-              tokenize_html(block_by_block_diff[first][0]),
-              tokenize_html(block_by_block_diff[second][0]),
-            ).diff
+          diff = html_block_diff(first, second)
           inline << generate_inline_html(diff)
           i += 1
         else
@@ -70,11 +67,7 @@ class DiscourseDiff
         end
 
         if i + 1 < block_by_block_diff.size && block_by_block_diff[i + 1][1] == opposite_op_code
-          diff =
-            ONPDiff.new(
-              tokenize_html(block_by_block_diff[first][0]),
-              tokenize_html(block_by_block_diff[second][0]),
-            ).diff
+          diff = html_block_diff(first, second)
           deleted, inserted = generate_side_by_side_html(diff)
           left << deleted
           right << inserted
@@ -143,22 +136,96 @@ class DiscourseDiff
 
   private
 
+<<<<<<< refs/backport/target
+=======
+  def within_budget(before, after)
+    onp_diff = ONPDiff.new(before, after, max_comparison_budget: @remaining_comparisons)
+    result = yield onp_diff
+    @remaining_comparisons -= onp_diff.comparisons_used
+    result
+  end
+
+  def html_block_diff(first, second)
+    @html_block_diffs ||= {}
+    @html_block_diffs[first] ||= within_budget(
+      tokenize_html(block_by_block_diff[first][0]),
+      tokenize_html(block_by_block_diff[second][0]),
+      &:diff
+    )
+  end
+
+  def each_markdown_row(unified:)
+    markdown_rows.each do |operation, content|
+      case operation
+      when :common
+        yield operation, content, content
+      when :delete
+        yield operation, content, ""
+      when :add
+        yield operation, "", content
+      when :replace
+        previous, current = render_markdown_pair(content, unified:)
+        yield operation, previous, current
+      end
+    end
+  end
+
+  def markdown_rows
+    @markdown_rows ||=
+      begin
+        lines = line_by_line_diff
+        rows = []
+        i = 0
+        while i < lines.size
+          text, operation = lines[i]
+          following, next_operation = lines[i + 1]
+          if (operation == :delete && next_operation == :add) ||
+               (operation == :add && next_operation == :delete)
+            previous, current = operation == :delete ? [text, following] : [following, text]
+            rows << [:replace, markdown_word_diff(previous, current)]
+            i += 1
+          else
+            rows << [operation, text]
+          end
+          i += 1
+        end
+        rows
+      end
+  end
+
+  def markdown_word_diff(previous, current)
+    before_tokens = tokenize_markdown(previous)
+    after_tokens = tokenize_markdown(current)
+    if (before_tokens.size - after_tokens.size).abs > MAX_DIFFERENCE
+      before_tokens = tokenize_line(previous)
+      after_tokens = tokenize_line(current)
+    end
+    within_budget(before_tokens, after_tokens, &:short_diff)
+  end
+
+>>>>>>> refs/backport/source
   def block_by_block_diff
     @block_by_block_diff ||=
       begin
         before_html = tokenize_html_blocks(@before)
         after_html = tokenize_html_blocks(@after)
-        ONPDiff.new(before_html, after_html).paragraph_diff
+        within_budget(before_html, after_html, &:paragraph_diff)
       end
   end
 
   def line_by_line_diff
+<<<<<<< refs/backport/target
     @line_by_line_diff ||=
       begin
         before_markdown = tokenize_line(CGI.escapeHTML(@before))
         after_markdown = tokenize_line(CGI.escapeHTML(@after))
         ONPDiff.new(before_markdown, after_markdown).short_diff
       end
+=======
+    before_markdown = tokenize_line(CGI.escapeHTML(@before))
+    after_markdown = tokenize_line(CGI.escapeHTML(@after))
+    within_budget(before_markdown, after_markdown, &:short_diff)
+>>>>>>> refs/backport/source
   end
 
   def tokenize_line(text)
