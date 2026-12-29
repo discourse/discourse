@@ -70,7 +70,6 @@ const TOOL_GROUPS = {
   site_settings: [
     "ChangeSiteSetting",
     "ListUpcomingChanges",
-    "LoadAdminTools",
     "ReadSiteSetting",
     "ListSiteSettings",
     "SearchDiscourseNavigation",

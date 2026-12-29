@@ -76,7 +76,12 @@ export default class LiveVideoTile extends Component {
 
   get stream() {
     if (this.args.isSelf) {
-      return this.liveWebrtc.localVideoStream;
+      return (
+        this.liveWebrtc.localVideoStream ||
+        (this.liveWebrtc.isObsActiveIn?.(this.args.room?.id)
+          ? this.liveWebrtc.localObsVideoStream
+          : null)
+      );
     }
 
     return this.liveWebrtc.remoteStreamFor(
@@ -87,7 +92,12 @@ export default class LiveVideoTile extends Component {
 
   get publishingKind() {
     if (this.args.isSelf) {
-      return this.liveWebrtc.localVideoKind;
+      return (
+        this.liveWebrtc.localVideoKind ||
+        (this.liveWebrtc.isObsConnectedIn?.(this.args.room?.id)
+          ? "screen"
+          : null)
+      );
     }
 
     if (this.participant.is_screen_sharing) {

@@ -63,7 +63,7 @@ module DiscourseAi
 
         def self.custom_system_message
           <<~TEXT
-            When an administrator wants a different design rather than new colors or styles, or asks which themes they could use, offer the themes the appearance options list, using their names and never their ids, and suggest the ones that fit. Only call install_popular_theme once they've chosen one, or when they name a theme themselves. Pass theme_id for a theme the site has; it's never installed again. Installing or saving needs approval and doesn't change the site. Once it's saved, share the preview link and ask whether to make it live with activate_appearance_change, using the returned appearance_change_id. Its layout and palettes replace the current theme's.
+            To list themes, or to pass theme_id, you need the appearance options. If they are not in your instructions and generate_appearance_change can be loaded with tool_discovery, load it first. A core or ready-made theme can be passed as theme without them. When an administrator wants a different design rather than new colors or styles, or asks which themes they could use, offer the themes the appearance options list, using their names and never their ids, and suggest the ones that fit. Only call install_popular_theme once they've chosen one, or when they name a theme themselves. Pass theme_id for a theme the site has; it's never installed again. Installing or saving needs approval and doesn't change the site. Once it's saved, share the preview link and ask whether to make it live with activate_appearance_change, using the returned appearance_change_id. Its layout and palettes replace the current theme's.
           TEXT
         end
 

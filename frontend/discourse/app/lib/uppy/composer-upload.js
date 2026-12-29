@@ -57,9 +57,6 @@ export default class UppyComposerUpload {
   uploadPreProcessors;
   uploadHandlers;
 
-  /** @type {TextManipulation} */
-  textManipulation;
-
   #inProgressUploads = [];
   #bufferedUploadErrors = [];
   #consecutiveImages = [];
@@ -69,6 +66,9 @@ export default class UppyComposerUpload {
 
   #fileInputEl;
   #editorEl;
+
+  /** @type {TextManipulation} */
+  #textManipulation;
 
   /**
    * @param {object} parent The component (or other destroyable) using this upload. It's torn down when the parent is destroyed.
@@ -105,6 +105,15 @@ export default class UppyComposerUpload {
     this.uploadPreProcessors = uploadPreProcessors;
     this.uploadHandlers = uploadHandlers;
     this.fileUploadElementId = fileUploadElementId;
+  }
+
+  get textManipulation() {
+    return this.#textManipulation;
+  }
+
+  set textManipulation(value) {
+    this.#textManipulation = value;
+    this.#triggerReady();
   }
 
   teardown() {
@@ -414,10 +423,17 @@ export default class UppyComposerUpload {
     this.#uploadTargetBound = true;
     this.#bindMobileUploadButton();
 
-    // Signals that the uploader is bound and ready to accept files via the
-    // `${composerEventPrefix}:add-files` event, e.g. for content shared into
-    // the composer through the Web Share Target.
-    this.appEvents.trigger(`${this.composerEventPrefix}:uploader-ready`);
+    this.#triggerReady();
+  }
+
+  // Signals that the uploader can accept files via the
+  // `${composerEventPrefix}:add-files` event, e.g. for content shared into
+  // the composer through the Web Share Target. The rich editor loads after
+  // the uploader is bound, and upload placeholders need the editor.
+  #triggerReady() {
+    if (this.#uploadTargetBound && this.#textManipulation) {
+      this.appEvents.trigger(`${this.composerEventPrefix}:uploader-ready`);
+    }
   }
 
   #abortAndReset() {
