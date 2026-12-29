@@ -72,6 +72,7 @@ jobs:
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && matrix.target != 'themes' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
+      DISCOURSE_ZEITWERK_EAGER_LOAD: ${{ matrix.build_type == 'system' && !matrix.core_shard && '0' || '' }}
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
 
@@ -170,7 +171,6 @@ jobs:
               sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
               createdb discourse_test
               if [[ "${{ matrix.build_type }}" == backend ]]; then
-                createdb discourse_test_multisite
                 createdb discourse_checks
               fi
 
@@ -237,14 +237,15 @@ jobs:
           - name: Prepare test databases
             env:
               RAISE_SEED_ERRORS: "1"
+              SKIP_MULTISITE: "1"
             run: |
-              if [[ "${{ matrix.build_type }}" != backend ]]; then
-                export SKIP_MULTISITE=1
-              fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
+                if [[ "${{ matrix.build_type }}" == backend ]]; then
+                  createdb --maintenance-db=postgres --template=discourse_test discourse_test_multisite
+                fi
               fi
 
           - name: Ember Build
@@ -347,6 +348,7 @@ jobs:
           DISCOURSE_DEV_DB: discourse_theme_test
           DISCOURSE_REDIS_PORT: "6381"
           QUNIT_PARALLEL: 6
+          QUNIT_UNICORN_WORKERS: 4
           DEPRECATION_REPORT_GROUP: frontend-themes
         run: |
           mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
@@ -376,7 +378,7 @@ jobs:
 
       - name: Core QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
-        run: QUNIT_WRITE_EXECUTION_FILE=1 bin/rake qunit:test
+        run: QUNIT_WRITE_EXECUTION_FILE=1 bin/qunit --standalone
 
       - name: Asset Processor Tests
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
@@ -390,7 +392,7 @@ jobs:
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
-        run: bin/rake 'plugin:qunit[*]'
+        run: bin/qunit --standalone --target plugins
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'

@@ -32,6 +32,7 @@ class QunitRunner
     @theme_id = ENV["THEME_ID"]
     @qunit_path = nil
     @rails_env = ENV["QUNIT_RAILS_ENV"] || "test"
+    @unicorn_workers = positive_integer_env("QUNIT_UNICORN_WORKERS", 1)
     @plugin_targets = []
 
     @headless = true
@@ -86,6 +87,12 @@ class QunitRunner
         opts.on("--standalone", "Use standalone mode (spins up own test server)") do
           @standalone_mode = true
         end
+
+        opts.on(
+          "--unicorn-workers N",
+          Integer,
+          "Standalone server workers (default: 1) (env: QUNIT_UNICORN_WORKERS)",
+        ) { |n| @unicorn_workers = positive_integer(n, "--unicorn-workers") }
 
         opts.on(
           "--parallel N",
@@ -496,7 +503,7 @@ class QunitRunner
       "DISCOURSE_SKIP_CSS_WATCHER" => "1",
       "UNICORN_LISTENER" => "127.0.0.1:#{server_port}",
       "LOGSTASH_UNICORN_URI" => nil,
-      "UNICORN_WORKERS" => "1",
+      "UNICORN_WORKERS" => @unicorn_workers.to_s,
       "UNICORN_TIMEOUT" => "90",
     }
 
