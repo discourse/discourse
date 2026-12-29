@@ -12,6 +12,7 @@ import cookie, { removeCookie } from "discourse/lib/cookie";
 import escape from "discourse/lib/escape";
 import getURL from "discourse/lib/get-url";
 import LoginCodeAttempt from "discourse/lib/login-code-attempt";
+import { sanitize } from "discourse/lib/text";
 import { areCookiesEnabled } from "discourse/lib/utilities";
 import {
   getPasskeyCredential,
@@ -192,7 +193,9 @@ export default class LoginPageController extends Controller {
           }
         } else {
           this.#loggingIn.value = false;
-          this.dialog.alert(authResult.error);
+          this.dialog.alert({
+            message: trustHTML(sanitize(authResult.error)),
+          });
         }
       }
     } catch (e) {
@@ -340,7 +343,7 @@ export default class LoginPageController extends Controller {
             currentEmail: escape(result.current_email),
           });
         } else if (result.reason === "suspended") {
-          this.dialog.alert(result.error);
+          this.dialog.alert({ message: trustHTML(sanitize(result.error)) });
         } else if (result.reason === "expired") {
           this.#setFlash(
             trustHTML(
