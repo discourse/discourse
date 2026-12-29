@@ -3504,6 +3504,25 @@ RSpec.describe User do
     end
   end
 
+  describe "#update!" do
+    fab!(:registrant, :inactive_user)
+
+    it "removes unverified credentials when activating the account" do
+      Fabricate(:user_associated_account, user: registrant, provider_name: "github")
+
+      registrant.update!(active: true)
+
+      expect(registrant).not_to have_password
+      expect(registrant.user_associated_accounts).to be_empty
+    end
+
+    it "keeps a password set while activating the account" do
+      registrant.update!(active: true, password: "a-brand-new-password")
+
+      expect(registrant.reload.confirm_password?("a-brand-new-password")).to eq(true)
+    end
+  end
+
   describe "#activate" do
     let!(:inactive) { Fabricate(:user, active: false) }
 
