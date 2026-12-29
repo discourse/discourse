@@ -27,7 +27,7 @@ RSpec.describe "Admin viewports with everything on" do
 
   # The dashboard's placeholders and its chart are too wide for an instant while it loads,
   # and each section only loads once it is scrolled into view.
-  def overflows_horizontally?
+  def wait_for_dashboard
     wait_for_browser_condition(<<~JS)
       (() => {
         const placeholder = document.querySelector(".db-skeleton");
@@ -37,24 +37,28 @@ RSpec.describe "Admin viewports with everything on" do
         );
       })()
     JS
-    page.evaluate_script(
-      "document.documentElement.scrollWidth > document.documentElement.clientWidth",
-    )
-  end
-
-  def results_at(width, height)
-    resize_window(width:, height:) do
-      pages.to_h do |path, selector|
-        visit(path)
-        [path, { rendered: page.has_css?(selector), overflows: overflows_horizontally? }]
-      end
-    end
   end
 
   # The unbroken URL in google_oauth2_prompt's description widens all site settings below
   # desktop width.
-  def expected(overflowing:)
-    pages.keys.index_with { |path| { rendered: true, overflows: overflowing.include?(path) } }
+  let(:too_wide) { %w[/admin/site_settings/category/all_results] }
+
+  def expect_pages_to_fit(width, height, except: [])
+    resize_window(width:, height:) do
+      pages.each do |path, selector|
+        visit(path)
+        expect(page).to have_css(selector)
+        wait_for_dashboard
+        try_until_success do
+          extra_width =
+            page.evaluate_script(
+              "document.documentElement.scrollWidth - document.documentElement.clientWidth",
+            )
+          expect(extra_width.positive?).to eq(except.include?(path)),
+          "#{path} is #{extra_width}px too wide at #{width}px"
+        end
+      end
+    end
   end
 
   # parity: everything-on.viewport.dashboard.desktop
@@ -63,7 +67,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.desktop
   # parity: everything-on.viewport.plugin-page.desktop
   it "renders representative pages at desktop size (1280x832)" do
-    expect(results_at(1280, 832)).to eq(expected(overflowing: []))
+    expect_pages_to_fit(1280, 832)
   end
 
   # parity: everything-on.viewport.dashboard.phone
@@ -72,9 +76,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.phone
   # parity: everything-on.viewport.plugin-page.phone
   it "renders representative pages at phone size (390x844)" do
-    expect(results_at(390, 844)).to eq(
-      expected(overflowing: %w[/admin/site_settings/category/all_results]),
-    )
+    expect_pages_to_fit(390, 844, except: too_wide)
   end
 
   # parity: everything-on.viewport.dashboard.tablet
@@ -83,9 +85,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.tablet
   # parity: everything-on.viewport.plugin-page.tablet
   it "renders representative pages at tablet size (744x1133)" do
-    expect(results_at(744, 1133)).to eq(
-      expected(overflowing: %w[/admin/site_settings/category/all_results]),
-    )
+    expect_pages_to_fit(744, 1133, except: too_wide)
   end
 
   context "as a moderator" do
@@ -104,7 +104,7 @@ RSpec.describe "Admin viewports with everything on" do
     # parity: everything-on.viewport.moderator
     it "renders the staff pages at all three sizes without overflow" do
       [[1280, 832], [390, 844], [744, 1133]].each do |width, height|
-        expect(results_at(width, height)).to eq(expected(overflowing: []))
+        expect_pages_to_fit(width, height)
       end
     end
   end
