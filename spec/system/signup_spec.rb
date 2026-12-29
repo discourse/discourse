@@ -209,7 +209,7 @@ shared_examples "signup scenarios" do
 
         user = User.find_by(username: "john")
         user.update!(approved: true)
-        EmailToken.confirm(Fabricate(:email_token, user: user).token)
+        EmailToken.confirm(Fabricate(:email_token, user: user).token, keep_password: true)
 
         login_page.click_login
 
@@ -231,7 +231,7 @@ shared_examples "signup scenarios" do
         expect(page).to have_current_path("/u/account-created")
 
         user = User.find_by(username: "john")
-        EmailToken.confirm(Fabricate(:email_token, user:).token)
+        EmailToken.confirm(Fabricate(:email_token, user:).token, keep_password: true)
         visit "/"
         login_page.open.fill_username("john").fill_password("supersecurepassword").click_login
 

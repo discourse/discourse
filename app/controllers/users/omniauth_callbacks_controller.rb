@@ -211,10 +211,7 @@ class Users::OmniauthCallbacksController < ApplicationController
               .pick(:id)
           end
 
-        user.activate(
-          invalidate_unverified_password: true,
-          preserve_associated_account_id: associated_account_id,
-        )
+        user.activate(preserve_associated_account_id: associated_account_id)
       end
       if user.registration_ip_address.blank?
         user.update!(registration_ip_address: request.remote_ip)
