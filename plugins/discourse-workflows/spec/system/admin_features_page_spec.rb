@@ -12,19 +12,19 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
   let(:favorite) do
     ".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/plugins/discourse-workflows/workflows']"
   end
-  let(:developer) { ".sidebar-section-link[data-link-name='admin_ia_section_developers']" }
+  let(:community) { ".sidebar-section-link[data-link-name='admin_ia_section_community']" }
 
-  it "is a Favorite that opens the list, with its card on Developer" do
-    visit("/admin/features/developers")
-    expect(page).to have_css("#{developer}.active")
+  it "is a Favorite that opens the list, with its card in Community's features" do
+    visit("/admin/features/community")
+    expect(page).to have_css("#{community}.active")
     expect(page).to have_css(".admin-feature-card[data-feature-id='workflows']")
 
     find(favorite, text: "Workflows").click
 
     expect(page).to have_current_path("/admin/plugins/discourse-workflows/workflows")
     expect(page).to have_css("#{favorite}.active")
-    expect(page).to have_css("#{developer}:not(.active)")
-    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/developers']")
+    expect(page).to have_css("#{community}:not(.active)")
+    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/community']")
     expect(page).to have_css(".admin-feature-favorite.--active")
   end
 
