@@ -30,7 +30,8 @@ export default class PreferencesAccount extends RestrictedUserRoute {
     controller.setProperties({
       model: user,
       newNameInput: user.get("name"),
-      newTitleInput: user.get("title"),
+      // A cleared title comes back as "", which a select would hold as an unknown value.
+      newTitleInput: user.get("title") || null,
       newPrimaryGroupInput: user.get("primary_group_id"),
       newFlairGroupId: user.get("flair_group_id"),
       newStatus: user.status,
