@@ -2,6 +2,7 @@
 
 require "shellwords"
 require "socket"
+require "tmpdir"
 
 module TurboTests
   class Runner
@@ -18,6 +19,57 @@ module TurboTests
         keyword_init: true,
       )
     private_constant :WorkerConnection
+
+    def self.select_shard(files, index:, total:)
+      if total < 1 || !index.between?(1, total)
+        raise ArgumentError, "Invalid shard #{index}/#{total}"
+      end
+
+      grouped = {}
+      files.each_with_index do |selector, position|
+        clean_path, suffix = split_selector(selector)
+        normalized = "#{clean_path}#{suffix}"
+        entry = (grouped[clean_path] ||= { selectors: [], positions: {} })
+        if !entry[:positions].key?(normalized)
+          entry[:selectors] << normalized
+          entry[:positions][normalized] = position
+        end
+      end
+
+      bins = Array.new(total) { [] }
+      loads = Array.new(total, 0.0)
+
+      grouped
+        .map { |path, entry| [path, file_weight(path), entry] }
+        .sort_by { |path, weight, _entry| [-weight, path] }
+        .each do |_path, weight, entry|
+          shard_index = loads.each_with_index.min_by { |load, i| [load, i] }.last
+          entry[:selectors].each do |selector|
+            bins[shard_index] << [entry[:positions][selector], selector]
+          end
+          loads[shard_index] += weight
+        end
+
+      bins[index - 1].sort_by(&:first).map(&:last)
+    end
+
+    def self.file_weight(file)
+      content = File.read(file, encoding: Encoding::UTF_8)
+      lines = content.count("\n")
+      examples = content.scan(/^\s*(?:it|specify|scenario)\b/).size
+      visits = content.scan(/\bvisit\b/).size
+      core_features = content.include?("having working core features") ? 1 : 0
+      lines * 0.04 + examples * 1.8 + visits * 0.5 + core_features * 14.0
+    rescue Errno::ENOENT
+      0.0
+    end
+
+    def self.split_selector(selector)
+      path, suffix = selector.split(/(?=(?::\d+|\[[\d:,]+\])+\z)/, 2)
+      normalized_path = Pathname.new(File.expand_path(path)).relative_path_from(Pathname.pwd).to_s
+      [normalized_path, suffix.to_s]
+    end
+    private_class_method :split_selector
 
     def initialize(
       reporter:,
@@ -44,8 +96,9 @@ module TurboTests
 
     def run
       files = selected_files
-      ids, startup_error = resolve_workers(files)
-      prepare_queues(files:, ids:) unless startup_error
+      @multisite_files = @ordered || system_specs?(files) ? [] : files.dup
+      ids, startup_error = resolve_workers(files, multisite: @multisite_files.any?)
+      prepare_queues(files:, multisite_files: @multisite_files) unless startup_error
 
       previous_signals = install_signal_handlers
       @telemetry&.record_start(seed: @seed, files: files)
@@ -58,6 +111,9 @@ module TurboTests
       if startup_error
         infrastructure_error(startup_error)
       else
+        if ENV["DISCOURSE_TEST_STYLESHEET_CACHE_DIR"].blank?
+          @stylesheet_cache_dir = Dir.mktmpdir("discourse-test-css-")
+        end
         ids.each do |worker_id|
           start_worker(worker_id)
           break if @error
@@ -119,6 +175,7 @@ module TurboTests
       failures.zero?
     ensure
       stop_workers unless @workers.empty?
+      FileUtils.rm_rf(@stylesheet_cache_dir) if @stylesheet_cache_dir
       previous_signals.each { |signal, handler| Signal.trap(signal, handler) } if previous_signals
       @telemetry&.finish
     end
@@ -143,7 +200,7 @@ module TurboTests
       Pathname.new(File.expand_path(path)).relative_path_from(Pathname.pwd).to_s
     end
 
-    def resolve_workers(files)
+    def resolve_workers(files, multisite: true)
       return [], nil if files.empty?
 
       return ["1"], nil if @ordered
@@ -160,7 +217,9 @@ module TurboTests
         return [], "No parallel test databases found. Run RAILS_ENV=test bin/rake parallel:clone."
       end
 
-      [[*@available.shift(files.size), "multisite"], nil]
+      worker_ids = @available.shift(files.size)
+      worker_ids << "multisite" if multisite
+      [worker_ids, nil]
     end
 
     def start_worker(worker_id)
@@ -170,6 +229,7 @@ module TurboTests
         "RSPEC_SILENCE_FILTER_ANNOUNCEMENTS" => "1",
       }
       env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
+      env["DISCOURSE_TEST_STYLESHEET_CACHE_DIR"] = @stylesheet_cache_dir if @stylesheet_cache_dir
       env.merge!(@telemetry.env(worker_id)) if @telemetry
       process =
         ProcessSession.new(
@@ -228,6 +288,7 @@ module TurboTests
             seed: @seed,
             selectors: @selectors,
             multisite: worker.id == "multisite",
+            multisite_files: @multisite_files,
             telemetry_path: @telemetry&.examples_path(worker.id),
             ordered: @ordered,
           )
@@ -296,11 +357,26 @@ module TurboTests
       end
     end
 
-    def prepare_queues(files:, ids:)
-      @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
+    def prepare_queues(files:, multisite_files:)
+      @regular_queue =
+        if @ordered
+          files.dup
+        elsif system_specs?(files)
+          files
+            .shuffle(random: Random.new(@seed.to_i))
+            .each_with_index
+            .sort_by { |file, index| [-self.class.file_weight(file), index] }
+            .map(&:first)
+        else
+          files.shuffle(random: Random.new(@seed.to_i))
+        end
 
       # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
-      @multisite_queue = ids.include?("multisite") ? files.dup : []
+      @multisite_queue = multisite_files.dup
+    end
+
+    def system_specs?(files)
+      files.any? && files.all? { |file| file.include?("spec/system/") }
     end
 
     def dispatch(worker)

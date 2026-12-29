@@ -265,5 +265,22 @@ RSpec.describe Stylesheet::Compiler do
         /Missed semicolon/,
       )
     end
+
+    it "reuses the test disk cache for identical inputs when configured" do
+      Dir.mktmpdir do |cache_dir|
+        previous = ENV["DISCOURSE_TEST_STYLESHEET_CACHE_DIR"]
+        ENV["DISCOURSE_TEST_STYLESHEET_CACHE_DIR"] = cache_dir
+        scss = ".cache-test { color: red; }"
+        first_css, first_map = Stylesheet::Compiler.compile(scss, "test.scss")
+
+        SassC::Engine.expects(:new).never
+        second_css, second_map = Stylesheet::Compiler.compile(scss, "test.scss")
+
+        expect(second_css).to eq(first_css)
+        expect(second_map).to eq(first_map)
+      ensure
+        ENV["DISCOURSE_TEST_STYLESHEET_CACHE_DIR"] = previous
+      end
+    end
   end
 end

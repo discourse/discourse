@@ -36,4 +36,26 @@ RSpec.describe Jobs::CheckTranslationOverrides do
       up_to_date_translation.reload.status
     }
   end
+
+  it "clears cached empty overrides when a deprecated client override becomes active" do
+    override =
+      Fabricate(
+        :translation_override,
+        locale: "en",
+        translation_key: "js.saved",
+        original_translation: "outdated",
+        value: "Saved!",
+        status: "deprecated",
+      )
+
+    ExtraLocalesController.clear_cache!
+    expect(ExtraLocalesController.bundle_js_hash("overrides", locale: :en)).to be_nil
+
+    described_class.new.execute({})
+
+    expect(override.reload.status).to eq("outdated")
+    expect(ExtraLocalesController.bundle_js_hash("overrides", locale: :en)).to be_present
+  ensure
+    ExtraLocalesController.clear_cache!
+  end
 end

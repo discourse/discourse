@@ -54,37 +54,117 @@ module Stylesheet
       load_paths = [ASSET_ROOT]
       load_paths += options[:load_paths] if options[:load_paths]
 
-      silence_deprecations = %w[color-functions import global-builtin if-function]
-      fatal_deprecations = []
+      with_test_cache(
+        stylesheet:,
+        filename:,
+        source_map_file:,
+        load_paths:,
+        rtl: !!options[:rtl],
+      ) do
+        silence_deprecations = %w[color-functions import global-builtin if-function]
+        fatal_deprecations = []
 
-      engine =
-        SassC::Engine.new(
-          stylesheet,
-          filename: filename,
-          style: :compressed,
-          charset: false,
-          source_map_file: source_map_file,
-          source_map_contents: true,
-          load_paths: load_paths,
-          silence_deprecations:,
-          fatal_deprecations:,
-          quiet: ENV["QUIET_SASS_DEPRECATIONS"] == "1",
+        engine =
+          SassC::Engine.new(
+            stylesheet,
+            filename: filename,
+            style: :compressed,
+            charset: false,
+            source_map_file: source_map_file,
+            source_map_contents: true,
+            load_paths: load_paths,
+            silence_deprecations:,
+            fatal_deprecations:,
+            quiet: ENV["QUIET_SASS_DEPRECATIONS"] == "1",
+          )
+
+        result = engine.render
+
+        source_map = engine.source_map
+        source_map.force_encoding("UTF-8")
+
+        result, source_map =
+          AssetProcessor.new.post_css(
+            css: result,
+            map: source_map,
+            source_map_file: source_map_file,
+          )
+
+        if options[:rtl]
+          require "rtlcss"
+          [Rtlcss.flip_css(result), nil]
+        else
+          [result, source_map]
+        end
+      end
+    end
+
+    def self.with_test_cache(stylesheet:, filename:, source_map_file:, load_paths:, rtl:)
+      cache_dir_path = ENV["DISCOURSE_TEST_STYLESHEET_CACHE_DIR"].presence
+      return yield unless Rails.env.test? && cache_dir_path && cacheable_load_paths?(load_paths)
+
+      cache_dir = Pathname.new(cache_dir_path)
+      key =
+        Digest::SHA1.hexdigest(
+          [
+            Stylesheet::Manager.fs_asset_cachebuster,
+            filename,
+            source_map_file,
+            load_paths.join("\0"),
+            rtl ? "1" : "0",
+            stylesheet,
+          ].join("\0"),
         )
+      css_path = cache_dir.join("#{key}.css").to_s
+      map_path = cache_dir.join("#{key}.map").to_s
 
-      result = engine.render
+      cached = read_test_cache(css_path:, map_path:, rtl:)
+      return cached if cached
 
-      source_map = engine.source_map
-      source_map.force_encoding("UTF-8")
+      FileUtils.mkdir_p(cache_dir)
+      File.open(cache_dir.join("#{key}.lock"), File::CREAT | File::RDWR) do |lock|
+        lock.flock(File::LOCK_EX)
 
-      result, source_map =
-        AssetProcessor.new.post_css(css: result, map: source_map, source_map_file: source_map_file)
+        cached = read_test_cache(css_path:, map_path:, rtl:)
+        return cached if cached
 
-      if options[:rtl]
-        require "rtlcss"
-        [Rtlcss.flip_css(result), nil]
-      else
+        result, source_map = yield
+        write_test_cache_file(map_path, source_map) if source_map
+        write_test_cache_file(css_path, result)
         [result, source_map]
       end
     end
+    private_class_method :with_test_cache
+
+    def self.write_test_cache_file(path, content)
+      temp_path = "#{path}.#{Process.pid}.#{SecureRandom.hex(4)}.tmp"
+      File.write(temp_path, content)
+      File.rename(temp_path, path)
+    ensure
+      File.delete(temp_path) if temp_path && File.exist?(temp_path)
+    end
+    private_class_method :write_test_cache_file
+
+    def self.read_test_cache(css_path:, map_path:, rtl:)
+      return unless File.exist?(css_path)
+
+      css = File.read(css_path, encoding: Encoding::UTF_8)
+      source_map = File.read(map_path, encoding: Encoding::UTF_8) if !rtl && File.exist?(map_path)
+      [css, source_map]
+    rescue Errno::ENOENT
+      nil
+    end
+    private_class_method :read_test_cache
+
+    def self.cacheable_load_paths?(load_paths)
+      root = Rails.root.to_s
+      fixtures = Rails.root.join("spec/fixtures").to_s
+      load_paths.all? do |path|
+        expanded = File.expand_path(path)
+        (expanded == root || expanded.start_with?("#{root}/")) && expanded != fixtures &&
+          !expanded.start_with?("#{fixtures}/")
+      end
+    end
+    private_class_method :cacheable_load_paths?
   end
 end

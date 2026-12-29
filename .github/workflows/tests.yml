@@ -403,30 +403,20 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t all_files < <(git ls-files -z 'spec/system/*_spec.rb')
-          files=()
-          for i in "${!all_files[@]}"; do
-            if (( i % 3 == ${{ matrix.core_shard }} - 1 )); then
-              files+=("${all_files[i]}")
-            fi
-          done
+          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb')
+          wait "$!"
           (( ${#files[@]} > 0 ))
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --shard="${{ matrix.core_shard }}/3" --verbose "${files[@]}"
 
       - name: Bundled Plugins System Tests
         if: matrix.bundled_shard
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t all_files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb')
-          files=()
-          for i in "${!all_files[@]}"; do
-            if (( i % 2 == ${{ matrix.bundled_shard }} - 1 )); then
-              files+=("${all_files[i]}")
-            fi
-          done
+          mapfile -d '' -t files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb')
+          wait "$!"
           (( ${#files[@]} > 0 ))
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --shard="${{ matrix.bundled_shard }}/2" --verbose "${files[@]}"
 
       - name: Official Plugins System Tests
         if: matrix.build_type == 'system' && matrix.target == 'official-plugins'

@@ -17,6 +17,7 @@ ordered = false
 enable_system_tests = nil
 retry_and_log_flaky_tests = ENV["DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS"].to_s == "1"
 exclude_patterns = []
+shard = nil
 
 parser =
   OptionParser.new do |opts|
@@ -70,6 +71,21 @@ parser =
       "--exclude-pattern=pattern",
       "Exclude files that matches against the pattern using unix-style pattern matching (comma-separated for multiple patterns)",
     ) { |pattern| exclude_patterns.concat(pattern.split(",").map(&:strip)) }
+
+    opts.on(
+      "--shard=INDEX/TOTAL",
+      "Run one balanced shard of the selected files (1-based index, e.g. 1/3).",
+    ) do |value|
+      match = value.match(%r{\A(\d+)/(\d+)\z})
+      abort "Invalid --shard value: #{value} (expected INDEX/TOTAL, e.g. 1/3)." unless match
+
+      index = match[1].to_i
+      total = match[2].to_i
+      if total < 1 || !index.between?(1, total)
+        abort "Invalid --shard value: #{value} (index must be between 1 and total)."
+      end
+      shard = [index, total]
+    end
   end
 
 begin
@@ -102,6 +118,11 @@ end
 
 if exclude_patterns.any?
   files.reject! { |file| exclude_patterns.any? { |pattern| File.fnmatch(pattern, file) } }
+end
+
+if shard
+  files = TurboTests::Runner.select_shard(files, index: shard[0], total: shard[1])
+  abort "Shard #{shard[0]}/#{shard[1]} selected no files." if files.empty?
 end
 
 requires.each { |f| require(f) }

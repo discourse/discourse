@@ -32,11 +32,12 @@ class ExtraLocalesController < ApplicationController
       if bundle.in?(SITE_SPECIFIC_BUNDLES)
         site = RailsMultisite::ConnectionManagement.current_db
 
-        js_digests[:site_specific][site] ||= {}
-        js_digests[:site_specific][site][bundle_key] ||= begin
+        site_digests = (js_digests[:site_specific][site] ||= {})
+        if !site_digests.key?(bundle_key)
           js = bundle_js(bundle, locale: locale)
-          js.present? ? digest_for_content(js) : nil
+          site_digests[bundle_key] = js.present? ? digest_for_content(js) : nil
         end
+        site_digests[bundle_key]
       elsif bundle.in?(SHARED_BUNDLES)
         js_digests[:shared][bundle_key] ||= digest_for_content(bundle_js(bundle, locale: locale))
       else

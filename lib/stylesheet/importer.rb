@@ -188,7 +188,7 @@ module Stylesheet
     end
 
     def public_image_path
-      image_path = UrlHelper.absolute("#{Discourse.base_path}/images")
+      image_path = stylesheet_asset_url("#{Discourse.base_path}/images")
       "$public_image_path: \"#{image_path}\"; "
     end
 
@@ -237,7 +237,7 @@ module Stylesheet
       contents = +""
 
       if font[:variants].present?
-        fonts_dir = UrlHelper.absolute("#{Discourse.base_path}/fonts")
+        fonts_dir = stylesheet_asset_url("#{Discourse.base_path}/fonts")
         font[:variants].each do |variant|
           src =
             (
@@ -303,6 +303,13 @@ module Stylesheet
       end
 
       contents
+    end
+
+    private
+
+    def stylesheet_asset_url(path)
+      return path if Rails.env.test? && !Discourse.asset_host && SiteSetting.port.to_i > 0
+      UrlHelper.absolute(path)
     end
   end
 end

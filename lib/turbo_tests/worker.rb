@@ -20,6 +20,8 @@ module TurboTests
       return 1 unless setup = read_command
 
       @multisite = setup.fetch("multisite")
+      @multisite_files =
+        setup.fetch("multisite_files", []).map { |file| File.expand_path(file) }.to_set
       @ordered = setup.fetch("ordered")
       args = ["--order", "random:#{setup.fetch("seed")}", "--", *setup.fetch("selectors")]
       options = RSpec::Core::ConfigurationOptions.new(args)
@@ -127,10 +129,16 @@ module TurboTests
       @world.instance_variable_set(:@descending_declaration_line_numbers_by_file, nil)
       groups = @world.example_groups.drop(offset)
       @current_groups = groups.flat_map(&:descendants).to_set
+      scheduled_for_multisite =
+        files.any? { |file| @multisite_files.include?(File.expand_path(file)) }
       @current_groups.each do |group|
         next if @ordered
         group.filtered_examples.select! do |example|
           multisite = Array(example.metadata[:type]).any? { |type| type.to_s == "multisite" }
+          if multisite && !@multisite && !scheduled_for_multisite
+            raise "Multisite example #{example.location} in #{files.join(", ")} " \
+                    "was not scheduled on the multisite worker."
+          end
           multisite == @multisite
         end
       end

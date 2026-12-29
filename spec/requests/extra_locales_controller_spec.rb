@@ -204,6 +204,14 @@ RSpec.describe ExtraLocalesController do
       expect(ExtraLocalesController.bundle_js_hash("wizard", locale:)).to eq(expected_hash_de)
       expect(ExtraLocalesController.bundle_js_hash("wizard", locale:)).to eq(expected_hash_de)
     end
+
+    it "caches nil when a site-specific bundle is empty" do
+      ExtraLocalesController.clear_cache!
+      ExtraLocalesController.expects(:bundle_js).with("overrides", locale: :en).returns("").once
+
+      expect(ExtraLocalesController.bundle_js_hash("overrides", locale: :en)).to be_nil
+      expect(ExtraLocalesController.bundle_js_hash("overrides", locale: :en)).to be_nil
+    end
   end
 
   describe ".client_overrides_exist?" do

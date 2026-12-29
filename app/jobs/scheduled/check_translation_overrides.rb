@@ -19,9 +19,24 @@ module Jobs
         end
       end
 
-      TranslationOverride.where(id: outdated_ids).update_all(status: "outdated")
-      TranslationOverride.where(id: invalid_ids).update_all(status: "invalid_interpolation_keys")
-      TranslationOverride.where(id: deprecated_ids).update_all(status: "deprecated")
+      updated = 0
+      updated +=
+        TranslationOverride
+          .where(id: outdated_ids)
+          .where.not(status: "outdated")
+          .update_all(status: "outdated")
+      updated +=
+        TranslationOverride
+          .where(id: invalid_ids)
+          .where.not(status: "invalid_interpolation_keys")
+          .update_all(status: "invalid_interpolation_keys")
+      updated +=
+        TranslationOverride
+          .where(id: deprecated_ids)
+          .where.not(status: "deprecated")
+          .update_all(status: "deprecated")
+
+      TranslationOverride.reload_all_overrides! if updated > 0
     end
   end
 end
