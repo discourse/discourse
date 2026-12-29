@@ -8,7 +8,7 @@ export const RECIPE_ARGS = [
   "contentClass",
   "identifier",
   "instanceContext",
-  "selectedIcon",
+  "markerIcon",
 ] as const;
 
 /** The select arguments every recipe that can hold several values also forwards. */
