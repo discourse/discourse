@@ -191,11 +191,13 @@ export default <template>
                             class="query-group-select"
                             @describedBy={{field.describedBy}}
                             @disabled={{field.disabled}}
+                            @everyone={{false}}
                             @id={{field.id}}
                             @invalid={{if field.error true false}}
                             @multiple={{true}}
                             @onChange={{field.set}}
-                            @options={{@controller.groupOptions}}
+                            @options={{@controller.groups}}
+                            @pseudogroups={{false}}
                             @texts={{hash ariaLabel=field.title}}
                             @value={{field.value}}
                           />
@@ -289,11 +291,13 @@ export default <template>
                           class="query-group-select"
                           @describedBy={{field.describedBy}}
                           @disabled={{field.disabled}}
+                          @everyone={{false}}
                           @id={{field.id}}
                           @invalid={{if field.error true false}}
                           @multiple={{true}}
                           @onChange={{field.set}}
-                          @options={{@controller.groupOptions}}
+                          @options={{@controller.groups}}
+                          @pseudogroups={{false}}
                           @texts={{hash ariaLabel=field.title}}
                           @value={{field.value}}
                         />

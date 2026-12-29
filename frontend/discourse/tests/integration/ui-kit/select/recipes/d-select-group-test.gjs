@@ -99,9 +99,25 @@ module(
       }
     });
 
-    test("leaves automatic, everyone, excluded and unlisted groups out when asked", async function (assert) {
+    test("leaves automatic, everyone, pseudogroups, excluded and unlisted groups out when asked", async function (assert) {
+      this.owner.lookup("service:site").groups = [
+        ...SITE_GROUPS,
+        {
+          id: 4,
+          name: "anonymous_users",
+          full_name: "Anonymous users",
+          automatic: true,
+        },
+        {
+          id: 5,
+          name: "logged_in_users",
+          full_name: "Logged in users",
+          automatic: true,
+        },
+      ];
       const automatic = tracked(undefined);
       const everyone = tracked(undefined);
+      const pseudogroups = tracked(undefined);
       const exclude = tracked(undefined);
       const only = tracked(undefined);
 
@@ -112,11 +128,24 @@ module(
             @everyone={{everyone.value}}
             @exclude={{exclude.value}}
             @only={{only.value}}
+            @pseudogroups={{pseudogroups.value}}
           />
         </template>
       );
       const select = dSelect();
       await select.open();
+      assert
+        .dSelect(select)
+        .hasOptions([1, 4, 11, 0, 5, 12, 10], "every group by default");
+
+      pseudogroups.value = false;
+      await settled();
+      assert
+        .dSelect(select)
+        .hasOptions(
+          [1, 11, 0, 12, 10],
+          "without the pseudogroups, as the server's group search leaves them out"
+        );
 
       everyone.value = false;
       await settled();
@@ -137,6 +166,30 @@ module(
       only.value = [];
       await settled();
       assert.dSelect(select).hasOptions([], "an empty allowlist offers none");
+    });
+
+    test("names a held group that a filter leaves out", async function (assert) {
+      await render(
+        <template>
+          <DSelectGroup
+            @everyone={{false}}
+            @exclude={{array 10}}
+            @multiple={{true}}
+            @value={{array 10 0 11}}
+          />
+        </template>
+      );
+      const select = dSelect();
+
+      assert
+        .dSelect(select)
+        .hasChipNames(
+          ["Support crew", "everyone", "design"],
+          "held groups keep their names though they aren't offered"
+        );
+      await select.open();
+      assert.dSelect(select).hasNoOption(10);
+      assert.dSelect(select).hasNoOption(0);
     });
 
     test("finds a group by its full name or its name, in any case and without accents", async function (assert) {

@@ -14,6 +14,7 @@ import {
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { stubPointerCapture } from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 function stubPluginDetails(server, helper) {
@@ -73,6 +74,14 @@ acceptance("Run Query", function (needs) {
         {
           id: 0,
           name: "everyone",
+        },
+        {
+          id: 4,
+          name: "anonymous_users",
+        },
+        {
+          id: 5,
+          name: "logged_in_users",
         },
         {
           id: 10,
@@ -506,6 +515,22 @@ acceptance("Run Query", function (needs) {
     assert
       .dom(".query-action-bar__right")
       .includesText(i18n("explorer.recover"), "the undelete button is offered");
+  });
+
+  test("offers only grantable groups while editing a query with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/plugins/discourse-data-explorer/queries/2");
+
+    const groups = dSelect(
+      ".query-edit__metadata-field:has(#query-edit-allow-groups-label) .d-select"
+    );
+    await groups.open();
+    assert
+      .dSelect(groups)
+      .hasOptions(
+        [1, 2, 3, 10, 11, 12, 13, 14],
+        "everyone and the pseudogroups are not offered"
+      );
   });
 
   test("adds a new tag while editing a query", async function (assert) {

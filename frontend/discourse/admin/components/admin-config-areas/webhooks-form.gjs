@@ -10,22 +10,12 @@ import GroupSelector from "discourse/components/group-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import { AUTO_GROUPS } from "discourse/lib/constants";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
-
-/**
- * Groups without members, which a webhook event can't match. The filter doesn't offer them,
- * as the old group search didn't.
- */
-const PSEUDOGROUP_IDS = [
-  AUTO_GROUPS.anonymous_users.id,
-  AUTO_GROUPS.logged_in_users.id,
-];
 
 export default class AdminConfigAreasWebhookForm extends Component {
   @service router;
@@ -283,11 +273,11 @@ export default class AdminConfigAreasWebhookForm extends Component {
                         @disabled={{field.disabled}}
                         @emit="names"
                         @everyone={{false}}
-                        @exclude={{PSEUDOGROUP_IDS}}
                         @id={{field.id}}
                         @invalid={{if field.error true false}}
                         @multiple={{true}}
                         @onChange={{field.set}}
+                        @pseudogroups={{false}}
                         @texts={{hash ariaLabel=field.title}}
                         @value={{field.value}}
                       />
