@@ -186,6 +186,12 @@
   max-width: 100%;
 }
 
+// Middle alignment would make a chip's line taller than the field's text, so the first tag
+// picked would grow the field.
+.d-select__chip-label .discourse-tag {
+  vertical-align: top;
+}
+
 #topic-title {
   .discourse-tags .discourse-tag.box {
     margin-right: 0.35em;
