@@ -78,6 +78,13 @@ bundle(
   compress: false,
 )
 
+is_main_ref =
+  if ENV["GITHUB_REF"].to_s.empty?
+    `git rev-parse --abbrev-ref HEAD`.strip == "main"
+  else
+    ENV["GITHUB_REF"] == "refs/heads/main"
+  end
+
 puts "Creating release #{version_string} in #{release_repo}..."
 system(
   "gh",
@@ -92,6 +99,7 @@ system(
   version_string,
   "--notes",
   version_string,
+  "--latest=#{is_main_ref}",
   exception: true,
 )
 

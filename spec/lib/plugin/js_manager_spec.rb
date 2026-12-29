@@ -133,4 +133,103 @@ RSpec.describe Plugin::JsManager do
       expect(watched?("assets/javascripts/discourse/components/foo.gjs")).to eq(true)
     end
   end
+
+  describe "#compile_js_bundle" do
+    let(:directory_name) { "js-manager-compile-spec-plugin" }
+    let(:generated_dir) { Rails.root.join("app/assets/generated/#{directory_name}") }
+
+    after { FileUtils.rm_rf(generated_dir) }
+
+    def stub_compiler
+      compile_calls = 0
+      allow(AssetProcessor).to receive(:digest).and_return("digest")
+      allow(AssetProcessor).to receive(:ember_version).and_return("1.0.0")
+      allow(Plugin::JsCompiler).to receive(:new) do |_name, **opts|
+        compile_calls += 1
+        entrypoints = opts[:entrypoints].keys
+        result =
+          entrypoints.each_with_object({}) do |entrypoint, hash|
+            file_name = "#{opts[:filename_prefix]}#{entrypoint}.abc#{opts[:filename_suffix]}.js"
+            hash[file_name] = {
+              "name" => entrypoint,
+              "isEntry" => true,
+              "code" => "",
+              "imports" => [],
+              "modules" => [],
+            }
+          end
+        stub(compile!: result)
+      end
+      -> { compile_calls }
+    end
+
+    it "invalidates the cache when a file moves between entry points" do
+      Dir.mktmpdir do |plugin_dir|
+        FileUtils.mkdir_p(File.join(plugin_dir, "assets/javascripts"))
+        FileUtils.mkdir_p(File.join(plugin_dir, "admin/assets/javascripts"))
+        File.write(File.join(plugin_dir, "assets/javascripts/a.js"), "export const a = 1;")
+        File.write(File.join(plugin_dir, "assets/javascripts/b.js"), "export const b = 2;")
+        File.write(File.join(plugin_dir, "admin/assets/javascripts/c.js"), "export const c = 3;")
+
+        plugin =
+          stub(
+            name: directory_name,
+            directory_name:,
+            directory: plugin_dir,
+            about_json_metadata: nil,
+          )
+        calls = stub_compiler
+
+        manager = described_class.new
+        manager.compile_js_bundle(plugin)
+        expect(calls.call).to eq(1)
+
+        manager.compile_js_bundle(plugin)
+        expect(calls.call).to eq(1)
+
+        FileUtils.mv(
+          File.join(plugin_dir, "assets/javascripts/b.js"),
+          File.join(plugin_dir, "admin/assets/javascripts/b.js"),
+        )
+
+        manager.compile_js_bundle(plugin)
+        expect(calls.call).to eq(2)
+      end
+    end
+
+    it "recompiles and rewrites manifest.json when it points to a different digest" do
+      Dir.mktmpdir do |plugin_dir|
+        FileUtils.mkdir_p(File.join(plugin_dir, "assets/javascripts"))
+        File.write(File.join(plugin_dir, "assets/javascripts/a.js"), "export const a = 1;")
+
+        plugin =
+          stub(
+            name: directory_name,
+            directory_name:,
+            directory: plugin_dir,
+            about_json_metadata: nil,
+          )
+        calls = stub_compiler
+
+        manager = described_class.new
+        manager.compile_js_bundle(plugin)
+        expect(calls.call).to eq(1)
+
+        manifest_path = generated_dir.join("manifest.json")
+        original_file = JSON.parse(File.read(manifest_path)).dig("main", "fileName")
+
+        stale_file = "#{directory_name}_main.abc-stale123.digested.js"
+        stale_path = generated_dir.join("js/plugins", stale_file)
+        File.write(stale_path, "")
+        File.write(manifest_path, JSON.pretty_generate("main" => { "fileName" => stale_file }))
+
+        manager.compile_js_bundle(plugin)
+
+        expect(calls.call).to eq(2)
+        expect(File.exist?(stale_path)).to eq(false)
+        expect(JSON.parse(File.read(manifest_path)).dig("main", "fileName")).to eq(original_file)
+        expect(File.exist?(generated_dir.join("js/plugins", original_file))).to eq(true)
+      end
+    end
+  end
 end

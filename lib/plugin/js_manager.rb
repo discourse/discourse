@@ -136,7 +136,7 @@ module Plugin
         raise "Cannot fork Plugin::JsManager for parallel compilation because AssetProcessor is already booted."
       end
 
-      parallel_count = [Etc.nprocessors, 4].min
+      parallel_count = [Etc.nprocessors, ENV["CI"] ? 8 : 4].min
       AssetProcessor.timeout = 120_000
 
       Parallel.each(Discourse.plugins, in_processes: parallel_count) do |plugin|
@@ -197,6 +197,7 @@ module Plugin
           [
             *tree.keys,
             *tree.values,
+            entrypoints_config.to_json,
             AssetProcessor::BASE_COMPILER_VERSION,
             AssetProcessor.digest,
             AssetProcessor.ember_version,
@@ -211,13 +212,25 @@ module Plugin
       filename_suffix = "-#{base36_digest}.digested"
 
       existing_files = Dir.glob("#{js_dir}/*").map { |path| File.basename(path) }
+      existing_manifest =
+        begin
+          JSON.parse(File.read("#{base_output_dir}/manifest.json"))
+        rescue Errno::ENOENT, JSON::ParserError
+          {}
+        end
+      existing_manifest = {} if !existing_manifest.is_a?(Hash)
 
       files_exist =
         entrypoints_config.keys.all? do |name|
-          existing_files.any? do |file|
-            file.start_with?("#{filename_prefix}#{name}.") &&
-              file.end_with?("#{filename_suffix}.js")
-          end
+          manifest_entry = existing_manifest[name]
+          next false if !manifest_entry.is_a?(Hash)
+
+          manifest_file = manifest_entry["fileName"]
+          next false if !manifest_file.is_a?(String)
+
+          manifest_file.start_with?("#{filename_prefix}#{name}.") &&
+            manifest_file.end_with?("#{filename_suffix}.js") &&
+            existing_files.include?(manifest_file)
         end
 
       if !cache? || !files_exist
