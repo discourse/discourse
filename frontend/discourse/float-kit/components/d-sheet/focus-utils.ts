@@ -13,7 +13,7 @@ const FOCUSABLE_SELECTOR = [
   "embed",
   "audio[controls]",
   "video[controls]",
-  "[contenteditable]",
+  "[contenteditable]:not([contenteditable='false' i])",
   "[tabindex]:not([disabled])",
 ].join(",");
 
@@ -36,8 +36,6 @@ export function isFocusable(element: Element) {
   return element.matches(FOCUSABLE_SELECTOR) && canReceiveFocus(element);
 }
 
-export function getTabbableElements(container: HTMLElement): HTMLElement[];
-export function getTabbableElements(container: Element): Element[];
 export function getTabbableElements(container: Element) {
   const elements = [...container.querySelectorAll(TABBABLE_SELECTOR)];
   if (container.matches(TABBABLE_SELECTOR)) {

@@ -1,5 +1,6 @@
 import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
 import type Controller from "./controller.ts";
+import { tryFocus } from "./focus-containment.ts";
 import { getTabbableElements } from "./focus-utils.ts";
 
 const AUTOFOCUS_SKIP_SELECTOR = "[data-d-sheet~='scroll-container']";
@@ -40,21 +41,6 @@ export default class FocusManagement {
     );
   }
 
-  findAutoFocusTarget() {
-    if (!this.#view) {
-      return null;
-    }
-
-    const tabbable = getTabbableElements(this.#view).filter(
-      (element) => !element.matches(AUTOFOCUS_SKIP_SELECTOR)
-    );
-    return (
-      tabbable.find((element) => !element.matches(SCROLL_CONTAINER_SELECTOR)) ??
-      tabbable[0] ??
-      this.#view
-    );
-  }
-
   executeAutoFocusOnPresent() {
     const behavior = processBehavior({
       nativeEvent: null,
@@ -62,8 +48,28 @@ export default class FocusManagement {
       handler: this.controller.onPresentAutoFocus,
     });
 
-    if (behavior.focus) {
-      this.findAutoFocusTarget()?.focus({ preventScroll: true });
+    const view = this.#view;
+    if (!behavior.focus || !view) {
+      return;
+    }
+
+    // A control may decline focus or redirect it to another element.
+    const previous = document.activeElement;
+    const focus = (element: Element) =>
+      tryFocus(element) || document.activeElement !== previous;
+    const scrollContainers: Element[] = [];
+    for (const element of getTabbableElements(view)) {
+      if (element.matches(AUTOFOCUS_SKIP_SELECTOR)) {
+        continue;
+      }
+      if (element.matches(SCROLL_CONTAINER_SELECTOR)) {
+        scrollContainers.push(element);
+      } else if (focus(element)) {
+        return;
+      }
+    }
+    if (!scrollContainers.some(focus)) {
+      tryFocus(view);
     }
   }
 

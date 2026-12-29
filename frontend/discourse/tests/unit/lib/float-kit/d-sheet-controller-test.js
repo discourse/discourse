@@ -640,16 +640,15 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     scrollContainer.dataset.dScroll = "scroll-container";
     scrollContainer.tabIndex = 0;
     button.type = "button";
-    sinon.stub(scrollContainer, "getClientRects").returns([{}]);
-    sinon.stub(button, "getClientRects").returns([{}]);
     view.append(scrollContainer, button);
+    fixture().append(view);
     controller.view = view;
 
-    assert.strictEqual(
-      controller.focusManagement.findAutoFocusTarget(),
-      button,
-      "the first actionable control wins over the scroll region"
-    );
+    controller.executeAutoFocusOnPresent();
+
+    assert
+      .dom(button)
+      .isFocused("the first actionable control wins over the scroll region");
   });
 
   test("a rejected controlled close restores presented state", function (assert) {
