@@ -834,6 +834,7 @@ module Email
       end
 
       return unless mail[:from]
+      return if process_forwarded_emails && rewritten_sender?(mail[:from])
 
       # For forwarded emails, where the from address matches a group incoming
       # email, we want to use the from address of the original email sender,
@@ -1945,6 +1946,13 @@ module Email
     end
 
     private
+
+    def rewritten_sender?(from)
+      address, = Email::Receiver.extract_email_address_and_name(from)
+      return false if address.blank?
+
+      from.errors.present? || !from.addrs.first&.address(:encode)&.casecmp?(address)
+    end
 
     def remove_with_following_siblings(doc, predicate:, standalone_predicate: nil)
       matches = "descendant-or-self::*[#{predicate}]"
