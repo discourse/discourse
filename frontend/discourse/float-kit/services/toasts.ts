@@ -3,7 +3,6 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedArray } from "@ember/reactive/collections";
 import Service from "@ember/service";
-import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import type {
   ToastData,
   ToastOptions,
@@ -42,10 +41,7 @@ export default class Toasts extends Service {
    */
   @action
   show(options: Partial<ToastOptions> = {}) {
-    const instance = new DToastInstance(getOwner(this)!, {
-      component: DDefaultToast,
-      ...options,
-    });
+    const instance = new DToastInstance(getOwner(this)!, options);
 
     if (!instance.isValidForView) {
       return instance;
