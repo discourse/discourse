@@ -197,7 +197,7 @@ html:has(
   width: 1px;
   height: 1px;
   margin-bottom: -1px;
-  margin-right: -1px;
+  margin-inline-end: -1px;
 }
 
 [data-d-scroll~="spy"][data-d-scroll~="spy-start"][data-d-scroll~="axis-y"] {
@@ -210,11 +210,12 @@ html:has(
 }
 
 [data-d-scroll~="spy"][data-d-scroll~="spy-start"][data-d-scroll~="axis-x"] {
-  grid-column: -1;
+  grid-column: 1;
 }
 
 [data-d-scroll~="spy"][data-d-scroll~="spy-end"][data-d-scroll~="axis-x"] {
-  margin-left: -2px;
+  grid-column: -1;
+  margin-inline-start: -2px;
 }
 
 [data-d-scroll~="start-spacer"][data-d-scroll~="axis-y"] {

@@ -229,26 +229,55 @@ module(
       }
     );
 
-    test("horizontal gesture spies occupy opposing grid edges", async function (assert) {
-      await render(
-        <template>
-          <ScrollView
-            @axis="x"
-            @scrollGestureTrap={{hash xStart=true xEnd=false}}
-          >
-            <p>Content</p>
-          </ScrollView>
-        </template>
-      );
+    test.each(
+      "only the gesture spy at the current edge is visible",
+      {
+        "horizontal LTR": { axis: "x", dir: "ltr" },
+        "horizontal RTL": { axis: "x", dir: "rtl" },
+        "vertical LTR": { axis: "y", dir: "ltr" },
+        "vertical RTL": { axis: "y", dir: "rtl" },
+      },
+      async function (assert, { axis, dir }) {
+        await render(
+          <template>
+            <div dir={{dir}}>
+              <ScrollView
+                @axis={{axis}}
+                @scrollGestureTrap={{hash xEnd=true yEnd=true}}
+              >
+                <div style="width: 360px; height: 360px;"></div>
+              </ScrollView>
+            </div>
+          </template>
+        );
 
-      assert
-        .dom("[data-d-scroll~='spy-start']")
-        .hasStyle({ gridColumnStart: "-1" });
-      assert.dom("[data-d-scroll~='spy-end']").hasStyle({
-        gridColumnStart: "auto",
-        marginLeft: "-2px",
-      });
-    });
+        const port = find(SCROLL_CONTAINER);
+        port.style.width = "120px";
+        port.style.height = "120px";
+        const bounds = port.getBoundingClientRect();
+        function visibleEdges() {
+          return ["start", "end"].filter((edge) => {
+            const spy = find(`[data-d-scroll~='spy-${edge}']`);
+            const rect = spy.getBoundingClientRect();
+            return (
+              rect.left >= bounds.left &&
+              rect.right <= bounds.right &&
+              rect.top >= bounds.top &&
+              rect.bottom <= bounds.bottom
+            );
+          });
+        }
+
+        assert.deepEqual(visibleEdges(), ["start"], "the initial edge");
+        const left = dir === "rtl" ? -360 : 360;
+        port.scrollTo({
+          left: axis === "x" ? left : 0,
+          top: axis === "y" ? 360 : 0,
+          behavior: "instant",
+        });
+        assert.deepEqual(visibleEdges(), ["end"], "the opposite edge");
+      }
+    );
 
     test("safe area spacers follow the current viewport and axis", async function (assert) {
       sinon.stub(capabilities, "isAndroid").value(true);
