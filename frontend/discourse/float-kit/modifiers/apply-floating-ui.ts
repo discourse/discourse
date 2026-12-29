@@ -33,6 +33,7 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
   declare cleanup?: () => void;
 
   #pendingUpdate?: ReturnType<typeof next>;
+  #resizeObserver?: ResizeObserver;
 
   constructor(owner: Owner, args: ArgsFor<FloatKitApplyFloatingUiSignature>) {
     super(owner, args);
@@ -57,34 +58,45 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
       return;
     }
 
-    if (this.options.autoUpdate) {
-      // autoUpdate positions once synchronously. Later calls can come from the
-      // float's own ResizeObserver, where changing its height would cause a loop.
-      let initial = true;
-      this.cleanup = autoUpdate(
-        trigger,
-        element,
-        () => {
-          if (initial || !this.options.constrainHeightToViewport) {
-            this.update();
-          } else {
-            this.#pendingUpdate ??= next(() => {
-              this.#pendingUpdate = undefined;
-              this.update();
-            });
-          }
-        },
-        typeof this.options.autoUpdate === "object"
-          ? this.options.autoUpdate
-          : {}
-      );
-      initial = false;
-    } else {
+    const { autoUpdate: automatic, constrainHeightToViewport } = this.options;
+    if (!automatic) {
       this.update();
+      return;
     }
+
+    const updateOptions = typeof automatic === "object" ? { ...automatic } : {};
+    if (
+      constrainHeightToViewport &&
+      updateOptions.elementResize !== false &&
+      typeof ResizeObserver === "function"
+    ) {
+      // Only element resizes must wait until after ResizeObserver delivery.
+      // Scroll and layout changes need to reposition the menu before paint.
+      updateOptions.elementResize = false;
+      this.#resizeObserver = new ResizeObserver(() => {
+        this.#pendingUpdate ??= next(() => {
+          this.#pendingUpdate = undefined;
+          this.update();
+        });
+      });
+      const reference =
+        trigger instanceof Element ? trigger : trigger.contextElement;
+      if (reference && !updateOptions.animationFrame) {
+        this.#resizeObserver.observe(reference);
+      }
+      this.#resizeObserver.observe(element);
+    }
+
+    this.cleanup = autoUpdate(
+      trigger,
+      element,
+      () => this.update(),
+      updateOptions
+    );
   }
 
   async update() {
+    this.#cancelPendingUpdate();
     if (this.instance.triggerElement?.isConnected === false) {
       return;
     }
@@ -100,6 +112,13 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
 
   teardown() {
     this.cleanup?.();
+    this.cleanup = undefined;
+    this.#resizeObserver?.disconnect();
+    this.#resizeObserver = undefined;
+    this.#cancelPendingUpdate();
+  }
+
+  #cancelPendingUpdate() {
     cancel(this.#pendingUpdate);
     this.#pendingUpdate = undefined;
   }
