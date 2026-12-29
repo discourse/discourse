@@ -13,7 +13,6 @@ export default class KeyboardFocusHandler {
   scrollTriggeredByFocus = false;
 
   #view;
-  #keyboardAlreadyOpen = false;
   #resizeHandler?: () => void;
   #resizeTimeout?: ReturnType<typeof setTimeout>;
 
@@ -40,57 +39,47 @@ export default class KeyboardFocusHandler {
     const { safeAreaHandler } = this.#view;
     const viewBounds = safeAreaHandler.getViewBoundsWithBorder();
 
-    const handleResize = () => {
+    const reveal = () => {
       if (!isKeyboardVisible()) {
-        return;
+        return false;
       }
 
-      this.#keyboardAlreadyOpen = true;
-
+      this.#stopListening();
       const viewport = safeAreaHandler.getVisualViewportBounds();
       safeAreaHandler.update({ scrollIntoPlace: false });
 
       if (shouldScrollIntoView) {
         this.#scrollIntoView(elementRect, viewBounds, viewport);
       }
-
-      this.#stopListening();
+      return true;
     };
 
-    const alreadyOpen = this.#keyboardAlreadyOpen;
-    if (alreadyOpen) {
-      handleResize();
+    if (reveal()) {
+      return;
     }
 
-    this.#resizeHandler = handleResize;
-    window.visualViewport?.addEventListener("resize", handleResize);
+    this.#resizeHandler = reveal;
+    window.visualViewport?.addEventListener("resize", reveal);
     this.#resizeTimeout = setTimeout(() => {
-      this.#stopListening();
-      if (!alreadyOpen) {
-        handleResize();
+      if (!reveal()) {
+        this.#stopListening();
       }
     }, 900);
   }
 
   handleBlur({ target, relatedTarget }: FocusEvent) {
-    if (
-      !isTextInput(target) ||
-      isCloneElement(target) ||
-      isTextInput(relatedTarget)
-    ) {
+    if (!isTextInput(target) || isCloneElement(target)) {
       return;
     }
 
-    this.#keyboardAlreadyOpen = false;
-
-    this.#view.safeAreaHandler.update({ safeArea: "layout-viewport" });
-
     this.#stopListening();
+    if (!isTextInput(relatedTarget)) {
+      this.#view.safeAreaHandler.update({ safeArea: "layout-viewport" });
+    }
   }
 
   cleanup() {
     this.#stopListening();
-    this.#keyboardAlreadyOpen = false;
     this.scrollTriggeredByFocus = false;
   }
 

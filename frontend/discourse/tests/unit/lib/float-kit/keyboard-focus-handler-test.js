@@ -6,14 +6,22 @@ import KeyboardFocusHandler from "discourse/float-kit/components/d-scroll/keyboa
 module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
   let view;
   let handler;
+  let height;
+  const viewport = window.visualViewport;
 
   hooks.beforeEach(function () {
+    height = window.innerHeight;
+    sinon.stub(viewport, "height").get(() => height);
     view = {
       safeAreaHandler: {
         getViewBoundsWithBorder: () => ({ top: 0, bottom: 100 }),
+        getVisualViewportBounds: () => ({ top: 0, bottom: height }),
+        update: sinon.spy(),
       },
       viewElement: document.createElement("div"),
     };
+    view.viewElement.scrollBy = sinon.spy();
+    Object.defineProperty(view.viewElement, "scrollHeight", { value: 500 });
     handler = new KeyboardFocusHandler(view);
   });
 
@@ -37,7 +45,6 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
   });
 
   test("moving focus between inputs replaces the viewport listener", function (assert) {
-    const viewport = window.visualViewport;
     const addListener = sinon.spy(viewport, "addEventListener");
     const removeListener = sinon.spy(viewport, "removeEventListener");
 
@@ -66,22 +73,11 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
     },
     function (assert, { elapsed, expected }) {
       const clock = sinon.useFakeTimers();
-      const viewport = window.visualViewport;
-      let height = window.innerHeight - 20;
-      sinon.stub(viewport, "height").get(() => height);
-      const { safeAreaHandler } = view;
-      safeAreaHandler.getVisualViewportBounds = () => ({
-        top: 0,
-        bottom: height,
-      });
-      safeAreaHandler.update = sinon.spy();
-
+      height -= 20;
       const input = document.createElement("input");
       sinon
         .stub(input, "getBoundingClientRect")
         .returns({ top: 70, bottom: 95 });
-      view.viewElement.scrollBy = sinon.spy();
-      Object.defineProperty(view.viewElement, "scrollHeight", { value: 500 });
       handler.handleFocus({ target: input }, true);
       viewport.dispatchEvent(new Event("resize"));
       clock.tick(elapsed);
@@ -89,7 +85,7 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
       height = window.innerHeight - 300;
       viewport.dispatchEvent(new Event("resize"));
       assert.strictEqual(
-        safeAreaHandler.update.callCount,
+        view.safeAreaHandler.update.callCount,
         expected,
         "safe area updates"
       );
@@ -100,6 +96,45 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
       );
     }
   );
+
+  test("an open keyboard reveals each input only once", function (assert) {
+    const first = document.createElement("input");
+    const second = document.createElement("input");
+    sinon
+      .stub(second, "getBoundingClientRect")
+      .returns({ top: 70, bottom: 95 });
+    handler.handleFocus({ target: first }, false);
+    height -= 300;
+    viewport.dispatchEvent(new Event("resize"));
+    handler.handleBlur({ target: first, relatedTarget: second });
+    handler.handleFocus({ target: second }, true);
+    assert.true(
+      view.viewElement.scrollBy.calledOnce,
+      "the input is revealed immediately"
+    );
+
+    viewport.dispatchEvent(new Event("resize"));
+    assert.true(
+      view.viewElement.scrollBy.calledOnce,
+      "another resize cannot replay the original scroll distance"
+    );
+  });
+
+  test("moving to an outside input cancels the pending reveal", function (assert) {
+    const target = document.createElement("input");
+    handler.handleFocus({ target }, true);
+    handler.handleBlur({
+      target,
+      relatedTarget: document.createElement("input"),
+    });
+    height -= 300;
+    viewport.dispatchEvent(new Event("resize"));
+
+    assert.false(
+      view.safeAreaHandler.update.called,
+      "the previous view no longer handles the keyboard opening"
+    );
+  });
 
   test("focusing a text input does not mark a scroll before one occurs", function (assert) {
     handler.handleFocus({ target: document.createElement("input") }, true);
