@@ -229,6 +229,7 @@ module(
         .hasValue("fr: js.welcome_banner.header.new_members");
     });
 
+    // parity: welcome-banner.enabled-themes.pick
     test("picks the themes that show the banner", async function (assert) {
       pretender.get(
         "/admin/config/welcome-banner/themes-with-setting.json",
