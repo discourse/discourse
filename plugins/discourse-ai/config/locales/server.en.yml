@@ -173,6 +173,7 @@ en:
 
     ai_bot_enabled: "Enable the AI Bot module."
     ai_bot_show_model_name: "Show the model name on AI bot posts and chat responses."
+    ai_tool_discovery_min_tokens: "Load an AI agent's tools on demand once their definitions add up to at least this many tokens. Below this, every tool is sent with every reply, which avoids an extra step to load a tool. Set to 0 to always load tools on demand."
     ai_bot_enabled_llms: "LLMs available to select for AI bot conversations"
     ai_bot_enable_chat_warning: "Display a warning when PM chat is initiated. Can be overridden by editing the translation string: discourse_ai.ai_bot.pm_warning"
     ai_bot_allowed_groups: "Members of these groups can start conversations from the AI conversations page if they also belong to one of the agent's allowed groups. This setting does not govern mentions, personal messages, or chat outside that page. Anonymous users can't use the bot; when added to this setting, they can only preview the AI bot conversations page and are prompted to log in to ask a question."
@@ -1195,7 +1196,6 @@ en:
           name: "Code execution (native)"
           help: "Lets the model write and run Python code in the provider's sandbox, when the agent is forced to a supported Gemini LLM."
       tool_summary:
-        load_admin_tools: "Load administration tools"
         tool_discovery: "Find and load tools"
         theme_app_handoff: "Checking how to build themes with an AI app"
         connect_ai_app: "Checking how to connect your AI app"
@@ -1317,7 +1317,6 @@ en:
         researcher: "Researching"
         researcher_dry_run: "Preparing research"
       tool_help:
-        load_admin_tools: "Load the administration tools needed for a request."
         tool_discovery: "Find and load selected tools for the current reply."
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
         connect_ai_app: "Explain how to connect your own AI app to this site through the MCP server"
@@ -1438,7 +1437,6 @@ en:
         javascript_evaluator: "Evaluate JavaScript"
         researcher: "Research forum information using the AI Bot"
       tool_description:
-        load_admin_tools: "Loading administration tools"
         tool_discovery: "Finding and loading tools for this reply"
         load_discourse_website_page: "Loaded the %{page_name} page from the official Discourse website"
         read_artifact: "Read a web artifact using the AI Bot"

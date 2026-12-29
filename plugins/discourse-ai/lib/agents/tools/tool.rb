@@ -55,7 +55,8 @@ module DiscourseAi
           end
 
           # Discovery loads the signature and system message on demand unless this is true.
-          # Return true when the system message tells the model when to use the tool.
+          # Return true when its system message says when to use the tool. An agent that calls a
+          # tool on many replies lists it in Agent#upfront_tools instead.
           # inject_prompt always runs upfront, so put context the model needs to pick a tool there.
           def upfront?
             false

@@ -34,6 +34,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
   end
 
   describe "#reply" do
+    before { SiteSetting.ai_tool_discovery_min_tokens = 0 }
+
     it "loads selected tools for one conversational turn without offering unavailable tools" do
       record =
         Fabricate(
@@ -312,10 +314,6 @@ RSpec.describe DiscourseAi::Agents::Bot do
       end
       let(:tags) do
         DiscourseAi::Completions::ToolCall.new(id: "tags", name: "tags", parameters: {})
-      end
-
-      around do |example|
-        stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 2) { example.run }
       end
 
       it "keeps a deferred custom tool's context upfront and adds its system message when the model calls it" do
@@ -1571,7 +1569,6 @@ RSpec.describe DiscourseAi::Agents::Bot do
             user: admin,
             messages: [{ type: :user, content: "Create these categories" }],
           )
-        context.admin_assistant_tool_groups = ["categories_tags"]
 
         DiscourseAi::Completions::Llm.with_prepared_responses([tool_calls]) do
           described_class
