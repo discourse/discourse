@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
-import { later } from "@ember/runloop";
+import { later, run as emberRun } from "@ember/runloop";
 import {
   click,
   fillIn,
@@ -15,6 +15,8 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { withRealDebounceDelaysInTests } from "discourse/lib/debounce";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
@@ -1185,37 +1187,66 @@ module(
         );
         await click(".d-select__trigger");
 
-        // These searches don't settle: settling would end the debounce before the checks.
-        await dSelect().search("on", { settle: false });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        await rerender();
+        const clock = sinon.useFakeTimers({
+          now: Date.now(),
+          shouldAdvanceTime: false,
+          toFake: ["setTimeout", "clearTimeout", "Date"],
+        });
 
-        assert.strictEqual(
-          filters.includes("on"),
-          sentAtOnce,
-          `${name}: ${message}`
-        );
+        try {
+          // These searches don't settle: settling would end the debounce before the checks.
+          let searched;
+          withRealDebounceDelaysInTests(() => {
+            emberRun(() => {
+              searched = dSelect().search("on", { settle: false });
+            });
+          });
+          await searched;
+          assert.strictEqual(
+            filters.includes("on"),
+            sentAtOnce,
+            `${name}: ${message}`
+          );
 
-        await settled();
+          await clock.tickAsync(INPUT_DELAY - 1);
+          await rerender();
 
-        assert.strictEqual(
-          filters.at(-1),
-          "on",
-          `${name}: it is sent once the debounce ends`
-        );
+          assert.strictEqual(
+            filters.includes("on"),
+            sentAtOnce,
+            `${name}: still waiting before the debounce deadline`
+          );
 
-        const cleared = dSelect().search("", { settle: false });
-        assert.strictEqual(
-          filters.at(-1),
-          "",
-          `${name}: clearing the search asks for it at once`
-        );
-        await cleared;
-        assert.deepEqual(
-          findAll("[role='option']").map((option) => option.dataset.value),
-          clearedRows,
-          `${name}: ${clearedMessage}`
-        );
+          await clock.tickAsync(1);
+          await rerender();
+
+          assert.strictEqual(
+            filters.at(-1),
+            "on",
+            `${name}: it is sent once the debounce ends`
+          );
+
+          let cleared;
+          withRealDebounceDelaysInTests(() => {
+            emberRun(() => {
+              cleared = dSelect().search("", { settle: false });
+            });
+          });
+          assert.strictEqual(
+            filters.at(-1),
+            "",
+            `${name}: clearing the search asks for it at once`
+          );
+          await cleared;
+          assert.deepEqual(
+            findAll("[role='option']").map((option) => option.dataset.value),
+            clearedRows,
+            `${name}: ${clearedMessage}`
+          );
+          await clock.runAllAsync();
+        } finally {
+          clock.restore();
+        }
         await settled();
       }
     });

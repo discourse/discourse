@@ -4,6 +4,7 @@ import { applyDeferredClassModifications } from "discourse/lib/deferred-class-mo
 import DiscourseTemplateMap from "discourse/lib/discourse-template-map";
 import { findHelper } from "discourse/lib/helpers";
 import SuffixTrie from "discourse/lib/suffix-trie";
+import { expireRouteMapCache } from "discourse/mapping-router";
 
 let _options = {};
 let moduleSuffixTrie = null;
@@ -163,8 +164,9 @@ export function buildResolver(baseName) {
         define(key, () => value);
       }
 
-      // Both are memoized, so a lazily-loaded route bundle is invisible to them until rebuilt.
+      // These caches are memoized, so a lazily-loaded route bundle is invisible to them until rebuilt.
       expireModuleTrieCache();
+      expireRouteMapCache();
       DiscourseTemplateMap.setModuleNames(Object.keys(requirejs.entries));
 
       applyDeferredClassModifications();

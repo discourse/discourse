@@ -22,6 +22,7 @@ import QUnit from "qunit";
 import sinon from "sinon";
 import { clearExtraAttributes } from "discourse/data/extra-attributes";
 import { removeCookie } from "discourse/lib/cookie";
+import DiscourseTemplateMap from "discourse/lib/discourse-template-map";
 import { setDefaultOwner } from "discourse/lib/get-owner";
 import { setupS3CDN, setupURL } from "discourse/lib/get-url";
 import { setLoadedFaker } from "discourse/lib/load-faker";
@@ -29,6 +30,7 @@ import PreloadStore from "discourse/lib/preload-store";
 import { loadSprites } from "discourse/lib/svg-sprite-loader";
 import { resetSettings as resetThemeSettings } from "discourse/lib/theme-settings-store";
 import { WebauthnAbortHandler } from "discourse/lib/webauthn";
+import { expireRouteMapCache } from "discourse/mapping-router";
 import { resetCategoryCache } from "discourse/models/category";
 import Session from "discourse/models/session";
 import User from "discourse/models/user";
@@ -210,6 +212,25 @@ function writeSummaryLine(message) {
 
 export default async function setupTests(config) {
   const target = getUrlParameter("target") || "core";
+
+  const expireModuleCaches = () => {
+    DiscourseTemplateMap.expire();
+    expireRouteMapCache();
+  };
+
+  const originalDefine = window.define;
+  window.define = Object.assign(function (...args) {
+    const result = originalDefine.apply(this, args);
+    expireModuleCaches();
+    return result;
+  }, originalDefine);
+
+  const originalUnsee = window.requirejs.unsee;
+  window.requirejs.unsee = function (...args) {
+    const result = originalUnsee.apply(this, args);
+    expireModuleCaches();
+    return result;
+  };
 
   disableCloaking();
 

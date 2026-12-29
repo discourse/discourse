@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { next, run } from "@ember/runloop";
 import { service } from "@ember/service";
-import { find, render, settled, waitUntil } from "@ember/test-helpers";
+import { find, render, rerender, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import A11yLiveRegions, {
@@ -13,6 +13,7 @@ import A11yLiveRegions, {
   MIN_ELEMENT_AGE,
   POLITE_HOLD,
 } from "discourse/components/a11y/live-regions";
+import { withRealLaterDelaysInTests } from "discourse/lib/later";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DModal from "discourse/ui-kit/d-modal";
@@ -28,14 +29,46 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
 
   let observers = [];
 
-  hooks.beforeEach(function () {
-    enableA11yLiveRegionDelaysInTests();
-  });
-
   hooks.afterEach(function () {
     observers.forEach((observer) => observer.disconnect());
     observers = [];
   });
+
+  async function withFakeClock(callback) {
+    enableA11yLiveRegionDelaysInTests();
+    const clock = sinon.useFakeTimers({
+      now: Date.now(),
+      shouldAdvanceTime: false,
+      toFake: ["setTimeout", "clearTimeout", "Date", "performance"],
+    });
+    const fakePerfNow = performance.now.bind(performance);
+    let perfOffset = 0;
+    Object.defineProperty(performance, "now", {
+      value: () => fakePerfNow() + perfOffset,
+      configurable: true,
+      writable: true,
+    });
+
+    const controller = {
+      tick: (ms) => clock.tickAsync(ms),
+      settle: async () => {
+        await clock.runAllAsync();
+        await settled();
+      },
+      busy: (ms) => {
+        clock.setSystemTime(Date.now() + ms);
+        perfOffset += ms;
+      },
+      setSystemTime: (ms) => clock.setSystemTime(ms),
+    };
+
+    try {
+      await callback(controller);
+    } finally {
+      clock.restore();
+      disableA11yLiveRegionDelaysInTests();
+    }
+  }
 
   // A live region only speaks when its DOM text changes, so the mutation count is what a
   // screen reader reacts to. A text assertion alone cannot tell a delivered repeat from a
@@ -440,90 +473,94 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     });
 
     test(`every ${type} announcement lands in an element that waited, empty, in the page`, async function (assert) {
-      disableClearA11yAnnouncementsInTests();
-      const renderStartedAt = performance.now();
-      await render(<template><A11yLiveRegions /></template>);
+      await withFakeClock(async (clock) => {
+        disableClearA11yAnnouncementsInTests();
+        const renderStartedAt = performance.now();
+        await render(<template><A11yLiveRegions /></template>);
 
-      const elements = watchLiveElements(selector, renderStartedAt);
-      const a11y = getOwner(this).lookup("service:a11y");
-      const steps = [
-        ["no results", "a first message"],
-        ["no results", "an identical repeat"],
-        ["no results", "a second identical repeat"],
-        ["1 result", "a different message"],
-        ["", null],
-        ["1 result", "a repeat after the region cleared"],
-      ];
-      let previous = null;
+        const elements = watchLiveElements(selector, renderStartedAt);
+        const a11y = getOwner(this).lookup("service:a11y");
+        const steps = [
+          ["no results", "a first message"],
+          ["no results", "an identical repeat"],
+          ["no results", "a second identical repeat"],
+          ["1 result", "a different message"],
+          ["", null],
+          ["1 result", "a repeat after the region cleared"],
+        ];
+        let previous = null;
 
-      for (const [message, label] of steps) {
-        a11y.announce(message, type);
-        await settled();
+        for (const [message, label] of steps) {
+          a11y.announce(message, type);
+          await clock.settle();
 
-        const children = [...find(selector).children];
-        const empty = children.filter(
-          (child) => spoken(child.textContent) === ""
-        );
-        assert.strictEqual(
-          empty.length,
-          1,
-          `${label ?? "a clear"}: one empty element waits for the next message`
-        );
+          const children = [...find(selector).children];
+          const empty = children.filter(
+            (child) => spoken(child.textContent) === ""
+          );
+          assert.strictEqual(
+            empty.length,
+            1,
+            `${label ?? "a clear"}: one empty element waits for the next message`
+          );
 
-        if (!label) {
-          continue;
+          if (!label) {
+            continue;
+          }
+
+          const holder = children.find(
+            (child) => spoken(child.textContent) === spoken(message)
+          );
+          const entry = elements.get(holder);
+          assert.notStrictEqual(
+            holder,
+            previous,
+            `${label}: goes into another element than the last message`
+          );
+          assert.deepEqual(
+            entry?.texts,
+            [spoken(message)],
+            `${label}: into an element that never held anything else`
+          );
+          assert.true(
+            entry?.filledAt - entry?.addedAt >= MIN_ELEMENT_AGE - AGE_SLACK,
+            `${label}: which was in the page, empty, for at least ${MIN_ELEMENT_AGE} ms first`
+          );
+          assert.true(
+            children.length <= 2,
+            `${label}: the region keeps only the message and the empty element`
+          );
+          previous = holder;
         }
-
-        const holder = children.find(
-          (child) => spoken(child.textContent) === spoken(message)
-        );
-        const entry = elements.get(holder);
-        assert.notStrictEqual(
-          holder,
-          previous,
-          `${label}: goes into another element than the last message`
-        );
-        assert.deepEqual(
-          entry?.texts,
-          [spoken(message)],
-          `${label}: into an element that never held anything else`
-        );
-        assert.true(
-          entry?.filledAt - entry?.addedAt >= MIN_ELEMENT_AGE - AGE_SLACK,
-          `${label}: which was in the page, empty, for at least ${MIN_ELEMENT_AGE} ms first`
-        );
-        assert.true(
-          children.length <= 2,
-          `${label}: the region keeps only the message and the empty element`
-        );
-        previous = holder;
-      }
+      });
     });
   });
 
   test("a newer message replaces one still waiting for its element to age", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
 
-    const elements = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const elements = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    // Two separate flushes, well inside the waiting time of the element rendered just now, like
-    // results announced on two quick keystrokes.
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    a11y.announce("2 results", "polite");
-    await settled();
+      // Two separate flushes, well inside the waiting time of the element rendered just now, like
+      // results announced on two quick keystrokes.
+      a11y.announce("1 result", "polite");
+      await clock.tick(50);
+      a11y.announce("2 results", "polite");
+      await clock.settle();
 
-    assert.deepEqual(
-      [...elements.values()].flatMap((entry) => entry.texts),
-      [spoken("2 results")],
-      "only the newest message reaches the region"
-    );
+      assert.deepEqual(
+        [...elements.values()].flatMap((entry) => entry.texts),
+        [spoken("2 results")],
+        "only the newest message reaches the region"
+      );
+    });
   });
 
   // VoiceOver lets a polite message that is read right after an assertive one cut the assertive
@@ -538,68 +575,72 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
   }
 
   test("a polite message made with an assertive one is filled after it, once the guard has passed", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const assertive = watchLiveElements(
-      "#a11y-announcements-assertive",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const assertive = watchLiveElements(
+        "#a11y-announcements-assertive",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("1 result", "polite");
-    a11y.announce("Upload failed", "assertive");
-    await settled();
+      a11y.announce("1 result", "polite");
+      a11y.announce("Upload failed", "assertive");
+      await clock.settle();
 
-    const politeAt = filledAt(polite, "1 result");
-    const assertiveAt = filledAt(assertive, "Upload failed");
-    assert.true(
-      assertiveAt < politeAt,
-      "the assertive message is filled first"
-    );
-    assert.true(
-      politeAt - assertiveAt >= ASSERTIVE_GUARD - GUARD_SLACK,
-      `the polite one follows ${ASSERTIVE_GUARD} ms later`
-    );
+      const politeAt = filledAt(polite, "1 result");
+      const assertiveAt = filledAt(assertive, "Upload failed");
+      assert.true(
+        assertiveAt < politeAt,
+        "the assertive message is filled first"
+      );
+      assert.true(
+        politeAt - assertiveAt >= ASSERTIVE_GUARD - GUARD_SLACK,
+        `the polite one follows ${ASSERTIVE_GUARD} ms later`
+      );
+    });
   });
 
   test("polite messages made soon after an assertive one wait for the guard, and the newest wins", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const assertive = watchLiveElements(
-      "#a11y-announcements-assertive",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const assertive = watchLiveElements(
+        "#a11y-announcements-assertive",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("Upload failed", "assertive");
-    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    a11y.announce("2 results", "polite");
-    await settled();
+      a11y.announce("Upload failed", "assertive");
+      await clock.tick(MIN_ELEMENT_AGE + 100);
+      a11y.announce("1 result", "polite");
+      await clock.tick(50);
+      a11y.announce("2 results", "polite");
+      await clock.settle();
 
-    assert.deepEqual(
-      [...polite.values()].flatMap((entry) => entry.texts),
-      [spoken("2 results")],
-      "only the newest polite message is written"
-    );
-    assert.true(
-      filledAt(polite, "2 results") - filledAt(assertive, "Upload failed") >=
-        ASSERTIVE_GUARD - GUARD_SLACK,
-      `and only ${ASSERTIVE_GUARD} ms after the assertive one`
-    );
+      assert.deepEqual(
+        [...polite.values()].flatMap((entry) => entry.texts),
+        [spoken("2 results")],
+        "only the newest polite message is written"
+      );
+      assert.true(
+        filledAt(polite, "2 results") - filledAt(assertive, "Upload failed") >=
+          ASSERTIVE_GUARD - GUARD_SLACK,
+        `and only ${ASSERTIVE_GUARD} ms after the assertive one`
+      );
+    });
   });
 
   // VoiceOver speaks only the first of two announcements that arrive close together, so a polite
@@ -607,213 +648,220 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
   // shown first, and the guard then holds the polite one. The regions render first and age, so
   // only the hold can delay these messages.
   test("a polite message waits a moment after it is written", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
-    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
+      await clock.tick(MIN_ELEMENT_AGE + 100);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    const writtenAt = performance.now();
-    a11y.announce("1 result", "polite");
-    await settled();
+      const writtenAt = performance.now();
+      a11y.announce("1 result", "polite");
+      await clock.settle();
 
-    assert.true(
-      filledAt(polite, "1 result") - writtenAt >= POLITE_HOLD,
-      `it is shown ${POLITE_HOLD} ms after it was written`
-    );
+      assert.true(
+        filledAt(polite, "1 result") - writtenAt >= POLITE_HOLD,
+        `it is shown ${POLITE_HOLD} ms after it was written`
+      );
+    });
   });
 
   test("an assertive message made just after a polite one is shown first", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
-    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
+      await clock.tick(MIN_ELEMENT_AGE + 100);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const assertive = watchLiveElements(
-      "#a11y-announcements-assertive",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const assertive = watchLiveElements(
+        "#a11y-announcements-assertive",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    a11y.announce("Upload failed", "assertive");
-    await settled();
+      a11y.announce("1 result", "polite");
+      await clock.tick(50);
+      a11y.announce("Upload failed", "assertive");
+      await clock.settle();
 
-    const politeAt = filledAt(polite, "1 result");
-    const assertiveAt = filledAt(assertive, "Upload failed");
-    assert.true(assertiveAt < politeAt, "the assertive message is shown first");
-    assert.true(
-      politeAt - assertiveAt >= ASSERTIVE_GUARD - GUARD_SLACK,
-      `and the polite one ${ASSERTIVE_GUARD} ms later`
-    );
+      const politeAt = filledAt(polite, "1 result");
+      const assertiveAt = filledAt(assertive, "Upload failed");
+      assert.true(
+        assertiveAt < politeAt,
+        "the assertive message is shown first"
+      );
+      assert.true(
+        politeAt - assertiveAt >= ASSERTIVE_GUARD - GUARD_SLACK,
+        `and the polite one ${ASSERTIVE_GUARD} ms later`
+      );
+    });
   });
 
   // Backburner runs every timer that is due in one go when the page is busy. An assertive write
   // due in the same flush as a waiting polite message's fill then reaches the service before its
   // region has seen it.
   test("an assertive write in the same flush as a polite fill is still shown first", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
-    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
+      await clock.tick(MIN_ELEMENT_AGE + 100);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const assertive = watchLiveElements(
-      "#a11y-announcements-assertive",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const assertive = watchLiveElements(
+        "#a11y-announcements-assertive",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
+      a11y.announce("1 result", "polite");
+      await clock.tick(POLITE_HOLD / 2);
 
-    a11y.announce("Upload failed", "assertive");
-    // Keeps the page busy past the polite fill, so the assertive write and that fill run together.
-    const busyUntil = performance.now() + POLITE_HOLD + 100;
-    while (performance.now() < busyUntil) {
-      // Busy.
-    }
-    await settled();
+      a11y.announce("Upload failed", "assertive");
+      clock.busy(POLITE_HOLD + 100);
+      await clock.settle();
 
-    const politeAt = filledAt(polite, "1 result");
-    const assertiveAt = filledAt(assertive, "Upload failed");
-    assert.true(assertiveAt < politeAt, "the assertive message is shown first");
-    assert.true(
-      politeAt - assertiveAt >= ASSERTIVE_GUARD - GUARD_SLACK,
-      `and the polite one ${ASSERTIVE_GUARD} ms later`
-    );
+      const politeAt = filledAt(polite, "1 result");
+      const assertiveAt = filledAt(assertive, "Upload failed");
+      assert.true(
+        assertiveAt < politeAt,
+        "the assertive message is shown first"
+      );
+      assert.true(
+        politeAt - assertiveAt >= ASSERTIVE_GUARD - GUARD_SLACK,
+        `and the polite one ${ASSERTIVE_GUARD} ms later`
+      );
+    });
   });
 
   // As above, but with a newer polite write due in the same flush as the fill of the message it
   // replaces. The newest message wins, so the replaced one is never shown.
   test("a newer write in the same flush as a polite fill replaces the waiting message", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
-    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
+      await clock.tick(MIN_ELEMENT_AGE + 100);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
+      a11y.announce("1 result", "polite");
+      await clock.tick(POLITE_HOLD / 2);
 
-    a11y.announce("2 results", "polite");
-    // Keeps the page busy past the first message's fill, so the newer write and that fill run
-    // together.
-    const busyUntil = performance.now() + POLITE_HOLD + 100;
-    while (performance.now() < busyUntil) {
-      // Busy.
-    }
-    await settled();
+      a11y.announce("2 results", "polite");
+      clock.busy(POLITE_HOLD + 100);
+      await clock.settle();
 
-    assert.deepEqual(
-      [...polite.values()].flatMap((entry) => entry.texts),
-      [spoken("2 results")],
-      "only the newer message is shown"
-    );
+      assert.deepEqual(
+        [...polite.values()].flatMap((entry) => entry.texts),
+        [spoken("2 results")],
+        "only the newer message is shown"
+      );
+    });
   });
 
   test("an empty announcement in the same flush as a polite fill drops the waiting message", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
-    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+    await withFakeClock(async (clock) => {
+      disableClearA11yAnnouncementsInTests();
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
+      await clock.tick(MIN_ELEMENT_AGE + 100);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
+      a11y.announce("1 result", "polite");
+      await clock.tick(POLITE_HOLD / 2);
 
-    a11y.announce("", "polite");
-    // Keeps the page busy past the message's fill, so the clear and that fill run together.
-    const busyUntil = performance.now() + POLITE_HOLD + 100;
-    while (performance.now() < busyUntil) {
-      // Busy.
-    }
-    await settled();
+      a11y.announce("", "polite");
+      clock.busy(POLITE_HOLD + 100);
+      await clock.settle();
 
-    assert.deepEqual(
-      [...polite.values()].flatMap((entry) => entry.texts),
-      [],
-      "the cleared message is never shown"
-    );
+      assert.deepEqual(
+        [...polite.values()].flatMap((entry) => entry.texts),
+        [],
+        "the cleared message is never shown"
+      );
+    });
   });
 
   // The service clears a message `clearDelay` after it was announced. A message held back by its
   // element's age or by the assertive guard can still be waiting then; that timed clear must not
   // drop it. Clears are left on here, and fall due within the test's collapsed timers.
   test("a polite message whose timed clear falls due while it waits is still written", async function (assert) {
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
+    await withFakeClock(async (clock) => {
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const assertive = watchLiveElements(
-      "#a11y-announcements-assertive",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const assertive = watchLiveElements(
+        "#a11y-announcements-assertive",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("1 result", "polite");
-    a11y.announce("Upload failed", "assertive");
-    await settled();
+      a11y.announce("1 result", "polite");
+      a11y.announce("Upload failed", "assertive");
+      await clock.settle();
 
-    assert.true(
-      filledAt(polite, "1 result") - filledAt(assertive, "Upload failed") >=
-        ASSERTIVE_GUARD - GUARD_SLACK,
-      "the polite message is written once the guard has passed"
-    );
-    assert.strictEqual(
-      spoken(find("#a11y-announcements-polite").textContent),
-      "",
-      "and removed after its own clear"
-    );
+      assert.true(
+        filledAt(polite, "1 result") - filledAt(assertive, "Upload failed") >=
+          ASSERTIVE_GUARD - GUARD_SLACK,
+        "the polite message is written once the guard has passed"
+      );
+      assert.strictEqual(
+        spoken(find("#a11y-announcements-polite").textContent),
+        "",
+        "and removed after its own clear"
+      );
+    });
   });
 
   test("an empty announcement still drops a polite message that is waiting", async function (assert) {
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
+    await withFakeClock(async (clock) => {
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    a11y.announce("Upload failed", "assertive");
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    a11y.announce("", "polite");
-    await settled();
+      a11y.announce("Upload failed", "assertive");
+      a11y.announce("1 result", "polite");
+      await clock.tick(50);
+      a11y.announce("", "polite");
+      await clock.settle();
 
-    assert.deepEqual(
-      [...polite.values()].flatMap((entry) => entry.texts),
-      [],
-      "the waiting polite message is never written"
-    );
+      assert.deepEqual(
+        [...polite.values()].flatMap((entry) => entry.texts),
+        [],
+        "the waiting polite message is never written"
+      );
+    });
   });
 
   // A run-loop timer fires late whenever the page is busy, and Backburner then runs every timer
@@ -823,21 +871,38 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
   test("a clear that falls due together with a newer write leaves that write alone", async function (assert) {
     await render(<template><A11yLiveRegions /></template>);
     const a11y = getOwner(this).lookup("service:a11y");
+    const clock = sinon.useFakeTimers({
+      now: Date.now(),
+      shouldAdvanceTime: false,
+      toFake: ["setTimeout", "clearTimeout", "Date"],
+    });
 
-    a11y.announce("1 result", "polite");
-    await new Promise((resolve) => next(resolve));
-
-    a11y.announce("2 results", "polite");
-    sinon.stub(Date, "now").returns(Date.now() + 15);
     try {
-      await waitUntil(() => a11y.liveRegionWriteCount("polite") === 2);
+      a11y.announce("1 result", "polite", 2000);
+      withRealLaterDelaysInTests(() => clock.tick(1));
+      assert.strictEqual(
+        a11y.liveRegionWriteCount("polite"),
+        1,
+        "the first write landed and armed its clear"
+      );
+
+      a11y.announce("2 results", "polite", 2000);
+      clock.setSystemTime(Date.now() + 2500);
+      withRealLaterDelaysInTests(() => clock.tick(1));
+
+      assert.strictEqual(
+        a11y.liveRegionWriteCount("polite"),
+        2,
+        "the second write landed in the flush"
+      );
       assert.strictEqual(
         a11y.politeMessage,
         "2 results",
         "the earlier message's clear does not erase the newer one"
       );
+      await clock.runAllAsync();
     } finally {
-      Date.now.restore();
+      clock.restore();
     }
     await settled();
   });
@@ -847,58 +912,62 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
   // moved forward while the first message's removal is armed, back for the next write, and forward
   // again so that both fall due in one flush.
   test("a removal that falls due together with the next fill leaves the new message alone", async function (assert) {
-    const renderStartedAt = performance.now();
-    await render(<template><A11yLiveRegions /></template>);
-    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+    await withFakeClock(async (clock) => {
+      const renderStartedAt = performance.now();
+      await render(<template><A11yLiveRegions /></template>);
+      await clock.tick(MIN_ELEMENT_AGE + 100);
 
-    const polite = watchLiveElements(
-      "#a11y-announcements-polite",
-      renderStartedAt
-    );
-    const a11y = getOwner(this).lookup("service:a11y");
-    const realNow = Date.now.bind(Date);
-    let offset = 0;
-    sinon.stub(Date, "now").callsFake(() => realNow() + offset);
+      const polite = watchLiveElements(
+        "#a11y-announcements-polite",
+        renderStartedAt
+      );
+      const a11y = getOwner(this).lookup("service:a11y");
 
-    try {
       a11y.announce("1 result", "polite");
-      await waitUntil(() => a11y.liveRegionWriteCount("polite") === 1);
-      // The removal that the fill arms is due 10 ms later, which a poll can miss. An observer runs
-      // before any timer can.
+      await clock.tick(1);
+      assert.strictEqual(
+        a11y.liveRegionWriteCount("polite"),
+        1,
+        "the first write landed before the fill"
+      );
+
+      const baseNow = Date.now() + POLITE_HOLD;
+      let filled = false;
       const region = find("#a11y-announcements-polite");
       const observer = new MutationObserver(() => {
         if (region.textContent.includes("1 result")) {
-          offset = 0;
+          filled = true;
+          clock.setSystemTime(baseNow);
           observer.disconnect();
         }
       });
       observer.observe(region, { childList: true });
-      offset = 60_000;
-      await waitUntil(() => offset === 0);
+      observers.push(observer);
+
+      clock.setSystemTime(baseNow + 60_000);
+      await clock.tick(POLITE_HOLD);
+      assert.true(filled, "the first message filled and armed its removal");
+
       disableClearA11yAnnouncementsInTests();
-      await new Promise((resolve) =>
-        setTimeout(resolve, MIN_ELEMENT_AGE + 100)
-      );
+      await clock.tick(MIN_ELEMENT_AGE + 100);
 
       a11y.announce("2 results", "polite");
-      await waitUntil(() => a11y.liveRegionWriteCount("polite") === 2);
-      offset = 120_000;
-      // Keeps the page busy past the fill, so it runs in the same flush as the removal.
-      const busyUntil = performance.now() + POLITE_HOLD + 50;
-      while (performance.now() < busyUntil) {
-        // Busy.
-      }
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    } finally {
-      Date.now.restore();
-    }
-    await settled();
+      await clock.tick(1);
+      assert.strictEqual(
+        a11y.liveRegionWriteCount("polite"),
+        2,
+        "the second write landed and armed its fill"
+      );
+      clock.busy(120_000);
+      await clock.tick(POLITE_HOLD);
+      await clock.settle();
 
-    assert.deepEqual(
-      [...polite.values()].flatMap((entry) => entry.texts),
-      [spoken("1 result"), spoken("2 results")],
-      "the new message is shown"
-    );
+      assert.deepEqual(
+        [...polite.values()].flatMap((entry) => entry.texts),
+        [spoken("1 result"), spoken("2 results")],
+        "the new message is shown"
+      );
+    });
   });
 
   test("an announcement still pending at teardown is dropped", async function (assert) {
@@ -918,11 +987,7 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
 
   // The record of what reached each live region, read by tooling that has to pair a delivery with
   // the calls it contains. Text alone cannot do that once same-tick calls are combined.
-  module("announcementHistory", function (historyHooks) {
-    historyHooks.beforeEach(function () {
-      disableA11yLiveRegionDelaysInTests();
-    });
-
+  module("announcementHistory", function () {
     function snapshot(record) {
       const { type, text, delivered, dropped } = record;
       return { type, text, delivered, dropped };
@@ -1184,67 +1249,8 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     // in the service, which then no longer holds it. Clears are left on here, and fall due within
     // the test's collapsed timers.
     test("a message still waiting when the modal closes is shown in the page", async function (assert) {
-      const open = tracked(true);
-
-      await render(
-        <template>
-          <A11yLiveRegions />
-          {{#if open.value}}
-            <DModal class="outer" @inline={{true}} @title="Outer">Body</DModal>
-          {{/if}}
-        </template>
-      );
-      await new Promise((resolve) =>
-        setTimeout(resolve, MIN_ELEMENT_AGE + 100)
-      );
-
-      const texts = [];
-      const observer = new MutationObserver(() => {
-        const region = find("#a11y-announcements-polite");
-        const text = region ? spoken(region.textContent) : "";
-        if (text && texts.at(-1) !== text) {
-          texts.push(text);
-        }
-      });
-      observer.observe(this.element, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-      observers.push(observer);
-
-      const a11y = getOwner(this).lookup("service:a11y");
-      a11y.announce("1 result", "polite");
-      await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
-      assert.strictEqual(
-        a11y.politeMessage,
-        undefined,
-        "the service has cleared the message"
-      );
-      assert.deepEqual(texts, [], "and it is still waiting to be shown");
-
-      open.value = false;
-      await settled();
-
-      assert.deepEqual(
-        texts,
-        [spoken("1 result")],
-        "the region in the page shows it once the modal has closed"
-      );
-      assert.strictEqual(
-        find("#a11y-announcements-polite").closest("[aria-modal]"),
-        null,
-        "in the page, not in a modal"
-      );
-    });
-
-    // The service keeps a message until its clear delay has passed, so a modal can take the
-    // regions while it still holds one that was already shown. The new regions must not show
-    // it again.
-    REGIONS.forEach(({ type, selector }) => {
-      test(`a ${type} message already shown is not shown again when a modal opens or closes`, async function (assert) {
-        disableClearA11yAnnouncementsInTests();
-        const open = tracked(false);
+      await withFakeClock(async (clock) => {
+        const open = tracked(true);
 
         await render(
           <template>
@@ -1258,22 +1264,14 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
             {{/if}}
           </template>
         );
-        await new Promise((resolve) =>
-          setTimeout(resolve, MIN_ELEMENT_AGE + 100)
-        );
+        await clock.tick(MIN_ELEMENT_AGE + 100);
 
-        // Each live element that ever held the text counts as one showing.
-        const seen = new WeakSet();
-        const shown = [];
+        const texts = [];
         const observer = new MutationObserver(() => {
-          for (const element of document.querySelectorAll(`${selector} > *`)) {
-            const text = spoken(element.textContent);
-            if (text && !seen.has(element)) {
-              seen.add(element);
-              shown.push(
-                `${text} in the ${element.closest("[aria-modal]") ? "modal" : "page"}`
-              );
-            }
+          const region = find("#a11y-announcements-polite");
+          const text = region ? spoken(region.textContent) : "";
+          if (text && texts.at(-1) !== text) {
+            texts.push(text);
           }
         });
         observer.observe(this.element, {
@@ -1283,91 +1281,165 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
         });
         observers.push(observer);
 
-        getOwner(this).lookup("service:a11y").announce("Saved", type);
-        await waitUntil(() => shown.length > 0, { timeout: 5000 });
-        assert.deepEqual(shown, ["Saved in the page"], "the message is shown");
-
-        open.value = true;
-        await settled();
-        await new Promise((resolve) =>
-          setTimeout(resolve, MIN_ELEMENT_AGE + POLITE_HOLD + 200)
+        const a11y = getOwner(this).lookup("service:a11y");
+        a11y.announce("1 result", "polite");
+        await clock.tick(POLITE_HOLD / 2);
+        assert.strictEqual(
+          a11y.politeMessage,
+          undefined,
+          "the service has cleared the message"
         );
-        await settled();
-        assert
-          .dom(`.outer ${selector}`)
-          .exists("the region is inside the modal");
-        assert.deepEqual(
-          shown,
-          ["Saved in the page"],
-          "opening the modal does not show it again"
-        );
+        assert.deepEqual(texts, [], "and it is still waiting to be shown");
 
         open.value = false;
-        await settled();
-        await new Promise((resolve) =>
-          setTimeout(resolve, MIN_ELEMENT_AGE + POLITE_HOLD + 200)
-        );
-        await settled();
+        await rerender();
+        await clock.settle();
+
         assert.deepEqual(
-          shown,
-          ["Saved in the page"],
-          "closing the modal does not show it again"
+          texts,
+          [spoken("1 result")],
+          "the region in the page shows it once the modal has closed"
         );
+        assert.strictEqual(
+          find("#a11y-announcements-polite").closest("[aria-modal]"),
+          null,
+          "in the page, not in a modal"
+        );
+      });
+    });
+
+    // The service keeps a message until its clear delay has passed, so a modal can take the
+    // regions while it still holds one that was already shown. The new regions must not show
+    // it again.
+    REGIONS.forEach(({ type, selector }) => {
+      test(`a ${type} message already shown is not shown again when a modal opens or closes`, async function (assert) {
+        await withFakeClock(async (clock) => {
+          disableClearA11yAnnouncementsInTests();
+          const open = tracked(false);
+
+          await render(
+            <template>
+              <A11yLiveRegions />
+              {{#if open.value}}
+                <DModal
+                  class="outer"
+                  @inline={{true}}
+                  @title="Outer"
+                >Body</DModal>
+              {{/if}}
+            </template>
+          );
+          await clock.tick(MIN_ELEMENT_AGE + 100);
+
+          // Each live element that ever held the text counts as one showing.
+          const seen = new WeakSet();
+          const shown = [];
+          const observer = new MutationObserver(() => {
+            for (const element of document.querySelectorAll(
+              `${selector} > *`
+            )) {
+              const text = spoken(element.textContent);
+              if (text && !seen.has(element)) {
+                seen.add(element);
+                shown.push(
+                  `${text} in the ${element.closest("[aria-modal]") ? "modal" : "page"}`
+                );
+              }
+            }
+          });
+          observer.observe(this.element, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+          observers.push(observer);
+
+          getOwner(this).lookup("service:a11y").announce("Saved", type);
+          await clock.settle();
+          assert.deepEqual(
+            shown,
+            ["Saved in the page"],
+            "the message is shown"
+          );
+
+          open.value = true;
+          await rerender();
+          await clock.tick(MIN_ELEMENT_AGE + POLITE_HOLD + 200);
+          await clock.settle();
+          assert
+            .dom(`.outer ${selector}`)
+            .exists("the region is inside the modal");
+          assert.deepEqual(
+            shown,
+            ["Saved in the page"],
+            "opening the modal does not show it again"
+          );
+
+          open.value = false;
+          await rerender();
+          await clock.tick(MIN_ELEMENT_AGE + POLITE_HOLD + 200);
+          await clock.settle();
+          assert.deepEqual(
+            shown,
+            ["Saved in the page"],
+            "closing the modal does not show it again"
+          );
+        });
       });
     });
 
     // An empty announcement and the modal closing in the same flush: the regions in the modal
     // never see the clear, and the new ones in the page must still honour it.
     test("an empty announcement made as the modal closes still drops the waiting message", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
-      const open = tracked(true);
+      await withFakeClock(async (clock) => {
+        disableClearA11yAnnouncementsInTests();
+        const open = tracked(true);
 
-      await render(
-        <template>
-          <A11yLiveRegions />
-          {{#if open.value}}
-            <DModal class="outer" @inline={{true}} @title="Outer">Body</DModal>
-          {{/if}}
-        </template>
-      );
-      await new Promise((resolve) =>
-        setTimeout(resolve, MIN_ELEMENT_AGE + 100)
-      );
+        await render(
+          <template>
+            <A11yLiveRegions />
+            {{#if open.value}}
+              <DModal
+                class="outer"
+                @inline={{true}}
+                @title="Outer"
+              >Body</DModal>
+            {{/if}}
+          </template>
+        );
+        await clock.tick(MIN_ELEMENT_AGE + 100);
 
-      const texts = [];
-      const observer = new MutationObserver(() => {
-        const region = find("#a11y-announcements-polite");
-        const text = region ? spoken(region.textContent) : "";
-        if (text && texts.at(-1) !== text) {
-          texts.push(text);
-        }
+        const texts = [];
+        const observer = new MutationObserver(() => {
+          const region = find("#a11y-announcements-polite");
+          const text = region ? spoken(region.textContent) : "";
+          if (text && texts.at(-1) !== text) {
+            texts.push(text);
+          }
+        });
+        observer.observe(this.element, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+        observers.push(observer);
+
+        const a11y = getOwner(this).lookup("service:a11y");
+        a11y.announce("1 result", "polite");
+        await clock.tick(POLITE_HOLD / 4);
+
+        a11y.announce("", "polite");
+        next(() => (open.value = false));
+        clock.busy(20);
+        await clock.settle();
+
+        assert.strictEqual(
+          find("#a11y-announcements-polite").closest("[aria-modal]"),
+          null,
+          "the regions are back in the page"
+        );
+        assert.deepEqual(texts, [], "the cleared message is never shown");
       });
-      observer.observe(this.element, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-      observers.push(observer);
-
-      const a11y = getOwner(this).lookup("service:a11y");
-      a11y.announce("1 result", "polite");
-      await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 4));
-
-      a11y.announce("", "polite");
-      next(() => (open.value = false));
-      // Keeps the page busy, so the clear and the close run in one flush.
-      const busyUntil = performance.now() + 20;
-      while (performance.now() < busyUntil) {
-        // Busy.
-      }
-      await settled();
-
-      assert.strictEqual(
-        find("#a11y-announcements-polite").closest("[aria-modal]"),
-        null,
-        "the regions are back in the page"
-      );
-      assert.deepEqual(texts, [], "the cleared message is never shown");
     });
   });
 });

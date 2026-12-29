@@ -122,7 +122,7 @@ module("Integration | Component | DCopyButton", function (hooks) {
         />
       </template>
     );
-    // Tests restore the button after 10ms, before `click` settles, so the
+    // Tests restore the button on a 0ms timer, before `click` settles, so the
     // confirmation is recorded as it renders.
     const button = find(".copy-button");
     const states = new Set();

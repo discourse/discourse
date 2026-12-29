@@ -59,12 +59,22 @@ function buildPrioritizedMaps(moduleNames) {
  */
 class DiscourseTemplateMap {
   templates = new Map();
+  #populated = false;
+
+  get isPopulated() {
+    return this.#populated;
+  }
+
+  expire() {
+    this.#populated = false;
+  }
 
   /**
    * Reset the TemplateMap to use the supplied module names. It is expected that the list
    * will be generated using `Object.keys(requirejs.entries)`.
    */
   setModuleNames(moduleNames) {
+    this.#populated = false;
     this.templates.clear();
 
     for (const templateMap of buildPrioritizedMaps(moduleNames)) {
@@ -74,6 +84,8 @@ class DiscourseTemplateMap {
         }
       }
     }
+
+    this.#populated = true;
   }
 
   /**

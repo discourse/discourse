@@ -24,7 +24,7 @@ import dDragDwell, {
   resolveDwellLeaveDelay,
 } from "discourse/ui-kit/modifiers/d-drag-dwell";
 
-/* The dwell delay collapses to a 10ms runloop timer under test, which is
+/* The dwell delay collapses to a 0ms runloop timer under test, which is
    SHORTER than one ~16ms animation frame. Sequences that must run before a
    pending dwell fires therefore use dragEventNow edges in one task — the
    library reports drop-target hierarchy changes synchronously — and every
@@ -143,7 +143,7 @@ module("Integration | ui-kit | Modifier | dDragDwell", function (hooks) {
     const dataTransfer = new DataTransfer();
     await startDrag(CHIP, { dataTransfer });
 
-    // Both edges land synchronously in one task, before the collapsed 10ms
+    // Both edges land synchronously in one task, before the collapsed 0ms
     // timer can possibly run.
     dragEventNow(DWELL, "dragenter", { dataTransfer, ...centerOf(DWELL) });
     dragEventNow(OUTSIDE, "dragenter", { dataTransfer, ...centerOf(OUTSIDE) });

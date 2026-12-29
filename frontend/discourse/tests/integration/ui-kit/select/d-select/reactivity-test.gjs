@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { getDebugFunction, setDebugFunction } from "@ember/debug";
 import { trackedObject } from "@ember/reactive/collections";
+import { run as emberRun } from "@ember/runloop";
 import {
   click,
   fillIn,
@@ -17,6 +18,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { withRealLaterDelaysInTests } from "discourse/lib/later";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -1085,17 +1087,6 @@ module(
         pending.push(gate);
         return gate.promise;
       };
-      // Reads before the loading feedback, which tests shorten to a few milliseconds, would
-      // replace the rows anyway.
-      const beforeFeedback = () =>
-        new Promise((resolve) => setTimeout(resolve, 0));
-      const answerPending = async () => {
-        answerAll = true;
-        pending.splice(0).forEach((gate) => gate.resolve(rowsFor(state)));
-        await settled();
-        answerAll = false;
-      };
-
       await render(
         <template>
           <DSelect
@@ -1107,15 +1098,40 @@ module(
       );
       await dSelect().open();
 
-      state.categoryId = 2;
+      const clock = sinon.useFakeTimers({
+        now: Date.now(),
+        shouldAdvanceTime: false,
+        toFake: ["setTimeout", "clearTimeout", "Date"],
+      });
+
+      const answerPending = async () => {
+        answerAll = true;
+        pending.splice(0).forEach((gate) => gate.resolve(rowsFor(state)));
+        await rerender();
+        await clock.runAllAsync();
+        await settled();
+        answerAll = false;
+      };
+
       try {
-        await waitUntil(() => pending.length === 1, {
-          timeout: 3000,
-          timeoutMessage: "the context change never re-queried",
+        withRealLaterDelaysInTests(() => {
+          emberRun(() => {
+            state.categoryId = 2;
+          });
         });
+        await rerender();
+        assert.strictEqual(pending.length, 1, "the context change re-queried");
+
         // These searches don't settle: the context's reload waits until the test answers it.
-        await dSelect().search("1", { settle: false });
-        await beforeFeedback();
+        let searched;
+        withRealLaterDelaysInTests(() => {
+          emberRun(() => {
+            searched = dSelect().search("1", { settle: false });
+          });
+        });
+        await searched;
+        withRealLaterDelaysInTests(() => clock.tick(0));
+        await rerender();
 
         assert.false(
           optionLabels().some((label) => label.startsWith("Cat 1")),
@@ -1126,16 +1142,33 @@ module(
           ?.click();
         assert.true(onChange.notCalled, "nor can one be clicked");
 
-        await dSelect().search("", { settle: false });
-        await beforeFeedback();
+        let cleared;
+        withRealLaterDelaysInTests(() => {
+          emberRun(() => {
+            cleared = dSelect().search("", { settle: false });
+          });
+        });
+        await cleared;
+        withRealLaterDelaysInTests(() => clock.tick(0));
+        await rerender();
+
         assert.false(
           optionLabels().some((label) => label.startsWith("Cat 1")),
           "nor do they return once the search is cleared"
         );
 
         await answerPending();
-        await dSelect().search("2", { settle: false });
-        await beforeFeedback();
+
+        let reSearched;
+        withRealLaterDelaysInTests(() => {
+          emberRun(() => {
+            reSearched = dSelect().search("2", { settle: false });
+          });
+        });
+        await reSearched;
+        withRealLaterDelaysInTests(() => clock.tick(0));
+        await rerender();
+
         assert.deepEqual(
           optionLabels(),
           ["Cat 2 A", "Cat 2 B"],
@@ -1143,7 +1176,9 @@ module(
         );
       } finally {
         await answerPending();
+        clock.restore();
       }
+      await settled();
     });
 
     test("a pick that clears the search and changes the context leaves no old row to pick", async function (assert) {

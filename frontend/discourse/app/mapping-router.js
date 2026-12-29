@@ -103,30 +103,48 @@ class RouteNode {
   }
 }
 
+let cachedRouteMapModules = null;
+
+export function expireRouteMapCache() {
+  cachedRouteMapModules = null;
+}
+
+function routeMapModules() {
+  if (!cachedRouteMapModules) {
+    const modules = [];
+
+    // If a module is defined as `route-map` in discourse or a plugin, its routes
+    // will be built automatically. You can supply a `resource` property to
+    // automatically put it in that resource, such as `admin`. That way plugins
+    // can define admin routes.
+    for (const key of Object.keys(requirejs.entries)) {
+      if (/route-map$/.test(key)) {
+        const module = requirejs(key, null, null, true);
+        if (!module || !module.default) {
+          throw new Error(key + " must export a route map.");
+        }
+        modules.push(module.default);
+      }
+    }
+
+    cachedRouteMapModules = modules;
+  }
+
+  return cachedRouteMapModules;
+}
+
 /** @returns {any} */
 export function mapRoutes() {
   const tree = new RouteNode("root");
   const extras = [];
 
-  // If a module is defined as `route-map` in discourse or a plugin, its routes
-  // will be built automatically. You can supply a `resource` property to
-  // automatically put it in that resource, such as `admin`. That way plugins
-  // can define admin routes.
-  Object.keys(requirejs.entries).forEach(function (key) {
-    if (/route-map$/.test(key)) {
-      let module = requirejs(key, null, null, true);
-      if (!module || !module.default) {
-        throw new Error(key + " must export a route map.");
-      }
-
-      const mapObj = module.default;
-      if (typeof mapObj === "function") {
-        tree.extract(mapObj);
-      } else {
-        extras.push(mapObj);
-      }
+  for (const mapObj of routeMapModules()) {
+    if (typeof mapObj === "function") {
+      tree.extract(mapObj);
+    } else {
+      extras.push(mapObj);
     }
-  });
+  }
 
   extras.forEach((extra) => {
     let node = tree.findPath(extra.resource);

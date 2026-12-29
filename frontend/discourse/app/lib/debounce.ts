@@ -2,10 +2,31 @@ import { DEBUG } from "@glimmer/env";
 import { debounce, type Timer } from "@ember/runloop";
 import { isRailsTesting, isTesting } from "discourse/lib/environment";
 
-const QUNIT_WAIT_MS = 10;
+const QUNIT_WAIT_MS = 0;
 // Long enough to merge browser-driven keystrokes and to let a slow CI browser
 // finish rendering before a debounced callback reads the layout.
 const RAILS_TESTING_WAIT_MS = 100;
+
+let useRealDelaysInTests = false;
+
+/**
+ * Runs `callback` without collapsing QUnit waits to {@link QUNIT_WAIT_MS}.
+ * Intended for fake-clock tests that assert on pending debounce ordering.
+ * The callback must be synchronous; the override resets when it returns.
+ */
+export function withRealDebounceDelaysInTests<T>(callback: () => T): T {
+  if (!DEBUG || !isTesting()) {
+    return callback();
+  }
+
+  const previous = useRealDelaysInTests;
+  useRealDelaysInTests = true;
+  try {
+    return callback();
+  } finally {
+    useRealDelaysInTests = previous;
+  }
+}
 
 /**
  * Debounces a function on the run loop, exactly like Ember's `debounce`.
@@ -21,7 +42,10 @@ function discourseDebounce(...args: unknown[]): Timer {
   const relay = debounce as (...args: unknown[]) => Timer;
 
   const isQUnit = DEBUG && isTesting();
-  if (!isQUnit && !(DEBUG && isRailsTesting())) {
+  if (
+    (isQUnit && useRealDelaysInTests) ||
+    (!isQUnit && !(DEBUG && isRailsTesting()))
+  ) {
     return relay(...args);
   }
 

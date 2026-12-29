@@ -4,10 +4,30 @@ import { isTesting } from "discourse/lib/environment";
 
 /**
  * The wait that every scheduled call collapses to while the test suite is running.
- * Short enough not to slow a test down, but still a real turn of the run loop rather
- * than an immediate call, so ordering that depends on the delay is preserved.
+ * Keeps delayed callbacks asynchronous on a later run loop turn without sleeping.
  */
-const TESTING_WAIT_MS = 10;
+const TESTING_WAIT_MS = 0;
+
+let useRealDelaysInTests = false;
+
+/**
+ * Runs `callback` without collapsing numeric waits to {@link TESTING_WAIT_MS}.
+ * Intended for fake-clock unit tests that assert on configured deadlines.
+ * The callback must be synchronous; the override resets when it returns.
+ */
+export function withRealLaterDelaysInTests<T>(callback: () => T): T {
+  if (!DEBUG || !isTesting()) {
+    return callback();
+  }
+
+  const previous = useRealDelaysInTests;
+  useRealDelaysInTests = true;
+  try {
+    return callback();
+  } finally {
+    useRealDelaysInTests = previous;
+  }
+}
 
 /**
  * Schedules a function on the run loop, exactly like Ember's `later`, except that
@@ -27,7 +47,12 @@ function discourseLater(...args: unknown[]): Timer {
   // spread of unknowns can satisfy; this wrapper only relays the arguments.
   const relay = later as (...args: unknown[]) => Timer;
 
-  if (DEBUG && isTesting() && typeof [...args].at(-1) === "number") {
+  if (
+    DEBUG &&
+    isTesting() &&
+    !useRealDelaysInTests &&
+    typeof [...args].at(-1) === "number"
+  ) {
     const shortenedArgs = args.slice(0, -1);
     shortenedArgs.push(TESTING_WAIT_MS);
 

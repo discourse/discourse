@@ -297,12 +297,18 @@ class Reporter extends TapReporter {
   }
 }
 
+const parallel = parseInt(process.env.QUNIT_PARALLEL || 1, 10);
+const PLUGIN_PARTITIONS = new Map([
+  ["discourse-ai", 4],
+  ["chat", 2],
+]);
+
 module.exports = {
   test_page: "tests?hidepassed",
   disable_watching: true,
   launch_in_ci: [browser],
   tap_failed_tests_only: false,
-  parallel: parseInt(process.env.QUNIT_PARALLEL || 1, 10),
+  parallel,
   socket_server_options: {
     maxHttpBufferSize: 1e8, // 100MB
   },
@@ -361,8 +367,23 @@ const themeTestPages = process.env.THEME_TEST_PAGES;
 module.exports.proxies = {};
 
 if (pluginTestPages) {
-  module.exports.test_page = pluginTestPages.split(",").map((plugin) => {
-    return `tests?hidepassed&target=${plugin}`;
+  const plugins = pluginTestPages.split(",");
+  const hasFilter = process.argv.some(
+    (arg) => arg === "--filter" || arg.startsWith("--filter=")
+  );
+  // Partitioning with --filter can leave a partition with zero matching tests, which fails QUnit.
+  const shouldPartition = parallel >= 4 && plugins.length > 1 && !hasFilter;
+  module.exports.test_page = plugins.flatMap((plugin) => {
+    const partitions = shouldPartition ? PLUGIN_PARTITIONS.get(plugin) || 1 : 1;
+    if (partitions === 1) {
+      return [`tests?hidepassed&target=${plugin}`];
+    }
+
+    return Array.from(
+      { length: partitions },
+      (_, index) =>
+        `tests?hidepassed&target=${plugin}&split=${partitions}&partition=${index + 1}`
+    );
   });
 } else if (themeTestPages) {
   // avoid double-slash in paths

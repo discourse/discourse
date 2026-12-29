@@ -2,6 +2,8 @@ import Service from "@ember/service";
 import { clearRender, click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { withRealDebounceDelaysInTests } from "discourse/lib/debounce";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -451,10 +453,22 @@ module("Integration | Component | ai-logs filter URL", function (hooks) {
       </template>
     );
 
-    const input = document.querySelector(".d-filter-controls__input");
-    input.value = "abc";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    document.querySelector(".d-filter-controls__reset").click();
+    const clock = sinon.useFakeTimers({
+      now: Date.now(),
+      shouldAdvanceTime: false,
+      toFake: ["setTimeout", "clearTimeout", "Date"],
+    });
+    try {
+      const input = document.querySelector(".d-filter-controls__input");
+      input.value = "abc";
+      withRealDebounceDelaysInTests(() => {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      document.querySelector(".d-filter-controls__reset").click();
+      await clock.tickAsync(INPUT_DELAY);
+    } finally {
+      clock.restore();
+    }
     await settled();
 
     const router = this.owner.lookup("service:router");

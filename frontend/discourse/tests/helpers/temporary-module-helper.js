@@ -1,5 +1,6 @@
 import DiscourseTemplateMap from "discourse/lib/discourse-template-map";
 import { expireConnectorCache } from "discourse/lib/plugin-connectors";
+import { expireRouteMapCache } from "discourse/mapping-router";
 import { expireModuleTrieCache } from "discourse/resolver";
 
 const modifications = [];
@@ -23,6 +24,7 @@ export function registerTemporaryModule(moduleName, defaultExport) {
   modifications.push(modificationData);
   expireConnectorCache();
   expireModuleTrieCache();
+  expireRouteMapCache();
   DiscourseTemplateMap.setModuleNames(Object.keys(requirejs.entries));
 }
 
@@ -36,6 +38,8 @@ export function cleanupTemporaryModuleRegistrations() {
   }
   if (modifications.length) {
     expireConnectorCache();
+    expireModuleTrieCache();
+    expireRouteMapCache();
     DiscourseTemplateMap.setModuleNames(Object.keys(requirejs.entries));
   }
   modifications.length = 0;

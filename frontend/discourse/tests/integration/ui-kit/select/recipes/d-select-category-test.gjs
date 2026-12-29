@@ -2,17 +2,18 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
+import { run as emberRun } from "@ember/runloop";
 import {
   find,
   findAll,
   render,
-  rerender,
   settled,
   triggerEvent,
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { withRealDebounceDelaysInTests } from "discourse/lib/debounce";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import Category from "discourse/models/category";
@@ -1612,16 +1613,31 @@ module(
         await render(<template><Host @multiple={{true}} /></template>);
         await select().open();
 
-        // Don't settle: settling would hide an input delay, which an eager site must not add.
-        await select().search("bug", { settle: false });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        await rerender();
+        const clock = sinon.useFakeTimers({
+          now: Date.now(),
+          shouldAdvanceTime: false,
+          toFake: ["setTimeout", "clearTimeout", "Date"],
+        });
 
-        assert.deepEqual(
-          optionValues(),
-          ["1"],
-          "the list already shows its answer"
-        );
+        try {
+          // Don't settle: settling would hide an input delay, which an eager site must not add.
+          let searched;
+          withRealDebounceDelaysInTests(() => {
+            emberRun(() => {
+              searched = select().search("bug", { settle: false });
+            });
+          });
+          await searched;
+
+          assert.deepEqual(
+            optionValues(),
+            ["1"],
+            "the list already shows its answer"
+          );
+          await clock.runAllAsync();
+        } finally {
+          clock.restore();
+        }
         await settled();
         assert.deepEqual(answers, [false, false], "every load answers at once");
         assert.strictEqual(requests, 0, "no search request");

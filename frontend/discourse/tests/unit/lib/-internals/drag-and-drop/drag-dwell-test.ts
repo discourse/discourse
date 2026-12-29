@@ -3,19 +3,39 @@ import { resetOnerror, settled, setupOnerror } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { createDragDwell } from "discourse/ui-kit/modifiers/d-drag-dwell";
+import { withRealLaterDelaysInTests } from "discourse/lib/later";
+import {
+  createDragDwell,
+  DEFAULT_DRAG_DWELL_DELAY,
+} from "discourse/ui-kit/modifiers/d-drag-dwell";
 
-/* Under test, discourseLater collapses every delay to a 10ms runloop timer
-   (app/lib/later.ts), so `await settled()` resolves a pending dwell and the
-   configured delay value itself is unobservable. The fake-clock tests below
-   tick around that collapsed 10ms deadline and stay fully synchronous: a
-   restored fake clock orphans any still-pending backburner timer, so each of
-   them must end with the dwell fired or reset. */
+/* Under test, discourseLater collapses every delay to a 0ms runloop timer
+   (app/lib/later.ts), so `await settled()` resolves a pending dwell. The
+   fake-clock tests below opt into real delays via `withRealLaterDelaysInTests`
+   and stay fully synchronous: a restored fake clock orphans any still-pending
+   backburner timer, so each of them must end with the dwell fired or reset. */
 
 module("Unit | Lib | drag-dwell", function (hooks) {
   setupTest(hooks);
 
   let parent: object;
+
+  function withFakeClock(
+    callback: (clock: ReturnType<typeof sinon.useFakeTimers>) => void
+  ) {
+    withRealLaterDelaysInTests(() => {
+      const clock = sinon.useFakeTimers({
+        now: Date.now(),
+        shouldAdvanceTime: false,
+      });
+
+      try {
+        callback(clock);
+      } finally {
+        clock.restore();
+      }
+    });
+  }
 
   hooks.beforeEach(function () {
     parent = {};
@@ -43,12 +63,7 @@ module("Unit | Lib | drag-dwell", function (hooks) {
   });
 
   test("omitting delay uses the built-in default", function (assert) {
-    const clock = sinon.useFakeTimers({
-      now: Date.now(),
-      shouldAdvanceTime: false,
-    });
-
-    try {
+    withFakeClock((clock) => {
       const seen: string[] = [];
       const dwell = createDragDwell({
         destroyable: parent,
@@ -56,16 +71,12 @@ module("Unit | Lib | drag-dwell", function (hooks) {
       });
 
       dwell.update("candidate");
-      clock.tick(5);
-      // An unapplied default would pass `undefined` to the scheduler, which
-      // skips the numeric test-time collapse and misses the 10ms deadline.
-      assert.deepEqual(seen, [], "not fired before the collapsed deadline");
+      clock.tick(DEFAULT_DRAG_DWELL_DELAY - 1);
+      assert.deepEqual(seen, [], "not fired before the default deadline");
 
-      clock.tick(6);
-      assert.deepEqual(seen, ["candidate"], "fired at the collapsed deadline");
-    } finally {
-      clock.restore();
-    }
+      clock.tick(1);
+      assert.deepEqual(seen, ["candidate"], "fired at the default deadline");
+    });
   });
 
   test("does not re-fire while the same identity continues uninterrupted", async function (assert) {
@@ -91,12 +102,7 @@ module("Unit | Lib | drag-dwell", function (hooks) {
   });
 
   test("a same-identity report does not push the deadline back", function (assert) {
-    const clock = sinon.useFakeTimers({
-      now: Date.now(),
-      shouldAdvanceTime: false,
-    });
-
-    try {
+    withFakeClock((clock) => {
       const seen: string[] = [];
       const dwell = createDragDwell({
         destroyable: parent,
@@ -105,25 +111,18 @@ module("Unit | Lib | drag-dwell", function (hooks) {
       });
 
       dwell.update("candidate");
-      clock.tick(6);
+      clock.tick(200);
       dwell.update("candidate");
-      clock.tick(6);
+      clock.tick(100);
 
-      // 12ms is past the collapsed 10ms deadline; an implementation that
-      // restarted the timer on the second report would need 16ms.
+      // 300ms matches the configured delay; restarting the timer on the second
+      // report would delay firing to 500ms.
       assert.deepEqual(seen, ["candidate"], "the original deadline held");
-    } finally {
-      clock.restore();
-    }
+    });
   });
 
   test("an identity change cancels the pending dwell and arms a full fresh delay", function (assert) {
-    const clock = sinon.useFakeTimers({
-      now: Date.now(),
-      shouldAdvanceTime: false,
-    });
-
-    try {
+    withFakeClock((clock) => {
       const seen: object[] = [];
       const first = { label: "same shape" };
       const second = { label: "same shape" };
@@ -134,23 +133,21 @@ module("Unit | Lib | drag-dwell", function (hooks) {
       });
 
       dwell.update(first);
-      clock.tick(6);
+      clock.tick(200);
       // Structurally equal but a different reference: a NEW identity under
       // the default identity function.
       dwell.update(second);
-      clock.tick(6);
+      clock.tick(200);
       assert.deepEqual(
         seen,
         [],
-        "12ms in, the restarted deadline has not elapsed"
+        "400ms in, the restarted deadline has not elapsed"
       );
 
-      clock.tick(5);
+      clock.tick(100);
       assert.strictEqual(seen.length, 1, "fires once the fresh delay elapses");
       assert.strictEqual(seen[0], second, "fires with the new target only");
-    } finally {
-      clock.restore();
-    }
+    });
   });
 
   test("a null report cancels the pending dwell, and repeated nulls are no-ops", async function (assert) {
@@ -308,12 +305,7 @@ module("Unit | Lib | drag-dwell", function (hooks) {
   });
 
   test("a custom identity dedups fresh per-report objects onto one dwell", function (assert) {
-    const clock = sinon.useFakeTimers({
-      now: Date.now(),
-      shouldAdvanceTime: false,
-    });
-
-    try {
+    withFakeClock((clock) => {
       const element = { name: "shared element" };
       const seen: { element: object }[] = [];
       const dwell = createDragDwell({
@@ -324,26 +316,19 @@ module("Unit | Lib | drag-dwell", function (hooks) {
       });
 
       dwell.update({ element });
-      clock.tick(6);
+      clock.tick(200);
       dwell.update({ element });
-      clock.tick(6);
+      clock.tick(100);
 
-      // Past the collapsed 10ms deadline: fresh wrapper objects sharing one
-      // identity kept the original timer rather than restarting it.
+      // Fresh wrapper objects sharing one identity kept the original 300ms
+      // timer rather than restarting it.
       assert.strictEqual(seen.length, 1, "fires exactly once");
       assert.strictEqual(seen[0]?.element, element, "for the shared identity");
-    } finally {
-      clock.restore();
-    }
+    });
   });
 
   test("the default identity is the target reference itself", function (assert) {
-    const clock = sinon.useFakeTimers({
-      now: Date.now(),
-      shouldAdvanceTime: false,
-    });
-
-    try {
+    withFakeClock((clock) => {
       const target = { label: "candidate" };
       const seen: object[] = [];
       const dwell = createDragDwell({
@@ -353,16 +338,14 @@ module("Unit | Lib | drag-dwell", function (hooks) {
       });
 
       dwell.update(target);
-      clock.tick(6);
+      clock.tick(200);
       dwell.update(target);
-      clock.tick(6);
+      clock.tick(100);
 
-      // Past the collapsed 10ms deadline: the repeated reference kept the
-      // original timer, so reference equality is the key.
+      // The repeated reference kept the original 300ms timer, so reference
+      // equality is the key.
       assert.deepEqual(seen, [target], "one identity, one fire");
-    } finally {
-      clock.restore();
-    }
+    });
   });
 
   test("onDwell may reset and re-arm the same identity reentrantly", async function (assert) {
@@ -425,12 +408,7 @@ module("Unit | Lib | drag-dwell", function (hooks) {
   });
 
   test("an identity function returning NaN is a stable key", function (assert) {
-    const clock = sinon.useFakeTimers({
-      now: Date.now(),
-      shouldAdvanceTime: false,
-    });
-
-    try {
+    withFakeClock((clock) => {
       const seen: object[] = [];
       const dwell = createDragDwell({
         destroyable: parent,
@@ -440,20 +418,18 @@ module("Unit | Lib | drag-dwell", function (hooks) {
       });
 
       dwell.update({ frame: 1 });
-      clock.tick(6);
+      clock.tick(200);
       dwell.update({ frame: 2 });
-      clock.tick(6);
+      clock.tick(100);
 
-      // 12ms is past the collapsed 10ms deadline; a comparison for which NaN
-      // is not equal to itself would have restarted the timer and need 16ms.
+      // 300ms matches the configured delay; a comparison where NaN is not
+      // equal to itself would have restarted the timer and needed 500ms.
       assert.strictEqual(
         seen.length,
         1,
         "NaN compares equal to itself as a key"
       );
-    } finally {
-      clock.restore();
-    }
+    });
   });
 
   test("an identity function returning null is a real key, and null reports never reach it", async function (assert) {
@@ -487,12 +463,7 @@ module("Unit | Lib | drag-dwell", function (hooks) {
   });
 
   test("an identity function returning undefined is a real key, not a fallback", function (assert) {
-    const clock = sinon.useFakeTimers({
-      now: Date.now(),
-      shouldAdvanceTime: false,
-    });
-
-    try {
+    withFakeClock((clock) => {
       const seen: object[] = [];
       const dwell = createDragDwell({
         destroyable: parent,
@@ -502,16 +473,14 @@ module("Unit | Lib | drag-dwell", function (hooks) {
       });
 
       dwell.update({ frame: 1 });
-      clock.tick(6);
+      clock.tick(200);
       dwell.update({ frame: 2 });
-      clock.tick(6);
+      clock.tick(100);
 
       // An implementation that fell back to the fresh target object whenever
-      // identity returned undefined would have restarted the timer at 6ms and
-      // still be pending here at 12ms.
+      // identity returned undefined would have restarted the timer at 200ms
+      // and still be pending here at 300ms.
       assert.strictEqual(seen.length, 1, "the undefined key held the dwell");
-    } finally {
-      clock.restore();
-    }
+    });
   });
 });
