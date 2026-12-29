@@ -2,6 +2,13 @@
 
 module Email
   class Validator
+    def self.ensure_valid!(mail)
+      Email::Validator.ensure_valid_address_lists!(mail)
+      Email::Validator.ensure_valid_date!(mail)
+
+      mail
+    end
+
     def self.ensure_valid_address_lists!(mail)
       %i[to cc bcc].each do |field|
         addresses = mail[field]
