@@ -83,6 +83,39 @@ module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
     assert.false(onTravelEnd.called, "cancelled travel does not report an end");
   });
 
+  test("releasing an outlet prevents stale styles without stopping travel", async function (assert) {
+    const frames = stubAnimationFrames();
+    const { animations, outlet, sheet } = setupTravel();
+    const lifetime = new AbortController();
+    sheet.travelAnimations[0].signal = lifetime.signal;
+    const onTravelEnd = sinon.spy();
+
+    travelToDetent({
+      ...sheet,
+      animationConfig,
+      currentDetent: 0,
+      destinationDetent: 1,
+      onTravelEnd,
+    });
+    frames.flush(0, 1);
+
+    lifetime.abort();
+    outlet.style.opacity = "0.25";
+    for (const animation of animations) {
+      animation.finish();
+    }
+    frames.flush(2, 20);
+    await settled();
+
+    assert.deepEqual(
+      animations.map((animation) => animation.cancelCount),
+      [0, 1],
+      "only the released outlet stops"
+    );
+    assert.strictEqual(outlet.style.opacity, "0.25", "the new styles survive");
+    assert.true(onTravelEnd.calledOnce, "the sheet finishes normally");
+  });
+
   test("an instant finish can start a replacement that remains cancellable", function (assert) {
     const frames = stubAnimationFrames();
     const { animations, sheet } = setupTravel();

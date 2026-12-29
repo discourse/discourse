@@ -199,42 +199,6 @@ function getTransformOrigin(config: OutletAnimation) {
   return typeof transformOrigin === "string" ? transformOrigin : undefined;
 }
 
-function animateTarget({
-  target,
-  keyframes,
-  animationOptions,
-  transformOrigin,
-  persistStyle,
-  lifecycle,
-}: {
-  target: HTMLElement;
-  keyframes: Record<string, string | number>[];
-  animationOptions: KeyframeAnimationOptions;
-  transformOrigin?: string;
-  persistStyle?: AnimationRegistration["persistStyle"];
-  lifecycle: TravelLifecycle;
-}) {
-  const applyStyle =
-    persistStyle ??
-    ((property: string, value: string | number) => {
-      target.style.setProperty(property, String(value));
-    });
-  if (transformOrigin) {
-    applyStyle("transform-origin", transformOrigin);
-  }
-
-  const animation = target.animate(keyframes, animationOptions);
-  return lifecycle.waitForAnimation(animation, () => {
-    const finalKeyframe = keyframes.at(-1);
-    if (!finalKeyframe) {
-      return;
-    }
-    for (const [property, value] of Object.entries(finalKeyframe)) {
-      applyStyle(toKebabCase(property), value);
-    }
-  });
-}
-
 export function resolveDestinationDetent(
   desiredDetent: number | undefined,
   activeDetent: number
@@ -374,7 +338,7 @@ function animateOutlets(
   const animations: Promise<void>[] = [];
 
   const animateOutlet = (
-    { config, target, templates, persistStyle }: AnimationRegistration,
+    { config, target, templates, persistStyle, signal }: AnimationRegistration,
     offset = 0
   ) => {
     if (!config || !target) {
@@ -385,15 +349,32 @@ function animateOutlets(
     const keyframes = progressValues.map((progress) =>
       createOutletAnimationKeyframe(templates, offset + progress)
     );
+    if (signal?.aborted || lifecycle.cancelled) {
+      return;
+    }
+
+    const applyStyle =
+      persistStyle ??
+      ((property: string, value: string | number) => {
+        target.style.setProperty(property, String(value));
+      });
+    const transformOrigin = getTransformOrigin(config);
+    if (transformOrigin) {
+      applyStyle("transform-origin", transformOrigin);
+    }
+
+    const animation = target.animate(keyframes, animationOptions);
+    const persistFinalKeyframe = () => {
+      const finalKeyframe = keyframes.at(-1);
+      if (!finalKeyframe) {
+        return;
+      }
+      for (const [property, value] of Object.entries(finalKeyframe)) {
+        applyStyle(toKebabCase(property), value);
+      }
+    };
     animations.push(
-      animateTarget({
-        target,
-        keyframes,
-        animationOptions,
-        transformOrigin: getTransformOrigin(config),
-        persistStyle,
-        lifecycle,
-      })
+      lifecycle.waitForAnimation(animation, persistFinalKeyframe, signal)
     );
   };
 

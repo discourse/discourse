@@ -55,7 +55,11 @@ export default class TravelLifecycle {
     return frame;
   }
 
-  waitForAnimation(animation: Animation, onFinish?: () => void) {
+  waitForAnimation(
+    animation: Animation,
+    onFinish?: () => void,
+    signal?: AbortSignal
+  ) {
     return new Promise<void>((resolve) => {
       let settled = false;
       let stopWatchingCancellation: (() => void) | undefined = undefined;
@@ -66,23 +70,32 @@ export default class TravelLifecycle {
         }
 
         settled = true;
+        animation.removeEventListener("finish", handleFinish);
+        animation.removeEventListener("cancel", handleCancel);
+        signal?.removeEventListener("abort", cancel);
+        stopWatchingCancellation?.();
         if (finished) {
           onFinish?.();
         }
-        animation.removeEventListener("finish", handleFinish);
-        animation.removeEventListener("cancel", handleCancel);
-        stopWatchingCancellation?.();
         resolve();
       };
       const handleFinish = () => settle(true);
       const handleCancel = () => settle(false);
 
-      animation.addEventListener("finish", handleFinish);
-      animation.addEventListener("cancel", handleCancel);
-      stopWatchingCancellation = this.onCancel(() => {
+      const cancel = () => {
         handleCancel();
         animation.cancel();
-      });
+      };
+
+      if (signal?.aborted) {
+        cancel();
+        return;
+      }
+
+      animation.addEventListener("finish", handleFinish);
+      animation.addEventListener("cancel", handleCancel);
+      signal?.addEventListener("abort", cancel);
+      stopWatchingCancellation = this.onCancel(cancel);
     });
   }
 }

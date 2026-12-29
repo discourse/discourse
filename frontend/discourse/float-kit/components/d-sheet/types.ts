@@ -68,6 +68,8 @@ export type OutletAnimation =
 export interface AnimationRegistration {
   callback(progress: number, tween?: AnimationFrame["tween"]): void;
   target?: HTMLElement | null;
+  /** Aborted when the modifier replaces or releases this outlet. */
+  signal?: AbortSignal;
   config?: OutletAnimation;
   templates?: [string, AnimationTemplate][];
   persistStyle?(property: string, value: string | number): void;
