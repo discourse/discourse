@@ -372,5 +372,47 @@ RSpec.describe Onebox::Engine::AllowlistedGenericOnebox do
       expect(aside["data-onebox-src"]).to eq(url)
       expect(aside.css("a").map { |anchor| anchor["href"] }.uniq).to eq([url])
     end
+
+    context "with an allowed iframe from an untrusted oEmbed provider" do
+      let(:url) { "https://example.com/video" }
+      let(:iframe_source) { "https://www.youtube.com/embed/dQw4w9WgXcQ" }
+      let(:onebox) do
+        described_class
+          .new(url)
+          .tap { |onebox| onebox.options = { allowed_iframe_regexes: [/\A#{iframe_source}\z/] } }
+      end
+
+      before { stub_request(:get, url).to_return(body: <<~HTML) }
+          <link type="application/json+oembed" href="https://example.com/oembed">
+        HTML
+
+      it "drops markup nested inside the iframe" do
+        stub_request(:get, "https://example.com/oembed").to_return(body: { html: <<~HTML }.to_json)
+          <svg><iframe src="#{iframe_source}"><style><![CDATA[</iframe><style>body { display: none; }</style>]]></style></iframe></svg>
+        HTML
+
+        elements = Nokogiri::HTML5.fragment(onebox.to_html).css("*")
+
+        expect(elements.map(&:name)).to eq(["iframe"])
+      end
+
+      it "takes only the iframe's source, height, title and fullscreen option" do
+        stub_request(:get, "https://example.com/oembed").to_return(body: { html: <<~HTML }.to_json)
+          <iframe src="#{iframe_source}" height="204" title="A video" allowfullscreen class="dialog-container" id="reply-control" style="position: fixed" data-original-href="https://example.com/other" hidden></iframe>
+        HTML
+
+        iframe = Nokogiri::HTML5.fragment(onebox.to_html).at_css("iframe")
+
+        expect(iframe.to_h).to eq(
+          "src" => iframe_source,
+          "height" => "204",
+          "title" => "A video",
+          "allowfullscreen" => "",
+          "width" => "100%",
+          "scrolling" => "no",
+          "frameborder" => "0",
+        )
+      end
+    end
   end
 end

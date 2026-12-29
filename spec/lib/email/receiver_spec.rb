@@ -1560,6 +1560,124 @@ RSpec.describe Email::Receiver do
           ),
         )
       end
+
+      it "does not reference a too old topic the sender cannot see" do
+        SiteSetting.disallow_reply_by_email_after_days = 2
+        group.update!(allow_unknown_sender_topic_replies: true)
+
+        old_post =
+          Fabricate(
+            :group_private_message_post,
+            recipients: group,
+            user: Fabricate(:user, email: "customer@example.com"),
+            raw: "Confidential conversation",
+            created_at: 10.days.ago,
+          )
+        old_post.topic.update_columns(
+          title: "Refund for the cancelled order SECRET42",
+          created_at: 10.days.ago,
+        )
+        old_post.update_columns(created_at: 10.days.ago)
+        Fabricate(
+          :incoming_email,
+          post: old_post,
+          topic: old_post.topic,
+          user: old_post.user,
+          from_address: group.email_username,
+          to_addresses: old_post.user.email,
+          message_id: "discourse/post/#{old_post.id}@#{Discourse.current_hostname}",
+          created_via: IncomingEmail.created_via_types[:group_smtp],
+        )
+
+        mail = <<~MAIL
+          From: outsider@example.com
+          To: team@somesmtpaddress.com
+          Subject: Hello
+          Date: #{Time.current.rfc2822}
+          Message-ID: <outsider-probe@example.com>
+          References: <discourse/post/#{old_post.id}@#{Discourse.current_hostname}>
+          Content-Type: text/plain; charset=UTF-8
+
+          Hello, is anybody there?
+        MAIL
+
+        expect { Email::Receiver.new(mail).process! }.to change { Topic.count }.by(1)
+
+        expect(Post.last.topic_id).not_to eq(old_post.topic_id)
+        expect(Post.last.raw).not_to include(old_post.topic.title)
+        expect(Post.last.raw).not_to include(old_post.topic.url)
+      end
+
+      it "references a too old topic to a recipient who can already see it" do
+        SiteSetting.disallow_reply_by_email_after_days = 2
+        email_log, group_post = reply_as_group_user
+
+        group_post.update(created_at: 10.days.ago)
+        group_post.topic.update(created_at: 10.days.ago)
+
+        reply_email = email(:email_to_group_email_username_2)
+        reply_email.gsub!("MESSAGE_ID_REPLY_TO", email_log.message_id)
+        reply_email.sub!(
+          "To: team@somesmtpaddress.com",
+          "To: team@somesmtpaddress.com\nCc: #{user_in_group.email}",
+        )
+
+        expect { Email::Receiver.new(reply_email).process! }.to change { Topic.count }.by(1)
+
+        expect(Post.last.raw).to include(
+          I18n.t(
+            "emails.incoming.continuing_old_discussion",
+            url: group_post.topic.url,
+            title: group_post.topic.title,
+            count: SiteSetting.disallow_reply_by_email_after_days,
+          ),
+        )
+      end
+
+      it "does not reference a too old topic to a forwarded email's cc recipient who cannot see it" do
+        SiteSetting.disallow_reply_by_email_after_days = 2
+        email_log, group_post = reply_as_group_user
+
+        group_post.update(created_at: 10.days.ago)
+        group_post.topic.update(created_at: 10.days.ago)
+
+        reply_email = <<~MAIL
+          From: Two <two@foo.com>
+          To: team@somesmtpaddress.com
+          Subject: Fwd: Full email group username flow
+          Date: #{Time.current.rfc2822}
+          Message-ID: <forwarded-reply@foo.bar.mail>
+          In-Reply-To: <#{email_log.message_id}>
+          References: <#{email_log.message_id}>
+          Content-Type: text/plain; charset=UTF-8
+
+          Can you take a look?
+
+          From: Two <two@foo.com>
+          To: team@somesmtpaddress.com
+          Cc: colleague@example.com
+          Subject: Full email group username flow
+
+          Hey thanks for the suggestion, it didn't work.
+        MAIL
+
+        expect { Email::Receiver.new(reply_email).process! }.to change { Topic.count }.by(1)
+
+        colleague = User.find_by_email("colleague@example.com")
+        expect(colleague).to be_present
+
+        reply_post = IncomingEmail.find_by!(message_id: "forwarded-reply@foo.bar.mail").post
+        expect(reply_post.topic.topic_allowed_users.where(user_id: colleague.id)).to exist
+        expect(reply_post.raw).not_to include(group_post.topic.url)
+        expect(reply_post.raw).not_to include(
+          I18n.t(
+            "emails.incoming.continuing_old_discussion",
+            url: group_post.topic.url,
+            title: group_post.topic.title,
+            count: SiteSetting.disallow_reply_by_email_after_days,
+          ),
+        )
+      end
     end
 
     context "when message sent to a group has no key and find_related_post_with_key is enabled" do

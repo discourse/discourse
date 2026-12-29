@@ -605,6 +605,19 @@ class User < ActiveRecord::Base
     end
   end
 
+  def self.ids_by_username_or_email(values, allow_emails: true)
+    emails, usernames = values.partition { |value| allow_emails && value.include?("@") }
+    usernames = usernames.index_with { |username| normalize_username(username) }
+    emails = emails.index_with { |email| Email.downcase(email) }
+
+    ids = where(username_lower: usernames.values).pluck(:username_lower, :id).to_h
+    if emails.present?
+      ids.merge!(with_email(emails.values).pluck("lower(user_emails.email)", :id).to_h)
+    end
+
+    usernames.merge(emails).transform_values { |key| ids[key] }.compact
+  end
+
   def self.find_by_email(email, primary: false)
     if primary
       with_primary_email(Email.downcase(email)).first
