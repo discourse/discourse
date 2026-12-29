@@ -340,6 +340,12 @@
       width: 100%;
     }
 
+    // A list's first frame uses estimated row heights. Without the entrance below, an instant
+    // fade hides that frame, so the panel never shows at the wrong height and nothing moves.
+    &.fk-d-menu[data-placement] {
+      animation: d-select-panel-reveal 1ms forwards;
+    }
+
     // Unfolds from the edge that meets the trigger, quicker and closer than float-kit's own
     // entrance. The exit is short because float-kit returns focus once it ends.
     @media (prefers-reduced-motion: no-preference) {
@@ -1389,6 +1395,12 @@
   from {
     opacity: 0;
     transform: var(--d-select-panel-from);
+  }
+}
+
+@keyframes d-select-panel-reveal {
+  from {
+    opacity: 0;
   }
 }
 
