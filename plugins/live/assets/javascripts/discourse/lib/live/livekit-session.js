@@ -70,6 +70,7 @@ const MEDIUM_LAYER_PUBLISHER_THRESHOLD = 3;
 const LOW_LAYER_PUBLISHER_THRESHOLD = 6;
 // Fallback when the capture track doesn't report its dimensions.
 const DEFAULT_CAMERA_DIMENSIONS = { width: 1280, height: 720 };
+const OBS_IDENTITY_PATTERN = /^obs:([1-9]\d*)$/;
 
 export default class LivekitRoomSession {
   // Cheap pre-load check so obviously unsupported browsers fail with a
@@ -92,6 +93,9 @@ export default class LivekitRoomSession {
   #getVideoPublisherCount;
   #onTrack;
   #onParticipantGone;
+  #onParticipantMediaGone;
+  #onLocalObsVideoTrack;
+  #onSelfObsStateChange;
   #onDisconnected;
   #onConnectionChange;
   #mintToken;
@@ -120,6 +124,9 @@ export default class LivekitRoomSession {
     getVideoPublisherCount,
     onTrack,
     onParticipantGone,
+    onParticipantMediaGone = () => {},
+    onLocalObsVideoTrack = () => {},
+    onSelfObsStateChange = () => {},
     onDisconnected,
     onConnectionChange,
     mintToken,
@@ -135,6 +142,9 @@ export default class LivekitRoomSession {
     this.#getVideoPublisherCount = getVideoPublisherCount;
     this.#onTrack = onTrack;
     this.#onParticipantGone = onParticipantGone;
+    this.#onParticipantMediaGone = onParticipantMediaGone;
+    this.#onLocalObsVideoTrack = onLocalObsVideoTrack;
+    this.#onSelfObsStateChange = onSelfObsStateChange;
     this.#onDisconnected = onDisconnected;
     this.#onConnectionChange = onConnectionChange;
     this.#mintToken = mintToken;
@@ -203,6 +213,27 @@ export default class LivekitRoomSession {
       this.#getLocalScreenAudioTrack?.(),
       this.#getLocalVideoKind?.()
     );
+
+    const selfObs = room.remoteParticipants?.get?.(
+      `obs:${this.#currentUserId}`
+    );
+    if (selfObs) {
+      this.#onSelfObsStateChange(this.#roomId, true);
+      selfObs.trackPublications?.forEach((publication) => {
+        this.#applyDesiredSubscription(publication, selfObs);
+        if (
+          publication?.isSubscribed &&
+          publication?.track?.kind === "video" &&
+          this.#watchingVideo
+        ) {
+          this.#applySubscriberQuality(publication, selfObs);
+          this.#onLocalObsVideoTrack(
+            this.#roomId,
+            publication.track.mediaStreamTrack
+          );
+        }
+      });
+    }
   }
 
   async disconnect() {
@@ -277,7 +308,7 @@ export default class LivekitRoomSession {
 
     this.#room?.remoteParticipants?.forEach((participant) => {
       participant.trackPublications?.forEach((publication) => {
-        this.#applyDesiredSubscription(publication);
+        this.#applyDesiredSubscription(publication, participant);
       });
     });
   }
@@ -288,7 +319,7 @@ export default class LivekitRoomSession {
     this.#room?.remoteParticipants?.forEach((participant) => {
       participant.trackPublications?.forEach((publication) => {
         if (publication?.isSubscribed) {
-          this.#applySubscriberQuality(publication);
+          this.#applySubscriberQuality(publication, participant);
         }
       });
     });
@@ -324,17 +355,21 @@ export default class LivekitRoomSession {
   // The SFU doesn't consult the plugin's roster, so a participant expelled
   // from it can still hold live subscriptions; drop them explicitly.
   dropParticipant(userId) {
-    const participant = this.#room?.remoteParticipants?.get(
-      this.#agentIdentities.get(userId) ?? String(userId)
-    );
+    const identities = [
+      this.#agentIdentities.get(userId) ?? String(userId),
+      ...(Number(userId) > 0 ? [`obs:${userId}`] : []),
+    ];
 
-    participant?.trackPublications?.forEach((publication) => {
-      try {
-        publication.setSubscribed(false);
-      } catch {
-        // Already unsubscribed or tearing down.
-      }
-    });
+    for (const identity of identities) {
+      const participant = this.#room?.remoteParticipants?.get(identity);
+      participant?.trackPublications?.forEach((publication) => {
+        try {
+          publication.setSubscribed(false);
+        } catch {
+          // Already unsubscribed or tearing down.
+        }
+      });
+    }
   }
 
   restoreParticipant(userId) {
@@ -342,8 +377,8 @@ export default class LivekitRoomSession {
       this.#agentIdentities.get(userId) ?? String(userId)
     );
     participant?.trackPublications?.forEach((publication) => {
-      if (this.#isWatchGatedSource(publication.source)) {
-        this.#applyDesiredSubscription(publication);
+      if (this.#isWatchGatedPublication(publication, participant)) {
+        this.#applyDesiredSubscription(publication, participant);
       } else {
         try {
           publication.setSubscribed(true);
@@ -353,7 +388,8 @@ export default class LivekitRoomSession {
       }
       if (
         !publication.track ||
-        (this.#isWatchGatedSource(publication.source) && !this.#watchingVideo)
+        (this.#isWatchGatedPublication(publication, participant) &&
+          !this.#watchingVideo)
       ) {
         return;
       }
@@ -587,8 +623,37 @@ export default class LivekitRoomSession {
     );
   }
 
-  #applyDesiredSubscription(publication) {
-    if (!this.#isWatchGatedSource(publication?.source)) {
+  #isWatchGatedPublication(publication, participant) {
+    if (this.#parseParticipant(participant)?.isObs) {
+      return true;
+    }
+    return this.#isWatchGatedSource(publication?.source);
+  }
+
+  #isAudioPublication(publication) {
+    const { Track } = this.#sdk;
+    return (
+      publication?.kind === "audio" ||
+      publication?.source === Track.Source.Microphone ||
+      publication?.source === Track.Source.ScreenShareAudio
+    );
+  }
+
+  #applyDesiredSubscription(publication, participant) {
+    const parsed = this.#parseParticipant(participant);
+    if (parsed?.isSelfObs) {
+      // Never subscribe to our own OBS audio to prevent echo/feedback.
+      try {
+        publication.setSubscribed(
+          this.#isAudioPublication(publication) ? false : this.#watchingVideo
+        );
+      } catch {
+        // The publication is tearing down; nothing to gate.
+      }
+      return;
+    }
+
+    if (!this.#isWatchGatedPublication(publication, participant)) {
       return;
     }
 
@@ -603,11 +668,12 @@ export default class LivekitRoomSession {
   // HIGH simulcast layer, regressing downlink vs the mesh ladder in big
   // rooms; pick layers explicitly instead, stepping down where the mesh
   // ladder does.
-  #applySubscriberQuality(publication) {
+  #applySubscriberQuality(publication, participant) {
     const { Track, VideoQuality } = this.#sdk;
+    const isObs = !!this.#parseParticipant(participant)?.isObs;
 
     let quality;
-    if (publication?.source === Track.Source.ScreenShare) {
+    if (isObs || publication?.source === Track.Source.ScreenShare) {
       quality = VideoQuality.HIGH;
     } else if (publication?.source === Track.Source.Camera) {
       const publisherCount = this.#getVideoPublisherCount?.() ?? 0;
@@ -629,29 +695,79 @@ export default class LivekitRoomSession {
     }
   }
 
-  #userIdFrom(participant) {
+  #parseParticipant(participant) {
     const identity = String(participant?.identity ?? "");
+    const obsMatch = OBS_IDENTITY_PATTERN.exec(identity);
+    if (obsMatch) {
+      const userId = Number(obsMatch[1]);
+      if (!Number.isSafeInteger(userId)) {
+        return null;
+      }
+      return {
+        userId,
+        isObs: true,
+        isSelfObs: userId === this.#currentUserId,
+      };
+    }
+
     for (const [botId, agentIdentity] of this.#agentIdentities) {
       if (identity === agentIdentity) {
-        return botId;
+        return { userId: botId, isObs: false, isSelfObs: false };
       }
     }
     const userId = Number(identity);
     if (!/^-?[1-9]\d*$/.test(identity) || !Number.isSafeInteger(userId)) {
       return null;
     }
-    if (this.#agentIdentities.has(userId)) {
+    if (this.#agentIdentities.has(userId) || userId === this.#currentUserId) {
       return null;
     }
-    return userId === this.#currentUserId ? null : userId;
+    return { userId, isObs: false, isSelfObs: false };
+  }
+
+  #obsHasSubscribedVideo(participant) {
+    let hasVideo = false;
+    participant?.trackPublications?.forEach((publication) => {
+      if (publication?.isSubscribed && publication?.kind === "video") {
+        hasVideo = true;
+      }
+    });
+    return hasVideo;
   }
 
   #wireRoomEvents(room) {
     const { RoomEvent, Track, DisconnectReason } = this.#sdk;
 
+    if (RoomEvent.ParticipantConnected) {
+      room.on(RoomEvent.ParticipantConnected, (participant) => {
+        if (this.#parseParticipant(participant)?.isSelfObs) {
+          this.#onSelfObsStateChange(this.#roomId, true);
+        }
+      });
+    }
+
     room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
-      const userId = this.#userIdFrom(participant);
-      if (!userId) {
+      const parsed = this.#parseParticipant(participant);
+      if (!parsed) {
+        return;
+      }
+
+      if (parsed.isSelfObs) {
+        this.#onSelfObsStateChange(this.#roomId, true);
+        if (track.kind === "audio") {
+          try {
+            publication.setSubscribed(false);
+          } catch {
+            // Already unsubscribed or tearing down.
+          }
+          return;
+        }
+        if (!this.#watchingVideo) {
+          this.#applyDesiredSubscription(publication, participant);
+          return;
+        }
+        this.#applySubscriberQuality(publication, participant);
+        this.#onLocalObsVideoTrack(this.#roomId, track.mediaStreamTrack);
         return;
       }
 
@@ -660,40 +776,46 @@ export default class LivekitRoomSession {
       // subscription instead of registering a soundtrack or video nobody is
       // watching.
       if (
-        this.#isWatchGatedSource(publication?.source) &&
+        this.#isWatchGatedPublication(publication, participant) &&
         !this.#watchingVideo
       ) {
-        this.#applyDesiredSubscription(publication);
+        this.#applyDesiredSubscription(publication, participant);
         return;
       }
 
       if (track.kind === "video") {
-        this.#applySubscriberQuality(publication);
+        this.#applySubscriberQuality(publication, participant);
       }
 
       // A bare audio track (empty streams argument) is how screen audio is
       // told apart from mic audio in #registerRemoteTrack; every other kind
-      // must arrive with a stream attached.
+      // must arrive with a stream attached. OBS audio is always screen audio
+      // regardless of the source label WHIP passthrough assigns.
       const isScreenAudio =
-        publication?.source === Track.Source.ScreenShareAudio;
+        publication?.source === Track.Source.ScreenShareAudio ||
+        (parsed.isObs && track.kind === "audio");
       const streams = isScreenAudio
         ? []
         : [track.mediaStream ?? new MediaStream()];
 
       this.#onTrack(
         this.#roomId,
-        userId,
+        parsed.userId,
         track.mediaStreamTrack,
         streams,
-        track.receiver
+        track.receiver,
+        parsed.isObs ? { owner: "obs" } : undefined
       );
     });
 
-    room.on(RoomEvent.TrackPublished, (publication) => {
-      // A camera or screen published while this client isn't watching must
-      // start unsubscribed; auto-subscribe only covers what existed at
-      // connect time.
-      this.#applyDesiredSubscription(publication);
+    room.on(RoomEvent.TrackPublished, (publication, participant) => {
+      if (this.#parseParticipant(participant)?.isSelfObs) {
+        this.#onSelfObsStateChange(this.#roomId, true);
+      }
+      // A camera, screen, or OBS track published while this client isn't
+      // watching must start unsubscribed; auto-subscribe only covers what
+      // existed at connect time.
+      this.#applyDesiredSubscription(publication, participant);
     });
 
     room.on(RoomEvent.ParticipantPermissionsChanged, (_prev, participant) => {
@@ -712,8 +834,25 @@ export default class LivekitRoomSession {
     });
 
     room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
-      const userId = this.#userIdFrom(participant);
-      if (!userId) {
+      const parsed = this.#parseParticipant(participant);
+      if (!parsed) {
+        return;
+      }
+
+      if (parsed.isSelfObs) {
+        if (track?.kind === "video") {
+          this.#onLocalObsVideoTrack(this.#roomId, null);
+        }
+        return;
+      }
+
+      if (parsed.isObs) {
+        const keepVideo =
+          track?.kind === "audio" && this.#obsHasSubscribedVideo(participant);
+        this.#onParticipantMediaGone(this.#roomId, parsed.userId, {
+          keepVideo,
+          owner: "obs",
+        });
         return;
       }
 
@@ -723,15 +862,30 @@ export default class LivekitRoomSession {
       // subscriptions come and go with watching state, so they must not
       // tear the entry down.
       if (publication?.source === Track.Source.Microphone) {
-        this.#onParticipantGone(this.#roomId, userId);
+        this.#onParticipantGone(this.#roomId, parsed.userId);
       }
     });
 
     room.on(RoomEvent.ParticipantDisconnected, (participant) => {
-      const userId = this.#userIdFrom(participant);
-      if (userId) {
-        this.#onParticipantGone(this.#roomId, userId);
+      const parsed = this.#parseParticipant(participant);
+      if (!parsed) {
+        return;
       }
+
+      if (parsed.isSelfObs) {
+        this.#onLocalObsVideoTrack(this.#roomId, null);
+        this.#onSelfObsStateChange(this.#roomId, false);
+        return;
+      }
+
+      if (parsed.isObs) {
+        this.#onParticipantMediaGone(this.#roomId, parsed.userId, {
+          owner: "obs",
+        });
+        return;
+      }
+
+      this.#onParticipantGone(this.#roomId, parsed.userId);
     });
 
     room.on(RoomEvent.Disconnected, (reason) => {
