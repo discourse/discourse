@@ -5,7 +5,6 @@ module DiscourseAi
     module Tools
       class CreateUserAccount < McpWriteTool
         MCP_IDENTIFIER = "discourse_create_user"
-        REDACTED_PARAMETERS = %w[password invite_code].freeze
 
         def self.signature
           {
@@ -25,14 +24,8 @@ module DiscourseAi
           false
         end
 
-        def approval_parameters
-          super.map do |param|
-            if REDACTED_PARAMETERS.include?(param[:label])
-              { label: param[:label], value: "[FILTERED]" }
-            else
-              param
-            end
-          end
+        def self.redacted_approval_parameters
+          %w[password invite_code]
         end
 
         protected

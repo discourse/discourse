@@ -131,7 +131,15 @@ describe DiscourseAi::Agents::Tools::CreateUserAccount do
         reviewable_by_moderator: false,
       )
     expect(Reviewable.viewable_by(moderator).exists?(id: create_review.id)).to eq(false)
+    serialized =
+      ReviewableAiToolActionSerializer.new(
+        create_review,
+        scope: Guardian.new(admin),
+        root: false,
+      ).as_json
+    expect(serialized[:tool_parameters]["password"]).to eq("[FILTERED]")
     create_review.perform(approver, :approve)
+    expect(create_review.target.reload.tool_parameters["password"]).to eq("[FILTERED]")
     created = User.find_by!(username: "alice_new")
     expect(created).to be_active
     expect(created).to be_approved
