@@ -11,6 +11,7 @@ import {
   settled,
   triggerEvent,
   triggerKeyEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
@@ -835,6 +836,72 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
       "the content gets a max-height in pixels"
     );
+  });
+
+  test("@constrainHeightToViewport moves a capped menu to the other side in the same frame, without a ResizeObserver loop", async function (assert) {
+    const fallbackPlacements = ["top"];
+    await render(
+      <template>
+        <div class="above" style="height: 300px"></div>
+        <DMenu
+          @constrainHeightToViewport={{true}}
+          @crossAxisShift={{false}}
+          @fallbackPlacements={{fallbackPlacements}}
+          @inline={{true}}
+          @label="label"
+          @placement="bottom"
+        >
+          <:content>
+            <div class="grow" style="height: 20px"></div>
+          </:content>
+        </DMenu>
+      </template>
+    );
+    await open();
+
+    const menu = find(".fk-d-menu");
+    const trigger = find(".fk-d-menu__trigger");
+    const inner = find(".fk-d-menu__inner-content");
+    assert.strictEqual(menu.dataset.placement, "bottom", "precondition: below");
+
+    // Deeper than the menu, so watching it adds no loop of its own.
+    const frames = [];
+    const watch = new ResizeObserver(() => {
+      const menuRect = menu.getBoundingClientRect();
+      frames.push({
+        placement: menu.dataset.placement,
+        clearOfTrigger:
+          menuRect.bottom <= trigger.getBoundingClientRect().top + 0.5,
+        fillsItsCap: inner.offsetHeight >= parseFloat(inner.style.maxHeight),
+      });
+    });
+    const loopErrors = [];
+    const recordLoopError = (event) => {
+      if (event.message?.includes("ResizeObserver")) {
+        loopErrors.push(event.message);
+      }
+    };
+    window.addEventListener("error", recordLoopError);
+    try {
+      watch.observe(inner);
+      await waitUntil(() => frames.length > 0);
+      frames.length = 0;
+      // The menu grows to its cap as the page above grows, so it no longer fits below.
+      find(".above").style.height = "560px";
+      find(".grow").style.height = "3000px";
+      await waitUntil(() => frames.length > 0);
+      await settled();
+    } finally {
+      watch.disconnect();
+      window.removeEventListener("error", recordLoopError);
+    }
+
+    assert.deepEqual(
+      frames[0],
+      { placement: "top", clearOfTrigger: true, fillsItsCap: true },
+      `the first frame after the change has it above, clear of its trigger, at its new cap (${JSON.stringify(frames)})`
+    );
+    assert.deepEqual(loopErrors, [], "the move raises no ResizeObserver loop");
   });
 
   test("@crossAxisShift={{false}} keeps a menu too tall for its side off its trigger", async function (assert) {
