@@ -190,13 +190,6 @@ RSpec.describe UsersController do
           expect(registrant).not_to have_password
         end
 
-        it "keeps the password when the signup browser activates the account" do
-          activate_from_email
-
-          expect(registrant).to be_active
-          expect(registrant.confirm_password?("registrant-password")).to eq(true)
-        end
-
         it "keeps the password when the signup browser requested a new activation email" do
           post "/u/action/send_activation_email.json", params: { username: "registrant" }
           activate_from_email
@@ -1121,16 +1114,6 @@ RSpec.describe UsersController do
       get "/u/confirm-email-token/#{email_token.token}.json"
       expect(response.status).to eq(200)
       expect(email_token.reload.confirmed).to eq(true)
-    end
-
-    it "removes an unverified password when another browser confirms the token" do
-      registrant = Fabricate(:user, active: false)
-      token = Fabricate(:email_token, user: registrant)
-
-      get "/u/confirm-email-token/#{token.token}.json"
-
-      expect(registrant.reload).to be_active
-      expect(registrant).not_to have_password
     end
   end
 
@@ -2677,94 +2660,7 @@ RSpec.describe UsersController do
         expect(staged.confirm_password?("P4ssw0rd$$")).to eq(false)
       end
 
-<<<<<<< refs/backport/target
       it "succeeds" do
-=======
-      it "removes the registrant's password when the owner activates an account staff had activated" do
-        staged.update!(active: false)
-        UserActivator.activate(Fabricate(:admin).guardian, staged)
-        post "/u.json",
-             params:
-               honeypot_magic(email: staged.email, username: "registrant", password: "P4ssw0rd$$")
-        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
-        reset!
-
-        put "/u/activate-account/#{token}.json",
-            params: {
-              password_confirmation: "abc",
-              challenge: "gfe",
-            }
-
-        expect(session[:current_user_id]).to eq(staged.id)
-        expect(staged.reload).not_to have_password
-      end
-
-      shared_examples "an excluded staged account" do |setting, domains|
-        it "preserves the staged account when excluded by #{setting}" do
-          SiteSetting.public_send("#{setting}=", domains)
-
-          post "/u.json",
-               params:
-                 honeypot_magic(email: staged.email, username: "zogstrip", password: "P4ssw0rd$$")
-
-          expect(staged.reload.staged).to eq(true)
-          expect(staged.active).to eq(true)
-          expect(staged.custom_fields[User::FROM_STAGED]).to be_nil
-          expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"].join).to include(I18n.t("user.email.not_allowed"))
-        end
-      end
-
-      include_examples "an excluded staged account", :allowed_email_domains, "allowed.com"
-      include_examples "an excluded staged account", :blocked_email_domains, "account.com"
-
-      it "preserves the staged account when its email is screened" do
-        ScreenedEmail.block(staged.email)
-
-        post "/u.json",
-             params:
-               honeypot_magic(email: staged.email, username: "zogstrip", password: "P4ssw0rd$$")
-
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"].join).to include(I18n.t("user.email.blocked"))
-        expect(staged.reload.staged).to eq(true)
-      end
-
-      it "honors a provider override for the verified staged email" do
-        SiteSetting.blocked_email_domains = "account.com"
-        server_session[:authentication] = {
-          email: staged.email,
-          email_valid: true,
-          skip_email_validation: true,
-        }
-
-        post "/u.json",
-             params:
-               honeypot_magic(email: staged.email, username: "zogstrip", password: "P4ssw0rd$$")
-
-        expect(response.parsed_body["success"]).to eq(true)
-        expect(staged.reload.staged).to eq(false)
-      end
-
-      it "does not apply a provider override verified for a different email" do
-        SiteSetting.blocked_email_domains = "account.com"
-        server_session[:authentication] = {
-          email: "other@account.com",
-          email_valid: true,
-          skip_email_validation: true,
-        }
-
-        post "/u.json",
-             params:
-               honeypot_magic(email: staged.email, username: "zogstrip", password: "P4ssw0rd$$")
-
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"].join).to include(I18n.t("user.email.not_allowed"))
-        expect(staged.reload.staged).to eq(true)
-      end
-
-      it "claims the staged account" do
->>>>>>> refs/backport/source
         post "/u.json",
              params:
                honeypot_magic(email: staged.email, username: "zogstrip", password: "P4ssw0rd$$")
