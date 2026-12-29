@@ -236,6 +236,40 @@ RSpec.describe Auth::GithubAuthenticator do
       expect(UserAssociatedAccount.exists?(user_id: user1.id)).to eq(false)
       expect(UserAssociatedAccount.exists?(user_id: user2.id)).to eq(true)
     end
+
+    context "when the matched user's email is not the primary GitHub email" do
+      let(:data) do
+        auth_token_for(user).deep_merge(
+          info: {
+            email: "john@example.com",
+          },
+          extra: {
+            all_emails: [
+              { email: "john@example.com", primary: true, verified: true },
+              { email: user.email, primary: false, verified: true },
+            ],
+          },
+        )
+      end
+
+      it "reports the primary email of an active user" do
+        expect(authenticator.after_authenticate(data).email).to eq("john@example.com")
+      end
+
+      it "reports the primary email of a staged user" do
+        user.update!(active: false, staged: true)
+
+        expect(authenticator.after_authenticate(data).email).to eq("john@example.com")
+      end
+
+      it "reports the primary email of an inactive user whose email is unverified" do
+        user.update!(active: false)
+        Fabricate(:user_associated_account, user:, provider_name: "github", provider_uid: "100")
+        data[:extra][:all_emails].last[:verified] = false
+
+        expect(authenticator.after_authenticate(data).email).to eq("john@example.com")
+      end
+    end
   end
 
   describe "revoke" do
