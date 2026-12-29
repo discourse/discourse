@@ -930,6 +930,48 @@ RSpec.describe Admin::UsersController do
         expect(user.suspend_record).to be_nil
       end
     end
+
+    context "with a users:suspend API key restricted to one user" do
+      fab!(:restricted_api_key, refind: false) do
+        Fabricate(
+          :api_key,
+          user: admin,
+          api_key_scopes: [
+            Fabricate.build(
+              :api_key_scope,
+              resource: "users",
+              action: "suspend",
+              allowed_parameters: {
+                "user_id" => [user.id.to_s],
+              },
+            ),
+          ],
+        )
+      end
+
+      it "suspends the allowed user" do
+        put "/admin/users/#{user.id}/suspend.json",
+            params: suspend_params,
+            headers: {
+              HTTP_API_KEY: restricted_api_key.key,
+            }
+
+        expect(response.status).to eq(200)
+        expect(user.reload).to be_suspended
+      end
+
+      it "refuses to suspend other users alongside the allowed user" do
+        put "/admin/users/#{user.id}/suspend.json",
+            params: suspend_params.merge(other_user_ids: [other_user.id]),
+            headers: {
+              HTTP_API_KEY: restricted_api_key.key,
+            }
+
+        expect(response.status).to eq(404)
+        expect(user.reload).not_to be_suspended
+        expect(other_user.reload).not_to be_suspended
+      end
+    end
   end
 
   describe "#unsuspend" do

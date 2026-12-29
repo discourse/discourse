@@ -168,7 +168,7 @@ export default class DNativeSelect extends Component<DNativeSelectSignature> {
     }
     reported = true;
     // Captured now, before deferral loses the caller's stack.
-    const source = identifySource(new Error());
+    const source = identifySource();
 
     schedule("afterRender", () => {
       deprecated(

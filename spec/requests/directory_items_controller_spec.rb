@@ -906,40 +906,42 @@ RSpec.describe DirectoryItemsController do
 
   context "when searching by name" do
     it "searches users by custom field 'Music' ignoring the default 20 user limit" do
-      field = Fabricate(:user_field, searchable: true, show_on_profile: true)
-      users = Fabricate.times(100, :user, trust_level: TrustLevel[2])
+      stub_const(DirectoryItemsController, :PAGE_SIZE, 21) do
+        field = Fabricate(:user_field, searchable: true, show_on_profile: true)
+        users = Fabricate.times(25, :user, trust_level: TrustLevel[2])
 
-      users
-        .first(70)
-        .each do |music_user|
-          UserCustomField.create!(
-            user_id: music_user.id,
-            name: "user_field_#{field.id}",
-            value: "Music",
-          )
+        users
+          .first(22)
+          .each do |music_user|
+            UserCustomField.create!(
+              user_id: music_user.id,
+              name: "user_field_#{field.id}",
+              value: "Music",
+            )
+          end
+
+        DirectoryItem.refresh!
+        SearchIndexer.with_indexing do
+          users.each { |music_user| SearchIndexer.index(music_user, force: true) }
         end
 
-      DirectoryItem.refresh!
-      SearchIndexer.with_indexing do
-        users.each { |music_user| SearchIndexer.index(music_user, force: true) }
-      end
+        get "/directory_items.json",
+            params: {
+              period: "all",
+              name: "Music",
+              user_field_ids: field.id.to_s,
+            }
 
-      get "/directory_items.json",
-          params: {
-            period: "all",
-            name: "Music",
-            user_field_ids: field.id.to_s,
-          }
+        json = response.parsed_body
+        items = json["directory_items"]
 
-      json = response.parsed_body
-      items = json["directory_items"]
+        expect(items.size).to eq(21) # The directory’s PAGE_SIZE is stubbed to 21, so we only see 21 per page
+        expect(json["meta"]["total_rows_directory_items"]).to eq(22) # only 22 users have the Music field set
 
-      expect(items.size).to eq(50) # The directory’s PAGE_SIZE is set to 50, so we only see 50 per page
-      expect(json["meta"]["total_rows_directory_items"]).to eq(70) # only 70 users have the Music field set
-
-      items.each do |item|
-        fields = item["user"]["user_fields"]
-        expect(fields[field.id.to_s]["value"]).to include("Music")
+        items.each do |item|
+          fields = item["user"]["user_fields"]
+          expect(fields[field.id.to_s]["value"]).to include("Music")
+        end
       end
     end
 

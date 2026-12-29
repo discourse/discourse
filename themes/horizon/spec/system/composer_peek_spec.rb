@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 describe "Composer peek" do
+  fab!(:theme) { upload_theme(set_theme_as_default: false) }
   fab!(:current_user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:topic, :topic_with_op)
 
@@ -8,26 +9,22 @@ describe "Composer peek" do
   let(:composer) { PageObjects::Components::Composer.new }
 
   before do
-    upload_theme
+    theme.set_default!
     sign_in(current_user)
   end
 
-  it "does not show composer peek for small windows" do
+  it "hides toggle on small windows, hides preview when toggled, and persists preference across reload" do
     topic_page.visit_topic(topic)
     topic_page.click_footer_reply
     expect(composer).to be_opened
+    expect(composer).to have_composer_preview
 
     resize_window(width: 600) { expect(page).to have_no_css(".peek-mode-toggle") }
-  end
-
-  it "turns on composer peek and remembers this preference on page load" do
-    topic_page.visit_topic(topic)
-    topic_page.click_footer_reply
-    expect(composer).to be_opened
 
     resize_window(width: 1380) do
       find(".peek-mode-toggle").click
       expect(page).to have_css("body.peek-mode-active")
+      expect(composer).to have_no_composer_preview
 
       topic_page.visit_topic(topic)
       topic_page.click_footer_reply
@@ -36,19 +33,6 @@ describe "Composer peek" do
 
       find(".peek-mode-toggle").click
       expect(page).to have_no_css("body.peek-mode-active")
-    end
-  end
-
-  it "hides the composer preview when toggling" do
-    topic_page.visit_topic(topic)
-    topic_page.click_footer_reply
-    expect(composer).to be_opened
-    expect(composer).to have_composer_preview
-
-    resize_window(width: 1380) do
-      find(".peek-mode-toggle").click
-      expect(page).to have_css("body.peek-mode-active")
-      expect(composer).to have_no_composer_preview
     end
   end
 end

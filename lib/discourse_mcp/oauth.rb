@@ -397,7 +397,16 @@ module DiscourseMcp
     class AuthorizationGrant
       def self.grantable_scopes(user:, requested_scopes:)
         scopes = Array(requested_scopes).map(&:to_s).uniq
-        raise Discourse::InvalidAccess if !scopes.include?(DiscourseMcp::INITIAL_SCOPE)
+        if !scopes.include?(DiscourseMcp::INITIAL_SCOPE)
+          raise Discourse::InvalidAccess.new(
+                  nil,
+                  nil,
+                  custom_message: "mcp.oauth.missing_required_scope",
+                  custom_message_params: {
+                    scope_id: DiscourseMcp::INITIAL_SCOPE,
+                  },
+                )
+        end
 
         scopes & DiscourseMcp::Access.eligible_scopes(user)
       end

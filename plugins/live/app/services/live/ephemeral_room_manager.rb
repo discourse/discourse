@@ -81,6 +81,7 @@ module Live
       broadcaster = Live::DirectoryBroadcaster.new(room, :destroyed)
       room.destroy!
       broadcaster.broadcast
+      Live::IngressManager.stop_for_room!(room, clear_screen_state: false)
       Live::Livekit::RoomServiceClient.delete_room(room)
       Live::ParticipantTracker.clear(room.id)
     end

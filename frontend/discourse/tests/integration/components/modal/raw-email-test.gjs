@@ -169,8 +169,23 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
     pretender.resolve(pending);
     await settled();
     assert
-      .dom('.incoming-email-modal [role="alert"]')
+      .dom(".incoming-email-modal .alert-error")
       .includesText("Service unavailable");
+    const announcements = this.owner.lookup("service:a11y").announcementHistory;
+    assert.strictEqual(
+      announcements.length,
+      1,
+      "announces the loading failure once"
+    );
+    assert.strictEqual(
+      announcements[0].type,
+      "assertive",
+      "announces the loading failure assertively"
+    );
+    assert.true(
+      announcements[0].text.includes("Service unavailable"),
+      "includes the server error in the announcement"
+    );
     assert
       .dom(".d-modal__body")
       .doesNotIncludeText(i18n("raw_email.not_available"));

@@ -647,7 +647,9 @@ export default class LiveCallWidget extends Component {
 
   #tileRank(participant) {
     if (participant.id === this.currentUser?.id) {
-      const kind = this.liveWebrtc.localVideoKind;
+      const kind =
+        this.liveWebrtc.localVideoKind ||
+        (this.liveWebrtc.isObsConnectedIn?.(this.room?.id) ? "screen" : null);
       if (kind === "screen") {
         return 0;
       }
@@ -668,7 +670,10 @@ export default class LiveCallWidget extends Component {
 
   #isPublishing(participant) {
     if (participant.id === this.currentUser?.id) {
-      return !!this.liveWebrtc.localVideoKind;
+      return (
+        !!this.liveWebrtc.localVideoKind ||
+        !!this.liveWebrtc.isObsConnectedIn?.(this.room?.id)
+      );
     }
     return participant.is_video_on || participant.is_screen_sharing;
   }

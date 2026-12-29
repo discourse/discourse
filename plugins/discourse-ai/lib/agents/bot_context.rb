@@ -35,7 +35,6 @@ module DiscourseAi
                     :runtime_tools_llm_model_id,
                     :allow_tool_discovery,
                     :tool_discovery,
-                    :admin_assistant_tool_groups,
                     :authorized_image_upload_ids,
                     :view_image_invocations,
                     :execution_context,

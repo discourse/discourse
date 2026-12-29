@@ -27,6 +27,8 @@ interface DSelectFormTemplateSignature {
     | "disabled"
     | "id"
     | "invalid"
+    | "maximum"
+    | "minimum"
     | "noneOption"
     | "texts"
     | "variant"
@@ -116,6 +118,8 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
       @kindTexts={{this.kindTexts}}
       @lockedValues={{@lockedValues}}
       @markerIcon={{@markerIcon}}
+      @maximum={{@maximum}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}

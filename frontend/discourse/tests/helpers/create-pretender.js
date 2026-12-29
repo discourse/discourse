@@ -113,13 +113,17 @@ for (const module of Object.values(
   }
 }
 
-const pretender = new Pretender();
+let defaultHandlers;
 
-const oldRegister = pretender.register;
-pretender.register = (...args) => {
-  args[1] = getURL(args[1]);
-  return oldRegister.call(pretender, ...args);
-};
+class DiscoursePretender extends Pretender {
+  register(...args) {
+    defaultHandlers = undefined;
+    args[1] = getURL(args[1]);
+    return super.register(...args);
+  }
+}
+
+const pretender = new DiscoursePretender();
 
 export default pretender;
 
@@ -128,6 +132,20 @@ export function pretenderHelpers() {
 }
 
 export function applyDefaultHandlers() {
+  const prefix = getURL("/latest.json");
+  const startedEmpty =
+    pretender.handlers.length === 0 &&
+    Object.keys(pretender.hosts.registries).length === 0;
+
+  if (startedEmpty && defaultHandlers && defaultHandlers.prefix === prefix) {
+    for (const handler of defaultHandlers.handlers) {
+      handler.numberOfCalls = 0;
+    }
+    pretender.handlers = defaultHandlers.handlers;
+    pretender.hosts.registries = defaultHandlers.registries;
+    return;
+  }
+
   const pretenderModules = import.meta.glob(
     "./**/*-pretender.{js,gjs,ts,gts}",
     {
@@ -135,9 +153,11 @@ export function applyDefaultHandlers() {
     }
   );
 
+  let hasPluginPretenderModules = false;
   Object.keys(requirejs.entries).forEach((entry) => {
     if (/^discourse\/plugins\/.*helpers\/[a-z-]+\-pretender$/.test(entry)) {
       pretenderModules[entry] = requirejs(entry);
+      hasPluginPretenderModules = true;
     }
   });
 
@@ -1610,6 +1630,14 @@ export function applyDefaultHandlers() {
   pretender.get("/export_csv/latest_user_archive/:id.json", () =>
     response(null)
   );
+
+  if (startedEmpty && !hasPluginPretenderModules) {
+    defaultHandlers = {
+      prefix,
+      handlers: pretender.handlers,
+      registries: pretender.hosts.registries,
+    };
+  }
 }
 
 export function resetPretender() {

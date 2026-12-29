@@ -455,4 +455,37 @@ RSpec.describe Live::GuardianExtension do
       expect(anonymous_guardian.can_screen_share_in_live_room?(public_room)).to eq(false)
     end
   end
+
+  describe "live ingress permissions" do
+    before do
+      SiteSetting.live_livekit_ingress_enabled = true
+      SiteSetting.live_livekit_ingress_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+    end
+
+    it "requires ingress enabled, screen share permission, and ingress allowed group" do
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(true)
+      expect(member.guardian.can_use_live_ingress?(public_room)).to eq(true)
+
+      SiteSetting.live_livekit_ingress_enabled = false
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(false)
+
+      SiteSetting.live_livekit_ingress_enabled = true
+      SiteSetting.live_screen_share_allowed_groups = ""
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(false)
+
+      SiteSetting.live_screen_share_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      SiteSetting.live_livekit_ingress_allowed_groups = ""
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(false)
+    end
+
+    it "keeps stage listeners and rooms with video off eligible while denying active use" do
+      private_room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+      expect(member.guardian.eligible_to_use_live_ingress?(private_room)).to eq(true)
+      expect(member.guardian.can_use_live_ingress?(private_room)).to eq(false)
+
+      public_room.update!(video_enabled: false)
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(true)
+      expect(member.guardian.can_use_live_ingress?(public_room)).to eq(false)
+    end
+  end
 end

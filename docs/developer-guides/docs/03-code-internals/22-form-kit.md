@@ -418,6 +418,51 @@ A field can be disabled to prevent any changes to it.
 </form.Field>
 ```
 
+## @format
+
+Fields accept a `@format` property which can be: `small`, `medium`, `large`, `max`, or `full`.
+
+Set it on the field, not on `<field.Control />`, where it has no effect.
+
+Form Kit sets defaults for each control, but you can override them using `@format`:
+
+- small: `75px`
+- medium: `200px`
+- large: `325px`
+- max: `75ch`
+- full: `100%`
+
+**Example**
+
+```hbs
+<form.Field
+  @name="age"
+  @title="Age"
+  @type="input-number"
+  @format="small"
+  as |field|
+>
+  <field.Control />
+</form.Field>
+```
+
+Below the `sm` breakpoint (40rem), every format except `small` fills the row.
+
+A field that holds a `<DSelect />` with several values is `max` wide whatever its `@format`, because chips need the room. Only `full` is wider.
+
+Additionally, the following CSS variables are provided to customize these defaults:
+
+- small: `--form-kit-small-input`
+- medium: `--form-kit-medium-input`
+- large: `--form-kit-large-input`
+- max: `--form-kit-max-input`
+
+The variables are defined on the page's root, so a control outside a form can use them to match one.
+
+## @labelFormat
+
+Overrides the width of the title and description (the label area) independently of `@format`. Useful when long descriptions need more room than the input itself — e.g. `@format="small"` with `@labelFormat="full"` keeps a small input but lets the description span the form. Only emit it when the label area should differ from the field; otherwise both inherit from `@format`. See `@format` for the available values.
+
 ## @tooltip
 
 Allows to display a tooltip next to the field's title. Won't display if title is not shown.
@@ -567,35 +612,6 @@ Controls, as we use the term here, refer to the UI widgets that allow a user to 
   </form.Field>
 </Form>
 ```
-
-## @format
-
-Controls accept a `@format` property which can be: `small`, `medium`, `large`, `max`, or `full`.
-
-Form Kit sets defaults for each control, but you can override them using `@format`:
-
-- small: `75px`
-- medium: `200px`
-- large: `325px`
-- max: `75ch`
-- full: `100%`
-
-Below the `sm` breakpoint (40rem), every format except `small` fills the row.
-
-A field that holds a `<DSelect />` with several values is `max` wide whatever its `@format`, because chips need the room. Only `full` is wider.
-
-Additionally, the following CSS variables are provided to customize these defaults:
-
-- small: `--form-kit-small-input`
-- medium: `--form-kit-medium-input`
-- large: `--form-kit-large-input`
-- max: `--form-kit-max-input`
-
-The variables are defined on the page's root, so a control outside a form can use them to match one.
-
-## @labelFormat
-
-Overrides the width of the title and description (the label area) independently of `@format`. Useful when long descriptions need more room than the input itself — e.g. `@format="small"` with `@labelFormat="full"` keeps a small input but lets the description span the form. Only emit it when the label area should differ from the field; otherwise both inherit from `@format`. See `@format` for the available values.
 
 ## Checkbox
 
@@ -1111,6 +1127,21 @@ Holds several values. The field stores an array of the options' own values, and 
 </form.Field>
 ```
 
+### @maximum and @minimum
+
+For a multiple field, `@maximum` caps how many values it holds, and `@minimum` asks for at least that many. `@minimum` only shows a message and never stops the field from holding fewer, so validate the count in the form when it must. Single fields ignore both. With the setting off, select-kit's `<MultiSelect />` takes `@maximum` and ignores `@minimum`.
+
+```hbs
+<form.Field @name="reviewers" @title="Reviewers" @type="select" as |field|>
+  <field.Control
+    @maximum={{3}}
+    @minimum={{1}}
+    @multiple={{true}}
+    @options={{this.reviewers}}
+  />
+</form.Field>
+```
+
 ### @includeNone
 
 Whether a single select can be left with no value, which stores `null`. By default it can when the field is not marked `required`. Pass `@includeNone={{false}}` for a field that always holds a value.
@@ -1135,7 +1166,7 @@ With `@allowCreate`, a typed value is stored as it was typed, without the spaces
 
 ### @recipe
 
-A curried `DSelect` recipe, for values a recipe knows how to list, such as locales. The field passes its contract to the recipe: the id, label and description ids, the required, invalid and disabled states, `@multiple`, the none option, `@clearMode`, the value and `@onChange`. These always win over arguments curried on the recipe. Curry the recipe's texts instead of passing `@nonePlaceholder`, which raises an error in development.
+A curried `DSelect` recipe, for values a recipe knows how to list, such as locales. The field passes its contract to the recipe: the id, label and description ids, the required, invalid and disabled states, `@multiple`, `@maximum`, `@minimum`, the none option, `@clearMode`, the value and `@onChange`. These always win over arguments curried on the recipe. Curry the recipe's texts instead of passing `@nonePlaceholder`, which raises an error in development.
 
 With the setting off, a field that also passes `@options` renders the native fallback from them, so a field moving from a plain list keeps its look. Without `@options`, it renders the recipe either way.
 
@@ -1325,19 +1356,24 @@ Displays an alert in the form.
 
 ### @icon
 
-An optional icon to use in the alert.
+Every type has a default icon. Pass `@icon` to use a different one, or `@icon={{false}}` to show none.
+
+- `info`: `circle-info`
+- `success`: `circle-check`
+- `warning`: `triangle-exclamation`
+- `error`: `circle-xmark`
 
 **Example**
 
 ```hbs
-<form.Alert @icon="info-circle">
+<form.Alert @icon="pencil">
   Foo
 </form.Alert>
 ```
 
 ### @type
 
-Specifies the type of alert. Allowed types: `success`, `error`, `warning`, or `info`.
+Specifies the type of alert, which sets its color and default icon. Allowed types: `success`, `error`, `warning`, or `info`. Defaults to `info`.
 
 **Example**
 
