@@ -28,8 +28,9 @@ module(
     function setupScroll(controller, progress = [0, 0.5, 1]) {
       controller.scrollContainer = { scrollTop: 0 };
       controller.dimensions = {
+        ...sheetDimensions([100]),
         ...scrollDimensions(progress),
-        content: { travelAxis: { unitless: 100 } },
+        snapOutAccelerator: { travelAxis: { unitless: 0 } },
       };
     }
 
@@ -127,7 +128,7 @@ module(
       controller.dimensions = {
         ...scrollDimensions([0, 1]),
         content: { travelAxis: { unitless: 100 } },
-        scroll: { travelAxis: { unitless: 200 } },
+        view: { travelAxis: { unitless: 200 } },
         snapOutAccelerator: { travelAxis: { unitless: 10 } },
       };
       sinon.stub(controller.timeoutManager, "schedule");

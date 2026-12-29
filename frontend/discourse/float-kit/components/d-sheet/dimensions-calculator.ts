@@ -31,13 +31,12 @@ interface Context extends Axes {
 
 type Measurement = ReturnType<typeof measureElement>;
 type TravelSize = Pick<Measurement, "travelAxis">;
-type Marker = Measurement & { accumulatedOffsets: TravelSize };
+type Marker = TravelSize & { accumulatedOffsets: TravelSize };
 
 /** Layout measurements, snap positions and spacers for one travel axis. */
 export interface Dimensions {
   webkitSmallSpacerMode: boolean;
   view: Measurement;
-  scroll: Measurement;
   content: Measurement;
   detentMarkers: Marker[];
   progressValueAtDetents: { before: number; exact: number; after: number }[];
@@ -71,24 +70,19 @@ function createDimensionValue(size: number) {
   return {
     px: `${size}px`,
     unitless: size,
-    unitlessRoundedDown: Math.floor(size),
   };
+}
+
+function measureAxis(style: CSSStyleDeclaration, property: string) {
+  const px = style.getPropertyValue(property);
+  return { px, unitless: parseFloat(px) };
 }
 
 function measureElement(element: Element, { travelProp, crossProp }: Axes) {
   const style = window.getComputedStyle(element);
-  const measure = (property: string) => {
-    const px = style.getPropertyValue(property);
-    return {
-      px,
-      unitless: parseFloat(px),
-      unitlessRoundedDown: parseInt(px, 10),
-    };
-  };
-
   return {
-    travelAxis: measure(travelProp),
-    crossAxis: measure(crossProp),
+    travelAxis: measureAxis(style, travelProp),
+    crossAxis: measureAxis(style, crossProp),
   };
 }
 
@@ -119,7 +113,6 @@ export default class DimensionCalculator {
     const dimensions = {
       webkitSmallSpacerMode: context.webkitSmallSpacerMode,
       view,
-      scroll: view,
       content,
       detentMarkers,
       progressValueAtDetents,
@@ -178,17 +171,14 @@ export default class DimensionCalculator {
     const { detentMarkers } = this.elements;
     let offset = 0;
     return detentMarkers.map((marker, index) => {
-      const dimensions =
+      const travelAxis =
         index === detentMarkers.length - 1
-          ? {
-              travelAxis: createDimensionValue(contentSize - offset),
-              crossAxis: createDimensionValue(1),
-            }
-          : measureElement(marker, context);
+          ? createDimensionValue(contentSize - offset)
+          : measureAxis(window.getComputedStyle(marker), context.travelProp);
 
-      offset += dimensions.travelAxis.unitless;
+      offset += travelAxis.unitless;
       return {
-        ...dimensions,
+        travelAxis,
         accumulatedOffsets: { travelAxis: createDimensionValue(offset) },
       };
     });
@@ -262,57 +252,31 @@ export default class DimensionCalculator {
     };
   }
 
-  #applyVariables(dimensions: Dimensions) {
-    const { view: viewElement } = this.elements;
+  #applyVariables({
+    view,
+    content,
+    frontSpacer,
+    backSpacer,
+    detentMarkers,
+    snapOutAccelerator,
+  }: Dimensions) {
+    const { style } = this.elements.view;
+    style.setProperty("--d-sheet-view-travel-axis", view.travelAxis.px);
+    style.setProperty("--d-sheet-view-cross-axis", view.crossAxis.px);
+    style.setProperty("--d-sheet-content-travel-axis", content.travelAxis.px);
+    style.setProperty("--d-sheet-content-cross-axis", content.crossAxis.px);
+    style.setProperty("--d-sheet-front-spacer", frontSpacer.travelAxis.px);
+    style.setProperty("--d-sheet-back-spacer", backSpacer.travelAxis.px);
 
-    this.#applyViewContentStyles(dimensions, viewElement);
-
-    viewElement.style.setProperty(
-      "--d-sheet-front-spacer",
-      dimensions.frontSpacer.travelAxis.px
-    );
-
-    viewElement.style.setProperty(
-      "--d-sheet-back-spacer",
-      dimensions.backSpacer.travelAxis.px
-    );
-
-    this.#applyDetentAcceleratorStyles(dimensions, viewElement);
-  }
-
-  #applyViewContentStyles(dimensions: Dimensions, viewElement: HTMLElement) {
-    viewElement.style.setProperty(
-      "--d-sheet-view-travel-axis",
-      dimensions.view.travelAxis.px
-    );
-    viewElement.style.setProperty(
-      "--d-sheet-view-cross-axis",
-      dimensions.view.crossAxis.px
-    );
-    viewElement.style.setProperty(
-      "--d-sheet-content-travel-axis",
-      dimensions.content.travelAxis.px
-    );
-    viewElement.style.setProperty(
-      "--d-sheet-content-cross-axis",
-      dimensions.content.crossAxis.px
-    );
-  }
-
-  #applyDetentAcceleratorStyles(
-    dimensions: Dimensions,
-    viewElement: HTMLElement
-  ) {
-    if (dimensions.detentMarkers.length > 0) {
-      viewElement.style.setProperty(
+    if (detentMarkers.length) {
+      style.setProperty(
         "--d-sheet-first-detent-size",
-        dimensions.detentMarkers[0].travelAxis.px
+        detentMarkers[0].travelAxis.px
       );
     }
-
-    viewElement.style.setProperty(
+    style.setProperty(
       "--d-sheet-snap-accelerator",
-      dimensions.snapOutAccelerator.travelAxis.px
+      snapOutAccelerator.travelAxis.px
     );
   }
 

@@ -1,5 +1,9 @@
 import type Controller from "./controller.ts";
-import { centeredTravelSize, getEdgePadding } from "./dimensions-calculator.ts";
+import {
+  centeredTravelSize,
+  type Dimensions,
+  getEdgePadding,
+} from "./dimensions-calculator.ts";
 
 export default class ScrollProgressCalculator {
   #controller;
@@ -60,10 +64,7 @@ export default class ScrollProgressCalculator {
     return null;
   }
 
-  #rawProgress(
-    scrollContainer: HTMLElement,
-    dimensions: NonNullable<Controller["dimensions"]>
-  ) {
+  #rawProgress(scrollContainer: HTMLElement, dimensions: Dimensions) {
     const { tracks, contentPlacement, swipeOutDisabledWithDetent } =
       this.#controller;
     const isHorizontal =
@@ -72,19 +73,20 @@ export default class ScrollProgressCalculator {
       ? scrollContainer.scrollLeft
       : scrollContainer.scrollTop;
 
-    const contentSize = dimensions.content?.travelAxis?.unitless ?? 1;
-    const scrollSize = dimensions.scroll?.travelAxis?.unitless ?? contentSize;
+    const contentSize = dimensions.content.travelAxis.unitless;
+    const snapAccelerator = dimensions.snapOutAccelerator.travelAxis.unitless;
+    const centeredTrack = tracks === "horizontal" || tracks === "vertical";
+    const travelSize =
+      centeredTrack || contentPlacement === "center"
+        ? centeredTravelSize(dimensions.view.travelAxis.unitless, contentSize)
+        : contentSize;
 
-    const snapAccelerator =
-      dimensions.snapOutAccelerator?.travelAxis?.unitless ?? 0;
-    const centeredSize = centeredTravelSize(scrollSize, contentSize);
-
-    if (tracks === "horizontal" || tracks === "vertical") {
+    if (centeredTrack) {
       const restingPosition = dimensions.webkitSmallSpacerMode
         ? 0
-        : snapAccelerator + centeredSize;
+        : snapAccelerator + travelSize;
       return Math.max(
-        1 - Math.abs(scrollPosition - restingPosition) / centeredSize,
+        1 - Math.abs(scrollPosition - restingPosition) / travelSize,
         0
       );
     }
@@ -97,15 +99,13 @@ export default class ScrollProgressCalculator {
     }
 
     const edgePadding = getEdgePadding(this.#controller);
-    const travelSize =
-      contentPlacement === "center" ? centeredSize : contentSize;
     if (isTopOrLeft) {
       return (travelSize + edgePadding - scrollPosition) / travelSize;
     }
 
     if (contentPlacement !== "center" && swipeOutDisabledWithDetent) {
       const firstDetentSize =
-        dimensions.detentMarkers?.[0]?.travelAxis?.unitless ?? 0;
+        dimensions.detentMarkers[0]?.travelAxis.unitless ?? 0;
       return (scrollPosition + (firstDetentSize - edgePadding)) / travelSize;
     }
 

@@ -1,6 +1,7 @@
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DimensionCalculator from "discourse/float-kit/components/d-sheet/dimensions-calculator";
+import ScrollProgressCalculator from "discourse/float-kit/components/d-sheet/scroll-progress-calculator";
 import { fixture } from "discourse/tests/helpers/qunit-helpers";
 
 function elementWithHeight(height) {
@@ -38,6 +39,33 @@ module("Unit | Lib | float-kit | dimensions-calculator", function (hooks) {
       new Set(properties).size,
       properties.length,
       "each CSS dimension is published once"
+    );
+  });
+
+  test("centered progress uses the fractional view size published to CSS", function (assert) {
+    view.style.height = "120.5px";
+    const dimensions = calculator.calculateDimensions("vertical", "center", {
+      snapOutAcceleration: "initial",
+    });
+    const progress = new ScrollProgressCalculator({
+      contentPlacement: "center",
+      dimensions,
+      scrollContainer: { scrollTop: 91.25 },
+      tracks: "vertical",
+    });
+
+    assert.strictEqual(
+      view.style.getPropertyValue("--d-sheet-view-travel-axis"),
+      "120.5px"
+    );
+    assert.strictEqual(
+      view.style.getPropertyValue("--d-sheet-first-detent-size"),
+      "20px"
+    );
+    assert.strictEqual(
+      progress.calculateProgress().rawProgress,
+      1,
+      "the sheet rests at half the combined height plus the accelerator"
     );
   });
 

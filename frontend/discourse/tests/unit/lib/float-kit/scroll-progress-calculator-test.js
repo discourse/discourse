@@ -6,7 +6,7 @@ function centeredController(tracks) {
     contentPlacement: "center",
     dimensions: {
       content: { travelAxis: { unitless: 60 } },
-      scroll: { travelAxis: { unitless: 100 } },
+      view: { travelAxis: { unitless: 100 } },
       snapOutAccelerator: { travelAxis: { unitless: 10 } },
     },
     edgeAlignedNoOvershoot: false,
