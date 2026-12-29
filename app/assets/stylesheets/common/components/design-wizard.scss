@@ -471,7 +471,8 @@ html.design-wizard-floating {
   }
 
   &__homepage-card,
-  &__style-block {
+  &__style-block,
+  &__layout-card {
     background: none;
     border: 1px solid var(--content-border-color);
     border-radius: var(--d-border-radius);
@@ -671,6 +672,65 @@ html.design-wizard-floating {
 
     &.--conversation .design-wizard__mock-line {
       margin-block-end: 0;
+    }
+  }
+
+  &__layout-cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  &__layout-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    color: var(--primary);
+    text-align: start;
+    font-size: var(--font-down-1);
+
+    &.--selected .design-wizard__layout-description {
+      font-weight: normal;
+      color: var(--primary-high);
+    }
+  }
+
+  &__layout-thumbnail {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-block-end: var(--space-2);
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--token-radius-small);
+  }
+
+  &__layout-name {
+    font-size: var(--font-up-1);
+    font-weight: 600;
+  }
+
+  &__layout-description {
+    color: var(--primary-high);
+  }
+
+  &__layout-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+
+    .d-icon {
+      flex-shrink: 0;
+      margin-block-start: 0.2em;
+    }
+
+    a {
+      color: var(--tertiary);
+      text-decoration: underline;
     }
   }
 

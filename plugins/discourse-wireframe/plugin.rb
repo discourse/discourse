@@ -20,6 +20,7 @@ end
 
 require_relative "lib/discourse_wireframe/engine"
 require_relative "lib/discourse_wireframe/homepage_layout"
+require_relative "lib/discourse_wireframe/presets"
 
 # Plugin-API registrations are grouped by concern in setup modules under
 # `lib/discourse_wireframe/plugin_setup/`. Keep this file a short manifest: do
@@ -32,9 +33,11 @@ require_relative "lib/discourse_wireframe/plugin_setup/draft_cleanup"
 require_relative "lib/discourse_wireframe/plugin_setup/homepage"
 require_relative "lib/discourse_wireframe/plugin_setup/access"
 require_relative "lib/discourse_wireframe/plugin_setup/theme_components"
+require_relative "lib/discourse_wireframe/plugin_setup/design_wizard"
 
 DiscourseWireframe::PluginSetup::Icons.apply(self)
 DiscourseWireframe::PluginSetup::DraftCleanup.apply(self)
 DiscourseWireframe::PluginSetup::Homepage.apply(self)
 DiscourseWireframe::PluginSetup::Access.apply(self)
 DiscourseWireframe::PluginSetup::ThemeComponents.apply(self)
+DiscourseWireframe::PluginSetup::DesignWizard.apply(self)

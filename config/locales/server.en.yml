@@ -6330,6 +6330,7 @@ en:
     errors:
       palette_unavailable: "One of the selected color palettes is not available for the selected theme."
       site_settings_update_failed: "The site settings could not be updated."
+      layout_apply_failed: "The homepage layout could not be applied."
     palette_pairs:
       default: "Default"
       wcag: "WCAG"

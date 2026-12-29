@@ -832,6 +832,129 @@ acceptance("Design wizard - admin launch", function (needs) {
     assert.true(redirect.called, "finishes the wizard");
   });
 
+  const saasLayout = () => ({
+    id: "saas",
+    name: "SaaS",
+    description: "Search up front, with product categories and topics.",
+    thumbnail_light_url: "/images/saas-light.svg",
+    thumbnail_dark_url: "/images/saas-dark.svg",
+    outlet: "homepage-blocks",
+    layout: [
+      {
+        block: "layout",
+        args: { mode: "stack" },
+        children: [{ block: "divider" }],
+      },
+    ],
+    editor_name: "Layout editor",
+    editor_url: "/admin/layouts",
+  });
+
+  test("previews and saves a pre-made layout", async function (assert) {
+    wizardData.layouts = [saasLayout()];
+    const redirect = sinon.stub(DiscourseURL, "redirectTo");
+
+    await visit("/admin");
+    await click(APPEARANCE_LAUNCH_BUTTON);
+    await click(".design-wizard__next");
+    await click(".design-wizard__next");
+
+    assert
+      .dom('[data-layout="saas"] .design-wizard__layout-thumbnail')
+      .hasAttribute("src", "/images/saas-light.svg");
+    assert
+      .dom(".design-wizard__layout-note a")
+      .hasAttribute("href", "/admin/layouts", "links to the layout editor")
+      .hasText("Layout editor");
+
+    await click('[data-layout="saas"]');
+
+    assert.strictEqual(currentURL(), "/custom", "previews the layout homepage");
+    assert
+      .dom('[data-block-name="divider"]')
+      .exists("renders the layout before it is installed");
+    assert
+      .dom('[data-layout="saas"]')
+      .hasAttribute("aria-pressed", "true", "selects the layout");
+    assert
+      .dom('[data-homepage="topics"]')
+      .hasAttribute("aria-pressed", "false", "clears the homepage selection");
+
+    await click(".design-wizard__save");
+    assert.strictEqual(savedPayloads.at(-1).layout, "saas", "saves the layout");
+    assert.true(redirect.called, "finishes the wizard");
+  });
+
+  test("choosing a homepage again removes a picked layout", async function (assert) {
+    wizardData.layouts = [saasLayout()];
+    wizardData.layout = "saas";
+    sinon.stub(DiscourseURL, "redirectTo");
+
+    await visit("/admin");
+    await click(APPEARANCE_LAUNCH_BUTTON);
+    await click(".design-wizard__next");
+    await click(".design-wizard__next");
+
+    assert
+      .dom('[data-layout="saas"]')
+      .hasAttribute("aria-pressed", "true", "shows the installed layout");
+    assert
+      .dom('[data-homepage="topics"]')
+      .hasAttribute("aria-pressed", "false");
+
+    await click('[data-homepage="topics"]');
+    assert
+      .dom('[data-layout="saas"]')
+      .hasAttribute("aria-pressed", "false", "deselects the layout");
+
+    await click(".design-wizard__save");
+    assert.strictEqual(
+      savedPayloads.at(-1).layout,
+      "",
+      "asks for the installed layout to be removed"
+    );
+  });
+
+  test("a run that never touches the layout leaves it alone", async function (assert) {
+    wizardData.layouts = [saasLayout()];
+    wizardData.layout = "design:5";
+    sinon.stub(DiscourseURL, "redirectTo");
+
+    await visit("/admin");
+    await click(APPEARANCE_LAUNCH_BUTTON);
+    await click(".design-wizard__next");
+    await click(".design-wizard__next");
+    await click(".design-wizard__save");
+
+    assert.false(
+      "layout" in savedPayloads.at(-1),
+      "doesn't send a layout the admin didn't pick"
+    );
+  });
+
+  test("reverting restores the layout the site had", async function (assert) {
+    wizardData.layouts = [saasLayout()];
+    wizardData.layout = "design:5";
+    sinon.stub(DiscourseURL, "redirectTo");
+
+    await visit("/admin");
+    await click(APPEARANCE_LAUNCH_BUTTON);
+    await click(".design-wizard__next");
+    await click(".design-wizard__next");
+    await click('[data-layout="saas"]');
+    const wizard = this.owner.lookup("service:design-wizard");
+    await wizard.saveProgress();
+    assert.strictEqual(savedPayloads.at(-1).layout, "saas");
+
+    await click(".design-wizard__close");
+    await click(".dialog-footer .btn-danger");
+    assert.strictEqual(
+      savedPayloads.at(-1).layout,
+      "design:5",
+      "puts the original layout back"
+    );
+  });
+
   test("previews and saves a new logo", async function (assert) {
     this.siteSettings.logo = "";
     sinon.stub(DiscourseURL, "redirectTo");

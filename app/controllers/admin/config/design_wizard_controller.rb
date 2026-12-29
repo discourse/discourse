@@ -34,6 +34,11 @@ class Admin::Config::DesignWizardController < Admin::AdminController
                  ),
                status: :unprocessable_entity
       end
+      on_failed_step(:apply_layout) do
+        render json:
+                 failed_json.merge(errors: [I18n.t("design_wizard.errors.layout_apply_failed")]),
+               status: :unprocessable_entity
+      end
       on_failure { render json: failed_json, status: :unprocessable_entity }
     end
   end

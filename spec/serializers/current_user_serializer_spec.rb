@@ -654,6 +654,21 @@ RSpec.describe CurrentUserSerializer do
       expect(admin_serializer.as_json[:can_run_design_wizard]).to eq(true)
     end
 
+    it "is true while the only other theme holds a plugin's layout" do
+      component = Fabricate(:theme, component: true)
+      plugin = Plugin::Instance.new
+      modifier = ->(ids) { ids + [component.id] }
+      DiscoursePluginRegistry.register_modifier(plugin, :design_wizard_layout_theme_ids, &modifier)
+
+      expect(admin_serializer.as_json[:can_run_design_wizard]).to eq(true)
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :design_wizard_layout_theme_ids,
+        &modifier
+      )
+    end
+
     it "is not included once files are added to an appearance change's theme" do
       theme = Fabricate(:theme_appearance_change).theme
       theme.set_field(target: :common, name: :scss, value: "body { color: red; }")

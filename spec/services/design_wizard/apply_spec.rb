@@ -75,6 +75,49 @@ RSpec.describe DesignWizard::Apply do
       ).allow_nil
     end
 
+    describe "layout" do
+      let(:plugin) { Plugin::Instance.new }
+      let(:options_modifier) { ->(options) { options + [{ id: "offered" }] } }
+      let(:available_modifier) { ->(available, opts) { available || opts[:id] == "restorable" } }
+
+      before do
+        DiscoursePluginRegistry.register_modifier(plugin, :design_wizard_layouts, &options_modifier)
+        DiscoursePluginRegistry.register_modifier(
+          plugin,
+          :design_wizard_layout_available,
+          &available_modifier
+        )
+      end
+
+      after do
+        DiscoursePluginRegistry.unregister_modifier(
+          plugin,
+          :design_wizard_layouts,
+          &options_modifier
+        )
+        DiscoursePluginRegistry.unregister_modifier(
+          plugin,
+          :design_wizard_layout_available,
+          &available_modifier
+        )
+      end
+
+      it "accepts offered layouts, ones a plugin can restore, and blank" do
+        ["offered", "restorable", "", nil].each do |layout|
+          expect(
+            described_class.new(theme_id: Theme::CORE_THEMES["foundation"], layout:),
+          ).to be_valid
+        end
+      end
+
+      it "rejects layouts no plugin can install" do
+        contract = described_class.new(theme_id: Theme::CORE_THEMES["foundation"], layout: "other")
+
+        expect(contract).to be_invalid
+        expect(contract.errors.of_kind?(:layout, :inclusion)).to eq(true)
+      end
+    end
+
     it "defaults homepage settings to an empty hash" do
       contract = described_class.new(theme_id: Theme::CORE_THEMES["foundation"])
 
@@ -362,6 +405,75 @@ RSpec.describe DesignWizard::Apply do
         expect { result }.to change { SiteSetting.default_homepage }.to("categories").and change {
                 SiteSetting.desktop_category_page_style
               }.to("categories_and_latest_topics")
+      end
+    end
+
+    context "when a plugin offers layouts" do
+      let(:plugin) { Plugin::Instance.new }
+      let(:applied) { [] }
+      let(:handled) { true }
+      let(:options_modifier) { ->(options) { options + [{ id: "offered" }] } }
+      let(:apply_modifier) do
+        ->(_, opts) do
+          applied << opts.values_at(:theme, :id)
+          handled
+        end
+      end
+
+      before do
+        DiscoursePluginRegistry.register_modifier(plugin, :design_wizard_layouts, &options_modifier)
+        DiscoursePluginRegistry.register_modifier(
+          plugin,
+          :design_wizard_apply_layout,
+          &apply_modifier
+        )
+      end
+
+      after do
+        DiscoursePluginRegistry.unregister_modifier(
+          plugin,
+          :design_wizard_layouts,
+          &options_modifier
+        )
+        DiscoursePluginRegistry.unregister_modifier(
+          plugin,
+          :design_wizard_apply_layout,
+          &apply_modifier
+        )
+      end
+
+      context "when a layout is chosen" do
+        let(:params) { { theme_id:, layout: "offered" } }
+
+        it { is_expected.to run_successfully }
+
+        it "installs it on the chosen theme" do
+          result
+          expect(applied).to eq([[foundation_theme, "offered"]])
+        end
+      end
+
+      context "when no layout is chosen" do
+        let(:params) { { theme_id:, layout: "" } }
+
+        it "removes the installed one" do
+          result
+          expect(applied).to eq([[foundation_theme, nil]])
+        end
+      end
+
+      context "when the layout is left alone" do
+        it "doesn't touch the installed one" do
+          result
+          expect(applied).to be_empty
+        end
+      end
+
+      context "when no plugin installs the layout" do
+        let(:params) { { theme_id:, layout: "offered" } }
+        let(:handled) { false }
+
+        it { is_expected.to fail_a_step(:apply_layout) }
       end
     end
 

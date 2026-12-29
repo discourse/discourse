@@ -2,3 +2,11 @@ en:
   site_settings:
     wireframe_enabled: "Enable the wireframe plugin. The editor lets permitted users compose Block Outlet layouts via drag-and-drop."
     wireframe_allowed_groups: "Groups whose members can open the wireframe. Admins always have access."
+  discourse_wireframe:
+    presets:
+      editor_name: "Wireframe editor"
+      view_more: "View more"
+      latest_discussion: "Latest discussion"
+      saas:
+        name: "SaaS"
+        description: "Search up front, with product categories and topics."
