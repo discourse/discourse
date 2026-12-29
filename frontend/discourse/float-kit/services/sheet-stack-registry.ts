@@ -16,6 +16,7 @@ import type SheetLayerStoreService from "discourse/float-kit/services/sheet-laye
 
 interface Stack {
   id: string;
+  owner: object;
   sheets: Controller[];
   mounted: Set<Controller>;
   pendingOpens: Set<{ callback: () => void }>;
@@ -40,12 +41,15 @@ export default class SheetStackRegistry extends Service {
   /** Reusing a stack ID preserves its mounted sheets and outlet animations. */
   registerStack(stack: { id?: string }): string {
     const id = stack.id || guidFor(stack);
-    if (untrack(() => this.stacks.has(id))) {
+    const existing = untrack(() => this.stacks.get(id));
+    if (existing) {
+      existing.owner = stack;
       return id;
     }
 
     this.stacks.set(id, {
       id,
+      owner: stack,
       sheets: trackedArray<Controller>(),
       mounted: trackedSet<Controller>(),
       pendingOpens: new Set(),
@@ -60,10 +64,10 @@ export default class SheetStackRegistry extends Service {
     return id;
   }
 
-  /** Discard pending requests before the ID can be reused. */
-  unregisterStack(stackId: string): void {
+  /** A replaced root can be destroyed after its successor registers. */
+  unregisterStack(stackId: string, owner?: object): void {
     const stack = this.stacks.get(stackId);
-    if (!stack) {
+    if (!stack || (owner && stack.owner !== owner)) {
       return;
     }
 

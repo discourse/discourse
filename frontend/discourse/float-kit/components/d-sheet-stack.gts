@@ -32,10 +32,10 @@ export default class Root extends Component<StackSignature> {
   constructor(owner: Owner, args: StackSignature["Args"]) {
     super(owner, args);
 
-    this.sheetStackRegistry.registerStack({ id: this.id });
+    this.sheetStackRegistry.registerStack(this);
 
     registerDestructor(this, () => {
-      this.sheetStackRegistry.unregisterStack(this.id);
+      this.sheetStackRegistry.unregisterStack(this.id, this);
     });
   }
 

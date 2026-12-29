@@ -394,6 +394,42 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
       );
   });
 
+  test("removing an old stack root keeps its replacement active", async function (assert) {
+    const showOriginal = tracked(true);
+    const showReplacement = tracked(false);
+    const registry = this.owner.lookup("service:sheet-stack-registry");
+
+    await render(
+      <template>
+        {{#if showOriginal.value}}
+          <DSheet.Stack.Root @componentId="shared-stack" />
+        {{/if}}
+        {{#if showReplacement.value}}
+          <DSheet.Stack.Root @componentId="shared-stack" />
+        {{/if}}
+      </template>
+    );
+
+    const stack = registry.stacks.get("shared-stack");
+    showReplacement.value = true;
+    await rerender();
+    showOriginal.value = false;
+    await rerender();
+
+    assert.strictEqual(
+      registry.stacks.get("shared-stack"),
+      stack,
+      "the replacement retains the original stack"
+    );
+
+    showReplacement.value = false;
+    await rerender();
+    assert.false(
+      registry.stacks.has("shared-stack"),
+      "the current owner releases the stack"
+    );
+  });
+
   test("an external outlet follows a stack that mounts later or remounts", async function (assert) {
     const stackId = "external-outlet-stack";
     const registry = this.owner.lookup("service:sheet-stack-registry");
