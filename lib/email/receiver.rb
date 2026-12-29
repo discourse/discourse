@@ -1016,12 +1016,12 @@ module Email
     end
 
     def process_destination(destination, user, body, elided)
+      return if is_bounce? && !destination.is_a?(PostReplyKey)
+
       if SiteSetting.forwarded_emails_behaviour != "hide" && has_been_forwarded? &&
            process_forwarded_email(destination, user)
         return
       end
-
-      return if is_bounce? && !destination.is_a?(PostReplyKey)
 
       if destination.is_a?(Group)
         user ||= stage_from_user

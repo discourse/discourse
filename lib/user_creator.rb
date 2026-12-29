@@ -147,7 +147,7 @@ class UserCreator
   end
 
   def activate(user)
-    user.activate
+    user.activate(keep_password: true)
     user.enqueue_welcome_message("welcome_user") if user.guardian.can_access_forum?
   end
 
