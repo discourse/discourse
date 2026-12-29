@@ -297,9 +297,11 @@ module DiscourseAi
           return if call_status != :success
 
           log.completion_state =
-            if !@visible_output
+            if incomplete_reason && !output_limit_reached?
+              AiApiAuditLog::CompletionState::FAILED
+            elsif !@visible_output
               AiApiAuditLog::CompletionState::EMPTY
-            elsif output_limit_reached? || incomplete_reason
+            elsif output_limit_reached?
               AiApiAuditLog::CompletionState::TRUNCATED
             else
               AiApiAuditLog::CompletionState::COMPLETE

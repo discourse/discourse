@@ -345,7 +345,8 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       stub_request(:post, model.url).to_return(body: answer)
 
       expect { playground.reply_to(third_post, stream_reply: false) }.not_to change(Post, :count)
-      expect(AiApiAuditLog.last.stop_reason).to eq("failed")
+      expect(AiApiAuditLog.last).to have_attributes(stop_reason: "failed", response_status: 200)
+      expect(AiApiAuditLog.failed_requests).to include(AiApiAuditLog.last)
     end
 
     it "never executes or follows up on an unfinished tool call" do
