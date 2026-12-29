@@ -33,6 +33,22 @@ export default class AnimatedPresence<T extends { key: unknown }> {
   /** Changes when an exit ends, so the entries are worked out again. */
   #version = trackedObject({ value: 0 });
 
+  /**
+   * Whether an item rendered last time is on its way out: no longer held, with its exit not yet
+   * ended. Unlike `withExits` it changes nothing, so it can be read anywhere in a render.
+   *
+   * @param held - Every held item.
+   * @returns Whether an item is exiting.
+   */
+  exiting(held: readonly T[]): boolean {
+    // Read so that an exit ending answers again.
+    void this.#version.value;
+    const heldKeys = new Set(held.map((item) => item.key));
+    return this.#previous.some(
+      (entry) => !heldKeys.has(entry.key) && !this.#ended.has(entry.key)
+    );
+  }
+
   /** Forgets what was rendered, so nothing exits when the list is next shown. */
   reset(): void {
     this.#ended.clear();
