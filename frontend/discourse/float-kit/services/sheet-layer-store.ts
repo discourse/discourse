@@ -1,12 +1,13 @@
 import { trackedMap } from "@ember/reactive/collections";
 import { cancel, run, schedule } from "@ember/runloop";
 import Service from "@ember/service";
-import Controller from "discourse/float-kit/components/d-sheet/controller";
+import type Controller from "discourse/float-kit/components/d-sheet/controller";
 import { tryFocus } from "discourse/float-kit/components/d-sheet/focus-containment";
 import setupModalBoundary, {
   detectLayers,
 } from "discourse/float-kit/components/d-sheet/modal-boundary";
 import type Root from "discourse/float-kit/components/d-sheet/root";
+import { EVENT_HANDLER_DEFAULTS } from "discourse/float-kit/components/d-sheet/sheet-configuration";
 import {
   type Behavior,
   type BehaviorHandler,
@@ -213,7 +214,7 @@ export default class SheetLayerStore extends Service {
     this.#dispatchDismissal((sheet) => {
       const behavior = processBehavior({
         handler: sheet.onEscapeKeyDown,
-        defaultBehavior: Controller.EVENT_HANDLER_DEFAULTS.onEscapeKeyDown,
+        defaultBehavior: EVENT_HANDLER_DEFAULTS.onEscapeKeyDown,
         nativeEvent: event,
       });
 
@@ -251,7 +252,7 @@ export default class SheetLayerStore extends Service {
 
       return processBehavior({
         handler: sheet.onClickOutside,
-        defaultBehavior: Controller.EVENT_HANDLER_DEFAULTS.onClickOutside,
+        defaultBehavior: EVENT_HANDLER_DEFAULTS.onClickOutside,
         nativeEvent: event,
       });
     });
@@ -304,7 +305,7 @@ export default class SheetLayerStore extends Service {
 
     const behavior = processBehavior({
       nativeEvent: null,
-      defaultBehavior: Controller.EVENT_HANDLER_DEFAULTS.onDismissAutoFocus,
+      defaultBehavior: EVENT_HANDLER_DEFAULTS.onDismissAutoFocus,
       handler: onDismissAutoFocus,
     });
 

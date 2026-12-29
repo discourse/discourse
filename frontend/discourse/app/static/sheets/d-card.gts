@@ -68,7 +68,7 @@ const DCardContent: TemplateOnlyComponent<{
   </DSheet.Portal>
 </template>;
 
-interface Signature {
+export interface Signature {
   Element: HTMLDivElement;
   Args: PresentationArgs;
   Blocks: {

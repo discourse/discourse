@@ -189,7 +189,7 @@ const BottomSheetContent: TemplateOnlyComponent<{
   </DSheet.Portal>
 </template>;
 
-interface Signature {
+export interface Signature {
   Element: HTMLDivElement;
   Args: PresentationArgs & {
     /** Open at partial height and let the user expand to the full height. */
