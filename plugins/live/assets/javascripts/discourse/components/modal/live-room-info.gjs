@@ -7,7 +7,6 @@ import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
-import { escapeExpression } from "discourse/lib/utilities";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import UserChooser from "discourse/select-kit/components/user-chooser";
 import DButton from "discourse/ui-kit/d-button";
@@ -123,7 +122,7 @@ export default class LiveRoomInfoModal extends Component {
 
     this.dialog.deleteConfirm({
       message: i18n("live.room.delete_confirm", {
-        name: escapeExpression(room.name),
+        name: room.name,
       }),
       didConfirm: async () => {
         try {

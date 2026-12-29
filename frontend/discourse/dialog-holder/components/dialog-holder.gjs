@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { trustHTML } from "@ember/template";
 import A11yDialog from "a11y-dialog";
 import { modifier } from "ember-modifier";
 import DButton from "discourse/ui-kit/d-button";
@@ -65,7 +64,7 @@ export default class DialogHolder extends Component {
                     @model={{this.dialog.bodyComponentModel}}
                   />
                 {{else if this.dialog.message}}
-                  <p>{{trustHTML this.dialog.message}}</p>
+                  <p>{{this.dialog.message}}</p>
                 {{/if}}
               </div>
             {{/if}}

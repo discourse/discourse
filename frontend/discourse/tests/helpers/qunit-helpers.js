@@ -99,7 +99,15 @@ import { clearAddedTrackedTopicProperties } from "discourse/models/topic";
 import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
+<<<<<<< refs/backport/target
 import { noteKeyboardEvidence } from "discourse/services/capabilities";
+=======
+import {
+  noteKeyboardEvidence,
+  resetInteractionModality,
+} from "discourse/services/capabilities";
+import { clearComposerSaveErrorCallback } from "discourse/services/composer";
+>>>>>>> refs/backport/source
 import {
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
@@ -236,6 +244,7 @@ export function testCleanup(app) {
   resetHighestReadCache();
   resetCardClickListenerSelector();
   resetComposerCustomizations();
+  clearComposerSaveErrorCallback();
   resetQuickSearchRandomTips();
   resetUserMenuProfileTabItems();
   clearExtraKeyboardShortcutHelp();

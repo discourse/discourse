@@ -1,5 +1,6 @@
 import { setOwner } from "@ember/owner";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { isPresent } from "@ember/utils";
 import SidebarSectionForm from "discourse/components/modal/sidebar-section-form";
 import { ajax } from "discourse/lib/ajax";
@@ -170,7 +171,9 @@ export default class Section {
   #confirmPublicChange() {
     return new Promise((resolve) => {
       this.dialog.yesNoConfirm({
-        message: i18n("sidebar.sections.custom.update_public_confirm"),
+        message: trustHTML(
+          i18n("sidebar.sections.custom.update_public_confirm")
+        ),
         didConfirm: () => resolve(true),
         didCancel: () => resolve(false),
       });

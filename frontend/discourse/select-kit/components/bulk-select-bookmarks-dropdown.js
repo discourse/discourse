@@ -1,5 +1,6 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { classNames } from "@ember-decorators/component";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import Bookmark from "discourse/models/bookmark";
@@ -54,11 +55,10 @@ export default class BulkSelectBookmarksDropdown extends DropdownSelectBoxCompon
     switch (id) {
       case "clear-reminders":
         this.dialog.yesNoConfirm({
-          message: i18n(
-            `js.bookmark_bulk_actions.clear_reminders.description`,
-            {
+          message: trustHTML(
+            i18n(`js.bookmark_bulk_actions.clear_reminders.description`, {
               count: this.getSelectedBookmarks().length,
-            }
+            })
           ),
           didConfirm: () => {
             Bookmark.bulkOperation(this.getSelectedBookmarks(), {
@@ -78,11 +78,10 @@ export default class BulkSelectBookmarksDropdown extends DropdownSelectBoxCompon
         break;
       case "delete-bookmarks":
         this.dialog.deleteConfirm({
-          message: i18n(
-            `js.bookmark_bulk_actions.delete_bookmarks.description`,
-            {
+          message: trustHTML(
+            i18n(`js.bookmark_bulk_actions.delete_bookmarks.description`, {
               count: this.getSelectedBookmarks().length,
-            }
+            })
           ),
           didConfirm: () => {
             Bookmark.bulkOperation(this.getSelectedBookmarks(), {

@@ -10,7 +10,6 @@ import SecondFactorEdit from "discourse/components/modal/second-factor-edit";
 import SecondFactorEditSecurityKey from "discourse/components/modal/second-factor-edit-security-key";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DiscourseURL, { userPath } from "discourse/lib/url";
-import { escapeExpression } from "discourse/lib/utilities";
 import { findAll } from "discourse/models/login-method";
 import { SECOND_FACTOR_METHODS } from "discourse/models/user";
 import { i18n } from "discourse-i18n";
@@ -250,7 +249,7 @@ export default class SecondFactorController extends Controller {
     this.dialog.deleteConfirm({
       title: i18n("user.second_factor.delete_single_confirm_title"),
       message: i18n("user.second_factor.delete_single_confirm_message", {
-        name: escapeExpression(secondFactorMethod.name),
+        name: secondFactorMethod.name,
       }),
       confirmButtonLabel: "user.second_factor.delete",
       confirmButtonIcon: "ban",
