@@ -12,7 +12,10 @@ import sinon from "sinon";
 import { isInsidePreventionContainer } from "discourse/float-kit/components/d-scroll/focus-scroll-utils";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { waitForSheetOpen } from "discourse/tests/helpers/d-sheet-helper";
+import {
+  setupSheetLayout,
+  waitForSheetOpen,
+} from "discourse/tests/helpers/d-sheet-helper";
 
 const SKIPPED_ANIMATION_SETTINGS = { skip: true };
 const ANIMATED_ANIMATION_SETTINGS = { skip: false };
@@ -74,6 +77,7 @@ module(
   "Integration | Component | FloatKit | DSheet | Root and View",
   function (hooks) {
     setupRenderingTest(hooks);
+    setupSheetLayout(hooks);
     hooks.afterEach(() => sinon.restore());
 
     test("Root updates its component registration when componentId changes", async function (assert) {

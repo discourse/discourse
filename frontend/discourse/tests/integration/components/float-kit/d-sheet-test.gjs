@@ -13,6 +13,7 @@ import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetOpen,
+  setupSheetLayout,
   waitForSheetOpen,
   waitForSheetUnmount,
 } from "discourse/tests/helpers/d-sheet-helper";
@@ -61,6 +62,7 @@ function assertInlineStyles(assert, element, expected, message) {
 
 module("Integration | Component | FloatKit | DSheet", function (hooks) {
   setupRenderingTest(hooks);
+  setupSheetLayout(hooks);
   hooks.afterEach(() => sinon.restore());
 
   test("an opened sheet remains presented after travel settles", async function (assert) {

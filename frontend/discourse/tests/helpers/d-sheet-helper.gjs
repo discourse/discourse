@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import {
   click,
   find,
+  getRootElement,
   render,
   triggerKeyEvent,
   waitFor,
@@ -12,6 +13,21 @@ import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 
 const VIEW = "[data-d-sheet~='view']";
 const OPEN_VIEW = `${VIEW}[data-d-sheet~='staging-none']:not([data-d-sheet~='closed'])`;
+
+export function setupSheetLayout(hooks) {
+  let transform;
+
+  hooks.beforeEach(() => {
+    // WebKit can pin a sticky sheet to its open position under QUnit's half-scale transform.
+    const { style } = getRootElement();
+    transform = style.transform;
+    style.transform = "none";
+  });
+
+  hooks.afterEach(() => {
+    getRootElement().style.transform = transform;
+  });
+}
 
 export async function withWebKitThemeColor(callback) {
   sinon.stub(capabilities, "isWebKit").value(true);

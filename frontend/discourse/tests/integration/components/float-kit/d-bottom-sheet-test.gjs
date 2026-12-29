@@ -15,6 +15,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
   renderSheet,
+  setupSheetLayout,
   testControlledSheet,
   testSheetDismissal,
   testSheetEscape,
@@ -24,6 +25,7 @@ import {
 
 module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   setupRenderingTest(hooks);
+  setupSheetLayout(hooks);
 
   test("opens when trigger is clicked", async function (assert) {
     await renderSheet(DBottomSheet);
