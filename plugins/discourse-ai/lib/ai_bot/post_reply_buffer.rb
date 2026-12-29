@@ -46,7 +46,7 @@ module DiscourseAi
           # The provider can fail after an approval has already been queued.
           @visible.replace(@custom_replies.join("\n\n"))
           @raw[@prefix_length..] = @visible
-          @deferred&.replace(@custom_replies)
+          @deferred&.replace(@visible.empty? ? [] : [@visible.dup])
           @thinking = false
         else
           close_thinking
