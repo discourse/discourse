@@ -342,6 +342,10 @@ RSpec.describe DiscourseAi::AiHelper::Assistant do
 
         expect(response[:suggestions]).to contain_exactly(*expected)
       end
+    end
+
+    context "when using a prompt that returns a string" do
+      let(:mode) { described_class::PROOFREAD }
 
       it "returns the suggestion without a diff when the diff exceeds the comparison budget" do
         suggestion = "A completely different sentence."
