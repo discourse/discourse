@@ -377,6 +377,60 @@ describe ListController do
       get "/topics/messages-assigned/#{user2.username_lower}.json"
       expect(JSON.parse(response.body)["topic_list"]["topics"]).to be_empty
     end
+
+    context "with group assignments" do
+      fab!(:hidden_members_group) do
+        Fabricate(
+          :group,
+          users: [user2],
+          assignable_level: Group::ALIAS_LEVELS[:everyone],
+          members_visibility_level: Group.visibility_levels[:owners],
+        )
+      end
+      fab!(:hidden_group) do
+        Fabricate(
+          :group,
+          users: [user2],
+          assignable_level: Group::ALIAS_LEVELS[:everyone],
+          visibility_level: Group.visibility_levels[:owners],
+        )
+      end
+      fab!(:visible_members_group) do
+        Fabricate(:group, users: [user2], assignable_level: Group::ALIAS_LEVELS[:everyone])
+      end
+      fab!(:hidden_members_topic) { Fabricate(:post).topic }
+      fab!(:hidden_group_topic) { Fabricate(:post).topic }
+      fab!(:visible_members_topic) { Fabricate(:post).topic }
+
+      before do
+        Assigner.new(hidden_members_topic, user).assign(hidden_members_group)
+        Assigner.new(hidden_group_topic, user).assign(hidden_group)
+        Assigner.new(visible_members_topic, user).assign(visible_members_group)
+      end
+
+      it "only includes assignments of groups whose members the viewer can see" do
+        get "/topics/messages-assigned/#{user2.username_lower}.json"
+
+        expect(response.parsed_body["topic_list"]["topics"].map { |topic| topic["id"] }).to eq(
+          [visible_members_topic.id],
+        )
+      end
+
+      it "includes all group assignments in the user's own list" do
+        assign_allowed_group.add(user2)
+        sign_in(user2)
+
+        get "/topics/messages-assigned/#{user2.username_lower}.json"
+
+        expect(
+          response.parsed_body["topic_list"]["topics"].map { |topic| topic["id"] },
+        ).to contain_exactly(
+          hidden_members_topic.id,
+          hidden_group_topic.id,
+          visible_members_topic.id,
+        )
+      end
+    end
   end
 
   describe "#private_messages_assigned" do
