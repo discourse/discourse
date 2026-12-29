@@ -53,6 +53,20 @@ module("Unit | Lib | float-kit | outlet animation config", function () {
     );
   });
 
+  test("custom properties keep their case in keyframes and inline styles", function (assert) {
+    const { staticStyles, styleTemplates, templates } =
+      normalizeOutletAnimationConfig({
+        "--panelFill": "skyblue",
+        "--panelRatio": ({ progress }) => progress,
+      });
+
+    assert.strictEqual(staticStyles.get("--panelFill"), "skyblue");
+    assert.deepEqual(createOutletAnimationKeyframe(templates, 0.5), {
+      "--panelRatio": 0.5,
+    });
+    assert.strictEqual(styleTemplates[0][0], "--panelRatio");
+  });
+
   test("collects transform and opacity will-change properties", function (assert) {
     const { staticStyles, willChangeProperties } =
       normalizeOutletAnimationConfig({
