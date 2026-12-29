@@ -21,6 +21,12 @@ const DEFAULT_BACKDROP_TRAVEL_ANIMATION = {
     Math.min(progress * 0.33, 0.33),
 };
 
+function opacityValue(value: number | string) {
+  return typeof value === "string" && value.trim().endsWith("%")
+    ? Number(value.trim().slice(0, -1)) / 100
+    : Number(value);
+}
+
 export default class Backdrop extends Component<{
   Element: HTMLDivElement;
   Args: OutletArgs & {
@@ -91,14 +97,19 @@ export default class Backdrop extends Component<{
 
   @cached
   get _travelAnimation(): AnimationProperties {
-    const merged = {
+    const merged: AnimationProperties = {
       ...DEFAULT_BACKDROP_TRAVEL_ANIMATION,
       ...animationProperties(this.args.travelAnimation),
     };
 
     if (Array.isArray(merged.opacity)) {
-      const [start, end] = merged.opacity;
-      merged.opacity = ({ progress }) => start + (end - start) * progress;
+      const [from, to] = merged.opacity;
+      const start = opacityValue(from);
+      const end = opacityValue(to);
+      merged.opacity =
+        Number.isFinite(start) && Number.isFinite(end)
+          ? ({ progress }) => start + (end - start) * progress
+          : ({ tween }) => tween(from, to);
     }
 
     return merged;

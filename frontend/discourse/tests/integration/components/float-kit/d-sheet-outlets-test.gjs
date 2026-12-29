@@ -753,41 +753,54 @@ module(
       });
     });
 
-    test("WebKit dimming follows the opacity returned by a tween", async function (assert) {
-      const animations = [];
-      const sheet = createBackdropSheet({
-        isPresented: true,
-        registerTravelAnimation({ callback }) {
-          animations.push(callback);
-          return () => {};
-        },
-      });
-      const travelAnimation = { opacity: ({ tween }) => tween(0, 0.5) };
-      await withWebKitThemeColor(async (meta) => {
-        await render(
-          <template>
-            <DSheet.Backdrop
-              style="background-color: black;"
-              @sheet={{sheet}}
-              @themeColorDimming="auto"
-              @travelAnimation={{travelAnimation}}
-            />
-          </template>
-        );
+    test.each(
+      "WebKit dimming follows the interpolated backdrop opacity",
+      {
+        tween: ({ tween }) => tween(0, 0.5),
+        decimals: ["0.1", "0.4"],
+        percentages: ["10%", "40%"],
+        mixed: ["10%", 0.4],
+        expressions: ["calc(0.1)", "calc(0.4)"],
+      },
+      async function (assert, opacity) {
+        const animations = [];
+        const sheet = createBackdropSheet({
+          isPresented: true,
+          registerTravelAnimation({ callback }) {
+            animations.push(callback);
+            return () => {};
+          },
+        });
+        const travelAnimation = { opacity };
+        await withWebKitThemeColor(async (meta) => {
+          await render(
+            <template>
+              <DSheet.Backdrop
+                style="background-color: black;"
+                @sheet={{sheet}}
+                @themeColorDimming="auto"
+                @travelAnimation={{travelAnimation}}
+              />
+            </template>
+          );
 
-        for (const animate of animations) {
-          animate(0.5);
-        }
-        assert
-          .dom("[data-d-sheet~='backdrop']")
-          .hasStyle({ opacity: "0.25" }, "the backdrop is halfway to 0.5");
-        assert.strictEqual(
-          meta.content,
-          "rgb(191,191,191)",
-          "the page color uses the resolved CSS opacity"
-        );
-      });
-    });
+          for (const animate of animations) {
+            animate(0.5);
+          }
+          assert
+            .dom("[data-d-sheet~='backdrop']")
+            .hasStyle(
+              { opacity: "0.25" },
+              "the backdrop uses the midpoint opacity"
+            );
+          assert.strictEqual(
+            meta.content,
+            "rgb(191,191,191)",
+            "the page color uses the resolved CSS opacity"
+          );
+        });
+      }
+    );
 
     test("each Backdrop owns an independent theme-color overlay", async function (assert) {
       const animations = [];
