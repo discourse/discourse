@@ -795,8 +795,8 @@ export default class Controller {
   }
 
   @action
-  handleTouchEnd() {
-    this.gestures?.handleTouchEnd();
+  handleTouchEnd(event?: TouchEvent) {
+    this.gestures?.handleTouchEnd(event?.touches);
   }
 
   @action

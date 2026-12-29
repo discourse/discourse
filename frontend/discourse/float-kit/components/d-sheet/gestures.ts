@@ -113,10 +113,19 @@ export default class SheetGestures {
     }
   }
 
-  handleTouchEnd(): void {
+  handleTouchEnd(touches?: TouchList): void {
     if (!this.isTouching) {
       return;
     }
+    for (const { target } of touches ?? []) {
+      if (
+        target instanceof Node &&
+        this.#controller.scrollContainer?.contains(target)
+      ) {
+        return;
+      }
+    }
+
     this.isTouching = false;
     if (!this.#shouldCorrectEdge || !this.#scrollOccurred) {
       return;

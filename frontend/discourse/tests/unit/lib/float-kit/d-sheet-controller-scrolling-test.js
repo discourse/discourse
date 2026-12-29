@@ -531,6 +531,34 @@ module(
       );
     });
 
+    test("edge correction waits for the last touch inside the sheet", async function (assert) {
+      const { controller, correction, clock, frames } =
+        await setupTouchCorrection();
+      const inside = document.createElement("div");
+      const outside = document.createElement("div");
+      controller.scrollContainer = document.createElement("div");
+      controller.scrollContainer.append(inside);
+      controller.handleTouchStart();
+      controller.handleTouchStart();
+      controller.handleScrollStateChange();
+      controller.setSegment([1, 1]);
+
+      controller.handleTouchEnd({
+        touches: [{ target: inside }, { target: outside }],
+      });
+      clock.tick(80);
+      frames.flush();
+      assert.false(correction.called, "one finger is still dragging the sheet");
+
+      controller.handleTouchEnd({ touches: [{ target: outside }] });
+      clock.tick(80);
+      frames.flush();
+      assert.true(
+        correction.calledOnceWithExactly("back"),
+        "an unrelated touch outside the sheet cannot keep the gesture open"
+      );
+    });
+
     test("reaching an edge after touchend corrects the position only once", async function (assert) {
       const { controller, correction, clock, frames } =
         await setupTouchCorrection();
