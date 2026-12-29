@@ -1341,19 +1341,24 @@ Displays an alert in the form.
 
 ### @icon
 
-An optional icon to use in the alert.
+Every type has a default icon. Pass `@icon` to use a different one, or `@icon={{false}}` to show none.
+
+- `info`: `circle-info`
+- `success`: `circle-check`
+- `warning`: `triangle-exclamation`
+- `error`: `circle-xmark`
 
 **Example**
 
 ```hbs
-<form.Alert @icon="info-circle">
+<form.Alert @icon="pencil">
   Foo
 </form.Alert>
 ```
 
 ### @type
 
-Specifies the type of alert. Allowed types: `success`, `error`, `warning`, or `info`.
+Specifies the type of alert, which sets its color and default icon. Allowed types: `success`, `error`, `warning`, or `info`. Defaults to `info`.
 
 **Example**
 

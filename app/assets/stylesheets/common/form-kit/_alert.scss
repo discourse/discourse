@@ -5,4 +5,32 @@
   border-radius: var(--d-border-radius);
   box-sizing: border-box;
   padding: 0.5em;
+
+  &.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  > .d-icon {
+    flex-shrink: 0;
+    height: 1lh;
+    line-height: inherit;
+  }
+
+  &.alert-error > .d-icon {
+    color: var(--danger);
+  }
+
+  &.alert-info > .d-icon {
+    color: var(--tertiary);
+  }
+
+  &.alert-success > .d-icon {
+    color: var(--success);
+  }
+
+  &.alert-warning > .d-icon {
+    color: var(--highlight-high);
+  }
 }
