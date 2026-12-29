@@ -25,7 +25,10 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import AiCreditBar from "discourse/plugins/discourse-ai/discourse/components/ai-credit-bar";
-import { normalizeAiUsageTimeSeriesData } from "discourse/plugins/discourse-ai/discourse/lib/ai-usage-time-series";
+import {
+  formatAiUsagePeriodLabel,
+  normalizeAiUsageTimeSeriesData,
+} from "discourse/plugins/discourse-ai/discourse/lib/ai-usage-time-series";
 
 const DATE_FORMAT = "YYYY-MM-DD";
 const DEFAULT_PERIOD = "month";
@@ -189,16 +192,9 @@ export default class AiUsage extends Component {
     return {
       type: "bar",
       data: {
-        labels: normalizedData.map((row) => {
-          const date = moment(row.period);
-          if (this.data.period === "hour") {
-            return date.format("HH:00");
-          } else if (this.data.period === "day") {
-            return date.format("DD-MMM");
-          } else {
-            return date.format("MMM-YY");
-          }
-        }),
+        labels: normalizedData.map((row) =>
+          formatAiUsagePeriodLabel(row.period, this.data.period)
+        ),
         datasets: [
           {
             label: i18n("discourse_ai.usage.response_tokens"),
