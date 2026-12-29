@@ -68,7 +68,9 @@ export default class SheetSession {
   finishOpening() {
     this.#cancelFrame?.();
     this.#phase.value = "open";
-    this.#afterPaint(() => this.#sheet.setupIntersectionObserver());
+    this.#afterPaint(() =>
+      this.#sheet.observerManager.setupIntersectionObserver()
+    );
     this.gestures.afterPaint();
   }
 
@@ -124,7 +126,7 @@ export default class SheetSession {
     this.programmaticDetent = null;
     this.#cancelFrame?.();
     sheet.animationTravel.cancelActiveTravel();
-    sheet.cleanupIntersectionObserver();
+    sheet.observerManager.cleanupIntersectionObserver();
     sheet.beginDismissal();
     if (!this.#isCurrent) {
       return;

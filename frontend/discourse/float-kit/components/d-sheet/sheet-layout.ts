@@ -50,7 +50,7 @@ export default class SheetLayout {
       this.#pendingResizeProgress ??= this.#restingProgress;
     }
 
-    sheet.cleanupIntersectionObserver();
+    sheet.observerManager.cleanupIntersectionObserver();
     sheet.observerManager.resetResizeObservationCycle();
     sheet.dimensions = null;
 
@@ -174,14 +174,8 @@ export default class SheetLayout {
       sheet.animationTravel.recalculateAndTravel(destinationDetent);
     }
 
-    if (!sheet.isOpen) {
-      return;
-    }
-
-    if (sheet.swipeDisabled || sheet.swipeOutDisabledWithDetent) {
-      sheet.cleanupIntersectionObserver();
-    } else {
-      sheet.setupIntersectionObserver();
+    if (sheet.isOpen) {
+      sheet.observerManager.setupIntersectionObserver();
     }
   }
 

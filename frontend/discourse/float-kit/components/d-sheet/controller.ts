@@ -590,10 +590,6 @@ export default class Controller {
     this.#layout.measureIfReady();
   }
 
-  setupIntersectionObserver() {
-    this.observerManager.setupIntersectionObserver();
-  }
-
   restoreRestingDetentAfterLayout() {
     const [start, end] = this.currentSegment;
 
@@ -609,10 +605,6 @@ export default class Controller {
     }
 
     this.animationTravel.recalculateAndTravel(end);
-  }
-
-  cleanupIntersectionObserver() {
-    this.observerManager.cleanupIntersectionObserver();
   }
 
   @action
@@ -634,7 +626,7 @@ export default class Controller {
       return;
     }
 
-    this.cleanupIntersectionObserver();
+    this.observerManager.cleanupIntersectionObserver();
     this.observerManager.unobserveResizeTarget(view);
     this.view = null;
     this.dimensions = null;
@@ -724,7 +716,7 @@ export default class Controller {
       return;
     }
 
-    this.cleanupIntersectionObserver();
+    this.observerManager.cleanupIntersectionObserver();
     this.observerManager.unobserveResizeTarget(content);
     this.content = null;
     this.dimensions = null;

@@ -691,20 +691,20 @@ module(
 
     test("leaving open cleans up swipe-out observation", function (assert) {
       const controller = createController();
-      let cleanupCount = 0;
-
       controller.configure({ swipe: false });
       openController(controller);
-      controller.cleanupIntersectionObserver = () => cleanupCount++;
+      const cleanup = sinon.spy(
+        controller.observerManager,
+        "cleanupIntersectionObserver"
+      );
       const { gestures } = controller;
       setupScroll(controller, [0, 1]);
       controller.handleScrollStateChange();
 
       controller.handleSwipeOut();
 
-      assert.strictEqual(
-        cleanupCount,
-        1,
+      assert.true(
+        cleanup.calledOnce,
         "the open-state exit releases its observer and wheel listeners"
       );
       assert.false(gestures.isSwiping, "dismissal ends the active swipe");
