@@ -121,8 +121,6 @@ class _Capabilities {
       ({ brand }) => brand === "Chromium"
     ) || hasChromiumToken;
 
-  isWebKit = !this.isChromium && /Safari|iPhone/.test(ua);
-
   hasContactPicker = "contacts" in navigator && "ContactsManager" in window;
 
   canVibrate = "vibrate" in navigator;
@@ -305,6 +303,11 @@ class _Capabilities {
       navigator.serviceWorker.controller &&
       navigator.serviceWorker.controller.state === "activated"
     );
+  }
+
+  /** iPad web views can omit the Safari token in both mobile and desktop mode. */
+  get isWebKit() {
+    return !this.isChromium && (this.isSafari || this.isIOS);
   }
 
   /** Android Chromium in a browser tab, where vertical overscroll is native. */
