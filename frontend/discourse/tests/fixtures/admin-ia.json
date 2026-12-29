@@ -34,7 +34,19 @@
     },
     {
       "id": "spaces",
-      "icon": "layer-group"
+      "icon": "layer-group",
+      "order": [
+        "events",
+        "solved",
+        "documentation",
+        "topic-voting",
+        "boards",
+        "workflows",
+        "blog",
+        "post-voting",
+        "tags",
+        "policies"
+      ]
     },
     {
       "id": "writing",

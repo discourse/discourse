@@ -55,7 +55,8 @@ module AdminFeatureData
   end
 
   # Core's features with plugins' features placed in their sections and
-  # plugins' tabs in their features (`after`/`before` an id, else last). A
+  # plugins' tabs in their features (`after`/`before` an id, else last; a
+  # section's `order` puts the features it lists first, in that order). A
   # tab shows settings when some are placed on it (`admin_tab`), it lists
   # them, or it is an Advanced tab; a feature is for moderators when one of
   # its tabs is.
@@ -99,6 +100,12 @@ module AdminFeatureData
           plugin_features
             .select { _1["section"] == section["id"] }
             .map { [_1["after"], _1["before"], _1.except("after", "before")] }
+        order = section["order"] || []
+        listed, added = added.partition { |*, feature| order.include?(feature["item"]["id"]) }
+        own =
+          (own + listed.map(&:last)).sort_by.with_index do |feature, index|
+            [order.index(feature["item"]["id"]) || order.size, index]
+          end
         place_after(own, added) { _1["item"]["id"] }.map(&with_plugin_tabs)
       end
     with_settings_plugins(core.merge("features" => features), declarations["settingsPlugins"])

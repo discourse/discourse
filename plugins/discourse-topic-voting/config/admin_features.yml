@@ -4,7 +4,6 @@
 settings_tab: topic-voting/settings
 features:
 - section: spaces
-  after: boards
   item:
     id: topic-voting
     icon: check-to-slot

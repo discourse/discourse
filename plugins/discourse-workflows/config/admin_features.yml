@@ -4,7 +4,6 @@
 settings_tab: workflows/advanced
 features:
 - section: spaces
-  after: policies
   item:
     id: workflows
     icon: code-branch

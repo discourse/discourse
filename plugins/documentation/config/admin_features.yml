@@ -4,7 +4,6 @@
 settings_tab: documentation/settings
 features:
 - section: spaces
-  after: events
   item:
     id: documentation
     icon: book

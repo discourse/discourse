@@ -36,6 +36,21 @@ RSpec.describe AdminFeatureData do
     expect(features.map { _1["item"]["id"] }).not_to include("unlisted")
   end
 
+  it "puts the features a section's `order` lists first, whichever are there" do
+    features =
+      features_with(
+        features: [
+          plugin_feature("other", section: "spaces"),
+          plugin_feature("policies", section: "spaces"),
+          plugin_feature("mine", section: "spaces", after: "events"),
+          plugin_feature("solved", section: "spaces"),
+          plugin_feature("events", section: "spaces"),
+        ],
+      )
+
+    expect(ids(features, "spaces")).to eq(%w[events mine solved tags policies other])
+  end
+
   it "adds plugins' own sections after core's, with their features" do
     plugin.stubs(:admin_features).returns(
       sections: [{ id: "polls-manage", icon: "chart-bar" }],

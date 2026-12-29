@@ -4,7 +4,6 @@
 settings_tab: blog/settings
 features:
 - section: spaces
-  after: documentation
   item:
     id: blog
     icon: newspaper

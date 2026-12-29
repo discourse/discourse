@@ -31,8 +31,21 @@ sections:
     icon: key
   - id: community
     icon: comments
+  # The Features part of the Community page. `order` lists features, core's and
+  # plugins', most used first (missing ones are skipped); the rest come after.
   - id: spaces
     icon: layer-group
+    order:
+      - events
+      - solved
+      - documentation
+      - topic-voting
+      - boards
+      - workflows
+      - blog
+      - post-voting
+      - tags
+      - policies
   - id: writing
     icon: pen-to-square
   - id: members

@@ -4,7 +4,6 @@
 settings_tab: policies/settings
 features:
 - section: spaces
-  after: post-voting
   item:
     id: policies
     icon: file-signature
