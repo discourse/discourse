@@ -110,6 +110,13 @@ export default class BaseCustomSidebarPanel {
     return false;
   }
 
+  /**
+   * @returns {string} Keyboard shortcut displayed for the search input.
+   */
+  get searchShortcut() {
+    return "mod+/";
+  }
+
   get scrollActiveLinkIntoView() {
     return false;
   }

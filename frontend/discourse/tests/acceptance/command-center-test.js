@@ -11,6 +11,7 @@ import {
 import { test } from "qunit";
 import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
+import { formatShortcut } from "discourse/lib/shortcut-format";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import {
   acceptance,
@@ -56,6 +57,23 @@ acceptance("Command Center - Disabled", function (needs) {
     await triggerKeyEvent(".keyboard-shortcuts-modal", "keydown", "Escape");
 
     await visit("/admin");
+    assert
+      .dom(".sidebar-search__input")
+      .hasAttribute(
+        "aria-keyshortcuts",
+        formatShortcut("mod+/").aria,
+        "keeps legacy mod+/ aria-keyshortcuts when disabled"
+      );
+    assert
+      .dom(".sidebar-search__shortcut-hint")
+      .includesText("/", "shows legacy slash shortcut hint when disabled");
+    assert.true(
+      this.owner
+        .lookup("controller:admin-search/index")
+        .description.includes("<kbd>/</kbd>"),
+      "shows legacy slash shortcut in admin search page description when disabled"
+    );
+
     await triggerKeyEvent(document, "keydown", "/", metaModifier);
     assert
       .dom(".admin-search-modal")
@@ -626,11 +644,26 @@ acceptance("Command Center - Enabled", function (needs) {
       );
   });
 
-  test("opens admin-scoped Command Center from sidebar search and mod+/", async function (assert) {
+  test("opens context-aware Command Center from admin sidebar search and mod+/", async function (assert) {
     await visit("/admin");
     assert
       .dom(".sidebar-search__input")
-      .exists("renders admin sidebar search input");
+      .exists("renders admin sidebar search input")
+      .hasAttribute(
+        "aria-keyshortcuts",
+        formatShortcut("mod+k").aria,
+        "announces mod+k shortcut on admin sidebar search input"
+      );
+    assert
+      .dom(".sidebar-search__shortcut-hint")
+      .includesText("K", "displays K shortcut hint in admin sidebar")
+      .doesNotIncludeText("/", "does not display slash hint when enabled");
+    assert.true(
+      this.owner
+        .lookup("controller:admin-search/index")
+        .description.includes("<kbd>K</kbd>"),
+      "shows K shortcut in admin search page description when enabled"
+    );
 
     await click(".sidebar-search__input");
     assert
@@ -644,15 +677,10 @@ acceptance("Command Center - Enabled", function (needs) {
       .doesNotExist("does not open legacy Admin Search modal");
     assert
       .dom(".command-center__scope-label")
-      .hasText("Admin", "opens pre-scoped to Admin");
+      .doesNotExist("opens without an Admin scope filter");
     assert
       .dom('[data-group="admin"] [data-command-id="admin:page:admin_home"]')
-      .exists("shows admin sidebar screens immediately in empty admin scope");
-    assert
-      .dom(
-        '[data-group="reports"] [data-command-id="admin:report:admin_logins"]'
-      )
-      .exists("shows admin reports in empty admin scope");
+      .exists("shows admin sidebar screens immediately in empty admin context");
 
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
     assert.dom(".command-center-modal").doesNotExist("closes modal on Escape");
@@ -668,7 +696,7 @@ acceptance("Command Center - Enabled", function (needs) {
       .doesNotExist("does not open legacy Admin Search modal on mod+/");
     assert
       .dom(".command-center__scope-label")
-      .hasText("Admin", "pre-scopes mod+/ Command Center to Admin");
+      .doesNotExist("opens without an Admin scope filter on mod+/");
 
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
