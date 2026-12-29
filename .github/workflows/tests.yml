@@ -171,6 +171,8 @@ jobs:
               createdb discourse_test
               if [[ "${{ matrix.build_type }}" == backend ]]; then
                 createdb discourse_test_multisite
+              fi
+              if [[ "${{ matrix.target }}" == core-3 || "${{ matrix.target }}" == official-plugins ]]; then
                 createdb discourse_checks
               fi
 
@@ -263,7 +265,7 @@ jobs:
             run: bundle exec mini_capybara_driver install chromium --headless-shell
 
           - name: Check SKIP_DB_AND_REDIS bootability
-            if: matrix.build_type == 'backend'
+            if: matrix.target == 'core-3' || matrix.target == 'official-plugins'
             run: |
               if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner "puts 'booted successfully'"); then
                 echo
@@ -276,7 +278,7 @@ jobs:
               fi
 
           - name: Check Annotations
-            if: matrix.build_type == 'backend'
+            if: matrix.target == 'core-3' || matrix.target == 'official-plugins'
             env:
               LOAD_PLUGINS: ""
               RAILS_DB: discourse_checks
@@ -285,7 +287,7 @@ jobs:
             run: |
               redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
               directories=""
-              if [ "${{ matrix.target }}" = "core" ]; then
+              if [ "${{ matrix.target }}" = "core-3" ]; then
                 directories="app/models"
               else
                 directories="$(script/list_bundled_plugins | xargs -I{} find {} -type d -path '*/app/models' -maxdepth 3)"
@@ -295,7 +297,7 @@ jobs:
               # doesn't pollute the rspec test DB.
               MODEL_DIR="$(echo "${directories}" | tr '\n' ',')" bin/rake annotate:clean
 
-              if [ ! -z "$(git status --porcelain ${directories})" ]; then
+              if [ ! -z "$(git --no-optional-locks status --porcelain ${directories})" ]; then
                 echo "Core annotations are not up to date. To resolve, run:"
                 echo "  bin/rake annotate:clean"
                 echo
@@ -306,7 +308,7 @@ jobs:
               fi
 
           - name: Check structure dump
-            if: matrix.build_type == 'backend' && matrix.target == 'core'
+            if: matrix.target == 'core-3'
             env:
               RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11001"
@@ -316,7 +318,7 @@ jobs:
               bin/rake db:check_structure_dump
 
       - name: Check Zeitwerk reloading
-        if: matrix.build_type == 'backend'
+        if: matrix.target == 'core-3' || matrix.target == 'official-plugins'
         run: |
           if ! bin/rails runner 'Rails.application.reloader.reload!'; then
             echo
@@ -386,7 +388,7 @@ jobs:
       - name: Plugins RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'plugins'
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
+          LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress --fail-if-no-files --exclude-pattern="*spec/system/*" plugins/*/spec
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'

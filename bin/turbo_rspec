@@ -17,6 +17,7 @@ ordered = false
 enable_system_tests = nil
 retry_and_log_flaky_tests = ENV["DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS"].to_s == "1"
 exclude_patterns = []
+fail_if_no_files = false
 
 parser =
   OptionParser.new do |opts|
@@ -66,6 +67,10 @@ parser =
       enable_system_tests = true
     end
 
+    opts.on("--fail-if-no-files", "Exit non-zero if no spec files match.") do
+      fail_if_no_files = true
+    end
+
     opts.on(
       "--exclude-pattern=pattern",
       "Exclude files that matches against the pattern using unix-style pattern matching (comma-separated for multiple patterns)",
@@ -103,6 +108,8 @@ end
 if exclude_patterns.any?
   files.reject! { |file| exclude_patterns.any? { |pattern| File.fnmatch(pattern, file) } }
 end
+
+abort "No spec files found." if fail_if_no_files && files.empty?
 
 requires.each { |f| require(f) }
 
