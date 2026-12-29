@@ -2981,7 +2981,6 @@ en:
     email_in_allowed_groups: "Groups that are allowed to post new topics via email. Admins and moderators can always post new topics via email."
 
     email_in_authserv_id: "The identifier of the service doing authentication checks on incoming emails. See <a href='https://meta.discourse.org/t/134358' target='_blank'>this Meta topic</a> for instructions on how to configure this."
-    trusted_mailing_list_addresses: "Addresses of the mailing lists, such as Google Groups or Mailman lists, that send emails to this site. Emails from these addresses are attributed to the original sender named by the mailing list. All other emails are attributed to the address in the From header. Enter full email addresses, and only add mailing lists you trust."
     email_in_spam_header: "Selects the specific email header to use for identifying spam. This option can be X-Spam-Flag, X-Spam-Status, or X-SES-Spam-Verdict, and the email is tagged as spam based on the header's value. For instance, if the chosen setting is X-Spam-Flag, an email with this header value set to YES would be classified as spam."
 
     enable_smtp: "Enable SMTP for sending notifications for group messages."

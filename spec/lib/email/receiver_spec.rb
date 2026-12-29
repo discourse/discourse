@@ -633,7 +633,7 @@ RSpec.describe Email::Receiver do
 
     before do
       SiteSetting.email_in_authserv_id = "mx.example.com"
-      SiteSetting.trusted_mailing_list_addresses = "attacker@example.com"
+      group.update!(incoming_email: "team@bar.com|attacker@example.com")
     end
 
     let(:mail) { Mail.new(<<~EMAIL) }
@@ -994,8 +994,7 @@ RSpec.describe Email::Receiver do
     describe "reply-to header" do
       before do
         SiteSetting.block_auto_generated_emails = false
-        SiteSetting.trusted_mailing_list_addresses =
-          "team@bar.com|WesternSupport@test.mailinglist.com"
+        group.update!(incoming_email: "team@bar.com|westernsupport@test.mailinglist.com")
       end
 
       it "extracts address and uses it for comparison" do
@@ -1039,15 +1038,15 @@ RSpec.describe Email::Receiver do
         expect(User.last.email).to eq("westernsupport@test.mailinglist.com")
       end
 
-      it "uses the from address if it is not a trusted mailing list" do
-        SiteSetting.trusted_mailing_list_addresses = "team@bar.com"
+      it "uses the from address if it does not belong to a group or category" do
+        group.update!(incoming_email: "team@bar.com")
 
         expect { process(:reply_to_different_to_from) }.to change(Topic, :count).by(1)
 
         expect(Topic.last.user.email).to eq("westernsupport@test.mailinglist.com")
       end
 
-      it "uses the first from address if there are several and one is a trusted mailing list" do
+      it "uses the first from address if there are several and one belongs to a group" do
         mail = Mail.new(email(:reply_to_different_to_from))
         mail.from = %w[westernsupport@test.mailinglist.com someone@example.com]
 
@@ -2080,7 +2079,7 @@ RSpec.describe Email::Receiver do
 
       it "enqueues the post when the sender address is taken from a header the Authentication-Results verdict does not cover" do
         SiteSetting.email_in_authserv_id = "example.com"
-        SiteSetting.trusted_mailing_list_addresses = "westernsupport@test.mailinglist.com"
+        category.update!(email_in: "category@bar.com|westernsupport@test.mailinglist.com")
 
         expect { Email::Receiver.new(dmarc_pass_other_from_email).process! }.to change {
           ReviewableQueuedPost.count
@@ -2696,7 +2695,7 @@ RSpec.describe Email::Receiver do
   describe "mailman mirror" do
     fab!(:category, :mailinglist_mirror_category)
 
-    before { SiteSetting.trusted_mailing_list_addresses = "list@ml.example.com" }
+    before { category.update!(email_in: "list@example.com|list@ml.example.com") }
 
     it "uses 'from' email address" do
       expect { process(:mailman_1) }.to change { Topic.count }
@@ -2726,8 +2725,8 @@ RSpec.describe Email::Receiver do
       expect(user.name).to eq("Some")
     end
 
-    it "uses 'from' email address if it is not a trusted mailing list" do
-      SiteSetting.trusted_mailing_list_addresses = ""
+    it "uses 'from' email address if it does not belong to a group or category" do
+      category.update!(email_in: "list@example.com")
 
       expect { process(:mailman_2) }.to change { Topic.count }
 
@@ -2835,7 +2834,7 @@ RSpec.describe Email::Receiver do
 
     it "allows a reply command from a substituted author on a mailing list mirror" do
       SiteSetting.email_in_authserv_id = "example.com"
-      SiteSetting.trusted_mailing_list_addresses = "list@ml.example.com"
+      category.update!(email_in: "list@example.com|list@ml.example.com")
       author = Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true)
       topic =
         Fabricate(:topic, category: category, user: Fabricate(:user, refresh_auto_groups: true))
@@ -2847,7 +2846,7 @@ RSpec.describe Email::Receiver do
         X-Original-From: Bob <bob@bar.com>
         Reply-To: Bob <bob@bar.com>
         Authentication-Results: example.com; dmarc=pass
-        To: #{category.email_in}
+        To: list@example.com
         Subject: Re: #{topic.title}
         In-Reply-To: <mirror-target@example.com>
         References: <mirror-target@example.com>
@@ -2867,7 +2866,7 @@ RSpec.describe Email::Receiver do
 
     it "routes to a mailing list mirror when another destination is rejected as a private message" do
       SiteSetting.email_in_authserv_id = "example.com"
-      SiteSetting.trusted_mailing_list_addresses = "list@ml.example.com"
+      category.update!(email_in: "list@example.com|list@ml.example.com")
       Fabricate(:group, incoming_email: "team@bar.com")
       Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true)
 
@@ -2876,7 +2875,7 @@ RSpec.describe Email::Receiver do
         X-Original-From: Bob <bob@bar.com>
         Reply-To: Bob <bob@bar.com>
         Authentication-Results: example.com; dmarc=pass
-        To: team@bar.com, #{category.email_in}
+        To: team@bar.com, list@example.com
         Subject: Cross-posted mailing list message
         Date: Fri, 15 Jan 2016 00:12:43 +0100
         Message-ID: <cross-posted-mirror@example.com>

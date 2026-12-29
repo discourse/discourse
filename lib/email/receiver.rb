@@ -823,7 +823,7 @@ module Email
       reply.split(reply_above_line_regex)[0]
     end
 
-    def parse_from_field(mail, process_forwarded_emails: true, trusted_mailing_list: false)
+    def parse_from_field(mail, process_forwarded_emails: true, trust_original_sender: false)
       if email_log.present?
         email = email_log.to_address || email_log.user&.email
         return email, email_log.user&.username
@@ -850,7 +850,7 @@ module Email
       from_header_address, from_header_name =
         Email::Receiver.extract_email_address_and_name(mail[:from])
 
-      if !trusted_mailing_list && !Email::Receiver.sent_by_trusted_mailing_list?(mail)
+      if !trust_original_sender && !Email::Receiver.sent_by_group_or_category?(mail)
         return from_header_address, from_header_name
       end
 
@@ -879,10 +879,11 @@ module Email
       nil
     end
 
-    def self.sent_by_trusted_mailing_list?(mail)
+    def self.sent_by_group_or_category?(mail)
       return false unless mail.from in [sender_address]
 
-      SiteSetting.trusted_mailing_list_addresses_map.any? { it.casecmp?(sender_address) }
+      Group.find_by_email(sender_address).present? ||
+        Category.find_by_email(sender_address).present?
     end
 
     def self.extract_email_address_and_name_from_mailman(mail)

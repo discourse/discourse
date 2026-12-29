@@ -2371,11 +2371,6 @@ email:
   email_in_authserv_id:
     default: ""
     area: "email"
-  trusted_mailing_list_addresses:
-    default: ""
-    type: list
-    list_type: simple
-    area: "email"
   email_in_spam_header:
     type: enum
     default: "none"
