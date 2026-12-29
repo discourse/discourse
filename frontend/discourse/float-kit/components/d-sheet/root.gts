@@ -14,6 +14,7 @@ import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-re
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import Controller from "./controller.ts";
 import outletAnimationModifier from "./outlet-animation-modifier.ts";
+import registerSheetElement from "./register-sheet-element.ts";
 import type { OutletArgs, PresentationArgs } from "./types.ts";
 import type View from "./view.gts";
 
@@ -118,13 +119,6 @@ export default class Root extends Component<{
           }
         }
       });
-    }
-  );
-  registerRootElement = modifier(
-    (element: HTMLDivElement, [sheet]: [Controller]) => {
-      sheet.registerRootElement(element);
-
-      return () => sheet.unregisterRootElement(element);
     }
   );
   syncComponentId = modifier(
@@ -476,7 +470,10 @@ export default class Root extends Component<{
       {{this.syncConfiguration this.sheet this.configuration}}
       {{this.syncViewConfiguration this.sheet this.viewConfigurationProvider}}
       {{this.remountView this.sheet this.sheet.shouldFlushView}}
-      {{this.registerRootElement this.sheet}}
+      {{registerSheetElement
+        this.sheet.registerRootElement
+        this.sheet.unregisterRootElement
+      }}
       {{outletAnimationModifier this.sheet @travelAnimation @stackingAnimation}}
       {{mergeSheetAttributes
         "outlet"
