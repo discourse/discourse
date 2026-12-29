@@ -1,15 +1,18 @@
 import { module, test } from "qunit";
 import sinon from "sinon";
+import ScrollProgressCalculator from "discourse/float-kit/components/d-sheet/scroll-progress-calculator";
 import {
   createTravelEasing,
   travelToDetent,
 } from "discourse/float-kit/components/d-sheet/travel";
+import { resetSiteDirForTesting } from "discourse/lib/text-direction";
 import {
   FakeAnimation,
   serializedTransformOrigin,
   sheetDimensions,
   stubAnimationFrames,
 } from "discourse/tests/helpers/d-sheet-animation";
+import { fixture } from "discourse/tests/helpers/qunit-helpers";
 
 const spring = { damping: 44, easing: "spring", mass: 1, stiffness: 520 };
 
@@ -67,6 +70,91 @@ function startSmoothTravel(overrides) {
 
 module("Unit | Lib | float-kit | travel", function (hooks) {
   hooks.afterEach(() => sinon.restore());
+
+  module("RTL", function (rtlHooks) {
+    let wasRTL;
+    rtlHooks.beforeEach(() => {
+      wasRTL = document.documentElement.classList.contains("rtl");
+      document.documentElement.classList.add("rtl");
+      resetSiteDirForTesting();
+    });
+
+    rtlHooks.afterEach(() => {
+      document.documentElement.classList.toggle("rtl", wasRTL);
+      resetSiteDirForTesting();
+    });
+
+    test.each(
+      "horizontal travel and native scrolling agree at a detent",
+      {
+        left: ["left", -40, 1 / 3],
+        right: ["right", -30, 1 / 3],
+        centered: ["horizontal", -90, 1],
+      },
+      function (assert, [tracks, left, progress]) {
+        const port = document.createElement("div");
+        port.style.cssText = "direction: rtl; width: 100px; overflow: auto";
+        const content = document.createElement("div");
+        content.style.cssText = "width: 240px; height: 1px";
+        port.append(content);
+        fixture().append(port);
+
+        const centered = tracks === "horizontal";
+        const options = travelOptions({
+          tracks,
+          contentPlacement: centered ? "center" : tracks,
+          dimensions: sheetDimensions(centered ? [60] : [20, 60]),
+          hasOppositeTracks: centered,
+          scrollContainer: port,
+          snapBackAcceleratorTravelAxisSize: 0,
+        });
+        travelToDetent(options);
+        assert.strictEqual(
+          port.scrollLeft,
+          left,
+          "the native scroll offset is negative"
+        );
+
+        const calculator = new ScrollProgressCalculator(options);
+        assert.strictEqual(
+          calculator.calculateProgress().rawProgress,
+          progress,
+          "reading the native offset recovers the logical progress"
+        );
+      }
+    );
+
+    test("a mirrored opening starts at the closed edge", function (assert) {
+      const frames = stubAnimationFrames();
+      const onTravel = sinon.spy();
+      const scrollTo = sinon.spy();
+      const cancel = startSmoothTravel({
+        tracks: "right",
+        contentPlacement: "right",
+        dimensions: {
+          ...sheetDimensions(),
+          progressValueAtDetents: [
+            { before: -0.01, exact: 0, after: 0.01 },
+            { before: 0.99, exact: 1, after: 1.01 },
+          ],
+        },
+        contentWrapper: { getBoundingClientRect: () => ({ left: -60 }) },
+        scrollContainer: { scrollTo },
+        onTravel,
+      });
+      frames.flush(0, 1, 2);
+      assert.true(
+        scrollTo.firstCall.args[0].left < 0,
+        "animated travel uses the signed scroll position"
+      );
+      assert.strictEqual(
+        onTravel.firstCall.args[0].progress,
+        0,
+        "mirrored geometry reports closed progress"
+      );
+      cancel();
+    });
+  });
 
   test("falls back from an invalid single-stop linear easing", function (assert) {
     assert.strictEqual(

@@ -4,7 +4,7 @@ import {
   supportsLinearEasing,
 } from "./animation.ts";
 import type Controller from "./controller.ts";
-import { toKebabCase } from "./css-utils.ts";
+import { horizontalOffset, toKebabCase } from "./css-utils.ts";
 import {
   centeredTravelSize,
   type Dimensions,
@@ -318,7 +318,9 @@ function measureTravel({
       : contentSize;
 
   const edge = scrollAxis === "x" ? "left" : "top";
-  const direction = trackToTravelOn === edge ? 1 : -1;
+  const logicalDirection = trackToTravelOn === edge ? 1 : -1;
+  const direction =
+    scrollAxis === "x" ? horizontalOffset(logicalDirection) : logicalDirection;
   const viewStart = view.getBoundingClientRect()[edge];
   const contentStart = contentWrapper.getBoundingClientRect()[edge];
   const currentOffset = contentStart - viewStart + direction * size;
@@ -690,7 +692,10 @@ export function travelToDetent(config: TravelOptions) {
     lifecycle,
     destinationDetent: resolvedDestination,
     dimensions,
-    positionToScrollTo,
+    positionToScrollTo:
+      scrollAxis === "x"
+        ? horizontalOffset(positionToScrollTo)
+        : positionToScrollTo,
     scrollAxis,
     scrollContainer,
     runOnTravelStart,

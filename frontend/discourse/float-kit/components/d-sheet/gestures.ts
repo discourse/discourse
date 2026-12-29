@@ -4,17 +4,9 @@ import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import { capabilities } from "discourse/services/capabilities";
 import { createTweenFunction } from "./animation.ts";
 import type Controller from "./controller.ts";
+import { horizontalOffset } from "./css-utils.ts";
 
 type Edge = "back" | "front";
-
-const WEBKIT_SMALL_SPACER_TRANSFORMS: Record<string, string> = {
-  bottom: "translateY(-2px)",
-  horizontal: "translateX(-2px)",
-  left: "translateX(2px)",
-  right: "translateX(-2px)",
-  top: "translateY(2px)",
-  vertical: "translateY(-2px)",
-};
 
 /** Owns native input for one presentation, including its deferred snap corrections. */
 export default class SheetGestures {
@@ -372,8 +364,11 @@ export default class SheetGestures {
     }
 
     const { contentWrapper, tracks } = this.#controller;
-    const transform = WEBKIT_SMALL_SPACER_TRANSFORMS[tracks];
-    if (transform && contentWrapper) {
+    if (contentWrapper) {
+      const offset = tracks === "top" || tracks === "left" ? 2 : -2;
+      const transform = this.#controller.isHorizontalTrack
+        ? `translateX(${horizontalOffset(offset)}px)`
+        : `translateY(${offset}px)`;
       this.#webkitSpacerStyles = new InlineStyles(contentWrapper.style);
       this.#webkitSpacerStyles.set("transform", transform);
     }

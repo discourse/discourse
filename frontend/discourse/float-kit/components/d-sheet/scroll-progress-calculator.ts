@@ -1,4 +1,5 @@
 import type Controller from "./controller.ts";
+import { horizontalOffset } from "./css-utils.ts";
 import {
   centeredTravelSize,
   type Dimensions,
@@ -70,7 +71,7 @@ export default class ScrollProgressCalculator {
     const isHorizontal =
       tracks === "left" || tracks === "right" || tracks === "horizontal";
     const scrollPosition = isHorizontal
-      ? scrollContainer.scrollLeft
+      ? horizontalOffset(scrollContainer.scrollLeft)
       : scrollContainer.scrollTop;
 
     const contentSize = dimensions.content.travelAxis.unitless;

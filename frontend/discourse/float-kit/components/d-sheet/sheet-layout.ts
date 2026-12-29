@@ -1,5 +1,6 @@
 import { next, schedule, scheduleOnce } from "@ember/runloop";
 import type Controller from "./controller.ts";
+import { horizontalOffset } from "./css-utils.ts";
 import DimensionCalculator, {
   type Dimensions,
 } from "./dimensions-calculator.ts";
@@ -116,7 +117,7 @@ export default class SheetLayout {
     if (isHorizontal) {
       sheet.scrollContainer.scrollLeft = isBackTrack
         ? 0
-        : sheet.scrollContainer.scrollWidth;
+        : horizontalOffset(sheet.scrollContainer.scrollWidth);
     } else {
       sheet.scrollContainer.scrollTop = isBackTrack
         ? 0

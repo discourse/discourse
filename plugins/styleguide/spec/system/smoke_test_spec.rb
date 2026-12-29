@@ -384,6 +384,20 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(styleguide).to have_no_heading("Styleguide")
   end
 
+  it "lets users open a nested sheet and return to the first sheet in Arabic" do
+    SiteSetting.default_locale = "ar"
+    visit "/styleguide/molecules/sheets"
+
+    styleguide.click_sheet_action(:open_stack)
+    expect(styleguide).to have_focused_stack_level(1)
+
+    styleguide.click_sheet_action(:open_nested)
+    expect(styleguide).to have_focused_stack_level(2)
+
+    styleguide.click_sheet_action(:close_nested)
+    expect(styleguide).to have_focused_stack_level(1)
+  end
+
   it "renders the drag and drop examples across all groups" do
     visit "/styleguide/molecules/drag-and-drop"
 

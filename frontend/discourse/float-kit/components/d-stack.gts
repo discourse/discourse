@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { guidFor } from "@ember/object/internals";
 import type { WithBoundArgs } from "@glint/template";
+import { isDocumentRTL } from "discourse/lib/text-direction";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import DSheet from "./d-sheet.ts";
 import type Controller from "./d-sheet/controller.ts";
@@ -39,17 +40,19 @@ class DStackContent extends Component<{
   @cached
   get stackingAnimation() {
     const horizontal = this.args.tracks === "right";
+    const rtl = horizontal && isDocumentRTL();
+    const origin = rtl ? "100% 50%" : "0 50%";
     return {
       [horizontal ? "translateX" : "translateY"]: ({
         progress,
       }: {
         progress: number;
-      }) =>
-        progress <= 1
-          ? `${progress * -10}px`
-          : `calc(-12.5px + 2.5px * ${progress})`,
+      }) => {
+        const offset = progress <= 1 ? -10 * progress : -12.5 + 2.5 * progress;
+        return `${rtl ? -offset : offset}px`;
+      },
       scale: [1, 0.933],
-      transformOrigin: horizontal ? "0 50%" : "50% 0",
+      transformOrigin: horizontal ? origin : "50% 0",
     };
   }
 
