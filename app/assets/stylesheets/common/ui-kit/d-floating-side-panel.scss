@@ -1,7 +1,7 @@
 .d-floating-side-panel {
   @include d-animation(float-right, 250ms, ease-out);
   position: fixed;
-  z-index: z("modal", "overlay");
+  z-index: z("header") - 1;
   inset-block-start: var(--header-offset, 0);
   inset-inline: auto var(--space-4);
   display: flex;
