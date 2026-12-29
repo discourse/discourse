@@ -144,6 +144,16 @@ acceptance("Admin - search keys", function (needs) {
     assert.dom(".command-center-modal").exists();
     assert.dom(scope).doesNotExist("not limited to the admin elsewhere");
   });
+
+  test("Cmd/Ctrl+/ and the sidebar's search box open the same search", async function (assert) {
+    await visit("/admin/history");
+    await triggerKeyEvent(document, "keydown", "/", metaModifier);
+    assert.dom(scope).hasText(i18n("command_center.scopes.admin"));
+    await pressSearchKeys();
+
+    await click(".sidebar-search__input");
+    assert.dom(scope).hasText(i18n("command_center.scopes.admin"));
+  });
 });
 
 acceptance("Admin - search keys, command center off", function (needs) {

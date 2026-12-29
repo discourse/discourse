@@ -622,8 +622,11 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
 
   get onSearchClick() {
     const owner = getOwnerWithFallback(this);
-    if (owner.lookup("service:site-settings")?.enable_command_center) {
-      owner.lookup("service:command-center").open();
+    const siteSettings = owner.lookup("service:site-settings");
+    if (siteSettings?.enable_command_center) {
+      owner.lookup("service:command-center").open({
+        scope: siteSettings.admin_new_navigation ? "admin" : null,
+      });
       return;
     }
 

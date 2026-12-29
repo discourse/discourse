@@ -181,7 +181,9 @@ export default class AdminRoute extends DiscourseRoute {
     event.preventDefault();
     event.stopPropagation();
     if (this.siteSettings.enable_command_center) {
-      this.commandCenter.open();
+      this.commandCenter.open({
+        scope: this.#newNavigation ? "admin" : null,
+      });
       return;
     }
 
