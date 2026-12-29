@@ -3,8 +3,6 @@
 RSpec.describe Chat::Api::ChannelsMessagesMovesController do
   fab!(:channel, :category_channel)
 
-  70.times { |n| fab!("message_#{n}") { Fabricate(:chat_message, chat_channel: channel) } }
-
   before do
     SiteSetting.chat_enabled = true
     SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]

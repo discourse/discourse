@@ -34,6 +34,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
   end
 
   describe "#reply" do
+    before { SiteSetting.ai_tool_discovery_min_tokens = 0 }
+
     it "loads selected tools for one conversational turn without offering unavailable tools" do
       record =
         Fabricate(
@@ -77,11 +79,16 @@ RSpec.describe DiscourseAi::Agents::Bot do
           id: "discover",
           name: "tool_discovery",
           parameters: {
-            queries: %w[categories tags list_mcp_activity read_site_setting],
+            queries: %w[discourse_category_list tags list_mcp_activity read_site_setting],
           },
         )
       categories =
-        DiscourseAi::Completions::ToolCall.new(id: "cats", name: "categories", parameters: {})
+        DiscourseAi::Completions::ToolCall.new(
+          id: "cats",
+          name: "discourse_category_list",
+          parameters: {
+          },
+        )
 
       DiscourseAi::Completions::Llm.with_prepared_responses(
         [time, discover, categories, "Done"],
@@ -92,8 +99,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
           "discourse_list_group_membership_requests",
         )
         expect(prompts.first.tool_choice).to eq("time")
-        expect(prompts.first.tools.map(&:name)).not_to include("categories", "tags")
-        expect(prompts[2].tools.map(&:name)).to include("categories", "tags")
+        expect(prompts.first.tools.map(&:name)).not_to include("discourse_category_list", "tags")
+        expect(prompts[2].tools.map(&:name)).to include("discourse_category_list", "tags")
         expect(prompts[2].tools.map(&:name)).not_to include(
           "list_mcp_activity",
           "read_site_setting",
@@ -112,7 +119,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
       retry_categories =
         DiscourseAi::Completions::ToolCall.new(
           id: "retry-categories",
-          name: "categories",
+          name: "discourse_category_list",
           parameters: {
           },
         )
@@ -150,14 +157,17 @@ RSpec.describe DiscourseAi::Agents::Bot do
         ],
       ) do |_, _, prompts|
         result = agent_bot.reply(context)
-        expect(prompts.first.tools.map(&:name)).not_to include("categories", "tags")
+        expect(prompts.first.tools.map(&:name)).not_to include("discourse_category_list", "tags")
         expect(prompts[1].tools.map(&:name)).to include("tags")
-        expect(prompts[1].tools.map(&:name)).not_to include("categories", "read_site_setting")
-        expect(prompts[2].tools.map(&:name)).to include("categories", "tags")
+        expect(prompts[1].tools.map(&:name)).not_to include(
+          "discourse_category_list",
+          "read_site_setting",
+        )
+        expect(prompts[2].tools.map(&:name)).to include("discourse_category_list", "tags")
         expect(prompts[2].tools.map(&:name)).not_to include("read_site_setting")
         calls = result.select { |entry| entry[2] == "tool_call" }
         expect(calls.map { |entry| [entry[3], entry[1]] }).to eq(
-          [%w[tool_discovery discover-tags], %w[categories retry-categories]],
+          [%w[tool_discovery discover-tags], %w[discourse_category_list retry-categories]],
         )
         expect(calls.last[4]).to eq(retry_thinking.as_json)
         expect(result.last.first).to eq("Another reply")
@@ -204,11 +214,65 @@ RSpec.describe DiscourseAi::Agents::Bot do
           streamed = +""
           result = agent_bot.reply(context) { |partial| streamed << partial }
           expect(prompts.map(&:tool_choice)).to eq([nil, nil, nil, :none])
-          expect(prompts.last.tools.map(&:name)).not_to include("categories")
+          expect(prompts.last.tools.map(&:name)).not_to include("discourse_category_list")
           fallback = I18n.t("discourse_ai.ai_bot.tool_discovery_failed")
           expect(streamed).to eq("Let me check the categories.\n\n#{fallback}")
           expect(result.map(&:first)).to eq(["Let me check the categories.", fallback])
         end
+      end
+    end
+
+    it "lets a PM read cut itself cleanly when later tools fill the batch" do
+      reader = Fabricate(:user, refresh_auto_groups: true)
+      small =
+        Fabricate(:llm_model, name: "gpt-4", max_prompt_tokens: 16_000, max_output_tokens: 1024)
+      record = Fabricate(:ai_agent, tools: %w[ReadPrivateMessage Read])
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: small)
+      long_raw = (1..300).map { |i| "This is sentence #{i} of a long reply." }.join(" ")
+      pm =
+        create_post(
+          user: reader,
+          raw: long_raw,
+          archetype: Archetype.private_message,
+          target_usernames: [Fabricate(:user).username],
+        ).topic
+      create_post(user: reader, topic_id: pm.id, raw: long_raw)
+      calls = [
+        DiscourseAi::Completions::ToolCall.new(
+          id: "pm",
+          name: "discourse_read_private_message",
+          parameters: {
+            topic_id: pm.id,
+          },
+        ),
+      ]
+      topic_raw = (1..300).map { |i| "Topic sentence #{i} of a public reply." }.join(" ")
+      2.times do |i|
+        topic = Fabricate(:post, raw: topic_raw).topic
+        calls << DiscourseAi::Completions::ToolCall.new(
+          id: "read#{i}",
+          name: "read",
+          parameters: {
+            topic_id: topic.id,
+          },
+        )
+      end
+      context = private_conversation_context(reader)
+      context.messages = [{ type: :user, content: "Compare my message with two topics" }]
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([calls, "Done"]) do |_, _, prompts|
+        agent_bot.reply(context)
+        pm_result, *reads =
+          prompts.last.messages.select { |message| message[:type] == :tool }.pluck(:content)
+        pm_result = JSON.parse(pm_result)
+
+        # one post, marked as cut, and never another post's text under its author
+        expect(pm_result["posts"]).to contain_exactly(
+          include("post_number" => 1, "truncated" => true),
+        )
+        expect(long_raw).to start_with(pm_result["posts"].first["raw"].presence)
+        expect(pm_result["meta"]).to include("returned" => 1, "has_more" => true)
+        expect(reads).to all(include("omitted to fit"))
       end
     end
 
@@ -250,10 +314,6 @@ RSpec.describe DiscourseAi::Agents::Bot do
       end
       let(:tags) do
         DiscourseAi::Completions::ToolCall.new(id: "tags", name: "tags", parameters: {})
-      end
-
-      around do |example|
-        stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 2) { example.run }
       end
 
       it "keeps a deferred custom tool's context upfront and adds its system message when the model calls it" do
@@ -450,7 +510,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           user: admin,
         )
       calls =
-        %w[categories tags].map do |name|
+        %w[discourse_category_list tags].map do |name|
           DiscourseAi::Completions::ToolCall.new(id: name, name:, parameters: {})
         end
 
@@ -460,9 +520,9 @@ RSpec.describe DiscourseAi::Agents::Bot do
           prompts.last.messages.last(4).map { |message| message.values_at(:type, :name) },
         ).to eq(
           [
-            [:tool_call, "categories"],
+            [:tool_call, "discourse_category_list"],
             [:tool_call, "tags"],
-            [:tool, "categories"],
+            [:tool, "discourse_category_list"],
             [:tool, "tags"],
           ],
         )
@@ -1002,8 +1062,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
         calls =
           2.times.map do |index|
             DiscourseAi::Completions::ToolCall.new(
-              id: "read-#{index}",
-              name: "categories",
+              id: "fresh-#{index}",
+              name: "discourse_category_list",
               parameters: {
               },
             )
@@ -1052,7 +1112,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         call =
           DiscourseAi::Completions::ToolCall.new(
             id: "huge-read",
-            name: "categories",
+            name: "discourse_category_list",
             parameters: {
             },
           )
@@ -1092,7 +1152,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           52.times.map do |index|
             DiscourseAi::Completions::ToolCall.new(
               id: "batch-#{index}",
-              name: "categories",
+              name: "discourse_category_list",
               parameters: {
               },
             )
@@ -1141,7 +1201,12 @@ RSpec.describe DiscourseAi::Agents::Bot do
         klass = big_budget_agent.class_instance
 
         tool_call =
-          DiscourseAi::Completions::ToolCall.new(id: "call_1", name: "categories", parameters: {})
+          DiscourseAi::Completions::ToolCall.new(
+            id: "call_1",
+            name: "discourse_category_list",
+            parameters: {
+            },
+          )
 
         responses = [tool_call, "Done"]
         tool_choice_values = []
@@ -1236,7 +1301,12 @@ RSpec.describe DiscourseAi::Agents::Bot do
         klass = no_budget_agent.class_instance
 
         tool_call =
-          DiscourseAi::Completions::ToolCall.new(id: "call_1", name: "categories", parameters: {})
+          DiscourseAi::Completions::ToolCall.new(
+            id: "call_1",
+            name: "discourse_category_list",
+            parameters: {
+            },
+          )
 
         responses = [tool_call, "Final answer"]
         call_count = 0
@@ -1401,7 +1471,12 @@ RSpec.describe DiscourseAi::Agents::Bot do
         klass = small_budget_agent.class_instance
 
         tool_call =
-          DiscourseAi::Completions::ToolCall.new(id: "call_1", name: "categories", parameters: {})
+          DiscourseAi::Completions::ToolCall.new(
+            id: "call_1",
+            name: "discourse_category_list",
+            parameters: {
+            },
+          )
 
         responses = [tool_call, "Here is my summary based on what I found."]
         call_count = 0
@@ -1494,7 +1569,6 @@ RSpec.describe DiscourseAi::Agents::Bot do
             user: admin,
             messages: [{ type: :user, content: "Create these categories" }],
           )
-        context.admin_assistant_tool_groups = ["categories_tags"]
 
         DiscourseAi::Completions::Llm.with_prepared_responses([tool_calls]) do
           described_class

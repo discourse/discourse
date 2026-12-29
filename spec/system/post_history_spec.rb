@@ -132,13 +132,23 @@ describe "Post history with tag changes" do
   end
 end
 
-describe "Post history with a hidden revision" do
+describe "Post history with hidden and unlisted revisions" do
   include ThemeScreenshotMarker
 
   fab!(:admin)
   fab!(:post_owner, :user)
-  fab!(:topic) { Fabricate(:topic, user: post_owner) }
-  fab!(:post) { Fabricate(:post, topic: topic, user: post_owner, raw: "Initial public version") }
+  fab!(:hidden_topic) { Fabricate(:topic, user: post_owner) }
+  fab!(:hidden_post) do
+    Fabricate(:post, topic: hidden_topic, user: post_owner, raw: "Initial public version")
+  end
+  fab!(:unlisted_topic) { Fabricate(:topic, user: post_owner) }
+  fab!(:unlisted_post) do
+    Fabricate(:post, topic: unlisted_topic, user: post_owner, raw: "Initial public version")
+  end
+  fab!(:staff_unlist_topic) { Fabricate(:topic, user: post_owner) }
+  fab!(:staff_unlist_post) do
+    Fabricate(:post, topic: staff_unlist_topic, user: post_owner, raw: "Initial public version")
+  end
 
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:post_history_modal) { PageObjects::Modals::PostHistory.new }
@@ -146,54 +156,52 @@ describe "Post history with a hidden revision" do
   before do
     SiteSetting.editing_grace_period = 0
 
-    post.revise(post_owner, raw: "Second public version")
-    post.revise(post_owner, raw: "Hidden secret version")
-    post.revise(post_owner, raw: "Latest public version")
-    post.revisions.find_by(number: 3).hide!
+    hidden_post.revise(post_owner, raw: "Second public version")
+    hidden_post.revise(post_owner, raw: "Hidden secret version")
+    hidden_post.revise(post_owner, raw: "Latest public version")
+    hidden_post.revisions.find_by(number: 3).hide!
+
+    unlisted_post.revise(post_owner, raw: "Second public version")
+    unlisted_post.revise(post_owner, raw: "Noisy intermediate version")
+    unlisted_post.revise(post_owner, raw: "Latest public version")
+    unlisted_post.revisions.find_by(number: 3).unlist!
+
+    staff_unlist_post.revise(post_owner, raw: "Second public version")
+    staff_unlist_post.revise(post_owner, raw: "Noisy intermediate version")
+    staff_unlist_post.revise(post_owner, raw: "Latest public version")
   end
 
-  it "tells anonymous users why a diff can't be displayed instead of showing a blank space" do
-    topic_page.visit_topic(topic)
+  it "hides and skips restricted revisions for anonymous users and lets staff inspect and unlist revisions" do
+    topic_page.visit_topic(hidden_topic)
     find(".post-info.edits").click
 
     expect(post_history_modal).to have_hidden_diff_notice
     screenshot_marker(label: "post-history-hidden-edit", only: :desktop)
 
     post_history_modal.click_previous_revision
-
     expect(post_history_modal).to have_hidden_diff_notice
-  end
 
-  it "still shows the diffs around the hidden revision to staff" do
+    topic_page.visit_topic(unlisted_topic)
+    find(".post-info.edits").click
+    post_history_modal.click_previous_revision
+
+    expect(post_history_modal).to have_body_diff("Second public version")
+    expect(post_history_modal).to have_no_body_diff("Noisy intermediate version")
+
+    post_history_modal.show_all_edits.click_next_revision
+
+    expect(post_history_modal).to have_unlisted_marker
+    expect(post_history_modal).to have_body_diff("Noisy intermediate version")
+
     sign_in(admin)
-    topic_page.visit_topic(topic)
+
+    topic_page.visit_topic(hidden_topic)
     find(".post-info.edits").click
 
     expect(post_history_modal).to have_no_hidden_diff_notice
     expect(post_history_modal).to have_body_diff("Latest public version")
-  end
-end
 
-describe "Post history with an unlisted revision" do
-  fab!(:admin)
-  fab!(:post_owner, :user)
-  fab!(:topic) { Fabricate(:topic, user: post_owner) }
-  fab!(:post) { Fabricate(:post, topic: topic, user: post_owner, raw: "Initial public version") }
-
-  let(:topic_page) { PageObjects::Pages::Topic.new }
-  let(:post_history_modal) { PageObjects::Modals::PostHistory.new }
-
-  before do
-    SiteSetting.editing_grace_period = 0
-
-    post.revise(post_owner, raw: "Second public version")
-    post.revise(post_owner, raw: "Noisy intermediate version")
-    post.revise(post_owner, raw: "Latest public version")
-  end
-
-  it "lets staff unlist a revision" do
-    sign_in(admin)
-    topic_page.visit_topic(topic)
+    topic_page.visit_topic(staff_unlist_topic)
     find(".post-info.edits").click
     post_history_modal.click_previous_revision
 
@@ -205,21 +213,5 @@ describe "Post history with an unlisted revision" do
     expect(post_history_modal).to have_unlisted_marker
 
     resize_window(width: 320) { expect(post_history_modal).to have_revision_arrows_inside_controls }
-  end
-
-  it "skips the unlisted revision for users until they show all edits" do
-    post.revisions.find_by(number: 3).unlist!
-
-    topic_page.visit_topic(topic)
-    find(".post-info.edits").click
-    post_history_modal.click_previous_revision
-
-    expect(post_history_modal).to have_body_diff("Second public version")
-    expect(post_history_modal).to have_no_body_diff("Noisy intermediate version")
-
-    post_history_modal.show_all_edits.click_next_revision
-
-    expect(post_history_modal).to have_unlisted_marker
-    expect(post_history_modal).to have_body_diff("Noisy intermediate version")
   end
 end

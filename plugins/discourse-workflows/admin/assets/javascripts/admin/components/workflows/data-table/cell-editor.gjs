@@ -1,10 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { modifier } from "ember-modifier";
+import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-
-const autofocus = modifier((element) => element.focus());
+import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 
 export default class CellEditor extends Component {
   @tracked isEditing = false;
@@ -41,16 +40,6 @@ export default class CellEditor extends Component {
     return String(this.args.value);
   }
 
-  get inputType() {
-    if (this.columnType === "number") {
-      return "number";
-    }
-    if (this.columnType === "date") {
-      return "date";
-    }
-    return "text";
-  }
-
   @action
   startEditing() {
     if (this.columnType === "boolean") {
@@ -69,7 +58,11 @@ export default class CellEditor extends Component {
 
   @action
   handleKeydown(event) {
-    if (event.key === "Enter") {
+    if (event.isComposing) {
+      return;
+    }
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
       this.save();
     } else if (event.key === "Escape") {
       this.isEditing = false;
@@ -120,18 +113,28 @@ export default class CellEditor extends Component {
           type="checkbox"
           {{on "change" this.toggleBoolean}}
         />
+      {{else if (and this.isEditing (eq this.columnType "string"))}}
+        <DExpandingTextArea
+          aria-label={{@column.name}}
+          class="workflows-data-table-viewer__cell-input"
+          rows="1"
+          @autoFocus={{true}}
+          @input={{this.onInput}}
+          @value={{this.editValue}}
+          {{on "blur" this.save}}
+          {{on "keydown" this.handleKeydown}}
+        />
       {{else if this.isEditing}}
         <input
           class="workflows-data-table-viewer__cell-input"
-          type={{this.inputType}}
+          type={{this.columnType}}
           value={{this.editValue}}
-          {{autofocus}}
+          {{dAutoFocus}}
           {{on "blur" this.save}}
           {{on "keydown" this.handleKeydown}}
           {{on "input" this.onInput}}
         />
       {{else}}
-
         <button
           class={{dConcatClass
             "workflows-data-table-viewer__cell-value"

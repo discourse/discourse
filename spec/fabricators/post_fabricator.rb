@@ -239,6 +239,9 @@ Fabricator(:post_via_email, from: :post) do
   end
 end
 
-Fabricator(:whisper, from: :post) { post_type Post.types[:whisper] }
+Fabricator(:whisper, from: :post) do
+  topic { Fabricate(:topic_with_op) }
+  post_type Post.types[:whisper]
+end
 
 Fabricator(:small_action, from: :post) { post_type Post.types[:small_action] }

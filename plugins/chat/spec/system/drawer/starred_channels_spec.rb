@@ -7,6 +7,7 @@ RSpec.describe "Drawer - starred channels" do
 
   let(:chat_page) { PageObjects::Pages::Chat.new }
   let(:drawer_page) { PageObjects::Pages::ChatDrawer.new }
+  let(:chat_sidebar_page) { PageObjects::Pages::ChatSidebar.new }
 
   before do
     chat_system_bootstrap
@@ -174,8 +175,8 @@ RSpec.describe "Drawer - starred channels" do
       chat_page.open_from_header
       drawer_page.click_starred_channels
       drawer_page.open_channel_row(channel_1)
-      find(".c-navbar__star-channel-button.--starred").click
-      expect(page).to have_no_css(".c-navbar__star-channel-button.--starred")
+      chat_sidebar_page.toggle_star_channel(channel_1)
+      expect(chat_sidebar_page).to have_no_starred_channels_section
 
       drawer_page.back
       expect(drawer_page).to have_open_channels

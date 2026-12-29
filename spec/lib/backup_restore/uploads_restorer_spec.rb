@@ -147,7 +147,7 @@ RSpec.describe BackupRestore::UploadsRestorer do
       end
     end
 
-    shared_context "when restoring uploads" do
+    shared_examples "when restoring uploads" do
       before do
         Upload.where("id > 0").destroy_all
         Fabricate(:optimized_image)
@@ -273,7 +273,7 @@ RSpec.describe BackupRestore::UploadsRestorer do
       let!(:store_class) { FileStore::LocalStore }
 
       include_context "with no uploads"
-      include_context "when restoring uploads"
+      it_behaves_like "when restoring uploads"
 
       context "with remaps" do
         include_examples "without metadata"
@@ -419,7 +419,7 @@ RSpec.describe BackupRestore::UploadsRestorer do
       let!(:store_class) { FileStore::S3Store }
 
       include_context "with no uploads"
-      include_context "when restoring uploads"
+      it_behaves_like "when restoring uploads"
 
       context "with remaps" do
         include_examples "without metadata"

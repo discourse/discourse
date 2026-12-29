@@ -330,6 +330,8 @@ acceptance("Category Edit", function (needs) {
 
       await dSelect(mode).select("everyone_except");
       const groups = dSelect(".d-select.posting-review-group-chooser");
+      await groups.open();
+      assert.dSelect(groups).hasNoOption(4, "anonymous users can't be picked");
       await groups.selectByName("Staff");
       await groups.close();
       await click(".d-floating-control-bar .btn-primary");

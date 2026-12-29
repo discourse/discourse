@@ -8,7 +8,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Performs an action on a review queue item. Use list_reviewables first to discover available actions for each item. Common actions include: agree_and_keep, agree_and_hide, disagree, ignore_and_do_nothing, delete_and_agree, approve_post, reject_post, approve_user, delete_user.",
+              "Performs an action on a review queue item. Use discourse_list_reviewables first to discover available actions for each item. Common actions include: agree_and_keep, agree_and_hide, disagree, ignore_and_do_nothing, delete_and_agree, approve_post, reject_post, approve_user, delete_user.",
             parameters: [
               {
                 name: "reviewable_id",

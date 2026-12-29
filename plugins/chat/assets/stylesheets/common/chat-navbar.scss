@@ -135,14 +135,10 @@
   display: flex;
   align-items: center;
   height: var(--chat-header-offset);
+}
 
-  .c-navbar__filter {
-    &.active {
-      .d-icon {
-        color: var(--d-button-transparent-text-color--hover);
-      }
-    }
-  }
+.c-navbar__channel-action.--active .d-icon {
+  color: var(--tertiary);
 }
 
 .c-navbar__back-button ~ .c-navbar__title {

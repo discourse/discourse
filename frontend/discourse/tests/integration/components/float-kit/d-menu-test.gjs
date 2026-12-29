@@ -265,6 +265,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       .dom(".fk-d-menu-modal")
       .hasText("menu content", "the menu renders in a modal");
     assert
+      .dom(".fk-d-menu-modal .fk-d-menu-modal__grip")
+      .exists("the modal has a grip");
+    assert
       .dom(".fk-d-tooltip__content[data-identifier='mobile-tooltip']")
       .hasText("tooltip content", "the tooltip renders as an inline float");
   });

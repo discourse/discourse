@@ -1,5 +1,6 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import { setPrefix } from "discourse/lib/get-url";
 import { findActiveLink } from "discourse/lib/sidebar/active-link";
 
 module("Unit | Sidebar | active-link", function (hooks) {
@@ -48,6 +49,41 @@ module("Unit | Sidebar | active-link", function (hooks) {
     );
 
     assert.strictEqual(result.name, "two", "user-built links match on href");
+  });
+
+  test("matches a URL that includes the subfolder", function (assert) {
+    setPrefix("/forum");
+
+    const router = routerStub({ currentURL: "/leaderboard" });
+
+    assert.strictEqual(
+      findActiveLink([{ name: "one", value: "/forum/leaderboard" }], router)
+        ?.name,
+      "one",
+      "the prefixed URL matches"
+    );
+    assert.strictEqual(
+      findActiveLink([{ name: "one", value: "/leaderboard" }], router)?.name,
+      "one",
+      "the unprefixed URL still matches"
+    );
+    assert.strictEqual(
+      findActiveLink([{ name: "one", value: "/other/leaderboard" }], router),
+      undefined,
+      "a URL under another path does not match"
+    );
+  });
+
+  test("matches the subfolder root", function (assert) {
+    setPrefix("/forum");
+
+    assert.strictEqual(
+      findActiveLink(
+        [{ name: "one", value: "/forum" }],
+        routerStub({ currentURL: "/" })
+      )?.name,
+      "one"
+    );
   });
 
   test("honours a boolean currentWhen", function (assert) {

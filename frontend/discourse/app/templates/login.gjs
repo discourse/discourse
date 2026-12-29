@@ -20,6 +20,8 @@ export default <template>
 
   <div class="login-fullpage">
     <DFlashMessage
+      @announce={{true}}
+      @announceKey={{@controller.flashAnnouncementKey}}
       @flash={{unless @controller.showCodeLoginForm @controller.flash}}
       @type={{@controller.flashType}}
     />

@@ -5,7 +5,6 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 export default class NavigationItem extends Component {
   @service currentUser;
-  @service siteSettings;
 
   get filterType() {
     return filterTypeForMode(this.args.filterMode);
@@ -64,14 +63,6 @@ export default class NavigationItem extends Component {
       if (content.currentRouteQueryParams.f) {
         urlSearchParams.set("f", content.currentRouteQueryParams.f);
       }
-    }
-
-    if (
-      this.siteSettings.desktop_category_page_style ===
-        "categories_and_latest_topics_created_date" &&
-      urlSearchParams.get("order") == null
-    ) {
-      urlSearchParams.set("order", "created");
     }
 
     const queryString = urlSearchParams.toString();

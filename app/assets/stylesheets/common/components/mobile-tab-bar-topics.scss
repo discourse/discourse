@@ -95,9 +95,8 @@ html.mobile-tab-bar-visible
 html.mobile-tab-bar-visible
   .container.posts
   .topic-navigation.with-topic-progress {
-  position: fixed;
-  right: 0;
-  left: 0;
+  position: sticky;
+  grid-column: 1 / -1;
 
   // Centers the progress on the screen whatever outlets add beside it
   display: grid;
@@ -126,28 +125,13 @@ html.mobile-tab-bar-visible
   #topic-progress-wrapper {
     position: relative;
     align-items: center;
-    gap: var(--space-1);
     padding: var(--space-1);
     overflow: visible;
-    transition:
-      transform 200ms ease,
-      opacity 200ms ease,
-      visibility 200ms;
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
-
-    @include mobile-tab-bar-floating;
+    background: var(--secondary);
+    border: 1px solid var(--content-border-color);
 
     &:not(:has(#topic-progress:not(.hidden))) {
       display: none;
-    }
-
-    &.docked {
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(100%);
     }
   }
 
@@ -158,12 +142,7 @@ html.mobile-tab-bar-visible
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--mobile-tab-bar-inner-radius);
     background: transparent;
-
-    .d-icon {
-      color: var(--header_primary-medium);
-    }
   }
 
   .topic-admin-menu-trigger {
@@ -177,7 +156,11 @@ html.mobile-tab-bar-visible
     min-width: var(--mobile-tab-bar-progress-width);
     height: var(--mobile-tab-bar-item-size);
     padding: 0 var(--space-3);
-    border-radius: var(--mobile-tab-bar-inner-radius);
+  }
+
+  .d-toc-mini__button {
+    border: none;
+    border-right: 1px solid var(--content-border-color);
   }
 
   // Apart after the bubble, and out of its flow, so the bubble neither moves
@@ -199,11 +182,8 @@ html.mobile-tab-bar-visible
     padding: 0;
     border: 0;
 
-    @include mobile-tab-bar-floating;
-
     .d-icon {
       margin: 0;
-      color: var(--d-nav-color--active);
     }
 
     .d-button-label {
@@ -214,11 +194,6 @@ html.mobile-tab-bar-visible
       clip-path: rect(0 0 0 0);
     }
   }
-}
-
-.mobile-tab-bar__views:has(> #topic-progress-wrapper.docked) {
-  opacity: 0;
-  visibility: hidden;
 }
 
 .mobile-tab-bar__views #topic-progress-wrapper {

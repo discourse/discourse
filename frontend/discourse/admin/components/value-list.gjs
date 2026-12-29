@@ -180,13 +180,11 @@ export default class ValueList extends Component {
         <DReorderableList
           class="values"
           @items={{this.collection}}
-          @itemTag="div"
           @key={{INDEX_KEY}}
           @label={{this.valueLabel}}
           @onMove={{this.handleMove}}
           @onRemove={{this.removeValue}}
           @rowClass="value"
-          @tag="div"
         >
           <:row as |value controls|>
             <Input
