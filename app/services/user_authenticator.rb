@@ -20,7 +20,10 @@ class UserAuthenticator
   end
 
   def start
-    @user.mark_active(keep_password: true) if authenticated?
+    if authenticated?
+      @user.active = true
+      @user.verified_associated_account_id = authenticated_associated_account_id
+    end
     @auth_result.apply_user_attributes! if @auth_result && (authenticated? || !email_valid?)
 
     @user.password_required! if !@auth_result && @require_password

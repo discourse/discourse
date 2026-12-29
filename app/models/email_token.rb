@@ -69,11 +69,13 @@ class EmailToken < ActiveRecord::Base
       end
 
       user.send_welcome_message = !user.active?
-      user.mark_active(keep_password:, preserve_associated_account_id:)
+      user.keep_password_on_activation = keep_password
+      user.verified_associated_account_id = preserve_associated_account_id
       user.email = email_token.email
-      email_token.update!(confirmed: true)
+      user.active = true
       user.custom_fields.delete("activation_reminder")
       user.save!
+      email_token.update!(confirmed: true)
       user.create_reviewable if !skip_reviewable
       user.set_automatic_groups
       DiscourseEvent.trigger(:user_confirmed_email, user, scope)

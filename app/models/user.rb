@@ -198,6 +198,7 @@ class User < ActiveRecord::Base
   after_create :set_default_categories_preferences
   after_create :set_default_tags_preferences
   after_create :set_default_sidebar_section_links
+  before_update :discard_unverified_credentials, if: -> { will_save_change_to_active?(to: true) }
   after_update :set_default_sidebar_section_links, if: Proc.new { saved_change_to_staged? }
 
   after_update :trigger_user_updated_event,
@@ -279,6 +280,8 @@ class User < ActiveRecord::Base
 
   # Skip validating email, for example from a particular auth provider plugin
   attr_accessor :skip_email_validation
+  attr_accessor :keep_password_on_activation
+  attr_accessor :verified_associated_account_id
   attr_accessor :enforce_username_restrictions
 
   # DiscourseConnect is authoritative for usernames, so watched words must not block SSO users.
@@ -1051,7 +1054,7 @@ class User < ActiveRecord::Base
   end
 
   def unverified_registration?
-    !active? && !seen_before? &&
+    !active_in_database && !seen_before? &&
       !email_tokens
         .where(confirmed: true)
         .where("scope IS DISTINCT FROM ?", EmailToken.scopes[:email_update])
@@ -1534,16 +1537,6 @@ class User < ActiveRecord::Base
       preserve_associated_account_id:,
     )
     reload
-  end
-
-  def mark_active(keep_password: false, preserve_associated_account_id: nil)
-    if !keep_password && unverified_registration?
-      user_password&.destroy!
-      association(:user_password).reset
-      user_associated_accounts.where.not(id: preserve_associated_account_id).destroy_all
-    end
-
-    self.active = true
   end
 
   def deactivate(performed_by)
@@ -2356,6 +2349,17 @@ class User < ActiveRecord::Base
   end
 
   private
+
+  def discard_unverified_credentials
+    return if keep_password_on_activation || !unverified_registration?
+
+    if user_password && !user_password.changed?
+      user_password.destroy!
+      association(:user_password).reset
+    end
+
+    user_associated_accounts.where.not(id: verified_associated_account_id).destroy_all
+  end
 
   def publish_stored_notifications_state
     self.class.uncached do

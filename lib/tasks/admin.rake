@@ -15,10 +15,8 @@ task "admin:invite", [:email] => [:environment] do |_, args|
     user.username = UserNameSuggester.suggest(user.email)
   end
 
-  user.transaction do
-    user.mark_active(keep_password: user.new_record?)
-    user.save!
-  end
+  user.active = true
+  user.save!
 
   puts "Granting admin!"
   user.grant_admin!
@@ -53,7 +51,6 @@ def create_admin_from_env
   email = ENV["ADMIN_EMAIL"]
   user = User.find_by_email(email) || User.new(email: email)
   existing_user = user.persisted?
-  user.mark_active(keep_password: !existing_user)
 
   if ENV["ADMIN_USERNAME"].present?
     user.username = ENV["ADMIN_USERNAME"]
@@ -72,6 +69,7 @@ def create_admin_from_env
     user.name = user.username
   end
 
+  user.active = true
   if !user.save
     puts "ERROR: #{user.errors.full_messages.join(", ")}"
     exit 1
@@ -89,12 +87,11 @@ desc <<~DESC
   ADMIN_PASSWORD, ADMIN_NAME) to skip the prompts.
 DESC
 task "admin:create" => :environment do
-  next User.transaction { create_admin_from_env } if ENV["ADMIN_EMAIL"].present?
+  next create_admin_from_env if ENV["ADMIN_EMAIL"].present?
 
   require "highline/import"
 
   begin
-    password = nil
     email = ask("Email:  ")
     existing_user = User.find_by_email(email)
 
@@ -114,6 +111,7 @@ task "admin:create" => :environment do
 
           say("Passwords don't match, try again...") unless passwords_match
         end while !passwords_match
+        admin.password = password
       end
     else
       # create new user
@@ -132,18 +130,15 @@ task "admin:create" => :environment do
 
         say("Passwords don't match, try again...") unless passwords_match
       end while !passwords_match
+      admin.password = password
     end
 
     admin.name = ask("Full name:  ") if SiteSetting.full_name_requirement == "required_at_signup" &&
       admin.name.blank?
 
     # save/update user account
-    saved =
-      admin.transaction do
-        admin.mark_active(keep_password: !existing_user)
-        admin.password = password
-        admin.save || raise(ActiveRecord::Rollback)
-      end
+    admin.active = true
+    saved = admin.save
     say(admin.errors.full_messages.join("\n")) unless saved
   end while !saved
 
