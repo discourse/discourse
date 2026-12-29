@@ -3149,9 +3149,6 @@ security:
     default: ""
     type: list
     list_type: compact
-  allowed_internal_hosts:
-    default: ""
-    type: list
   allowed_onebox_iframes:
     default: "*"
     type: list
