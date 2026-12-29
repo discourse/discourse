@@ -180,7 +180,6 @@ class Users::OmniauthCallbacksController < ApplicationController
         end
       end
 
-<<<<<<< refs/backport/target
       if user.has_any_second_factor_methods_enabled? &&
            SiteSetting.enforce_second_factor_on_external_auth
         @auth_result.omniauth_disallow_totp = true
@@ -189,33 +188,6 @@ class Users::OmniauthCallbacksController < ApplicationController
       end
       handle_account_activation(user)
     end
-=======
-    user.activate(preserve_associated_account_id: associated_account_id)
-  end
-
-  def login_account_snapshot(user)
-    {
-      "email" => user.email,
-      "active" => user.active?,
-      "password_updated_at" => user.user_password&.updated_at&.iso8601(6),
-    }
-  end
-
-  def provider_identity(authenticator, auth, user)
-    return unless authenticator.is_a?(Auth::ManagedAuthenticator)
-
-    provider_name = @auth_result.extra_data&.dig(:provider) || auth[:provider]
-    provider_uid = @auth_result.extra_data&.dig(:uid) || auth[:uid]
-    return if provider_name.blank? || provider_uid.blank?
-
-    association = UserAssociatedAccount.find_by(provider_name:, provider_uid:, user_id: user.id)
-    return unless association
-
-    # Reject stale provider claims, including a later login that changed group membership.
-    association.slice(:id, :provider_name, :provider_uid).merge(
-      updated_at: association.updated_at.iso8601(6),
-    )
->>>>>>> refs/backport/source
   end
 
   def handle_account_activation(user)
@@ -239,10 +211,7 @@ class Users::OmniauthCallbacksController < ApplicationController
               .pick(:id)
           end
 
-        user.activate(
-          invalidate_unverified_password: true,
-          preserve_associated_account_id: associated_account_id,
-        )
+        user.activate(preserve_associated_account_id: associated_account_id)
       end
       if user.registration_ip_address.blank?
         user.update!(registration_ip_address: request.remote_ip)

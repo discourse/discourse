@@ -1290,12 +1290,6 @@ class UsersController < ApplicationController
       raise Discourse::InvalidAccess.new
     end
 
-<<<<<<< refs/backport/target
-    session.delete(SessionController::ACTIVATE_USER_KEY)
-=======
-    raise Discourse::NotFound if @user.blank?
->>>>>>> refs/backport/source
-
     if @user.active && @user.email_confirmed?
       render_json_error(I18n.t("activation.activated"), status: 409)
     else

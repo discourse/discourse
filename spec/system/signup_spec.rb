@@ -231,17 +231,9 @@ shared_examples "signup scenarios" do
         expect(page).to have_current_path("/u/account-created")
 
         user = User.find_by(username: "john")
-<<<<<<< refs/backport/target
-        EmailToken.confirm(Fabricate(:email_token, user:).token)
+        EmailToken.confirm(Fabricate(:email_token, user:).token, keep_password: true)
         visit "/"
         login_page.open.fill_username("john").fill_password("supersecurepassword").click_login
-=======
-        EmailToken.confirm(Fabricate(:email_token, user:).token, keep_password: true)
-        click_logo
-        expect(page).to have_current_path("/")
-        login_page.open_from_header
-        login_page.fill_username("john").fill_password("supersecurepassword").click_login
->>>>>>> refs/backport/source
 
         expect(page).to have_current_path("/")
         expect(page).to have_css(".header-dropdown-toggle.current-user")
