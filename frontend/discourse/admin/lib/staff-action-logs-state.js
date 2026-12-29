@@ -92,28 +92,23 @@ export function withStaffActionLogs(Base) {
     resetFilters() {
       this.setProperties({
         model: EmberObject.create({ loadingMore: true }),
-        filters: EmberObject.create(),
+        filters: {},
       });
       this.scheduleRefresh();
     }
 
+    // Replaces the filters: Ember misses changes to keys deleted in place.
     changeFilters(props) {
-      this.set("model", EmberObject.create({ loadingMore: true }));
-
-      if (!this.filters) {
-        this.set("filters", EmberObject.create());
-      }
-
-      Object.keys(props).forEach((key) => {
-        if (props[key] === undefined || props[key] === null) {
-          this.filters.set(key, undefined);
-          delete this.filters[key];
-        } else {
-          this.filters.set(key, props[key]);
-        }
+      const filters = Object.fromEntries(
+        Object.entries({ ...this.filters, ...props }).filter(
+          ([, value]) => value !== undefined && value !== null
+        )
+      );
+      this.setProperties({
+        model: EmberObject.create({ loadingMore: true }),
+        filters,
       });
-
-      this.filtersChanged(this.filters);
+      this.filtersChanged(filters);
       this.scheduleRefresh();
     }
 
@@ -391,8 +386,5 @@ export default class StaffActionLogsState extends withStaffActionLogs(
 
   filtersChanged(filters) {
     this.onFiltersChange?.(filters);
-    // Today's page gets new filters back from its URL; here the filters
-    // changed in place.
-    this.notifyPropertyChange("filters");
   }
 }

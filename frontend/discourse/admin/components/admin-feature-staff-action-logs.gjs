@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import EmberObject from "@ember/object";
 import { getOwner, setOwner } from "@ember/owner";
 import AdminStaffActionLogs from "discourse/admin/components/admin-staff-action-logs";
 import AdminStaffActionLogsFilters from "discourse/admin/components/admin-staff-action-logs-filters";
@@ -38,7 +37,7 @@ export default class AdminFeatureStaffActionLogs extends Component {
     const filters = parseFilters(this.args.queryParams?.filters);
     if (filters) {
       state.setProperties({
-        filters: EmberObject.create(filters),
+        filters,
         initialSearch: filters.search,
         search: filters.search,
       });

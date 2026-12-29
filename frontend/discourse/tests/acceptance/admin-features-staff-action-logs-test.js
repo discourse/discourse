@@ -161,6 +161,25 @@ acceptance(
       assert.strictEqual(currentURL(), TAB);
     });
 
+    test("shows the action picked after resetting the tab URL's filters", async function (assert) {
+      const filters = encodeURIComponent(
+        '{"action_name":"change_site_setting","action_id":3}'
+      );
+      await visit(`${TAB}?filters=${filters}`);
+
+      assert.dom(ACTION).hasValue("change_site_setting");
+
+      await click(RESET);
+      await select(ACTION, "delete_topic");
+
+      assert.dom(ACTION).hasValue("delete_topic");
+      assert.dom(RESET).isEnabled();
+      assert.deepEqual(filtersOf(currentURL()), {
+        action_name: "delete_topic",
+        action_id: 5,
+      });
+    });
+
     test("a search opened from a link fills in the box", async function (assert) {
       const filters = encodeURIComponent('{"search":"sam"}');
       await visit(`${TAB}?filters=${filters}`);
