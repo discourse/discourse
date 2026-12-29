@@ -6,6 +6,7 @@ import {
 } from "discourse/float-kit/components/d-sheet/travel";
 import {
   FakeAnimation,
+  serializedTransformOrigin,
   sheetDimensions,
   stubAnimationFrames,
 } from "discourse/tests/helpers/d-sheet-animation";
@@ -237,7 +238,10 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     });
 
     frames.flush(0, 1);
-    assert.strictEqual(target.style.transformOrigin, "50% 20%");
+    assert.strictEqual(
+      target.style.transformOrigin,
+      serializedTransformOrigin("50% 20%")
+    );
     assert.strictEqual(target.style.opacity, "");
 
     animation.finish();

@@ -3,6 +3,7 @@ import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { serializedTransformOrigin } from "discourse/tests/helpers/d-sheet-animation";
 
 module("Integration | Component | FloatKit | DSheet | DOM", function (hooks) {
   setupRenderingTest(hooks);
@@ -347,7 +348,7 @@ module("Integration | Component | FloatKit | DSheet | DOM", function (hooks) {
     );
     assert.notStrictEqual(
       content.style.transformOrigin,
-      "0px 50%",
+      serializedTransformOrigin("0 50%"),
       "the retained element still receives reactive animation arguments"
     );
   });

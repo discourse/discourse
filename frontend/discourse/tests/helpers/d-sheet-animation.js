@@ -1,6 +1,13 @@
 import { settled } from "@ember/test-helpers";
 import sinon from "sinon";
 
+// Browsers can include the implicit zero z-offset when serializing the origin.
+export function serializedTransformOrigin(value) {
+  const { style } = document.createElement("div");
+  style.transformOrigin = value;
+  return style.transformOrigin;
+}
+
 export class FakeAnimation extends EventTarget {
   cancelCount = 0;
 

@@ -6,6 +6,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { serializedTransformOrigin } from "discourse/tests/helpers/d-sheet-animation";
 import { withWebKitThemeColor } from "discourse/tests/helpers/d-sheet-helper";
 
 function createBackdropSheet(overrides = {}) {
@@ -246,7 +247,7 @@ module(
       );
       assert.strictEqual(
         outlet.style.transformOrigin,
-        "0px 50%",
+        serializedTransformOrigin("0 50%"),
         "all declarative travel styles follow the lifecycle"
       );
       assert.strictEqual(
@@ -284,7 +285,7 @@ module(
       );
       assert.strictEqual(
         outlet.style.transformOrigin,
-        "40% 40%",
+        serializedTransformOrigin("40% 40%"),
         "configuration replacement does not restore a stale consumer style"
       );
       assert.strictEqual(
@@ -308,7 +309,7 @@ module(
       );
       assert.strictEqual(
         outlet.style.transformOrigin,
-        "40% 40%",
+        serializedTransformOrigin("40% 40%"),
         "the current consumer transform origin is retained"
       );
       assert.strictEqual(
@@ -366,7 +367,7 @@ module(
       );
       assert.strictEqual(
         outlet.style.transformOrigin,
-        "0px 50%",
+        serializedTransformOrigin("0 50%"),
         "mounting a sheet applies the declared transform origin"
       );
       assert.strictEqual(
@@ -397,7 +398,7 @@ module(
       );
       assert.strictEqual(
         outlet.style.transformOrigin,
-        "25% 25%",
+        serializedTransformOrigin("25% 25%"),
         "the consumer transform origin is restored"
       );
       assert.strictEqual(
@@ -490,7 +491,7 @@ module(
       );
       assert.strictEqual(
         outlet.style.transformOrigin,
-        "50% 0px",
+        serializedTransformOrigin("50% 0"),
         "declarative static styles update with the configuration"
       );
 
@@ -498,7 +499,7 @@ module(
 
       assert.strictEqual(
         outlet.style.transformOrigin,
-        "25% 25%",
+        serializedTransformOrigin("25% 25%"),
         "the modifier restores the consumer style on destruction"
       );
       assert.strictEqual(
