@@ -40,7 +40,7 @@ RSpec.describe DiscourseWorkflows::Nodes::AiTool::V1 do
       "builtin:tags",
       "builtin:search",
       "builtin:read",
-      "builtin:read_post",
+      "builtin:discourse_read_post",
       reference,
     )
     expect(options("tool_arguments", parameters: { tool_ref: reference })).to eq(

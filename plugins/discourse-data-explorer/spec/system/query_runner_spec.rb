@@ -18,15 +18,13 @@ RSpec.describe "Data explorer query runner" do
     before { SiteSetting.discourse_ai_enabled = true }
 
     # parity: plugin-data-explorer.query-runner.hides-switch-ai-queries-disabled
-    it "hides the switch when AI queries are disabled" do
+    # parity: plugin-data-explorer.query-runner.switch-defaulted-ai-toggles-manual
+    it "hides the switch when AI queries are disabled and toggles to manual when enabled" do
       SiteSetting.data_explorer_ai_queries_enabled = false
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
       expect(query_runner).to have_query_name(query.name)
       expect(page).to have_no_css(".query-mode-switch")
-    end
 
-    # parity: plugin-data-explorer.query-runner.switch-defaulted-ai-toggles-manual
-    it "shows the switch defaulted to AI and toggles to manual" do
       SiteSetting.data_explorer_ai_queries_enabled = true
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
       expect(page).to have_css(".query-mode-switch input[value='ai']:checked", visible: :all)
@@ -61,7 +59,9 @@ RSpec.describe "Data explorer query runner" do
     fab!(:query) { Fabricate(:query, name: "Layout query", sql: "SELECT 1", user: admin) }
 
     # parity: plugin-data-explorer.query-runner.clean-query-controls-action-bar
-    it "shows the clean query controls in the action bar and prompts to save and run after editing" do
+    # parity: plugin-data-explorer.query-runner.renders-chart-table-toggle-export
+    # parity: plugin-data-explorer.query-runner.hides-edit-save-discard-default
+    it "shows action bar controls, results export options, save prompt, and default query restrictions" do
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
 
       expect(page).to have_css(".query-action-bar__left .query-action-bar__help")
@@ -76,11 +76,10 @@ RSpec.describe "Data explorer query runner" do
       PageObjects::Components::CodeEditor.new.set_input("SELECT 2")
 
       expect(page).to have_css(".query-run-split__primary", text: I18n.t("js.explorer.saverun"))
-    end
 
-    # parity: plugin-data-explorer.query-runner.renders-chart-table-toggle-export
-    it "renders the chart/table toggle + Export-as dropdown in the action bar after results load" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
+      find(".query-action-bar__left .btn-discard-query").click
+      expect(page).to have_css(".query-action-bar__left .btn-discard-query[disabled]")
+
       find(".query-run-split__primary").click
 
       expect(page).to have_css(".query-action-bar__right .query-results-modes")
@@ -91,10 +90,7 @@ RSpec.describe "Data explorer query runner" do
       expect(page).to have_css(".query-result-export__results-json")
       expect(page).to have_css(".query-result-export__results-csv")
       expect(page).to have_css(".query-result-export__query-json")
-    end
 
-    # parity: plugin-data-explorer.query-runner.hides-edit-save-discard-default
-    it "hides Edit/Save/Discard on default queries" do
       visit("/admin/plugins/discourse-data-explorer/queries/-1")
       expect(page).to have_css(".query-action-bar__left .query-run-split__primary")
 
@@ -117,14 +113,12 @@ RSpec.describe "Data explorer query runner" do
     fab!(:query_group_1) { Fabricate(:query_group, query: query_1, group: group) }
 
     # parity: plugin-data-explorer.query-runner.pre-fills-field-default-param
-    it "pre-fills the field with the default param" do
+    # parity: plugin-data-explorer.query-runner.edit-custom-name
+    it "pre-fills the default param on the group report and allows editing the custom name" do
       query_runner.visit_group_report("group", query_1.id)
 
       expect(query_runner).to have_param_field("limit", "42")
-    end
 
-    # parity: plugin-data-explorer.query-runner.edit-custom-name
-    it "allows to edit custom name" do
       query_runner.visit_admin_query(query_1.id).run_query.click_edit_name
       query_runner.fill_query_name("My custom name edited").click_save_and_run
 
@@ -144,25 +138,18 @@ RSpec.describe "Data explorer query runner" do
     end
 
     # parity: plugin-data-explorer.query-runner.redirects-explorer-queries-id-new
-    it "redirects /explorer/queries/:id to the new url format" do
+    # parity: plugin-data-explorer.query-runner.redirects-explorer-queries-new-url
+    # parity: plugin-data-explorer.query-runner.redirects-explorer-new-url-format
+    it "redirects legacy /explorer urls to the new url format" do
       visit("/admin/plugins/explorer/queries/#{query_1.id}")
-
       expect(page).to have_current_path(
         "/admin/plugins/discourse-data-explorer/queries/#{query_1.id}",
       )
-    end
 
-    # parity: plugin-data-explorer.query-runner.redirects-explorer-queries-new-url
-    it "redirects /explorer/queries to the new url format" do
       visit("/admin/plugins/explorer/queries")
-
       expect(page).to have_current_path("/admin/plugins/discourse-data-explorer/queries")
-    end
 
-    # parity: plugin-data-explorer.query-runner.redirects-explorer-new-url-format
-    it "redirects /explorer to the new url format" do
       visit("/admin/plugins/explorer")
-
       expect(page).to have_current_path("/admin/plugins/discourse-data-explorer/queries")
     end
   end
@@ -190,7 +177,8 @@ RSpec.describe "Data explorer query runner" do
     before { DiscourseDataExplorer::QueryRunner.invalidate(query.id) }
 
     # parity: plugin-data-explorer.query-runner.caches-results-them-reload
-    it "caches results and shows them on reload" do
+    # parity: plugin-data-explorer.query-runner.forces-fresh-execution-run-1
+    it "caches results on reload and forces fresh execution with ?run=true" do
       query_runner.visit_admin_query(query.id)
       expect(query_runner).to have_query_name(query.name)
       expect(query_runner).to have_no_result_header
@@ -221,13 +209,6 @@ RSpec.describe "Data explorer query runner" do
       expect(query_runner).to have_result_header
       expect(query_runner).to have_result_row_count(4)
       expect(query_runner).to have_cached_result_notice
-    end
-
-    # parity: plugin-data-explorer.query-runner.forces-fresh-execution-run-1
-    it "forces fresh execution with ?run=1 even when cache exists" do
-      query_runner.visit_admin_query(query.id)
-      query_runner.run_query
-      expect(query_runner).to have_result_header
 
       query_runner.visit_admin_query(query.id, query_string: "run=true")
       expect(query_runner).to have_result_header

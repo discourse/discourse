@@ -12,7 +12,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Follows the replies around one post. reply_ids lists the IDs of every reply below it, direct_replies returns up to 20 posts that reply to it, with an excerpt of each, and reply_history returns the posts it replies to. Use read_post for a post's full text.",
+              "Follows the replies around one post. reply_ids lists the IDs of every reply below it, direct_replies returns up to 20 posts that reply to it, with an excerpt of each, and reply_history returns the posts it replies to. Use discourse_read_post for a post's full text.",
             parameters: mcp_parameters(:post_id, :mode, :after_post_number),
           }
         end

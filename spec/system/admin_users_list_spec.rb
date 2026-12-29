@@ -11,22 +11,6 @@ describe "Admin Users Page" do
 
   before { sign_in(current_user) }
 
-  # parity: users.bulk.select-all
-  it "selects and clears all actionable users with the bulk select buttons" do
-    admin_users_page.visit
-    admin_users_page.bulk_select_button.click
-
-    admin_users_page.bulk_select_all_button.click
-    expect(admin_users_page.user_row(user_1.id).bulk_select_checkbox).to be_checked
-    expect(admin_users_page.user_row(user_2.id).bulk_select_checkbox).to be_checked
-    expect(admin_users_page.user_row(user_3.id).bulk_select_checkbox).to be_checked
-    expect(admin_users_page).to have_bulk_actions_dropdown
-
-    admin_users_page.bulk_clear_all_button.click
-    expect(admin_users_page.user_row(user_1.id).bulk_select_checkbox).not_to be_checked
-    expect(admin_users_page).to have_no_bulk_actions_dropdown
-  end
-
   describe "bulk user delete" do
     let(:confirmation_modal) { PageObjects::Modals::BulkUserDeleteConfirmation.new }
 
@@ -41,28 +25,14 @@ describe "Admin Users Page" do
       end
     end
 
+    # parity: users.bulk.select-all
     # parity: users.bulk.protected-disabled
-    it "disables checkboxes for users that can't be deleted or suspended" do
-      admin_users_page.visit
-
-      admin_users_page.bulk_select_button.click
-
-      expect(admin_users_page.user_row(current_user.id).bulk_select_checkbox.disabled?).to eq(true)
-      expect(admin_users_page.user_row(another_admin.id).bulk_select_checkbox.disabled?).to eq(true)
-      expect(admin_users_page.user_row(user_1.id).bulk_select_checkbox.disabled?).to eq(false)
-
-      admin_users_page.user_row(another_admin.id).bulk_select_checkbox.hover
-      expect(PageObjects::Components::Tooltips.new("bulk-action-unavailable-reason")).to be_present(
-        text: I18n.t("admin_js.admin.users.bulk_actions.staff_cant_be_actioned"),
-      )
-    end
-
     # parity: users.bulk.toggle
-    it "has a button that toggles the bulk select checkboxes" do
+    # parity: users.bulk.delete.confirm
+    it "toggles bulk select, disables staff checkboxes, validates confirmation phrases, and deletes selected users" do
       admin_users_page.visit
 
       expect(admin_users_page).to have_users([user_1.id, user_2.id, user_3.id])
-
       expect(admin_users_page.user_row(user_1.id)).to have_no_bulk_select_checkbox
       expect(admin_users_page.user_row(user_2.id)).to have_no_bulk_select_checkbox
       expect(admin_users_page.user_row(user_3.id)).to have_no_bulk_select_checkbox
@@ -72,12 +42,37 @@ describe "Admin Users Page" do
       expect(admin_users_page.user_row(user_1.id)).to have_bulk_select_checkbox
       expect(admin_users_page.user_row(user_2.id)).to have_bulk_select_checkbox
       expect(admin_users_page.user_row(user_3.id)).to have_bulk_select_checkbox
+      expect(admin_users_page).to have_no_bulk_actions_dropdown
 
+      expect(admin_users_page.user_row(current_user.id).bulk_select_checkbox.disabled?).to eq(true)
+      expect(admin_users_page.user_row(another_admin.id).bulk_select_checkbox.disabled?).to eq(true)
+      expect(admin_users_page.user_row(user_1.id).bulk_select_checkbox.disabled?).to eq(false)
+
+      admin_users_page.user_row(another_admin.id).bulk_select_checkbox.hover
+      expect(PageObjects::Components::Tooltips.new("bulk-action-unavailable-reason")).to be_present(
+        text: I18n.t("admin_js.admin.users.bulk_actions.staff_cant_be_actioned"),
+      )
+
+      admin_users_page.bulk_select_all_button.click
+      expect(admin_users_page.user_row(user_1.id).bulk_select_checkbox).to be_checked
+      expect(admin_users_page.user_row(user_2.id).bulk_select_checkbox).to be_checked
+      expect(admin_users_page.user_row(user_3.id).bulk_select_checkbox).to be_checked
+      expect(admin_users_page).to have_bulk_actions_dropdown
+
+      admin_users_page.bulk_clear_all_button.click
+      expect(admin_users_page.user_row(user_1.id).bulk_select_checkbox).not_to be_checked
       expect(admin_users_page).to have_no_bulk_actions_dropdown
 
       admin_users_page.user_row(user_1.id).bulk_select_checkbox.click
-
       expect(admin_users_page).to have_bulk_actions_dropdown
+
+      admin_users_page.bulk_actions_dropdown.expand
+      admin_users_page.bulk_actions_dropdown.option(".bulk-delete").click
+      expect(confirmation_modal).to be_open
+      expect(confirmation_modal).to have_confirm_button_disabled
+      confirmation_modal.fill_in_confirmation_phrase(user_count: 1, upcase: true)
+      expect(confirmation_modal).to have_confirm_button_enabled
+      confirmation_modal.close
 
       admin_users_page.user_row(user_2.id).bulk_select_checkbox.click
       admin_users_page.bulk_actions_dropdown.expand
@@ -111,22 +106,6 @@ describe "Admin Users Page" do
 
       expect(admin_users_page).to have_no_users([user_1.id, user_2.id])
       expect(User.where(id: [user_1.id, user_2.id]).count).to eq(0)
-    end
-
-    # parity: users.bulk.delete.confirm
-    it "accepts the confirmation phrase case-insensitively" do
-      admin_users_page.visit
-      admin_users_page.bulk_select_button.click
-
-      admin_users_page.user_row(user_1.id).bulk_select_checkbox.click
-      admin_users_page.bulk_actions_dropdown.expand
-      admin_users_page.bulk_actions_dropdown.option(".bulk-delete").click
-
-      expect(confirmation_modal).to be_open
-      expect(confirmation_modal).to have_confirm_button_disabled
-
-      confirmation_modal.fill_in_confirmation_phrase(user_count: 1, upcase: true)
-      expect(confirmation_modal).to have_confirm_button_enabled
     end
 
     # parity: users.bulk.keeps-selection-on-search
@@ -277,7 +256,11 @@ describe "Admin Users Page" do
 
   context "when visiting an admin's page" do
     # parity: users.list.happy-path
-    it "shows the active users and breadcrumbs, and only shows emails on request" do
+    # parity: users.list.suspended
+    # parity: users.list.silenced
+    # parity: users.header.send-invites.redirect
+    # parity: users.header.export-csv
+    it "shows active, suspended, and silenced user lists, reveals emails on request, exports CSV, and links to invites" do
       admin_users_page.visit
       expect(admin_users_page).to have_active_tab("active")
       expect(page).to have_css(".directory-table__cell.username")
@@ -288,43 +271,26 @@ describe "Admin Users Page" do
       expect(admin_users_page).to have_no_emails
       admin_users_page.click_show_emails
       expect(admin_users_page).to have_emails
-    end
 
-    # parity: users.list.suspended
-    it "shows list of suspended users" do
-      admin_users_page.visit
       admin_users_page.click_tab("suspended")
       expect(admin_users_page).to have_active_tab("suspended")
       expect(admin_users_page).to have_none_users
-    end
 
-    # parity: users.list.silenced
-    it "shows list of silenced users" do
-      admin_users_page.visit
       user_1.update!(silenced_till: 1.day.from_now)
       admin_users_page.click_tab("silenced")
       expect(admin_users_page).to have_active_tab("silenced")
       expect(page).to have_css(".users-list.silenced")
       expect(admin_users_page).to have_users([user_1.id])
-    end
 
-    # parity: users.header.send-invites.redirect
-    it "redirect to invites page" do
-      admin_users_page.visit
-      admin_users_page.click_tab("settings")
-      admin_users_page.click_send_invites
-
-      expect(page).to have_current_path("/u/#{current_user.username}/invited/pending")
-    end
-
-    # parity: users.header.export-csv
-    it "allows to export users" do
-      admin_users_page.visit
       admin_users_page.click_tab("settings")
       admin_users_page.click_export
-
       expect(page).to have_css(".dialog-body")
       expect(page).to have_content(I18n.t("admin_js.admin.export_csv.success"))
+      find(".dialog-footer .btn-primary").click
+      expect(page).to have_no_css(".dialog-body")
+
+      admin_users_page.click_send_invites
+      expect(page).to have_current_path("/u/#{current_user.username}/invited/pending")
     end
   end
 end

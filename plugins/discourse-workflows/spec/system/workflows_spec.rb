@@ -14,9 +14,28 @@ RSpec.describe "Discourse Workflows" do
   end
 
   # parity: plugin-workflows.workflows.creates-workflow-switches-between-modifying
-  it "creates a workflow and switches between modifying and replacing topic tags" do
+  # parity: plugin-workflows.workflows.creates-workflow-condition-node
+  # parity: plugin-workflows.new.unsaved
+  it "creates workflows with topic tag and condition nodes and switches tag modes" do
     topic = Fabricate(:topic)
     tag = Fabricate(:tag)
+
+    workflows_page.visit_index.click_create_first_workflow
+    expect(editor_page).to have_empty_state_add_node
+    expect(page).to have_css(".admin-plugin-config-page__top-nav-item.active", text: "Workflows")
+    expect(DiscourseWorkflows::Workflow.count).to eq(0)
+
+    editor_page.edit_name("Close old topics")
+    expect(page).to have_css(".workflows-show-nav")
+    expect(editor_page).to have_name("Close old topics")
+
+    editor_page.click_empty_state_add_node
+    editor_page.select_node_type("trigger:topic_closed")
+    editor_page.click_add_node
+    editor_page.select_node_type("condition:if")
+
+    workflows_page.visit_index
+    expect(workflows_page).to have_workflow("Close old topics")
 
     editor_page.visit_new
     editor_page.click_empty_state_add_node
@@ -71,17 +90,18 @@ RSpec.describe "Discourse Workflows" do
   end
 
   # parity: plugin-workflows.workflows.keeps-operation-expression-tag-picker
-  it "keeps the operation expression and tag picker for existing topic tag nodes" do
-    node_id = "topic-tags"
-    topic = Fabricate(:topic)
+  # parity: plugin-workflows.workflows.upgrades-deprecated-node-latest-version
+  # parity: plugin-workflows.workflows.scope-post-trigger-specific-topics
+  it "preserves legacy topic tag fields, upgrades deprecated nodes, and scopes post triggers to topics" do
+    topic = Fabricate(:post).topic
     tag = Fabricate(:tag)
-    workflow =
+    legacy_workflow =
       Fabricate(
         :discourse_workflows_workflow,
         created_by: admin,
         nodes: [
           {
-            "id" => node_id,
+            "id" => "topic-tags",
             "type" => "action:topic_tags",
             "typeVersion" => "1.0",
             "name" => "Legacy topic tags",
@@ -93,22 +113,13 @@ RSpec.describe "Discourse Workflows" do
           },
         ],
       )
-
-    editor_page.visit_node(workflow, node_id)
-
-    expect(editor_page).to have_legacy_topic_tag_fields
-  end
-
-  # parity: plugin-workflows.workflows.upgrades-deprecated-node-latest-version
-  it "upgrades a deprecated node to its latest version" do
-    node_id = "post-edited"
-    workflow =
+    deprecated_workflow =
       Fabricate(
         :discourse_workflows_workflow,
         created_by: admin,
         nodes: [
           {
-            "id" => node_id,
+            "id" => "post-edited",
             "type" => "trigger:post_edited",
             "typeVersion" => "1.0",
             "name" => "Post edited",
@@ -117,40 +128,7 @@ RSpec.describe "Discourse Workflows" do
           },
         ],
       )
-
-    editor_page.visit_node(workflow, node_id)
-    find(".workflows-deprecation-notice__upgrade").click
-
-    expect(editor_page).to have_node_configurator
-    expect(page).to have_no_css(".workflows-deprecation-notice")
-    expect(workflow.reload.nodes.first["typeVersion"]).to eq("2.0")
-  end
-
-  # parity: plugin-workflows.workflows.creates-workflow-condition-node
-  # parity: plugin-workflows.new.unsaved
-  it "creates a workflow with condition node" do
-    workflows_page.visit_index.click_create_first_workflow
-    expect(editor_page).to have_empty_state_add_node
-    expect(page).to have_css(".admin-plugin-config-page__top-nav-item.active", text: "Workflows")
-    expect(DiscourseWorkflows::Workflow.count).to eq(0)
-
-    editor_page.edit_name("Close old topics")
-    expect(page).to have_css(".workflows-show-nav")
-    expect(editor_page).to have_name("Close old topics")
-
-    editor_page.click_empty_state_add_node
-    editor_page.select_node_type("trigger:topic_closed")
-    editor_page.click_add_node
-    editor_page.select_node_type("condition:if")
-
-    workflows_page.visit_index
-    expect(workflows_page).to have_workflow("Close old topics")
-  end
-
-  # parity: plugin-workflows.workflows.scope-post-trigger-specific-topics
-  it "lets an admin scope a post trigger to specific topics" do
-    topic = Fabricate(:post).topic
-    workflow =
+    post_trigger_workflow =
       Fabricate(
         :discourse_workflows_workflow,
         created_by: admin,
@@ -166,7 +144,17 @@ RSpec.describe "Discourse Workflows" do
         ],
       )
 
-    editor_page.visit_node(workflow, "post-created")
+    editor_page.visit_node(legacy_workflow, "topic-tags")
+    expect(editor_page).to have_legacy_topic_tag_fields
+
+    editor_page.visit_node(deprecated_workflow, "post-edited")
+    find(".workflows-deprecation-notice__upgrade").click
+
+    expect(editor_page).to have_node_configurator
+    expect(page).to have_no_css(".workflows-deprecation-notice")
+    expect(deprecated_workflow.reload.nodes.first["typeVersion"]).to eq("2.0")
+
+    editor_page.visit_node(post_trigger_workflow, "post-created")
     editor_page.filter_by_topic(topic)
     expect(editor_page).to have_saved_node_configuration
     page.refresh
@@ -223,9 +211,17 @@ RSpec.describe "Discourse Workflows" do
   end
 
   # parity: plugin-workflows.workflows.renders-failed-run-warning-icon
-  it "renders the failed-run warning icon based on the most recent execution" do
-    failed_workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-    recovered_workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
+  # parity: plugin-workflows.workflows.opens-user-card-creator
+  # parity: plugin-workflows.workflows.opens-workflow-edit-button
+  # parity: plugin-workflows.workflows.deletes-workflow-row-menu
+  it "shows failed-run warnings, opens creator cards, deletes workflows, and opens the editor" do
+    creator = Fabricate(:user)
+    failed_workflow = Fabricate(:discourse_workflows_workflow, name: "Failed", created_by: creator)
+    recovered_workflow =
+      Fabricate(:discourse_workflows_workflow, name: "Survivor", created_by: admin)
+    doomed_workflow = Fabricate(:discourse_workflows_workflow, name: "Doomed", created_by: admin)
+    user_card = PageObjects::Components::UserCard.new
+    dialog = PageObjects::Components::Dialog.new
 
     Fabricate(
       :discourse_workflows_error_execution,
@@ -248,43 +244,22 @@ RSpec.describe "Discourse Workflows" do
     expect(workflows_page).to have_failed_workflow(failed_workflow)
     expect(workflows_page).to have_workflow(recovered_workflow.name)
     expect(workflows_page).to have_no_failed_workflow(recovered_workflow)
-  end
 
-  # parity: plugin-workflows.workflows.opens-user-card-creator
-  it "opens a user card from the creator" do
-    creator = Fabricate(:user)
-    workflow = Fabricate(:discourse_workflows_workflow, created_by: creator)
-    user_card = PageObjects::Components::UserCard.new
-
-    workflows_page.visit_index
-
-    workflows_page.click_creator(workflow)
+    workflows_page.click_creator(failed_workflow)
     expect(user_card).to be_showing_user(creator.username)
-  end
+    page.send_keys(:escape)
 
-  # parity: plugin-workflows.workflows.opens-workflow-edit-button
-  it "opens a workflow from the edit button" do
-    workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
-
-    workflows_page.visit_index
-    workflows_page.click_edit(workflow)
-
-    expect(page).to have_current_path("/admin/plugins/discourse-workflows/workflows/#{workflow.id}")
-  end
-
-  # parity: plugin-workflows.workflows.deletes-workflow-row-menu
-  it "deletes a workflow from the row menu" do
-    workflow = Fabricate(:discourse_workflows_workflow, name: "Doomed", created_by: admin)
-    Fabricate(:discourse_workflows_workflow, name: "Survivor", created_by: admin)
-    dialog = PageObjects::Components::Dialog.new
-
-    workflows_page.visit_index
-    workflows_page.click_delete(workflow)
+    workflows_page.click_delete(doomed_workflow)
     dialog.click_danger
 
     expect(workflows_page).to have_no_workflow("Doomed")
     expect(workflows_page).to have_workflow("Survivor")
-    expect(DiscourseWorkflows::Workflow.exists?(workflow.id)).to eq(false)
+    expect(DiscourseWorkflows::Workflow.exists?(doomed_workflow.id)).to eq(false)
+
+    workflows_page.click_edit(recovered_workflow)
+    expect(page).to have_current_path(
+      "/admin/plugins/discourse-workflows/workflows/#{recovered_workflow.id}",
+    )
   end
 
   context "with workflow tags" do
@@ -306,7 +281,8 @@ RSpec.describe "Discourse Workflows" do
     end
 
     # parity: plugin-workflows.workflows.filters-list-tag-row-chip
-    it "filters the list by tag from a row chip and from the tag filter" do
+    # parity: plugin-workflows.workflows.adds-tag-editor-header-even
+    it "filters by tag on the index and adds a header tag when core tagging is disabled" do
       workflows_page.visit_index
 
       expect(workflows_page).to have_workflow_tag(ops_workflow, "ops")
@@ -323,10 +299,7 @@ RSpec.describe "Discourse Workflows" do
       workflows_page.filter_by_tag("billing")
       expect(workflows_page).to have_workflow("Billing workflow")
       expect(workflows_page).to have_no_workflow("Ops workflow")
-    end
 
-    # parity: plugin-workflows.workflows.adds-tag-editor-header-even
-    it "adds a tag from the editor header even when core tagging is disabled" do
       SiteSetting.tagging_enabled = false
 
       editor_page.visit(billing_workflow.id)
@@ -410,7 +383,9 @@ RSpec.describe "Discourse Workflows" do
     end
 
     # parity: plugin-workflows.workflows.not-save-workflow-nothing-changed
-    it "does not save the workflow when nothing changed" do
+    # parity: plugin-workflows.workflows.reopen-same-configured-node-after
+    # parity: plugin-workflows.workflows.returns-workflow-linked-node-missing
+    it "avoids saving unchanged nodes, reopens configured nodes across refresh, and handles missing or unavailable nodes" do
       updates =
         count_workflow_updates do
           editor_page.visit(workflow.id)
@@ -427,10 +402,7 @@ RSpec.describe "Discourse Workflows" do
         end
 
       expect(updates).to eq(0)
-    end
 
-    # parity: plugin-workflows.workflows.reopen-same-configured-node-after
-    it "lets an admin reopen the same configured node after a refresh" do
       editor_page.visit_node(workflow, node_id)
 
       expect(editor_page).to have_node_path(workflow, node_id)
@@ -443,10 +415,7 @@ RSpec.describe "Discourse Workflows" do
 
       expect(editor_page).to have_node_path(workflow, node_id)
       expect(editor_page).to have_node_configurator(name: "Refreshable manual trigger")
-    end
 
-    # parity: plugin-workflows.workflows.returns-workflow-linked-node-missing
-    it "returns an admin to the workflow when a linked node is missing or unavailable" do
       editor_page.visit_node(workflow, "missing-node")
 
       expect(editor_page).to have_workflow_path(workflow)
