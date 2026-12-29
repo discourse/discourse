@@ -258,15 +258,8 @@ class User < ActiveRecord::Base
 
   # Skip validating email, for example from a particular auth provider plugin
   attr_accessor :skip_email_validation
-<<<<<<< refs/backport/target
-=======
   attr_accessor :keep_password_on_activation
   attr_accessor :verified_associated_account_id
-  attr_accessor :enforce_username_restrictions
-
-  # DiscourseConnect is authoritative for usernames, so watched words must not block SSO users.
-  attr_accessor :skip_username_watched_words_validation
->>>>>>> refs/backport/source
 
   # Whether we need to be sending a system message after creation
   attr_accessor :send_welcome_message
@@ -2396,12 +2389,6 @@ class User < ActiveRecord::Base
 
   private
 
-<<<<<<< refs/backport/target
-  # Authorized apps (user API keys) as listed under Preferences > Security.
-  def revoke_connected_apps!
-    user_api_keys = UserApiKey.active.where(user_id: id).update_all(revoked_at: Time.current)
-    @revoked_connected_apps = { user_api_keys: }
-=======
   def discard_unverified_credentials
     return if keep_password_on_activation || !unverified_registration?
 
@@ -2414,84 +2401,10 @@ class User < ActiveRecord::Base
     association(:user_associated_accounts).reset
   end
 
-  def publish_stored_notifications_state
-    self.class.uncached do
-      stored = self.class.find_by(id:)
-      next if !stored
-
-      MessageBus.publish("/notification/#{id}", stored.notifications_state, user_ids: [id])
-    end
-  end
-
-  # Called inside the transaction that needs the lock. If the master is gone,
-  # serialize local cleanup on the orphan itself, but never yield it as a master.
-  def lock_credential_identity
-    master_id = AnonymousUser.where(user_id: id).pick(:master_user_id)
-    identity = User.lock.find_by(id: master_id || id)
-    User.lock.find_by(id: id) if master_id && !identity
-    identity
-  end
-
-  def with_password_change_revocation
-    @revoked_connected_apps = nil
-    with_credential_lock do |identity|
-      next unless yield
-
-      # A shadow shares the lock, but a password change is local maintenance.
-      revoke_credentials!(
-        family: identity == self ? identity : nil,
-        include_connected_apps: revoke_connected_apps_on_password_change,
-      )
-      email_tokens.where("not expired").update_all(expired: true)
-    end
-  end
-
-  def clear_raw_password
-    @raw_password = nil
-    @password_required = false
-  end
-
-  def revoke_credentials_before_destroy
-    # Hold the same lock as an exchange until the deletion commits. On shadow
-    # deletion the dependent associations remove only that shadow's credentials.
-    with_credential_lock { |identity| revoke_credentials!(family: identity) if identity == self }
-  end
-
-  def revoke_credentials!(family:, include_connected_apps: false)
-    # Without a family identity, revoke only credentials owned by this shadow.
-    shadow_ids = family ? family.anonymous_user_shadows.pluck(:user_id) : [id]
-    user_ids = family ? [family.id, *shadow_ids] : shadow_ids
-
-    UserAuthToken.where(user_id: user_ids).find_each(&:destroy!)
-    if shadow_ids.present?
-      UserApiKey.where(user_id: shadow_ids, revoked_at: nil).update_all(revoked_at: Time.current)
-    end
-    revoke_connected_apps!(user_ids:, owner_ids: user_ids - shadow_ids) if include_connected_apps
-    PushSubscription.where(user_id: user_ids).delete_all
-  end
-
-  # Authorized apps (user API keys and MCP authorizations) as listed under
-  # Preferences > Security. Revoking an MCP authorization also stops its
-  # outstanding codes, since code exchange checks the authorization.
-  def revoke_connected_apps!(user_ids:, owner_ids:)
-    now = Time.current
-    user_api_keys = UserApiKey.active.where(user_id: owner_ids).update_all(revoked_at: now)
-
-    mcp_authorizations =
-      McpOauthAuthorization.where(user_id: user_ids, revoked_at: nil).order(:id).lock.to_a
-    mcp_authorizations.each do |authorization|
-      authorization.revoke!(by_user: self, reason: "password_reset")
-    end
-
-    @revoked_connected_apps = {
-      user_api_keys: user_api_keys,
-      mcp_authorizations: mcp_authorizations.size,
-    }
-  end
-
-  def locale_is_allowed
-    errors.add(:locale, :invalid) if !locale_allowed?
->>>>>>> refs/backport/source
+  # Authorized apps (user API keys) as listed under Preferences > Security.
+  def revoke_connected_apps!
+    user_api_keys = UserApiKey.active.where(user_id: id).update_all(revoked_at: Time.current)
+    @revoked_connected_apps = { user_api_keys: }
   end
 
   def deactivate_anonymous_shadow_users!

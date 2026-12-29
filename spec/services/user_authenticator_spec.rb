@@ -42,7 +42,7 @@ RSpec.describe UserAuthenticator do
       user = Fabricate(:staged, active: false, last_seen_at: 1.year.ago)
       Fabricate(:email_token, user:, confirmed: true)
 
-      UserAuthenticator.new(user, {}).unstage!(signup_email: user.email)
+      UserAuthenticator.new(user, {}).unstage!
 
       expect(user.reload).to be_unverified_registration
     end

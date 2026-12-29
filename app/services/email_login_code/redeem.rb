@@ -132,13 +132,8 @@ class EmailLoginCode::Redeem
     !user.active?
   end
 
-<<<<<<< refs/backport/target
   def activate_user(user:, params:)
-    user.activate(params.email, invalidate_unverified_password: true)
-=======
-  def activate_user(user:, existing_user:, params:)
     user.activate(params.email)
->>>>>>> refs/backport/source
     fail!("activation failed") if !user.active?
     user.send_welcome_message = true
   end

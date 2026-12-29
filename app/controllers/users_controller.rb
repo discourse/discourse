@@ -738,7 +738,7 @@ class UsersController < ApplicationController
       staged_user.with_lock do
         if staged_user.staged? && staged_user.email == email
           staged_user.active = false
-          staged_user.unstage!
+          UserAuthenticator.new(staged_user, server_session).unstage!
           create_user_from_params(staged_user, new_user_params)
         else
           fail_with("login.something_already_taken")
@@ -1233,12 +1233,6 @@ class UsersController < ApplicationController
     if !current_user&.staff? && @user.id != session[SessionController::ACTIVATE_USER_KEY]
       raise Discourse::InvalidAccess.new
     end
-
-<<<<<<< refs/backport/target
-    session.delete(SessionController::ACTIVATE_USER_KEY)
-=======
-    raise Discourse::NotFound if @user.blank?
->>>>>>> refs/backport/source
 
     if @user.active && @user.email_confirmed?
       render_json_error(I18n.t("activation.activated"), status: 409)

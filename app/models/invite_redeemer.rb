@@ -186,7 +186,7 @@ class InviteRedeemer
             .where.not(id: authenticator.authenticated_associated_account_id(email: email))
             .destroy_all
         end
-        user.unstage!
+        authenticator.unstage!
       end
       user ||= User.new
       authenticator ||= UserAuthenticator.new(user, session, require_password: false)
@@ -246,11 +246,7 @@ class InviteRedeemer
         raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
       end
 
-<<<<<<< refs/backport/target
-      user.activate if verified_by_invite_token
-=======
-      user.activate(keep_password: true) if email_verified || verified_by_invite_token
->>>>>>> refs/backport/source
+      user.activate(keep_password: true) if verified_by_invite_token
 
       User.find(user.id)
     end

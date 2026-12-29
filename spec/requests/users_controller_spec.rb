@@ -1233,62 +1233,6 @@ RSpec.describe UsersController do
       post "/u.json", params: post_user_params.merge(extra_params)
     end
 
-<<<<<<< refs/backport/target
-=======
-    it "does not log in the registrant when the email owner activates the account before signup finishes" do
-      activated = false
-      allow_any_instance_of(User).to receive(:save).and_wrap_original do |save, *args|
-        saved = save.call(*args)
-        if saved && !activated && (created_user = User.find_by_email(post_user_params[:email]))
-          activated = true
-          token =
-            Fabricate(:email_token, user: created_user, scope: EmailToken.scopes[:email_login])
-          EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])
-        end
-        saved
-      end
-
-      post_user
-
-      expect(response.parsed_body["success"]).to eq(false)
-      expect(session[:current_user_id]).to be_nil
-      expect(User.find_by_email(post_user_params[:email])).to be_active
-    end
-
-    it "rejects signup from a logged-in browser session" do
-      sign_in(user1)
-
-      expect { post_user }.not_to change { User.count }
-
-      expect(response.status).to eq(403)
-    end
-
-    it "returns 400 when username is not a string" do
-      expect { post_user(username: ["a" * 500]) }.not_to change { User.count }
-
-      expect(response.status).to eq(400)
-    end
-
-    it "rejects signup from an admin browser session" do
-      sign_in(admin)
-
-      expect { post_user }.not_to change { User.count }
-
-      expect(response.status).to eq(403)
-    end
-
-    it "allows signup with an API key" do
-      api_key = Fabricate(:api_key, user: user1)
-
-      expect do
-        post "/u.json", params: post_user_params, headers: { HTTP_API_KEY: api_key.key }
-      end.to change { User.count }.by(1)
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["success"]).to eq(true)
-    end
-
->>>>>>> refs/backport/source
     it "accepts only signup fields from anonymous registration" do
       visible_field = Fabricate(:user_field, show_on_signup: true, editable: false)
       hidden_field = Fabricate(:user_field, show_on_signup: false, editable: false)
@@ -1358,11 +1302,7 @@ RSpec.describe UsersController do
           activated = true
           token =
             Fabricate(:email_token, user: created_user, scope: EmailToken.scopes[:email_login])
-          EmailToken.confirm(
-            token.token,
-            scope: EmailToken.scopes[:email_login],
-            invalidate_unverified_password: true,
-          )
+          EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])
         end
         saved
       end
