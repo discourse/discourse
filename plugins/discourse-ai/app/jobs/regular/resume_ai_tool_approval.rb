@@ -91,7 +91,6 @@ module Jobs
       else
         playground.reply_to(
           post,
-          attributed_user: user,
           authorization_user_id: user.id,
           feature_name: "bot",
           auto_set_title: false,
