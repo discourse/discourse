@@ -43,34 +43,34 @@ export default class Backdrop extends Component<{
       backdropElement: HTMLDivElement,
       [sheet, opacityFn]: [Controller, Opacity | null]
     ) => {
-      if (
-        !opacityFn ||
-        !this.themeColorManager.getAndStoreUnderlyingThemeColorAsRGBArray()
-      ) {
+      if (!opacityFn) {
         return;
       }
 
+      // The outlet delegates opacity here even when the page color is unsupported.
       const dimmingOverlayId = guidFor(this);
-      const backgroundColor =
-        window.getComputedStyle(backdropElement).backgroundColor ||
-        "rgb(0,0,0)";
-
-      const overlay = this.themeColorManager.updateThemeColorDimmingOverlay({
-        abortRemoval: true,
-        dimmingOverlayId,
-        color: backgroundColor,
-        alpha: this.#themeColorDimmingAlpha,
-      });
+      const overlay =
+        this.themeColorManager.getAndStoreUnderlyingThemeColorAsRGBArray() &&
+        this.themeColorManager.updateThemeColorDimmingOverlay({
+          abortRemoval: true,
+          dimmingOverlayId,
+          color:
+            window.getComputedStyle(backdropElement).backgroundColor ||
+            "rgb(0,0,0)",
+          alpha: this.#themeColorDimmingAlpha,
+        });
 
       const unregisterTravelAnimation = sheet.registerTravelAnimation({
         callback: (progress: number) => {
           const opacity = opacityFn({ progress });
           this.#themeColorDimmingAlpha = opacity;
           backdropElement.style.setProperty("opacity", String(opacity));
-          this.themeColorManager.updateThemeColorDimmingOverlayAlphaValue(
-            overlay,
-            opacity
-          );
+          if (overlay) {
+            this.themeColorManager.updateThemeColorDimmingOverlayAlphaValue(
+              overlay,
+              opacity
+            );
+          }
         },
       });
 
@@ -127,11 +127,11 @@ export default class Backdrop extends Component<{
         @stackingAnimation={{@stackingAnimation}}
         @travelAnimation={{this.outletTravelAnimation}}
         {{this.syncBackdrop @sheet @swipeable}}
-        {{this.syncThemeColorDimming @sheet this.dimmingOpacity}}
         {{mergeSheetAttributes
           "backdrop"
           (if @sheet.scrollContainerShouldBePassThrough "no-pointer-events")
         }}
+        {{this.syncThemeColorDimming @sheet this.dimmingOpacity}}
       >
         {{yield}}
       </Outlet>

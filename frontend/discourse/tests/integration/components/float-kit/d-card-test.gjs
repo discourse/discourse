@@ -1,5 +1,6 @@
 import { click, find, render, waitFor, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DCard from "discourse/float-kit/components/d-card";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
@@ -10,6 +11,7 @@ import {
   testSheetEscape,
   waitForSheetOpen,
   waitForSheetUnmount,
+  withWebKitThemeColor,
 } from "discourse/tests/helpers/d-sheet-helper";
 
 module("Integration | Component | FloatKit | DCard", function (hooks) {
@@ -84,6 +86,26 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
         { opacity: "0.4" },
         "the card applies its configured backdrop animation"
       );
+  });
+
+  test("an unsupported WebKit theme color still allows the backdrop to animate", async function (assert) {
+    await withWebKitThemeColor(async (meta) => {
+      const color = "color(display-p3 1 0 0)";
+      meta.content = color;
+      sinon.stub(console, "warn");
+
+      await renderSheet(DCard);
+      await click(".open-sheet");
+      await waitForSheetOpen();
+
+      assert
+        .dom("[data-d-sheet~='backdrop']")
+        .hasStyle(
+          { opacity: "0.4" },
+          "the card applies its configured backdrop opacity"
+        );
+      assert.strictEqual(meta.content, color, "the page keeps its theme color");
+    });
   });
 
   test("yielded actions open and close through the root lifecycle", async function (assert) {
