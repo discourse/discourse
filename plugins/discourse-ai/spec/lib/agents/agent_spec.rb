@@ -142,7 +142,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
     tools = rendered.tools
 
-    expect(tools.find { |t| t.name == "search" }).to be_present
+    expect(tools.find { |t| t.name == "discourse_search" }).to be_present
     expect(tools.find { |t| t.name == "tags" }).to be_present
 
     # needs to be configured so it is not available
@@ -170,7 +170,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "can parse string that are wrapped in quotes" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           search_query: "\"quoted search term\"",
@@ -186,7 +186,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "enforces enums" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -202,7 +202,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -220,7 +220,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "can coerce integers" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",

@@ -52,6 +52,9 @@ en:
     live_livekit_recording_s3_access_key_id: "S3 access key for the recording bucket. Sent to the configured LiveKit server over HTTPS when starting a recording. Use credentials with write access limited to the recording location."
     live_livekit_recording_s3_secret_access_key: "S3 secret key for the recording bucket. Sent only to the configured LiveKit server over HTTPS, never to participants."
     live_livekit_recording_s3_endpoint: "Optional HTTPS endpoint for S3-compatible recording storage, without a path or trailing slash. Leave empty for AWS S3. Custom endpoints use path-style bucket addressing."
+    live_livekit_ingress_enabled: "Allow members of {{setting:live_livekit_ingress_allowed_groups}} to stream screen video and audio from OBS or another external encoder into LiveKit-backed rooms using LiveKit Ingress. Requires configured LiveKit credentials. Users must also be in {{setting:live_screen_share_allowed_groups}}."
+    live_livekit_ingress_allowed_groups: "Groups allowed to stream from OBS or another external encoder into LiveKit-backed rooms when {{setting:live_livekit_ingress_enabled}} is enabled. Empty disables OBS streaming. Users also need screen share permission through {{setting:live_screen_share_allowed_groups}}."
+    live_livekit_ingress_mode: "How LiveKit Ingress accepts and processes external streams. WHIP passthrough uses minimal server CPU; WHIP transcoded and RTMP transcode on the LiveKit Ingress server to add simulcast layers and stereo Opus audio."
     errors:
       live_livekit_agent_requires_cloud: "Configure a LiveKit Cloud URL, API key, and API secret before enabling the agent."
       live_livekit_agent_username_taken: "The username livekit_agent_bot is already in use. Rename that account before enabling the agent."
@@ -121,6 +124,10 @@ en:
       recording_not_active: "This call is not being recorded."
       recording_failed: "The recording could not be started. Contact your site administrator."
       recording_stop_failed: "The recording could not be stopped. Please try again."
+      ingress_unavailable: "OBS streaming is not available for this call."
+      ingress_not_allowed: "You are not allowed to stream from OBS in this room."
+      ingress_failed: "Could not start the OBS stream. Contact your site administrator."
+      ingress_stop_failed: "Could not stop the OBS stream on the server. Stop streaming directly in OBS Studio to disconnect immediately."
     reviewable_score_types:
       notify_moderators:
         pm_title: "A live room participant requires staff attention"

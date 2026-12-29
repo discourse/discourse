@@ -38,6 +38,10 @@ module Live
         finish_room(event)
       when "egress_ended"
         egress_ended(event)
+      when "ingress_started"
+        ingress_started(event)
+      when "ingress_ended"
+        ingress_ended(event)
       end
 
       head :ok
@@ -59,6 +63,10 @@ module Live
       room = event_room(event)
       return if room.nil?
 
+      if (obs_user_id = Livekit.obs_user_id(identity))
+        return Live::IngressManager.handle_obs_participant_join(room, obs_user_id)
+      end
+
       if AgentDispatcher.pending?(room.id) && !/\A[1-9]\d*\z/.match?(identity)
         return AgentManager.reconcile(room)
       end
@@ -75,6 +83,10 @@ module Live
       return if room.nil?
 
       identity = event.dig("participant", "identity").to_s
+      if (obs_user_id = Livekit.obs_user_id(identity))
+        return Live::IngressManager.handle_obs_participant_left(room, obs_user_id)
+      end
+
       if AgentDispatcher.pending?(room.id) && !/\A[1-9]\d*\z/.match?(identity)
         return AgentManager.reconcile(room)
       end
@@ -107,7 +119,10 @@ module Live
 
       # Successive calls share the room name, so a late finish from the
       # previous call must not drop grants made in the one now running.
-      Live::StageRoles.clear_session_speakers!(room) if Live::ParticipantTracker.vacant?(room.id)
+      if Live::ParticipantTracker.vacant?(room.id)
+        Live::IngressManager.stop_for_room!(room, clear_screen_state: false)
+        Live::StageRoles.clear_session_speakers!(room)
+      end
       AgentManager.evict_agents_in_room!(room, delete_room: false)
       Live::ParticipantTracker.clear_livekit_sids(room.id)
     end
@@ -125,6 +140,30 @@ module Live
       return if room.nil?
 
       Live::RecordingManager.handle_egress_ended(room, egress_info)
+    end
+
+    def ingress_started(event)
+      ingress_info = event["ingress_info"] || event["ingressInfo"]
+      room_name = ingress_info&.fetch("room_name", ingress_info["roomName"])
+      room_id = Livekit.room_id_from_name(room_name)
+      return if room_id.nil?
+
+      room = Live::Room.find_by(id: room_id)
+      return if room.nil?
+
+      Live::IngressManager.handle_ingress_started(room, ingress_info)
+    end
+
+    def ingress_ended(event)
+      ingress_info = event["ingress_info"] || event["ingressInfo"]
+      room_name = ingress_info&.fetch("room_name", ingress_info["roomName"])
+      room_id = Livekit.room_id_from_name(room_name)
+      return if room_id.nil?
+
+      room = Live::Room.find_by(id: room_id)
+      return if room.nil?
+
+      Live::IngressManager.handle_ingress_ended(room, ingress_info)
     end
 
     # Resolves the event's LiveKit room name back to a room, ignoring events
