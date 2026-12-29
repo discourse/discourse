@@ -19,8 +19,14 @@ class UserAuthenticator
   def start
     if authenticated?
       @user.active = true
+<<<<<<< refs/backport/target
       @auth_result.apply_user_attributes!
     end
+=======
+      @user.verified_associated_account_id = authenticated_associated_account_id
+    end
+    @auth_result.apply_user_attributes! if @auth_result && (authenticated? || !email_valid?)
+>>>>>>> refs/backport/source
 
     @user.password_required! if !@auth_result && @require_password
     @user.skip_email_validation = true if @auth_result && @auth_result.skip_email_validation
@@ -54,6 +60,18 @@ class UserAuthenticator
     @auth_result&.email_valid
   end
 
+<<<<<<< refs/backport/target
+=======
+  def unstage!(signup_email:)
+    if @user.email == signup_email && authenticated? && @auth_result.skip_email_validation
+      @user.skip_email_validation = true
+    end
+    @user.last_seen_at = nil
+    @user.unstage!
+    @user.email_tokens.where(confirmed: true).destroy_all
+  end
+
+>>>>>>> refs/backport/source
   def authenticated?(email: @user.email)
     return false if !@auth_result
     return false if email.blank?

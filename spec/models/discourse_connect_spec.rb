@@ -875,6 +875,18 @@ RSpec.describe DiscourseConnect do
       expect(user.active).to eq(true)
     end
 
+    it "removes unverified credentials when activating a registration matched by email" do
+      registrant = Fabricate(:inactive_user, email: sso.email)
+      Fabricate(:user_associated_account, user: registrant, provider_name: "github")
+
+      user = sso.lookup_or_create_user(ip_address)
+
+      expect(user).to eq(registrant)
+      expect(user).to be_active
+      expect(user).not_to have_password
+      expect(user.user_associated_accounts).to be_empty
+    end
+
     it "does not activate user when asked not to" do
       sso.require_activation = true
       user = sso.lookup_or_create_user(ip_address)
