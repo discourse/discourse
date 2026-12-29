@@ -7,6 +7,7 @@ class DiscourseDiff
   def initialize(before, after)
     @before = before
     @after = after
+    @remaining_comparisons = ONPDiff::MAX_COMPARISON_BUDGET
   end
 
   def inline_html
@@ -30,11 +31,7 @@ class DiscourseDiff
         end
 
         if i + 1 < block_by_block_diff.size && block_by_block_diff[i + 1][1] == opposite_op_code
-          diff =
-            ONPDiff.new(
-              tokenize_html(block_by_block_diff[first][0]),
-              tokenize_html(block_by_block_diff[second][0]),
-            ).diff
+          diff = html_block_diff(first, second)
           inline << generate_inline_html(diff)
           i += 1
         else
@@ -71,11 +68,7 @@ class DiscourseDiff
         end
 
         if i + 1 < block_by_block_diff.size && block_by_block_diff[i + 1][1] == opposite_op_code
-          diff =
-            ONPDiff.new(
-              tokenize_html(block_by_block_diff[first][0]),
-              tokenize_html(block_by_block_diff[second][0]),
-            ).diff
+          diff = html_block_diff(first, second)
           deleted, inserted = generate_side_by_side_html(diff)
           left << deleted
           right << inserted
@@ -119,7 +112,7 @@ class DiscourseDiff
               tokenize_line(line_by_line_diff[first][0]),
               tokenize_line(line_by_line_diff[second][0])
           end
-          diff = ONPDiff.new(before_tokens, after_tokens).short_diff
+          diff = within_budget(before_tokens, after_tokens, &:short_diff)
           deleted, inserted = generate_side_by_side_markdown(diff)
           table << "<td class=\"--previous\">#{deleted.join}</td>"
           table << "<td class=\"--current\">#{inserted.join}</td>"
@@ -144,12 +137,28 @@ class DiscourseDiff
 
   private
 
+  def within_budget(before, after)
+    onp_diff = ONPDiff.new(before, after, max_comparison_budget: @remaining_comparisons)
+    result = yield onp_diff
+    @remaining_comparisons -= onp_diff.comparisons_used
+    result
+  end
+
+  def html_block_diff(first, second)
+    @html_block_diffs ||= {}
+    @html_block_diffs[first] ||= within_budget(
+      tokenize_html(block_by_block_diff[first][0]),
+      tokenize_html(block_by_block_diff[second][0]),
+      &:diff
+    )
+  end
+
   def block_by_block_diff
     @block_by_block_diff ||=
       begin
         before_html = tokenize_html_blocks(@before)
         after_html = tokenize_html_blocks(@after)
-        ONPDiff.new(before_html, after_html).paragraph_diff
+        within_budget(before_html, after_html, &:paragraph_diff)
       end
   end
 
@@ -158,7 +167,7 @@ class DiscourseDiff
       begin
         before_markdown = tokenize_line(CGI.escapeHTML(@before))
         after_markdown = tokenize_line(CGI.escapeHTML(@after))
-        ONPDiff.new(before_markdown, after_markdown).short_diff
+        within_budget(before_markdown, after_markdown, &:short_diff)
       end
   end
 
