@@ -386,6 +386,51 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       }
     });
 
+    test("popup interactivity follows the sheet between existing hosts", async function (assert) {
+      const popup = document.createElement("button");
+      const host = document.createElement("div");
+      document.body.append(popup, host);
+
+      try {
+        store.flushInertOutside();
+        assert.false(popup.inert, "the popup starts above the sheet");
+
+        host.append(view);
+        await settled();
+        assert.true(popup.inert, "the sheet now covers the popup");
+
+        fixture.append(view);
+        await settled();
+        assert.false(popup.inert, "the popup is above the sheet again");
+        popup.click();
+        assert.false(sheet.requestDismiss.called, "the popup owns the click");
+      } finally {
+        popup.remove();
+        host.remove();
+      }
+    });
+
+    test("flushing a registered layer also protects a newly inserted popup", async function (assert) {
+      const layer = document.createElement("div");
+      const popup = document.createElement("button");
+      view.before(layer);
+      store.flushInertOutside();
+
+      try {
+        document.body.append(popup);
+        store.registerAutomaticLayerElement(layer);
+        store.flushInertOutside();
+        await settled();
+
+        assert.false(popup.inert, "both layers can receive focus");
+        popup.click();
+        assert.false(sheet.requestDismiss.called, "the popup owns the click");
+      } finally {
+        store.unregisterAutomaticLayerElement(layer);
+        popup.remove();
+      }
+    });
+
     test("tabbing from a reinserted popup still wraps into the sheet", async function (assert) {
       const control = document.createElement("button");
       view.append(control);
