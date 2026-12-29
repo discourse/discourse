@@ -76,6 +76,29 @@ module("Unit | Service | theme-color-manager", function (hooks) {
     assert.strictEqual(meta.content, "rgb(100%, 0%, 0%)");
   });
 
+  test("the backdrop color and travel opacity both affect dimming", function (assert) {
+    const overlay = dim("sheet", "rgba(0, 0, 0, 0.5)");
+    assert.strictEqual(
+      meta.content,
+      "rgb(191,191,191)",
+      "a half-opacity backdrop with a half-transparent color dims by a quarter"
+    );
+
+    manager.updateThemeColorDimmingOverlayAlphaValue(overlay, 1);
+    assert.strictEqual(
+      meta.content,
+      "rgb(128,128,128)",
+      "the background color stays translucent at full travel"
+    );
+
+    dim("sheet", "rgba(0, 0, 0, 0)");
+    assert.strictEqual(
+      meta.content,
+      "rgb(255,255,255)",
+      "a transparent background leaves the page color unchanged"
+    );
+  });
+
   test("the last backdrop restores the page color including its alpha", function (assert) {
     meta.content = "rgba(80, 120, 160, 0.5)";
     dim("sheet");

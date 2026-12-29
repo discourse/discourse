@@ -2,6 +2,7 @@ import Service from "@ember/service";
 
 type Overlay = {
   color: number[] | null;
+  colorAlpha?: number;
   alpha: number;
   removal?: ReturnType<typeof setTimeout>;
 };
@@ -34,7 +35,7 @@ export default class ThemeColorManager extends Service {
     const content = meta?.content ?? null;
     const rgb = this.#parseColor(
       content ?? getComputedStyle(document.body).backgroundColor
-    );
+    )?.rgb;
     if (!rgb) {
       // eslint-disable-next-line no-console
       console.warn(
@@ -49,7 +50,7 @@ export default class ThemeColorManager extends Service {
 
   /** Reapply active backdrops over a new page color. */
   updateUnderlyingThemeColor(color: string): void {
-    const rgb = this.#parseColor(color);
+    const rgb = this.#parseColor(color)?.rgb;
     if (!rgb) {
       throw new Error(
         "The color provided to `updateThemeColor` doesn't match `rgb()`, `rgba()`, or hexadecimal format."
@@ -81,8 +82,10 @@ export default class ThemeColorManager extends Service {
     if (abortRemoval) {
       clearTimeout(current?.removal);
     }
+    const parsedColor = this.#parseColor(color);
     const overlay = Object.assign(current ?? {}, {
-      color: this.#parseColor(color),
+      color: parsedColor?.rgb ?? null,
+      colorAlpha: parsedColor?.alpha,
       alpha,
     });
     this.#overlays.set(dimmingOverlayId, overlay);
@@ -142,10 +145,12 @@ export default class ThemeColorManager extends Service {
     }
 
     const result = [...rgb];
-    for (const { alpha, color } of this.#overlays.values()) {
+    for (const overlay of this.#overlays.values()) {
+      const { color, colorAlpha = 1 } = overlay;
       if (!color) {
         continue;
       }
+      const alpha = overlay.alpha * colorAlpha;
       for (let i = 0; i < 3; i++) {
         result[i] = (1 - alpha) * result[i] + alpha * color[i];
       }
@@ -153,11 +158,15 @@ export default class ThemeColorManager extends Service {
     meta.content = `rgb(${result.map(Math.round).join(",")})`;
   }
 
-  #parseColor(color: string): number[] | null {
+  #parseColor(color: string) {
     // CSSOM serializes hex and RGB colors to numeric rgb() or rgba() channels.
     const { style } = document.createElement("span");
     style.color = color;
-    const match = /^rgba?\((\d+), (\d+), (\d+)[,)]/.exec(style.color);
-    return match ? match.slice(1).map(Number) : null;
+    const match = /^rgba?\(([\d., ]+)\)$/.exec(style.color);
+    if (!match) {
+      return null;
+    }
+    const [red, green, blue, alpha = 1] = match[1].split(",").map(Number);
+    return { rgb: [red, green, blue], alpha };
   }
 }
