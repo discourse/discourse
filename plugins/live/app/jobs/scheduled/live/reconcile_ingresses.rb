@@ -10,7 +10,6 @@ module Jobs
       cluster_concurrency 1
 
       def execute(_args)
-        return unless SiteSetting.live_enabled
         return unless ::Live::Livekit.configured?
         return if ::Live::ParticipantTracker.active_ingress_room_ids.empty?
 

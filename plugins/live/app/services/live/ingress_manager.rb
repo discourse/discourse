@@ -18,7 +18,8 @@ module Live
 
     class << self
       def available_for?(room)
-        SiteSetting.live_livekit_ingress_enabled && Live::Livekit.configured? &&
+        SiteSetting.live_enabled && SiteSetting.live_livekit_ingress_enabled &&
+          Live::Livekit.configured? &&
           Live::ParticipantTracker.pinned_transport(room.id) == "livekit"
       end
 
@@ -158,6 +159,14 @@ module Live
         end
         pending.each do |entry|
           revoke_ingress_id!(room, entry[:ingress_id], user_id: entry[:user_id])
+          if entry[:user_id].to_i.positive? &&
+               !Live::ParticipantTracker.get_ingress(room.id, entry[:user_id]) &&
+               Live::Livekit.configured?
+            Live::Livekit::RoomServiceClient.expel(
+              Live::Livekit.room_name(room),
+              Live::Livekit.obs_identity(entry[:user_id]),
+            )
+          end
         end
       end
 

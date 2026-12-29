@@ -543,7 +543,7 @@ export default class LiveWebrtcService extends Service {
         camera: this.effectiveCameraQuality(roomId),
         screen: this.effectiveScreenQuality(roomId),
       }),
-      onTrack: (roomId, userId, track, streams, receiver) => {
+      onTrack: (roomId, userId, track, streams, receiver, options) => {
         const room = this.liveRooms.roomById(roomId);
         if (userId < 0 && (!room || !participantCanSpeak(room, userId))) {
           return;
@@ -553,7 +553,8 @@ export default class LiveWebrtcService extends Service {
           userId,
           track,
           streams,
-          receiver
+          receiver,
+          options
         );
       },
       removeRemoteStream: (roomId, userId) =>

@@ -243,6 +243,11 @@ module("Unit | Lib | livekit-session", function () {
       [],
       "passes empty streams array so OBS audio is routed to screenAudioStream"
     );
+    assert.deepEqual(
+      onTrackCalls[0][5],
+      { owner: "obs" },
+      "marks OBS tracks with obs owner"
+    );
     assert.strictEqual(
       onTrackCalls[0][1],
       20,
@@ -266,7 +271,7 @@ module("Unit | Lib | livekit-session", function () {
     assert.deepEqual(mediaGoneCalls.at(-1), {
       roomId: 1,
       userId: 20,
-      options: { keepVideo: true },
+      options: { keepVideo: true, owner: "obs" },
     });
 
     room.emit(sdk.RoomEvent.ParticipantDisconnected, remoteObs);
@@ -278,7 +283,7 @@ module("Unit | Lib | livekit-session", function () {
     assert.deepEqual(mediaGoneCalls.at(-1), {
       roomId: 1,
       userId: 20,
-      options: undefined,
+      options: { owner: "obs" },
     });
   });
 });

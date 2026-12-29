@@ -2425,4 +2425,136 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       "retains obsIngress after failed stop"
     );
   });
+
+  test("switching from OBS to browser screen share preserves replacement browser tracks on OBS disconnect", async function (assert) {
+    await this.subject.join(this.room);
+    this.subject.setWatching(1, true);
+    const livekitRoom = this.FakeLivekitRoom.instances[0];
+    const peerParticipant = { identity: "2" };
+    const obsParticipant = { identity: "obs:2", trackPublications: new Map() };
+    const micTrack = createFakeTrack("peer-mic", "audio");
+    const obsAudioTrack = createFakeTrack("obs-audio", "audio");
+    const obsVideoTrack = createFakeTrack("obs-video", "video");
+    const browserVideoTrack = createFakeTrack("browser-screen-video", "video");
+    const browserAudioTrack = createFakeTrack("browser-screen-audio", "audio");
+
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "audio", mediaStreamTrack: micTrack },
+      { source: this.sdk.Track.Source.Microphone },
+      peerParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "audio", mediaStreamTrack: obsAudioTrack },
+      { source: this.sdk.Track.Source.Microphone },
+      obsParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "video", mediaStreamTrack: obsVideoTrack },
+      { source: this.sdk.Track.Source.Camera, setVideoQuality() {} },
+      obsParticipant
+    );
+
+    // Browser publishes replacement tracks before OBS finishes tearing down.
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "video", mediaStreamTrack: browserVideoTrack },
+      { source: this.sdk.Track.Source.ScreenShare, setVideoQuality() {} },
+      peerParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "audio", mediaStreamTrack: browserAudioTrack },
+      { source: this.sdk.Track.Source.ScreenShareAudio },
+      peerParticipant
+    );
+
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackUnsubscribed,
+      { kind: "audio", mediaStreamTrack: obsAudioTrack },
+      { source: this.sdk.Track.Source.Microphone },
+      obsParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackUnsubscribed,
+      { kind: "video", mediaStreamTrack: obsVideoTrack },
+      { source: this.sdk.Track.Source.Camera },
+      obsParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.ParticipantDisconnected,
+      obsParticipant
+    );
+
+    assert.deepEqual(
+      this.subject.remoteStreamFor(1, 2).getVideoTracks(),
+      [browserVideoTrack],
+      "keeps replacement browser screen video"
+    );
+    assert.deepEqual(
+      this.subject.remoteScreenAudioStreams.flatMap((s) => s.getTracks()),
+      [browserAudioTrack],
+      "keeps replacement browser screen audio"
+    );
+    assert.deepEqual(
+      this.subject.remoteStreamFor(1, 2).getAudioTracks(),
+      [micTrack],
+      "keeps browser microphone audio"
+    );
+
+    // When the replacement browser share has video only, OBS screen audio is still removed.
+    const obsAudioTrack2 = createFakeTrack("obs-audio-2", "audio");
+    const obsVideoTrack2 = createFakeTrack("obs-video-2", "video");
+    const browserVideoOnlyTrack = createFakeTrack(
+      "browser-video-only",
+      "video"
+    );
+
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "audio", mediaStreamTrack: obsAudioTrack2 },
+      { source: this.sdk.Track.Source.Microphone },
+      obsParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "video", mediaStreamTrack: obsVideoTrack2 },
+      { source: this.sdk.Track.Source.Camera, setVideoQuality() {} },
+      obsParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      { kind: "video", mediaStreamTrack: browserVideoOnlyTrack },
+      { source: this.sdk.Track.Source.ScreenShare, setVideoQuality() {} },
+      peerParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.TrackUnsubscribed,
+      { kind: "audio", mediaStreamTrack: obsAudioTrack2 },
+      { source: this.sdk.Track.Source.Microphone },
+      obsParticipant
+    );
+    livekitRoom.emit(
+      this.sdk.RoomEvent.ParticipantDisconnected,
+      obsParticipant
+    );
+
+    assert.deepEqual(
+      this.subject.remoteStreamFor(1, 2).getVideoTracks(),
+      [browserVideoOnlyTrack],
+      "keeps video-only replacement browser screen share"
+    );
+    assert.strictEqual(
+      this.subject.remoteScreenAudioStreams.length,
+      0,
+      "removes departing OBS screen audio when browser did not replace it"
+    );
+    assert.deepEqual(
+      this.subject.remoteStreamFor(1, 2).getAudioTracks(),
+      [micTrack],
+      "keeps browser microphone audio"
+    );
+  });
 });

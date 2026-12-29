@@ -803,7 +803,8 @@ export default class LivekitRoomSession {
         parsed.userId,
         track.mediaStreamTrack,
         streams,
-        track.receiver
+        track.receiver,
+        parsed.isObs ? { owner: "obs" } : undefined
       );
     });
 
@@ -850,6 +851,7 @@ export default class LivekitRoomSession {
           track?.kind === "audio" && this.#obsHasSubscribedVideo(participant);
         this.#onParticipantMediaGone(this.#roomId, parsed.userId, {
           keepVideo,
+          owner: "obs",
         });
         return;
       }
@@ -877,7 +879,9 @@ export default class LivekitRoomSession {
       }
 
       if (parsed.isObs) {
-        this.#onParticipantMediaGone(this.#roomId, parsed.userId);
+        this.#onParticipantMediaGone(this.#roomId, parsed.userId, {
+          owner: "obs",
+        });
         return;
       }
 

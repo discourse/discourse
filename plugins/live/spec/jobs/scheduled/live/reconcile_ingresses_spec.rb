@@ -69,4 +69,73 @@ RSpec.describe Jobs::Live::ReconcileIngresses do
     expect(Live::ParticipantTracker.get_ingress(room.id, user.id)).to be_nil
     expect(Live::ParticipantTracker.active_ingress_room_ids).to be_empty
   end
+
+  it "retries pending revocations while live_enabled is false" do
+    Live::ParticipantTracker.set_ingress(
+      room.id,
+      user.id,
+      ingress_id: "IN_disable_fail",
+      user_id: user.id,
+      input_type: "WHIP_INPUT",
+      mode: "whip_passthrough",
+      created_at: Time.now.to_f,
+      active: true,
+    )
+    delete_stub =
+      stub_request(:post, "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress")
+        .to_return(status: 500, body: "boom")
+        .then
+        .to_return(status: 200, body: "{}")
+    stub_request(
+      :post,
+      "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+    ).to_return(status: 200, body: "{}")
+
+    SiteSetting.live_enabled = false
+
+    expect(delete_stub).to have_been_requested.once
+    expect(
+      Live::ParticipantTracker
+        .pending_ingress_revocations(room.id)
+        .map { |entry| entry[:ingress_id] },
+    ).to eq(["IN_disable_fail"])
+
+    described_class.new.execute({})
+
+    expect(delete_stub).to have_been_requested.twice
+    expect(Live::ParticipantTracker.pending_ingress_revocations(room.id)).to be_empty
+    expect(Live::ParticipantTracker.active_ingress_room_ids).to be_empty
+  end
+
+  it "drains tracked ingresses while live_enabled is false" do
+    delete_stub =
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress",
+      ).to_return(status: 200, body: "{}")
+    expel_stub =
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+      ).to_return(status: 200, body: "{}")
+
+    SiteSetting.live_enabled = false
+    Live::ParticipantTracker.set_ingress(
+      room.id,
+      user.id,
+      ingress_id: "IN_tracked_disabled",
+      user_id: user.id,
+      input_type: "WHIP_INPUT",
+      mode: "whip_passthrough",
+      created_at: Time.now.to_f,
+      active: true,
+    )
+
+    described_class.new.execute({})
+
+    expect(delete_stub).to have_been_requested.once
+    expect(expel_stub).to have_been_requested.once
+    expect(Live::ParticipantTracker.get_ingress(room.id, user.id)).to be_nil
+    expect(Live::ParticipantTracker.active_ingress_room_ids).to be_empty
+  end
 end
