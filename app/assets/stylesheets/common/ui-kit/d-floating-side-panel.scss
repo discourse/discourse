@@ -65,11 +65,24 @@
 }
 
 .d-floating-side-panel-modal {
+  &.--full-height {
+    .d-modal__container {
+      height: 100%;
+    }
+
+    .d-modal__body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
   .d-modal__body {
     padding: 0;
   }
 
   .d-floating-side-panel__body {
+    flex: 1 0 auto;
     padding-inline: var(--space-6);
     overflow-y: visible;
   }

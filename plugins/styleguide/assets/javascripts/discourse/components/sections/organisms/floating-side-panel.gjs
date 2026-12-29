@@ -41,7 +41,7 @@ export default class FloatingSidePanel extends Component {
     {{! eslint-disable ember/template-no-potential-path-strings }}
 
     <StyleguideExample
-      @description="On desktop, a panel that shows information over the side of the page without blocking it. On mobile it is a regular modal, and `@fullHeight` and `@closeOnClickOutside` have no effect. Keep interaction inside it light. The byline and the footer are optional."
+      @description="On desktop, a panel that shows information over the side of the page without blocking it. On mobile it is a regular modal, and `@closeOnClickOutside` has no effect. Keep interaction inside it light. The byline and the footer are optional."
       @title="<DFloatingSidePanel>"
     >
       <StyleguideComponent>

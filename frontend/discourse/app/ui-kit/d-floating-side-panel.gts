@@ -55,9 +55,9 @@ interface DFloatingSidePanelSignature {
     closeOnClickOutside?: boolean;
 
     /**
-     * Desktop only. Whether the panel fills the height of the page, flush with
-     * its edge. By default it is a card, as tall as its content, with a gap
-     * around it.
+     * Whether the panel fills the height of the page, flush with its edge. By
+     * default it is a card, as tall as its content, with a gap around it. On
+     * mobile, whether the modal is always as tall as a modal can be.
      */
     fullHeight?: boolean;
   };
@@ -102,7 +102,6 @@ export default class DFloatingSidePanel extends Component<DFloatingSidePanelSign
   titleId = dUniqueId();
 
   setup = modifier((element: HTMLElement) => {
-    const previouslyFocused = document.activeElement;
     this.#element = element;
 
     if (closeOpenPanel !== this.close) {
@@ -111,7 +110,9 @@ export default class DFloatingSidePanel extends Component<DFloatingSidePanelSign
     closeOpenPanel = this.close;
 
     if (this.site.desktopView) {
-      element.focus({ preventScroll: true });
+      if (!element.contains(document.activeElement)) {
+        element.focus({ preventScroll: true });
+      }
       document.addEventListener("keydown", this.closeOnEscape);
     }
 
@@ -128,16 +129,18 @@ export default class DFloatingSidePanel extends Component<DFloatingSidePanelSign
 
       if (
         !focusMovedElsewhere &&
-        previouslyFocused instanceof HTMLElement &&
-        previouslyFocused.isConnected
+        this.#previouslyFocused instanceof HTMLElement &&
+        this.#previouslyFocused.isConnected
       ) {
-        previouslyFocused.focus({ preventScroll: true });
+        this.#previouslyFocused.focus({ preventScroll: true });
       }
     };
   });
 
   #closing = false;
   #element?: HTMLElement;
+  // Read before the content renders, since the content can take focus itself.
+  #previouslyFocused = document.activeElement;
   // Focus falls back to the body when the focused control is removed.
   #escapeLayer = new EscapeLayer(
     this,
@@ -195,7 +198,10 @@ export default class DFloatingSidePanel extends Component<DFloatingSidePanelSign
   <template>
     {{#if this.site.mobileView}}
       <DModal
-        class="d-floating-side-panel-modal"
+        class={{dConcatClass
+          "d-floating-side-panel-modal"
+          (if @fullHeight "--full-height")
+        }}
         ...attributes
         @closeModal={{this.closeSheet}}
         @inline={{(isTesting)}}

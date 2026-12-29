@@ -162,9 +162,9 @@ Keep `DReorderableList` as close to its default look as possible, so that every 
 `DFloatingSidePanel` is a desktop component that falls back to `DModal` on mobile, where there is no room beside the page. See [Floating side panel](https://meta.discourse.org/styleguide/organisms/floating-side-panel).
 
 - **On desktop** it floats over the side of the page, with no backdrop, and the page stays usable, including the composer, which it floats above. Menus opened from inside it appear behind it.
-- **On mobile** it is a regular modal that blocks the page. `@fullHeight` and `@closeOnClickOutside` have no effect.
+- **On mobile** it is a regular modal that blocks the page. `@fullHeight` makes it as tall as a modal can be, instead of as tall as its content. `@closeOnClickOutside` has no effect.
 
-Use it to show information while the user keeps working, and make sure the content also makes sense when the page behind it cannot be used. Keep interaction light, such as a link or a single button; for a form or a task, use `DModal` or a page.
+Use it to show information while the user keeps working, and make sure the content also makes sense when the page behind it cannot be used. Keep interaction light, such as a link, a single button, or searching a list and picking from it; for a form or a task, use `DModal` or a page.
 
 To open one from anywhere, put it in its own component and pass that to the `floating-side-panel` service, the way the `modal` service works:
 
