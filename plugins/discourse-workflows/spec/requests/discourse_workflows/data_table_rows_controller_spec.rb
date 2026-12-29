@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "csv"
+
 RSpec.describe DiscourseWorkflows::DataTableRowsController do
   fab!(:admin)
   fab!(:user)
@@ -77,6 +79,135 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
           }
 
       expect(response).to have_http_status(:bad_request)
+    end
+
+    it "returns 400 for an unknown sort column" do
+      get "/admin/plugins/discourse-workflows/data-tables/#{data_table.id}/rows.json",
+          params: {
+            sort_by: "nonexistent",
+          }
+
+      expect(response).to have_http_status(:bad_request)
+    end
+  end
+
+  describe "#export" do
+    let(:rows_path) { "/admin/plugins/discourse-workflows/data-tables/#{data_table.id}/rows" }
+    let(:csv_path) { "#{rows_path}.csv" }
+    let(:csv) { CSV.parse(response.body.delete_prefix(Encodings::BOM), headers: true) }
+
+    include_examples "requires admin", :get, -> { csv_path }
+
+    it "returns 403 when admin cannot manage workflows" do
+      allow_any_instance_of(Guardian).to receive(:can_manage_workflows?).and_return(false)
+
+      get csv_path
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "returns 404 for a non-existent data table" do
+      get "/admin/plugins/discourse-workflows/data-tables/999999/rows.csv"
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "downloads the full table as UTF-8 CSV with system fields and table column order" do
+      facade = data_table_facade(data_table)
+      facade.add_column!("active", "boolean")
+      facade.move_column!("score", 0)
+      row =
+        insert_data_table_row(
+          data_table,
+          "email" => "Café 日本語",
+          "score" => -42.5,
+          "active" => false,
+        )
+
+      get csv_path, headers: { "Accept" => "text/html" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/csv")
+      expect(response.headers["Content-Disposition"]).to include(
+        %(attachment; filename="#{data_table.name.parameterize}.csv"),
+      )
+      expect(response.body).to start_with(Encodings::BOM)
+      expect(CSV.parse(response.body.delete_prefix(Encodings::BOM))).to eq(
+        [
+          %w[id score email active created_at updated_at],
+          [row["id"].to_s, "-42.5", "Café 日本語", "false", row["created_at"], row["updated_at"]],
+        ],
+      )
+    end
+
+    it "escapes special CSV characters and neutralizes spreadsheet formulas" do
+      text = "a, \"b\"\nline2"
+      formulas = ["=1+1", "+1", "-2+3", "@SUM(1,1)", "\t=1+1", "  =1+1"]
+      [text, *formulas].each { |value| insert_data_table_row(data_table, "email" => value) }
+
+      get csv_path
+
+      expect(csv["email"]).to eq([text, *formulas.map { |value| "'#{value}" }])
+    end
+
+    it "exports every match in grid order, ignoring pagination" do
+      data_table_facade(data_table).add_column!("joined_at", "date")
+      [10, 20, 30].each_with_index do |score, index|
+        insert_data_table_row(
+          data_table,
+          "score" => score,
+          "joined_at" => Time.utc(2024, 1, 10) + index * 12.hours,
+        )
+      end
+      insert_data_table_row(data_table, "email" => "skip", "joined_at" => "2024-01-10")
+      params = {
+        sort_by: "score",
+        sort_direction: "desc",
+        filter: {
+          type: "and",
+          filters: [
+            { columnName: "email", condition: "eq" },
+            { columnName: "joined_at", condition: "gte", value: "2024-01-10T00:00:00Z" },
+            { columnName: "joined_at", condition: "lt", value: "2024-01-11T00:00:00Z" },
+          ],
+        },
+      }
+      get "#{rows_path}.json", params: params
+      expected = response.parsed_body.fetch("rows").pluck("score")
+      expect(expected).to eq([20, 10])
+
+      stub_const(DiscourseWorkflows::DataTables::Facade, :BATCH_SIZE, 1) do
+        get csv_path, params: params.merge(limit: 1, offset: 1)
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(csv["score"].map(&:to_f)).to eq(expected)
+    end
+
+    it "exports only headers when a filter matches no rows" do
+      insert_data_table_row(data_table, "score" => 10)
+      get csv_path,
+          params: {
+            filter: {
+              filters: [{ columnName: "score", condition: "gt", value: 10 }],
+            },
+          }
+
+      expect(csv.headers).to eq(%w[id email score created_at updated_at])
+      expect(csv).to be_empty
+    end
+
+    it "returns 400 without CSV headers for invalid filter or sort params" do
+      [
+        { sort_by: "score", sort_direction: "sideways" },
+        { filter: "not-an-object" },
+      ].each do |params|
+        get csv_path, params: params
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.headers["Content-Disposition"]).to be_nil
+        expect(response.body).to be_empty
+      end
     end
   end
 

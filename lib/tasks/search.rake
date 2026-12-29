@@ -7,39 +7,35 @@ end
 def reindex_search(db = RailsMultisite::ConnectionManagement.current_db)
   puts "Reindexing '#{db}'"
   puts ""
-  puts "Posts"
-  Post
-    .includes(topic: %i[category tags])
-    .find_each do |p|
-      if p.post_number == 1
-        SearchIndexer.index(p.topic, force: true)
-      else
-        SearchIndexer.index(p, force: true)
-      end
-      putc "."
-    end
 
-  puts
-  puts "Users"
-  User.find_each do |u|
-    SearchIndexer.index(u, force: true)
-    putc "."
-  end
-
-  puts
+  # Must run before posts, indexing a category queues all its posts for a reindex
   puts "Categories"
+  reindex_search_records(Category)
 
-  Category.find_each do |c|
-    SearchIndexer.index(c, force: true)
-    putc "."
-  end
+  puts "Posts"
+  reindex_search_records(Post) { |post| post.post_number == 1 ? post.topic : post }
 
-  puts
+  puts "Users"
+  reindex_search_records(User)
+
   puts "Tags"
+  reindex_search_records(Tag)
+end
 
-  Tag.find_each do |t|
-    SearchIndexer.index(t, force: true)
-    putc "."
+def reindex_search_records(model_class)
+  model_class.in_batches do |batch|
+    # Load records one at a time, a record loaded in a batch can be edited before
+    # we get to it and we would overwrite its search data with the old content
+    batch
+      .pluck(:id)
+      .each do |id|
+        record = model_class.find_by(id: id)
+        next if !record
+
+        record = yield(record) if block_given?
+        SearchIndexer.index(record, force: true)
+        putc "."
+      end
   end
 
   puts
