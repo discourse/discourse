@@ -54,6 +54,53 @@ RSpec.describe Email::Receiver do
     end
   end
 
+<<<<<<< refs/backport/target
+=======
+  it "ignores a forwarded email's recipients when they push the total over the limit" do
+    SiteSetting.email_in = true
+    group = Fabricate(:group, incoming_email: "team@bar.com")
+    addresses =
+      Array.new(Email::Receiver::MAX_RECIPIENTS) { |index| "recipient#{index}@example.com" }
+
+    mail = <<~EMAIL
+      From: sender@foo.com
+      To: #{group.incoming_email}
+      Subject: Fwd: Announcement
+      Date: Fri, 15 Jan 2016 00:12:43 +0100
+      Content-Type: text/plain
+
+      Please have a look at this.
+
+      ---------- Forwarded message ---------
+      From: author@foo.com
+      Date: Thu, 14 Jan 2016 00:12:43 +0100
+      Subject: Announcement
+      Cc: #{addresses.join(", ")}
+
+      This is the announcement.
+    EMAIL
+
+    topic = Email::Receiver.new(mail).process!.topic
+
+    expect(topic.allowed_users.map(&:email)).to contain_exactly("sender@foo.com")
+    expect(topic.incoming_email.first.cc_addresses).to be_blank
+  end
+
+  context "when email is addressed to an automatic group" do
+    let(:group) { Group.find(Group::AUTO_GROUPS[:moderators]) }
+
+    before { group.update!(incoming_email: "meat@bar.com") }
+
+    it "creates a private message in the group inbox" do
+      expect { process(:encoded_display_name) }.to change(Topic, :count).by(1)
+
+      topic = Topic.last
+      expect(topic).to be_private_message
+      expect(topic.allowed_groups).to contain_exactly(group)
+    end
+  end
+
+>>>>>>> refs/backport/source
   it "raises an EmptyEmailError when 'mail_string' is blank" do
     expect { Email::Receiver.new(nil) }.to raise_error(Email::Receiver::EmptyEmailError)
     expect { Email::Receiver.new("") }.to raise_error(Email::Receiver::EmptyEmailError)
