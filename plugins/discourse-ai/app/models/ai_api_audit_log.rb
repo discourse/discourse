@@ -9,22 +9,25 @@ class AiApiAuditLog < ActiveRecord::Base
   belongs_to :user
   belongs_to :llm_model, foreign_key: :llm_id, optional: true
 
-  # Keep this predicate compatible with idx_ai_api_audit_logs_failed_id.
-  FAILURE_CONDITION =
-    "(response_status IS NOT NULL AND response_status NOT BETWEEN 200 AND 299) OR " \
-      "(response_status IS NULL AND COALESCE(response_tokens, 0) <= 0)"
-  SUCCESS_CONDITION =
-    "(response_status BETWEEN 200 AND 299) OR " \
-      "(response_status IS NULL AND COALESCE(response_tokens, 0) > 0)"
-
-  scope :failed_requests, -> { where(FAILURE_CONDITION) }
-  scope :successful_requests, -> { where(SUCCESS_CONDITION) }
-
   module CompletionState
     COMPLETE = 1
     TRUNCATED = 2
     EMPTY = 3
+    FAILED = 4
   end
+
+  # Keep this predicate compatible with idx_ai_api_audit_logs_failed_id.
+  FAILURE_CONDITION =
+    "completion_state = #{CompletionState::FAILED} OR " \
+      "(response_status IS NOT NULL AND response_status NOT BETWEEN 200 AND 299) OR " \
+      "(response_status IS NULL AND COALESCE(response_tokens, 0) <= 0)"
+  SUCCESS_CONDITION =
+    "completion_state IS DISTINCT FROM #{CompletionState::FAILED} AND " \
+      "((response_status BETWEEN 200 AND 299) OR " \
+      "(response_status IS NULL AND COALESCE(response_tokens, 0) > 0))"
+
+  scope :failed_requests, -> { where(FAILURE_CONDITION) }
+  scope :successful_requests, -> { where(SUCCESS_CONDITION) }
 
   scope :empty_responses, -> { successful_requests.where(completion_state: CompletionState::EMPTY) }
   scope :truncated_responses,
@@ -114,7 +117,7 @@ end
 #
 # Indexes
 #
-#  idx_ai_api_audit_logs_failed_id                           (id) WHERE (((response_status IS NOT NULL) AND ((response_status < 200) OR (response_status > 299))) OR ((response_status IS NULL) AND (COALESCE(response_tokens, 0) <= 0)))
+#  idx_ai_api_audit_logs_failed_id                           (id) WHERE ((completion_state = 4) OR ((response_status IS NOT NULL) AND ((response_status < 200) OR (response_status > 299))) OR ((response_status IS NULL) AND (COALESCE(response_tokens, 0) <= 0)))
 #  idx_ai_api_audit_logs_feature_name_id                     (feature_name,id) WHERE (feature_name IS NOT NULL)
 #  idx_ai_api_audit_logs_incomplete_id                       (completion_state,id) WHERE (completion_state = ANY (ARRAY[2, 3]))
 #  idx_ai_api_audit_logs_payload_id                          (id) WHERE ((raw_request_payload IS NOT NULL) OR (raw_response_payload IS NOT NULL))

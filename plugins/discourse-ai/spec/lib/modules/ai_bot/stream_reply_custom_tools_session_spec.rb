@@ -1427,6 +1427,124 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       end
     end
 
+    def resume_with_client_tool_result
+      call = DiscourseAi::Completions::ToolCall.new(name: "client_tool", id: "read")
+      event =
+        DiscourseAi::Completions::Llm.with_prepared_responses([call]) do
+          collect_events(build_session).to_h.fetch(:tool_calls)
+        end
+      build_session(
+        resume_token: event[:resume_token],
+        tool_results: [{ tool_call_id: call.id, content: "Result" }],
+      )
+    end
+
+    context "when the provider reports a failed response" do
+      before do
+        model =
+          Fabricate(:llm_model, provider: "open_ai", url: "https://api.openai.com/v1/responses")
+        ai_agent.update!(default_llm: model)
+        events = [
+          { type: "response.output_text.delta", delta: "Unfinished" },
+          { type: "response.failed", response: { status: "failed" } },
+        ]
+        stub_request(:post, model.url).to_return(
+          body: events.map { |event| "data: #{event.to_json}\n\n" }.join,
+        )
+      end
+
+      it "reports the failure in-band rather than saving an unfinished reply" do
+        expect { collect_events(build_session) }.to raise_error(described_class::IncompleteResponse)
+        expect(Post.where(user: ai_agent.user)).to be_empty
+      end
+
+      it "keeps the submitted tool result and a failure notice in the resumed history" do
+        session = resume_with_client_tool_result
+        expect { collect_events(session) }.to raise_error(described_class::IncompleteResponse)
+
+        reply = Post.where(user: ai_agent.user).sole
+        notice = I18n.t("discourse_ai.ai_bot.reply_incomplete")
+        expect(reply.raw.strip).to eq(notice)
+        expect(reply.post_custom_prompt.custom_prompt.last(2).map(&:first)).to eq(
+          ["Result", notice],
+        )
+      end
+    end
+
+    context "when the provider reaches the output token limit" do
+      let(:text) { "First step: create a topic." }
+      let(:expected) { "#{text}\n\n#{I18n.t("discourse_ai.ai_bot.reply_truncated")}" }
+
+      before do
+        model =
+          Fabricate(:llm_model, provider: "open_ai", url: "https://api.openai.com/v1/responses")
+        ai_agent.update!(default_llm: model)
+        events = [
+          { type: "response.output_text.delta", delta: text },
+          {
+            type: "response.incomplete",
+            response: {
+              status: "incomplete",
+              incomplete_details: {
+                reason: "max_output_tokens",
+              },
+            },
+          },
+        ]
+        stub_request(:post, model.url).to_return(
+          body: events.map { |event| "data: #{event.to_json}\n\n" }.join,
+        )
+      end
+
+      it "streams and saves the truncated answer on the initial round" do
+        events = collect_events(build_session)
+
+        expect(events.filter_map { |type, data| data if type == :partial }.join).to eq(expected)
+        reply = Post.where(user: ai_agent.user).sole
+        expect(reply.raw).to eq(expected)
+        expect(reply.post_custom_prompt.custom_prompt.last.first).to eq(expected)
+      end
+
+      it "streams and saves the truncated answer after a tool result" do
+        events = collect_events(resume_with_client_tool_result)
+
+        expect(events.filter_map { |type, data| data if type == :partial }.join).to eq(expected)
+        reply = Post.where(user: ai_agent.user).sole
+        expect(reply.raw).to eq(expected)
+        expect(reply.post_custom_prompt.custom_prompt.last.first).to eq(expected)
+      end
+    end
+
+    it "keeps Responses replay items on the server when handing a tool call to the client" do
+      replay = [{ type: "reasoning", id: "rs_1", encrypted_content: "opaque" }]
+      data = { open_ai_responses: { id: "fc_1", call_id: "call_1", preceding_items: replay } }
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          name: "client_tool",
+          id: "call_1",
+          provider_data: data,
+        )
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [call, "Final answer", "Title"],
+      ) do |_, _, prompts|
+        event = collect_events(build_session).to_h.fetch(:tool_calls)
+        expect(event[:tool_calls].sole[:provider_data]).to eq(
+          open_ai_responses: {
+            id: "fc_1",
+            call_id: "call_1",
+          },
+        )
+        collect_events(
+          build_session(
+            resume_token: event[:resume_token],
+            tool_results: [{ tool_call_id: call.id, content: "Result" }],
+          ),
+        )
+        restored = prompts.second.messages.find { |message| message[:type] == :tool_call }
+        expect(restored[:provider_data]).to eq(data)
+      end
+    end
+
     it "retains pending tool thinking signatures through resume" do
       tool_call =
         DiscourseAi::Completions::ToolCall.new(
