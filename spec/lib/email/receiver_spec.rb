@@ -322,6 +322,35 @@ RSpec.describe Email::Receiver do
       expect(post.topic.allowed_groups).to contain_exactly(group)
     end
 
+    def process_with_only_from(from)
+      raw_email = mail.to_s.gsub(/^(From|Reply-To|X-Original-From): .*\R/, "")
+      Email::Receiver.new("From: #{from}\r\n#{raw_email}").process!
+    end
+
+    it "rejects a sender address that is encoded" do
+      expect {
+        process_with_only_from("=?utf-8?q?victim=40bar.com=2Cx?=@example.com")
+      }.to raise_error(Email::Receiver::NoSenderDetectedError).and not_change { Post.count }
+    end
+
+    it "rejects a sender address taken from a quoted group name" do
+      expect {
+        process_with_only_from(%("victim@bar.com, x": attacker@example.com;))
+      }.to raise_error(Email::Receiver::NoSenderDetectedError).and not_change { Post.count }
+    end
+
+    it "rejects a sender address produced by a mailto rewrite" do
+      expect { process_with_only_from("attacker@[mailto:victim@bar.com]") }.to raise_error(
+        Email::Receiver::NoSenderDetectedError,
+      ).and not_change { Post.count }
+    end
+
+    it "rejects a sender address decoded from a malformed header" do
+      expect {
+        process_with_only_from("=?utf-8?q?victim=40bar.com=2C?= attacker@example.com")
+      }.to raise_error(Email::Receiver::NoSenderDetectedError).and not_change { Post.count }
+    end
+
     it "preserves substitute author handling when authentication checks are disabled" do
       SiteSetting.email_in_authserv_id = ""
 
@@ -935,8 +964,24 @@ RSpec.describe Email::Receiver do
       context "when the outer sender has the group address in a mailto link" do
         let(:outer_from) { "#{stranger_address} <mailto:#{group_address}>" }
 
-        it "attributes the topic to the group address" do
-          expect(author_email).to eq(group_address)
+        it "rejects the email" do
+          expect { author_email }.to raise_error(Email::Receiver::NoSenderDetectedError)
+        end
+      end
+
+      context "when the outer sender only decodes to the group address" do
+        let(:outer_from) { "team@=?utf-8?q?somesmtpaddress=2Ecom?=" }
+
+        it "rejects the email" do
+          expect { author_email }.to raise_error(Email::Receiver::NoSenderDetectedError)
+        end
+      end
+
+      context "when the outer sender decodes to the group address with an unreadable name" do
+        let(:outer_from) { "=?utf-8?q?a=0Ab?= <team@=?utf-8?q?somesmtpaddress=2Ecom?=>" }
+
+        it "rejects the email" do
+          expect { author_email }.to raise_error(Email::Receiver::NoSenderDetectedError)
         end
       end
 
