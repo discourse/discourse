@@ -28,13 +28,15 @@ module("Unit | Lib | float-kit | safe-area-handler", function (hooks) {
     assert.false(callback.called, "the callback remains canceled");
   });
 
-  test("replacing a wait and cleaning up cancels both callbacks", function (assert) {
+  function setupSmoothUpdate(scrollTop = 20) {
     const viewElement = document.createElement("div");
     const contentElement = document.createElement("div");
     const updateSpacerHeights = sinon.spy();
-    let viewportBottom = 80;
+    const keyboardHandler = { scrollTriggeredByFocus: false };
+    const viewport = { top: 0, bottom: 80 };
 
     Object.defineProperty(viewElement, "offsetHeight", { value: 100 });
+    Object.defineProperty(viewElement, "scrollTop", { value: scrollTop });
     Object.defineProperty(contentElement, "offsetHeight", { value: 50 });
     viewElement.scrollTo = sinon.spy();
 
@@ -48,19 +50,29 @@ module("Unit | Lib | float-kit | safe-area-handler", function (hooks) {
         startSpacerElement: document.createElement("div"),
         updateSpacerHeights,
       },
+      keyboardHandler,
       viewElement,
     });
 
     sinon
       .stub(handler, "getViewBoundsWithBorder")
       .returns({ top: 0, bottom: 100 });
-    sinon.stub(handler, "getVisualViewportBounds").callsFake(() => ({
-      top: 0,
-      bottom: viewportBottom,
-    }));
+    sinon.stub(handler, "getVisualViewportBounds").returns(viewport);
 
+    return {
+      handler,
+      keyboardHandler,
+      updateSpacerHeights,
+      viewElement,
+      viewport,
+    };
+  }
+
+  test("replacing a wait and cleaning up cancels both callbacks", function (assert) {
+    const { handler, updateSpacerHeights, viewElement, viewport } =
+      setupSmoothUpdate();
     handler.update({ scrollBehavior: "smooth" });
-    viewportBottom = 70;
+    viewport.bottom = 70;
     handler.update({ scrollBehavior: "smooth" });
     handler.cleanup();
 
@@ -70,6 +82,35 @@ module("Unit | Lib | float-kit | safe-area-handler", function (hooks) {
     assert.false(
       updateSpacerHeights.called,
       "neither the replaced nor active callback runs after cleanup"
+    );
+  });
+
+  test("a pending smooth update follows a change to the top inset alone", function (assert) {
+    const { handler, updateSpacerHeights, viewport } = setupSmoothUpdate();
+    viewport.top = 10;
+    handler.update({ scrollBehavior: "smooth" });
+    viewport.top = 0;
+    handler.update({ scrollBehavior: "smooth" });
+    clock.tick(301);
+
+    assert.true(
+      updateSpacerHeights.calledOnceWithExactly(0, 20),
+      "the latest top inset replaces the pending height"
+    );
+  });
+
+  test("a view already at the top needs no focus scroll", function (assert) {
+    const { handler, keyboardHandler, updateSpacerHeights } =
+      setupSmoothUpdate(0);
+    handler.update({ scrollBehavior: "smooth" });
+
+    assert.true(
+      updateSpacerHeights.calledOnceWithExactly(0, 20),
+      "the spacers are ready without a scroll-end event"
+    );
+    assert.false(
+      keyboardHandler.scrollTriggeredByFocus,
+      "the next manual scroll can dismiss the keyboard"
     );
   });
 

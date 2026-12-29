@@ -269,7 +269,11 @@ export default class SafeAreaHandler {
 
     this.cancelScrollEndWait();
 
-    if (!scrollIntoPlace || scrollBehavior !== "smooth") {
+    if (
+      !scrollIntoPlace ||
+      scrollBehavior !== "smooth" ||
+      viewElement.scrollTop === 0
+    ) {
       this.#setSpacerHeights(startSpacerHeight, endSpacerHeight);
       return;
     }
@@ -291,6 +295,7 @@ export default class SafeAreaHandler {
       viewElement.scrollBy({ top: offset, behavior: scrollBehavior });
     }
 
+    this.previousStartHeight = startSpacerHeight;
     this.previousEndHeight = endSpacerHeight;
     this.scrollEndCleanup = waitForScrollEnd(viewElement, () => {
       this.scrollEndCleanup = null;
