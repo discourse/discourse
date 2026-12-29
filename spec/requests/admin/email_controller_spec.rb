@@ -646,8 +646,7 @@ RSpec.describe Admin::EmailController do
         Jobs.run_immediately!
         allow(Email::Receiver).to receive(:check_address).and_call_original
 
-        addresses =
-          Array.new(Email::Receiver::MAX_RECIPIENTS + 1) { |index| "recipient#{index}@bar.com" }
+        addresses = ["recipient@bar.com"] * (Email::Receiver::MAX_RECIPIENTS + 1)
 
         mail = <<~EMAIL
           From: sender@example.com
