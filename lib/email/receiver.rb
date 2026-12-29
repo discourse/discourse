@@ -1957,7 +1957,10 @@ module Email
     def rewritten_sender?(from:, address:)
       return false if address.blank?
 
-      from.errors.present? || !from.addrs.first&.address(:encode)&.casecmp?(address)
+      return true if from.errors.present?
+
+      output_type = from.value.include?("=?") ? :encode : :decode
+      !from.addrs.first&.address(output_type)&.casecmp?(address)
     end
 
     def remove_with_following_siblings(doc, predicate:, standalone_predicate: nil)
