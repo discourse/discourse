@@ -25,6 +25,8 @@ export default class DiscourseChatIntegrationProviders extends Component {
     return this.currentProvider === providerName;
   };
 
+  #settingUp = false;
+
   constructor() {
     super(...arguments);
   }
@@ -83,6 +85,11 @@ export default class DiscourseChatIntegrationProviders extends Component {
   }
 
   async setupProvider(provider) {
+    if (this.#settingUp) {
+      return;
+    }
+    this.#settingUp = true;
+
     try {
       await ajax("/admin/plugins/discourse-chat-integration/setup-provider", {
         type: "POST",
@@ -96,9 +103,11 @@ export default class DiscourseChatIntegrationProviders extends Component {
         },
         duration: "short",
       });
-      this.navigateToProvider(provider);
+      await this.navigateToProvider(provider);
     } catch (error) {
       popupAjaxError(error);
+    } finally {
+      this.#settingUp = false;
     }
   }
 

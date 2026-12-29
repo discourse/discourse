@@ -1,5 +1,13 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  fillIn,
+  find,
+  settled,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
+import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -486,6 +494,32 @@ acceptance("Chat Integration - new admin navigation", function (needs) {
     assert
       .dom("[data-name='dummy_provider_enabled']")
       .exists("the provider's switch is a setting on its page");
+  });
+
+  test("a double-click sets a provider up once", async function (assert) {
+    pretender.get(
+      "/admin/plugins/discourse-chat-integration/providers.json",
+      () =>
+        jsonResponse({
+          enabled_providers: [],
+          disabled_providers: [{ name: "discord", id: "discord" }],
+        })
+    );
+    pretender.post(
+      "/admin/plugins/discourse-chat-integration/setup-provider",
+      () => {
+        assert.step("set up");
+        return jsonResponse({});
+      }
+    );
+    await visit("/admin/plugins/discourse-chat-integration/providers");
+
+    const button = find(".chat-integration-popular-provider-setup.--discord");
+    button.click();
+    button.click();
+    await settled();
+
+    assert.verifySteps(["set up"]);
   });
 
   test("Slack's setup form leads its settings", async function (assert) {
