@@ -1,4 +1,9 @@
 import { trustHTML } from "@ember/template";
+import {
+  _clearLayoutLayer,
+  _setLayoutLayer,
+  LAYOUT_LAYERS,
+} from "discourse/blocks/block-outlet";
 
 function hex(colors, name, fallback) {
   const value = colors?.[name] ?? fallback;
@@ -146,4 +151,28 @@ export function clearPreview(doc) {
 
   root.style.removeProperty("--font-family");
   root.style.removeProperty("--heading-font-family");
+}
+
+/**
+ * Previews a pre-made layout in its block outlet without installing it, by
+ * placing it in the in-memory layer that wins over the saved layouts.
+ *
+ * @param {import("@ember/owner").default} owner
+ * @param {{ outlet: string, layout: Array<Object> }} option - a wizard layout option
+ */
+export function previewLayout(owner, { outlet, layout }) {
+  _setLayoutLayer(outlet, LAYOUT_LAYERS.SESSION_DRAFT, layout, owner, {
+    // the option's blocks may come from plugins, validated when they render
+    lazy: true,
+    permissive: true,
+  });
+}
+
+/**
+ * Removes a layout preview, so the outlet renders its saved layout again.
+ *
+ * @param {{ outlet: string }} option - a wizard layout option
+ */
+export function clearLayoutPreview({ outlet }) {
+  _clearLayoutLayer(outlet, LAYOUT_LAYERS.SESSION_DRAFT);
 }

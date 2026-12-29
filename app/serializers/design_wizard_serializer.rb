@@ -5,6 +5,7 @@ class DesignWizardSerializer < ApplicationSerializer
 
   attributes :themes
   attributes :additional_homepages, :homepage_settings, :restorable_homepages
+  attributes :layouts, :layout
 
   def additional_homepages
     DesignWizard::Homepages.additional_options
@@ -16,6 +17,14 @@ class DesignWizardSerializer < ApplicationSerializer
 
   def restorable_homepages
     DesignWizard::Homepages.restorable_ids
+  end
+
+  def layouts
+    DesignWizard::Layouts.options
+  end
+
+  def layout
+    DesignWizard::Layouts.current_id(object&.id)
   end
 
   def themes

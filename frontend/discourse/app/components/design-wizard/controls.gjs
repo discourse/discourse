@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import ColorsSection from "discourse/components/design-wizard/colors-section";
 import FontsSection from "discourse/components/design-wizard/fonts-section";
 import HomepageSection from "discourse/components/design-wizard/homepage-section";
+import LayoutsSection from "discourse/components/design-wizard/layouts-section";
 import LogoSection from "discourse/components/design-wizard/logo-section";
 import Section from "discourse/components/design-wizard/section";
 import ThemeSection from "discourse/components/design-wizard/theme-section";
@@ -133,6 +134,11 @@ export default class DesignWizardControls extends Component {
   }
 
   @action
+  selectLayout(layoutId) {
+    this.designWizard.selectLayout(layoutId);
+  }
+
+  @action
   selectCategoryPageStyle(value) {
     this.designWizard.selectCategoryPageStyle(value);
   }
@@ -217,11 +223,25 @@ export default class DesignWizardControls extends Component {
               @additionalHomepages={{this.designWizard.additionalHomepages}}
               @categoryPageStyle={{this.designWizard.categoryPageStyle}}
               @homepage={{this.designWizard.homepage}}
+              @layout={{this.designWizard.layout}}
               @onSelectCategoryPageStyle={{this.selectCategoryPageStyle}}
               @onSelectHomepage={{this.selectHomepage}}
               @themeId={{this.designWizard.themeId}}
             />
           </Section>
+
+          {{#if this.designWizard.layouts.length}}
+            <Section
+              @title={{i18n "design_wizard.sections.layouts"}}
+              @type="layouts"
+            >
+              <LayoutsSection
+                @layouts={{this.designWizard.layouts}}
+                @onSelectLayout={{this.selectLayout}}
+                @selectedLayout={{this.designWizard.layout}}
+              />
+            </Section>
+          {{/if}}
         {{/if}}
       </div>
 

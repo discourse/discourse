@@ -131,6 +131,37 @@ module DiscourseWireframe
       true
     end
 
+    # Installs the design made from a preset on the parent, creating it the first
+    # time so picking the preset again keeps the admin's changes to it.
+    #
+    # @param parent [Theme]
+    # @param preset_id [String]
+    # @param guardian [Guardian]
+    # @return [Boolean] false when the preset is unknown or couldn't be created.
+    def self.install_preset(parent, preset_id, guardian)
+      document = DiscourseWireframe::Presets.layout_document(preset_id)
+      return false if document.nil?
+
+      existing =
+        where(parent_theme_id: parent.id, preset_id:)
+          .joins(:component_theme)
+          .order(id: :desc)
+          .pick(:component_theme_id)
+      return install(parent, existing) if existing
+
+      DiscourseWireframe::EnsureBlockLayoutCompanion.call(
+        guardian:,
+        params: {
+          theme_id: parent.id,
+          name: I18n.t("discourse_wireframe.presets.#{preset_id}.name"),
+          preset_id:,
+          drafts: [
+            { outlet_name: DiscourseWireframe::Presets::OUTLET, layout_json: document.to_json },
+          ],
+        },
+      ).success?
+    end
+
     # The design the editor should open for a theme: the installed one, otherwise
     # the one saved most recently, so a draft is found again after leaving.
     #
@@ -172,6 +203,7 @@ end
 #  updated_at         :datetime         not null
 #  component_theme_id :integer          not null
 #  parent_theme_id    :integer          not null
+#  preset_id          :string           default(""), not null
 #
 # Indexes
 #

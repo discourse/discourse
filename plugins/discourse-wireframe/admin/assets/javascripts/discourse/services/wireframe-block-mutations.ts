@@ -954,8 +954,9 @@ export default class WireframeBlockMutationsService extends Service {
    * namespace carries CSS Grid placement (`column` / `row` / `align` /
    * `justify`) so the layout can position each direct child.
    *
-   * Returns the entry to insert. When no annotation is needed
-   * (destination isn't a grid) returns the entry unchanged.
+   * Returns the entry to insert. Outside a grid, placement namespaces the
+   * new parent doesn't declare are dropped; when nothing changes the
+   * entry comes back unchanged.
    *
    * A block ENTERING a grid always has its `grid` namespace reset to a
    * neutral `auto / auto` cell — any span/placement it carried from a
@@ -1002,14 +1003,30 @@ export default class WireframeBlockMutationsService extends Service {
       };
     }
 
-    // Leaving any grid: strip the `grid` namespace; clear `containerArgs`
-    // entirely if no other namespaces remain so serialised output stays
-    // clean and core's `validateOrphanContainerArgs` doesn't warn.
-    if (!entry.containerArgs?.grid) {
+    // Keep only the namespaces the new parent declares in `childArgs`: a
+    // block leaving a row or grid for a section or the outlet root would
+    // otherwise carry orphan placement that core's validator rejects. An
+    // unresolvable parent only loses `grid`, since its schema is unknown.
+    if (!entry.containerArgs) {
       return entry;
     }
-    const remaining = { ...entry.containerArgs };
-    delete remaining.grid;
+    const parentMetadata = parent
+      ? this.wireframeLayoutQuery.lookupBlockMetadata(parent.block)
+      : null;
+    const declared =
+      parent && !parentMetadata
+        ? null
+        : Object.keys(parentMetadata?.childArgs ?? {});
+    const remaining = Object.fromEntries(
+      Object.entries(entry.containerArgs).filter(([namespace]) =>
+        declared ? declared.includes(namespace) : namespace !== "grid"
+      )
+    );
+    if (
+      Object.keys(remaining).length === Object.keys(entry.containerArgs).length
+    ) {
+      return entry;
+    }
     if (Object.keys(remaining).length === 0) {
       const stripped = { ...entry };
       delete stripped.containerArgs;

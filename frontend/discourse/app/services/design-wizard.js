@@ -1,4 +1,5 @@
 import { tracked } from "@glimmer/tracking";
+import { getOwner } from "@ember/owner";
 import Service, { service } from "@ember/service";
 import {
   applyColorScheme,
@@ -12,7 +13,9 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import {
   applyPreviewFonts,
+  clearLayoutPreview,
   clearPreview,
+  previewLayout,
 } from "discourse/lib/design-wizard-preview";
 import { isTesting } from "discourse/lib/environment";
 import getURL from "discourse/lib/get-url";
@@ -67,6 +70,8 @@ export default class DesignWizardService extends Service {
   @tracked homepage;
   @tracked homepageSettings;
   @tracked categoryPageStyle;
+  // a pre-made layout replacing the homepage, or null for none
+  @tracked layout;
   @tracked logo;
   @tracked saving = false;
   // a theme preview replaces the whole page, so the panel stays busy until it does
@@ -97,6 +102,8 @@ export default class DesignWizardService extends Service {
   // until the admin or a theme switch picks one, the shown homepage may only be
   // the fallback for one the wizard can't offer, which must not be saved
   #homepageChosen = false;
+  // like the homepage, a layout is only written back once one has been picked
+  #layoutChosen = false;
 
   // the preview pins the page to one mode, so a system mode switch no longer
   // reaches the stylesheets on its own
@@ -120,6 +127,14 @@ export default class DesignWizardService extends Service {
 
   get additionalHomepages() {
     return this.data?.additional_homepages ?? [];
+  }
+
+  get layouts() {
+    return this.data?.layouts ?? [];
+  }
+
+  get #offeredLayout() {
+    return this.layouts.find(({ id }) => id === this.layout);
   }
 
   get #supportedHomepages() {
@@ -220,6 +235,8 @@ export default class DesignWizardService extends Service {
         ? { homepage: this.homepage, homepage_settings: this.homepageSettings }
         : {}),
       ...(this.#logoChanged ? { logo: this.logo } : {}),
+      // blank removes the installed layout
+      ...(this.#layoutChanged ? { layout: this.layout ?? "" } : {}),
     };
   }
 
@@ -248,6 +265,16 @@ export default class DesignWizardService extends Service {
           this.homepageSettings ?? {},
           this.#savedSelections.homepageSettings
         ))
+    );
+  }
+
+  // a layout is installed on one theme, so switching themes has to install it
+  // on the new one too
+  get #layoutChanged() {
+    return (
+      this.#layoutChosen &&
+      ((this.layout ?? "") !== this.#savedSelections.layout ||
+        this.themeId !== this.#savedSelections.themeId)
     );
   }
 
@@ -351,6 +378,11 @@ export default class DesignWizardService extends Service {
 
     this.#previewSiteSettings();
     await this.#previewSelections();
+
+    // a theme preview reload drops the layout preview along with the page
+    if (stored && this.#layoutChosen && this.#offeredLayout) {
+      this.#previewLayout();
+    }
   }
 
   // entry point for an admin re-running the wizard: the page behind the sheet
@@ -411,7 +443,8 @@ export default class DesignWizardService extends Service {
     const themeHomepage = theme?.default_homepage;
     let previewPath = "/";
 
-    if (this.#supportedHomepages.includes(themeHomepage)) {
+    // a picked layout replaces the homepage, whichever one the theme prefers
+    if (!this.layout && this.#supportedHomepages.includes(themeHomepage)) {
       const homepage = themeHomepage;
       const homepageOption = this.additionalHomepages.find(
         ({ id }) => id === homepage
@@ -484,6 +517,11 @@ export default class DesignWizardService extends Service {
   }
 
   selectHomepage(homepage) {
+    if (this.layout) {
+      this.#clearLayoutPreview();
+      this.layout = null;
+      this.#layoutChosen = true;
+    }
     this.homepage = homepage;
     this.#homepageChosen = true;
     const additionalHomepage = this.additionalHomepages.find(
@@ -503,6 +541,19 @@ export default class DesignWizardService extends Service {
     this.router.transitionTo(
       additionalHomepage?.path ?? `discovery.${homepage}`
     );
+  }
+
+  /**
+   * Selects a pre-made layout and previews it as the homepage. Nothing is
+   * installed until the step is saved.
+   *
+   * @param {string} layoutId
+   */
+  selectLayout(layoutId) {
+    this.layout = layoutId;
+    this.#layoutChosen = true;
+    this.#persistState();
+    this.#previewLayout();
   }
 
   selectCategoryPageStyle(value) {
@@ -535,6 +586,7 @@ export default class DesignWizardService extends Service {
     this.#onComplete = undefined;
     this.keyValueStore.remove(STATE_KEY);
     clearPreview(document);
+    this.#clearLayoutPreview();
 
     if (this.#originalSiteSettings) {
       for (const [name, value] of Object.entries(this.#originalSiteSettings)) {
@@ -670,6 +722,7 @@ export default class DesignWizardService extends Service {
     this.#originalHomepageSettings = undefined;
     this.#savedSelections = undefined;
     this.#homepageChosen = false;
+    this.#layoutChosen = false;
   }
 
   // captured before anything is previewed or saved, from the values the server
@@ -696,6 +749,7 @@ export default class DesignWizardService extends Service {
       homepage_settings: this.data.homepage_settings,
       category_page_style: settings.desktop_category_page_style,
       logo: this.siteSettings.logo ?? "",
+      layout: this.data.layout ?? "",
     };
   }
 
@@ -725,6 +779,8 @@ export default class DesignWizardService extends Service {
     this.homepageSettings = this.#originalHomepageSettings;
     this.categoryPageStyle = this.siteSettings.desktop_category_page_style;
     this.logo = this.siteSettings.logo;
+    this.layout = this.data.layout ?? null;
+    this.#layoutChosen = false;
     this.#initSavedSelections();
     this.stepIndex = 0;
   }
@@ -765,6 +821,9 @@ export default class DesignWizardService extends Service {
     this.categoryPageStyle =
       stored.categoryPageStyle ?? this.siteSettings.desktop_category_page_style;
     this.logo = stored.logo ?? this.siteSettings.logo;
+    this.layout =
+      "layout" in stored ? stored.layout : (this.data.layout ?? null);
+    this.#layoutChosen = stored.layoutChosen ?? false;
     this.#initSavedSelections();
     // selections are restored but the flow always restarts from the first
     // step, so a resumed wizard walks the same path as a fresh one
@@ -780,10 +839,16 @@ export default class DesignWizardService extends Service {
         this.data.homepage_settings
       ),
       logo: this.siteSettings.logo ?? "",
+      layout: this.data.layout ?? "",
+      themeId: this.data.themes.find((theme) => theme.default)?.id,
     };
   }
 
   #recordSavedSelections(payload) {
+    if ("layout" in payload) {
+      this.#savedSelections.layout = payload.layout;
+      this.#savedSelections.themeId = payload.theme_id;
+    }
     if ("homepage" in payload) {
       this.#savedSelections.homepage = payload.homepage;
       this.#savedSelections.homepageSettings = payload.homepage_settings ?? {};
@@ -818,6 +883,8 @@ export default class DesignWizardService extends Service {
         originalHomepageSettings: this.#originalHomepageSettings,
         categoryPageStyle: this.categoryPageStyle,
         logo: this.logo,
+        layout: this.layout,
+        layoutChosen: this.#layoutChosen,
         source: this.source,
         returnUrl: this.returnUrl,
         progressSaved: this.progressSaved,
@@ -834,6 +901,23 @@ export default class DesignWizardService extends Service {
     }
     if (this.#logoChanged) {
       this.siteSettings.site_logo_url = this.logo;
+    }
+  }
+
+  #previewLayout() {
+    const option = this.#offeredLayout;
+    if (!option) {
+      return;
+    }
+
+    previewLayout(getOwner(this), option);
+    this.router.transitionTo("discovery.custom");
+  }
+
+  #clearLayoutPreview() {
+    const option = this.#offeredLayout;
+    if (option) {
+      clearLayoutPreview(option);
     }
   }
 

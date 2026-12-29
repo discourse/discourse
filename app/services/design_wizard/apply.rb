@@ -21,6 +21,8 @@ class DesignWizard::Apply
     attribute :homepage, :string
     attribute :homepage_settings, default: -> { {} }
     attribute :category_page_style, :string
+    # nil leaves the installed layout alone; blank removes it
+    attribute :layout, :string
     # step saves can still be reverted, so only finishing may discard what
     # members chose for themselves
     attribute :finishing, :boolean, default: false
@@ -50,6 +52,7 @@ class DesignWizard::Apply
               allow_blank: true
     validate :built_in_palettes_exist
     validate :homepage_settings_are_available
+    validate :layout_is_available
 
     def site_settings(theme_id:)
       DesignWizard::Homepages
@@ -71,6 +74,11 @@ class DesignWizard::Apply
     end
 
     private
+
+    def layout_is_available
+      return if layout.blank?
+      errors.add(:layout, :inclusion) if !DesignWizard::Layouts.available?(layout)
+    end
 
     def homepage_settings_are_available
       if !homepage_settings.is_a?(Hash) ||
@@ -115,6 +123,9 @@ class DesignWizard::Apply
   end
 
   step :update_site_settings
+  only_if :layout_chosen do
+    step :apply_layout
+  end
   step :expire_user_color_schemes_cache
 
   private
@@ -211,6 +222,16 @@ class DesignWizard::Apply
       light: !light_palette&.is_dark?,
       dark: dark_palette.present?,
     )
+  end
+
+  def layout_chosen(params:)
+    !params.layout.nil?
+  end
+
+  def apply_layout(params:, theme:, guardian:)
+    if !DesignWizard::Layouts.apply(theme:, id: params.layout.presence, guardian:)
+      fail!("failed to apply layout")
+    end
   end
 
   # default_theme_id is hidden, so it has to be explicitly allowed.

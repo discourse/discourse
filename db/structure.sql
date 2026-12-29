@@ -14546,7 +14546,8 @@ CREATE TABLE public.wireframe_block_layout_companions (
     parent_theme_id integer NOT NULL,
     component_theme_id integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    preset_id character varying DEFAULT ''::character varying NOT NULL
 );
 
 
@@ -27164,6 +27165,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261229220236'),
 ('20261203171737'),
 ('20261203073329'),
 ('20261203035243'),

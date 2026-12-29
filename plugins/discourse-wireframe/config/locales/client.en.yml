@@ -44,6 +44,9 @@ en:
         save_with_warnings_confirm:
           one: "%{count} block has structural issues and won't render until you fix it. Save anyway?"
           other: "%{count} blocks have structural issues and won't render until you fix them. Save anyway?"
+        save_with_issues_confirm:
+          one: "%{blocks} has a structural issue and won't render until you fix it. Save anyway?"
+          other: "%{count} blocks have structural issues and won't render until you fix them: %{blocks}. Save anyway?"
         dim_non_editable_title: "Dim non-editable regions"
         dim_non_editable_description: "Fade the parts of the page you can't edit so the editable regions stand out."
         panel_blocks: "Blocks"

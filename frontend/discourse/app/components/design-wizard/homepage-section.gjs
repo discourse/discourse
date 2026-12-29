@@ -8,6 +8,11 @@ function isHorizon(themeId) {
   return themeId === HORIZON_THEME_ID;
 }
 
+// a picked layout replaces the homepage, so no homepage card reads as chosen
+function isSelected(homepage, layout, id) {
+  return !layout && homepage === id;
+}
+
 const TopicsMock = <template>
   {{#if (isHorizon @themeId)}}
     {{#each (array 1 2)}}
@@ -113,9 +118,9 @@ const ConversationMock = <template>
 const DesignWizardHomepageSection = <template>
   <div class="design-wizard__homepage-cards">
     <button
-      aria-pressed={{if (eq @homepage "latest") "true" "false"}}
+      aria-pressed={{if (isSelected @homepage @layout "latest") "true" "false"}}
       class="design-wizard__homepage-card
-        {{if (eq @homepage 'latest') '--selected'}}"
+        {{if (isSelected @homepage @layout 'latest') '--selected'}}"
       data-homepage="topics"
       type="button"
       {{on "click" (fn @onSelectHomepage "latest")}}
@@ -129,9 +134,13 @@ const DesignWizardHomepageSection = <template>
       {{i18n "design_wizard.homepage.topics"}}
     </button>
     <button
-      aria-pressed={{if (eq @homepage "categories") "true" "false"}}
+      aria-pressed={{if
+        (isSelected @homepage @layout "categories")
+        "true"
+        "false"
+      }}
       class="design-wizard__homepage-card
-        {{if (eq @homepage 'categories') '--selected'}}"
+        {{if (isSelected @homepage @layout 'categories') '--selected'}}"
       data-homepage="categories"
       type="button"
       {{on "click" (fn @onSelectHomepage "categories")}}
@@ -143,9 +152,13 @@ const DesignWizardHomepageSection = <template>
     </button>
     {{#each @additionalHomepages as |option|}}
       <button
-        aria-pressed={{if (eq @homepage option.id) "true" "false"}}
+        aria-pressed={{if
+          (isSelected @homepage @layout option.id)
+          "true"
+          "false"
+        }}
         class="design-wizard__homepage-card
-          {{if (eq @homepage option.id) '--selected'}}"
+          {{if (isSelected @homepage @layout option.id) '--selected'}}"
         data-homepage={{option.id}}
         type="button"
         {{on "click" (fn @onSelectHomepage option.id)}}
@@ -167,7 +180,7 @@ const DesignWizardHomepageSection = <template>
     {{/each}}
   </div>
 
-  {{#if (eq @homepage "categories")}}
+  {{#if (isSelected @homepage @layout "categories")}}
     <div class="design-wizard__detail-group">
       <span class="design-wizard__label">
         {{i18n "design_wizard.homepage.category_page_style"}}
@@ -197,7 +210,7 @@ const DesignWizardHomepageSection = <template>
     </div>
   {{else}}
     {{#each @additionalHomepages as |option|}}
-      {{#if (eq @homepage option.id)}}
+      {{#if (isSelected @homepage @layout option.id)}}
         <p class="design-wizard__detail-group">{{option.description}}</p>
       {{/if}}
     {{/each}}

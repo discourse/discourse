@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import type RouterService from "@ember/routing/router-service";
 import { service } from "@ember/service";
+import type DesignWizardService from "discourse/services/design-wizard";
 import DButton from "discourse/ui-kit/d-button";
 import type WireframeEditModeService from "discourse/plugins/discourse-wireframe/discourse/services/wireframe-edit-mode";
 import type WireframeLayoutQueryService from "discourse/plugins/discourse-wireframe/discourse/services/wireframe-layout-query";
@@ -20,8 +21,12 @@ const HOMEPAGE_ROUTE = "discovery.custom";
  *    "editable" everywhere, so the route is what scopes the pill)
  *  - there are no editable outlets
  *  - the editor is already active
+ *  - the design wizard is open, whose layout preview the page is showing
  */
 export default class EntryPill extends Component {
+  /** Tells whether the design wizard is open. */
+  @service declare designWizard: DesignWizardService;
+
   /** Names the current page. */
   @service declare router: RouterService;
 
@@ -39,7 +44,7 @@ export default class EntryPill extends Component {
     if (!this.wireframeEditMode.canEdit) {
       return false;
     }
-    if (this.wireframeEditMode.active) {
+    if (this.wireframeEditMode.active || this.designWizard.active) {
       return false;
     }
     if (this.router.currentRouteName !== HOMEPAGE_ROUTE) {

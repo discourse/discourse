@@ -35,6 +35,9 @@ module DiscourseWireframe
       # layouts uninstalled, so a layout stays a draft until it is published.
       attribute :install, :boolean, default: true
 
+      # The preset the layout was made from, so picking it again reuses it.
+      attribute :preset_id, :string, default: ""
+
       # Allow negative ids: core system themes (Foundation, Horizon) have negative
       # ids and are a primary use case. `0` is never a real theme; existence is
       # enforced by the `model :theme` step.
@@ -90,10 +93,11 @@ module DiscourseWireframe
       context[:component] = component
     end
 
-    def record_mapping(theme:, component:)
+    def record_mapping(theme:, component:, params:)
       DiscourseWireframe::BlockLayoutCompanion.create!(
         parent_theme_id: theme.id,
         component_theme_id: component.id,
+        preset_id: params.preset_id.to_s,
       )
     end
 

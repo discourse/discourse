@@ -1156,6 +1156,9 @@ en:
         fonts: "Fonts"
         logo: "Logo"
         homepage: "Homepage"
+        layouts: "Choose from pre-made layouts"
+      layouts:
+        editor_note_html: "You can customize this layout or create your own in the <a href='%{url}'>%{editor}</a>."
       theme:
         selected: "Selected"
         applying: "Applying…"
