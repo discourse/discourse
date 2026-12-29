@@ -267,7 +267,8 @@ export function generateAnimationConfig(config: {
   const destination = config.destination ?? 1;
   const animationConfig = config.animationConfig ?? {};
 
-  const { easing } = animationConfig;
+  const { easing, delay: requestedDelay = 0 } = animationConfig;
+  const delay = Number.isFinite(requestedDelay) ? requestedDelay : 0;
   if (!easing || easing === "spring") {
     const progressValuesArray = calculateSpringAnimation({
       ...animationConfig,
@@ -278,7 +279,7 @@ export function generateAnimationConfig(config: {
       progressValuesArray,
       duration: progressValuesArray.length,
       easing: "linear",
-      delay: animationConfig.delay ?? 0,
+      delay,
     };
   }
 
@@ -290,7 +291,7 @@ export function generateAnimationConfig(config: {
       progressValuesArray: [],
       duration: 0,
       easing: "linear",
-      delay: animationConfig.delay ?? 0,
+      delay,
     };
   }
 
@@ -313,7 +314,7 @@ export function generateAnimationConfig(config: {
     progressValuesArray: progressValues,
     easing: "linear",
     duration,
-    delay: animationConfig.delay ?? 0,
+    delay,
   };
 }
 

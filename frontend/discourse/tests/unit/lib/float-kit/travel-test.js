@@ -132,6 +132,33 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     }
   );
 
+  test.each(
+    "an invalid delay cannot leave travel waiting for another frame",
+    { "not a number": NaN, infinite: Infinity },
+    function (assert, delay) {
+      const frames = stubAnimationFrames();
+      const setSegment = sinon.spy();
+      const cancel = startSmoothTravel({
+        animationConfig: {
+          contentMove: false,
+          delay,
+          duration: 10,
+          easing: "linear",
+        },
+        setSegment,
+      });
+
+      frames.flush(0, 1, 2, 12);
+      assert.true(setSegment.calledWithExactly([1, 1]));
+      assert.strictEqual(
+        frames.size,
+        0,
+        "travel has stopped requesting frames"
+      );
+      cancel();
+    }
+  );
+
   test("delayed travel holds the initial position and defers progress", function (assert) {
     const frames = stubAnimationFrames();
     const animate = sinon.stub().returns(new FakeAnimation());
