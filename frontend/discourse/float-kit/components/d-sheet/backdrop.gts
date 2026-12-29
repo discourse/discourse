@@ -8,6 +8,7 @@ import { capabilities } from "discourse/services/capabilities";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import type Controller from "./controller.ts";
 import Outlet from "./outlet.gts";
+import { animationProperties } from "./outlet-animation-config.ts";
 import type { OutletArgs } from "./types.ts";
 
 type Opacity = (event: { progress: number }) => number;
@@ -86,7 +87,7 @@ export default class Backdrop extends Component<{
   get _travelAnimation() {
     const merged = {
       ...DEFAULT_BACKDROP_TRAVEL_ANIMATION,
-      ...this.args.travelAnimation,
+      ...animationProperties(this.args.travelAnimation),
     };
 
     if (Array.isArray(merged.opacity)) {

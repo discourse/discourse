@@ -776,7 +776,7 @@ module(
               style="background-color: black;"
               @sheet={{sheet}}
               @themeColorDimming="auto"
-              @travelAnimation={{travelAnimation}}
+              @travelAnimation={{hash properties=travelAnimation}}
             />
           </template>
         );
@@ -787,7 +787,7 @@ module(
         assert.strictEqual(
           meta.content,
           "rgb(64,64,64)",
-          "each backdrop halves the brightness"
+          "flat and nested opacity settings each halve the brightness"
         );
       });
     });
