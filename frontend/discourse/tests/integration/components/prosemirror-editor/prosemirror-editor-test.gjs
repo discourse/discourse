@@ -1,4 +1,5 @@
 import {
+  clearRender,
   findAll,
   render,
   settled,
@@ -8,6 +9,7 @@ import {
 import { cacheShortUploadUrl, resetCache } from "pretty-text/upload-short-url";
 import { TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
 import {
   clearRichEditorExtensions,
@@ -23,6 +25,7 @@ import trailingParagraph from "discourse/static/prosemirror/extensions/trailing-
 import uploadPlaceholder from "discourse/static/prosemirror/extensions/upload-placeholder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { testMarkdown } from "discourse/tests/helpers/rich-editor-helper";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | ProsemirrorEditor", function (hooks) {
   setupRenderingTest(hooks);
@@ -86,6 +89,56 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
       .dom(".ProseMirror strong")
       .exists("it renders the strong markdown as HTML");
   });
+
+  for (const staff of [true, false]) {
+    test(`pasting an image when only staff can upload images (staff: ${staff})`, async function (assert) {
+      this.currentUser.setProperties({ admin: false, moderator: staff });
+      this.siteSettings.authorized_extensions = "txt";
+      this.siteSettings.authorized_extensions_for_staff = "png";
+
+      const extensions = [image];
+      const uploads = [];
+      const uploadFiles = (files) => {
+        uploads.push(...files);
+      };
+      let view;
+      const onSetup = (editor) => {
+        view = editor.view;
+      };
+
+      await render(
+        <template>
+          <ProsemirrorEditor
+            @extensions={{extensions}}
+            @onSetup={{onSetup}}
+            @uploadFiles={{uploadFiles}}
+          />
+        </template>
+      );
+
+      const src =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+      sinon
+        .stub(window, "fetch")
+        .withArgs(src)
+        .resolves(new Response(new Blob(["image"], { type: "image/png" })));
+      view.pasteHTML(`<img src="${src}">`);
+      await waitUntil(() => uploads.length || view.state.doc.textContent);
+      await settled();
+
+      assert.deepEqual(
+        uploads.map((file) => file.type),
+        staff ? ["image/png"] : [],
+        "only staff can upload the pasted image"
+      );
+      assert
+        .dom(".ProseMirror")
+        .hasText(
+          staff ? "" : i18n("composer.image"),
+          "only a disallowed image is replaced with a label"
+        );
+    });
+  }
 
   test("auto-grids image filenames using generic placeholders", async function (assert) {
     withPluginApi((api) => {
@@ -417,6 +470,78 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     assert.true(state.plugin1, "plugin1's view fn was called");
     assert.true(state.plugin2, "plugin2's view fn was called");
     assert.true(state.plugin3, "plugin3's view fn was called");
+  });
+
+  test("installs each plugin returned by an async factory", async function (assert) {
+    const pending = Promise.withResolvers();
+    const extensions = [{ plugins: () => pending.promise }];
+
+    await render(
+      <template>
+        <ProsemirrorEditor @extensions={{extensions}} @value="draft" />
+      </template>
+    );
+
+    pending.resolve([
+      { props: { attributes: { "data-first": "yes" } } },
+      { props: { attributes: { "data-second": "yes" } } },
+    ]);
+    await settled();
+
+    assert
+      .dom(".ProseMirror")
+      .hasAttribute("data-first", "yes", "the first plugin runs")
+      .hasAttribute("data-second", "yes", "the second plugin runs")
+      .hasText("draft", "the document is preserved");
+  });
+
+  test("ignores a plugin that loads after teardown", async function (assert) {
+    const pending = Promise.withResolvers();
+    const extensions = [{ plugins: () => pending.promise }];
+
+    await render(
+      <template><ProsemirrorEditor @extensions={{extensions}} /></template>
+    );
+    await clearRender();
+
+    pending.resolve({
+      state: {
+        init() {
+          assert.step("initialized");
+        },
+        apply() {},
+      },
+    });
+    await settled();
+
+    assert.verifySteps([], "the destroyed editor never initializes the plugin");
+  });
+
+  test("reports a rejected plugin without interrupting other plugins", async function (assert) {
+    const error = new Error("Failed to load plugin");
+    const extensions = [
+      {
+        plugins: [
+          () => Promise.reject(error),
+          async () => [],
+          async () => ({ props: { attributes: { "data-ready": "yes" } } }),
+        ],
+      },
+    ];
+    const errors = [];
+    const collect = (event) => errors.push(event.detail.error);
+    document.addEventListener("discourse-error", collect);
+    try {
+      await render(
+        <template><ProsemirrorEditor @extensions={{extensions}} /></template>
+      );
+      assert.deepEqual(errors, [error], "reports only the failed factory");
+      assert
+        .dom(".ProseMirror")
+        .hasAttribute("data-ready", "yes", "the remaining plugin runs");
+    } finally {
+      document.removeEventListener("discourse-error", collect);
+    }
   });
 
   test("applySurround keeps a markdown fallback inline", async function (assert) {

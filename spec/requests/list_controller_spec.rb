@@ -28,8 +28,8 @@ RSpec.describe ListController do
     it "includes both subsets across pages while applying the full filter" do
       sign_in(user)
       category = Fabricate(:category)
-      matches = Fabricate.times(31, :topic, category: category)
-      unread = Fabricate(:topic, category: category, highest_post_number: 2)
+      matches = Fabricate.times(31, :topic, user: admin, category: category)
+      unread = Fabricate(:topic, user: admin, category: category, highest_post_number: 2)
       Fabricate(
         :topic_user,
         user: user,
@@ -37,8 +37,8 @@ RSpec.describe ListController do
         last_read_post_number: 1,
         notification_level: 2,
       )
-      Fabricate(:topic, category: category, closed: true)
-      Fabricate(:topic)
+      Fabricate(:topic, user: admin, category: category, closed: true)
+      Fabricate(:topic, user: admin)
 
       %w[new new-topics new-replies].each do |subset|
         get "/filter.json", params: { q: "category:#{category.slug} status:open", subset: subset }
@@ -57,7 +57,7 @@ RSpec.describe ListController do
     it "preserves the original query and subset in pagination links" do
       sign_in(user)
       category = Fabricate(:category)
-      Fabricate.times(31, :topic, category: category)
+      Fabricate.times(31, :topic, user: admin, category: category)
       query = "category:#{category.slug}"
 
       get "/filter.json", params: { q: query, subset: "new-topics" }
