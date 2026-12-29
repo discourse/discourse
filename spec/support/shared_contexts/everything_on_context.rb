@@ -50,5 +50,10 @@ end
 RSpec.shared_context "with everything on" do
   include EverythingOnHelper
 
-  before { enable_everything }
+  before do
+    enable_everything
+    # The dashboard's System section measures the disk of this folder, which a test process
+    # only has once it has stored an upload.
+    FileUtils.mkdir_p(File.join(Discourse.store.public_dir, Discourse.store.upload_path))
+  end
 end
