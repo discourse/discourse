@@ -128,9 +128,10 @@ module DiscourseAi
             .order("DATE_TRUNC('#{period}', created_at)")
             .select("DATE_TRUNC('#{period}', created_at) as period", *token_total_columns)
 
-        # Convert periods to user's timezone
+        # Daily/monthly rollups are stored at UTC midnight, so keep day/month buckets in UTC.
+        target_timezone = period == :hour ? timezone : "UTC"
         results.map do |row|
-          row.period = row.period.in_time_zone(timezone)
+          row.period = row.period.in_time_zone(target_timezone)
           row
         end
       end

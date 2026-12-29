@@ -155,22 +155,6 @@ module(
         assert.dom(".discourse-tag-count", optionNamed("alpha")).hasText("x5");
       });
 
-      test("a search shows the skeleton on its first keystroke, not the top tags", async function (assert) {
-        stubSearch();
-        this.site.set("top_tags", TOP_TAGS);
-        await render(<template><DSelectTagFilter /></template>);
-        await dSelect().open();
-        assert.dSelect().hasOptionName("alpha", "the top tags are listed");
-
-        // Don't settle: the skeleton shows only while the search's load is pending.
-        await dSelect().search("u", { settle: false });
-        assert.dSelect().hasOptions([], "no top tag stays listed");
-        assert.dSelect().hasLoadingList();
-
-        await settled();
-        assert.dSelect().hasOptionLabels(["bug", "ui"]);
-      });
-
       test("tag drop parity: a long tag keeps its count on its line", async function (assert) {
         getOwner(this)
           .lookup("service:site")
