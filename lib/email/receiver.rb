@@ -986,7 +986,6 @@ module Email
       @all_destinations ||= raw_destinations.uniq.lazy
     end
 
-    # Counted before `uniq` so that duplicate spellings can't hide a huge list.
     def raw_destinations
       @raw_destinations ||= [
         @mail.destinations,
