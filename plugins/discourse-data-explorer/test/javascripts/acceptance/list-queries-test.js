@@ -118,6 +118,7 @@ acceptance("List Queries", function (needs) {
     assert.strictEqual(lastRequest.queryParams["filter[search]"], "likers");
   });
 
+  // parity: plugin-data-explorer.browse-queries.tag-filter
   test("filters by the tags picked with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     await visit("/admin/plugins/discourse-data-explorer/queries?tags=default");
