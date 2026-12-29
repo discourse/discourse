@@ -206,22 +206,16 @@ export function createCubicBezierEasing(
   };
 }
 
-function calculateSpringAnimation(
-  config: AnimationOptions & { fromPosition: number; toPosition: number }
-) {
+function calculateSpringAnimation(config: AnimationOptions, distance: number) {
+  if (distance === 0) {
+    return [];
+  }
+
   const mass = config.mass ?? SPRING_MASS_DEFAULT;
   const stiffness = config.stiffness ?? SPRING_STIFFNESS_DEFAULT;
   const damping = config.damping ?? SPRING_DAMPING_DEFAULT;
   const initialVelocity = config.initialVelocity ?? 0;
-  const fromPosition = config.fromPosition ?? 0;
-  const toPosition = config.toPosition ?? 1;
   const precision = config.precision ?? SPRING_PRECISION_DEFAULT;
-
-  const distance = Math.abs(toPosition - fromPosition);
-
-  if (distance === 0) {
-    return [];
-  }
 
   const progressValues = [];
   let position = 0;
@@ -263,38 +257,25 @@ export function generateAnimationConfig(config: {
   destination?: number;
   animationConfig?: AnimationOptions;
 }) {
-  const origin = config.origin ?? 0;
-  const destination = config.destination ?? 1;
   const animationConfig = config.animationConfig ?? {};
 
   const { easing, delay: requestedDelay = 0 } = animationConfig;
   const delay = Number.isFinite(requestedDelay) ? requestedDelay : 0;
   if (!easing || easing === "spring") {
-    const progressValuesArray = calculateSpringAnimation({
-      ...animationConfig,
-      fromPosition: origin,
-      toPosition: destination,
-    });
-    return {
-      progressValuesArray,
-      duration: progressValuesArray.length,
-      easing: "linear",
-      delay,
-    };
+    const distance = Math.abs((config.destination ?? 1) - (config.origin ?? 0));
+    const progressValuesArray = calculateSpringAnimation(
+      animationConfig,
+      distance
+    );
+    return { progressValuesArray, duration: progressValuesArray.length, delay };
   }
 
   const duration = animationConfig.duration ?? DEFAULT_ANIMATION_DURATION;
-  const progressValues = [];
-
   if (!Number.isFinite(duration) || duration <= 0) {
-    return {
-      progressValuesArray: [],
-      duration: 0,
-      easing: "linear",
-      delay,
-    };
+    return { progressValuesArray: [], duration: 0, delay };
   }
 
+  const progressValues = [];
   if (easing === "linear") {
     const steps = Math.max(1, Math.ceil(duration) - 1);
     for (let i = 0; i <= steps; i++) {
@@ -310,12 +291,7 @@ export function generateAnimationConfig(config: {
     }
   }
 
-  return {
-    progressValuesArray: progressValues,
-    easing: "linear",
-    duration,
-    delay,
-  };
+  return { progressValuesArray: progressValues, duration, delay };
 }
 
 export function createTweenFunction(progress: number): AnimationFrame["tween"] {
