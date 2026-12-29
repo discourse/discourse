@@ -1146,7 +1146,7 @@ class User < ActiveRecord::Base
   end
 
   def unverified_registration?
-    !active_in_database && !seen_before? &&
+    !active_in_database && last_seen_at_in_database.blank? &&
       !email_tokens
         .where(confirmed: true)
         .where("scope IS DISTINCT FROM ?", EmailToken.scopes[:email_update])
@@ -2405,12 +2405,13 @@ class User < ActiveRecord::Base
   def discard_unverified_credentials
     return if keep_password_on_activation || !unverified_registration?
 
-    if user_password && !user_password.changed?
+    if user_password && !user_password.password_hash_changed?
       user_password.destroy!
       association(:user_password).reset
     end
 
     user_associated_accounts.where.not(id: verified_associated_account_id).destroy_all
+    association(:user_associated_accounts).reset
   end
 
   def publish_stored_notifications_state
