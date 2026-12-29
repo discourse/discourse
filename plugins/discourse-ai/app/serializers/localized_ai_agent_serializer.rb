@@ -40,6 +40,7 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
              :mcp_servers,
              :subagent_ids,
              :subagent_tool_token_count,
+             :upfront_tools,
              :response_format,
              :examples,
              :features
@@ -90,6 +91,13 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
 
   def subagent_tool_token_count
     AiAgent.subagent_tool_token_count
+  end
+
+  def upfront_tools
+    agent_class = DiscourseAi::Agents::Agent.system_agents_by_id[object.id]
+    return [] if !agent_class
+
+    agent_class.new.upfront_tools.map { |tool| tool.to_s.split("::").last }
   end
 
   def mcp_servers

@@ -590,6 +590,13 @@ discourse_ai:
     refresh: true
     area: "ai-features/bot"
     admin_tab: bot/settings
+  ai_tool_discovery_min_tokens:
+    default: 3000
+    min: 0
+    max: 1000000
+    area: "ai-features/bot"
+    admin_tab: bot/settings
+    admin_level: advanced
   ai_bot_enable_chat_warning:
     default: false
     client: true

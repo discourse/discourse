@@ -3,7 +3,6 @@
 module DiscourseAi
   module Agents
     class ToolDiscovery
-      MINIMUM_SELECTED_TOOLS = 15
       MAX_QUERIES = 6
       MAX_QUERY_LENGTH = 120
       MAX_CANDIDATES = 4
@@ -14,10 +13,19 @@ module DiscourseAi
       BM25_B = 0.75
       TERM_PATTERN = /[[:alnum:]][[:alnum:]\p{M}]*/u
 
-      def self.for(available_tools, forced_tools:)
+      def self.for(available_tools, forced_tools:, upfront_tools: [])
         deferred, eager =
-          available_tools.partition { |tool| !tool.upfront? && !forced_tools.include?(tool) }
+          available_tools.partition do |tool|
+            !tool.upfront? && !forced_tools.include?(tool) && !upfront_tools.include?(tool)
+          end
         return if deferred.empty?
+
+        remaining = SiteSetting.ai_tool_discovery_min_tokens
+        available_tools.each do |tool|
+          break if remaining <= 0
+          remaining -= DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(tool.signature.to_json)
+        end
+        return if remaining > 0
 
         catalog =
           available_tools.to_h do |tool|

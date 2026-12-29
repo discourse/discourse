@@ -16,6 +16,7 @@ const USER_GATED_ROOM_FIELDS = [
   "livekit_enabled",
   "video_allowed",
   "screen_share_allowed",
+  "ingress_allowed",
 ];
 
 // Participant broadcasts arrive in arbitrary database order, so every list

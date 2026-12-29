@@ -36,6 +36,20 @@ RSpec.describe "Share target" do
     expect(composer_value).to match(%r{!\[shared-image\|.*\]\(upload://.*\)})
   end
 
+  it "uploads shared files in the rich editor", mobile: true do
+    user.user_option.update!(composition_mode: UserOption.composition_mode_types[:rich])
+
+    visit("/")
+    seed_shared_content(title: "", text: "", url: "", files: [shared_image_file])
+
+    visit("/share-target")
+    share_target_modal.click_new_topic
+
+    expect(composer).to be_opened
+    expect(page).to have_css(".ProseMirror img[src*='/uploads/']")
+    expect(composer).to have_no_in_progress_uploads
+  end
+
   def seed_shared_content(title:, text:, url:, files:)
     page.execute_script(<<~JS)
         window.__shareTargetCacheSeeded = false;
