@@ -202,7 +202,6 @@ export function sanitize(text, allowLister) {
   });
 
   return result
-    .replace(/\[removed\]/g, "")
     .replace(IFRAME_REGEXP, "")
     .replace(/&(?![#\w]+;)/g, "&amp;")
     .replace(/&#39;/g, "'")
