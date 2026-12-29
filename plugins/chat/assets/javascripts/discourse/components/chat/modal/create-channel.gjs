@@ -152,7 +152,7 @@ export default class ChatModalCreateChannel extends Component {
             "chat.create_channel.auto_join_users.warning_1_group",
             {
               count: catPermissions.members_count,
-              group: escapeExpression(allowedGroups[0]),
+              group: allowedGroups[0],
             }
           );
           break;
@@ -161,8 +161,8 @@ export default class ChatModalCreateChannel extends Component {
             "chat.create_channel.auto_join_users.warning_2_groups",
             {
               count: catPermissions.members_count,
-              group1: escapeExpression(allowedGroups[0]),
-              group2: escapeExpression(allowedGroups[1]),
+              group1: allowedGroups[0],
+              group2: allowedGroups[1],
             }
           );
           break;
@@ -172,7 +172,7 @@ export default class ChatModalCreateChannel extends Component {
             {
               groupCount: allowedGroups.length - 1,
               userCount: catPermissions.members_count,
-              groupName: escapeExpression(allowedGroups[0]),
+              groupName: allowedGroups[0],
             }
           );
           break;
@@ -181,7 +181,7 @@ export default class ChatModalCreateChannel extends Component {
       warning = i18n(
         "chat.create_channel.auto_join_users.public_category_warning",
         {
-          category: escapeExpression(category.name),
+          category: category.name,
         }
       );
     }

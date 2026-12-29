@@ -368,6 +368,10 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       this.args.includeDefault
     );
 
+    const markdownTransforms = this.extensions.flatMap(
+      ({ transformMarkdown }) => transformMarkdown?.(params) ?? []
+    );
+
     const state = EditorState.create({ schema: this.schema, plugins });
 
     let pendingEdit: ProsemirrorState.Transaction | undefined;
@@ -396,7 +400,10 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         this.view.updateState(nextState);
         if (pendingEdit === tr) {
           pendingEdit = undefined;
-          const value = this.convertToMarkdown(nextState.doc);
+          const value = markdownTransforms.reduce(
+            (markdown, transform) => transform(markdown),
+            this.convertToMarkdown(nextState.doc)
+          );
           this.#lastSerialized = value;
           this.args.change?.({ target: { value } });
         }

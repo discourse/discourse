@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import BlockOutlet from "discourse/blocks/block-outlet";
 import SidebarSectionForm from "discourse/components/modal/sidebar-section-form";
 import { ajax } from "discourse/lib/ajax";
@@ -178,7 +179,9 @@ export default class SidebarUserSections extends Component {
   #confirmPublicChange() {
     return new Promise((resolve) => {
       this.dialog.yesNoConfirm({
-        message: i18n("sidebar.sections.custom.update_public_confirm"),
+        message: trustHTML(
+          i18n("sidebar.sections.custom.update_public_confirm")
+        ),
         didConfirm: () => resolve(true),
         didCancel: () => resolve(false),
       });
