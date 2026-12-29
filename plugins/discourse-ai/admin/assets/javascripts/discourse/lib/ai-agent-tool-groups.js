@@ -42,6 +42,9 @@ const TOOL_GROUPS = {
     "SearchTagGroups",
     "ListTagGroups",
     "GetTagGroup",
+    "CreateTagGroup",
+    "UpdateTagGroup",
+    "DeleteTagGroup",
   ],
   moderation: [
     "AddReviewableNote",
