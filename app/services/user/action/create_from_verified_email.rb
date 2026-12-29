@@ -26,8 +26,14 @@ class User::Action::CreateFromVerifiedEmail < Service::ActionBase
 
   private
 
+<<<<<<< refs/backport/target
   def create_user(user, username)
     user.unstage! if user.staged?
+=======
+  def create_user(user)
+    user.active = false
+    user.unstage!
+>>>>>>> refs/backport/source
 
     user.attributes = {
       email: email,

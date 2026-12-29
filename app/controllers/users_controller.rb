@@ -937,7 +937,7 @@ class UsersController < ApplicationController
 
   def confirm_email_token
     expires_now
-    EmailToken.confirm(params[:token], scope: EmailToken.scopes[:signup])
+    confirm_signup_token(params[:token])
     render json: success_json
   end
 
@@ -1096,7 +1096,7 @@ class UsersController < ApplicationController
     raise Discourse::InvalidAccess.new if honeypot_or_challenge_fails?(params)
     raise Discourse::NotFound if current_user.present?
 
-    if @user = EmailToken.confirm(params[:token], scope: EmailToken.scopes[:signup])
+    if @user = confirm_signup_token(params[:token])
       if ScreenedIpAddress.block_admin_login?(@user, request.remote_ip)
         return(
           render_json_error(
@@ -1234,7 +1234,11 @@ class UsersController < ApplicationController
       raise Discourse::InvalidAccess.new
     end
 
+<<<<<<< refs/backport/target
     session.delete(SessionController::ACTIVATE_USER_KEY)
+=======
+    raise Discourse::NotFound if @user.blank?
+>>>>>>> refs/backport/source
 
     if @user.active && @user.email_confirmed?
       render_json_error(I18n.t("activation.activated"), status: 409)
@@ -2112,10 +2116,17 @@ class UsersController < ApplicationController
 
   private
 
+<<<<<<< refs/backport/target
   def create_user_from_params(user, new_user_params)
     if new_user_params[:custom_fields]
       new_user_params[:custom_fields] = user.custom_fields.merge(new_user_params[:custom_fields])
     end
+=======
+  def create_user_from_params(user, new_user_params, signup_email: nil)
+    authentication = UserAuthenticator.new(user, server_session)
+    authentication.unstage!(signup_email:) if signup_email
+
+>>>>>>> refs/backport/source
     user.attributes = new_user_params
 
     # Handle API approval and
@@ -2266,14 +2277,17 @@ class UsersController < ApplicationController
     ApiKey.active.with_key(key_value).first&.api_key_scopes&.blank? == true
   end
 
+  def confirm_signup_token(token)
+    scope = EmailToken.scopes[:signup]
+    user_id = EmailToken.confirmable(token, scope:)&.user_id
+    keep_password = user_id.present? && session[SessionController::ACTIVATE_USER_KEY] == user_id
+    EmailToken.confirm(token, scope:, keep_password:)
+  end
+
   def password_reset_find_user(token, committing_change:)
     @user =
       if committing_change
-        EmailToken.confirm(
-          token,
-          scope: EmailToken.scopes[:password_reset],
-          invalidate_unverified_password: true,
-        )
+        EmailToken.confirm(token, scope: EmailToken.scopes[:password_reset])
       else
         EmailToken.confirmable(token, scope: EmailToken.scopes[:password_reset])&.user
       end
