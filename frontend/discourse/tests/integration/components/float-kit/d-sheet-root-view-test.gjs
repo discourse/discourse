@@ -329,19 +329,15 @@ module(
 
     test("an open no-op does not queue a later reopen", async function (assert) {
       const presented = tracked(false);
-      const openingFrames = [];
+      const dismissalPhases = [];
       let root;
       const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
       const onPresentedChange = (value) => {
         presented.value = value;
       };
-      const onTravel = () => {
-        if (!root?.sheet.isOpening) {
-          return;
-        }
-
-        openingFrames.push(true);
-        if (openingFrames.length === 3) {
+      const onActiveDetentChange = (detent) => {
+        if (detent === 1) {
+          dismissalPhases.push(root.sheet.phase);
           presented.value = false;
         }
       };
@@ -350,6 +346,7 @@ module(
         <template>
           <DSheet.Root
             @componentId="opening-presentation-sheet"
+            @onActiveDetentChange={{onActiveDetentChange}}
             @onPresentedChange={{onPresentedChange}}
             @presented={{presented.value}}
             as |sheet|
@@ -358,7 +355,6 @@ module(
               <DSheet.View
                 @enteringAnimationSettings={{SHORT_SHEET_ANIMATION}}
                 @exitingAnimationSettings={{SHORT_SHEET_ANIMATION}}
-                @onTravel={{onTravel}}
                 @sheet={{sheet}}
                 @swipe={{false}}
               >
@@ -374,10 +370,17 @@ module(
       root = sheetLayerStore.getRootByComponentId("opening-presentation-sheet");
 
       presented.value = true;
-      await waitUntil(() => openingFrames.length >= 3);
+      await waitUntil(
+        () => root.sheet.isOpen && root.sheet.staging === "none",
+        { timeoutMessage: "the close request during entry is ignored" }
+      );
       await settled();
-      await waitUntil(() => root.sheet.isOpen && root.sheet.staging === "none");
 
+      assert.deepEqual(
+        dismissalPhases,
+        ["opening"],
+        "dismissal is requested once during entry"
+      );
       assert.false(
         presented.value,
         "the ignored close leaves controlled presentation dismissed"
@@ -388,7 +391,9 @@ module(
 
       const openController = root.sheet;
       presented.value = false;
-      await waitUntil(() => openController.isClosedPending);
+      await waitUntil(() => openController.isClosedPending, {
+        timeoutMessage: "the later dismissal completes before unmount",
+      });
       openController.unmount();
       await settled();
 
