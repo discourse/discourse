@@ -2020,6 +2020,59 @@ module(
       );
     });
 
+    test("with motion on, a removal below the maximum shows the add-more placeholder only once the removed chip is gone", async function (assert) {
+      slowMotion();
+      try {
+        const held = tracked([1, 2]);
+        const onChange = (next) => (held.value = next);
+        await render(
+          <template>
+            <div style="width: 24em">
+              <DSelect
+                @maximum={{2}}
+                @multiple={{true}}
+                @onChange={{onChange}}
+                @options={{FRUITS}}
+                @texts={{hash addMorePlaceholder=LONG}}
+                @value={{held.value}}
+              />
+            </div>
+          </template>
+        );
+        const input = find(".d-select__trigger .d-select__input");
+        const height = chipsRow().offsetHeight;
+        assert
+          .dom(input)
+          .doesNotHaveAttribute("placeholder", "the field is at its maximum");
+
+        await click(
+          ".d-select__chip[data-name='Banana'] .d-select__chip-remove"
+        );
+        await settledAfterFrame();
+        assert
+          .dom(".d-select__chip.--exiting")
+          .exists("the removed chip is still exiting");
+        assert
+          .dom(input)
+          .doesNotHaveAttribute(
+            "placeholder",
+            "the field keeps the prompt it had while the chip exits"
+          );
+        assert.strictEqual(
+          chipsRow().offsetHeight,
+          height,
+          "so the input does not wrap beside the exiting chip"
+        );
+
+        await finishExits();
+        assert
+          .dom(input)
+          .hasAttribute("placeholder", LONG, "then the prompt appears");
+      } finally {
+        normalMotion();
+      }
+    });
+
     test("a placeholder wider than the row is capped at the row", async function (assert) {
       const held = [1];
       const text = `${LONG} ${LONG} ${LONG}`;

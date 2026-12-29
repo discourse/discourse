@@ -419,7 +419,6 @@ function buildConstrainHeightMiddleware(
 
   return size({
     apply({ availableHeight, elements }: SizeApplyState) {
-      const max = Math.max(50, (availableHeight ?? 0) - 4);
       const inner = elements.floating.querySelector<HTMLElement>(
         ".fk-d-menu__inner-content"
       );
@@ -427,17 +426,46 @@ function buildConstrainHeightMiddleware(
       const hideElement =
         options.minHeight && availableHeight < options.minHeight;
 
+      // The cap leaves exactly the room the flip measured. A float that fits its side but is
+      // cut anyway changes size while it is positioned, which raises a ResizeObserver loop.
       if (inner) {
+        const around =
+          elements.floating.offsetHeight -
+          inner.offsetHeight +
+          verticalBoxExtra(inner);
         inner.style.display = hideElement ? "none" : "";
-        Object.assign(inner.style, { maxHeight: `${max}px` });
+        Object.assign(inner.style, {
+          maxHeight: `${Math.max(50, availableHeight - around)}px`,
+        });
       } else {
+        const max = availableHeight - verticalBoxExtra(elements.floating);
         elements.floating.style.display = hideElement ? "none" : "";
         Object.assign(elements.floating.style, {
-          maxHeight: `${max}px`,
+          maxHeight: `${Math.max(50, max)}px`,
           overflow: "auto",
         });
       }
     },
     ...detectOverflowOptions,
   });
+}
+
+/**
+ * The padding and border that a `max-height` on the element leaves out: none under
+ * `box-sizing: border-box`.
+ *
+ * @param element - The element the cap is set on.
+ * @returns The vertical padding and border, in pixels.
+ */
+function verticalBoxExtra(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  if (style.boxSizing === "border-box") {
+    return 0;
+  }
+  return (
+    parseFloat(style.paddingTop) +
+    parseFloat(style.paddingBottom) +
+    parseFloat(style.borderTopWidth) +
+    parseFloat(style.borderBottomWidth)
+  );
 }

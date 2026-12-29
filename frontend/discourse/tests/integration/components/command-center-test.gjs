@@ -508,6 +508,106 @@ module("Integration | Component | CommandCenter", function (hooks) {
     );
   });
 
+  test("keeps lowPriority slow groups below later standard slow groups unless locked by user interaction", async function (assert) {
+    let resolveTopics;
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [], tags: [] })
+    );
+
+    registerCommandCenterProvider({
+      id: "low-slow-provider",
+      async: true,
+      priority: 40,
+      slow: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "zzlowprio") {
+          return Promise.resolve([]);
+        }
+        return Promise.resolve([
+          {
+            id: "low:1",
+            label: "zzlowprio message",
+            group: "low-results",
+            groupLabel: "Low results",
+            lowPriority: true,
+            url: "/low/1",
+          },
+          {
+            id: "search:low:zzlowprio",
+            label: 'Search low for "zzlowprio"',
+            group: "search",
+            url: "/search?q=zzlowprio",
+          },
+        ]);
+      },
+    });
+
+    registerCommandCenterProvider({
+      id: "topics-slow-provider",
+      async: true,
+      priority: 50,
+      slow: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "zzlowprio") {
+          return Promise.resolve([]);
+        }
+        return new Promise((resolve) => {
+          resolveTopics = () =>
+            resolve([
+              {
+                id: "topic:1",
+                label: "Release checklist",
+                group: "topics",
+                url: "/t/release-checklist/1",
+              },
+            ]);
+        });
+      },
+    });
+
+    const groupKeys = () =>
+      findAll(".command-center__group").map((element) => element.dataset.group);
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "zzlowprio");
+    await waitUntil(() => find('[data-command-id="low:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["low-results", "search"],
+      "renders lowPriority results ahead of search while topics are pending"
+    );
+
+    resolveTopics();
+    await waitUntil(() => find('[data-command-id="topic:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["topics", "low-results", "search"],
+      "places later-arriving topics ahead of unlocked lowPriority results and keeps search last"
+    );
+
+    resolveTopics = null;
+    await fillIn(".command-center__input", "");
+    await fillIn(".command-center__input", "zzlowprio");
+    await waitUntil(() => find('[data-command-id="low:1"]'));
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+
+    resolveTopics();
+    await waitUntil(() => find('[data-command-id="topic:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["low-results", "topics", "search"],
+      "keeps lowPriority group locked in place after user navigation while search stays last"
+    );
+  });
+
   test("ignores IME composition keydown events and announces empty async results with accessible labels", async function (assert) {
     const performSpy = sinon.spy();
     const a11y = this.owner.lookup("service:a11y");
