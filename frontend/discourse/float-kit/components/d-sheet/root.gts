@@ -152,7 +152,6 @@ export default class Root extends Component<{
   #pendingOpenSubscription: (() => void) | null = null;
   #reopenAfterClose = false;
   #registeredComponentId: string | null = null;
-  #sheetLayerActive = false;
   #stackSyncTask: ScheduledTask = null;
   #cancelReparent: (() => void) | null = null;
   #stackTarget: string | null = null;
@@ -229,14 +228,8 @@ export default class Root extends Component<{
   }
 
   deactivateSheetLayer(focusOnDismiss = false) {
-    if (!this.#sheetLayerActive) {
-      return;
-    }
-
-    this.sheetRegistry.unregister(this.sheet);
-    this.#sheetLayerActive = false;
-
-    if (focusOnDismiss) {
+    const wasActive = this.sheetRegistry.unregister(this.sheet);
+    if (wasActive && focusOnDismiss && !this.isDestroying) {
       this.sheetLayerStore.flushInertOutside();
       this.sheet.executeAutoFocusOnDismiss();
     }
@@ -439,15 +432,6 @@ export default class Root extends Component<{
     this.sheet.cleanup();
   }
 
-  #activateSheetLayer() {
-    if (this.#sheetLayerActive) {
-      return;
-    }
-
-    this.sheetRegistry.register(this.sheet);
-    this.#sheetLayerActive = true;
-  }
-
   #cleanupPendingOpen() {
     if (this.#pendingOpenSubscription) {
       this.#pendingOpenSubscription();
@@ -473,7 +457,7 @@ export default class Root extends Component<{
   }
 
   #registerAndOpenSheet(stackId: string | null) {
-    this.#activateSheetLayer();
+    this.sheetRegistry.register(this.sheet);
 
     if (this.sheet.stackId && this.sheet.stackId !== stackId) {
       this.sheetStackRegistry.unregisterSheetFromStack(this.sheet);

@@ -40,16 +40,17 @@ export default class SheetRegistry extends Service {
     this.sheetLayerStore.recalculateInertOutside();
   }
 
-  /** Release the page while keeping the exiting view out of the tab order. */
-  unregister(controller: Controller): void {
-    if (!this.sheetLayerStore.hasSheet(controller)) {
-      return;
+  /** Release the layer and report whether this controller owned it. */
+  unregister(controller: Controller): boolean {
+    if (this.isDestroying || !this.sheetLayerStore.hasSheet(controller)) {
+      return false;
     }
 
     this.#deactivateView(controller.view);
     this.#updateScrollLock(controller.id, false);
     this.sheetLayerStore.unregisterSheet(controller);
     this.sheetLayerStore.recalculateInertOutside();
+    return true;
   }
 
   /** Restore focus inside the sheet if it becomes modal while open. */

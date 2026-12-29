@@ -405,7 +405,10 @@ module("Unit | Service | sheet-registry", function (hooks) {
 
     registry.register(original);
     registry.register(replacement);
-    registry.unregister(original);
+    assert.false(
+      registry.unregister(original),
+      "a displaced controller cannot release the layer"
+    );
 
     assert.strictEqual(
       document.body.style.overflow,
@@ -418,7 +421,14 @@ module("Unit | Service | sheet-registry", function (hooks) {
       "the replacement stays modal"
     );
 
-    registry.unregister(replacement);
+    assert.true(
+      registry.unregister(replacement),
+      "the current controller releases the layer"
+    );
+    assert.false(
+      registry.unregister(replacement),
+      "the layer can only be released once"
+    );
     assert.strictEqual(
       document.body.style.overflow,
       "",
