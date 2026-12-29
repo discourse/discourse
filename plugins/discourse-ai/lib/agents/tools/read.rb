@@ -1,17 +1,21 @@
-#frozen_string_literal: true
+# frozen_string_literal: true
 
 module DiscourseAi
   module Agents
     MAX_POSTS = 100
 
     module Tools
-      class Read < Tool
+      class Read < McpTool
         include ForumRead
+
+        MCP_IDENTIFIER = "discourse_read_topic"
+        LEGACY_NAME = "read"
 
         def self.signature
           {
             name: name,
-            description: "Will read a topic or a post on this Discourse instance",
+            description:
+              "Reads a topic on this Discourse instance. Pass post_numbers to read specific posts, or start_post_number and post_limit (1 to 50) to page through posts.",
             parameters: [
               {
                 name: "topic_id",
@@ -26,16 +30,24 @@ module DiscourseAi
                 item_type: "integer",
                 required: false,
               },
+              {
+                name: "start_post_number",
+                description: "the first post number to read when paging (optional, default 1)",
+                type: "integer",
+                required: false,
+              },
+              {
+                name: "post_limit",
+                description: "maximum number of posts to return when paging (optional, 1 to 50)",
+                type: "integer",
+                required: false,
+              },
             ],
           }
         end
 
         def self.accepted_options
           [option(:read_private, type: :boolean)]
-        end
-
-        def self.name
-          "read"
         end
 
         attr_reader :title, :url
@@ -48,6 +60,17 @@ module DiscourseAi
           parameters[:post_numbers]
         end
 
+        def start_post_number
+          value = parameters[:start_post_number].to_i
+          value.positive? ? value : 1
+        end
+
+        def post_limit
+          return MAX_POSTS if post_numbers.present?
+
+          parameters[:post_limit].present? ? parameters[:post_limit].to_i.clamp(1, 50) : MAX_POSTS
+        end
+
         def invoke
           not_found = { topic_id: topic_id, description: "Topic not found" }
           guardian = forum_guardian
@@ -55,20 +78,24 @@ module DiscourseAi
           @title = ""
           @url = nil
 
-          topic = Topic.find_by(id: topic_id.to_i)
-          return not_found if !topic || !guardian.can_see?(topic)
+          topic, posts, has_more =
+            begin
+              mcp_operation.read_posts!(
+                topic_id,
+                guardian:,
+                start_post_number:,
+                post_limit:,
+                post_numbers:,
+                include_whispers: McpAppSetup.private_conversation?(context),
+              )
+            rescue DiscourseMcp::ToolError
+              return not_found
+            end
 
           @title = topic.title
 
-          posts =
-            Post.secured(guardian).where(topic_id: topic_id).order(:post_number).limit(MAX_POSTS)
-
-          post_number = 1
-          post_number = post_numbers.first if post_numbers.present?
-
+          post_number = post_numbers.present? ? post_numbers.first : start_post_number
           @url = topic.relative_url(post_number)
-
-          posts = posts.where("post_number in (?)", post_numbers) if post_numbers.present?
 
           content = +<<~TEXT.strip
           title: #{topic.title}
@@ -105,6 +132,10 @@ module DiscourseAi
 
           result = { topic_id: topic_id, content: truncated_content }
           result[:post_numbers] = post_numbers if post_numbers.present?
+          if post_numbers.blank? &&
+               (parameters[:post_limit].present? || parameters[:start_post_number].present?)
+            result[:has_more] = has_more
+          end
           result
         end
 

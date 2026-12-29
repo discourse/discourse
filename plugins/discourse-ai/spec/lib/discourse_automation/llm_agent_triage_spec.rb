@@ -55,7 +55,7 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     ai_agent.update!(tools: [["Read", { "read_private" => true }, false]])
     call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "read",
+        name: "discourse_read_topic",
         id: "read",
         parameters: {
           topic_id: reference.topic_id,

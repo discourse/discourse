@@ -175,5 +175,73 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
       expect(tool.title).to eq(topic_with_tags.title)
       expect(tool.url).to eq(topic_with_tags.relative_url)
     end
+
+    it "pages through posts matching MCP GetTopic, hides PM tags in MCP when disallowed, and keeps legacy lookup" do
+      expect(described_class.name).to eq("discourse_read_topic")
+      expect(described_class::LEGACY_NAME).to eq("read")
+
+      page1 =
+        described_class.new(
+          { topic_id: topic_with_tags.id, start_post_number: 1, post_limit: 1 },
+          bot_user:,
+          llm:,
+        ).invoke
+      expect(page1[:content]).to include(post1.raw)
+      expect(page1[:content]).not_to include(post2.raw)
+      expect(page1[:has_more]).to eq(true)
+
+      page2 =
+        described_class.new(
+          { topic_id: topic_with_tags.id, start_post_number: 2, post_limit: 1 },
+          bot_user:,
+          llm:,
+        ).invoke
+      expect(page2[:content]).to include(post2.raw)
+      expect(page2[:has_more]).to eq(false)
+
+      SiteSetting.tagging_enabled = true
+      SiteSetting.pm_tags_allowed_for_groups = ""
+      user = Fabricate(:user)
+      pm = Fabricate(:private_message_topic, user:, recipient: bot_user, tags: [tag_funny])
+      Fabricate(:post, topic: pm, user:)
+
+      mcp_pm =
+        DiscourseMcp::Tools::GetTopic.call(
+          arguments: {
+            "topic_id" => pm.id,
+          },
+          request_context:
+            instance_double(
+              DiscourseMcp::RequestContext,
+              user:,
+              guardian: user.guardian,
+              ensure_scopes!: true,
+            ),
+        ).fetch(:structuredContent)
+      expect(mcp_pm[:tags]).to be_empty
+
+      expect(AiToolAction.new(tool_name: "read").tool_class).to eq(described_class)
+      expect(DiscourseAi::Agents::WorkflowTool.find("builtin:read")).to be_present
+
+      admin = Fabricate(:admin)
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      whisper =
+        Fabricate(:post, topic: topic_with_tags, user: admin, post_type: Post.types[:whisper])
+      shared_reader = private_reader(topic_with_tags.id, user: admin, topic: topic_with_tags)
+      expect(shared_reader.invoke[:content]).not_to include(whisper.raw)
+      expect(
+        described_class.new(
+          { topic_id: topic_with_tags.id },
+          bot_user:,
+          llm:,
+          agent_options: {
+            "read_private" => true,
+          },
+          context: private_conversation_context(admin),
+        ).invoke[
+          :content
+        ],
+      ).to include(whisper.raw)
+    end
   end
 end

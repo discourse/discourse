@@ -149,6 +149,7 @@ module DiscourseAi
             Tools::Search,
             Tools::SearchUploadedDocuments,
             Tools::Read,
+            Tools::ReadTopicPosts,
             Tools::ReadPost,
             Tools::GetPostReplies,
             Tools::GetTopicViewStats,
