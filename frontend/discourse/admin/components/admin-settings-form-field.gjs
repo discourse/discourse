@@ -5,7 +5,9 @@ import SettingValidationMessage from "discourse/admin/components/setting-validat
 import SiteSettingRow from "discourse/admin/components/site-setting";
 import SiteSettingNotices from "discourse/admin/components/site-settings/notices";
 import SiteSettingJobStatus from "discourse/admin/components/site-settings/setting-job-status";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
+import lazyHash from "discourse/helpers/lazy-hash";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -76,6 +78,14 @@ export default class AdminSettingsFormField extends Component {
         @name={{fieldName @setting}}
         @showOptional={{false}}
       >
+        <PluginOutlet
+          @name="site-setting-after-label"
+          @outletArgs={{lazyHash setting=@setting}}
+        />
+        <PluginOutlet
+          @name="site-setting-after-description"
+          @outletArgs={{lazyHash setting=@setting}}
+        />
         <SiteSettingNotices
           @setting={{@setting}}
           @showDependsOn={{this.isNotInEffect}}

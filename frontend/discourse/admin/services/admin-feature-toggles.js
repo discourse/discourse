@@ -35,6 +35,8 @@ export default class AdminFeatureToggles extends Service {
   // The settings each switch's setting leaves out of effect when it's off.
   dependents = {};
 
+  // Switches the site can't use (`disabled`, e.g. not in its plan), by name.
+  #locked = new Map();
   #changes = new Map();
   #loading;
   #failed = false;
@@ -51,6 +53,11 @@ export default class AdminFeatureToggles extends Service {
     ])
       .then(([result]) => {
         const bools = result.site_settings.filter((s) => s.type === "bool");
+        this.#locked = new Map(
+          [...bools, ...this.#changes.values()]
+            .filter((s) => s.disabled)
+            .map((s) => [s.setting, SiteSetting.create(s)])
+        );
         this.values = Object.fromEntries([
           ...bools.map((s) => [s.setting, String(s.value) === "true"]),
           ...[...this.#changes].map(([name, change]) => [
@@ -131,6 +138,11 @@ export default class AdminFeatureToggles extends Service {
 
   isOn(setting) {
     return this.values[setting] === true;
+  }
+
+  // The setting of a switch the site can't use, as the server sent it.
+  lockedSetting(setting) {
+    return this.has(setting) ? this.#locked.get(setting) : undefined;
   }
 
   // Turning a feature off takes it away from everyone, so it asks first.

@@ -3,6 +3,7 @@ import { cached } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminFeaturePageOutlet from "discourse/admin/components/admin-feature-page-outlet";
 import AdminFeatureSetup from "discourse/admin/components/admin-feature-setup";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import { adminTabKind } from "discourse/admin/lib/admin-ia-destination";
@@ -136,94 +137,96 @@ export default class AdminFeatureTab extends Component {
 
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
-      {{#if this.description}}
-        <p class="admin-feature-tab__description">{{this.description}}</p>
-      {{/if}}
-      {{#if (eq this.kind "stub")}}
-        <DEmptyState
-          @body={{i18n "admin.new_navigation.tab.coming_soon_body"}}
-          @icon={{@item.icon}}
-          @identifier="admin-feature-stub"
-          @title={{i18n "admin.new_navigation.tab.coming_soon"}}
-        />
-      {{else if this.embeddedPage}}
-        <div
-          class={{dConcatClass
-            "admin-feature-tab__page-embed"
-            (if this.form.isForm "--form")
-            this.pageClasses
-          }}
-        >
-          {{! A link to the open tab with other filters opens it again }}
-          {{#each (array @openings) key="@identity"}}
-            <this.embeddedPage
-              @onChangeQueryParams={{@onChangeQueryParams}}
-              @queryParams={{@queryParams}}
-            />
-          {{/each}}
-        </div>
-      {{else if this.linksToPage}}
-        <DButton
-          class="btn-default admin-feature-tab__page"
-          @href={{if @tab.href (getURL @tab.href)}}
-          @icon="arrow-right"
-          @route={{@tab.route}}
-          @routeModels={{@tab.routeModels}}
-          @translatedLabel={{i18n
-            "admin.new_navigation.tab.manage"
-            name=@tab.name
-          }}
-        />
-      {{/if}}
-
-      {{#if this.setupWithoutSettings}}
-        <div class="admin-feature-tab__page-embed --form">
-          <AdminConfigAreaCard
-            class="admin-settings-form__card"
-            data-group="setup"
-            @heading={{unless
-              @tab.setupOnly
-              "admin.new_navigation.settings_form.groups.setup"
+      <AdminFeaturePageOutlet @item={{@item}} @tab={{@tab}}>
+        {{#if this.description}}
+          <p class="admin-feature-tab__description">{{this.description}}</p>
+        {{/if}}
+        {{#if (eq this.kind "stub")}}
+          <DEmptyState
+            @body={{i18n "admin.new_navigation.tab.coming_soon_body"}}
+            @icon={{@item.icon}}
+            @identifier="admin-feature-stub"
+            @title={{i18n "admin.new_navigation.tab.coming_soon"}}
+          />
+        {{else if this.embeddedPage}}
+          <div
+            class={{dConcatClass
+              "admin-feature-tab__page-embed"
+              (if this.form.isForm "--form")
+              this.pageClasses
             }}
           >
-            <:content><AdminFeatureSetup @item={{@item}} /></:content>
-          </AdminConfigAreaCard>
-        </div>
-      {{/if}}
-
-      {{#if this.shownSettings.length}}
-        {{#if this.simpleForm}}
-          <AdminSettingsForm
-            @groups={{this.formGroups}}
-            @names={{this.formNames}}
-          >
-            {{! A plugin's cards that build on the tab's settings follow them }}
-            <PluginOutlet
-              @name="admin-feature-tab-after-settings"
-              @outletArgs={{lazyHash item=@item tab=@tab}}
-            />
-          </AdminSettingsForm>
-        {{else}}
-          <AdminAreaSettings
-            @hideFilter={{true}}
-            @names={{this.common}}
-            @showBreadcrumb={{false}}
-          >
-            {{#if this.inlineForm}}
-              <this.inlineForm />
-            {{/if}}
-          </AdminAreaSettings>
+            {{! A link to the open tab with other filters opens it again }}
+            {{#each (array @openings) key="@identity"}}
+              <this.embeddedPage
+                @onChangeQueryParams={{@onChangeQueryParams}}
+                @queryParams={{@queryParams}}
+              />
+            {{/each}}
+          </div>
+        {{else if this.linksToPage}}
+          <DButton
+            class="btn-default admin-feature-tab__page"
+            @href={{if @tab.href (getURL @tab.href)}}
+            @icon="arrow-right"
+            @route={{@tab.route}}
+            @routeModels={{@tab.routeModels}}
+            @translatedLabel={{i18n
+              "admin.new_navigation.tab.manage"
+              name=@tab.name
+            }}
+          />
         {{/if}}
-      {{/if}}
 
-      {{#if this.legacyCount}}
-        <p class="admin-feature-tab__legacy">
-          {{i18n
-            "admin.new_navigation.tab.legacy_hidden"
-            count=this.legacyCount
-          }}
-        </p>
-      {{/if}}
+        {{#if this.setupWithoutSettings}}
+          <div class="admin-feature-tab__page-embed --form">
+            <AdminConfigAreaCard
+              class="admin-settings-form__card"
+              data-group="setup"
+              @heading={{unless
+                @tab.setupOnly
+                "admin.new_navigation.settings_form.groups.setup"
+              }}
+            >
+              <:content><AdminFeatureSetup @item={{@item}} /></:content>
+            </AdminConfigAreaCard>
+          </div>
+        {{/if}}
+
+        {{#if this.shownSettings.length}}
+          {{#if this.simpleForm}}
+            <AdminSettingsForm
+              @groups={{this.formGroups}}
+              @names={{this.formNames}}
+            >
+              {{! A plugin's cards that build on the tab's settings follow them }}
+              <PluginOutlet
+                @name="admin-feature-tab-after-settings"
+                @outletArgs={{lazyHash item=@item tab=@tab}}
+              />
+            </AdminSettingsForm>
+          {{else}}
+            <AdminAreaSettings
+              @hideFilter={{true}}
+              @names={{this.common}}
+              @showBreadcrumb={{false}}
+            >
+              {{#if this.inlineForm}}
+                <this.inlineForm />
+              {{/if}}
+            </AdminAreaSettings>
+          {{/if}}
+        {{/if}}
+
+        {{#if this.legacyCount}}
+          <p class="admin-feature-tab__legacy">
+            {{i18n
+              "admin.new_navigation.tab.legacy_hidden"
+              count=this.legacyCount
+            }}
+          </p>
+        {{/if}}
+      </AdminFeaturePageOutlet>
     </div>
   </template>
 }

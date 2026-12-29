@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
+import AdminFeaturePageOutlet from "discourse/admin/components/admin-feature-page-outlet";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsContainer from "discourse/ui-kit/d-breadcrumbs-container";
@@ -80,7 +81,12 @@ export default class AdminFeatureShell extends Component {
               URLs, Learn more), which the feature's description doesn't }}
           <div class="admin-feature-tab">
             <div class="admin-feature-tab__page-embed --own-page">
-              {{yield true true}}
+              <AdminFeaturePageOutlet
+                @item={{this.feature.item}}
+                @tab={{this.feature.tab}}
+              >
+                {{yield true true}}
+              </AdminFeaturePageOutlet>
             </div>
           </div>
         {{else}}

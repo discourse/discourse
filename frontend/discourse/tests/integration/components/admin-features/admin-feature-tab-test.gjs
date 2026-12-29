@@ -1,3 +1,4 @@
+import Component from "@glimmer/component";
 import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
@@ -8,6 +9,7 @@ import {
   tabSettings,
 } from "discourse/admin/lib/admin-ia-registry";
 import { setPrefix } from "discourse/lib/get-url";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import PreloadStore from "discourse/lib/preload-store";
 import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -33,6 +35,63 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     pretender.get("/admin/config/site_settings.json", ({ queryParams }) =>
       response({ site_settings: requestedNames(queryParams).map(setting) })
     );
+  });
+
+  test("a plugin can replace a tab, whose page then doesn't load", async function (assert) {
+    pretender.get("/admin/api/keys", () => {
+      assert.step("loaded");
+      return response({ keys: [] });
+    });
+    withPluginApi((api) => {
+      const Upsell = <template>
+        <p class="upsell">{{@outletArgs.item.id}}/{{@outletArgs.tab.id}}</p>
+      </template>;
+      api.renderInOutlet("admin-api-keys", Upsell);
+      api.renderInOutlet(
+        "admin-feature-tab",
+        class extends Component {
+          get gated() {
+            return this.args.outletArgs.item.id === "discourseconnect";
+          }
+
+          <template>
+            {{#if this.gated}}
+              <Upsell @outletArgs={{@outletArgs}} />
+            {{else}}
+              {{yield}}
+            {{/if}}
+          </template>
+        }
+      );
+    });
+
+    const { item } = findAdminIaFeature("api-keys");
+    const tab = item.tabs[0];
+    const settings = {};
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+    assert.dom(".upsell").hasText("api-keys/api-keys", "by its own outlet");
+    assert.verifySteps([]);
+
+    const connect = { id: "discourseconnect" };
+    const connectTab = { id: "settings", hasSettings: true };
+    const connectSettings = { common: ["discourse_connect_url"] };
+    await render(
+      <template>
+        <AdminFeatureTab
+          @item={{connect}}
+          @settings={{connectSettings}}
+          @tab={{connectTab}}
+        />
+      </template>
+    );
+    assert
+      .dom(".upsell")
+      .hasText("discourseconnect/settings", "by every tab's");
+    assert.dom(".admin-settings-form").doesNotExist();
   });
 
   test("shows common settings, without a link to All settings", async function (assert) {

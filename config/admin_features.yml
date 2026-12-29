@@ -8,7 +8,8 @@
 # Tabs take the keys plugins' tabs take, plus `covers`/`details` (routes it
 # highlights; with `details_for`, only for models with that flag, as a
 # component's page is a theme's), `requires_setting` (only while that setting is on) and
-# `requires_user` (only for a current user with that flag). A tab shows the
+# `requires_user` (only for a current user with that flag). A tab or its
+# feature can name an `outlet` a plugin replaces its page with. A tab shows the
 # settings placed on it with `admin_tab`. `keywords` lists translation keys of
 # `|`-separated words admin search also matches the tab and its feature by.
 #
@@ -146,6 +147,7 @@ features:
     item:
       id: themes
       icon: paintbrush
+      outlet: admin-config-customize
     tabs:
       - id: themes
         keywords: [admin.config.themes_and_components.keywords]
@@ -158,6 +160,7 @@ features:
     item:
       id: components
       icon: puzzle-piece
+      outlet: admin-config-customize
     tabs:
       - id: components
         keywords: [admin.config.components.keywords]
@@ -1095,6 +1098,7 @@ features:
     item:
       id: api-keys
       icon: key
+      outlet: admin-api-keys
     tabs:
       - id: api-keys
         keywords: [admin.config.api_keys.keywords]
@@ -1120,6 +1124,7 @@ features:
     item:
       id: webhooks
       icon: arrows-rotate
+      outlet: admin-web-hooks
     tabs:
       - id: settings
         keywords: [admin.config.webhooks.keywords]
@@ -1302,6 +1307,7 @@ features:
       - id: incoming
       - id: appearance
         route: adminCustomizeEmailStyle
+        outlet: admin-customize-email-style-edit
         covers:
           - adminCustomizeEmailStyle.edit
       - id: preview

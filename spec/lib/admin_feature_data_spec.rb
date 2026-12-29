@@ -162,7 +162,7 @@ RSpec.describe AdminFeatureData do
     expect(redirects.(Fabricate(:moderator))).to be_empty
   end
 
-  it "builds the navigation once per process and locale in production, then trims it per user" do
+  it "builds the navigation once per process, locale and plugins in production, then trims it per user" do
     Rails.env.stubs(:local?).returns(false)
     described_class.instance_variable_set(:@full_json, nil)
     moderator = Guardian.new(Fabricate(:moderator))
@@ -171,6 +171,9 @@ RSpec.describe AdminFeatureData do
     expect(described_class.as_json(Guardian.new(Fabricate(:admin)))).to be(data)
     expect(described_class.as_json(moderator)).not_to be(data)
     expect(I18n.with_locale(:fr) { described_class.as_json }).not_to be(data)
+    plugin.stubs(:admin_features).returns({})
+    Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    expect(described_class.as_json).not_to be(data)
     expect(data.dig("adminIa", "features", 0, "item", "id")).to be_frozen
     expect(AdminFeatures.core_json.dig("features", 0, "item", "id")).not_to be_frozen
   ensure

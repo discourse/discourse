@@ -2,7 +2,7 @@ import ApiKeysNew from "discourse/admin/components/admin-config-areas/api-keys-n
 import AdminDetailPage from "discourse/admin/components/admin-detail-page";
 
 export default <template>
-  <AdminDetailPage @className="admin-api-keys">
+  <AdminDetailPage @className="admin-api-keys" @outlet="admin-api-keys">
     {{#each (array @model) key="@identity" as |model|}}
       <ApiKeysNew
         @generatedApiKey={{model.generatedApiKey}}

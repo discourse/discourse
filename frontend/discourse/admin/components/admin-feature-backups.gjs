@@ -6,6 +6,7 @@ import AdminBackupsActions from "discourse/admin/components/admin-backups-action
 import AdminBackupsFiles from "discourse/admin/components/admin-backups-files";
 import AdminBackupsLogs from "discourse/admin/components/admin-backups-logs";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
 const TAB_URL = "/admin/features/backups";
@@ -48,6 +49,8 @@ export default class AdminFeatureBackups extends Component {
   }
 
   <template>
+    <PluginOutlet @name="before-backup-list" />
+
     <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
       {{#if (eq @tab "logs")}}
         {{#if this.siteSettings.enable_backups}}

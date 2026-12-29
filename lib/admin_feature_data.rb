@@ -12,11 +12,19 @@
 # Resolved per user: moderators get only the features and tabs they can use
 # (`moderator`, or an Overview whose summary they see). Everything it reads is
 # fixed once the app boots (YAML, plugins, setting definitions), so outside
-# development and test it is built once per process and locale: plugins are
-# listed by their names in the request's locale, as today's Plugins page.
+# development and test it is built once per process, locale and list of plugins:
+# they're listed by their names in the request's locale, as today's Plugins
+# page, and sites sharing a process can have different ones
+# (Plugin::Instance#visible?).
 module AdminFeatureData
   def self.as_json(guardian = nil)
-    data = Rails.env.local? ? build : ((@full_json ||= {})[I18n.locale] ||= frozen(build))
+    plugins = Discourse.plugins_sorted_by_name(enabled_only: false)
+    data =
+      if Rails.env.local?
+        build(plugins)
+      else
+        (@full_json ||= {})[[I18n.locale, plugins.map(&:name)]] ||= frozen(build(plugins))
+      end
     guardian.nil? || guardian.is_admin? ? data : for_moderators(data)
   end
 
@@ -33,8 +41,7 @@ module AdminFeatureData
     end
   end
 
-  def self.build
-    plugins = Discourse.plugins_sorted_by_name(enabled_only: false)
+  def self.build(plugins)
     tab_settings = SiteSetting.admin_tab_settings
     declarations =
       {

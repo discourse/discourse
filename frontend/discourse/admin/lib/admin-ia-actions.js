@@ -71,7 +71,9 @@ export function homeActions(filter, isOn, limit = 3) {
 // service: toggles switch in place, the search opens All settings.
 export function actionItems(filter, toggles) {
   const isOn = (setting) =>
-    toggles.has(setting) ? toggles.isOn(setting) : undefined;
+    toggles.has(setting) && !toggles.lockedSetting(setting)
+      ? toggles.isOn(setting)
+      : undefined;
   const isOffer = !VERB.test(filter.trim().toLowerCase());
 
   return homeActions(filter, isOn).map((action) =>

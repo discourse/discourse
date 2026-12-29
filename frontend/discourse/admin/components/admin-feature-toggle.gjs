@@ -11,7 +11,7 @@ import { i18n } from "discourse-i18n";
 const Switch = <template>
   <DToggleSwitch
     aria-label={{i18n "admin.new_navigation.toggle.label" name=@name}}
-    disabled={{if @toggle.needsSetup true}}
+    disabled={{if (or @toggle.needsSetup @toggle.locked) true}}
     @state={{@toggle.isOn}}
     {{on "click" @toggle.toggle}}
   />
@@ -58,8 +58,14 @@ export default class AdminFeatureToggle extends Component {
     return this.adminFeatureToggles.needsSetup(this.args.setting);
   }
 
+  // What it's missing doesn't matter while the site can't use it.
   get saysNeedsSetup() {
-    return this.needsSetup && !this.args.inSetupCard;
+    return this.needsSetup && !this.locked && !this.args.inSetupCard;
+  }
+
+  // Its setting, when the server says the site can't change it.
+  get locked() {
+    return this.adminFeatureToggles.lockedSetting(this.args.setting);
   }
 
   get setupUrl() {
@@ -99,6 +105,17 @@ export default class AdminFeatureToggle extends Component {
           </PluginOutlet>
         {{else}}
           <Switch @name={{@name}} @toggle={{this}} />
+        {{/if}}
+        {{! Why it's locked, as its setting would say in a form }}
+        {{#if (and this.locked (not @inSetupCard))}}
+          <PluginOutlet
+            @name="site-setting-after-label"
+            @outletArgs={{lazyHash setting=this.locked}}
+          />
+          <PluginOutlet
+            @name="site-setting-after-description"
+            @outletArgs={{lazyHash setting=this.locked}}
+          />
         {{/if}}
       </div>
     {{/if}}

@@ -628,6 +628,10 @@ export default class SiteSettingComponent extends Component {
               </div>
             {{/if}}
             <PluginOutlet
+              @name="site-setting-after-label"
+              @outletArgs={{lazyHash setting=this.setting}}
+            />
+            <PluginOutlet
               @name="site-setting-after-description"
               @outletArgs={{lazyHash setting=this.setting}}
             />

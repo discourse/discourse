@@ -271,7 +271,8 @@
       "section": "appearance",
       "item": {
         "id": "themes",
-        "icon": "paintbrush"
+        "icon": "paintbrush",
+        "outlet": "admin-config-customize"
       },
       "tabs": [
         {
@@ -296,7 +297,8 @@
       "section": "appearance",
       "item": {
         "id": "components",
-        "icon": "puzzle-piece"
+        "icon": "puzzle-piece",
+        "outlet": "admin-config-customize"
       },
       "tabs": [
         {
@@ -1923,7 +1925,8 @@
       "section": "developers",
       "item": {
         "id": "api-keys",
-        "icon": "key"
+        "icon": "key",
+        "outlet": "admin-api-keys"
       },
       "tabs": [
         {
@@ -1972,7 +1975,8 @@
       "section": "developers",
       "item": {
         "id": "webhooks",
-        "icon": "arrows-rotate"
+        "icon": "arrows-rotate",
+        "outlet": "admin-web-hooks"
       },
       "tabs": [
         {
@@ -2355,6 +2359,7 @@
         {
           "id": "appearance",
           "route": "adminCustomizeEmailStyle",
+          "outlet": "admin-customize-email-style-edit",
           "covers": [
             "adminCustomizeEmailStyle.edit"
           ],

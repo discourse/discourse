@@ -2,7 +2,9 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminLoadedContent from "discourse/admin/components/admin-loaded-content";
+import { actionItems } from "discourse/admin/lib/admin-ia-actions";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   addAdminFeature,
   stubSiteSettings,
@@ -47,6 +49,41 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
 
     await click(".d-toggle-switch__checkbox");
     assert.verifySteps(["chat_enabled=true"], "turns on without asking");
+  });
+
+  test("a setting the site can't change locks the switch and says why", async function (assert) {
+    stubSiteSettings([
+      {
+        ...boolSetting("chat_enabled", false),
+        disabled: true,
+        upsell: { plan: "pro" },
+      },
+    ]);
+    withPluginApi((api) =>
+      api.renderInOutlet(
+        "site-setting-after-label",
+        <template>
+          <span class="plan">{{@outletArgs.setting.upsell.plan}}</span>
+        </template>
+      )
+    );
+
+    await render(
+      <template>
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+      </template>
+    );
+
+    assert.dom(".d-toggle-switch__checkbox").isDisabled();
+    assert.dom(".admin-feature-toggle .plan").hasText("pro");
+    assert.deepEqual(
+      actionItems(
+        "turn on",
+        this.owner.lookup("service:admin-feature-toggles")
+      ).map((item) => item.id),
+      ["admin-all-settings:turn on"],
+      "nor does the command center offer it"
+    );
   });
 
   test("a setting that depends on the feature follows its switch", async function (assert) {

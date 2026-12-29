@@ -5,7 +5,7 @@ import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <AdminDetailPage @className="admin-web-hooks">
+  <AdminDetailPage @className="admin-web-hooks" @outlet="admin-web-hooks">
     <BackButton
       class="go-back"
       @label="admin.web_hooks.back"

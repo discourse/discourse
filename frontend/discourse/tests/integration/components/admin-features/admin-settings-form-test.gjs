@@ -13,6 +13,7 @@ import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-c
 import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
@@ -130,6 +131,27 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .dom("[data-setting='dsa_community_rules'] .setting-value-edit-button")
       .exists();
     assert.dom("[data-name='dsa_community_rules']").doesNotExist();
+  });
+
+  test("a plugin can say why a setting is locked", async function (assert) {
+    stubSiteSettings([
+      { ...SETTINGS[1], disabled: true, upsell: { plan: "pro" } },
+    ]);
+    withPluginApi((api) => {
+      const Plan = <template>
+        <i class="plan">{{@outletArgs.setting.upsell.plan}}</i>
+      </template>;
+      api.renderInOutlet("site-setting-after-label", Plan);
+      api.renderInOutlet("site-setting-after-description", Plan);
+    });
+    const names = [SETTINGS[1].setting];
+
+    await render(<template><AdminSettingsForm @names={{names}} /></template>);
+
+    assert
+      .dom("[data-name='allow_restore'] .plan")
+      .exists({ count: 2 })
+      .hasText("pro");
   });
 
   test("a themeable or server-locked setting can't be edited", async function (assert) {
