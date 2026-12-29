@@ -246,7 +246,11 @@ class InviteRedeemer
         raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
       end
 
+<<<<<<< refs/backport/target
       user.activate if verified_by_invite_token
+=======
+      user.activate(keep_password: true) if email_verified || verified_by_invite_token
+>>>>>>> refs/backport/source
 
       User.find(user.id)
     end
