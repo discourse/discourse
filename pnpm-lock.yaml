@@ -1129,12 +1129,6 @@ importers:
         specifier: workspace:@discourse/types@*
         version: link:../../frontend/discourse-types
 
-  plugins/discourse-suggested-edits:
-    dependencies:
-      discourse:
-        specifier: workspace:@discourse/types@*
-        version: link:../../frontend/discourse-types
-
   plugins/discourse-templates:
     dependencies:
       discourse:
@@ -1212,6 +1206,12 @@ importers:
         version: link:../../frontend/discourse-types
 
   plugins/styleguide:
+    dependencies:
+      discourse:
+        specifier: workspace:@discourse/types@*
+        version: link:../../frontend/discourse-types
+
+  plugins/suggested-edits:
     dependencies:
       discourse:
         specifier: workspace:@discourse/types@*

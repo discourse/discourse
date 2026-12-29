@@ -38,7 +38,6 @@
     { "path": "plugins/discourse-rss-polling" },
     { "path": "plugins/discourse-solved" },
     { "path": "plugins/discourse-subscriptions" },
-    { "path": "plugins/discourse-suggested-edits" },
     { "path": "plugins/discourse-templates" },
     { "path": "plugins/discourse-topic-voting" },
     { "path": "plugins/discourse-user-notes" },
@@ -49,6 +48,7 @@
     { "path": "plugins/poll" },
     { "path": "plugins/spoiler-alert" },
     { "path": "plugins/styleguide" },
+    { "path": "plugins/suggested-edits" },
     { "path": "themes/concord" },
     { "path": "themes/horizon" }
   ],
