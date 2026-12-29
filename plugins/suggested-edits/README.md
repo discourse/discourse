@@ -14,12 +14,12 @@ Allows community members to suggest edits to first posts in configured categorie
 
 ## Configuration
 
-The plugin ships with Discourse. Turn on `suggested_edits_enabled` under Admin > Upcoming changes, then follow the settings links on its card. Nothing changes for members until a suggest group and at least one category or tag are set.
+The plugin ships with Discourse. Turn on `suggested_edits_enabled` under Admin > Upcoming changes, then follow the settings links on its card to include at least one category or tag. Admins and moderators can suggest edits in those topics. Add other groups to let their members suggest edits too.
 
 | Setting | Description | Default |
 |---|---|---|
 | `suggested_edits_enabled` | Master toggle | `false` |
-| `suggested_edits_suggest_groups` | Groups whose members can suggest edits | — |
+| `suggested_edits_suggest_groups` | Groups whose members can suggest edits | Admins and moderators (required) |
 | `suggested_edits_review_groups` | Groups whose members can review/apply edits (post authors can always review) | — |
 | `suggested_edits_included_categories` | Categories where suggesting is available | — |
 | `suggested_edits_included_tags` | Tags where suggesting is available (OR with categories) | — |

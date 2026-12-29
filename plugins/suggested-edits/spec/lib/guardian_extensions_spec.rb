@@ -47,6 +47,8 @@ RSpec.describe DiscourseSuggestedEdits::GuardianExtensions do
       expect(can_suggest?(nil)).to eq(false)
 
       SiteSetting.suggested_edits_suggest_groups = ""
+      expect(can_suggest?(admin)).to eq(true)
+      expect(can_suggest?(moderator)).to eq(true)
       expect(can_suggest?(suggester)).to eq(false)
     end
 

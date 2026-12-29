@@ -6,7 +6,7 @@ discourse_suggested_edits:
     upcoming_change:
       status: "alpha"
       impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/398691"
+      learn_more_url: "https://meta.discourse.org/t/-/421189"
       allow_enabled_for:
         - "logged_in_users"
       requires_plugin_enabled: false
@@ -14,7 +14,8 @@ discourse_suggested_edits:
   suggested_edits_suggest_groups:
     type: group_list
     list_type: compact
-    default: ""
+    default: "1|2"
+    mandatory_values: "1|2" # admins, moderators
     allow_any: false
     disallowed_groups: "0|4" # everyone, anonymous_users
     depends_on:

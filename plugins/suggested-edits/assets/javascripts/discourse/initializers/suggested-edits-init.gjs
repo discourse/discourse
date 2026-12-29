@@ -8,6 +8,10 @@ function initializePlugin(api) {
   const siteSettings = api.container.lookup("service:site-settings");
   const currentUser = api.getCurrentUser();
 
+  if (currentUser?.admin) {
+    api.setAdminPluginIcon("suggested-edits", "suggested-edits");
+  }
+
   if (!siteSettings.suggested_edits_enabled || !currentUser) {
     return;
   }

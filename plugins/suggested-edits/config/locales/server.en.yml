@@ -1,6 +1,6 @@
 en:
   site_settings:
-    suggested_edits_enabled: "Let members suggest edits to the first post of a topic, for reviewers or the author to apply. Nothing changes until you set {{setting:suggested_edits_suggest_groups}} and at least one of {{setting:suggested_edits_included_categories}} or {{setting:suggested_edits_included_tags}}."
+    suggested_edits_enabled: "Let members suggest edits to the first post of a topic, for reviewers or the author to apply. You must set at least one of {{setting:suggested_edits_included_categories}} or {{setting:suggested_edits_included_tags}} for this functionality to be available."
     suggested_edits_suggest_groups: "Groups whose members can suggest edits"
     suggested_edits_review_groups: "Groups whose members can review and apply suggested edits. Admins can always review, and so can the author of the post."
     suggested_edits_included_categories: "Categories where members can suggest edits. Subcategories aren't included, so add each one you want. A topic qualifies through its category or its tags."
