@@ -6,6 +6,19 @@ en:
           descriptions:
             suggested_edits:
               suggest_edits: "Suggest edits on posts (list, view, create, update, withdraw)."
+      new_navigation:
+        settings_form:
+          groups:
+            where_people_can_suggest: "Where people can suggest edits"
+        registry:
+          items:
+            suggested_edits:
+              name: Suggested edits
+              description: Members suggest edits to a topic's first post, for reviewers or its author to apply.
+          tabs:
+            suggested_edits:
+              settings:
+                name: Settings
       site_settings:
         categories:
           suggested_edits: "Suggested edits"
