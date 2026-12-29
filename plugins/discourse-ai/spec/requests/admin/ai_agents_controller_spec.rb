@@ -607,6 +607,16 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(agents[ai_agent.id]).not_to have_key("automatic_image_tools")
     end
 
+    it "marks shared tools that are turned off on the site as unavailable" do
+      allow(DiscourseMcp::Tools::SourceSupport).to receive(:available?).and_return(false)
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      catalog_tools = response.parsed_body.dig("meta", "tools").index_by { |tool| tool["id"] }
+      expect(catalog_tools.fetch("GetSourceVersion")["unavailable"]).to eq(true)
+      expect(catalog_tools.fetch("ListReports")).not_to have_key("unavailable")
+    end
+
     it "offers uploaded document search in the tool catalog" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
@@ -648,7 +658,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
       tool = response.parsed_body.dig("meta", "tools").find { |item| item["id"] == "ReadPost" }
-      expect(tool).to include("name" => "Read Post", "help" => "Read one exact post on the forum")
+      expect(tool).to include("name" => "Read post", "help" => "Read one exact post on the forum")
       expect(tool["options"].keys).to contain_exactly("read_private", "max_invocations")
     end
 
@@ -2759,7 +2769,12 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(topic.posts.count).to eq(2)
 
       tool_call =
-        DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "tool_1")
+        DiscourseAi::Completions::ToolCall.new(
+          name: "discourse_category_list",
+          parameters: {
+          },
+          id: "tool_1",
+        )
 
       fake_endpoint.fake_content = [tool_call, "this is the response after the tool"]
       # this simplifies function calls

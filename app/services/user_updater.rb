@@ -146,6 +146,15 @@ class UserUpdater
       end
     end
 
+    if attributes.key?(:featured_topic_id)
+      if attributes[:featured_topic_id].blank?
+        user_profile.featured_topic_id = nil
+      elsif (topic = Topic.find_by(id: attributes[:featured_topic_id])) &&
+            guardian.can_see?(topic) && guardian.can_feature_topic?(user, topic)
+        user_profile.featured_topic_id = topic.id
+      end
+    end
+
     if attributes[:user_notification_schedule]
       user_notification_schedule =
         user.user_notification_schedule || UserNotificationSchedule.new(user: user)
@@ -196,7 +205,12 @@ class UserUpdater
 
       TAG_NAMES.each do |attribute, level|
         if attributes.has_key?(attribute)
-          TagUser.batch_set(user, level, attributes[attribute]&.split(",") || [])
+          TagUser.batch_set(
+            user,
+            level,
+            attributes[attribute]&.split(",") || [],
+            guardian: @guardian,
+          )
         end
       end
     end

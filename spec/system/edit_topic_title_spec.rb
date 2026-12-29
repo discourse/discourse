@@ -110,8 +110,11 @@ RSpec.describe "Edit topic title" do
     topic_page.click_topic_edit_title
     expect(title_editor).to have_title_direction("rtl")
     screenshot_marker(label: "title-editor-mixed-direction")
+    page.driver.with_browser_page { |browser| browser.set_viewport_size(width: 390, height: 664) }
+    expect(title_editor).to have_controls_within_viewport
     title_editor.fill_in_title("A new subject")
     expect(title_editor).to have_title_direction("ltr")
+    expect(title_editor).to have_controls_within_viewport
   end
 
   it "keeps the focused title visible in high contrast mode" do

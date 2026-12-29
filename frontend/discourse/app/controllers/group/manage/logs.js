@@ -2,12 +2,16 @@ import { tracked } from "@glimmer/tracking";
 import Controller, { inject as controller } from "@ember/controller";
 import { action } from "@ember/object";
 import { cancel } from "@ember/runloop";
+import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { i18n } from "discourse-i18n";
 
 export default class GroupManageLogsController extends Controller {
+  // eslint-disable-next-line discourse/no-unused-services
+  @service siteSettings; // used in the route template
+
   @controller group;
 
   @tracked filters = {};

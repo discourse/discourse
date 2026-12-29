@@ -28,8 +28,8 @@ RSpec.describe ListController do
     it "includes both subsets across pages while applying the full filter" do
       sign_in(user)
       category = Fabricate(:category)
-      matches = Fabricate.times(31, :topic, category: category)
-      unread = Fabricate(:topic, category: category, highest_post_number: 2)
+      matches = Fabricate.times(31, :topic, user: admin, category: category)
+      unread = Fabricate(:topic, user: admin, category: category, highest_post_number: 2)
       Fabricate(
         :topic_user,
         user: user,
@@ -37,8 +37,8 @@ RSpec.describe ListController do
         last_read_post_number: 1,
         notification_level: 2,
       )
-      Fabricate(:topic, category: category, closed: true)
-      Fabricate(:topic)
+      Fabricate(:topic, user: admin, category: category, closed: true)
+      Fabricate(:topic, user: admin)
 
       %w[new new-topics new-replies].each do |subset|
         get "/filter.json", params: { q: "category:#{category.slug} status:open", subset: subset }
@@ -57,7 +57,7 @@ RSpec.describe ListController do
     it "preserves the original query and subset in pagination links" do
       sign_in(user)
       category = Fabricate(:category)
-      Fabricate.times(31, :topic, category: category)
+      Fabricate.times(31, :topic, user: admin, category: category)
       query = "category:#{category.slug}"
 
       get "/filter.json", params: { q: query, subset: "new-topics" }
@@ -1133,13 +1133,8 @@ RSpec.describe ListController do
     end
 
     it "does not expose a whispered first post" do
-      whisper =
-        Fabricate(
-          :post,
-          topic:,
-          post_type: Post.types[:whisper],
-          raw: "whispered first post latest RSS secret",
-        )
+      whisper = Fabricate(:post, topic:, raw: "whispered first post latest RSS secret")
+      whisper.update_column(:post_type, Post.types[:whisper])
 
       get "/latest.rss"
 
@@ -1815,6 +1810,18 @@ RSpec.describe ListController do
       expect(response.status).to eq(200)
       json = response.parsed_body
       expect(json["topic_list"]["topics"].size).to eq(2)
+    end
+
+    it "shows category moderators their own unlisted topics outside the categories they moderate" do
+      SiteSetting.enable_category_group_moderation = true
+      group.add(user2)
+      Fabricate(:category_moderation_group, category: Fabricate(:category), group:)
+      unlisted = Fabricate(:topic, user: user2, category: Fabricate(:category), visible: false)
+
+      get "/topics/created-by/#{user2.username}.json", params: { status: "unlisted" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([unlisted.id])
     end
 
     it "supports a period in the username" do
@@ -2806,6 +2813,45 @@ RSpec.describe ListController do
       fab!(:group)
       fab!(:private_category) { Fabricate(:private_category, group: group) }
       fab!(:topic_in_private_category) { Fabricate(:topic, category: private_category) }
+
+      it "limits deleted and unlisted results to categories the user moderates" do
+        SiteSetting.enable_category_group_moderation = true
+        group.add(user)
+        Fabricate(:category_moderation_group, category:, group:)
+        child = Fabricate(:category, parent_category: category)
+        deleted = Fabricate(:deleted_topic, category:)
+        unlisted = Fabricate(:topic, category:, visible: false)
+        Fabricate(:deleted_topic, category: child)
+        Fabricate(:topic, category: child, visible: false)
+        sign_in(user)
+
+        get "/filter.json", params: { q: "status:deleted" }
+        expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([deleted.id])
+
+        get "/filter.json", params: { q: "category:#{category.slug} status:unlisted" }
+        expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([unlisted.id])
+      end
+
+      it "hides deleted and unlisted topics in a category the moderator can read but does not moderate" do
+        SiteSetting.enable_category_group_moderation = true
+        group.add(user)
+        Fabricate(:category_moderation_group, category:, group:)
+        Fabricate(:deleted_topic, category: private_category)
+        Fabricate(:topic, category: private_category, visible: false)
+        sign_in(user)
+
+        get "/filter.json", params: { q: "category:#{private_category.slug}" }
+        expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq(
+          [topic_in_private_category.id],
+        )
+
+        %w[deleted unlisted].each do |status|
+          get "/filter.json", params: { q: "category:#{private_category.slug} status:#{status}" }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_list"]["topics"]).to be_empty
+        end
+      end
 
       it "does not return topics that are unlisted when `q` query param is `status:unlisted` for a user that cannot view unlisted topics" do
         Topic.update_all(deleted_at: Time.current)

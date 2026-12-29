@@ -14,7 +14,6 @@ class SecurityBackports
   end
 
   REPOSITORY = "discourse/discourse"
-  MIRROR = "discourse/discourse-private-mirror"
   MAIN = "main"
   RELEASE = "release/"
   CHECK = "Backport Readiness"
@@ -24,7 +23,6 @@ class SecurityBackports
   BACKPORT = %r{\Abackport/(\d{4}\.\d{1,2})/([1-9]\d*)\z}
   private_constant :BACKPORT,
                    :REPOSITORY,
-                   :MIRROR,
                    :MAIN,
                    :RELEASE,
                    :CHECK,
@@ -33,7 +31,6 @@ class SecurityBackports
                    :IN_FLIGHT
 
   def initialize
-    @repository = ENV.fetch("GITHUB_REPOSITORY")
     @payload = JSON.parse(File.read(ENV.fetch("GITHUB_EVENT_PATH")))
     @event = @payload["pull_request"]
     @branch = @event&.dig("head", "ref") || @payload.dig("workflow_run", "head_branch")
@@ -43,12 +40,21 @@ class SecurityBackports
 
   def list_sources
     numbers =
-      supported_repository? ? source_numbers.select { |n| eligible?(api("pulls/#{n}")) } : []
+      (
+        if ENV.fetch("GITHUB_REPOSITORY") == REPOSITORY
+          source_numbers.select do |n|
+            source = api("pulls/#{n}")
+            eligible?(source) && (!release_event? || source["merged"])
+          end
+        else
+          []
+        end
+      )
     File.write(ENV.fetch("GITHUB_OUTPUT"), "sources=#{JSON.generate(numbers)}\n", mode: "a")
   end
 
   def run
-    return unless supported_repository?
+    return unless ENV.fetch("GITHUB_REPOSITORY") == REPOSITORY
     number = Integer(ENV.fetch("SOURCE"))
     begin
       source = api("pulls/#{number}")
@@ -62,10 +68,8 @@ class SecurityBackports
 
   private
 
-  def supported_repository? = [REPOSITORY, MIRROR].include?(@repository)
-
   def api(path, method: "GET", bot: false, paginate: false, **params)
-    endpoint = path.start_with?("/") ? path : "repos/#{@repository}/#{path}"
+    endpoint = path.start_with?("/") ? path : "repos/#{REPOSITORY}/#{path}"
     args = ["gh", "api", endpoint, "--method", method]
     args.push("--paginate", "--slurp") if paginate
     args.push("--input", "-") if params.any?
@@ -83,15 +87,21 @@ class SecurityBackports
       [@event.fetch("number")]
     elsif @backport
       [@backport[2].to_i]
-    elsif ENV["GITHUB_EVENT_NAME"] == "push" || @branch.to_s.start_with?(RELEASE)
+    elsif ENV["GITHUB_EVENT_NAME"] == "push"
       pulls = api("pulls?state=open&per_page=100", paginate: true)
       pulls
         .filter_map do |pr|
           next pr.fetch("number") if eligible?(pr)
-          match = pr.dig("head", "ref").to_s.match(BACKPORT)
-          next unless match
-          version, number = match.captures
-          number.to_i if managed?(pr: pr, version: version, number: number)
+          managed_source_number(pr)
+        end
+        .uniq
+    elsif release_event?
+      pulls = api("pulls?state=open&per_page=100", paginate: true)
+      open_numbers = pulls.each_with_object({}) { |pr, set| set[pr.fetch("number")] = true }
+      pulls
+        .filter_map do |pr|
+          number = managed_source_number(pr)
+          number if number && !open_numbers[number]
         end
         .uniq
     else
@@ -99,10 +109,21 @@ class SecurityBackports
     end
   end
 
+  def release_event?
+    !@event && !@backport && @branch.to_s.start_with?(RELEASE)
+  end
+
+  def managed_source_number(pr)
+    match = pr.dig("head", "ref").to_s.match(BACKPORT)
+    return unless match
+    version, number = match.captures
+    number.to_i if managed?(pr: pr, version: version, number: number)
+  end
+
   def eligible?(pr)
     !pr["draft"] && pr.dig("user", "login") == "tgxworld" &&
       pr.fetch("title").start_with?("SECURITY:") && pr.dig("base", "ref") == MAIN &&
-      pr.dig("head", "repo", "full_name") == @repository
+      pr.dig("head", "repo", "full_name") == REPOSITORY
   end
 
   def versions
@@ -208,7 +229,6 @@ class SecurityBackports
   end
 
   def process(source)
-    return if source["merged"] && @repository == MIRROR
     @source = source
     @number = source.fetch("number")
     @sha = source.fetch("head").fetch("sha")
@@ -393,15 +413,18 @@ class SecurityBackports
   end
 
   def managed?(pr:, version:, number: @number)
-    pr.dig("user", "login") == bot_login && pr.dig("head", "repo", "full_name") == @repository &&
+    pr.dig("user", "login") == bot_login && pr.dig("head", "repo", "full_name") == REPOSITORY &&
       pr.dig("head", "ref") == "backport/#{version}/#{number}" &&
       pr.dig("base", "ref") == "#{RELEASE}#{version}"
   end
 
-  def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil)
-    branch.synchronize(main: main, previous: pr&.dig("head", "sha"), approved: approved) do
-      check_label!
-    end
+  def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil, current_release: true)
+    branch.synchronize(
+      main: main,
+      previous: pr&.dig("head", "sha"),
+      approved: approved,
+      current_release: current_release,
+    ) { check_label! }
     title = "#{@source.fetch("title")} [backport #{version}]"
     body =
       "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"].to_s.gsub(CLOSED_BY_SKIP, "")}"
@@ -437,7 +460,7 @@ class SecurityBackports
       end
     return included_release(version, release) unless main
     query =
-      URI.encode_www_form(base: base, head: "#{@repository.split("/").first}:#{head}", state: "all")
+      URI.encode_www_form(base: base, head: "#{REPOSITORY.split("/").first}:#{head}", state: "all")
     existing = api("pulls?#{query}", paginate: true)
     pr = existing.find { |p| p["state"] == "open" }
     if !pr && !@recovery
@@ -462,7 +485,16 @@ class SecurityBackports
       raise "Expected an open bot backport"
     end
 
-    pr = synchronize(branch: branch, pr: pr, version: version, head: head, base: base, main: main)
+    pr =
+      synchronize(
+        branch: branch,
+        pr: pr,
+        version: version,
+        head: head,
+        base: base,
+        main: main,
+        current_release: !@recovery.nil?,
+      )
     raise "Missing bot backport" unless pr && managed?(pr: pr, version: version)
     verify_revision(pr: pr, branch: branch, version: version, release: release)
   end
@@ -506,13 +538,15 @@ class SecurityBackports
     number = pr.fetch("number")
     revision = pr.fetch("head").fetch("sha")
     label = "[#{version} · ##{number}](#{pr.fetch("html_url")})"
-    return wait_for_change(label) if moved?(pr: pr, release: release)
-    problem = branch.problem(revision)
+    current_release = !@recovery.nil?
+    required_release = current_release ? release : nil
+    return wait_for_change(label) if moved?(pr: pr, release: required_release)
+    problem = branch.problem(revision, current_release: current_release)
     if problem
       @results << "#{label} #{problem}. Check out the backport with \`gh pr checkout #{number}\`."
       return
     end
-    blocking = blocking_workflows(pr: pr, release: release)
+    blocking = blocking_workflows(pr: pr, release: required_release)
     if blocking.any?
       @waiting += 1 if waiting_on_ci?(blocking)
       statuses =
@@ -523,7 +557,7 @@ class SecurityBackports
       @results << "#{label} · #{statuses.join(", ")}"
       return
     end
-    return wait_for_change(label) if moved?(pr: pr, release: release)
+    return wait_for_change(label) if moved?(pr: pr, release: required_release)
     tree = api("git/commits/#{revision}").fetch("tree").fetch("sha")
     @results << "#{label} passed"
     {
@@ -535,8 +569,9 @@ class SecurityBackports
     }
   end
 
-  def moved?(pr:, release:)
-    tip(pr.dig("head", "ref")) != pr.dig("head", "sha") || tip(pr.dig("base", "ref")) != release
+  def moved?(pr:, release: nil)
+    tip(pr.dig("head", "ref")) != pr.dig("head", "sha") ||
+      (release && tip(pr.dig("base", "ref")) != release)
   end
 
   def wait_for_change(label)
@@ -545,7 +580,7 @@ class SecurityBackports
     nil
   end
 
-  def blocking_workflows(pr:, release:)
+  def blocking_workflows(pr:, release: nil)
     sha = pr.dig("head", "sha")
     runs =
       api("actions/runs?head_sha=#{sha}&event=pull_request&per_page=100").fetch("workflow_runs")
@@ -556,7 +591,9 @@ class SecurityBackports
             r["head_branch"] == pr.dig("head", "ref") &&
             r
               .fetch("pull_requests")
-              .any? { |p| p["number"] == pr["number"] && p.dig("base", "sha") == release }
+              .any? do |p|
+                p["number"] == pr["number"] && (!release || p.dig("base", "sha") == release)
+              end
         end
       next if run && run["status"] == "completed" && run["conclusion"] == "success"
       blocking[name.capitalize] = run

@@ -287,7 +287,7 @@ module("Integration | Component | CreateInvite", function (hooks) {
     await click(".edit-link-options");
 
     assert.deepEqual(
-      formKit().field("expiresAfterDays").options(),
+      await formKit().field("expiresAfterDays").options(),
       ["1", "3", "7", "30", "90", "999999"],
       "the value of invite_expiry_days is added to the dropdown"
     );
@@ -300,7 +300,7 @@ module("Integration | Component | CreateInvite", function (hooks) {
     await click(".edit-link-options");
 
     assert.deepEqual(
-      formKit().field("expiresAfterDays").options(),
+      await formKit().field("expiresAfterDays").options(),
       ["1", "7", "30", "90", "999999"],
       "the value of invite_expiry_days is not added to the dropdown if it's already one of the options"
     );

@@ -841,4 +841,12 @@ after_initialize do
     risk: :write,
     availability: -> { SiteSetting.chat_enabled },
   )
+
+  if defined?(DiscourseAi)
+    require_relative "lib/chat/agent_tools"
+    DiscourseAi.register_tools(
+      [Chat::AgentTools::ListChatChannels, Chat::AgentTools::GetChatMessages],
+      plugin: self,
+    )
+  end
 end

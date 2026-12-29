@@ -143,21 +143,35 @@ RSpec.describe Live::GuardianExtension do
     end
   end
 
+  describe "#can_start_live_call?" do
+    it "is true for staff by default" do
+      expect(staff.guardian.can_start_live_call?).to eq(true)
+    end
+
+    it "is false for non-staff users by default" do
+      expect(member.guardian.can_start_live_call?).to eq(false)
+    end
+
+    it "is false for anonymous visitors" do
+      expect(anonymous_guardian.can_start_live_call?).to eq(false)
+    end
+  end
+
   describe "#can_record_live_locally?" do
-    before do
-      SiteSetting.live_local_recording_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
-    end
-
-    it "is true for users in the local recording groups" do
+    it "is true for logged-in users by default" do
+      expect(low_trust_user.guardian.can_record_live_locally?).to eq(true)
       expect(member.guardian.can_record_live_locally?).to eq(true)
-    end
-
-    it "is false for users outside the local recording groups" do
-      expect(low_trust_user.guardian.can_record_live_locally?).to eq(false)
     end
 
     it "is false for anonymous visitors" do
       expect(anonymous_guardian.can_record_live_locally?).to eq(false)
+    end
+
+    it "restricts recording to configured groups" do
+      SiteSetting.live_local_recording_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
+
+      expect(member.guardian.can_record_live_locally?).to eq(true)
+      expect(low_trust_user.guardian.can_record_live_locally?).to eq(false)
     end
 
     it "is false when no group is allowed" do

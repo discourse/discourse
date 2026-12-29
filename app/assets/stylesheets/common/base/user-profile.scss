@@ -14,13 +14,13 @@
     gap: var(--space-4);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--d-border-radius);
-    background: var(--primary);
+    background: var(--primary-very-low);
 
     a {
       display: flex;
       align-items: center;
       gap: var(--space-2);
-      color: var(--secondary);
+      color: var(--primary);
     }
 
     span {

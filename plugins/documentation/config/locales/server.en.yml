@@ -43,12 +43,34 @@ en:
       index_patch_conflict: "The documentation index changed during the edit. Read it again before retrying."
       index_patch_failed: "The documentation index could not be updated."
       unindexed_topics_unavailable: "Unindexed topics could not be listed."
+      unindexed_topics_private_conversation_required: "Unindexed topics can only be listed in a private conversation with the assistant."
   site_settings:
     documentation_enabled: "Enable the Documentation plugin."
     documentation_simple_mode: "Enable simple mode for documentation categories. Simplifies topic lists and collapses comments behind a toggle on topic pages."
     documentation_index_editor: "Enable the visual index editor for documentation categories. Allows building sidebar indexes directly instead of using a topic."
     documentation_docs_legacy_enabled: "Enable redirects for old Docs Plugin URLs. This setting has no effect if the Docs plugin is installed and enabled"
     documentation_homepage: "When {{setting:documentation_docs_legacy_enabled}} is enabled, the old Docs homepage redirects to this address."
+  discourse_ai:
+    tools:
+      catalog_names:
+        read_documentation_index: "Read documentation index"
+        list_unindexed_documentation_topics: "List unindexed documentation topics"
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Read private"
+            description: "Read sidebars and topic links the requester can see. The agent can use private results in shared conversations."
+      tool_summary:
+        discourse_documentation_index_read: "Read documentation index"
+        discourse_documentation_index_list_unindexed_topics: "List unindexed documentation topics"
+      tool_help:
+        discourse_documentation_index_read: "Read a category's documentation sidebar"
+        discourse_documentation_index_list_unindexed_topics: "List a category's topics that are missing from its documentation sidebar"
+      tool_description:
+        discourse_documentation_index_read: "Read the documentation sidebar of category %{category_id}"
+        discourse_documentation_index_list_unindexed_topics: "Listed unindexed topics in category %{category_id}"
+
   mcp_tools:
     index_page_structured: "The documentation index page is in the structured result."
     errors:

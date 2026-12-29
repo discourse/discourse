@@ -1,10 +1,11 @@
 import { getOwner } from "@ember/owner";
-import { click, fillIn, render } from "@ember/test-helpers";
+import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import BoardsBoardSettings from "discourse/plugins/boards/discourse/components/modal/boards-board-settings";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";
 
@@ -117,7 +118,11 @@ module(
         '.d-access-control__row[data-row-type="user"][data-row-id="7"] .d-access-control__permission';
       assert
         .dom(ownerPermission)
-        .isDisabled("keeps owner controls disabled without the capability");
+        .hasAttribute(
+          "aria-disabled",
+          "true",
+          "keeps owner controls disabled without the capability"
+        );
 
       board.can_manage_acl_owner = true;
 
@@ -129,7 +134,10 @@ module(
 
       assert
         .dom(ownerPermission)
-        .isEnabled("enables owner controls with the capability");
+        .doesNotHaveAttribute(
+          "aria-disabled",
+          "enables owner controls with the capability"
+        );
     });
 
     test("does not offer additional owners while creating a board", async function (assert) {
@@ -151,13 +159,14 @@ module(
         </template>
       );
 
-      await click(
+      const permission = dSelect(
         '.d-access-control__row[data-row-type="user"][data-row-id="7"] .d-access-control__permission'
       );
+      await permission.open();
 
       assert
-        .dom('.d-access-control__permission-option[data-permission-id="owner"]')
-        .doesNotExist("does not offer Owner during board creation");
+        .dSelect(permission)
+        .hasNoOption("owner", "does not offer Owner during board creation");
     });
 
     test("splits owner users from ordinary ACL entries when saving", async function (assert) {

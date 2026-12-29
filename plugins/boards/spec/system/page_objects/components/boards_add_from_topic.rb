@@ -35,7 +35,8 @@ module PageObjects
       def tap_board(board)
         tap_element(find(ADD_TO_BOARD_BUTTON))
         within(".discourse-boards-add-from-topic-menu") do
-          tap_element(find("button", exact_text: board.unicode_name))
+          # On iOS, the sheet's autofocus moves its content off-screen for two frames.
+          tap_element(find("button", exact_text: board.unicode_name, obscured: false))
         end
       end
 

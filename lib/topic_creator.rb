@@ -253,7 +253,19 @@ class TopicCreator
 
       if !valid_tags
         if @opts[:skip_validations]
-          all_names = tags.filter_map { |t| t.is_a?(String) ? t : t[:name] }
+          ids = []
+          all_names =
+            tags.filter_map do |t|
+              if t.is_a?(String)
+                t
+              elsif t[:id].present?
+                ids << t[:id].to_i
+                nil
+              else
+                t[:name]
+              end
+            end
+          all_names += Tag.visible(@guardian).where(id: ids).pluck(:name) if ids.present?
           DiscourseTagging.add_or_create_tags_by_name(topic, all_names)
         else
           topic.errors.add(:base, :unable_to_tag)

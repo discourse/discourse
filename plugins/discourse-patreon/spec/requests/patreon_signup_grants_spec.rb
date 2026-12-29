@@ -56,9 +56,11 @@ RSpec.describe "Patreon group grants during signup" do
     signup(patron_email)
     user = User.find_by(username: "mallory")
 
-    email_token =
-      user.email_tokens.create!(email: "mallory@example.com", scope: EmailToken.scopes[:signup])
-    EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
+    put "/u/update-activation-email.json", params: { email: "mallory@example.com" }
+    expect(response.status).to eq(200)
+
+    email_token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+    EmailToken.confirm(email_token, scope: EmailToken.scopes[:signup])
 
     user.reload
     expect(user.email).to eq("mallory@example.com")

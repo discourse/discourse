@@ -1,6 +1,9 @@
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import { guidFor } from "@ember/object/internals";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
+import SelectStringList from "discourse/components/setting-field/-internals/select-string-list";
 import CompactListControl from "discourse/components/setting-field/compact-list";
 import ListSetting from "discourse/select-kit/components/list-setting";
 import DButton from "discourse/ui-kit/d-button";
@@ -34,8 +37,24 @@ function listTypes(types) {
   return types.join(", ");
 }
 
+/** The buttons that add a group's default types to the list. */
+const AddTypesButtons = <template>
+  {{#each @buttons as |button|}}
+    <DButton
+      class={{concat @buttonClass " file-types-list__button " button.name}}
+      @action={{fn @onInsert button.name}}
+      @disabled={{button.disabled}}
+      @label={{button.label}}
+      @translatedTitle={{button.title}}
+    />
+  {{/each}}
+</template>;
+
 export default class SettingFieldFileTypesList extends CompactListControl {
   @service toasts;
+
+  /** The id of the label that names the add-types buttons in the picker's footer. */
+  addTypesLabelId = `${guidFor(this)}-add-types`;
 
   /**
    * One entry per add-types button: the types it would add, and whether it can add any. A button
@@ -86,25 +105,56 @@ export default class SettingFieldFileTypesList extends CompactListControl {
   <template>
     <@field.Control>
       <div class="file-types-list">
-        <ListSetting
-          @choices={{this.choices}}
-          @onChange={{this.onChange}}
-          @onChangeChoices={{this.onChangeChoices}}
-          @options={{hash allowAny=this.allowAny disabled=@field.disabled}}
-          @settingName={{@definition.key}}
-          @value={{this.settingValue}}
-        />
-
-        {{#each this.addTypesButtons as |button|}}
-          <DButton
-            class="btn-small btn-default file-types-list__button
-              {{button.name}}"
-            @action={{fn this.insertDefaultTypes button.name}}
-            @disabled={{button.disabled}}
-            @label={{button.label}}
-            @translatedTitle={{button.title}}
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <SelectStringList
+            @allowAny={{this.allowAny}}
+            @ariaLabel={{@field.title}}
+            @choices={{this.ownChoices}}
+            @disabled={{@field.disabled}}
+            @onChange={{this.onChange}}
+            @values={{this.settingValue}}
+          >
+            <:footer>
+              <div class="file-types-list__footer">
+                <span
+                  class="file-types-list__label"
+                  id={{this.addTypesLabelId}}
+                >
+                  {{i18n
+                    "admin.site_settings.file_types_list.add_common_types"
+                  }}
+                </span>
+                <div
+                  aria-labelledby={{this.addTypesLabelId}}
+                  class="file-types-list__buttons"
+                  role="group"
+                >
+                  <AddTypesButtons
+                    @buttonClass="btn-default btn-small"
+                    @buttons={{this.addTypesButtons}}
+                    @onInsert={{this.insertDefaultTypes}}
+                  />
+                </div>
+              </div>
+            </:footer>
+          </SelectStringList>
+        {{else}}
+          <ListSetting
+            @choices={{this.choices}}
+            @onChange={{this.onChange}}
+            @onChangeChoices={{this.onChangeChoices}}
+            @options={{hash allowAny=this.allowAny disabled=@field.disabled}}
+            @settingName={{@definition.key}}
+            @value={{this.settingValue}}
           />
-        {{/each}}
+
+          <AddTypesButtons
+            @buttonClass="btn-small btn-default"
+            @buttons={{this.addTypesButtons}}
+            @onInsert={{this.insertDefaultTypes}}
+          />
+        {{/if}}
       </div>
     </@field.Control>
   </template>

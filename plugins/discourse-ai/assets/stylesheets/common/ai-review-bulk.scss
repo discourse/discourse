@@ -49,7 +49,7 @@
 
 .ai-review-assessment {
   --ai-review-background: var(--primary-low);
-  --ai-review-color: var(--primary-high);
+  --ai-review-color: var(--primary);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -69,22 +69,18 @@
 
   &.--clear {
     --ai-review-background: var(--success-low);
-    --ai-review-color: var(--primary);
   }
 
   &.--issue {
     --ai-review-background: var(--danger-low);
-    --ai-review-color: var(--primary);
   }
 
   &.--other {
     --ai-review-background: var(--tertiary-low);
-    --ai-review-color: var(--tertiary-hover);
   }
 
   &.--uncertain {
-    --ai-review-background: var(--highlight-low);
-    --ai-review-color: var(--primary);
+    --ai-review-background: var(--highlight-bg);
   }
 
   &__effect {

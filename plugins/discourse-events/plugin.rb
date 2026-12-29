@@ -744,17 +744,25 @@ after_initialize do
   add_to_serializer(:post, :calendar_details, include_condition: -> { object.is_first_post? }) do
     start_date = 6.months.ago
 
-    standalone_sql = <<~SQL
-      SELECT post_number, description, start_date, end_date, username, recurrence, timezone
-        FROM calendar_events
-       WHERE topic_id = :topic_id
-         AND post_id IS NOT NULL
-       ORDER BY start_date, end_date
-    SQL
+    visible_post_ids =
+      scope.filter_visible_posts(
+        Post.where.not(post_type: Post.types[:whisper]),
+        topic: object.topic,
+      ).select(:id)
 
     standalones =
-      DB
-        .query(standalone_sql, topic_id: object.topic_id)
+      DiscourseEvents::Calendar::Event
+        .where(topic_id: object.topic_id, post_id: visible_post_ids)
+        .order(:start_date, :end_date)
+        .select(
+          :post_number,
+          :description,
+          :start_date,
+          :end_date,
+          :username,
+          :recurrence,
+          :timezone,
+        )
         .map do |row|
           {
             type: :standalone,

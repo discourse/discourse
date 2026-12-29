@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListNotifications < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_notification_list"
 
         def self.signature
@@ -15,26 +17,11 @@ module DiscourseAi
           }
         end
 
-        # notifications are personal, so other readers of the conversation must not see them
-        def self.available_for_context?(context)
-          McpAppSetup.private_conversation?(context)
-        end
-
         def invoke
-          if !self.class.available_for_context?(context)
-            return(
-              error_response(
-                I18n.t(
-                  "discourse_ai.ai_bot.list_notifications.errors.private_conversation_required",
-                ),
-              )
-            )
-          end
-
           # private message and chat message reads need their own decision
           mcp_operation.list!(
             mcp_arguments,
-            guardian: Guardian.new(context.user),
+            guardian: context.user.guardian,
             private_messages: false,
             chat: false,
             # keeps the requester's own review mentions; grants no review queue access

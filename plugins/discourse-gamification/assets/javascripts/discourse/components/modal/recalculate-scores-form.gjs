@@ -163,13 +163,11 @@ export default class RecalculateScoresForm extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control as |select|>
-                {{#each this.rangeOptions as |option|}}
-                  <select.Option @value={{option.value}}>
-                    {{option.name}}
-                  </select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @options={{this.rangeOptions}}
+                @valueField="value"
+                @variant="static"
+              />
             </form.Field>
 
             {{#if (eq transientData.range "custom_date_range")}}

@@ -556,11 +556,16 @@ RSpec.describe AdminDashboardSiteTraffic do
         BrowserPageviewEntryUrlDailyRollup.aggregate(**range)
       end
 
-      it "omits top_countries and top_referrers when legacy pageviews are enabled" do
+      it "omits traffic cards when legacy pageviews are enabled" do
         SiteSetting.use_legacy_pageviews = true
 
         result = build_traffic(start_date: nil, end_date: nil)
         expect(result.keys).to contain_exactly(:kpis, :pageview_series)
+      end
+
+      def fetch_cards(guardian: admin.guardian)
+        traffic = described_class.new(start_date: nil, end_date: nil, guardian:)
+        traffic.fetch_cards.symbolize_keys
       end
 
       it "shares the top five card rows between admins" do
@@ -600,20 +605,20 @@ RSpec.describe AdminDashboardSiteTraffic do
           },
         }
 
-        fresh = build_traffic(start_date: nil, end_date: nil)
-        expect(fresh.slice(*expected_cards.keys)).to eq(expected_cards)
+        fresh = fetch_cards
+        expect(fresh).to eq(expected_cards)
 
         BrowserPageviewCountryDailyRollup.delete_all
         BrowserPageviewReferrerDailyRollup.delete_all
         BrowserPageviewEntryUrlDailyRollup.delete_all
         BrowserPageviewEvent.delete_all
 
-        cached = build_traffic(guardian: Fabricate(:admin).guardian)
-        expect(cached.slice(*expected_cards.keys)).to eq(expected_cards)
+        cached = fetch_cards(guardian: Fabricate(:admin).guardian)
+        expect(cached).to eq(expected_cards)
       end
 
       it "returns empty rows when no events match the date range" do
-        result = build_traffic(start_date: nil, end_date: nil)
+        result = fetch_cards
         expect(result[:top_countries]).to eq(rows: [], error: nil)
         expect(result[:top_referrers]).to eq(rows: [], error: nil)
         expect(result[:top_entry_urls]).to eq(rows: [], error: nil)
@@ -622,7 +627,7 @@ RSpec.describe AdminDashboardSiteTraffic do
       it "returns an exception error payload when the underlying report cannot be built" do
         allow(Report).to receive(:find).and_return(nil)
 
-        result = build_traffic(start_date: nil, end_date: nil)
+        result = fetch_cards
         expect(result[:top_countries]).to eq(rows: [], error: "exception")
         expect(result[:top_referrers]).to eq(rows: [], error: "exception")
         expect(result[:top_entry_urls]).to eq(rows: [], error: "exception")
@@ -635,11 +640,11 @@ RSpec.describe AdminDashboardSiteTraffic do
         aggregate_rollups
 
         SiteSetting.login_required = false
-        first = build_traffic(start_date: nil, end_date: nil)
+        first = fetch_cards
         expect(first[:top_countries][:rows].first[:country_code]).to eq("US")
 
         SiteSetting.login_required = true
-        second = build_traffic(start_date: nil, end_date: nil)
+        second = fetch_cards
         expect(second[:top_countries][:rows]).to be_empty
       end
 
@@ -649,11 +654,11 @@ RSpec.describe AdminDashboardSiteTraffic do
         Fabricate(:browser_pageview_event, country_code: "US", score: 10)
         aggregate_rollups
 
-        first = build_traffic(start_date: nil, end_date: nil)
+        first = fetch_cards
         expect(first[:top_countries][:rows].first[:count]).to eq(4)
 
         SiteSetting.improved_crawler_detection = true
-        second = build_traffic(start_date: nil, end_date: nil)
+        second = fetch_cards
         expect(second[:top_countries][:rows].first[:count]).to eq(1)
       end
 
@@ -662,17 +667,17 @@ RSpec.describe AdminDashboardSiteTraffic do
         Fabricate(:browser_pageview_event, normalized_referrer: "forum-b.example.com/path")
         aggregate_rollups
 
-        first = build_traffic(start_date: nil, end_date: nil)
+        first = fetch_cards
         expect(first[:top_referrers][:rows].first[:normalized_referrer]).to eq(
           "forum-b.example.com/path",
         )
 
         Discourse.stubs(:current_hostname).returns("forum-b.example.com")
-        second = build_traffic(start_date: nil, end_date: nil)
+        second = fetch_cards
         expect(second[:top_referrers][:rows]).to be_empty
       end
 
-      it "serves the cached error payload on subsequent calls" do
+      it "retries after a report exception" do
         allow(Report).to receive(:find) do |type, opts|
           Report
             ._get(type, opts)
@@ -682,13 +687,13 @@ RSpec.describe AdminDashboardSiteTraffic do
             end
         end
 
-        first = build_traffic(start_date: nil, end_date: nil)
+        first = fetch_cards
         expect(first[:top_countries]).to eq(rows: [], error: "exception")
 
         allow(Report).to receive(:find).and_call_original
 
-        second = build_traffic(start_date: nil, end_date: nil)
-        expect(second[:top_countries]).to eq(rows: [], error: "exception")
+        second = fetch_cards
+        expect(second[:top_countries]).to eq(rows: [], error: nil)
       end
 
       it "returns a timeout error payload and retries the report on a subsequent call" do
@@ -701,7 +706,7 @@ RSpec.describe AdminDashboardSiteTraffic do
             end
         end
 
-        first = build_traffic(start_date: nil, end_date: nil)
+        first = fetch_cards
         expect(first[:top_countries]).to eq(rows: [], error: "timeout")
         expect(first[:top_referrers]).to eq(rows: [], error: "timeout")
 
@@ -709,7 +714,7 @@ RSpec.describe AdminDashboardSiteTraffic do
         Fabricate(:browser_pageview_event, country_code: "US", normalized_referrer: "google.com")
         aggregate_rollups
 
-        second = build_traffic(start_date: nil, end_date: nil)
+        second = fetch_cards
         expect(second[:top_countries][:rows].first[:country_code]).to eq("US")
       end
     end

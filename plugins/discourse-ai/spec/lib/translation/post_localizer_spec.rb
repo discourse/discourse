@@ -82,6 +82,27 @@ describe DiscourseAi::Translation::PostLocalizer do
       }.to_not change { PostLocalization.count }
     end
 
+    it "fills the topic localization excerpt when localizing a first post" do
+      topic_localization = Fabricate(:topic_localization, topic: post.topic, locale: "ja")
+      post_raw_translator_stub({ text: post.raw, target_locale: "ja", translated: translated_raw })
+
+      described_class.localize(post, "ja")
+
+      expect(topic_localization.reload.excerpt).to eq("こんにちは世界")
+    end
+
+    it "does not touch the topic localization excerpt when localizing a reply" do
+      reply = Fabricate(:post, topic: post.topic, post_number: 2, raw: "Second post")
+      topic_localization = Fabricate(:topic_localization, topic: post.topic, locale: "ja")
+      post_raw_translator_stub(
+        { text: reply.raw, target_locale: "ja", translated: "返信", post: reply },
+      )
+
+      described_class.localize(reply, "ja")
+
+      expect(topic_localization.reload.excerpt).to be_nil
+    end
+
     context "with cooked post processing" do
       describe "oneboxing" do
         fab!(:topic_to_onebox, :topic)

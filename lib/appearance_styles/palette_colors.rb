@@ -82,6 +82,37 @@ module AppearanceStyles
       "--d-selected-hover" => ["selected", "secondary", 0.2, 0.2],
     }.freeze
 
+    # variable => [color, starting point, [lightness step, strength] in a light
+    # palette, and in a dark palette], as dark-light-choose of two oklch-steps.
+    STEPS = { "--danger-very-low" => ["danger", "secondary", [-0.03, 0.9], [0.03, 0.9]] }.freeze
+
+    HIGHLIGHT_ALIASES = {
+      "--highlight-danger" => "--danger-low",
+      "--highlight-success" => "--success-low",
+    }.freeze
+
+    # variable => [in a light palette, in a dark palette]
+    REFRESHED_HIGHLIGHTS = {
+      "--highlight-danger" => %w[ffb5a9 702219],
+      "--highlight-success" => %w[7dff8a 0b5c28],
+    }.freeze
+
+    # What the refresh_state_colors upcoming change derives differently.
+    REFRESHED_STATE_STEPS = {
+      "--danger-low" => ["danger", "secondary", [-0.06, 0.8], [0.05, 0.8]],
+      "--danger-hover" => ["danger", "danger", [-0.08, 1], [0.05, 1]],
+      "--success-very-low" => ["success", "secondary", [-0.03, 0.9], [0.03, 0.9]],
+      "--success-low" => ["success", "secondary", [-0.06, 0.8], [0.08, 0.8]],
+      "--success-hover" => ["success", "success", [-0.08, 1], [0.05, 1]],
+    }.freeze
+
+    # variable => [color, [lightness, strength] in a light palette, and in a
+    # dark palette], as dark-light-choose of two oklch-shades.
+    REFRESHED_STATE_SHADES = {
+      "--danger-medium" => ["danger", [0.62, 0.7], [0.55, 0.7]],
+      "--success-medium" => ["success", [0.76, 0.7], [0.5, 0.7]],
+    }.freeze
+
     # variable => [diff in a light palette, diff in a dark palette], as
     # dark-light-choose of two dark-light-diffs.
     DIFF_CHOICES = {
@@ -123,6 +154,15 @@ module AppearanceStyles
     def initialize(colors)
       base = ColorScheme.base_colors.except("hover", "selected").merge(colors.to_h.stringify_keys)
       @named = base.transform_values { |hex| self.class.normalize(hex) }
+      @steps = STEPS
+      @shades = {}
+      @highlights = {}
+      if UpcomingChanges.enabled?(:refresh_state_colors)
+        @named = ColorScheme.refresh_state_colors(@named)
+        @steps = STEPS.merge(REFRESHED_STATE_STEPS)
+        @shades = REFRESHED_STATE_SHADES
+        @highlights = REFRESHED_HIGHLIGHTS
+      end
       @named["hover"] ||= ColorMath.dark_light_diff(primary, secondary, 0.94, -0.78)
       @named["selected"] ||= ColorMath.dark_light_diff(primary, secondary, 0.9, -0.8)
       @cache = {}
@@ -162,6 +202,16 @@ module AppearanceStyles
       elsif @named.key?(palette_key(variable))
         # a palette may set a derived shade itself
         @named[palette_key(variable)]
+      elsif (highlight = @highlights[variable])
+        light? ? highlight.first : highlight.last
+      elsif (alias_of = HIGHLIGHT_ALIASES[variable])
+        self[alias_of]
+      elsif (step = @steps[variable])
+        color, from, light, dark = step
+        ColorMath.oklch_step(@named[color], @named[from], *(light? ? light : dark))
+      elsif (shade = @shades[variable])
+        color, light, dark = shade
+        ColorMath.oklch_shade(@named[color], *(light? ? light : dark))
       elsif (diff = DIFFS[variable])
         color, compared_with, lightness, darkness = diff
         ColorMath.dark_light_diff(@named[color], @named[compared_with], lightness, darkness)

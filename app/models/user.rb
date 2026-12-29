@@ -198,6 +198,7 @@ class User < ActiveRecord::Base
   after_create :set_default_categories_preferences
   after_create :set_default_tags_preferences
   after_create :set_default_sidebar_section_links
+  before_update :discard_unverified_credentials, if: -> { will_save_change_to_active?(to: true) }
   after_update :set_default_sidebar_section_links, if: Proc.new { saved_change_to_staged? }
 
   after_update :trigger_user_updated_event,
@@ -279,6 +280,8 @@ class User < ActiveRecord::Base
 
   # Skip validating email, for example from a particular auth provider plugin
   attr_accessor :skip_email_validation
+  attr_accessor :keep_password_on_activation
+  attr_accessor :verified_associated_account_id
   attr_accessor :enforce_username_restrictions
 
   # DiscourseConnect is authoritative for usernames, so watched words must not block SSO users.
@@ -583,9 +586,11 @@ class User < ActiveRecord::Base
     if staged
       ActiveRecord::Base.transaction do
         self.staged = false
+        self.last_seen_at = nil if !active
         custom_fields[FROM_STAGED] = true
         notifications.destroy_all
         save!
+        email_tokens.where(confirmed: true).destroy_all if !active
       end
 
       DiscourseEvent.trigger(:user_unstaged, self)
@@ -603,6 +608,19 @@ class User < ActiveRecord::Base
     else
       find_by_username(username_or_email)
     end
+  end
+
+  def self.ids_by_username_or_email(values, allow_emails: true)
+    emails, usernames = values.partition { |value| allow_emails && value.include?("@") }
+    usernames = usernames.index_with { |username| normalize_username(username) }
+    emails = emails.index_with { |email| Email.downcase(email) }
+
+    ids = where(username_lower: usernames.values).pluck(:username_lower, :id).to_h
+    if emails.present?
+      ids.merge!(with_email(emails.values).pluck("lower(user_emails.email)", :id).to_h)
+    end
+
+    usernames.merge(emails).transform_values { |key| ids[key] }.compact
   end
 
   def self.find_by_email(email, primary: false)
@@ -800,7 +818,8 @@ class User < ActiveRecord::Base
     notification_feed.counts.unseen_of_type(Notification.types[:private_message])
   end
 
-  MAX_UNREAD_NOTIFICATIONS = 99
+  # One more than the 99 we display, so that clients know when to show "99+"
+  MAX_UNREAD_NOTIFICATIONS = 100
 
   def self.max_unread_notifications
     @max_unread_notifications ||= MAX_UNREAD_NOTIFICATIONS
@@ -1034,6 +1053,18 @@ class User < ActiveRecord::Base
 
   def seen_before?
     last_seen_at.present?
+  end
+
+  def unverified_registration?
+    !active_in_database && last_seen_at_in_database.blank? &&
+      !email_tokens
+        .where(confirmed: true)
+        .where("scope IS DISTINCT FROM ?", EmailToken.scopes[:email_update])
+        .exists?
+  end
+
+  def unverified_registration_password?
+    unverified_registration? && user_password.present?
   end
 
   def seen_since?(datetime)
@@ -1499,9 +1530,14 @@ class User < ActiveRecord::Base
       single_sign_on_record&.external_email&.downcase == email
   end
 
-  def activate(activation_email = email)
+  def activate(activation_email = email, keep_password: false, preserve_associated_account_id: nil)
     email_token = email_tokens.create!(email: activation_email, scope: EmailToken.scopes[:signup])
-    EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
+    EmailToken.confirm(
+      email_token.token,
+      scope: EmailToken.scopes[:signup],
+      keep_password:,
+      preserve_associated_account_id:,
+    )
     reload
   end
 
@@ -1511,6 +1547,10 @@ class User < ActiveRecord::Base
     if reviewable = ReviewableUser.pending.find_by(target: self)
       reviewable.perform(performed_by, :delete_user)
     end
+  end
+
+  def auto_approved?
+    approved? && (approved_by_id.blank? || approved_by_id == Discourse::SYSTEM_USER_ID)
   end
 
   def revoke_approval!
@@ -2311,6 +2351,18 @@ class User < ActiveRecord::Base
   end
 
   private
+
+  def discard_unverified_credentials
+    return if keep_password_on_activation || !unverified_registration?
+
+    if user_password && !user_password.password_hash_changed?
+      user_password.destroy!
+      association(:user_password).reset
+    end
+
+    user_associated_accounts.where.not(id: verified_associated_account_id).destroy_all
+    association(:user_associated_accounts).reset
+  end
 
   def publish_stored_notifications_state
     self.class.uncached do

@@ -556,6 +556,7 @@ export default class DSelect extends Component<DSelectSignature> {
     getA11y: () => this.a11y,
     args: this.args,
     getPresenter: () => this.presenter,
+    canReport: () => this.interaction.canReport(),
     getMultiple: () => this.args.multiple,
     isLive: () =>
       !this.isDestroying &&

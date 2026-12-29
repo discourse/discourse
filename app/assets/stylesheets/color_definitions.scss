@@ -74,6 +74,9 @@
   --highlight-low: #{$highlight-low};
   --highlight-medium: #{$highlight-medium};
   --highlight-high: #{$highlight-high};
+  --highlight-danger: #{$highlight-danger};
+  --highlight-success: #{$highlight-success};
+  --danger-very-low: #{$danger-very-low};
   --danger-low: #{$danger-low};
   --danger-low-mid: #{$danger-low-mid};
   --danger-medium: #{$danger-medium};
@@ -136,7 +139,7 @@
   --silver: #{$silver};
   --bronze: #{$bronze};
   --d-link-color: var(--tertiary);
-  --title-color--read: var(--primary-medium);
+  --title-color--read: var(--primary-high);
   --content-border-color: var(--primary-low);
   --input-border-color: var(--primary-400);
   --table-border-color: var(--content-border-color);

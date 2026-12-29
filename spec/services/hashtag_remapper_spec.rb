@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 RSpec.describe HashtagRemapper do
-  def remap(type:, record:, old_ref:, new_ref:, rewritten: Set.new)
-    described_class.new(type:, record_id: record.id, old_ref:, new_ref:, rewritten:).remap!
+  def remap(type:, record:, old_ref:)
+    described_class.remap!([{ type:, id: record.id, old_ref: }])
   end
 
-  def remap_tag(tag, old_ref, rewritten: Set.new)
-    remap(type: "tag", record: tag, old_ref:, new_ref: tag.name, rewritten:)
+  def remap_tag(tag, old_ref)
+    remap(type: "tag", record: tag, old_ref:)
   end
 
   describe "posts" do
@@ -224,24 +224,79 @@ RSpec.describe HashtagRemapper do
       expect(post.reload.raw).to eq("Ticket #support was closed.")
     end
 
-    it "still rewrites a reference this run orphaned itself" do
+    it "rewrites linked parent and child references in one batch while leaving unlinked child references unchanged" do
       parent = Fabricate(:category, slug: "support")
       child = Fabricate(:category, slug: "bucks", parent_category: parent)
-      post = create_post(raw: "See #support and #support:bucks.")
+      private_child =
+        Fabricate(
+          :private_category,
+          group: Fabricate(:group),
+          parent_category: parent,
+          slug: "internal",
+        )
+      post = create_post(raw: "See #support, #support:bucks, and #support:internal::category.")
 
       parent.update!(slug: "help")
-      rewritten = Set.new
-
-      remap(type: "category", record: parent, old_ref: "support", new_ref: "help", rewritten:)
-      remap(
-        type: "category",
-        record: child,
-        old_ref: "support:bucks",
-        new_ref: "help:bucks",
-        rewritten:,
+      described_class.remap!(
+        [
+          { type: "category", id: parent.id, old_ref: "support" },
+          { type: "category", id: child.id, old_ref: "support:bucks" },
+          { type: "category", id: private_child.id, old_ref: "support:internal" },
+        ],
       )
 
-      expect(post.reload.raw).to eq("See #help and #help:bucks.")
+      expect(post.reload.raw).to eq("See #help, #help:bucks, and #support:internal::category.")
+    end
+
+    it "leaves unresolved suffixed references unchanged" do
+      post = create_post(raw: "Ticket #retired::tag was closed.")
+      tag = Fabricate(:tag, name: "retired")
+
+      tag.update!(name: "renamed")
+      remap_tag(tag, "retired")
+
+      expect(post.reload.raw).to eq("Ticket #retired::tag was closed.")
+    end
+  end
+
+  describe "visibility scoping" do
+    it "leaves a restricted category reference unchanged in a public post even with stale cooked HTML" do
+      category = Fabricate(:category, slug: "team-notes")
+      post = create_post(raw: "See #team-notes and #team-notes::category.")
+
+      expect(post.cooked).to include(%{data-id="#{category.id}"})
+
+      category.set_permissions(Group[:admins] => :full)
+      category.save!
+      category.update!(slug: "team-archive")
+      remap(type: "category", record: category, old_ref: "team-notes")
+
+      expect(post.reload.raw).to eq("See #team-notes and #team-notes::category.")
+    end
+
+    it "rewrites a restricted category reference inside a topic in that category" do
+      admin = Fabricate(:admin)
+      private_category = Fabricate(:private_category, group: Fabricate(:group), slug: "team-notes")
+      post = create_post(user: admin, category: private_category, raw: "See #team-notes.")
+
+      private_category.update!(slug: "team-archive")
+      remap(type: "category", record: private_category, old_ref: "team-notes")
+
+      expect(post.reload.raw).to eq("See #team-archive.")
+    end
+
+    it "does not expose a private category collision through a type suffix" do
+      admin = Fabricate(:admin)
+      tag = Fabricate(:tag, name: "roadmap")
+      public_post = create_post(raw: "See #roadmap for updates.")
+      admin_public_post = create_post(user: admin, raw: "Admin sees #roadmap here.")
+
+      Fabricate(:private_category, group: Fabricate(:group), slug: "launch")
+      tag.update!(name: "launch")
+      remap_tag(tag, "roadmap")
+
+      expect(public_post.reload.raw).to eq("See #launch for updates.")
+      expect(admin_public_post.reload.raw).to eq("Admin sees #roadmap here.")
     end
   end
 
@@ -315,7 +370,7 @@ RSpec.describe HashtagRemapper do
       expect(localization.reload.description).to eq("Voir #help.")
     end
 
-    it "rewrites only the suffixed form in a store that does not keep cooked" do
+    it "leaves a store without cooked content unchanged" do
       category = Fabricate(:category)
       localization =
         Fabricate(
@@ -327,7 +382,7 @@ RSpec.describe HashtagRemapper do
 
       rename_and_remap
 
-      expect(localization.reload.description).to eq("Voir #support et #help::tag.")
+      expect(localization.reload.description).to eq("Voir #support et #support::tag.")
     end
   end
 end

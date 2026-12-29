@@ -46,9 +46,14 @@ module DiscourseAi
         return if !reference.is_a?(String)
 
         source, id = reference.split(":", 2)
+        return if id.blank?
+
         case source
         when "builtin"
-          tool = built_ins.find { |candidate| candidate.name == id }
+          tool =
+            built_ins.find do |candidate|
+              candidate.name == id || (candidate < Tools::McpTool && candidate::LEGACY_NAME == id)
+            end
         when "custom"
           return if !id&.match?(/\A[1-9][0-9]*\z/)
           tool = custom_tools.find_by(id: id)
@@ -98,7 +103,12 @@ module DiscourseAi
           BotContext.new(user: actor, guardian: actor.guardian, feature_name: "workflow_ai_tool")
 
         if custom?
-          @tool.runner(arguments, llm: llm, bot_user: actor, context: context).invoke
+          runner = @tool.runner(arguments, llm: llm, bot_user: actor, context: context)
+          begin
+            runner.invoke
+          ensure
+            runner.dispose
+          end
         else
           @tool
             .new(arguments.symbolize_keys, llm: TOKEN_BUDGET, bot_user: actor, context: context)

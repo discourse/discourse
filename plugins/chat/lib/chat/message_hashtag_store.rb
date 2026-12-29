@@ -6,7 +6,6 @@ module Chat
     def self.relation = Chat::Message.where(deleted_at: nil)
     def self.raw_column = :message
     def self.cooked(message) = message.cooked
-    def self.hashtag_context = "chat-composer"
 
     def self.cook_options(message)
       Chat::Message.markdown_options(

@@ -1,9 +1,13 @@
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import { makeArray } from "discourse/lib/helpers";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import { i18n } from "discourse-i18n";
 import ComboBoxField, { DynamicOptionsComboBox } from "./combo-box.gjs";
 import ExpressionWrapper from "./expression-wrapper.gjs";
 
@@ -33,7 +37,9 @@ function groupValuesFromValue(value) {
 
 export default class GroupSelect extends ComboBoxField {
   @service router;
+  @service site;
 
+  @tracked loadedOptions = null;
   @tracked selectedOptions = [];
 
   get multiple() {
@@ -42,6 +48,42 @@ export default class GroupSelect extends ComboBoxField {
 
   get clearable() {
     return !this.args.schema?.required;
+  }
+
+  get clearMode() {
+    if (this.multiple) {
+      return undefined;
+    }
+    return this.clearable ? "button" : "never";
+  }
+
+  get emit() {
+    return this.valueProperty === "name" ? "names" : undefined;
+  }
+
+  /**
+   * The groups the node answers, which can leave some of the site's out, as the site knows them.
+   * Every group of the site, until a node that asks the server has its answer.
+   */
+  get groups() {
+    if (this.usesRemoteOptions && !this.loadedOptions) {
+      return this.site.groups;
+    }
+    const known = new Map(this.site.groups.map((group) => [group.id, group]));
+    return (this.loadedOptions ?? this.options).map(
+      ({ original }) => known.get(original.id) ?? original
+    );
+  }
+
+  get onPick() {
+    return this.multiple ? this.handleMultiChange : this.handleChange;
+  }
+
+  get texts() {
+    return {
+      ariaLabel: this.args.field.title,
+      placeholder: this.none ? i18n(this.none) : undefined,
+    };
   }
 
   get hasValue() {
@@ -77,6 +119,15 @@ export default class GroupSelect extends ComboBoxField {
   }
 
   @action
+  async loadGroups() {
+    try {
+      this.loadedOptions = await this.loadRemoteOptions();
+    } catch (error) {
+      popupAjaxError(error);
+    }
+  }
+
+  @action
   manageGroups() {
     this.router.transitionTo("groups");
   }
@@ -97,31 +148,50 @@ export default class GroupSelect extends ComboBoxField {
       @supportsExpression={{@supportsExpression}}
     >
       <div class="workflows-property-engine__select-with-action">
-        {{#if this.multiple}}
-          <DynamicOptionsGroupChooser
-            @content={{this.contentOptions}}
-            @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-            @nameProperty="name"
-            @onChange={{this.handleMultiChange}}
-            @options={{hash filterable=this.filterable none=this.none}}
-            @value={{this.value}}
-            @valueProperty="id"
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelectGroup
+            @ariaRequired={{@field.required}}
+            @clearMode={{this.clearMode}}
+            @describedBy={{@field.describedBy}}
+            @disabled={{@field.disabled}}
+            @emit={{this.emit}}
+            @id={{@field.id}}
+            @invalid={{if @field.error true false}}
+            @multiple={{this.multiple}}
+            @onChange={{this.onPick}}
+            @options={{this.groups}}
+            @texts={{this.texts}}
+            @value={{if this.hasValue this.value}}
+            {{didInsert this.loadGroups}}
           />
         {{else}}
-          <DynamicOptionsComboBox
-            @content={{this.options}}
-            @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-            @nameProperty="name"
-            @onChange={{this.handleChange}}
-            @options={{hash
-              filterable=this.filterable
-              none=this.none
-              castInteger=this.castInteger
-              clearable=this.clearable
-            }}
-            @value={{@field.value}}
-            @valueProperty="id"
-          />
+          {{#if this.multiple}}
+            <DynamicOptionsGroupChooser
+              @content={{this.contentOptions}}
+              @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
+              @nameProperty="name"
+              @onChange={{this.handleMultiChange}}
+              @options={{hash filterable=this.filterable none=this.none}}
+              @value={{this.value}}
+              @valueProperty="id"
+            />
+          {{else}}
+            <DynamicOptionsComboBox
+              @content={{this.options}}
+              @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
+              @nameProperty="name"
+              @onChange={{this.handleChange}}
+              @options={{hash
+                filterable=this.filterable
+                none=this.none
+                castInteger=this.castInteger
+                clearable=this.clearable
+              }}
+              @value={{@field.value}}
+              @valueProperty="id"
+            />
+          {{/if}}
         {{/if}}
         {{#unless this.hasValue}}
           <DButton

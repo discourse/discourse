@@ -21,7 +21,7 @@ module Jobs
     def deliver(args, payload, held:)
       user = User.find_by(id: args[:user_id])
       push_window = SiteSetting.push_notification_time_window_mins
-      if !user ||
+      if !user&.active? ||
            (
              !args[:bypass_time_window] && push_window > 0 &&
                user.seen_since?(push_window.minutes.ago)

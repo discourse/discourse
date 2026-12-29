@@ -20,22 +20,26 @@ module Chat
         )
 
       def self.call(arguments:, request_context:)
-        if !request_context.guardian.can_chat?
-          raise DiscourseMcp::ToolError, "Unable to list chat channels"
-        end
-        result = Chat::ListUserChannels.call(guardian: request_context.guardian)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          list!(user: request_context.user, guardian: request_context.guardian),
+        )
+      end
+
+      def self.list!(user:, guardian:)
+        raise DiscourseMcp::ToolError, "Unable to list chat channels" if !guardian.can_chat?
+        result = Chat::ListUserChannels.call(guardian:)
         raise DiscourseMcp::ToolError, "Unable to list chat channels" if result.failure?
         structured = result.structured
         channels =
           (structured[:public_channels] + structured[:direct_message_channels]).map do |channel|
             {
               id: channel.id,
-              title: channel.title(request_context.user),
+              title: channel.title(user),
               status: channel.status,
               direct_message: channel.direct_message_channel?,
             }
           end
-        DiscourseMcp::ToolHelpers.text_and_structured(channels: channels)
+        { channels: }
       end
     end
 
@@ -72,9 +76,13 @@ module Chat
         )
 
       def self.call(arguments:, request_context:)
-        if !request_context.guardian.can_chat?
-          raise DiscourseMcp::ToolError, "Unable to list chat messages"
-        end
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian),
+        )
+      end
+
+      def self.list!(arguments, guardian:, track_view: true)
+        raise DiscourseMcp::ToolError, "Unable to list chat messages" if !guardian.can_chat?
         result =
           Chat::ListChannelMessages.call(
             params: {
@@ -84,7 +92,10 @@ module Chat
               direction: arguments["direction"],
               target_date: arguments["target_date"],
             },
-            guardian: request_context.guardian,
+            options: {
+              track_view:,
+            },
+            guardian:,
           )
         raise DiscourseMcp::ToolError, "Unable to list chat messages" if result.failure?
         messages =
@@ -102,7 +113,7 @@ module Chat
             }
           end
         metadata = result.metadata || {}
-        DiscourseMcp::ToolHelpers.text_and_structured(
+        {
           channel_id: arguments.fetch("channel_id"),
           messages:,
           meta: {
@@ -111,7 +122,7 @@ module Chat
             can_load_more_future: metadata[:can_load_more_future],
             target_message_id: metadata[:target_message_id] || arguments["target_message_id"],
           },
-        )
+        }
       end
     end
 

@@ -377,6 +377,7 @@ module TopicGuardian
   def can_move_posts?(topic)
     return false if is_silenced?
     return false unless can_perform_action_available_to_group_moderators?(topic)
+    return false unless can_see_topic?(topic)
     return false if topic.archetype == "private_message" && !is_staff?
     return true if is_staff? || is_category_group_moderator?(topic.category)
 

@@ -232,6 +232,8 @@ RSpec.configure do |config|
   # Match the request hostname to the value in `database.yml`
   config.before(:each, type: %i[request multisite system]) { host! "test.localhost" }
 
+  config.before(:context, type: :system) { PrettyText.v8 }
+
   config.before(:each, type: :system) do |example|
     $system_browser_logger = nil
     SystemDrivers.preload_model_schemas!
@@ -254,14 +256,6 @@ RSpec.configure do |config|
       if (tz = example.metadata[:timezone])
         BrowserTime.override_timezone(browser_page, tz)
       end
-    end
-  end
-
-  config.before(:each) do |example|
-    if example.metadata[:type] != :system
-      EmberAssets.stubs(:read_manifest!).returns(nil)
-      EmberAssets.stubs(:script_chunks).returns({})
-      EmberAssets.stubs(:import_map).returns({})
     end
   end
 

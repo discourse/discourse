@@ -26,12 +26,13 @@ end
 #
 # Table name: invited_users
 #
-#  id          :bigint           not null, primary key
-#  redeemed_at :datetime
-#  created_at  :datetime         not null
-#  updated_at  :datetime         not null
-#  invite_id   :integer          not null
-#  user_id     :integer
+#  id                           :bigint           not null, primary key
+#  private_topic_grants_pending :boolean          default(FALSE), not null
+#  redeemed_at                  :datetime
+#  created_at                   :datetime         not null
+#  updated_at                   :datetime         not null
+#  invite_id                    :integer          not null
+#  user_id                      :integer
 #
 # Indexes
 #

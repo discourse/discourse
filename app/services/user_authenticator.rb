@@ -20,7 +20,10 @@ class UserAuthenticator
   end
 
   def start
-    @user.active = true if authenticated?
+    if authenticated?
+      @user.active = true
+      @user.verified_associated_account_id = authenticated_associated_account_id
+    end
     @auth_result.apply_user_attributes! if @auth_result && (authenticated? || !email_valid?)
 
     @user.password_required! if !@auth_result && @require_password
@@ -32,18 +35,26 @@ class UserAuthenticator
   end
 
   def finish
+    completed = true
     if authenticator
-      authenticator.after_create_account(@user, @auth_result)
-      if authenticated?
-        @user.activate
-        @enrollment_proof_expires_at = @authentication_data[:enrollment_proof_expires_at]
+      @user.with_lock do
+        if !@user.active || authenticated?
+          authenticator.after_create_account(@user, @auth_result)
+          if authenticated?
+            @user.activate
+            @enrollment_proof_expires_at = @authentication_data[:enrollment_proof_expires_at]
+          end
+        else
+          completed = false
+        end
       end
     end
     if @session.try(:[], :authentication)
       @session.delete(:authentication)
       @auth_result = nil
-      @session[:authenticated_with_oauth] = true
+      @session[:authenticated_with_oauth] = completed
     end
+    completed
   end
 
   def email_valid?
@@ -54,14 +65,28 @@ class UserAuthenticator
     if @user.email == signup_email && authenticated? && @auth_result.skip_email_validation
       @user.skip_email_validation = true
     end
+    @user.active = false
     @user.unstage!
   end
 
-  def authenticated?
+  def authenticated?(email: @user.email)
     return false if !@auth_result
-    return false if @auth_result&.email&.downcase != @user.email.downcase
+    return false if email.blank?
+    return false if @auth_result&.email&.downcase != email&.downcase
     return false if !@auth_result.email_valid
     true
+  end
+
+  def authenticated_associated_account_id(email: @user.email)
+    return if !authenticated?(email: email) || !@auth_result.extra_data.is_a?(Hash)
+
+    identity = @auth_result.extra_data.with_indifferent_access
+    return if identity[:provider].blank? || identity[:uid].blank?
+
+    @user
+      .user_associated_accounts
+      .find_by(provider_name: identity[:provider], provider_uid: identity[:uid])
+      &.id
   end
 
   private

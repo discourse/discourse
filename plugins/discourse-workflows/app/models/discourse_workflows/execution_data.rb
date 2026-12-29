@@ -39,11 +39,6 @@ module DiscourseWorkflows
       end
     end
 
-    def last_step_with_status(status)
-      status_str = status.to_s
-      all_steps.reverse_each.find { |step| step["status"] == status_str }
-    end
-
     private
 
     def all_steps

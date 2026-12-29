@@ -40,7 +40,10 @@ module DiscourseDataExplorer
 
     # Searchable only by data_explorer_queries name
     def self.search_query(bookmarks, query, ts_query, &bookmarkable_search)
-      bookmarkable_search.call(bookmarks, "data_explorer_queries.name ILIKE ?")
+      bookmarkable_search.call(
+        bookmarks,
+        ActiveRecord::Base.sanitize_sql_array(["data_explorer_queries.name ILIKE ?", query]),
+      )
     end
 
     def self.validate_before_create(guardian, bookmarkable)

@@ -15,13 +15,17 @@ module PageObjects
       end
 
       def select_level_id(id)
-        content.find("[data-level-id='#{id}']").click
+        # TODO (select-kit-replacement-cleanup): Keep only the select after rollout.
+        if trigger.matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(@context).select(id)
+        else
+          content.find("[data-level-id='#{id}']").click
+        end
         self
       end
 
       def select_level_name(name)
-        content.find("[data-level-name='#{name}']").click
-        self
+        select_level_id(NotificationLevels.all[name.to_sym])
       end
 
       def has_selected_level_name?(name)

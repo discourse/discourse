@@ -2,6 +2,8 @@ en:
   js:
     user_notes:
       title: "User notes"
+      command_center:
+        view_notes: "User notes"
       attach: "Add user note"
       attach_note_description: "add a note about this user that only staff can see"
       remove: "Remove user note"

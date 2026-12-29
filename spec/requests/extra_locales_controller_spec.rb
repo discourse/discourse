@@ -219,6 +219,18 @@ RSpec.describe ExtraLocalesController do
       expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
     end
 
+    it "drops the cached client digest after an I18n reload and test rollback" do
+      TranslationOverride.transaction(requires_new: true) do
+        TranslationOverride.upsert!(I18n.locale, "js.some_key", "client-side translation")
+        expect(described_class.client_overrides_exist?).to eq(true)
+        I18n.reload!
+        raise ActiveRecord::Rollback
+      end
+
+      TestSetup.reset_translation_overrides
+      expect(described_class.client_overrides_exist?).to eq(false)
+    end
+
     it "returns true if there are client-side translation overrides" do
       expect(ExtraLocalesController.client_overrides_exist?).to eq(false)
 

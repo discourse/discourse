@@ -229,6 +229,14 @@ RSpec.describe DiscourseDataExplorer::UpdateQuery do
         expect { result }.to change { cache.read(query.id, actor, {}) }.to(nil)
       end
 
+      it "records the earlier and the new definition as versions" do
+        earlier_sql = query.sql
+
+        expect { result }.to change {
+          query.versions.order(:version_number).pluck(:sql, :user_id)
+        }.from([]).to([[earlier_sql, nil], [params[:sql], actor.id]])
+      end
+
       context "when only a name is supplied" do
         let(:params) { { id:, name: "Renamed report", user_id: actor.id, hidden: true } }
 
@@ -258,6 +266,10 @@ RSpec.describe DiscourseDataExplorer::UpdateQuery do
 
         it "replaces the group access" do
           expect { result }.to change { query.reload.groups.to_a }.to([group])
+        end
+
+        it "records no version" do
+          expect { result }.not_to change { query.versions.count }
         end
       end
 

@@ -1,7 +1,9 @@
-import { render } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DashboardEngagement from "discourse/admin/components/dashboard/engagement";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 module("Integration | Component | Dashboard | Engagement", function (hooks) {
   setupRenderingTest(hooks);
@@ -35,6 +37,99 @@ module("Integration | Component | Dashboard | Engagement", function (hooks) {
       },
     ],
   };
+
+  test("rate-limited filtered reports can be retried independently", async function (assert) {
+    const startDate = tracked(start);
+    const filtered = tracked({
+      ...engagement,
+      posters: { category_ids: [1] },
+      activity_by_category: { category_ids: [1] },
+    });
+    const requests = [];
+    for (const report of ["activity_by_category", "posters_by_member_type"]) {
+      pretender.get(`/admin/reports/${report}.json`, () => {
+        requests.push(report);
+        return requests.length <= 2
+          ? response(429, {})
+          : response({ report: { data: [], total: 0 } });
+      });
+    }
+
+    await render(
+      <template>
+        <DashboardEngagement
+          @endDate={{end}}
+          @engagement={{filtered.value}}
+          @startDate={{startDate.value}}
+        />
+      </template>
+    );
+    startDate.value = new Date(2026, 3, 2);
+    await settled();
+    assert.deepEqual(
+      requests,
+      [],
+      "matching section filters need no extra requests"
+    );
+    filtered.value = { ...engagement, posters: {}, activity_by_category: {} };
+    startDate.value = new Date(2026, 3, 3);
+    await settled();
+    assert
+      .dom("[role=alert] button")
+      .exists({ count: 2 }, "each report offers a retry");
+    await click(".db-activity [role=alert] button");
+    assert.dom(".db-activity [role=alert]").doesNotExist("activity recovered");
+    assert
+      .dom(".db-whos-posting [role=alert]")
+      .exists("the other report is still waiting");
+    await click(".db-whos-posting [role=alert] button");
+    assert.dom("[role=alert]").doesNotExist("both reports recovered");
+    assert.deepEqual(
+      requests.slice(2),
+      ["activity_by_category", "posters_by_member_type"],
+      "each click reloads only its report"
+    );
+  });
+
+  test("keeps all categories selected when refreshed data has saved filters", async function (assert) {
+    const startDate = tracked(start);
+    const data = tracked({
+      ...engagement,
+      posters: {},
+      activity_by_category: {},
+    });
+    const requests = [];
+    for (const report of ["activity_by_category", "posters_by_member_type"]) {
+      pretender.get(`/admin/reports/${report}.json`, ({ queryParams }) => {
+        requests.push([report, queryParams["filters[category_ids]"]]);
+        return response({ report: { data: [], total: 0 } });
+      });
+    }
+    await render(
+      <template>
+        <DashboardEngagement
+          @endDate={{end}}
+          @engagement={{data.value}}
+          @startDate={{startDate.value}}
+        />
+      </template>
+    );
+    data.value = {
+      ...engagement,
+      posters: { category_ids: [1] },
+      activity_by_category: { category_ids: [1] },
+    };
+    startDate.value = new Date(2026, 3, 2);
+    await settled();
+    assert.deepEqual(
+      requests.sort(),
+      [
+        ["activity_by_category", undefined],
+        ["posters_by_member_type", undefined],
+      ],
+      "both reports request all categories"
+    );
+  });
 
   test("shows every KPI with its formatted value", async function (assert) {
     await render(

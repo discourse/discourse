@@ -258,10 +258,9 @@ class ReviewablesController < ApplicationController
             result[:fancy_title] = ERB::Util.html_escape(reviewable.payload["title"])
           end
           if result.dig(:payload, :tags) && reviewable.payload["tags"].is_a?(Array)
-            hidden = DiscourseTagging.hidden_tag_names(guardian)
             result =
               result.merge(
-                payload: result[:payload].merge(tags: reviewable.payload["tags"] - hidden),
+                payload: result[:payload].merge(tags: reviewable.visible_tag_names(guardian)),
               )
           end
         end

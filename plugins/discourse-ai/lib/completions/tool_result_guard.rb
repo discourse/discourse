@@ -23,13 +23,21 @@ module DiscourseAi
       end
 
       # @param results [Array<String>] contents of one batch of tool results
+      # @param refit [Proc, nil] called with a result's index and a fits check for its
+      #   limit; returns a shorter content that the producer cut cleanly, or nil
       # @return [Array<String>] the same contents in order, shortened where needed
-      def cap(results)
+      def cap(results, refit: nil)
         return results if results.empty? || result_limit <= 0
 
         sizes = results.map { |text| capped_size(text) }
         limit = [batch_limit(sizes), notice_tokens].max
-        results.zip(sizes).map { |text, size| size > limit ? truncate(text, limit) : text }
+        results.each_with_index.map do |text, index|
+          next text if sizes[index] <= limit
+
+          fits = ->(candidate) { capped_size(candidate) <= limit }
+          refitted = refit&.call(index, fits)
+          refitted && fits.call(refitted) ? refitted : truncate(text, limit)
+        end
       end
 
       # Tokens the text can occupy once capped (result limit + 1 when over it).

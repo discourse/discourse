@@ -51,7 +51,7 @@ class PostValidator < ActiveModel::Validator
     stripped_length(post)
     return if post.topic&.pm_with_non_human_user?
 
-    raw_quality(post)
+    raw_quality(post) unless skip_min_length?(post)
     WatchedWordsValidator.new(attributes: [:raw]).validate(post) if !post.acting_user&.staged
   end
 
@@ -70,6 +70,8 @@ class PostValidator < ActiveModel::Validator
       else
         SiteSetting.post_length
       end
+
+    range = (1..range.end) if range.begin > 1 && skip_min_length?(post)
 
     generated_overhead = post.system_generated_post_length_overhead_for_validation
 
@@ -254,6 +256,10 @@ class PostValidator < ActiveModel::Validator
   def raw_quality(post)
     return if TextSentinel.body_sentinel(post.raw, private_message: private_message?(post)).valid?
     post.errors.add(:raw, I18n.t(:is_invalid))
+  end
+
+  def skip_min_length?(post)
+    post.whisper? || post.acting_user&.admin?
   end
 
   def acting_user_is_trusted?(post, level = 1)

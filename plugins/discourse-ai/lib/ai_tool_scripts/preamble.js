@@ -51,6 +51,7 @@
  *
  * 1. http
  *    Performs HTTP requests. Max 20 requests per execution.
+ *    Any response, including an error status, is returned. A request that gets no response throws an Error whose message starts with "HTTP request failed:", e.g. "HTTP request failed: timed out".
  *
  *    http.get(url, options?): Performs GET request.
  *    Parameters:
@@ -76,7 +77,7 @@
  *
  *    llm.truncate(text, length): Truncates text to a specified token length based on the configured LLM's tokenizer.
  *    Parameters:
- *      text (string): Text to truncate.
+ *      text (string): Text to truncate, at most 1,000,000 characters.
  *      length (number): Maximum number of tokens.
  *    Returns: string (truncated text)
  *
@@ -358,10 +359,9 @@
  * 9. crypto
  *    Provides cryptographic hashing, HMAC, signing, and encoding utilities.
  *    These bridge to Ruby's OpenSSL — not the Web Crypto API.
- *    All functions are synchronous. Inputs accept strings or Uint8Array (binary
- *    values are sent across the bridge as raw bytes). Functions suffixed with
- *    `Bytes` return Uint8Array, which is preferable when chaining crypto ops.
- *    Input size is limited to 10MB per call.
+ *    All functions are synchronous. Inputs accept strings or Uint8Array.
+ *    Functions suffixed with `Bytes` return Uint8Array, which is preferable
+ *    when chaining crypto ops.
  *
  *    HMAC Functions:
  *
@@ -383,14 +383,14 @@
  *    crypto.signRsaSha256(pemPrivateKey, data): RSA-SHA256 signature.
  *    crypto.signRsaSha1(pemPrivateKey, data): RSA-SHA1 signature.
  *    Parameters:
- *      pemPrivateKey (string): PEM-encoded RSA private key (PKCS8 or PKCS1).
+ *      pemPrivateKey (string): PEM-encoded RSA private key (PKCS8 or PKCS1), at most 4096 bits.
  *      data (string | Uint8Array): The data to sign.
  *    Returns: Uint8Array (raw signature bytes — for RS256 on 2048-bit keys, 256 bytes)
- *    Throws: Error if the key is not a valid RSA private key.
+ *    Throws: Error if the key is not a valid RSA private key or is over 4096 bits.
  *
  *    Encoding Utilities:
  *
- *    crypto.base64Encode(text): Base64-encode (equivalent to btoa, absent in V8).
+ *    crypto.base64Encode(text): Base64-encode the UTF-8 bytes of text.
  *    crypto.base64Decode(base64): Decode standard base64. Returns string.
  *    crypto.base64UrlEncode(text): URL-safe base64 encode, no padding (JWT-style).
  *    crypto.base64UrlDecode(base64): URL-safe base64 decode. Returns Uint8Array
@@ -422,14 +422,18 @@
  * Constraints
  *
  * Execution Time: ≤ 2000ms (default timeout in milliseconds) - This timer *pauses* during external HTTP requests or LLM calls initiated via `http.*` or `llm.generate`, but applies to the script's own processing time.
- * Memory: ≤ 10MB (V8 heap limit)
- * Stack Depth: ≤ 20 (Marshal stack depth limit for Ruby interop)
+ * Memory: ≤ 48MB (all memory of the JavaScript context, including the engine and values passed to or from Ruby)
+ * Data: Values passed to or from Ruby cross as JSON, so a Date becomes an ISO 8601 string and a Map an empty object. Values of any size can cross if they fit in memory.
+ * Nesting Depth: ≤ 100 levels of arrays and objects passed to or from Ruby
  * HTTP Requests: ≤ 20 per execution
+ * Sleep: ≤ 30 calls and ≤ 60 seconds in total per execution
+ * Function Calls: ≤ 50 calls to each function per execution, except discourse.getPost, getTopic, getUser, getCustomField, upload.getUrl, crypto.*, llm.truncate, secrets.get, chain.setCustomRaw and chain.streamCustomRaw (≤ 500), and discourse.createTopic, createPost, createStagedUser, createChatMessage, editPost, editTopic and setCustomField (≤ 200). The first call over a limit throws an error; the next ends the script.
+ * Errors: A failed function call throws an Error. Its message explains the problem when the script can fix it; otherwise it is "host function failed".
  * Exceeding limits will result in errors or termination (e.g., timeout error, out-of-memory error, TooManyRequestsError).
  *
  * Security
  *
- * Sandboxed Environment: The script runs in a restricted V8 JavaScript environment (via MiniRacer).
+ * Sandboxed Environment: The script runs in QuickJS inside a WebAssembly sandbox.
  * No direct access to browser or environment, browser globals (like `window` or `document`), or the host system's file system.
  * Network requests are proxied through the Discourse backend, not made directly from the sandbox.
  */

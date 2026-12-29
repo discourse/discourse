@@ -1089,7 +1089,8 @@ module AppearanceStyles
               next true if !background_hex.is_a?(String) || !text_hex.is_a?(String)
 
               ratio = contrast(text_hex, background_hex)
-              required = text.include?("icon") ? MINIMUM_ICON_CONTRAST : MINIMUM_CONTRAST
+              icon = text.match?(/icon|\A--d-sidebar-(?:active-|highlight-)?suffix-color\z/)
+              required = icon ? MINIMUM_ICON_CONTRAST : MINIMUM_CONTRAST
               default_background = shown_variable_background(background, mode, use_draft: false)
               default_text = resolve_variable(text, mode, use_draft: false)
               if default_background.is_a?(String) && default_text.is_a?(String)

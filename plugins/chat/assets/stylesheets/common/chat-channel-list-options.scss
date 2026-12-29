@@ -20,6 +20,14 @@
   min-width: 17rem;
 }
 
+.d-select__content.chat-channel-list-filter-content {
+  --d-select-menu-min-width: 17rem;
+}
+
+.d-select__content.chat-channel-list-sort-content {
+  --d-select-menu-min-width: 22rem;
+}
+
 .chat-channel-list-sort-menu {
   &__priority {
     white-space: normal;

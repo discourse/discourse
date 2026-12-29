@@ -3,6 +3,12 @@
 class AdminDashboardSiteTraffic
   DEFAULT_RANGE_DAYS = 30
   TOP_CARD_LIMIT = 5
+  CARD_REPORTS = {
+    "top_referrers" => "top_referrers_by_browser_pageviews",
+    "top_entry_urls" => "top_entry_urls",
+    "top_countries" => "top_countries_by_browser_pageviews",
+  }.freeze
+  private_constant :CARD_REPORTS
   SERIES_LABEL_REQS = {
     logged_in: "page_view_logged_in_browser",
     anonymous: "page_view_anon_browser",
@@ -40,18 +46,13 @@ class AdminDashboardSiteTraffic
       pageview_series: pageview_series(current_rows, include_embedded: include_embedded),
     }
 
-    if !SiteSetting.use_legacy_pageviews
-      top_countries = fetch_card("top_countries_by_browser_pageviews")
-      response[:top_countries] = top_countries if top_countries
-
-      top_referrers = fetch_card("top_referrers_by_browser_pageviews")
-      response[:top_referrers] = top_referrers if top_referrers
-
-      top_entry_urls = fetch_card("top_entry_urls")
-      response[:top_entry_urls] = top_entry_urls if top_entry_urls
-    end
-
+    cards = visible_card_reports.map { |id, report| { id:, report: } }
+    response[:cards] = cards if cards.present?
     response
+  end
+
+  def fetch_cards
+    visible_card_reports.transform_values { |type| fetch_card(type) }
   end
 
   private
@@ -59,8 +60,6 @@ class AdminDashboardSiteTraffic
   attr_reader :start_date, :end_date, :guardian
 
   def fetch_card(type)
-    return nil if Report.hidden?(type, guardian: guardian)
-
     opts = {
       start_date: start_date,
       end_date: end_date,
@@ -69,23 +68,24 @@ class AdminDashboardSiteTraffic
     }
 
     cached = Report.find_cached(type, opts)
-    return cached_to_payload(cached) if cached
+    return cached_to_payload(cached) if cached && cached[:error].blank?
 
     report = Report.find(type, opts)
     return { rows: [], error: "exception" } if report.nil?
-
-    Report.cache(report)
-
     return { rows: [], error: report.error.to_s } if report.error.present?
 
+    Report.cache(report)
     { rows: report.data.first(TOP_CARD_LIMIT), error: nil }
   end
 
-  def cached_to_payload(cached)
-    error = cached[:error]
-    return { rows: [], error: error.to_s } if error.present?
+  def visible_card_reports
+    return {} if SiteSetting.use_legacy_pageviews
 
-    { rows: (cached[:data] || []).map(&:symbolize_keys).first(TOP_CARD_LIMIT), error: nil }
+    CARD_REPORTS.reject { |_, type| Report.hidden?(type, guardian: guardian) }
+  end
+
+  def cached_to_payload(cached)
+    { rows: Array(cached[:data]).first(TOP_CARD_LIMIT).map(&:symbolize_keys), error: nil }
   end
 
   def series_ids(include_embedded:)

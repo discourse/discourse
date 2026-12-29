@@ -64,7 +64,6 @@ export default [
 
       // These files predate the rule. Remove each one once it is converted.
       "frontend/discourse/app/ui-kit/d-access-control-field.gjs",
-      "frontend/discourse/app/ui-kit/d-access-control-permission-menu.gjs",
       "frontend/discourse/app/ui-kit/d-access-control.gjs",
       "frontend/discourse/app/ui-kit/d-access-control/-internals/grantee-chooser.gjs",
       "frontend/discourse/app/ui-kit/d-autocomplete-results.gjs",

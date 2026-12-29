@@ -61,7 +61,7 @@ class UserApiKey < ActiveRecord::Base
 
   def has_push?
     scopes.any? { |s| s.name == "push" || s.name == "notifications" } && push_url.present? &&
-      SiteSetting.allowed_user_api_push_urls.include?(push_url)
+      SiteSetting.allowed_user_api_push_urls.split("|").include?(push_url)
   end
 
   def expired?
@@ -78,7 +78,7 @@ class UserApiKey < ActiveRecord::Base
       .joins(:scopes, :client)
       .where("user_api_key_scopes.name IN ('push', 'notifications')")
       .where("push_url IS NOT NULL AND push_url <> ''")
-      .where("position(push_url IN ?) > 0", SiteSetting.allowed_user_api_push_urls)
+      .where(push_url: SiteSetting.allowed_user_api_push_urls.split("|"))
       .order("user_api_key_clients.client_id ASC")
       .pluck("user_api_key_clients.client_id, user_api_keys.push_url")
   end
