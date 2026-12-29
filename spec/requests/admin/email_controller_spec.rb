@@ -335,6 +335,33 @@ RSpec.describe Admin::EmailController do
         expect(response.body).to eq("email has been received and is queued for processing")
       end
 
+      it "drops a message that lists too many recipients without resolving them" do
+        Jobs.run_immediately!
+        allow(Email::Receiver).to receive(:check_address).and_call_original
+
+        addresses = ["recipient@bar.com"] * (Email::Receiver::MAX_RECIPIENTS + 1)
+
+        mail = <<~EMAIL
+          From: sender@example.com
+          To: #{addresses.join(", ")}
+          Subject: Many recipients
+          Date: #{Time.current.rfc2822}
+          Content-Type: text/plain
+
+          hello
+        EMAIL
+
+        post "/admin/email/handle_mail.json",
+             params: {
+               email_encoded: Base64.strict_encode64(mail),
+             }
+
+        expect(response.status).to eq(200)
+        expect(IncomingEmail.count).to eq(0)
+        expect(ActionMailer::Base.deliveries).to be_empty
+        expect(Email::Receiver).not_to have_received(:check_address)
+      end
+
       it "keeps cross-group email references from granting access to private conversations" do
         SiteSetting.email_in = true
         receiving_group =
