@@ -26,6 +26,40 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
     assert.dom(".ai-agent-tool-cost summary").includesText("6 tools");
   });
 
+  test("counts the agent's upfront tools in the starting cost", async function (assert) {
+    const tools = [
+      { id: "Read", name: "Read", tokenCount: 74 },
+      {
+        id: "SearchSettings",
+        name: "Settings",
+        tokenCount: 59,
+        deferable: true,
+      },
+      { id: "OtherTool", name: "Other tool", tokenCount: 280, deferable: true },
+    ];
+    const subagentTool = { name: "Spawn agent", tokenCount: 87 };
+    const discoverySettings = { minimum_tokens: 500, token_count: 120 };
+    const upfrontTools = ["SearchSettings"];
+    const none = [];
+
+    await render(
+      <template>
+        <AiAgentToolCost
+          @discoverySettings={{discoverySettings}}
+          @forcedTools={{none}}
+          @mcpServers={{none}}
+          @subagentTool={{subagentTool}}
+          @tools={{tools}}
+          @upfrontTools={{upfrontTools}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-agent-tool-cost summary")
+      .includesText("~340 tokens at the start of a reply");
+  });
+
   test("puts costs included in the upfront total first and emphasizes only those costs", async function (assert) {
     const tools = [
       { id: "Read", name: "Read", tokenCount: 74 },
@@ -46,7 +80,7 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
       },
     ];
     const discoverySettings = {
-      minimum_tools: 8,
+      minimum_tokens: 1000,
       token_count: 120,
     };
     const forcedTools = ["ListCategories"];
