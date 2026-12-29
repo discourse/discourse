@@ -37,6 +37,24 @@ module("Unit | Lib | float-kit | outlet animation config", function () {
     );
   });
 
+  test("interpolated CSS properties keep their names alongside transforms", function (assert) {
+    const { templates } = normalizeOutletAnimationConfig({
+      width: ["20px", "60px"],
+      "--panelRatio": [0, 1],
+      scale: [0.8, 1],
+    });
+
+    assert.deepEqual(
+      createOutletAnimationKeyframe(templates, 0.5),
+      {
+        width: "calc(20px + (60px - 20px) * 0.5)",
+        "--panelRatio": "calc(0 + (1 - 0) * 0.5)",
+        transform: "scale(calc(0.8 + (1 - 0.8) * 0.5))",
+      },
+      "only the scale contributes to the transform"
+    );
+  });
+
   test("combines explicit and property transforms", function (assert) {
     const { templates } = normalizeOutletAnimationConfig({
       transform: ({ progress }) => `rotate(${progress}deg)`,

@@ -1,7 +1,6 @@
 import { createTweenFunction } from "./animation.ts";
 import { toKebabCase, TRANSFORM_PROPS } from "./css-utils.ts";
 import type {
-  AnimationFrame,
   AnimationProperties,
   AnimationRegistration,
   AnimationTemplate,
@@ -82,28 +81,22 @@ export function normalizeOutletAnimationConfig(
       continue;
     }
 
-    if (typeof value === "function") {
-      if (isTransform) {
-        addTransformTemplate(templates, property, value);
-      } else {
-        templates.set(property, value);
-      }
+    if (typeof value !== "function" && !Array.isArray(value)) {
       continue;
     }
 
-    if (!Array.isArray(value)) {
-      continue;
-    }
+    const animationFunction: AnimationTemplate =
+      typeof value === "function"
+        ? value
+        : ({ tween }) => tween(value[0], value[1]);
 
-    const animationFunction = ({ tween }: AnimationFrame) =>
-      tween(value[0], value[1]);
-
-    if (property === "opacity") {
+    if (!isTransform) {
       templates.set(property, animationFunction);
       continue;
     }
 
     if (
+      Array.isArray(value) &&
       !property.startsWith("scale") &&
       (!isNaN(value[0]) || !isNaN(value[1]))
     ) {
