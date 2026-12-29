@@ -199,6 +199,7 @@ module DiscourseAi
 
           # First post alone exceeds the guard limit; trim its text if any body content fits.
           base = page_of.call(1)
+          base[:truncated] = true
           full_text = base[:content]
           min_length = (@paged_header + @paged_first_prefix.to_s).squish.length + 2
           return no_room(fits) if full_text.length < min_length
@@ -211,7 +212,6 @@ module DiscourseAi
             fits.call(base) ? low = length : high = length - 1
           end
           base[:content] = full_text[0, low]
-          base[:truncated] = true
           fits.call(base) ? base : no_room(fits)
         end
 
