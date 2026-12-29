@@ -22,7 +22,7 @@ import GestureTrapHandler, {
 } from "./gesture-trap-handler.ts";
 import isTextInput from "./is-text-input.ts";
 import KeyboardFocusHandler from "./keyboard-focus-handler.ts";
-import SafeAreaHandler, { type SafeAreaOptions } from "./safe-area-handler.ts";
+import SafeAreaHandler from "./safe-area-handler.ts";
 import ensureScrollbarThickness from "./scrollbar-thickness.ts";
 
 interface ViewArgs extends ScrollConfiguration {
@@ -330,18 +330,6 @@ export default class DScrollView extends Component<{
 
   get endSpacerDataScroll() {
     return this.#scrollAttribute("end-spacer");
-  }
-
-  updateSafeArea(options?: SafeAreaOptions) {
-    return this.safeAreaHandler.update(options);
-  }
-
-  getViewBoundsWithBorder() {
-    return this.safeAreaHandler.getViewBoundsWithBorder();
-  }
-
-  getVisualViewportBounds() {
-    return this.safeAreaHandler.getVisualViewportBounds();
   }
 
   @action

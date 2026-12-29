@@ -4,7 +4,7 @@ import type { ScrollConfiguration } from "./controller.ts";
 import { getFocusScrollBehavior } from "./focus-scroll-utils.ts";
 import type DScrollView from "./view.gts";
 
-export interface SafeAreaOptions {
+interface SafeAreaOptions {
   scrollIntoPlace?: boolean;
   scrollBehavior?: ScrollBehavior;
   safeArea?: ScrollConfiguration["safeArea"];

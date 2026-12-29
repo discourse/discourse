@@ -37,7 +37,8 @@ export default class KeyboardFocusHandler {
     this.#stopListening();
 
     const elementRect = target.getBoundingClientRect();
-    const viewBounds = this.#view.getViewBoundsWithBorder();
+    const { safeAreaHandler } = this.#view;
+    const viewBounds = safeAreaHandler.getViewBoundsWithBorder();
 
     const handleResize = () => {
       if (!isKeyboardVisible()) {
@@ -46,9 +47,8 @@ export default class KeyboardFocusHandler {
 
       this.#keyboardAlreadyOpen = true;
 
-      const viewport = this.#view.getVisualViewportBounds();
-
-      this.#view.updateSafeArea({ scrollIntoPlace: false });
+      const viewport = safeAreaHandler.getVisualViewportBounds();
+      safeAreaHandler.update({ scrollIntoPlace: false });
 
       if (shouldScrollIntoView) {
         this.#scrollIntoView(elementRect, viewBounds, viewport);
@@ -83,10 +83,7 @@ export default class KeyboardFocusHandler {
 
     this.#keyboardAlreadyOpen = false;
 
-    this.#view.updateSafeArea({
-      safeArea:
-        this.#view.args.safeArea === "none" ? "none" : "layout-viewport",
-    });
+    this.#view.safeAreaHandler.update({ safeArea: "layout-viewport" });
 
     this.#stopListening();
   }

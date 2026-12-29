@@ -9,8 +9,9 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
 
   hooks.beforeEach(function () {
     view = {
-      args: { safeArea: "visual-viewport" },
-      getViewBoundsWithBorder: () => ({ top: 0, bottom: 100 }),
+      safeAreaHandler: {
+        getViewBoundsWithBorder: () => ({ top: 0, bottom: 100 }),
+      },
       viewElement: document.createElement("div"),
     };
     handler = new KeyboardFocusHandler(view);
@@ -68,8 +69,12 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
       const viewport = window.visualViewport;
       let height = window.innerHeight - 20;
       sinon.stub(viewport, "height").get(() => height);
-      view.getVisualViewportBounds = () => ({ top: 0, bottom: height });
-      view.updateSafeArea = sinon.spy();
+      const { safeAreaHandler } = view;
+      safeAreaHandler.getVisualViewportBounds = () => ({
+        top: 0,
+        bottom: height,
+      });
+      safeAreaHandler.update = sinon.spy();
 
       const input = document.createElement("input");
       sinon
@@ -84,7 +89,7 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
       height = window.innerHeight - 300;
       viewport.dispatchEvent(new Event("resize"));
       assert.strictEqual(
-        view.updateSafeArea.callCount,
+        safeAreaHandler.update.callCount,
         expected,
         "safe area updates"
       );
@@ -106,7 +111,7 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
   });
 
   test("blur preserves a safe-area scroll marker until scroll end", function (assert) {
-    view.updateSafeArea = () => {
+    view.safeAreaHandler.update = () => {
       handler.scrollTriggeredByFocus = true;
     };
     handler.handleBlur({
