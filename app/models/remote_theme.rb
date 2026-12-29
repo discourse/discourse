@@ -144,11 +144,10 @@ class RemoteTheme < ActiveRecord::Base
     directory,
     theme_id: nil,
     allow_out_of_sequence_migration: false,
-    before_save: nil,
-    only: nil
+    before_save: nil
   )
     update_theme(
-      ThemeStore::DirectoryImporter.new(directory, only: only),
+      ThemeStore::DirectoryImporter.new(directory),
       update_components: "none",
       theme_id: theme_id,
       allow_out_of_sequence_migration: allow_out_of_sequence_migration,
