@@ -12,6 +12,7 @@ import {
   triggerEvent,
   triggerKeyEvent,
 } from "@ember/test-helpers";
+import { computePosition, size } from "@floating-ui/dom";
 import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -21,6 +22,7 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import DMenus from "discourse/float-kit/components/d-menus";
 import DTooltips from "discourse/float-kit/components/d-tooltips";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
+import { updatePosition } from "discourse/float-kit/lib/update-position";
 import { getLockState } from "discourse/lib/body-scroll-lock";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -834,6 +836,73 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.true(
       find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
       "the content gets a max-height in pixels"
+    );
+  });
+
+  test("@constrainHeightToViewport with @crossAxisShift={{false}} caps the menu at exactly the room on its side", async function (assert) {
+    await render(
+      <template>
+        <div class="menu"><div class="fk-d-menu__inner-content"></div></div>
+      </template>
+    );
+    const trigger = {
+      getBoundingClientRect: () =>
+        new DOMRect(100, window.innerHeight - 100, 100, 20),
+    };
+    const menu = find(".menu");
+    const inner = find(".fk-d-menu__inner-content");
+    menu.style.cssText = "position: fixed; width: 100px";
+    inner.style.height = "20px";
+    const options = {
+      constrainHeightToViewport: true,
+      // Without it the menu may shift over its trigger, and the cap is the whole window.
+      crossAxisShift: false,
+      fallbackPlacements: ["top"],
+      offset: 0,
+      padding: 0,
+      placement: "bottom",
+      strategy: "fixed",
+    };
+
+    // The room below, as Floating UI measures it for the flip.
+    let room;
+    await computePosition(trigger, menu, {
+      placement: "bottom",
+      strategy: "fixed",
+      middleware: [
+        size({
+          apply({ availableHeight }) {
+            room = availableHeight;
+          },
+        }),
+      ],
+    });
+    // The inner box keeps its own padding and border, which its height leaves out.
+    const innerExtra = inner.offsetHeight - 20;
+    const frame = menu.offsetHeight - inner.offsetHeight;
+    // As tall as the room, so it just fits.
+    const fitting = Math.floor(room) - frame;
+    inner.style.height = `${fitting - innerExtra}px`;
+
+    await updatePosition(trigger, menu, options);
+
+    assert.strictEqual(menu.dataset.placement, "bottom", "it fits below");
+    assert.strictEqual(
+      inner.offsetHeight,
+      fitting,
+      `the height cap doesn't cut it (room ${room}px, max-height ${inner.style.maxHeight})`
+    );
+
+    inner.style.height = "3000px";
+    await updatePosition(trigger, menu, {
+      ...options,
+      fallbackPlacements: ["bottom"],
+    });
+
+    assert.strictEqual(
+      menu.offsetHeight,
+      Math.floor(room),
+      `a taller menu is cut to the room (max-height ${inner.style.maxHeight})`
     );
   });
 
