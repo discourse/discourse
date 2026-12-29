@@ -446,6 +446,40 @@ RSpec.describe Upload do
         Rails.configuration.action_controller.asset_host = original_asset_host
       end
     end
+
+    describe "when the filename in the URL is not the upload's sha1" do
+      let(:path) { "/original/3X/d/d/#{"d" * 40}.png" }
+
+      it "finds a local upload by its CDN URL" do
+        set_subfolder "/forum"
+        set_cdn_url "https://my.cdn.com/site"
+        upload.update!(url: "#{Discourse.store.relative_base_url}#{path}")
+
+        expect(Upload.get_from_url(UrlHelper.absolute(upload.url))).to eq(upload)
+      end
+
+      it "finds an S3 upload in a bucket folder by its CDN URL" do
+        setup_s3
+        SiteSetting.s3_upload_bucket = "s3-upload-bucket/folder"
+        SiteSetting.s3_cdn_url = "https://my.cdn.com"
+        upload.update!(url: "#{SiteSetting.Upload.s3_base_url}#{path}")
+
+        expect(Upload.get_from_url(Discourse.store.cdn_url(upload.url))).to eq(upload)
+      end
+
+      it "finds an S3 upload stored with a previous hostname by its URL" do
+        setup_s3
+        upload.update!(url: "//s3-upload-bucket.s3-us-west-1.amazonaws.com#{path}")
+
+        expect(Upload.get_from_url("https:#{upload.url}")).to eq(upload)
+      end
+
+      it "does not find an upload whose URL only ends with the same path" do
+        upload.update!(url: "/uploads/other#{path}")
+
+        expect(Upload.get_from_url(path)).to eq(nil)
+      end
+    end
   end
 
   describe ".get_from_urls" do
