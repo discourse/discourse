@@ -5,8 +5,8 @@
   z-index: z("max");
 }
 
-.d-card-content {
-  width: min(600px, calc(100% - 2 * 1rem));
+.d-card__content {
+  width: min(600px, calc(100% - 2 * var(--space-4)));
   box-shadow: var(--card-box-shadow);
   border-radius: var(--card-border-radius);
   background-color: var(--card-background);

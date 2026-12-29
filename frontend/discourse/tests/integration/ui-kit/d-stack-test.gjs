@@ -10,7 +10,6 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DSheet from "discourse/float-kit/components/d-sheet";
-import DStack from "discourse/float-kit/components/d-stack";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
@@ -22,6 +21,7 @@ import {
   useSheetUnmountClock,
   waitForSheetOpen,
 } from "discourse/tests/helpers/d-sheet-helper";
+import DStack from "discourse/ui-kit/d-stack";
 
 function isStackVisible(content) {
   const view = content?.closest(".d-stack__view");
@@ -53,11 +53,11 @@ async function openParentStack({ componentId, defaultPresented } = {}) {
       >
         <stack.Trigger class="open-parent">Open</stack.Trigger>
         <stack.Content as |content|>
-          <p>Parent content</p>
+          <content.Title>Parent content</content.Title>
           <content.Stack as |nested|>
             <nested.Trigger class="open-nested">Open Nested</nested.Trigger>
             <nested.Content as |nestedContent|>
-              <p>Nested content</p>
+              <nestedContent.Title>Nested content</nestedContent.Title>
               <nestedContent.Trigger class="close-nested" @action="dismiss">
                 Close Nested
               </nestedContent.Trigger>
@@ -82,7 +82,7 @@ async function openParentStack({ componentId, defaultPresented } = {}) {
   return { parentView, parentContent };
 }
 
-module("Integration | Component | FloatKit | DStack", function (hooks) {
+module("Integration | ui-kit | DStack", function (hooks) {
   setupRenderingTest(hooks);
 
   test("opens when trigger is clicked", async function (assert) {
@@ -168,6 +168,16 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     assert
       .dom(".d-stack__view")
       .exists({ count: 2 }, "both stacks are mounted");
+    for (const selector of [".open-nested", ".close-nested"]) {
+      const dialog = find(selector).closest('[role="dialog"]');
+      assert
+        .dom(dialog.querySelector("h2"))
+        .hasAttribute(
+          "id",
+          dialog.getAttribute("aria-labelledby"),
+          "each dialog references its own title"
+        );
+    }
   });
 
   test("nested stack registers its component ID", async function (assert) {

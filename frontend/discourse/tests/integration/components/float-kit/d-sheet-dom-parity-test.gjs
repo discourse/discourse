@@ -373,6 +373,7 @@ module("Integration | Component | FloatKit | DSheet | DOM", function (hooks) {
     );
 
     const content = find(".background-aware-content");
+    content.style.setProperty("--secondary", "rgb(24, 28, 32)");
 
     assert.false(
       content.matches("[data-d-sheet~='bleeding-background-present']"),
@@ -380,8 +381,8 @@ module("Integration | Component | FloatKit | DSheet | DOM", function (hooks) {
     );
     assert.strictEqual(
       getComputedStyle(content).backgroundColor,
-      "rgb(255, 255, 255)",
-      "Content is white without a bleeding background"
+      "rgb(24, 28, 32)",
+      "Content uses the theme background without a bleeding background"
     );
 
     showBackground.value = true;

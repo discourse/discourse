@@ -4,6 +4,7 @@ import {
   type PressHandler,
   processPress,
 } from "discourse/float-kit/lib/behavior-handler";
+import DButton from "discourse/ui-kit/d-button";
 import type {
   default as ScrollController,
   ScrollOptions,
@@ -23,7 +24,7 @@ interface TriggerArgs {
 }
 
 export default class DScrollTrigger extends Component<{
-  Element: HTMLButtonElement;
+  Element: HTMLButtonElement | HTMLAnchorElement;
   Args: TriggerArgs;
   Blocks: { default: [trigger?: { handlePress: (event: MouseEvent) => void }] };
 }> {
@@ -60,9 +61,13 @@ export default class DScrollTrigger extends Component<{
     {{#if @asChild}}
       {{yield (hash handlePress=this.handleClick)}}
     {{else}}
-      <button type="button" ...attributes {{on "click" this.handleClick}}>
+      <DButton
+        class="btn-default"
+        ...attributes
+        {{on "click" this.handleClick}}
+      >
         {{yield}}
-      </button>
+      </DButton>
     {{/if}}
   </template>
 }

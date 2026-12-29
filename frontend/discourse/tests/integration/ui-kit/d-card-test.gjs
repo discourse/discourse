@@ -1,7 +1,6 @@
 import { click, find, render, waitFor, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import DCard from "discourse/float-kit/components/d-card";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
@@ -14,8 +13,9 @@ import {
   waitForSheetOpen,
   withWebKitThemeColor,
 } from "discourse/tests/helpers/d-sheet-helper";
+import DCard from "discourse/ui-kit/d-card";
 
-module("Integration | Component | FloatKit | DCard", function (hooks) {
+module("Integration | ui-kit | DCard", function (hooks) {
   setupRenderingTest(hooks);
 
   test("opens when trigger is clicked", async function (assert) {
@@ -42,7 +42,7 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
     await render(
       <template>
         <DCard @defaultPresented={{true}} as |card|>
-          <card.Content>Content</card.Content>
+          <card.Content aria-label="Preview">Content</card.Content>
         </DCard>
       </template>
     );
@@ -52,6 +52,7 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
     assert
       .dom(".d-card")
       .hasAttribute("role", "dialog", "the card preset is a dialog")
+      .hasAttribute("aria-label", "Preview")
       .isVisible("the settled card remains visible");
     assert.notStrictEqual(
       getComputedStyle(find(".d-card")).opacity,

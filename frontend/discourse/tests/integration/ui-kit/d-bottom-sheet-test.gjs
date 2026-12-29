@@ -8,9 +8,6 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import DBottomSheet from "discourse/float-kit/components/d-bottom-sheet";
-import DCard from "discourse/float-kit/components/d-card";
-import DStack from "discourse/float-kit/components/d-stack";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
@@ -23,8 +20,11 @@ import {
   waitForSheetOpen,
   withWebKitThemeColor,
 } from "discourse/tests/helpers/d-sheet-helper";
+import DBottomSheet from "discourse/ui-kit/d-bottom-sheet";
+import DCard from "discourse/ui-kit/d-card";
+import DStack from "discourse/ui-kit/d-stack";
 
-module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
+module("Integration | ui-kit | DBottomSheet", function (hooks) {
   setupRenderingTest(hooks);
   setupSheetLayout(hooks);
 
@@ -32,7 +32,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     skipSheetAnimations();
     await renderSheet(DBottomSheet);
 
-    assert.dom(".bottom-sheet__view").doesNotExist("the sheet starts closed");
+    assert.dom(".d-bottom-sheet__view").doesNotExist("the sheet starts closed");
 
     await click(".open-sheet");
     await waitForSheetOpen();
@@ -42,7 +42,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       .isVisible("the settled bottom sheet remains visible");
     assert.dom("[data-d-sheet~='backdrop']").isVisible();
     assert.notStrictEqual(
-      getComputedStyle(find(".bottom-sheet__view")).opacity,
+      getComputedStyle(find(".d-bottom-sheet__view")).opacity,
       "0",
       "the settled bottom sheet remains opaque"
     );
@@ -52,16 +52,26 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     await render(
       <template>
         <DBottomSheet @defaultPresented={{true}} as |bs|>
-          <bs.Content>Content</bs.Content>
+          <bs.Content class="settings" as |content|>
+            <content.Title>Settings</content.Title>
+            <content.Description>Choose your preferences</content.Description>
+          </bs.Content>
         </DBottomSheet>
       </template>
     );
 
-    await waitFor("[data-d-sheet~='view']");
-
+    const dialog = await waitFor(
+      ".settings[aria-labelledby][aria-describedby]"
+    );
+    assert.dom(dialog).hasAttribute("role", "dialog");
     assert
-      .dom("[data-d-sheet~='view']")
-      .hasAttribute("role", "dialog", "the bottom-sheet preset is a dialog");
+      .dom(dialog.querySelector("h2"))
+      .hasAttribute("id", dialog.getAttribute("aria-labelledby"))
+      .hasText("Settings");
+    assert
+      .dom(dialog.querySelector("p"))
+      .hasAttribute("id", dialog.getAttribute("aria-describedby"))
+      .hasText("Choose your preferences");
   });
 
   test("opens and closes with other sheet roots mounted", async function (assert) {
@@ -95,7 +105,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     await waitForSheetOpen();
     await click(".close-bottom-sheet");
     const closedSheet = await waitFor(
-      ".bottom-sheet__view[data-d-sheet~='closed']",
+      ".d-bottom-sheet__view[data-d-sheet~='closed']",
       {
         timeout: 3000,
       }
@@ -129,17 +139,17 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
 
   test(
     "controlled mode with @presented and @onPresentedChange",
-    testControlledSheet(DBottomSheet, ".bottom-sheet__view")
+    testControlledSheet(DBottomSheet, ".d-bottom-sheet__view")
   );
 
   test(
     "the dismiss trigger collapses the sheet and calls @onClosed after unmount",
-    testSheetDismissal(DBottomSheet, ".bottom-sheet__view")
+    testSheetDismissal(DBottomSheet, ".d-bottom-sheet__view")
   );
 
   test(
     "closes on escape key",
-    testSheetEscape(DBottomSheet, ".bottom-sheet__view")
+    testSheetEscape(DBottomSheet, ".d-bottom-sheet__view")
   );
 
   test("the WebKit backdrop dims the theme color until dismissal", async function (assert) {
@@ -170,7 +180,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       <template>
         <DBottomSheet @expandable={{true}} as |bs|>
           <bs.Trigger>Open</bs.Trigger>
-          <bs.Content>
+          <bs.Content aria-label="Items">
             <p>Content</p>
           </bs.Content>
         </DBottomSheet>
@@ -182,14 +192,14 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
 
     assert.dom("[data-d-sheet~='view']").exists("the sheet opens");
     assert
-      .dom(".bottom-sheet__content.--expandable")
+      .dom(".d-bottom-sheet__content.--expandable")
       .exists("the content is expandable");
     assert
-      .dom(".bottom-sheet__view.--expandable")
-      .exists("the expandable View exposes its layout variant")
+      .dom(".d-bottom-sheet__view.--expandable")
+      .hasAttribute("aria-label", "Items")
       .hasStyle({ top: "0px" }, "the expandable View starts at the top");
 
-    const view = find(".bottom-sheet__view");
+    const view = find(".d-bottom-sheet__view");
     assert.true(
       view.getBoundingClientRect().bottom > window.innerHeight,
       "the expandable View extends below the layout viewport"
@@ -210,14 +220,14 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     await click(".open-sheet");
     await waitForSheetOpen();
     const sheetTop = () =>
-      find(".bottom-sheet__content").getBoundingClientRect().top;
+      find(".d-bottom-sheet__content").getBoundingClientRect().top;
     const initialTop = sheetTop();
 
-    await click(".bottom-sheet__handle");
-    await waitFor(".bottom-sheet__handle[aria-expanded='true']");
+    await click(".d-bottom-sheet__handle");
+    await waitFor(".d-bottom-sheet__handle[aria-expanded='true']");
     assert.true(sheetTop() < initialTop, "the sheet expands");
 
-    await click(".bottom-sheet__handle");
+    await click(".d-bottom-sheet__handle");
     await assertSheetCollapsed(assert);
 
     await click(".open-sheet");
@@ -263,14 +273,14 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       .dom(".keyboard-target")
       .isFocused("travel at the first detent leaves the text input focused");
 
-    await click(".bottom-sheet__handle");
+    await click(".d-bottom-sheet__handle");
     await waitFor("[data-expanded]");
 
     await focus(".keyboard-target");
     sheet.notifyTravel(0.5, [2, 1]);
 
     assert
-      .dom(".bottom-sheet__view")
+      .dom(".d-bottom-sheet__view")
       .isFocused("travel from the expanded detent moves focus to the View");
   });
 
@@ -291,7 +301,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     await waitForSheetOpen();
 
     const list = find(
-      ".bottom-sheet__scroll-view [data-d-scroll~='scroll-container']"
+      ".d-bottom-sheet__scroll-view [data-d-scroll~='scroll-container']"
     );
     assert
       .dom(list)
@@ -324,7 +334,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     );
     await waitForSheetOpen();
 
-    const content = find(".bottom-sheet__content");
+    const content = find(".d-bottom-sheet__content");
     assert.true(
       content.offsetHeight < window.innerHeight / 2,
       "the scroll area does not stretch short content to fill the viewport"
@@ -356,7 +366,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       .lookup("service:sheet-layer-store")
       .getRootByComponentId("scroll-sheet");
     const list = find(
-      ".bottom-sheet__scroll-view [data-d-scroll~='scroll-container']"
+      ".d-bottom-sheet__scroll-view [data-d-scroll~='scroll-container']"
     );
     assert.dom(sheet.scrollContainer).hasStyle({ overscrollBehaviorY: "none" });
 
@@ -386,8 +396,8 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     );
 
     await click(".btn");
-    const view = await waitFor(".bottom-sheet__scroll-view");
-    const root = find(".bottom-sheet__scroll-root");
+    const view = await waitFor(".d-bottom-sheet__scroll-view");
+    const root = find(".d-bottom-sheet__scroll-root");
     const rootHeight = root.getBoundingClientRect().height;
 
     assert.true(rootHeight > 0, "the Scroll Root receives the expandable row");

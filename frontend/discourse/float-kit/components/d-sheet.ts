@@ -1,3 +1,4 @@
+import type { WithBoundArgs } from "@glint/template";
 import Scroll from "discourse/float-kit/components/d-scroll";
 import Backdrop from "./d-sheet/backdrop.gts";
 import BleedingBackground from "./d-sheet/bleeding-background.gts";
@@ -15,6 +16,33 @@ import Trigger from "./d-sheet/trigger.gts";
 import View from "./d-sheet/view.gts";
 import StackRoot from "./d-sheet-stack.gts";
 import StackOutlet from "./d-sheet-stack-outlet.gts";
+
+export type { default as SheetController } from "./d-sheet/controller.ts";
+export type { PresentationArgs } from "./d-sheet/types.ts";
+
+/** Public controls shared by sheet presets. */
+export interface SheetControls<Content> {
+  /** Button that presents this sheet. */
+  Trigger: WithBoundArgs<typeof Trigger, "sheet" | "forComponent">;
+  /** Portaled dialog. Attributes and modifiers apply to the dialog itself. */
+  Content: Content;
+  /** Request presentation from a custom control. */
+  present: () => void;
+  /** Request dismissal from outside the dialog. */
+  dismiss: () => void;
+}
+
+/** Components and actions available inside a sheet dialog. */
+export interface SheetContent {
+  /** Visible heading that names this dialog. */
+  Title: WithBoundArgs<typeof Title, "sheet">;
+  /** Supporting text announced with the heading. */
+  Description: WithBoundArgs<typeof Description, "sheet">;
+  /** Button for a sheet action such as dismissal. */
+  Trigger: WithBoundArgs<typeof Trigger, "sheet">;
+  /** Request dismissal after completing an action. */
+  dismiss: () => void;
+}
 
 const DSheet = {
   Root,

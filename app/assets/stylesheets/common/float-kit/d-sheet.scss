@@ -200,7 +200,7 @@
 :where([data-d-sheet~="backdrop"]) {
   --d-sheet-defaults: initial;
   inset: var(--d-sheet-defaults, 0);
-  background-color: var(--d-sheet-defaults, #000);
+  background-color: var(--d-sheet-defaults, rgb(var(--always-black-rgb)));
   opacity: var(--d-sheet-defaults, 0.5);
 }
 
@@ -213,7 +213,7 @@
   --d-sheet-defaults: initial;
   width: var(--d-sheet-defaults, var(--d-sheet-default-width, initial));
   height: var(--d-sheet-defaults, var(--d-sheet-default-height, initial));
-  background-color: var(--d-sheet-defaults, #fff);
+  background-color: var(--d-sheet-defaults, var(--secondary));
 }
 
 [data-d-sheet~="content"]:has(:where([data-d-sheet~="bleeding-background"])) {
@@ -227,7 +227,7 @@
 :where([data-d-sheet~="bleeding-background"]) {
   --d-sheet-defaults: initial;
   border-radius: var(--d-sheet-defaults, inherit);
-  background-color: var(--d-sheet-defaults, #fff);
+  background-color: var(--d-sheet-defaults, var(--secondary));
 }
 
 [data-d-sheet~="bleeding-background"] {
@@ -763,7 +763,7 @@
 [data-d-sheet~="bottom-color-fade"] {
   height: 5px;
   background-color: var(--secondary);
-  mask-image: linear-gradient(rgb(0, 0, 0, 0.01), transparent);
+  mask-image: linear-gradient(rgb(var(--always-black-rgb), 0.01), transparent);
 }
 
 [data-d-sheet~="bottom-color-border"] {
