@@ -94,6 +94,27 @@ describe DiscourseAi::Agents::Tools::CreateUserAccount do
         { username: inactive_user.username, action: "activate_and_approve" },
       ).validation_error,
     ).to be_nil
+
+    staged = Fabricate(:staged, email: "staged_convert@example.com")
+    expect(
+      tool(
+        create_tool,
+        admin,
+        {
+          username: "staged_converted",
+          email: staged.email,
+          name: "Staged Converted",
+          password: "a-very-strong-password-123",
+        },
+      ).validation_error,
+    ).to be_nil
+    expect(
+      tool(
+        create_tool,
+        admin,
+        { username: "blank_pw", email: "blank_pw@example.com", name: "Blank Pw", password: "   " },
+      ).validation_error&.dig(:status),
+    ).to eq("error")
   end
 
   it "masks credentials in approval previews and creates, activates, approves, and deactivates users once approved" do

@@ -213,12 +213,28 @@ module DiscourseMcp
           end
         end
 
-        candidate.assign_attributes(
-          email: Email.downcase(arguments.fetch("email")),
-          username: arguments.fetch("username"),
-          name: arguments.fetch("name"),
-          password: arguments.fetch("password"),
-        )
+        email = Email.downcase(arguments.fetch("email"))
+        password = arguments.fetch("password")
+        raise ToolError, User.new.errors.full_message(:password, :blank) if password.blank?
+
+        staged_user = User.where(staged: true).find_by_email(email)
+        if staged_user
+          staged_user.assign_attributes(
+            staged: false,
+            username: arguments.fetch("username"),
+            name: arguments.fetch("name"),
+            password:,
+          )
+          candidate = staged_user
+        else
+          candidate.assign_attributes(
+            email:,
+            username: arguments.fetch("username"),
+            name: arguments.fetch("name"),
+            password:,
+          )
+        end
+        candidate.password_required!
         if !candidate.valid?
           raise ToolError,
                 candidate.errors.full_messages.to_sentence.presence ||
