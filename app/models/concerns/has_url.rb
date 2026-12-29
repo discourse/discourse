@@ -43,24 +43,8 @@ module HasUrl
         result = find_by(sha1: sha1) if sha1&.length == Upload::SHA1_LENGTH
       end
 
-      return result if result
-
-      store = Discourse.store
-      base_url =
-        if store.external?
-          File.join(store.absolute_base_url, store.s3_bucket_folder_path.to_s)
-        else
-          Discourse.base_path
-        end
-
-      find_by(
-        url: [
-          uri.path,
-          "//#{uri.host}#{uri.path}",
-          File.join(base_url, data[1]),
-          File.join(base_url, store.upload_path, data[1]),
-        ],
-      )
+      result ||
+        find_by(url: [uri.path, "//#{uri.host}#{uri.path}", Discourse.store.url_for_path(data[1])])
     end
 
     def get_from_urls(upload_urls)
