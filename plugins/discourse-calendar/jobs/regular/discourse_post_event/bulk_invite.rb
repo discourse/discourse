@@ -108,7 +108,7 @@ module Jobs
     end
 
     def save_log(message)
-      @logs << "[#{Time.zone.now}] #{message}"
+      @logs << "[#{Time.zone.now}] #{message.squish}"
     end
 
     def notify_user

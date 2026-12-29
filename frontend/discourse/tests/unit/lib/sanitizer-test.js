@@ -250,6 +250,20 @@ module("Unit | Utility | sanitizer", function (hooks) {
     );
   });
 
+  test("sanitize keeps an allowed iframe src unchanged", function (assert) {
+    const engine = build({
+      siteSettings: { allowed_iframes: "https://www.example.com/embed" },
+    });
+    const iframe =
+      '<iframe src="https://www.example.com/embed?q=[removed]"></iframe>';
+
+    assert.strictEqual(
+      engine.sanitize(iframe),
+      iframe,
+      "renders the same src that was checked"
+    );
+  });
+
   test("ids on headings", function (assert) {
     const engine = build({ siteSettings: {} });
     assert.strictEqual(
