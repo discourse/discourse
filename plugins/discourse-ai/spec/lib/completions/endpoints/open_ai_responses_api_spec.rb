@@ -63,6 +63,26 @@ RSpec.describe DiscourseAi::Completions::Endpoints::OpenAiResponses do
 
   before { enable_current_plugin }
 
+  it "does not report an interrupted stream when the user cancels after the first text" do
+    cancel = DiscourseAi::Completions::CancelManager.new
+    delta = { type: "response.output_text.delta", delta: "Hello" }
+    stub_request(:post, model.url).to_return(body: "data: #{delta.to_json}\n\n")
+    interruptions = []
+
+    model
+      .to_llm
+      .generate(
+        "Read",
+        user: Discourse.system_user,
+        cancel_manager: cancel,
+        on_incomplete: ->(reason) { interruptions << reason },
+      ) { |text| cancel.cancel! }
+
+    expect(cancel).to be_cancelled
+    expect(interruptions).to be_empty
+    expect(AiApiAuditLog.last).to have_attributes(stop_reason: nil, completion_state: nil)
+  end
+
   it "can retain thinking tokens during streaming completions" do
     response_payload = <<~TEXT
       event: response.created

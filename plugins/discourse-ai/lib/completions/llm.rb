@@ -177,6 +177,7 @@ module DiscourseAi
       #   output ceiling. Work contexts enable this automatically; other callers retain provider semantics.
       # @param execution_context { DiscourseAi::Completions::ExecutionContext - Optional } - Explicit per-call context for token tracking and audit logging.
       #
+      # @param on_incomplete { Proc - Optional } - Called with the reason when this generation ends prematurely.
       # @param &on_partial_blk { Block - Optional } - The passed block will get called with the LLM partial response.
       #
       # @returns String | ToolCall - Completion result.
@@ -201,6 +202,7 @@ module DiscourseAi
         execution_context: nil,
         work_generation_admitted: false,
         max_tokens_is_total: false,
+        on_incomplete: nil,
         &partial_read_blk
       )
         response_limit = max_response_tokens&.to_i
@@ -418,6 +420,10 @@ module DiscourseAi
           end
         end
 
+        if on_incomplete && !effective_cancel_manager&.cancelled? &&
+             (reason = gateway.try(:incomplete_reason))
+          on_incomplete.call(reason)
+        end
         result
       ensure
         if user_cancel_callback && cancel_manager

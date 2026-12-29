@@ -18,6 +18,7 @@ import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-s
 import DDateInput from "discourse/ui-kit/d-date-input";
 import DDateTimeInput from "discourse/ui-kit/d-date-time-input";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
@@ -1089,12 +1090,32 @@ export default class PostEventBuilder extends Component {
                       as |field|
                     >
                       <field.Control>
-                        <GroupSelector
-                          @groupFinder={{this.groupFinder}}
-                          @groupNames={{field.value}}
-                          @onChangeCallback={{this.handleInviteesChange}}
-                          @placeholderKey="topic.invite_private.group_name"
-                        />
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        {{#if this.siteSettings.enable_new_select_controls}}
+                          <DSelectGroup
+                            @automatic={{false}}
+                            @describedBy={{field.describedBy}}
+                            @emit="names"
+                            @id={{field.id}}
+                            @multiple={{true}}
+                            @onChange={{fn this.handleInviteesChange null}}
+                            @texts={{hash
+                              ariaLabel=field.title
+                              placeholder=(i18n
+                                "topic.invite_private.group_name"
+                              )
+                            }}
+                            @value={{field.value}}
+                          />
+                        {{else}}
+                          {{! TODO (select-kit-replacement-cleanup) }}
+                          <GroupSelector
+                            @groupFinder={{this.groupFinder}}
+                            @groupNames={{field.value}}
+                            @onChangeCallback={{this.handleInviteesChange}}
+                            @placeholderKey="topic.invite_private.group_name"
+                          />
+                        {{/if}}
                       </field.Control>
                     </form.Field>
                   {{/if}}

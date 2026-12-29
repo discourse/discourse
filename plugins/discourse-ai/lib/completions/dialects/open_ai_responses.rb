@@ -82,7 +82,11 @@ module DiscourseAi
           if disable_native_tools?
             super
           else
-            [thinking_signature_node(message: msg), tools_dialect.from_raw_tool_call(msg)].compact
+            preceding =
+              msg[:provider_data]&.deep_symbolize_keys&.dig(:open_ai_responses, :preceding_items)
+            # Older stored calls only have the merged thinking signature.
+            preceding ||= [thinking_signature_node(message: msg)].compact
+            [*preceding, tools_dialect.from_raw_tool_call(msg)]
           end
         end
 
@@ -123,8 +127,11 @@ module DiscourseAi
               upload_filter: ->(encoded) { document_allowed?(encoded) },
             )
 
-          if role == "assistant" && reasoning_data&.dig(:next_message_id)
-            user_message[:id] = reasoning_data[:next_message_id]
+          if role == "assistant" && reasoning_data
+            user_message[:id] = reasoning_data[:next_message_id] if reasoning_data[:next_message_id]
+            if reasoning_data[:next_message_phase]
+              user_message[:phase] = reasoning_data[:next_message_phase]
+            end
           end
 
           user_message[:content] = no_array_if_only_text(content_array)
@@ -143,6 +150,9 @@ module DiscourseAi
           message = hash[:message]
           reasoning_data = open_ai_reasoning_data(message)
           return if reasoning_data.blank?
+          if reasoning_data[:reasoning_id].blank? && reasoning_data[:encrypted_content].blank?
+            return
+          end
 
           {
             type: "reasoning",
