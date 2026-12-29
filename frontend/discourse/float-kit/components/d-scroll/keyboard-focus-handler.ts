@@ -1,6 +1,9 @@
 import { isCloneElement } from "discourse/float-kit/lib/utils";
-import { getScrollBehavior, isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
+import {
+  getFocusScrollBehavior,
+  isKeyboardVisible,
+} from "./focus-scroll-utils.ts";
 import isTextInput from "./is-text-input.ts";
 import type DScrollView from "./view.gts";
 
@@ -126,7 +129,7 @@ export default class KeyboardFocusHandler {
       this.scrollTriggeredByFocus = true;
       scrollContainer.scrollBy({
         top: scrollDelta,
-        behavior: getScrollBehavior(),
+        behavior: getFocusScrollBehavior(),
       });
     }
   }

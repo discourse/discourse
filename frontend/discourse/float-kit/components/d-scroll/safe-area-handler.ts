@@ -1,7 +1,7 @@
 import { action } from "@ember/object";
 import { cancel, next, scheduleOnce } from "@ember/runloop";
-import { getScrollBehavior } from "discourse/lib/utilities";
 import type { ScrollConfiguration } from "./controller.ts";
+import { getFocusScrollBehavior } from "./focus-scroll-utils.ts";
 import type DScrollView from "./view.gts";
 
 export interface SafeAreaOptions {
@@ -232,7 +232,7 @@ export default class SafeAreaHandler {
 
   update({
     scrollIntoPlace = true,
-    scrollBehavior = getScrollBehavior(),
+    scrollBehavior = getFocusScrollBehavior(),
     safeArea = this.view.args.safeArea,
   }: SafeAreaOptions = {}) {
     const { viewElement, controller } = this.view;

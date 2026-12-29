@@ -9,7 +9,6 @@ import {
   processBehavior,
 } from "discourse/float-kit/lib/behavior-handler";
 import InlineStyles from "discourse/float-kit/lib/inline-styles";
-import { isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
 import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.ts";
 import type SheetController from "../d-sheet/controller.ts";
@@ -17,6 +16,7 @@ import type {
   default as ScrollController,
   ScrollConfiguration,
 } from "./controller.ts";
+import { isKeyboardVisible } from "./focus-scroll-utils.ts";
 import GestureTrapHandler, {
   type ScrollGestureTrap,
 } from "./gesture-trap-handler.ts";

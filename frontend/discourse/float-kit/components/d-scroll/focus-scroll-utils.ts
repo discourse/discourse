@@ -1,5 +1,21 @@
+import { prefersReducedMotion } from "discourse/lib/utilities";
+import { capabilities } from "discourse/services/capabilities";
+
 const FOCUS_PREVENTION_CONTAINER_SELECTOR =
   '[data-d-scroll~="scroll-container"], [data-d-sheet~="view"]';
+
+/** Whether the on-screen keyboard appears to have reduced the visual viewport. */
+export function isKeyboardVisible(): boolean {
+  const visualHeight = window.visualViewport?.height ?? window.innerHeight;
+  return window.innerHeight - 200 > visualHeight;
+}
+
+/** The scroll behavior for focus changes inside a scroll view. */
+export function getFocusScrollBehavior(): ScrollBehavior {
+  return prefersReducedMotion() || capabilities.isAndroid
+    ? "instant"
+    : "smooth";
+}
 
 export function isColorOrSelect(
   element: EventTarget | null

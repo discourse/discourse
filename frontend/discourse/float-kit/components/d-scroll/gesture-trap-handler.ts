@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { isKeyboardVisible } from "discourse/lib/utilities";
+import { isKeyboardVisible } from "./focus-scroll-utils.ts";
 import type DScrollView from "./view.gts";
 
 type Axis = "x" | "y";

@@ -1,11 +1,11 @@
 import { modifier } from "ember-modifier";
 import { isCloneElement } from "discourse/float-kit/lib/utils";
-import { isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
 import {
   findEnabledFocusContainer,
   isColorOrSelect,
   isInsidePreventionContainer,
+  isKeyboardVisible,
   isNearViewportBottom,
   isPasswordRelatedInput,
 } from "./focus-scroll-utils.ts";
