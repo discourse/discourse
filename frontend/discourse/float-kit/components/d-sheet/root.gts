@@ -123,7 +123,21 @@ export default class Root extends Component<{
   );
   syncComponentId = modifier(
     (_element: HTMLDivElement, [componentId]: [string | undefined]) => {
-      this.#updateComponentIdRegistration(componentId);
+      if (!componentId) {
+        return;
+      }
+
+      // External triggers may have read this ID earlier in the same render.
+      const { sheetLayerStore } = this;
+      const task = schedule("afterRender", () =>
+        sheetLayerStore.registerRoot(componentId, this)
+      );
+      return () => {
+        cancel(task);
+        schedule("afterRender", () =>
+          sheetLayerStore.unregisterRoot(componentId, this)
+        );
+      };
     }
   );
   syncStackTarget = modifier(
@@ -136,7 +150,6 @@ export default class Root extends Component<{
   #presentationTask: ScheduledTask = null;
   #pendingOpenSubscription: (() => void) | null = null;
   #reopenAfterClose = false;
-  #registeredComponentId: string | null = null;
   #stackSyncTask: ScheduledTask = null;
   #cancelReparent: (() => void) | null = null;
   #stackTarget: string | null = null;
@@ -151,14 +164,11 @@ export default class Root extends Component<{
       this.internalPresented = true;
     }
 
-    this.#updateComponentIdRegistration(this.args.componentId);
-
     registerDestructor(this, () => {
       this.#cancelFlushingStateTask();
       this.#cancelPresentationTask();
       this.#cancelStackSyncTask();
       this.#cleanupPendingOpen();
-      this.#updateComponentIdRegistration(null);
       this.#cleanupCurrentSheet();
     });
   }
@@ -309,24 +319,6 @@ export default class Root extends Component<{
     this.args.onClosed?.();
   }
 
-  #updateComponentIdRegistration(componentId: string | null | undefined) {
-    const nextComponentId = componentId || null;
-
-    if (nextComponentId === this.#registeredComponentId) {
-      return;
-    }
-
-    if (this.#registeredComponentId) {
-      this.sheetLayerStore.unregisterRoot(this.#registeredComponentId, this);
-    }
-
-    this.#registeredComponentId = nextComponentId;
-
-    if (nextComponentId) {
-      this.sheetLayerStore.registerRoot(nextComponentId, this);
-    }
-  }
-
   #cancelPresentationTask() {
     if (this.#presentationTask) {
       cancel(this.#presentationTask);
@@ -467,8 +459,8 @@ export default class Root extends Component<{
   <template>
     <div
       ...attributes
-      {{this.syncPresented this.effectivePresented}}
       {{this.syncComponentId @componentId}}
+      {{this.syncPresented this.effectivePresented}}
       {{this.syncStackTarget @forComponent}}
       {{this.syncConfiguration this.sheet this.configuration}}
       {{this.syncViewConfiguration this.sheet this.viewConfigurationProvider}}

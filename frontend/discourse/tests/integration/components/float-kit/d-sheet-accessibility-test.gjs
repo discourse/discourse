@@ -47,6 +47,48 @@ module(
     setupRenderingTest(hooks);
     hooks.beforeEach(skipSheetAnimations);
 
+    test("an external trigger follows a root that registers or changes ID", async function (assert) {
+      const componentId = tracked("other");
+
+      await render(
+        <template>
+          <DSheet.Trigger class="external-trigger" @forComponent="dialog">
+            Open
+          </DSheet.Trigger>
+          <DSheet.Root
+            @componentId={{componentId.value}}
+            @sheetRole="dialog"
+            as |sheet|
+          >
+            <DSheet.View @sheet={{sheet}} @shouldRenderView={{true}} />
+          </DSheet.Root>
+        </template>
+      );
+
+      assert
+        .dom(".external-trigger")
+        .doesNotHaveAttribute("aria-controls", "the target is absent");
+
+      componentId.value = "dialog";
+      await settled();
+      const view = find("[data-d-sheet~='view']");
+      assert
+        .dom(".external-trigger")
+        .hasAttribute("aria-controls", view.id, "the trigger targets the view")
+        .hasAttribute(
+          "aria-haspopup",
+          "dialog",
+          "the trigger advertises the role"
+        );
+
+      componentId.value = "other";
+      await settled();
+      assert
+        .dom(".external-trigger")
+        .doesNotHaveAttribute("aria-controls", "the old target is released")
+        .doesNotHaveAttribute("aria-haspopup", "the old role is released");
+    });
+
     test("the view references only its mounted title and description", async function (assert) {
       const showTitle = tracked(true);
       const showDescription = tracked(true);

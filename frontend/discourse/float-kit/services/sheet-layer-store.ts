@@ -1,3 +1,4 @@
+import { trackedMap } from "@ember/reactive/collections";
 import { cancel, run, schedule } from "@ember/runloop";
 import Service from "@ember/service";
 import Controller from "discourse/float-kit/components/d-sheet/controller";
@@ -47,7 +48,7 @@ export default class SheetLayerStore extends Service {
   #registeredLayers = new Set<Element>();
   #boundary?: ReturnType<typeof setupModalBoundary>;
   #controllers = new Map<string, Controller>();
-  #rootsByComponentId = new Map<string, Root>();
+  #rootsByComponentId = trackedMap<string, Root>();
   #pointerDownOnBody = false;
   #globalListeners: AbortController | null = null;
 
