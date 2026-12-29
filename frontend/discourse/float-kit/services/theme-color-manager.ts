@@ -150,7 +150,7 @@ export default class ThemeColorManager extends Service {
       if (!color) {
         continue;
       }
-      const alpha = overlay.alpha * colorAlpha;
+      const alpha = Math.min(1, Math.max(0, overlay.alpha)) * colorAlpha;
       for (let i = 0; i < 3; i++) {
         result[i] = (1 - alpha) * result[i] + alpha * color[i];
       }

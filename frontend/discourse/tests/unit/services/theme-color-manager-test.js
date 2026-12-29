@@ -99,6 +99,24 @@ module("Unit | Service | theme-color-manager", function (hooks) {
     );
   });
 
+  test("spring overshoot respects the opacity limits of a translucent backdrop", function (assert) {
+    const overlay = dim("sheet", "rgba(0, 0, 0, 0.5)");
+
+    manager.updateThemeColorDimmingOverlayAlphaValue(overlay, 1.2);
+    assert.strictEqual(
+      meta.content,
+      "rgb(128,128,128)",
+      "overshoot cannot darken the page beyond the background alpha"
+    );
+
+    manager.updateThemeColorDimmingOverlayAlphaValue(overlay, -0.2);
+    assert.strictEqual(
+      meta.content,
+      "rgb(255,255,255)",
+      "negative opacity leaves the page color unchanged"
+    );
+  });
+
   test("the last backdrop restores the page color including its alpha", function (assert) {
     meta.content = "rgba(80, 120, 160, 0.5)";
     dim("sheet");
