@@ -494,6 +494,37 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     cancelTravel();
   });
 
+  test.each(
+    "smooth travel without animation samples still updates the backdrop",
+    {
+      "already at the destination": { animationConfig: spring, top: 0 },
+      "zero duration": {
+        animationConfig: { easing: "linear", duration: 0 },
+        top: 60,
+      },
+    },
+    function (assert, { animationConfig, top }) {
+      const contentWrapper = {
+        getBoundingClientRect() {
+          return { top };
+        },
+      };
+
+      startSmoothTravel({
+        animationConfig,
+        contentWrapper,
+        onTravelStart: () => assert.step("start"),
+        onTravel: ({ progress }) => assert.step(`travel ${progress}`),
+        onTravelEnd: () => assert.step("end"),
+        travelAnimations: [
+          { callback: (progress) => assert.step(`backdrop ${progress}`) },
+        ],
+      });
+
+      assert.verifySteps(["start", "travel 1", "backdrop 1", "end"]);
+    }
+  );
+
   test("instant travel runs final callbacks before ending", function (assert) {
     const calls = [];
     const options = travelOptions({

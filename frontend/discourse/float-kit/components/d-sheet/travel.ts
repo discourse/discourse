@@ -66,15 +66,18 @@ interface TravelOptions {
   runOnTravelStart?: boolean;
 }
 
-interface SmoothTravel extends TravelOptions {
+interface ResolvedTravel extends TravelOptions {
   lifecycle: TravelLifecycle;
   destinationDetent: number;
   positionToScrollTo: number;
   scrollAxis: Axis;
-  trackToTravelOn: Edge;
-  animationConfig: AnimationOptions;
   dimensions: Dimensions;
   scrollContainer: HTMLElement;
+}
+
+interface SmoothTravel extends ResolvedTravel {
+  trackToTravelOn: Edge;
+  animationConfig: AnimationOptions;
   contentWrapper: HTMLElement;
   view: HTMLElement;
 }
@@ -431,7 +434,6 @@ function executeSheetTravel(options: SmoothTravel) {
   const {
     lifecycle,
     destinationDetent,
-    setSegment,
     view,
     scrollContainer,
     contentWrapper,
@@ -468,10 +470,7 @@ function executeSheetTravel(options: SmoothTravel) {
   });
 
   if (progressValuesArray.length === 0) {
-    revealView(view);
-    setScrollPosition(scrollContainer, scrollAxis, positionToScrollTo);
-    setSegment([destinationDetent, destinationDetent]);
-    onTravelEnd?.();
+    finishInstantTravel(options);
     return;
   }
 
@@ -579,6 +578,52 @@ function executeSheetTravel(options: SmoothTravel) {
   });
 }
 
+function finishInstantTravel({
+  view,
+  scrollContainer,
+  scrollAxis,
+  positionToScrollTo,
+  setSegment,
+  destinationDetent,
+  dimensions,
+  runTravelCallbacksAndAnimations = true,
+  onTravel,
+  travelAnimations,
+  belowSheetsInStack,
+  onTravelEnd,
+  lifecycle,
+}: ResolvedTravel) {
+  revealView(view);
+  setScrollPosition(scrollContainer, scrollAxis, positionToScrollTo);
+  setSegment([destinationDetent, destinationDetent]);
+
+  if (!runTravelCallbacksAndAnimations || lifecycle.cancelled) {
+    return;
+  }
+
+  const progress = dimensions.progressValueAtDetents[destinationDetent].exact;
+  onTravel?.({
+    progress,
+    range: { start: destinationDetent, end: destinationDetent },
+    progressAtDetents: dimensions.exactProgressValueAtDetents,
+  });
+  if (lifecycle.cancelled) {
+    return;
+  }
+
+  const tween = createTweenFunction(progress);
+  for (const animation of travelAnimations) {
+    animation.callback?.(progress, tween);
+    if (lifecycle.cancelled) {
+      return;
+    }
+  }
+
+  if (notifySheetsBelow(belowSheetsInStack, progress, lifecycle)) {
+    onTravelEnd?.();
+  }
+}
+
 /** Move to a detent and return a cancellation callback for animated travel. */
 export function travelToDetent(config: TravelOptions) {
   const {
@@ -588,19 +633,14 @@ export function travelToDetent(config: TravelOptions) {
     scrollContainer,
     view,
     tracks,
-    travelAnimations,
-    belowSheetsInStack,
     trackToTravelOn,
     runTravelCallbacksAndAnimations = true,
     runOnTravelStart = true,
     animationConfig,
-    onTravel,
     onTravelStart,
-    onTravelEnd,
     onProgrammaticScroll,
     snapBackAcceleratorTravelAxisSize,
     swipeOutDisabledWithDetent,
-    setSegment,
     contentPlacement,
     hasOppositeTracks,
     lifecycle = new TravelLifecycle(),
@@ -647,6 +687,17 @@ export function travelToDetent(config: TravelOptions) {
 
   onProgrammaticScroll?.();
 
+  const resolved = {
+    ...config,
+    lifecycle,
+    destinationDetent: resolvedDestination,
+    dimensions,
+    positionToScrollTo,
+    scrollAxis,
+    scrollContainer,
+    runOnTravelStart,
+  };
+
   if (
     behavior === "smooth" &&
     view &&
@@ -654,16 +705,9 @@ export function travelToDetent(config: TravelOptions) {
     dimensions.content.travelAxis.unitless > 0
   ) {
     executeSheetTravel({
-      ...config,
-      lifecycle,
+      ...resolved,
       animationConfig: animationConfig ?? {},
       contentWrapper: config.contentWrapper,
-      destinationDetent: resolvedDestination,
-      dimensions,
-      positionToScrollTo,
-      scrollAxis,
-      scrollContainer,
-      runOnTravelStart,
       trackToTravelOn: trackToTravelOnResolved,
       view,
     });
@@ -678,33 +722,5 @@ export function travelToDetent(config: TravelOptions) {
     return;
   }
 
-  revealView(view);
-  setScrollPosition(scrollContainer, scrollAxis, positionToScrollTo);
-  setSegment([resolvedDestination, resolvedDestination]);
-
-  if (!runTravelCallbacksAndAnimations) {
-    return;
-  }
-
-  const progress = dimensions.progressValueAtDetents[resolvedDestination].exact;
-  onTravel?.({
-    progress,
-    range: { start: resolvedDestination, end: resolvedDestination },
-    progressAtDetents: dimensions.exactProgressValueAtDetents,
-  });
-  if (lifecycle.cancelled) {
-    return;
-  }
-
-  const tween = createTweenFunction(progress);
-  for (const animation of travelAnimations) {
-    animation.callback?.(progress, tween);
-    if (lifecycle.cancelled) {
-      return;
-    }
-  }
-
-  if (notifySheetsBelow(belowSheetsInStack, progress, lifecycle)) {
-    onTravelEnd?.();
-  }
+  finishInstantTravel(resolved);
 }
