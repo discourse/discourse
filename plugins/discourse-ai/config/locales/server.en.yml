@@ -460,6 +460,9 @@ en:
         search_tag_groups: "Search tag groups"
         list_tag_groups: "List tag groups"
         get_tag_group: "Get tag group"
+        create_tag_group: "Create tag group"
+        update_tag_group: "Update tag group"
+        delete_tag_group: "Delete tag group"
         create_category: "Create category"
         create_tag: "Create tag"
         delete_category: "Delete category"
@@ -1231,6 +1234,9 @@ en:
         discourse_search_tag_groups: "Search tag groups"
         discourse_list_tag_groups: "List tag groups"
         discourse_get_tag_group: "Get tag group"
+        discourse_create_tag_group: "Create tag group"
+        discourse_update_tag_group: "Update tag group"
+        discourse_delete_tag_group: "Delete tag group"
         create_tag: "Create tag"
         edit_tag: "Edit tag"
         create_category: "Create category"
@@ -1352,6 +1358,9 @@ en:
         discourse_search_tag_groups: "Find tag groups by name, with their visible tags"
         discourse_list_tag_groups: "List tag groups with their tags and permissions"
         discourse_get_tag_group: "Read one tag group's tags and permissions"
+        discourse_create_tag_group: "Create a tag group with its tags and permissions"
+        discourse_update_tag_group: "Update a tag group's name, tags or permissions"
+        discourse_delete_tag_group: "Delete a tag group"
         create_tag: "Create a new tag"
         edit_tag: "Rename a tag or change its description"
         create_category: "Create a new category"
@@ -1464,6 +1473,9 @@ en:
         discourse_search_tag_groups: "Searched tag groups"
         discourse_list_tag_groups: "Listed tag groups"
         discourse_get_tag_group: "Read tag group %{tag_group_id}"
+        discourse_create_tag_group: "Create tag group '%{name}'"
+        discourse_update_tag_group: "Update tag group %{tag_group_id}"
+        discourse_delete_tag_group: "Delete tag group %{tag_group_id}"
         create_tag: "Creating tag '%{name}'"
         edit_tag: "Editing tag '%{name}' (%{fields})"
         create_category: "Creating category '%{name}'"
@@ -1858,6 +1870,9 @@ en:
         invalid_arguments: "The tool arguments are not valid: %{problems}"
         private_conversation_required: "This tool can only be used in a private conversation with the assistant."
         no_room: "No room left in this reply. Make fewer calls at once."
+        approval_required: "This action needs approval before it can run."
+        not_allowed: "You aren't allowed to run this tool."
+        unavailable: "This tool isn't available on this site."
       get_setup_guide:
         errors:
           not_allowed: "Only administrators can read the site setup guide."
@@ -1901,6 +1916,7 @@ en:
       tag_groups:
         errors:
           not_allowed: "Only staff can read tag group settings."
+          write_not_allowed: "Only staff can manage tag groups."
           unavailable: "Tags are turned off on this site."
       groups:
         errors:

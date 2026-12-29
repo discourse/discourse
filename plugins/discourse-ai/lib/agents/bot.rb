@@ -760,7 +760,7 @@ module DiscourseAi
         tool_call_message = {
           type: :tool_call,
           id: tool_call_id,
-          content: { arguments: tool.parameters }.to_json,
+          content: { arguments: tool.redacted_parameters }.to_json,
           name: tool.name,
         }
         tool_call_message[:provider_data] = tool.provider_data if tool.provider_data.present?
