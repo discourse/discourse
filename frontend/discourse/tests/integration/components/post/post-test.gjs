@@ -682,6 +682,30 @@ module("Integration | Component | Post", function (hooks) {
     assert.dom(".expand-post").doesNotExist("button is gone");
   });
 
+<<<<<<< refs/backport/target
+=======
+  test("reports an error and keeps the expansion retryable", async function (assert) {
+    const message = "Could not show more.";
+    const dialog = getOwner(this).lookup("service:dialog");
+    sinon.stub(dialog, "alert");
+    pretender.get("/posts/:post_id/expand-embed", () =>
+      response(422, { errors: [message] })
+    );
+    this.post.post_number = 1;
+    this.post.topic.expandable_first_post = true;
+
+    await renderComponent(this.post);
+    await click(".topic-body .expand-post");
+
+    assert.dom(".expand-post").exists("keeps the button available for retry");
+    assert.strictEqual(
+      dialog.alert.firstCall.args[0].toString(),
+      i18n("generic_error_with_reason", { error: message }),
+      "shows the expansion error"
+    );
+  });
+
+>>>>>>> refs/backport/source
   test("can't show admin menu when you can't manage", async function (assert) {
     this.currentUser.admin = false;
 

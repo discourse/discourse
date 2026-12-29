@@ -10,6 +10,11 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import cookie, { removeCookie } from "discourse/lib/cookie";
 import escape from "discourse/lib/escape";
 import getURL from "discourse/lib/get-url";
+<<<<<<< refs/backport/target
+=======
+import LoginCodeAttempt from "discourse/lib/login-code-attempt";
+import { sanitize } from "discourse/lib/text";
+>>>>>>> refs/backport/source
 import { areCookiesEnabled } from "discourse/lib/utilities";
 import {
   getPasskeyCredential,
@@ -164,7 +169,14 @@ export default class LoginPageController extends Controller {
             window.location.reload();
           }
         } else {
+<<<<<<< refs/backport/target
           this.dialog.alert(authResult.error);
+=======
+          this.#loggingIn.value = false;
+          this.dialog.alert({
+            message: trustHTML(sanitize(authResult.error)),
+          });
+>>>>>>> refs/backport/source
         }
       }
     } catch (e) {
@@ -271,7 +283,7 @@ export default class LoginPageController extends Controller {
             currentEmail: escape(result.current_email),
           });
         } else if (result.reason === "suspended") {
-          this.dialog.alert(result.error);
+          this.dialog.alert({ message: trustHTML(sanitize(result.error)) });
         } else if (result.reason === "expired") {
           this.flash = trustHTML(
             i18n("login.password_expired", {

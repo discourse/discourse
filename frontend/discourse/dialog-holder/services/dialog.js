@@ -1,4 +1,5 @@
 import Service from "@ember/service";
+import { isTrustedHTML } from "@ember/template";
 import { bind } from "discourse/lib/decorators";
 
 export default class DialogService extends Service {
@@ -76,7 +77,7 @@ export default class DialogService extends Service {
 
   alert(params) {
     // support string param for easier porting of bootbox.alert
-    if (typeof params === "string") {
+    if (typeof params === "string" || isTrustedHTML(params)) {
       return this.#promiseDialog({
         message: params,
         type: "alert",

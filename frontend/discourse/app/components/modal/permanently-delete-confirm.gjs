@@ -5,7 +5,11 @@ import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import discourseDebounce from "discourse/lib/debounce";
 import getURL from "discourse/lib/get-url";
+<<<<<<< refs/backport/target
 import { not } from "discourse/truth-helpers";
+=======
+import { escapeExpression } from "discourse/lib/utilities";
+>>>>>>> refs/backport/source
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
@@ -62,14 +66,14 @@ export default class PermanentlyDeleteConfirm extends Component {
       }}
     >
       <:body>
-        <div class="permanently-delete-confirm-modal__message">{{trustHTML
-            @model.message
-          }}</div>
+        <div
+          class="permanently-delete-confirm-modal__message"
+        >{{@model.message}}</div>
         <div class="permanently-delete-confirm-modal__instruction">
           <span>{{trustHTML
               (i18n
                 "permanently_delete.confirm_instruction"
-                phrase=@model.confirmPhrase
+                phrase=(escapeExpression @model.confirmPhrase)
               )
             }}</span>
           <input

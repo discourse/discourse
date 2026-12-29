@@ -1,5 +1,6 @@
 import { trustHTML } from "@ember/template";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
+import { sanitize } from "discourse/lib/text";
 import { i18n } from "discourse-i18n";
 
 export function extractErrorInfo(
@@ -110,6 +111,6 @@ export function popupAjaxError(error) {
   if (errorInfo.html) {
     dialog.alert({ message: trustHTML(errorInfo.message) });
   } else {
-    dialog.alert(errorInfo.message);
+    dialog.alert(trustHTML(sanitize(errorInfo.message)));
   }
 }

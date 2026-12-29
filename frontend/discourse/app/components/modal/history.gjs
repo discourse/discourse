@@ -3,12 +3,13 @@ import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import Revision from "discourse/components/modal/history/revision";
 import Revisions from "discourse/components/modal/history/revisions";
 import TopicFooter from "discourse/components/modal/history/topic-footer";
 import PermanentlyDeleteConfirmModal from "discourse/components/modal/permanently-delete-confirm";
 import { iconHTML } from "discourse/lib/icon-library";
-import { sanitizeAsync } from "discourse/lib/text";
+import { sanitize, sanitizeAsync } from "discourse/lib/text";
 import Category from "discourse/models/category";
 import Post from "discourse/models/post";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -257,7 +258,9 @@ export default class History extends Component {
       this.args.closeModal();
     } catch (e) {
       if (e.jqXHR.responseJSON?.errors?.[0]) {
-        this.dialog.alert(e.jqXHR.responseJSON.errors[0]);
+        this.dialog.alert({
+          message: trustHTML(sanitize(e.jqXHR.responseJSON.errors[0])),
+        });
       }
     }
   }
