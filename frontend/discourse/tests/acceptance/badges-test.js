@@ -188,7 +188,9 @@ acceptance("Badges - grant dates", function (needs) {
       payload.user_badges[0].granted_at = moment()
         .subtract(4, "minutes")
         .toISOString();
-      payload.user_badges[1].granted_at = "2014-07-15T12:00:00.000Z";
+      payload.user_badges[1].granted_at = moment(
+        "2014-07-15T12:00:00"
+      ).toISOString();
       return helper.response(payload);
     });
   });

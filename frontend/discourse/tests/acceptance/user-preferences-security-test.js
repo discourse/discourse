@@ -207,7 +207,7 @@ acceptance("User Preferences - Security", function (needs) {
           id: 1,
           name: "Password Manager",
           last_used: moment().subtract(4, "minutes").toISOString(),
-          created_at: "2023-10-09T12:00:00.000Z",
+          created_at: moment("2023-10-09T12:00:00").toISOString(),
         },
       ],
     });
