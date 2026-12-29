@@ -6,6 +6,7 @@ import type Controller from "./controller.ts";
 export default class DOMAttributes {
   #cancelOverflow?: (() => void) | null;
   #controller;
+  readonly #swipeOutStyles = new Map<HTMLElement, InlineStyles>();
 
   constructor(controller: Controller) {
     this.#controller = controller;
@@ -24,32 +25,27 @@ export default class DOMAttributes {
   }
 
   resetViewStyles() {
-    const { view } = this.#controller;
-    if (!view) {
-      return;
+    for (const styles of this.#swipeOutStyles.values()) {
+      styles.restoreAll();
     }
-
-    view.style.removeProperty("pointer-events");
-    view.style.removeProperty("opacity");
+    this.#swipeOutStyles.clear();
   }
 
   hideForSwipeOut() {
     const { view, content, scrollContainer } = this.#controller;
-    if (view) {
-      view.style.setProperty("pointer-events", "none", "important");
-      view.style.setProperty("opacity", "0", "important");
-      view.style.setProperty("position", "fixed", "important");
-      view.style.setProperty("top", "-100px", "important");
-      view.style.setProperty("left", "-100px", "important");
-    }
-
-    content?.style.setProperty("pointer-events", "none", "important");
-
-    if (scrollContainer) {
-      scrollContainer.style.setProperty("width", "1px", "important");
-      scrollContainer.style.setProperty("height", "1px", "important");
-      scrollContainer.style.setProperty("clip-path", "inset(0)", "important");
-    }
+    this.#applySwipeOutStyles(view, {
+      "pointer-events": "none",
+      opacity: "0",
+      position: "fixed",
+      top: "-100px",
+      left: "-100px",
+    });
+    this.#applySwipeOutStyles(content, { "pointer-events": "none" });
+    this.#applySwipeOutStyles(scrollContainer, {
+      width: "1px",
+      height: "1px",
+      "clip-path": "inset(0)",
+    });
   }
 
   disableScrollSnap() {
@@ -87,5 +83,25 @@ export default class DOMAttributes {
 
   cleanup() {
     this.#cancelOverflow?.();
+    this.resetViewStyles();
+  }
+
+  #applySwipeOutStyles(
+    element: HTMLElement | null,
+    properties: Record<string, string>
+  ) {
+    if (!element) {
+      return;
+    }
+
+    let styles = this.#swipeOutStyles.get(element);
+    if (!styles) {
+      styles = new InlineStyles(element.style);
+      this.#swipeOutStyles.set(element, styles);
+    }
+
+    for (const [property, value] of Object.entries(properties)) {
+      styles.set(property, value, "important");
+    }
   }
 }

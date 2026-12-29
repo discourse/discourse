@@ -13,6 +13,52 @@ module("Unit | Lib | float-kit | d-sheet DOM attributes", function (hooks) {
     clock.restore();
   });
 
+  test("repeated swipe-out observations preserve consumer styles on reopen", function (assert) {
+    const view = document.createElement("div");
+    const attributes = new DOMAttributes({ view });
+    view.style.setProperty("opacity", "0.5", "important");
+    attributes.hideForSwipeOut();
+    attributes.hideForSwipeOut();
+
+    view.style.top = "10px";
+    attributes.resetViewStyles();
+
+    assert.strictEqual(
+      view.style.opacity,
+      "0.5",
+      "the original opacity returns"
+    );
+    assert.strictEqual(
+      view.style.getPropertyPriority("opacity"),
+      "important",
+      "the original priority returns"
+    );
+    assert.strictEqual(view.style.top, "10px", "a later change is preserved");
+  });
+
+  test("cleanup releases swipe-out styles on the original elements", function (assert) {
+    const content = document.createElement("div");
+    const scrollContainer = document.createElement("div");
+    const controller = { content, scrollContainer };
+    const attributes = new DOMAttributes(controller);
+
+    attributes.hideForSwipeOut();
+    controller.content = null;
+    controller.scrollContainer = null;
+    attributes.cleanup();
+
+    assert.strictEqual(
+      content.style.pointerEvents,
+      "",
+      "content accepts clicks"
+    );
+    assert.strictEqual(
+      scrollContainer.style.width,
+      "",
+      "the container expands"
+    );
+  });
+
   test("temporary overflow restoration stays bound to its element", function (assert) {
     const first = document.createElement("div");
     const replacement = document.createElement("div");

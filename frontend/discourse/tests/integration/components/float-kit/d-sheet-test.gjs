@@ -575,7 +575,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       );
   });
 
-  test("reopens after a scroll dismissal during the pending window", async function (assert) {
+  async function assertScrollDismissalReopen(assert, owner, shouldRenderView) {
     const observations = stubIntersectionObserver();
 
     await render(
@@ -586,7 +586,10 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
             @sheet={{sheet}}
           >Open</DSheet.Trigger>
           <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @sheet={{sheet}}>
+            <DSheet.View
+              @sheet={{sheet}}
+              @shouldRenderView={{shouldRenderView}}
+            >
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
                 <ContentTag>Content</ContentTag>
               </DSheet.Content>
@@ -602,7 +605,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     const view = find("[data-d-sheet~='view']");
     const content = find("[data-d-sheet~='content']");
     const scrollContainer = find("[data-d-sheet~='scroll-container']");
-    const sheet = findSheet(this.owner);
+    const sheet = findSheet(owner);
     const observation = await waitUntil(
       () => observations.findLast(({ options }) => options?.root === view),
       { timeoutMessage: "the view starts observing dismissal after paint" }
@@ -662,13 +665,17 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
     const reopened = find("[data-d-sheet~='view']");
     assert.strictEqual(
-      findSheet(this.owner),
+      findSheet(owner),
       sheet,
-      "the new view reuses the controller"
+      "the reopened view reuses the controller"
     );
-    assert.notStrictEqual(reopened, view, "the concealed view was replaced");
-    assert.false(view.isConnected, "the old view is disconnected");
-    assert.true(sheet.isOpen, "the remounted sheet completes its opening");
+    if (shouldRenderView) {
+      assert.strictEqual(reopened, view, "the forced-mounted view is reused");
+    } else {
+      assert.notStrictEqual(reopened, view, "the concealed view was replaced");
+      assert.false(view.isConnected, "the old view is disconnected");
+    }
+    assert.true(sheet.isOpen, "the sheet completes its opening");
     assertInlineStyles(
       assert,
       find("[data-d-sheet~='content']"),
@@ -698,6 +705,14 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       },
       "the reopened view has no dismissal styles"
     );
+  }
+
+  test("reopens after a scroll dismissal during the pending window", async function (assert) {
+    await assertScrollDismissalReopen(assert, this.owner);
+  });
+
+  test("reopens a continuously mounted view after scroll dismissal", async function (assert) {
+    await assertScrollDismissalReopen(assert, this.owner, true);
   });
 
   test("view options return to defaults when args become undefined", async function (assert) {
