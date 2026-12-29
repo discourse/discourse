@@ -143,6 +143,7 @@ module Live
           metadata[:role] = role
 
           if room.stage? && !user.guardian.can_speak_in_live_room?(room)
+            Live::IngressManager.stop_for_user!(room, user_id, clear_screen_state: false)
             metadata[:is_muted] = true
             metadata[:is_video_on] = false
             metadata[:is_screen_sharing] = false
@@ -182,6 +183,9 @@ module Live
 
       def sync_present_participant!(room, user, effective_role:)
         if Live::ParticipantTracker.user_ids(room.id).exclude?(user.id)
+          if !user.guardian.can_use_live_ingress?(room)
+            Live::IngressManager.stop_for_user!(room, user.id, clear_screen_state: false)
+          end
           # A reconnecting member is listed with their role worked out afresh,
           # so listeners only need the roster again to stop playing a demoted
           # speaker.
@@ -208,6 +212,7 @@ module Live
           # flag is the client's own reported state.
           metadata[:is_muted] = false if room.stage? && !was_speaker
         else
+          Live::IngressManager.stop_for_user!(room, user.id, clear_screen_state: false)
           # Immediately clear published-media indicators on demotion rather
           # than waiting for the demoted client to report back.
           metadata[:is_muted] = true

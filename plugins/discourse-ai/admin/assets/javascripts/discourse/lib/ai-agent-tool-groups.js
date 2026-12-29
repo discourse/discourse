@@ -43,6 +43,9 @@ const TOOL_GROUPS = {
     "SearchTagGroups",
     "ListTagGroups",
     "GetTagGroup",
+    "CreateTagGroup",
+    "UpdateTagGroup",
+    "DeleteTagGroup",
   ],
   moderation: [
     "AddReviewableNote",
@@ -68,7 +71,6 @@ const TOOL_GROUPS = {
   site_settings: [
     "ChangeSiteSetting",
     "ListUpcomingChanges",
-    "LoadAdminTools",
     "ReadSiteSetting",
     "ListSiteSettings",
     "SearchDiscourseNavigation",

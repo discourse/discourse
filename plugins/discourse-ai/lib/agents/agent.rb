@@ -172,6 +172,9 @@ module DiscourseAi
             Tools::ChangeTopicCategory,
             Tools::ListTagGroups,
             Tools::GetTagGroup,
+            Tools::CreateTagGroup,
+            Tools::UpdateTagGroup,
+            Tools::DeleteTagGroup,
             Tools::SetTopicTimer,
             Tools::SetSlowMode,
             Tools::MovePosts,
@@ -209,7 +212,6 @@ module DiscourseAi
             Tools::ListWebhooks,
             Tools::GetWebhook,
             Tools::ListWebhookDeliveries,
-            Tools::LoadAdminTools,
             Tools::ChangeSiteSetting,
             Tools::GenerateAppearanceChange,
             Tools::SaveAppearanceChange,
@@ -392,6 +394,11 @@ module DiscourseAi
         []
       end
 
+      # tools this agent loads at the start of every reply, even when tool discovery is on
+      def upfront_tools
+        []
+      end
+
       def forced_tool_count
         -1
       end
@@ -541,12 +548,8 @@ module DiscourseAi
         # site context can be what the model needs to decide which tool to load
         context_tools = available_tools
         context.tool_discovery =
-          if context.allow_tool_discovery && context.server_owned_tools && @ai_agent
-            selected_tool_count =
-              @ai_agent.tools.to_a.size + available_tools.count { |tool| tool <= Tools::Mcp }
-            if selected_tool_count >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
-              ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
-            end
+          if context.allow_tool_discovery && context.server_owned_tools
+            ToolDiscovery.for(available_tools, forced_tools: force_tool_use, upfront_tools:)
           end
         available_tools = context.tool_discovery.active_tools if context.tool_discovery
         context.runtime_tools = available_tools
