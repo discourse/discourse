@@ -15,10 +15,6 @@ module DiscourseAi
           }
         end
 
-        def self.authorized_guardian?(guardian)
-          guardian.can_create_group?
-        end
-
         def self.reviewable_by_moderator?
           false
         end
