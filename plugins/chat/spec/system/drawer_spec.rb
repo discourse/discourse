@@ -78,6 +78,27 @@ RSpec.describe "Drawer" do
       expect(chat_drawer).to have_computed_style(width: "500px")
       expect(chat_drawer).to have_computed_style(height: "500px")
     end
+
+    it "keeps the resized dimensions after closing with the close button" do
+      visit("/")
+      chat_page.open_from_header
+
+      chat_drawer = page.find(".chat-drawer.is-expanded")
+      expect(chat_drawer).to have_computed_style(width: "400px")
+      expect(chat_drawer).to have_computed_style(height: "530px")
+
+      drag_with_pointer(from: ".chat-drawer-resizer", by: { x: -100, y: -50 })
+      expect(chat_drawer).to have_computed_style(width: "500px")
+      expect(chat_drawer).to have_computed_style(height: "580px")
+
+      drawer_page.close
+      expect(page).to have_no_css(".chat-drawer")
+
+      chat_page.open_from_header
+      chat_drawer = page.find(".chat-drawer.is-expanded")
+      expect(chat_drawer).to have_computed_style(width: "500px")
+      expect(chat_drawer).to have_computed_style(height: "580px")
+    end
   end
 
   context "when navigating footer, channel preferences, and collapsed controls" do
