@@ -191,8 +191,12 @@ module Jobs
     private
 
     def reindex_records(model_class, ids, indexer)
-      return if ids.empty?
-      model_class.where(id: ids).find_each { |record| indexer.index(record, force: true) }
+      # Load records one at a time, a record loaded in a batch can be edited before
+      # we get to it and we would overwrite its search data with the old content
+      ids.each do |id|
+        record = model_class.find_by(id: id)
+        indexer.index(record, force: true) if record
+      end
     end
   end
 end

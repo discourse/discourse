@@ -132,19 +132,17 @@ RSpec.describe DiscourseAi::Embeddings::Vector do
 
       it "doesn't ask for a new embedding if digest is the same" do
         text = vdef.prepare_target_text(topic)
-        stub_vector_mapping(text, expected_embedding_1, task: :document)
+        embedding_request = stub_vector_mapping(text, expected_embedding_1, task: :document)
 
-        original_vector_gen = Time.zone.parse("2021-06-04 10:00")
-
-        freeze_time(original_vector_gen) do
-          vector.gen_bulk_reprensentations(Topic.where(id: [topic.id]))
-        end
+        freeze_time(1.day.ago) { vector.gen_bulk_reprensentations(Topic.where(id: [topic.id])) }
         # check vector exists
         expect(topics_schema.find_by_embedding(expected_embedding_1).topic_id).to eq(topic.id)
 
+        freeze_time
         vector.gen_bulk_reprensentations(Topic.where(id: [topic.id]))
 
-        expect(topics_schema.find_by_target(topic).updated_at).to eq_time(original_vector_gen)
+        expect(embedding_request).to have_been_requested.once
+        expect(topics_schema.find_by_target(topic).updated_at).to eq_time(Time.zone.now)
       end
 
       context "when one of the concurrently generated embeddings fails" do
