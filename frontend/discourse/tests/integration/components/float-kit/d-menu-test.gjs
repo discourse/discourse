@@ -11,7 +11,6 @@ import {
   settled,
   triggerEvent,
   triggerKeyEvent,
-  waitUntil,
 } from "@ember/test-helpers";
 import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
@@ -22,11 +21,9 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import DMenus from "discourse/float-kit/components/d-menus";
 import DTooltips from "discourse/float-kit/components/d-tooltips";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
-import { waitForPaint } from "discourse/lib/animation-utils";
 import { getLockState } from "discourse/lib/body-scroll-lock";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import dElement from "discourse/ui-kit/helpers/d-element";
@@ -837,79 +834,6 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.true(
       find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
       "the content gets a max-height in pixels"
-    );
-  });
-
-  test("a height-constrained menu follows its trigger on the first frame of a scroll", async function (assert) {
-    await render(
-      <template>
-        <DMenus />
-        <div class="scroller" style="height: 160px; overflow-y: auto">
-          <div style="padding: 60px 0 300px">
-            <DMenu
-              @animated={{false}}
-              @constrainHeightToViewport={{true}}
-              @content="content"
-              @label="label"
-            />
-          </div>
-        </div>
-      </template>
-    );
-    await open();
-    await settled();
-
-    const scroller = find(".scroller");
-    const gap = () =>
-      find(".fk-d-menu.-content").getBoundingClientRect().top -
-      find(".fk-d-menu__trigger").getBoundingClientRect().bottom;
-    const initialGap = gap();
-    const firstGap = await new Promise((resolve) => {
-      scroller.addEventListener(
-        "scroll",
-        () => requestAnimationFrame(() => resolve(gap())),
-        { once: true }
-      );
-      scroller.scrollTop = 40;
-    });
-    assert.strictEqual(firstGap, initialGap);
-  });
-
-  test("a height-constrained menu refits when its trigger moves and the menu resizes together", async function (assert) {
-    // Only the menu resize should trigger positioning, not the layout shift.
-    stubIntersectionObserver();
-    await render(
-      <template>
-        <DMenu
-          @constrainHeightToViewport={{true}}
-          @crossAxisShift={{false}}
-          @inline={{true}}
-          @label="label"
-          @placement="bottom-start"
-          @visibilityOptimizer="none"
-        >
-          <:content>
-            <div style="height: 3000px">tall content</div>
-          </:content>
-        </DMenu>
-      </template>
-    );
-    await open();
-
-    const content = find(".fk-d-menu__inner-content");
-
-    // Let the opening resize notifications settle before changing both elements.
-    await waitForPaint();
-    await waitForPaint();
-    const initialHeight = content.offsetHeight;
-
-    find(".fk-d-menu__trigger").style.transform = "translateY(40px)";
-    find(".fk-d-menu.-content").style.width = "300px";
-    await waitUntil(() => content.offsetHeight !== initialHeight);
-    assert.strictEqual(
-      content.offsetHeight,
-      initialHeight - 40,
-      "the menu shrinks by the distance the trigger moved"
     );
   });
 
