@@ -126,29 +126,11 @@ jobs:
 
       - name: Set RSpec worker counts
         if: matrix.build_type != 'frontend'
-        run: |
-          cores=$(nproc)
-          echo "PARALLEL_TEST_PROCESSORS=$cores" >> "$GITHUB_ENV"
+        run: echo "PARALLEL_TEST_PROCESSORS=$(nproc)" >> "$GITHUB_ENV"
 
       - name: Set QUNIT_PARALLEL for QUnit tests
         if: matrix.build_type == 'frontend'
         run: echo "QUNIT_PARALLEL=$(nproc)" >> "$GITHUB_ENV"
-
-      - name: Seed Git objects from image
-        run: |
-          image=/var/www/discourse/.git
-          if [[ ! -e .git && -d "$image/objects" ]] && sha=$(git --git-dir="$image" rev-parse --verify -q HEAD); then
-            if ! (
-              git init -q &&
-                git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" &&
-                git config remote.origin.promisor true &&
-                git config core.alternateRefsPrefixes refs/heads/ &&
-                echo "$image/objects" > .git/objects/info/alternates &&
-                git update-ref --no-deref HEAD "$sha"
-            ); then
-              rm -rf .git
-            fi
-          fi
 
       - uses: actions/checkout@v7
         timeout-minutes: 5
@@ -200,18 +182,9 @@ jobs:
               pnpm install --frozen-lockfile --ignore-scripts --store-dir /home/discourse/.local/share/pnpm/store
               node script/copy_vendored_assets.mjs
 
-          - name: Checkout official plugins
-            if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
-            run: |
-              ruby --disable=gems -rjson -e 'puts JSON.load_file("config/official_plugins.json")' |
-                xargs -P 16 -I{} sh -c '
-                  [ -d "plugins/$1" ] && exit 0
-                  for i in 1 2 3; do
-                    git clone --quiet "https://github.com/discourse/$1" "plugins/$1" && exit 0
-                    rm -rf "plugins/$1"
-                  done
-                  exit 1
-                ' _ {}
+      - name: Checkout official plugins
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
+        run: bin/rake plugin:install_all_official
 
       - name: Symlinking plugin gems from image
         if: env.LOAD_PLUGINS == '1'
@@ -269,8 +242,6 @@ jobs:
               fi
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
-              elif [[ "${{ matrix.build_type }}" == system && "$LOAD_PLUGINS" == "1" && "${{ matrix.target }}" != themes ]]; then
-                bin/rake db:migrate db:abort_if_pending_migrations assets:precompile:test_stylesheets parallel:clone
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
               fi
@@ -388,14 +359,7 @@ jobs:
       # Drop node_modules to match production
       - name: Remove node_modules
         if: ${{ (success() && (matrix.build_type == 'backend' || matrix.build_type == 'system')) || (!cancelled() && matrix.target == 'themes' && steps.theme-qunit.outcome == 'failure') }}
-        run: |
-          mkdir -p tmp
-          trash=$(mktemp -d tmp/removed_node_modules.XXXXXX)
-          i=0
-          find . -name node_modules -type d -prune -not -path './tmp/*' -print0 |
-            while IFS= read -r -d '' dir; do
-              mv "$dir" "$trash/$((i++))"
-            done
+        run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core'
@@ -413,8 +377,6 @@ jobs:
 
       - name: Core QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'core'
-        env:
-          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
         run: QUNIT_WRITE_EXECUTION_FILE=1 bin/rake qunit:test
 
       - name: Asset Processor Tests
@@ -431,8 +393,6 @@ jobs:
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
-        env:
-          DISCOURSE_ZEITWERK_EAGER_LOAD: "0"
         run: bin/rake 'plugin:qunit[*]'
 
       - uses: actions/upload-artifact@v7
@@ -446,19 +406,7 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t files < <(
-            git ls-files -z 'spec/system/*_spec.rb' ':!spec/system/theme_qunit_spec.rb' | ruby --disable=gems -e '
-              shards, idx = ARGV[0].to_i, ARGV[1].to_i - 1
-              buckets = Array.new(shards) { [] }
-              loads = Array.new(shards, 0)
-              STDIN.read.split("\0").sort_by { |f| [-File.size(f), f] }.each do |f|
-                b = loads.each_index.min_by { |i| [loads[i], i] }
-                buckets[b] << f
-                loads[b] += File.size(f)
-              end
-              buckets[idx].sort.each { |f| print f, "\0" }
-            ' 3 ${{ matrix.core_shard }}
-          )
+          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb' ':!spec/system/theme_qunit_spec.rb' | ruby --disable=gems script/ci_shard_specs.rb 3 ${{ matrix.core_shard }})
           wait "$!"
           (( ${#files[@]} > 0 ))
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
@@ -468,19 +416,7 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t files < <(
-            git ls-files -z 'plugins/*/spec/system/*_spec.rb' | ruby --disable=gems -e '
-              shards, idx = ARGV[0].to_i, ARGV[1].to_i - 1
-              buckets = Array.new(shards) { [] }
-              loads = Array.new(shards, 0)
-              STDIN.read.split("\0").sort_by { |f| [-File.size(f), f] }.each do |f|
-                b = loads.each_index.min_by { |i| [loads[i], i] }
-                buckets[b] << f
-                loads[b] += File.size(f)
-              end
-              buckets[idx].sort.each { |f| print f, "\0" }
-            ' 2 ${{ matrix.bundled_shard }}
-          )
+          mapfile -d '' -t files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb' | ruby --disable=gems script/ci_shard_specs.rb 2 ${{ matrix.bundled_shard }})
           wait "$!"
           (( ${#files[@]} > 0 ))
           LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]}"
