@@ -342,6 +342,19 @@ RSpec.describe DiscourseAi::AiHelper::Assistant do
 
         expect(response[:suggestions]).to contain_exactly(*expected)
       end
+
+      it "returns the suggestion without a diff when the diff exceeds the comparison budget" do
+        suggestion = "A completely different sentence."
+
+        response =
+          DiscourseAi::Completions::Llm.with_prepared_responses([suggestion]) do
+            stub_const(ONPDiff, :MAX_COMPARISON_BUDGET, 1) do
+              assistant.generate_and_send_prompt(mode, english_text, user)
+            end
+          end
+
+        expect(response).to eq(type: :diff, suggestions: [suggestion], diff: nil)
+      end
     end
   end
 end
