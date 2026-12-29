@@ -45,6 +45,11 @@
       padding-bottom: var(--toast-padding-bottom);
       display: grid;
 
+      // Only the toast body should catch taps in the sheet's padded travel area.
+      &[data-d-sheet~="content"] {
+        pointer-events: none;
+      }
+
       @include viewport.from(sm) {
         // Sheet content resets all margins to zero.
         margin-inline: auto var(--d-page-inset-inline-end, 0) !important;
@@ -63,6 +68,10 @@
         transform 0.4s cubic-bezier(0.25, 1, 0.5, 1),
         opacity 0.4s ease,
         max-height 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+
+      > * {
+        pointer-events: auto;
+      }
 
       &[data-presented="true"] {
         opacity: 1;

@@ -48,6 +48,43 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .includesText("Saved", "the toast renders on the top track");
   });
 
+  test("only the visible toast intercepts taps", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({ autoClose: false, data: { message: "Saved" } });
+
+    await render(
+      <template>
+        <button
+          class="under-toast"
+          style="position: fixed; inset: 0;"
+          type="button"
+        >Page action</button>
+        <DToasts />
+      </template>
+    );
+    await waitForSheetOpen();
+
+    const toast = find(".fk-d-default-toast");
+    const pageAction = find(".under-toast");
+    const { left, width, top, bottom } = toast.getBoundingClientRect();
+    const hit = (y) => document.elementFromPoint(left + width / 2, y);
+
+    assert.strictEqual(
+      hit(top - 3),
+      pageAction,
+      "the top padding lets taps through"
+    );
+    assert.true(
+      toast.contains(hit((top + bottom) / 2)),
+      "the toast remains interactive"
+    );
+    assert.strictEqual(
+      hit(bottom + 3),
+      pageAction,
+      "the unused sheet height lets taps through"
+    );
+  });
+
   test("an incoming toast leaves focus in the current input", async function (assert) {
     skipSheetAnimations();
     const toasts = this.owner.lookup("service:toasts");
