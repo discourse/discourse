@@ -78,6 +78,11 @@ module DiscourseAi
             true
           end
 
+          # Parameter names redacted in approval views and scrubbed once the approval resolves.
+          def redacted_approval_parameters
+            []
+          end
+
           # Tools that can take minutes, so conversations can tell the user it is still working.
           def long_running?
             false
