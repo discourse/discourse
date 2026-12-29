@@ -3,9 +3,29 @@ import {
   createCubicBezierEasing,
   generateAnimationConfig,
   parseCubicBezier,
+  resolveAnimationSettings,
 } from "discourse/float-kit/components/d-sheet/animation";
 
 module("Unit | Lib | float-kit | animation", function () {
+  test("unknown easing and preset names use the usual fallbacks", function (assert) {
+    assert.deepEqual(
+      generateAnimationConfig({
+        animationConfig: { easing: "constructor", duration: 3 },
+      }),
+      generateAnimationConfig({
+        animationConfig: { easing: "ease", duration: 3 },
+      })
+    );
+    assert.deepEqual(
+      generateAnimationConfig({
+        animationConfig: resolveAnimationSettings("toString", "exiting"),
+      }),
+      generateAnimationConfig({
+        animationConfig: resolveAnimationSettings(null, "exiting"),
+      })
+    );
+  });
+
   test("custom easing curves preserve their endpoints and delay", function (assert) {
     const config = generateAnimationConfig({
       animationConfig: {

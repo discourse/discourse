@@ -1,5 +1,12 @@
+import { prefersReducedMotion } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
-import type { AnimationFrame, AnimationOptions } from "./types.ts";
+import type {
+  AnimationFrame,
+  AnimationOptions,
+  AnimationSettings,
+} from "./types.ts";
+
+export type TravelType = "entering" | "exiting" | "stepping";
 
 type BezierPoints = [number, number, number, number];
 
@@ -21,12 +28,52 @@ const SPRING_CONSTANT_SCALE = 0.000001;
 const DAMPING_CONSTANT_SCALE = 0.001;
 const VELOCITY_THRESHOLD_SCALE = 22;
 const POSITION_THRESHOLD_SCALE = 10;
-const STANDARD_EASINGS: Record<string, BezierPoints> = {
-  ease: [0.25, 0.1, 0.25, 1],
-  "ease-in": [0.42, 0, 1, 1],
-  "ease-out": [0, 0, 0.58, 1],
-  "ease-in-out": [0.42, 0, 0.58, 1],
+const EASE: BezierPoints = [0.25, 0.1, 0.25, 1];
+const STANDARD_EASINGS = new Map<string, BezierPoints>([
+  ["ease", EASE],
+  ["ease-in", [0.42, 0, 1, 1]],
+  ["ease-out", [0, 0, 0.58, 1]],
+  ["ease-in-out", [0.42, 0, 0.58, 1]],
+]);
+
+const SMOOTH_SPRING = { stiffness: 580, damping: 60, mass: 1.35 };
+const EXITING_SPRING = {
+  easing: "spring",
+  stiffness: 520,
+  damping: 44,
+  mass: 1,
 };
+const SPRING_PRESETS = new Map([
+  ["gentle", { stiffness: 560, damping: 68, mass: 1.85 }],
+  ["smooth", SMOOTH_SPRING],
+  ["snappy", { stiffness: 350, damping: 34, mass: 0.9 }],
+  ["brisk", { stiffness: 350, damping: 28, mass: 0.65 }],
+  ["bouncy", { stiffness: 240, damping: 19, mass: 0.7 }],
+  ["elastic", { stiffness: 260, damping: 20, mass: 1 }],
+]);
+
+/** Apply the phase's spring defaults unless a preset or named easing takes precedence. */
+export function resolveAnimationSettings(
+  settings: AnimationSettings,
+  type: TravelType
+): AnimationOptions {
+  const options: AnimationOptions =
+    typeof settings === "string" ? { preset: settings } : (settings ?? {});
+  const { preset, easing } = options;
+  const spring = preset ? SPRING_PRESETS.get(preset) : undefined;
+  const namedEasing =
+    easing === "spring" ||
+    easing === "linear" ||
+    (easing && STANDARD_EASINGS.has(easing));
+  const fallback = type === "exiting" ? EXITING_SPRING : SMOOTH_SPRING;
+
+  return {
+    skip: prefersReducedMotion(),
+    easing: "spring",
+    ...options,
+    ...(spring ?? (namedEasing ? {} : fallback)),
+  };
+}
 
 export function parseCubicBezier(easing: string) {
   const prefix = "cubic-bezier(";
@@ -210,15 +257,6 @@ function calculateSpringAnimation(
   return progressValues;
 }
 
-export const SPRING_PRESETS = {
-  gentle: { stiffness: 560, damping: 68, mass: 1.85 },
-  smooth: { stiffness: 580, damping: 60, mass: 1.35 },
-  snappy: { stiffness: 350, damping: 34, mass: 0.9 },
-  brisk: { stiffness: 350, damping: 28, mass: 0.65 },
-  bouncy: { stiffness: 240, damping: 19, mass: 0.7 },
-  elastic: { stiffness: 260, damping: 20, mass: 1 },
-};
-
 /** Sample a spring or timing curve at millisecond intervals. */
 export function generateAnimationConfig(config: {
   origin?: number;
@@ -263,9 +301,7 @@ export function generateAnimationConfig(config: {
     }
   } else {
     const points =
-      STANDARD_EASINGS[easing] ??
-      parseCubicBezier(easing) ??
-      STANDARD_EASINGS.ease;
+      STANDARD_EASINGS.get(easing) ?? parseCubicBezier(easing) ?? EASE;
     const interpolate = createCubicBezierEasing(...points);
     const steps = Math.ceil(duration);
     for (let i = 0; i <= steps; i++) {

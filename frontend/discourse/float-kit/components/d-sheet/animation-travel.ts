@@ -1,32 +1,15 @@
-import { prefersReducedMotion } from "discourse/lib/utilities";
-import { SPRING_PRESETS } from "./animation.ts";
+import { resolveAnimationSettings, type TravelType } from "./animation.ts";
 import type Controller from "./controller.ts";
 import { getEdgePadding } from "./dimensions-calculator.ts";
 import { travelToDetent } from "./travel.ts";
 import TravelLifecycle from "./travel-lifecycle.ts";
-import type { AnimationOptions, AnimationSettings } from "./types.ts";
-
-type TravelType = "entering" | "exiting" | "stepping";
+import type { AnimationOptions } from "./types.ts";
 
 interface TravelOptions {
   animationConfig?: AnimationOptions;
   runOnTravelStart?: boolean;
   onFinish?: () => void;
 }
-
-const EXITING_ANIMATION_DEFAULTS = {
-  easing: "spring",
-  stiffness: 520,
-  damping: 44,
-  mass: 1,
-};
-const RECOGNIZED_EASINGS = new Set<string | undefined>([
-  "ease",
-  "ease-in",
-  "ease-out",
-  "ease-in-out",
-  "linear",
-]);
 
 export default class AnimationTravel {
   controller;
@@ -132,29 +115,6 @@ export default class AnimationTravel {
     return lifecycle;
   }
 
-  #resolveAnimationSettings(
-    settings: AnimationSettings,
-    fallback: AnimationOptions
-  ) {
-    const isString = typeof settings === "string";
-    const options = isString ? null : settings;
-    const presetName = isString ? settings : options?.preset;
-    const preset = SPRING_PRESETS[presetName as keyof typeof SPRING_PRESETS];
-
-    const hasEasing =
-      preset ||
-      options?.easing === "spring" ||
-      RECOGNIZED_EASINGS.has(options?.easing);
-
-    return {
-      skip: prefersReducedMotion(),
-      easing: "spring",
-      ...options,
-      ...(preset ?? {}),
-      ...(hasEasing ? {} : fallback),
-    };
-  }
-
   #determineTravelType(destinationDetent: number): TravelType {
     if (destinationDetent === 0) {
       return "exiting";
@@ -182,13 +142,9 @@ export default class AnimationTravel {
   }
 
   #getAnimationConfigForTravel(travelType: TravelType) {
-    const fallback =
-      travelType === "exiting"
-        ? EXITING_ANIMATION_DEFAULTS
-        : SPRING_PRESETS.smooth;
-    return this.#resolveAnimationSettings(
+    return resolveAnimationSettings(
       this.#getRawAnimationSettings(travelType),
-      fallback
+      travelType
     );
   }
 
