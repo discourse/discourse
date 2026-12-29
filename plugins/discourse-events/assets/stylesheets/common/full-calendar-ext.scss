@@ -103,8 +103,62 @@
   }
 }
 
+.upcoming-events-agenda {
+  &:not(.has-loaded) .fc-view-harness {
+    display: none;
+  }
+
+  &__pagination {
+    display: flex;
+    justify-content: center;
+    padding-block: 0.75rem;
+  }
+
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.75rem;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .fc-header-toolbar > .fc-toolbar-chunk {
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+}
+
 #upcoming-events-calendar {
   height: 100%;
+
+  // Paging and day/week switching are secondary to the calendar itself
+  .fc-header-toolbar
+    :is(
+      .fc-prev-button,
+      .fc-next-button,
+      .fc-button-group:has(.fc-timeGridDay-button) > .fc-button
+    ) {
+    align-self: center;
+    font-size: var(--font-down-1);
+  }
+
+  @include viewport.until(md) {
+    .fc-header-toolbar > .fc-toolbar-chunk:last-child {
+      flex: auto;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+
+      > .fc-button-group:last-child {
+        align-self: center;
+        margin-inline-start: auto;
+      }
+    }
+  }
 }
 
 [data-identifier="post-event-tooltip"] img.only-emoji {

@@ -254,7 +254,6 @@ export default class UpsertCategorySecurity extends Component {
           {{/unless}}
           {{#if (or this.hasAvailableGroups this.canRemoveAllPermissions)}}
             <PluginOutlet
-              @defaultGlimmer={{true}}
               @name="category-security-permissions-add-group"
               @outletArgs={{lazyHash
                 category=@category
@@ -278,15 +277,10 @@ export default class UpsertCategorySecurity extends Component {
                     >
                       <field.Control
                         class="available-groups"
+                        @clearMode="never"
                         @nonePlaceholder={{i18n "category.security_add_group"}}
-                        as |select|
-                      >
-                        {{#each this.availableGroups as |group|}}
-                          <select.Option
-                            @value={{group.id}}
-                          >{{group.name}}</select.Option>
-                        {{/each}}
-                      </field.Control>
+                        @options={{this.availableGroups}}
+                      />
                     </@form.Field>
                   </span>
                 {{/if}}

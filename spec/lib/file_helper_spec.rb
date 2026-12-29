@@ -12,7 +12,43 @@ RSpec.describe FileHelper do
   end
 
   describe "download" do
-    it "correctly raises an OpenURI HTTP error if it gets a 404 even with redirect" do
+    it "downloads the entire file at the caller's limit above the default HTTP cap" do
+      WebMock.enable!(except: [:final_destination])
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
+      size = 6.megabytes
+      gzip = ActiveSupport::Gzip.compress("x" * (size - 1) + "z")
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write(
+            "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: #{gzip.bytesize}\r\n\r\n",
+          )
+          client.write(gzip)
+        ensure
+          client&.close
+        end
+
+      file =
+        FileHelper.download(
+          "http://example.com:#{server.addr[1]}/image.jpg",
+          max_file_size: size,
+          tmp_file_name: "image",
+          validate_uri: false,
+        )
+
+      expect(file.size).to eq(size)
+      file.seek(-1, IO::SEEK_END)
+      expect(file.read).to eq("z")
+    ensure
+      file&.close!
+      responder&.kill&.join
+      server&.close
+      WebMock.enable!
+    end
+
+    it "correctly raises an HTTP error if it gets a 404 even with redirect" do
       url = "http://fourohfour.com/404"
       stub_request(:get, url).to_return(status: 404, body: "404")
 
@@ -24,9 +60,9 @@ RSpec.describe FileHelper do
           follow_redirect: true,
         )
       rescue => e
-        expect(e.io.status[0]).to eq("404")
+        expect(e.status).to eq(404)
         raise
-      end.to raise_error(OpenURI::HTTPError, "404 Error")
+      end.to raise_error(FinalDestination::HTTPError, "404 Error")
     end
 
     it "exposes the response headers on the raised error" do
@@ -36,9 +72,9 @@ RSpec.describe FileHelper do
       expect do
         FileHelper.download(url, max_file_size: 10_000, tmp_file_name: "trouttmp")
       rescue => e
-        expect(e.io.meta["retry-after"]).to eq("120")
+        expect(e.headers["retry-after"]).to eq("120")
         raise
-      end.to raise_error(OpenURI::HTTPError, "429 Error")
+      end.to raise_error(FinalDestination::HTTPError, "429 Error")
     end
 
     it "does not follow redirects if instructed not to" do
@@ -77,7 +113,7 @@ RSpec.describe FileHelper do
       end
     end
 
-    it "correctly raises an OpenURI HTTP error if it gets a 404" do
+    it "correctly raises an HTTP error if it gets a 404" do
       url = "http://fourohfour.com/404"
 
       stub_request(:get, url).to_return(status: 404, body: "404")
@@ -90,9 +126,9 @@ RSpec.describe FileHelper do
           follow_redirect: false,
         )
       rescue => e
-        expect(e.io.status[0]).to eq("404")
+        expect(e.status).to eq(404)
         raise
-      end.to raise_error(OpenURI::HTTPError)
+      end.to raise_error(FinalDestination::HTTPError)
     end
 
     it "returns a file with the image" do
@@ -130,6 +166,24 @@ RSpec.describe FileHelper do
         expect(tmpfile).to eq(nil)
       end
 
+      it "discards a download that stops before the end of the file" do
+        response = Net::HTTPOK.new("1.1", "200", "OK")
+        FinalDestination
+          .any_instance
+          .stubs(:get)
+          .yields(response, "01234", URI("https://eviltrout.com/trout.png"))
+          .returns(nil)
+
+        tmpfile =
+          FileHelper.download(
+            "//eviltrout.com/trout.png",
+            max_file_size: 10_000,
+            tmp_file_name: "trouttmp",
+          )
+
+        expect(tmpfile).to be_nil
+      end
+
       it "is able to retain the tmpfile" do
         tmpfile =
           FileHelper.download(
@@ -158,6 +212,40 @@ RSpec.describe FileHelper do
       ensure
         tmpfile&.close
         tmpfile&.unlink
+      end
+    end
+  end
+
+  describe ".contained_path" do
+    it "returns the expanded path when it is inside one of the directories" do
+      expect(FileHelper.contained_path("/a/b/../c/d", "/x", "/a/c")).to eq("/a/c/d")
+    end
+
+    it "returns nil when the path is outside of the directories" do
+      expect(FileHelper.contained_path("/a/c", "/a/c")).to be_nil
+      expect(FileHelper.contained_path("/a/cd/e", "/a/c")).to be_nil
+      expect(FileHelper.contained_path("/a/c/../d", "/a/c")).to be_nil
+    end
+  end
+
+  describe ".contained_path_without_symlinks" do
+    it "allows a symlinked root but rejects symlinked files and directories beneath it" do
+      Dir.mktmpdir do |directory|
+        target = File.join(directory, "storage")
+        root = File.join(directory, "uploads")
+        FileUtils.mkdir_p(File.join(target, "original"))
+        File.symlink(target, root)
+        File.symlink(File.join(target, "original"), File.join(target, "alias"))
+        File.symlink(File.join(target, "original/file.png"), File.join(target, "alias.png"))
+
+        path = File.join(root, "original/file.png")
+        expect(FileHelper.contained_path_without_symlinks(path, root)).to eq(path)
+        expect(
+          FileHelper.contained_path_without_symlinks(File.join(root, "alias/file.png"), root),
+        ).to be_nil
+        expect(
+          FileHelper.contained_path_without_symlinks(File.join(root, "alias.png"), root),
+        ).to be_nil
       end
     end
   end
@@ -264,7 +352,6 @@ RSpec.describe FileHelper do
         expect(FileHelper.is_inline_safe?("photo.jpeg")).to eq(true)
         expect(FileHelper.is_inline_safe?("image.gif")).to eq(true)
         expect(FileHelper.is_inline_safe?("picture.webp")).to eq(true)
-        expect(FileHelper.is_inline_safe?("pic.avif")).to eq(true)
         expect(FileHelper.is_inline_safe?("icon.ico")).to eq(true)
       end
 
@@ -313,7 +400,7 @@ RSpec.describe FileHelper do
     describe ".inline_safe_files" do
       it "includes non-SVG images" do
         safe_files = FileHelper.inline_safe_files
-        expect(safe_files).to include("png", "jpg", "jpeg", "gif", "webp", "avif", "ico")
+        expect(safe_files).to include("png", "jpg", "jpeg", "gif", "webp", "ico")
       end
 
       it "includes PDF" do

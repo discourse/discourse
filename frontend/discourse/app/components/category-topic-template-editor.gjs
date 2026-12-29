@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -8,6 +7,7 @@ import FormTemplateChooser from "discourse/select-kit/components/form-template-c
 import DEditor from "discourse/ui-kit/d-editor";
 import DTextField from "discourse/ui-kit/d-text-field";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
+import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
 import { i18n } from "discourse-i18n";
 
 export default class CategoryTopicTemplateEditor extends Component {
@@ -89,7 +89,8 @@ export default class CategoryTopicTemplateEditor extends Component {
   }
 
   @action
-  handleTopicTitlePlaceholderChange(value) {
+  handleTopicTitlePlaceholderChange(event) {
+    const value = event.target.value;
     this.topicTitlePlaceholder = value;
     if (this.args.onChange) {
       this.args.onChange("topic_title_placeholder", value);
@@ -116,9 +117,9 @@ export default class CategoryTopicTemplateEditor extends Component {
       </label>
       <DTextField
         @id="category-topic-title-placeholder"
-        @onChange={{this.handleTopicTitlePlaceholderChange}}
         @placeholderKey="category.topic_title_placeholder_placeholder"
         @value={{this.topicTitlePlaceholder}}
+        {{on "input" this.handleTopicTitlePlaceholderChange}}
       />
     </div>
     {{#if this.siteSettings.enable_form_templates}}
@@ -133,11 +134,23 @@ export default class CategoryTopicTemplateEditor extends Component {
 
       {{#if this.showFormTemplate}}
         <div class="control-group">
-          <FormTemplateChooser
-            class="select-category-template"
-            @onChange={{this.handleFormTemplateChange}}
-            @value={{@category.form_template_ids}}
-          />
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectFormTemplate
+              class="select-category-template"
+              @identifier="category-form-templates"
+              @multiple={{true}}
+              @onChange={{this.handleFormTemplateChange}}
+              @value={{@category.form_template_ids}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <FormTemplateChooser
+              class="select-category-template"
+              @onChange={{this.handleFormTemplateChange}}
+              @value={{@category.form_template_ids}}
+            />
+          {{/if}}
 
           <p class="select-category-template__info desc">
             {{#if this.currentUser.staff}}

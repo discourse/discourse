@@ -31,3 +31,7 @@ cs:
           edit: "Upravit"
           tabs:
             settings: "Nastavení"
+        dfp_settings:
+          category: "Kategorie"
+          not_set: "Nenastaveno"
+          save: "Uložit"

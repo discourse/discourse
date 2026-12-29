@@ -4,6 +4,37 @@ class BadgeGranter
   class GrantError < StandardError
   end
 
+  class InvalidReason < StandardError
+  end
+
+  def self.post_for_reason(reason, guardian:)
+    return if reason.blank?
+
+    route = Discourse.route_for(reason)
+    unless route && %w[posts topics nested_topics].include?(route[:controller])
+      raise InvalidReason, I18n.t("invalid_grant_badge_reason_link")
+    end
+
+    post =
+      case route
+      in { controller: "posts", action: "show", id: }
+        Post.find_by(id:)
+      in { controller: "posts", action: "short_link", post_id: }
+        Post.find_by(id: post_id)
+      in { controller: "posts", action: "by_number", topic_id:, post_number: }
+        Post.find_by(topic_id:, post_number:)
+      in { controller: "topics", action: "show" } | { controller: "nested_topics" }
+        topic_id = (route[:id] || route[:topic_id]).to_i
+        post_number = route[:post_number] || 1
+        Post.find_by(topic_id:, post_number:)
+      else
+        nil
+      end
+
+    guardian.ensure_can_see!(post) if post
+    post
+  end
+
   def self.disable_queue
     @queue_disabled = true
   end
@@ -551,8 +582,7 @@ class BadgeGranter
   end
 
   def self.notification_locale(locale)
-    use_default_locale = !SiteSetting.allow_user_locale || locale.blank?
-    use_default_locale ? SiteSetting.default_locale : locale
+    SiteSetting.allowed_user_locale_values.include?(locale) ? locale : SiteSetting.default_locale
   end
 
   def self.send_notification(user_id, username, locale, badge)

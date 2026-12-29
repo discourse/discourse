@@ -18,15 +18,18 @@ module JsonApiKit
 
     attr_reader :type, :namespace, :relationships
 
-    def initialize(row, fields, type:, namespace: nil, relationships: {})
+    def initialize(row, fields, type:, namespace: nil, addressable: true, relationships: {})
       @row = row
       @fields = fields
       @type = type
       @namespace = namespace
+      @addressable = addressable
       @relationships = relationships
     end
 
     def id = @id ||= record.id.to_s
+
+    def addressable? = @addressable
 
     def identity = @identity ||= Identity.new(type:, id:)
 
@@ -38,6 +41,7 @@ module JsonApiKit
         fields,
         type:,
         namespace:,
+        addressable: addressable?,
         relationships: merge_relationships(other.relationships),
       )
     end

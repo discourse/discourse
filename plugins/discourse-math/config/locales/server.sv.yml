@@ -8,3 +8,9 @@ sv:
   site_settings:
     discourse_math_enabled: "Aktivera Discourse Math-tillägget (lägger till specialbehandling av $- och $$-block)"
     discourse_math_provider: "Standardleverantör för matematisk rendering"
+    discourse_math_enable_latex_delimiters: "Aktivera LaTeX-liknande avgränsare: \\(...\\) för matematik i löptext och \\[...\\] för blockmatematik"
+    discourse_math_mathjax_output: "Utdataformat för MathJax (endast MathJax)"
+    discourse_math_enable_menu: "Aktivera snabbmeny (endast MathJax)"
+    discourse_math_enable_accessibility: "Aktivera tillgänglighetsfunktioner (endast MathJax med snabbmeny)"
+    discourse_math_zoom_on_click: "Zooma till 175 % med Alt-klick (endast MathJax med snabbmeny)"
+    discourse_math_enable_asciimath: "Aktivera AsciiMath (specialhanterar indata som avgränsas med %; stöds endast med MathJax)"

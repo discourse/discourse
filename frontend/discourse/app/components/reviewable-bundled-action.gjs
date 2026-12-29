@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
@@ -17,7 +16,9 @@ export default class ReviewableBundledAction extends Component {
   }
 
   get bundleActions() {
-    return this.args.bundle.actions.map((bundledAction) => {
+    // Presentation can differ, but selection must resolve to the original action.
+    const { actions, dropdownActions } = this.args.bundle;
+    return (dropdownActions ?? actions).map((bundledAction) => {
       const effect = penaltyEffectDescription(
         bundledAction,
         this.args.authorPenalties

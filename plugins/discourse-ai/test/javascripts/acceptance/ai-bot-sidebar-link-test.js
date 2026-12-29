@@ -136,3 +136,35 @@ acceptance(
     });
   }
 );
+
+acceptance("AI Bot - External agent without a model", function (needs) {
+  needs.user({
+    ai_enabled_chat_bots: [],
+    ai_enabled_agents: [
+      { ...AVAILABLE_AGENT, has_default_llm: false },
+      {
+        id: 123,
+        username: "external_bot",
+        allow_personal_messages: true,
+        external_bot: true,
+        has_default_llm: false,
+      },
+    ],
+  });
+
+  needs.settings({
+    discourse_ai_enabled: true,
+    ai_bot_enabled: true,
+    ai_bot_add_to_community_section: true,
+    ai_bot_add_to_header: true,
+  });
+
+  test("shows the sidebar and header shortcuts for an external agent", async function (assert) {
+    await visit("/");
+
+    assert
+      .dom(".sidebar-section-link[data-link-name='ai-bot']")
+      .exists("adds the community link");
+    assert.dom("header .ai-bot-button").exists("adds the header shortcut");
+  });
+});

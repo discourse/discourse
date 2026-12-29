@@ -29,10 +29,10 @@ writeResolverConfig(
   }
 );
 
-const extensions = [".gjs", ".mjs", ".js", ".mts", ".gts", ".ts", ".hbs"];
+const extensions = [".gjs", ".mjs", ".js", ".mts", ".gts", ".ts"];
 
 const aliases = [
-  { find: "pretty-text", replacement: "pretty-text/addon" },
+  { find: "pretty-text", replacement: "discourse/pretty-text" },
   {
     find: "ember-buffered-proxy/helpers",
     replacement: "ember-buffered-proxy/addon/helpers",
@@ -113,7 +113,7 @@ export function buildConfig({ devMode } = {}) {
         skipPreflightCheck: true, // Skip per-file config verification
         babelrc: false, // Skip per-file `.babelrc`/`.babelignore` checks
       }),
-      wrapTestModulesPlugin(),
+      wrapTestModulesPlugin({ root: import.meta.dirname }),
       discourseChunkNamesPlugin(),
       chunkImportMapPlugin({
         root: import.meta.dirname,
@@ -130,6 +130,7 @@ export function buildConfig({ devMode } = {}) {
               importer.includes("/node_modules/") ||
               source.includes("/node_modules/") ||
               source.includes("?") ||
+              // Embroider's resolver probes for `.hbs` candidates itself.
               /\.(m?js|c?js|[mc]?ts|gjs|gts|json|s?css|hbs|wasm)$/.test(source)
             ) {
               return null;
@@ -210,7 +211,10 @@ export function buildConfig({ devMode } = {}) {
         },
       },
       brotliAssetsPlugin({ enabled: isProduction }),
-      bundleAnalyzerPlugin({ compress: isProduction }),
+      bundleAnalyzerPlugin({
+        compress: isProduction,
+        root: import.meta.dirname,
+      }),
       {
         name: "bundle-manifest",
         generateBundle(_outputOptions, bundle) {

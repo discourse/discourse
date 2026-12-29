@@ -20,6 +20,9 @@ bs_BA:
           table_type: "Tip"
         colors:
           title: "Colors"
+        design_variables:
+          type: "Tip"
+          default: "Uobičajen"
         categories:
           title: "Kategorije"
         navigation:
@@ -46,6 +49,9 @@ bs_BA:
             never: "Nikad"
           tree:
             components: "Komponenti"
+        pill:
+          neutral: "Sutra"
+          category_name: "Staff"
         tooltips:
           description: "Opis"
           header: "Header"

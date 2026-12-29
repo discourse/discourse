@@ -34,9 +34,30 @@ de:
         cant_remove: "Du kannst dein „Gefällt mir“ nicht mehr entfernen"
         unauthenticated: "Bitte registriere dich oder melde dich an, um diesem Beitrag ein „Gefällt mir“ zu geben"
     discourse_workflows:
+      node_unavailable:
+        requires_reactions: "Erfordert die Aktivierung des Reaktionen-Plug-ins"
+      nodes:
+        "action:post_reaction": "Auf Beitrag reagieren"
+        "trigger:post_reaction_changed": "Beitragsreaktion geändert"
+      node_descriptions:
+        "action:post_reaction": "Reaktion auf einen Beitrag hinzufügen oder entfernen"
+        "trigger:post_reaction_changed": "Wird ausgelöst, wenn eine Reaktion auf einen Beitrag hinzugefügt, ersetzt oder entfernt wird. Der Benutzer ist der Verfasser; der Akteur ist die Person, die reagiert hat."
+        "trigger:post_reaction_changed_v1": "Wird ausgelöst, wenn eine Reaktion auf einen Beitrag hinzugefügt, ersetzt oder entfernt wird. Der Benutzer ist die Person, die reagiert hat, nicht der Verfasser."
+      post_reaction:
+        operations:
+          add: "Reaktion hinzufügen"
+          remove: "Reaktion entfernen"
+        reaction: "Reaktion"
+        if_exists: "Falls der Benutzer bereits reagiert hat"
+        if_exists_description: "Benutzer können pro Beitrag nur eine Reaktion haben"
+        if_exists_keep: "Bisherige Reaktion beibehalten"
+        if_exists_replace: "Bisherige Reaktion ersetzen"
       post_reaction_changed:
         changes_added: "Hinzugefügt"
+        changes_replaced: "Ersetzt"
         changes_removed: "Entfernt"
+        reaction: "Reaktion"
+        reaction_description: "Nur auslösen, wenn diese Reaktion hinzugefügt, ersetzt oder entfernt wird. Leer lassen, um jede Reaktion zu berücksichtigen."
     notifications:
       reaction_1_user_multiple_posts:
         one: "reagierte auf %{count} deiner Beiträge"

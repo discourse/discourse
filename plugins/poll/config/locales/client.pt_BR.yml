@@ -57,10 +57,19 @@ pt_BR:
             one: "Escolha <strong>%{count} opção</strong>."
             other: "Escolha <strong>%{count} opções</strong>."
           between_min_and_max_options: "Escolha entre <strong>%{min} e %{max} opções</strong>."
+      vote_recorded: "Seu voto foi registrado."
+      voted_choices:
+        title: "Você votou em:"
       cast-votes:
         title: "Participe da enquete"
         label: "Votar agora!"
+        update_title: "Atualizar seu voto"
+        update_label: "Atualizar voto"
+      amend-vote:
+        title: "Alterar seu voto"
+        label: "Alterar voto"
       keep-vote:
+        title: "Voltar sem alterar seu voto"
         label: "Voltar"
       show-results:
         title: "Mostrar o resultado da enquete"
@@ -126,6 +135,7 @@ pt_BR:
       error_while_fetching_voters: "Desculpe, houve um erro ao exibir os votantes."
       error_while_exporting_results: "Desculpe, houve um erro ao exportar os resultados da pesquisa."
       ui_builder:
+        edit: Editar enquete
         title: Criar enquete
         insert: Inserir enquete
         help:
@@ -163,6 +173,7 @@ pt_BR:
           label: Permitir adicionar ou remover opções após a publicação
         poll_title:
           label: Título (opcional)
+          placeholder: Título da enquete
         poll_options:
           label: Opções (uma por linha)
           add: Adicionar opção

@@ -1,8 +1,7 @@
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import {
   click,
+  find,
   focus,
   render,
   settled,
@@ -290,7 +289,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus
             orientation="horizontal"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -483,7 +482,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1043,7 +1042,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1136,7 +1135,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -3483,6 +3482,35 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       );
   });
 
+  test('disabledItems="focusable" keeps a tab stop when every item is disabled', async function (assert) {
+    await render(
+      <template>
+        <div
+          role="toolbar"
+          {{dRovingFocus
+            orientation="horizontal"
+            itemSelector=".item"
+            disabledItems="focusable"
+          }}
+        >
+          {{! eslint-disable-next-line ember/template-no-nested-interactive }}
+          <button aria-disabled="true" class="item a">A</button>
+          {{! eslint-disable-next-line ember/template-no-nested-interactive }}
+          <button aria-disabled="true" class="item b">B</button>
+        </div>
+      </template>
+    );
+
+    assert
+      .dom(".a")
+      .hasAttribute(
+        "tabindex",
+        "0",
+        "the first item holds the stop, so Tab can still reach the group"
+      );
+    assert.dom(".b").hasAttribute("tabindex", "-1");
+  });
+
   test('disabledItems="focusable" still refuses to activate the item', async function (assert) {
     const activated = [];
     const onActivate = (item) => activated.push(item.className);
@@ -3907,3 +3935,431 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       );
   });
 });
+
+module(
+  "Integration | ui-kit | Modifier | dRovingFocus | sticky leading navigation",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("vertical arrows cross a logical gap in either direction with the default orientation", async function (assert) {
+      let api;
+      const register = (value) => (api = value);
+      const jumps = [];
+      const jump = (index, direction) => jumps.push([index, direction]);
+      await render(
+        <template>
+          <input
+            aria-controls="sticky-list"
+            aria-expanded="true"
+            aria-label="Choices"
+            class="controller"
+            role="combobox"
+          />
+          <div
+            id="sticky-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              logicalCount=100
+              activeClass="--active"
+              onRegisterApi=register
+              onJump=jump
+            }}
+          >
+            <div data-logical-index="0" id="leading" role="option">Action</div>
+            <div
+              data-logical-index="50"
+              id="window-start"
+              role="option"
+            >Fifty</div>
+            <div data-logical-index="51" id="window-next" role="option">Fifty
+              one</div>
+          </div>
+        </template>
+      );
+      api.focusLogicalIndex(0);
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert.deepEqual(
+        jumps,
+        [[1, "forward"]],
+        "Down requests the missing logical neighbour"
+      );
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "leading",
+          "it does not activate the distant mounted row"
+        );
+      api.focusLogicalIndex(50);
+      await triggerKeyEvent(".controller", "keydown", "ArrowUp");
+      assert.deepEqual(
+        jumps,
+        [
+          [1, "forward"],
+          [49, "backward"],
+        ],
+        "Up requests the missing previous neighbour"
+      );
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "window-next",
+          "adjacent mounted rows still navigate directly"
+        );
+    });
+    test("a mounted neighbour that is skipped is not treated as a gap", async function (assert) {
+      let api;
+      const register = (value) => (api = value);
+      const jumps = [];
+      const jump = (index, direction) => jumps.push([index, direction]);
+      await render(
+        <template>
+          <input
+            aria-controls="skip-list"
+            aria-expanded="true"
+            aria-label="Choices"
+            class="controller"
+            role="combobox"
+          />
+          <div
+            id="skip-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              logicalCount=100
+              activeClass="--active"
+              onRegisterApi=register
+              onJump=jump
+            }}
+          >
+            <div data-logical-index="0" id="row-0" role="option">Zero</div>
+            <div
+              aria-disabled="true"
+              data-logical-index="1"
+              id="row-1"
+              role="option"
+            >One</div>
+            <div data-logical-index="2" id="row-2" role="option">Two</div>
+          </div>
+        </template>
+      );
+      api.focusLogicalIndex(0);
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert.deepEqual(jumps, [], "nothing is requested");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "row-2",
+          "Down steps past the disabled row to the next enabled one"
+        );
+      await triggerKeyEvent(".controller", "keydown", "ArrowUp");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "row-0",
+          "and Up steps back past it"
+        );
+    });
+
+    test("an unhandled gap leaves the arrow available to its surrounding scroller", async function (assert) {
+      let api;
+      const register = (value) => (api = value);
+      await render(
+        <template>
+          <input
+            aria-controls="gap-list"
+            aria-expanded="true"
+            aria-label="Choices"
+            class="gap-controller"
+            role="combobox"
+          />
+          <div
+            id="gap-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".gap-controller"
+              itemSelector="[role=option]"
+              logicalCount=100
+              activeClass="--active"
+              onRegisterApi=register
+            }}
+          >
+            <div
+              data-logical-index="0"
+              id="gap-leading"
+              role="option"
+            >Action</div>
+            <div
+              data-logical-index="50"
+              id="gap-window"
+              role="option"
+            >Fifty</div>
+          </div>
+        </template>
+      );
+      api.focusLogicalIndex(0);
+      const event = new KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+        cancelable: true,
+      });
+      find(".gap-controller").dispatchEvent(event);
+      await settled();
+      assert.false(
+        event.defaultPrevented,
+        "a missing neighbour without a jump handler leaves native scrolling available"
+      );
+      assert
+        .dom(".gap-controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "gap-leading",
+          "the cursor does not skip the missing rows"
+        );
+    });
+  }
+);
+
+module(
+  "Integration | ui-kit | Modifier | dRovingFocus | entry seeds skip disabled items",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    for (const strategy of ["active-descendant", "roving-tabindex"]) {
+      for (const entry of ["first", "selected-or-first", "selected-or-none"]) {
+        test(`${strategy}: ${entry} skips disabled entry candidates but navigation reaches them`, async function (assert) {
+          let api;
+          const register = (value) => (api = value);
+          const reset = tracked(0);
+          const onActivate = sinon.spy();
+
+          await render(
+            <template>
+              <div
+                aria-controls="u1c-list"
+                class="controller"
+                role="combobox"
+                tabindex="0"
+              ></div>
+              <div
+                id="u1c-list"
+                role="listbox"
+                {{dRovingFocus
+                  focusStrategy=strategy
+                  controllerElement=".controller"
+                  orientation="vertical"
+                  disabledItems="focusable"
+                  entryFocus=entry
+                  resetKey=reset.value
+                  itemSelector="[role=option]"
+                  activeClass="--active"
+                  onActivate=onActivate
+                  onRegisterApi=register
+                }}
+              >
+                <button
+                  aria-disabled="true"
+                  aria-selected="true"
+                  class="disabled"
+                  role="option"
+                >Disabled selected</button>
+                <button class="enabled" role="option">Enabled</button>
+                <button aria-disabled="true" class="last" role="option">Disabled
+                  last</button>
+              </div>
+            </template>
+          );
+
+          const enabled = find(".enabled");
+          const expected = entry === "selected-or-none" ? null : enabled;
+          assert.strictEqual(
+            api.currentItem(),
+            expected,
+            "only enabled rows can seed entry"
+          );
+          api.focusElement(enabled);
+          const controller =
+            strategy === "active-descendant" ? find(".controller") : enabled;
+          await triggerKeyEvent(controller, "keydown", "ArrowUp");
+          assert.strictEqual(
+            api.currentItem(),
+            find(".disabled"),
+            "arrows reach the disabled selected row"
+          );
+          await triggerKeyEvent(
+            strategy === "active-descendant" ? controller : find(".disabled"),
+            "keydown",
+            "Enter"
+          );
+          assert.true(
+            onActivate.notCalled,
+            "disabled entry candidates remain inoperable"
+          );
+
+          reset.value++;
+          await settled();
+          assert.strictEqual(
+            strategy === "active-descendant"
+              ? api.currentItem()
+              : find('[role=option][tabindex="0"]'),
+            expected,
+            "reset applies the seed rule again"
+          );
+        });
+      }
+    }
+
+    test("active-descendant: all-disabled results stay seedless until deliberate navigation", async function (assert) {
+      const items = tracked([]);
+      let api;
+      const register = (value) => (api = value);
+      await render(
+        <template>
+          <div
+            aria-controls="u1c-list"
+            class="controller"
+            role="combobox"
+            tabindex="0"
+          ></div>
+          <div
+            id="u1c-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".controller"
+              activeClass="--active"
+              disabledItems="focusable"
+              entryFocus="first"
+              itemSelector="[role=option]"
+              itemsKey=items.value
+              onRegisterApi=register
+            }}
+          >
+            {{#each items.value as |item|}}<div
+                aria-disabled="true"
+                role="option"
+              >{{item}}</div>{{/each}}
+          </div>
+        </template>
+      );
+      items.value = ["Unavailable A", "Unavailable B"];
+      await settled();
+      assert.strictEqual(
+        api.currentItem(),
+        null,
+        "async arrival does not seed a disabled row"
+      );
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert
+        .dom(api.currentItem())
+        .hasText(
+          "Unavailable A",
+          "deliberate navigation reaches the first row"
+        );
+    });
+  }
+);
+
+module(
+  "Integration | ui-kit | Modifier | dRovingFocus | active-descendant reveal",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("reveal: a row stops at the scroll padding it moves toward, and one too tall for the space above the bottom padding shows from its start", async function (assert) {
+      // The top padding stands for a 40px pinned header and a 16px gap.
+      await render(
+        <template>
+          <div
+            aria-controls="reveal-listbox"
+            class="controller"
+            role="combobox"
+            tabindex="0"
+          ></div>
+          <div
+            class="scroller"
+            id="reveal-listbox"
+            role="listbox"
+            style="position: relative; box-sizing: content-box; height: 200px; overflow-y: auto; border: 2px solid; scroll-padding: 56px 0 16px"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              entryFocus="none"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              activeClass="--active"
+            }}
+          >
+            <div class="a" role="option" style="height: 40px">A</div>
+            <div class="b" role="option" style="height: 40px">B</div>
+            <div class="c" role="option" style="height: 40px">C</div>
+            <div class="d" role="option" style="height: 140px">D</div>
+            <div class="x" role="option" style="height: 40px">X</div>
+            <div class="e" role="option" style="height: 220px">E</div>
+            <div class="f" role="option" style="height: 40px">F</div>
+          </div>
+        </template>
+      );
+      const scroller = find(".scroller");
+      const top = (selector) => find(selector).offsetTop - scroller.scrollTop;
+      const press = (key) => triggerKeyEvent(".controller", "keydown", key);
+
+      await focus(".controller");
+      for (let step = 0; step < 4; step++) {
+        await press("ArrowDown");
+      }
+
+      assert.dom(".d").hasClass("--active");
+      assert.strictEqual(
+        top(".d"),
+        44,
+        "a row that fits above the bottom padding stops there, even into the top padding"
+      );
+
+      await press("ArrowDown");
+
+      assert.strictEqual(
+        top(".x"),
+        144,
+        "the next row moves in only as far as the bottom padding"
+      );
+
+      await press("ArrowUp");
+
+      assert.dom(".d").hasClass("--active");
+      assert.strictEqual(
+        top(".d"),
+        56,
+        "moving back up shows the row below the top padding"
+      );
+
+      await press("ArrowDown");
+      await press("ArrowDown");
+
+      assert.dom(".e").hasClass("--active");
+      assert.strictEqual(
+        top(".e"),
+        56,
+        "a row too tall for the space above the bottom padding shows from its start"
+      );
+
+      await press("ArrowDown");
+      await press("ArrowUp");
+
+      assert.dom(".e").hasClass("--active");
+      assert.strictEqual(
+        top(".e"),
+        56,
+        "moving back up to it shows it from its start again"
+      );
+    });
+  }
+);

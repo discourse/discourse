@@ -12,7 +12,8 @@
     }
   }
 
-  .combo-box .combo-box-header {
+  .combo-box .combo-box-header,
+  :where(.d-select__trigger).--control:not(.--multiple) {
     background: var(--secondary);
     color: var(--primary);
     border: 1px solid var(--input-border-color);
@@ -39,13 +40,17 @@
   gap: var(--nav-space);
   padding: 0 var(--nav-horizontal-padding);
   margin-bottom: var(--nav-space);
-}
 
-#navigation-bar {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0;
-  margin-right: auto;
+  > .horizontal-overflow-nav {
+    // Leave room for a pill and the scroll buttons before the controls wrap.
+    flex: 1 1 8em;
+  }
+
+  > .nav-pills {
+    flex-wrap: wrap;
+    margin: 0;
+    margin-inline-end: auto;
+  }
 }
 
 .navigation-controls {
@@ -95,7 +100,8 @@
 
   @include viewport.from(sm) {
     // only target the top-level li, not dropdowns
-    .select-kit {
+    .select-kit,
+    .d-select:not(.--list) {
       align-self: stretch;
       height: 100%;
     }

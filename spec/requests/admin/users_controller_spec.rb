@@ -374,6 +374,29 @@ RSpec.describe Admin::UsersController do
         include("can_be_suspended" => true, "can_be_silenced" => true),
       )
     end
+
+    it "loads second-factor status in batches" do
+      SiteSetting.enable_local_logins = false
+      SiteSetting.enforce_second_factor_on_external_auth = true
+
+      totp_user = Fabricate(:user, ip_address: user.ip_address)
+      security_key_user = Fabricate(:user, ip_address: user.ip_address)
+      passkey_user = Fabricate(:user, ip_address: user.ip_address)
+      Fabricate(:user_second_factor_totp, user: totp_user)
+      Fabricate(:user_security_key, user: security_key_user)
+      Fabricate(:passkey_with_random_credential, user: passkey_user)
+
+      queries = track_sql_queries { get "/admin/users/#{user.id}/similar-users.json" }
+
+      expect(response.status).to eq(200)
+      users_by_id =
+        response.parsed_body["users"].index_by { |serialized_user| serialized_user["id"] }
+      expect(users_by_id[totp_user.id]["second_factor_enabled"]).to eq(true)
+      expect(users_by_id[security_key_user.id]["second_factor_enabled"]).to eq(true)
+      expect(users_by_id[passkey_user.id]).not_to have_key("second_factor_enabled")
+      expect(queries.count { |query| query.include?('FROM "user_second_factors"') }).to eq(1)
+      expect(queries.count { |query| query.include?('FROM "user_security_keys"') }).to eq(1)
+    end
   end
 
   describe "#approve" do
@@ -531,7 +554,7 @@ RSpec.describe Admin::UsersController do
   end
 
   describe "#suspend" do
-    fab!(:created_post, :post)
+    fab!(:created_post) { Fabricate(:post, user:) }
     fab!(:other_user, :user)
     let(:suspend_params) do
       { suspend_until: 5.hours.from_now, reason: "because of this post", post_id: created_post.id }
@@ -593,6 +616,34 @@ RSpec.describe Admin::UsersController do
 
       include_examples "suspension of active user possible"
       include_examples "suspension of staff users"
+
+      it "emails the preset reason in the recipient's locale at delivery time" do
+        SiteSetting.allowed_user_locales = "all"
+        message = "Please follow the community guidelines."
+        reason_key = "admin_js.admin.user.suspend_reasons.combative"
+
+        put "/admin/users/#{user.id}/suspend.json",
+            params: {
+              suspend_until: 1.day.from_now,
+              reason_key: "combative",
+              message:,
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.dig("suspension", "suspend_reason")).to eq(
+          I18n.t(reason_key, locale: :en),
+        )
+        expect(user.suspend_record.details).to eq(
+          "#{I18n.t(reason_key, locale: :en)}\n\n#{message}",
+        )
+
+        user.update!(locale: "de")
+        Jobs::CriticalUserEmail.drain
+
+        email = ActionMailer::Base.deliveries.sole
+        expect(email.to).to eq([user.email])
+        expect(email.text_part.body.decoded).to include(I18n.t(reason_key, locale: :de), message)
+      end
 
       it "checks if user is suspended" do
         put "/admin/users/#{user.id}/suspend.json",
@@ -711,7 +762,7 @@ RSpec.describe Admin::UsersController do
         end
 
         it "preserves category topics" do
-          c = Fabricate(:category_with_definition)
+          c = Fabricate(:category_with_definition, user:)
           cat_post = c.topic.posts.first
           put(
             "/admin/users/#{user.id}/suspend.json",
@@ -723,7 +774,7 @@ RSpec.describe Admin::UsersController do
         end
 
         it "preserves category topics when deleting replies" do
-          c = Fabricate(:category_with_definition)
+          c = Fabricate(:category_with_definition, user:)
           cat_post = c.topic.posts.first
           put(
             "/admin/users/#{user.id}/suspend.json",
@@ -839,8 +890,8 @@ RSpec.describe Admin::UsersController do
       include_examples "suspension of active user possible"
       include_examples "suspension of staff users"
 
-      it "cannot edit an arbitrary static doc post unrelated to the suspended user" do
-        static_doc_post = Fabricate(:post)
+      it "cannot edit a static doc post" do
+        static_doc_post = Fabricate(:post, user:)
         SiteSetting.tos_topic_id = static_doc_post.topic_id
 
         put "/admin/users/#{user.id}/suspend.json",
@@ -877,6 +928,48 @@ RSpec.describe Admin::UsersController do
         expect(user.suspended_at).to be_nil
         expect(user.suspended_till).to be_nil
         expect(user.suspend_record).to be_nil
+      end
+    end
+
+    context "with a users:suspend API key restricted to one user" do
+      fab!(:restricted_api_key, refind: false) do
+        Fabricate(
+          :api_key,
+          user: admin,
+          api_key_scopes: [
+            Fabricate.build(
+              :api_key_scope,
+              resource: "users",
+              action: "suspend",
+              allowed_parameters: {
+                "user_id" => [user.id.to_s],
+              },
+            ),
+          ],
+        )
+      end
+
+      it "suspends the allowed user" do
+        put "/admin/users/#{user.id}/suspend.json",
+            params: suspend_params,
+            headers: {
+              HTTP_API_KEY: restricted_api_key.key,
+            }
+
+        expect(response.status).to eq(200)
+        expect(user.reload).to be_suspended
+      end
+
+      it "refuses to suspend other users alongside the allowed user" do
+        put "/admin/users/#{user.id}/suspend.json",
+            params: suspend_params.merge(other_user_ids: [other_user.id]),
+            headers: {
+              HTTP_API_KEY: restricted_api_key.key,
+            }
+
+        expect(response.status).to eq(404)
+        expect(user.reload).not_to be_suspended
+        expect(other_user.reload).not_to be_suspended
       end
     end
   end
@@ -1539,14 +1632,24 @@ RSpec.describe Admin::UsersController do
         expect(another_user.primary_group_id).to eq(nil)
       end
 
-      it "remove user's primary group" do
+      it "removes the user's primary group and matching title" do
+        group.update!(primary_group: true, title: "Group title")
         group.add(another_user)
+        expect(another_user.reload.primary_group_id).to eq(group.id)
 
         put "/admin/users/#{another_user.id}/primary_group.json", params: { primary_group_id: "" }
 
         expect(response.status).to eq(200)
         another_user.reload
         expect(another_user.primary_group_id).to eq(nil)
+        expect(another_user.title).to eq(nil)
+      end
+
+      it "allows clearing an already empty primary group" do
+        put "/admin/users/#{another_user.id}/primary_group.json", params: { primary_group_id: "" }
+
+        expect(response.status).to eq(200)
+        expect(another_user.reload.primary_group_id).to eq(nil)
       end
 
       it "updates user's title when it matches the previous primary group title" do
@@ -1604,6 +1707,31 @@ RSpec.describe Admin::UsersController do
 
       context "when moderators_manage_groups site setting is disabled" do
         before { SiteSetting.moderators_manage_groups = false }
+
+        it "preserves the primary group and title when the moderator cannot manage the group" do
+          group.update!(primary_group: true, title: "Group title")
+          group.add(another_user)
+          expect(another_user.reload.primary_group_id).to eq(group.id)
+          expect(another_user.title).to eq(group.title)
+
+          put "/admin/users/#{another_user.id}/primary_group.json", params: { primary_group_id: "" }
+
+          expect(another_user.reload.primary_group_id).to eq(group.id)
+          expect(another_user.title).to eq(group.title)
+          expect(response.status).to eq(403)
+          expect(response.parsed_body["errors"]).to include(I18n.t("invalid_access"))
+        end
+
+        it "allows a moderator who owns the group to remove it as primary group" do
+          group.update!(primary_group: true)
+          group.add(another_user)
+          group.add_owner(moderator)
+
+          put "/admin/users/#{another_user.id}/primary_group.json", params: { primary_group_id: "" }
+
+          expect(response.status).to eq(200)
+          expect(another_user.reload.primary_group_id).to eq(nil)
+        end
 
         it "prevents setting primary group with a 403 response" do
           group.add(another_user)
@@ -1747,9 +1875,10 @@ RSpec.describe Admin::UsersController do
       end
 
       context "with param block_url" do
+        fab!(:linked_post) { Fabricate(:post_with_external_links, user: delete_me) }
+
         before do
-          @post = Fabricate(:post_with_external_links, user: delete_me)
-          TopicLink.extract_from(@post)
+          TopicLink.extract_from(linked_post)
 
           @urls =
             TopicLink
@@ -2037,6 +2166,29 @@ RSpec.describe Admin::UsersController do
       include_examples "bulk user suspension possible" do
         let(:current_user) { admin }
       end
+
+      it "localizes permanent suspension emails for each recipient" do
+        SiteSetting.allowed_user_locales = "all"
+        user.update!(locale: "de")
+        other_user = Fabricate(:user, locale: "en")
+        enable_dsa_reporting
+
+        put "/admin/users/suspend-bulk.json",
+            params: {
+              user_ids: [user.id, other_user.id],
+              reason_key: "combative",
+              suspend_until: 101.years.from_now,
+            }
+
+        expect(response).to have_http_status(:ok)
+        Jobs::CriticalUserEmail.drain
+
+        emails = ActionMailer::Base.deliveries.index_by { |email| email.to.sole }
+        [user, other_user].each do |recipient|
+          reason = I18n.t("admin_js.admin.user.suspend_reasons.combative", locale: recipient.locale)
+          expect(emails.fetch(recipient.email).text_part.body.decoded).to include(reason)
+        end
+      end
     end
 
     context "when logged in as a moderator" do
@@ -2105,6 +2257,39 @@ RSpec.describe Admin::UsersController do
         expect(response.status).to eq(404)
         expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
         expect(reg_user.active).to eq(false)
+      end
+    end
+
+    context "when the user has a configured developer email" do
+      fab!(:developer_user) do
+        Fabricate(:inactive_user, username: "dev_account", email: "dev@example.com")
+      end
+      fab!(:email_domain_group) do
+        Fabricate(:group, automatic_membership_email_domains: "example.com")
+      end
+
+      before { Rails.configuration.stubs(:developer_emails).returns(["dev@example.com"]) }
+
+      it "prevents a moderator from activating the account" do
+        sign_in(moderator)
+
+        put "/admin/users/#{developer_user.id}/activate.json"
+
+        expect(response.status).to eq(403)
+        expect(developer_user.reload).not_to be_active
+        expect(developer_user.email_tokens.where(confirmed: true)).to be_empty
+        expect(email_domain_group.users.reload).not_to include(developer_user)
+      end
+
+      it "prevents an admin from activating the account" do
+        sign_in(admin)
+
+        put "/admin/users/#{developer_user.id}/activate.json"
+
+        expect(response.status).to eq(403)
+        expect(developer_user.reload).not_to be_active
+        expect(developer_user.email_tokens.where(confirmed: true)).to be_empty
+        expect(email_domain_group.users.reload).not_to include(developer_user)
       end
     end
   end
@@ -2278,19 +2463,39 @@ RSpec.describe Admin::UsersController do
         expect(reg_user.silenced_till).to eq(future_date)
       end
 
-      it "sends the provided message" do
-        expect do
-          put "/admin/users/#{reg_user.id}/silence.json",
-              params: {
-                reason: "none of your biz",
-                silenced_till: 666.hours.from_now,
-                message: "Email this to the user",
-              }
-        end.to change { Jobs::CriticalUserEmail.jobs.size }.by(1)
+      it "includes the moderator’s message in the silenced user’s inbox notice" do
+        put "/admin/users/#{reg_user.id}/silence.json",
+            params: {
+              reason: "Spam",
+              silenced_till: 1.day.from_now,
+              message: "Please stop posting referral links.",
+            }
 
-        expect(response.status).to eq(200)
-        reg_user.reload
-        expect(reg_user).to be_silenced
+        expect(response).to have_http_status(:ok)
+        notice = Topic.private_messages_for_user(reg_user).sole.first_post
+        expect(notice.raw).to include("Please stop posting referral links.")
+      end
+
+      it "localizes the preset reason for each silenced user's inbox notice" do
+        SiteSetting.allowed_user_locales = "all"
+        reg_user.update!(locale: "de")
+        other_user.update!(locale: "en")
+        message = "Please follow the community guidelines."
+
+        put "/admin/users/#{reg_user.id}/silence.json",
+            params: {
+              reason_key: "combative",
+              silenced_till: 1.day.from_now,
+              other_user_ids: [other_user.id],
+              message:,
+            }
+
+        expect(response).to have_http_status(:ok)
+        [reg_user, other_user].each do |recipient|
+          reason = I18n.t("admin_js.admin.user.suspend_reasons.combative", locale: recipient.locale)
+          notice = Topic.private_messages_for_user(recipient).sole.first_post
+          expect(notice.raw).to include("#{reason}\n\n#{message}")
+        end
       end
 
       it "checks if user is silenced" do
@@ -2448,6 +2653,22 @@ RSpec.describe Admin::UsersController do
       before { sign_in(admin) }
 
       include_examples "unsilencing user possible"
+
+      it "does not send the unsilence PM on behalf of a non-staff account holding a stale site_contact_username" do
+        non_staff = Fabricate(:user, username: "helpdesk")
+        SiteSetting.site_contact_username = non_staff.username
+
+        put "/admin/users/#{reg_user.id}/unsilence.json"
+        expect(response.status).to eq(200)
+
+        reg_user.reload
+        expect(reg_user.silenced?).to eq(false)
+
+        pm = Topic.private_messages_for_user(reg_user).sole
+        expect(pm.user).to be_staff
+        expect(pm.user).not_to eq(non_staff)
+        expect(pm.allowed_users).not_to include(non_staff)
+      end
     end
 
     context "when logged in as a moderator" do
@@ -2737,6 +2958,21 @@ RSpec.describe Admin::UsersController do
         expect(user.email).to eq("bob2@bob.com")
         expect(user.name).to eq("Bill")
         expect(user.username).to eq("Hokli")
+      end
+
+      it "syncs a suspended user" do
+        suspended_user = Fabricate(:user, suspended_till: 1.day.from_now)
+        Fabricate(:single_sign_on_record, user: suspended_user, external_id: "1")
+
+        sso.name = "Bill"
+        sso.username = suspended_user.username
+        sso.email = suspended_user.email
+        sso.external_id = "1"
+
+        post "/admin/users/sync_sso.json", params: Rack::Utils.parse_query(sso.payload)
+
+        expect(response.status).to eq(200)
+        expect(suspended_user.reload.name).to eq("Bill")
       end
 
       it "can sync up with the sso without email" do
@@ -3222,6 +3458,14 @@ RSpec.describe Admin::UsersController do
 
     context "when logged in as an admin" do
       before { sign_in(admin) }
+
+      it "rejects self-merges without enqueueing a job" do
+        expect do
+          post "/admin/users/#{user.id}/merge.json", params: { target_username: user.username }
+        end.not_to change { Jobs::MergeUser.jobs.size }
+
+        expect(response.status).to eq(403)
+      end
 
       it "merges the source user into the target user" do
         Jobs.run_immediately!

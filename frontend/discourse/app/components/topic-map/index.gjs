@@ -18,7 +18,6 @@ const TopicMap = <template>
       </section>
 
       <PluginOutlet
-        @defaultGlimmer={{true}}
         @name="topic-map-expanded-after"
         @outletArgs={{lazyHash topic=@model postStream=@postStream}}
       />

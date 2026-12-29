@@ -17,6 +17,11 @@ ru:
         few: "редактируют"
         many: "редактируют"
         other: "редактируют"
+      translating:
+        one: "перевод"
+        few: "переводят"
+        many: "переводят"
+        other: "переводят"
       replying_to_topic:
         one: "отвечает"
         few: "отвечают"

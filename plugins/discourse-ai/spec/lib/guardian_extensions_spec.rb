@@ -152,4 +152,31 @@ describe DiscourseAi::GuardianExtensions do
       expect(anon_guardian.can_see_gists?).to eq(false)
     end
   end
+
+  describe "#can_request_chat_summary?" do
+    before { assign_agent_to(:ai_chat_summarization_agent, [group.id]) }
+
+    it "allows logged-in users in an allowed group when summarization is enabled" do
+      expect(guardian.can_request_chat_summary?).to eq(true)
+    end
+
+    it "denies anonymous users and users outside allowed groups" do
+      expect(anon_guardian.can_request_chat_summary?).to eq(false)
+      expect(Guardian.new(Fabricate(:user)).can_request_chat_summary?).to eq(false)
+    end
+
+    it "denies access when summarization is disabled" do
+      SiteSetting.ai_summarization_enabled = false
+
+      expect(guardian.can_request_chat_summary?).to eq(false)
+    end
+
+    it "uses ai_chat_summarization_agent independently of ai_summarization_agent" do
+      assign_agent_to(:ai_summarization_agent, [group.id])
+      assign_agent_to(:ai_chat_summarization_agent, [])
+
+      expect(guardian.can_request_summary?).to eq(true)
+      expect(guardian.can_request_chat_summary?).to eq(false)
+    end
+  end
 end

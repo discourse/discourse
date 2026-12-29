@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { type ComponentLike } from "@glint/template";
 import curryComponent from "ember-curry-component";
 import { modifier } from "ember-modifier";
 import DFloatBody from "discourse/float-kit/components/d-float-body";
+import DFloatModal from "discourse/float-kit/components/d-float-modal";
 import {
   type FloatCallback,
   type FloatCloseOptions,
@@ -14,10 +14,8 @@ import {
   type MenuOptions,
 } from "discourse/float-kit/lib/constants";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
-import FloatKitNotifyPositioned from "discourse/float-kit/modifiers/notify-positioned";
 import { isTesting } from "discourse/lib/environment";
 import DButton from "discourse/ui-kit/d-button";
-import DModal from "discourse/ui-kit/d-modal";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 /** The object yielded to each of the menu's blocks and passed to a rendered component. */
@@ -31,7 +29,10 @@ export interface DMenuComponentArgs<Data = unknown> {
   /** The `@data` passed to the menu. */
   data?: Data;
 
-  /** Whether the menu is currently open — reflects the live instance state. */
+  /**
+   * Whether the menu is open — reflects the live instance state. It stays true while a closing
+   * menu fades out, after its trigger already reports it collapsed.
+   */
   expanded: boolean;
 
   /**
@@ -231,6 +232,11 @@ export default class DMenu<Data = unknown> extends Component<
     }>;
   }
 
+  /** Whether the trigger reports the menu open: not from the moment a close starts. */
+  get triggerExpanded(): boolean {
+    return this.menuInstance.expanded && !this.menuInstance.closing;
+  }
+
   /**
    * Filling the gaps with defaults here would produce the same merged options, but it would erase
    * the difference between "left unset" and "explicitly set to the default", which the instance
@@ -284,7 +290,7 @@ export default class DMenu<Data = unknown> extends Component<
 
   <template>
     <this.triggerComponent
-      aria-expanded={{if this.menuInstance.expanded "true" "false"}}
+      aria-expanded={{if this.triggerExpanded "true" "false"}}
       class={{dConcatClass
         "fk-d-menu__trigger"
         (if this.menuInstance.expanded "-expanded")
@@ -308,23 +314,12 @@ export default class DMenu<Data = unknown> extends Component<
 
     {{#if this.menuInstance.expanded}}
       {{#if this.menuInstance.renderInModal}}
-        <DModal
-          aria-label={{this.options.ariaLabel}}
-          class={{dConcatClass
-            "fk-d-menu-modal"
-            (concat this.options.identifier "-content")
-            @contentClass
-            @class
-          }}
-          data-content
-          data-identifier={{this.options.identifier}}
+        <DFloatModal
           @autofocus={{this.options.autofocus}}
-          @closeModal={{this.menuInstance.close}}
-          @hideHeader={{true}}
           @inline={{(isTesting)}}
-          {{FloatKitNotifyPositioned this.menuInstance}}
+          @instance={{this.menuInstance}}
+          @mainClass={{dConcatClass @contentClass @class}}
         >
-          <div aria-hidden="true" class="fk-d-menu-modal__grip"></div>
           {{#if (has-block)}}
             {{yield this.componentArgs}}
           {{else if (has-block "content")}}
@@ -337,7 +332,7 @@ export default class DMenu<Data = unknown> extends Component<
           {{else if this.options.content}}
             {{this.options.content}}
           {{/if}}
-        </DModal>
+        </DFloatModal>
       {{else}}
         <DFloatBody
           @inline={{this.options.inline}}

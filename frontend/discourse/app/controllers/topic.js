@@ -256,10 +256,8 @@ export default class TopicController extends Controller {
     );
   }
 
-  @computed("canEditTopicFeaturedLink", "buffered.featured_link")
   get canRemoveTopicFeaturedLink() {
-    // TODO (devxp) we need a buffered proxy that works with tracked properties
-    return this.canEditTopicFeaturedLink && this.get("buffered.featured_link");
+    return this.canEditTopicFeaturedLink && this.buffered.featured_link;
   }
 
   @cached
@@ -344,11 +342,9 @@ export default class TopicController extends Controller {
     return this.currentUser?.can_send_private_messages;
   }
 
-  @computed("buffered.category_id")
   get minimumRequiredTags() {
     return (
-      Category.findById(this.get("buffered.category_id"))
-        ?.minimumRequiredTags || 0 // TODO (devxp) we need a buffered proxy that works with tracked properties
+      Category.findById(this.buffered.category_id)?.minimumRequiredTags || 0
     );
   }
 
@@ -1341,6 +1337,11 @@ export default class TopicController extends Controller {
   }
 
   @action
+  updateTranslationTitle(title) {
+    this.translationTitle = title;
+  }
+
+  @action
   cancelEditingTopic() {
     this.set("editingTopic", false);
     this.buffered.discardChanges();
@@ -1720,6 +1721,7 @@ export default class TopicController extends Controller {
     if (data.reload_topic) {
       topic.reload(opts).then(() => {
         this.appEvents.trigger("header:update-topic", topic);
+        this.appEvents.trigger("topic:reloaded", topic);
         if (data.refresh_stream) {
           this.send("postChangedRoute", currentPostNumber || 1);
           postStream.refresh({ nearPost: currentPostNumber });
@@ -1880,9 +1882,10 @@ export default class TopicController extends Controller {
     const topic = this.model;
 
     if (data.reload_topic) {
-      topic
-        .reload()
-        .then(() => this.appEvents.trigger("header:update-topic", topic));
+      topic.reload().then(() => {
+        this.appEvents.trigger("header:update-topic", topic);
+        this.appEvents.trigger("topic:reloaded", topic);
+      });
       return;
     }
 
@@ -2175,31 +2178,16 @@ export default class TopicController extends Controller {
 
     postStream
       .loadNearestPostToDate(date)
-      .then((post) => {
-        DiscourseURL.routeTo(
-          this.model.urlForPostNumber(post.get("post_number"))
-        );
-      })
+      .then((post) => this._jumpToPostNumber(post.post_number))
       .catch(() => {
         this._jumpToIndex(postStream.get("topic.highest_post_number"));
       });
   }
 
   _jumpToPostNumber(postNumber) {
-    const postStream = this.get("model.postStream");
-    const post = postStream
-      .get("posts")
-      .find((item) => item.post_number === postNumber);
-
-    if (post) {
-      DiscourseURL.routeTo(
-        this.model.urlForPostNumber(post.get("post_number"))
-      );
-    } else {
-      postStream.loadPostByPostNumber(postNumber).then((p) => {
-        DiscourseURL.routeTo(this.model.urlForPostNumber(p.get("post_number")));
-      });
-    }
+    DiscourseURL.routeTo(this.model.urlForPostNumber(postNumber), {
+      keepFilter: true,
+    });
   }
 
   async _jumpToPostId(postId) {
@@ -2225,9 +2213,7 @@ export default class TopicController extends Controller {
       }
     }
 
-    DiscourseURL.routeTo(this.model.urlForPostNumber(post.post_number), {
-      keepFilter: true,
-    });
+    this._jumpToPostNumber(post.post_number);
   }
 
   _modifyTopicBookmark(bookmark) {

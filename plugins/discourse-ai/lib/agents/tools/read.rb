@@ -6,6 +6,8 @@ module DiscourseAi
 
     module Tools
       class Read < Tool
+        include ForumRead
+
         def self.signature
           {
             name: name,
@@ -48,10 +50,10 @@ module DiscourseAi
 
         def invoke
           not_found = { topic_id: topic_id, description: "Topic not found" }
-          guardian = Guardian.new(context.user) if options[:read_private] && context.user
-          guardian ||= Guardian.new
+          guardian = forum_guardian
 
           @title = ""
+          @url = nil
 
           topic = Topic.find_by(id: topic_id.to_i)
           return not_found if !topic || !guardian.can_see?(topic)
@@ -72,15 +74,20 @@ module DiscourseAi
           title: #{topic.title}
           TEXT
 
-          category_names = [
-            topic.category&.parent_category&.name,
-            topic.category&.name,
-          ].compact.join(" ")
+          category_names =
+            DiscourseAi::Utils::Search.category_breadcrumb(topic.category, guardian, separator: " ")
           content << "\ncategories: #{category_names}" if category_names.present?
 
-          if topic.tags.length > 0
-            tags = DiscourseTagging.filter_visible(topic.tags, Guardian.new)
-            content << "\ntags: #{tags.map(&:name).join(", ")}\n\n" if tags.length > 0
+          if guardian.can_see_tags?(topic)
+            tags = topic.tags.visible(guardian).pluck(:id, :name).to_h
+            if tags.present?
+              record_forum_reads(
+                guardian,
+                tag_ids: tags.keys,
+                pm_topic_ids: topic.private_message? ? [topic.id] : [],
+              )
+              content << "\ntags: #{tags.values.join(", ")}\n\n"
+            end
           end
 
           posts.each do |post|

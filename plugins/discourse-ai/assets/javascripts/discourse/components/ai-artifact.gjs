@@ -15,17 +15,33 @@ export default class AiArtifactComponent extends Component {
   @tracked expanded = false;
   @tracked showingArtifact = false;
 
+  #iframe;
+
+  #handleMessage = (event) => {
+    if (
+      this.expanded &&
+      event.data?.type === "discourse-artifact-escape" &&
+      event.origin === window.location.origin &&
+      event.source &&
+      event.source === this.#iframe?.contentWindow
+    ) {
+      this.toggleView();
+    }
+  };
+
   constructor() {
     super(...arguments);
     this.keydownHandler = this.handleKeydown.bind(this);
     this.popStateHandler = this.handlePopState.bind(this);
     window.addEventListener("popstate", this.popStateHandler);
+    window.addEventListener("message", this.#handleMessage);
   }
 
   willDestroy() {
     super.willDestroy(...arguments);
     window.removeEventListener("keydown", this.keydownHandler);
     window.removeEventListener("popstate", this.popStateHandler);
+    window.removeEventListener("message", this.#handleMessage);
   }
 
   get requireClickToRun() {
@@ -126,8 +142,8 @@ export default class AiArtifactComponent extends Component {
 
   @action
   handleKeydown(event) {
-    if (event.key === "Escape" || event.key === "Esc") {
-      history.back();
+    if ((event.key === "Escape" || event.key === "Esc") && this.expanded) {
+      this.toggleView();
     }
   }
 
@@ -165,6 +181,11 @@ export default class AiArtifactComponent extends Component {
       history.back();
     }
     this.expanded = !this.expanded;
+  }
+
+  @action
+  registerIframe(element) {
+    this.#iframe = element;
   }
 
   @action
@@ -206,6 +227,7 @@ export default class AiArtifactComponent extends Component {
           src={{this.artifactUrl}}
           title="AI Artifact"
           width="100%"
+          {{didInsert this.registerIframe}}
           {{didInsert this.setDataAttributes}}
         ></iframe>
       {{/if}}

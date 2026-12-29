@@ -16,6 +16,38 @@ RSpec.describe SiteSerializer do
     end
   end
 
+  describe "#category_types" do
+    it "lists visible types for staff without resolving their configuration schema" do
+      test_type =
+        Class.new(Categories::Types::Base) do
+          type_id :test_site_payload_type
+
+          def self.category_matches?(_category) = false
+          def self.configuration_schema = raise("the site payload must not resolve the schema")
+        end
+      Categories::TypeRegistry.register(test_type)
+      staff_guardian = Fabricate(:moderator).guardian
+
+      serialized =
+        described_class.new(Site.new(staff_guardian), scope: staff_guardian, root: false).as_json
+
+      expect(serialized[:category_types]).to include(
+        a_hash_including(id: :discussion, available: true),
+        a_hash_including(id: :test_site_payload_type, available: true),
+      )
+      expect(serialized[:category_types].flat_map(&:keys)).not_to include(:configuration_schema)
+    ensure
+      Categories::TypeRegistry.all.delete(:test_site_payload_type)
+    end
+
+    it "is not included for non-staff users" do
+      user_guardian = Fabricate(:user).guardian
+      serialized =
+        described_class.new(Site.new(user_guardian), scope: user_guardian, root: false).as_json
+      expect(serialized).not_to have_key(:category_types)
+    end
+  end
+
   describe "post_action_types" do
     it "marks flags as system when they come from registered flag settings" do
       # Plugins can replace flag settings, which makes the payload serialize
@@ -209,6 +241,17 @@ RSpec.describe SiteSerializer do
     end
   end
 
+  describe "#uncategorized_category_default_name" do
+    it "is the name of the Uncategorized category in the site's language" do
+      SiteSetting.default_locale = "de"
+      serialized = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json
+
+      expect(serialized[:uncategorized_category_default_name]).to eq(
+        I18n.t("uncategorized_category_name", locale: :de),
+      )
+    end
+  end
+
   describe "#anonymous_list_filters" do
     it "exposes the filters an anonymous visitor can request" do
       serialized = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json
@@ -367,6 +410,7 @@ RSpec.describe SiteSerializer do
   end
 
   it "includes user-selectable color schemes" do
+    ColorScheme.update_all(user_selectable: false)
     dark_scheme =
       ColorScheme.create_from_base(
         name: "AnotherDarkScheme",
@@ -625,8 +669,8 @@ RSpec.describe SiteSerializer do
 
         expect(serialized[:top_tags]).to eq(
           [
-            { id: tag3.id, name: tag3.name, slug: tag3.slug },
-            { id: tag2.id, name: tag2.name, slug: tag2.slug },
+            { id: tag3.id, name: tag3.name, slug: tag3.slug, count: 0 },
+            { id: tag2.id, name: tag2.name, slug: tag2.slug, count: 0 },
           ],
         )
       end

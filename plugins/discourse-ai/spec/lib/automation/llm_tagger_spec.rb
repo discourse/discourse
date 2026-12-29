@@ -333,6 +333,48 @@ RSpec.describe DiscourseAi::Automation::LlmTagger do
 
           expect(topic.reload.tags.map(&:name)).to include("restricted")
         end
+
+        context "when a tag group is readable by everyone but only staff can use it" do
+          fab!(:everyone_group) { Group.find(Group::AUTO_GROUPS[:everyone]) }
+          fab!(:staff_only_tag) { Fabricate(:tag, name: "staff-only") }
+
+          before do
+            restricted_tag_group.tags = [restricted_tag, staff_only_tag]
+            restricted_tag_group.permissions = [
+              [everyone_group, TagGroupPermission.permission_types[:readonly]],
+              [staff_group, TagGroupPermission.permission_types[:full]],
+            ]
+            restricted_tag_group.save!
+            Rails.cache.delete("discourse_ai_visible_tag_names")
+          end
+
+          def apply_suggested_tag(post)
+            mock_response = { "tags" => ["staff-only"], "confidence" => 90 }.to_json
+
+            DiscourseAi::Completions::Llm.with_prepared_responses([mock_response]) do
+              described_class.handle(
+                post: post,
+                tagger_agent_id: ai_agent.id,
+                tag_mode: "discover",
+                available_tags: [],
+                confidence_threshold: 70,
+                max_tags: 3,
+                max_post_tokens: 4000,
+                allow_restricted_tags: false,
+                max_posts_for_context: 5,
+              )
+            end
+          end
+
+          it "applies the tag only when the author is allowed to use it" do
+            apply_suggested_tag(post)
+            expect(topic.reload.tags.map(&:name)).not_to include("staff-only")
+
+            user.grant_moderation!
+            apply_suggested_tag(post.reload)
+            expect(topic.reload.tags.map(&:name)).to include("staff-only")
+          end
+        end
       end
     end
 

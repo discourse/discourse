@@ -65,6 +65,7 @@ module DiscourseAi
       def self.fetch_data(report, opts)
         threshold = SENTIMENT_THRESHOLD
         model_name = DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment)
+        guardian = report.guardian || Guardian.new(report.current_user)
 
         grouping = (report.filters.dig(:group_by) || GROUP_BY_FILTER_DEFAULT).to_sym
         sorting = (report.filters.dig(:sort_by) || SORT_BY_FILTER_DEFAULT).to_sym
@@ -164,7 +165,8 @@ module DiscourseAi
                 t.archetype = 'regular' AND
                 p.user_id > 0 AND
                 cr.model_used = :model_name AND
-                (p.created_at > :report_start AND p.created_at < :report_end)
+                (p.created_at > :report_start AND p.created_at < :report_end) AND
+                (t.category_id IS NULL OR t.category_id IN (:allowed_category_ids))
                 #{where_clause}
               #{group_by_clause}
               #{order_by_clause}
@@ -175,6 +177,7 @@ module DiscourseAi
             category_filter: category_filter,
             tag_filter: tag_filter,
             model_name: model_name,
+            allowed_category_ids: guardian.allowed_category_ids,
           )
 
         grouped_sentiments.map(&:to_h)

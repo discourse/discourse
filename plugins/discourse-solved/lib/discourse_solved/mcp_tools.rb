@@ -4,13 +4,23 @@ module DiscourseSolved
   module McpTools
     class SetSolution
       REQUIRED_SCOPES = %w[discourse-solved:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          post_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          accepted: DiscourseMcp::SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          post_id: DiscourseMcp::OutputSchema::INTEGER,
-          accepted: DiscourseMcp::OutputSchema::BOOLEAN,
+        DiscourseMcp::SchemaDefinition.object(
+          post_id: DiscourseMcp::SchemaDefinition.integer,
+          accepted: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
+        DiscourseMcp::ToolHelpers.visible_post!(
+          arguments.fetch("post_id"),
+          request_context,
+          access: :write,
+        )
         service =
           (
             if arguments.fetch("accepted")

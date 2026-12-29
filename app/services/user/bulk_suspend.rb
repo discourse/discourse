@@ -3,14 +3,11 @@
 class User::BulkSuspend
   include Service::Base
 
-  params do
+  params base_class: User::PenaltyReasonContract do
     attribute :user_ids, :array, compact_blank: true
-    attribute :reason, :string
     attribute :suspend_until, :datetime
-    attribute :message, :string
 
     validates :user_ids, length: { minimum: 1, maximum: 100 }
-    validates :reason, presence: true, length: { maximum: 300 }
     validates :suspend_until, presence: true
   end
 
@@ -45,6 +42,7 @@ class User::BulkSuspend
           total_size: users.size,
           suspend_until: params.suspend_until,
           reason: params.reason,
+          reason_key: params.reason_key,
           message: params.message,
         )
       end

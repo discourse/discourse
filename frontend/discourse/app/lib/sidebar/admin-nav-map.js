@@ -19,6 +19,64 @@ export const ADMIN_NAV_MAP = [
         description: "admin.config.users.header_description",
         icon: "users",
         moderator: true,
+        links: [
+          {
+            name: "admin_users_settings",
+            route: "adminUsers.settings",
+            label: "settings",
+            icon: "gear",
+            settings_area: "users",
+          },
+          {
+            name: "admin_users_active",
+            route: "adminUsersList.show",
+            routeModels: ["active"],
+            label: "admin.users.nav.active",
+            moderator: true,
+          },
+          {
+            name: "admin_users_new",
+            route: "adminUsersList.show",
+            routeModels: ["new"],
+            label: "admin.users.nav.new",
+            moderator: true,
+          },
+          {
+            name: "admin_users_staff",
+            route: "adminUsersList.show",
+            routeModels: ["staff"],
+            label: "admin.users.nav.staff",
+            moderator: true,
+          },
+          {
+            name: "admin_users_suspended",
+            route: "adminUsersList.show",
+            routeModels: ["suspended"],
+            label: "admin.users.nav.suspended",
+            moderator: true,
+          },
+          {
+            name: "admin_users_silenced",
+            route: "adminUsersList.show",
+            routeModels: ["silenced"],
+            label: "admin.users.nav.silenced",
+            moderator: true,
+          },
+          {
+            name: "admin_users_staged",
+            route: "adminUsersList.show",
+            routeModels: ["staged"],
+            label: "admin.users.nav.staged",
+            moderator: true,
+          },
+          {
+            name: "admin_users_bots",
+            route: "adminUsersList.show",
+            routeModels: ["bots"],
+            label: "admin.users.nav.bots",
+            moderator: true,
+          },
+        ],
       },
       {
         name: "admin_groups",
@@ -27,6 +85,15 @@ export const ADMIN_NAV_MAP = [
         description: "admin.config.groups.header_description",
         icon: "user-group",
         moderator: true,
+        links: [
+          {
+            name: "admin_groups_settings",
+            route: "adminGroups.settings",
+            label: "settings",
+            icon: "gear",
+            settings_category: "groups",
+          },
+        ],
       },
       {
         name: "admin_all_site_settings",
@@ -101,6 +168,31 @@ export const ADMIN_NAV_MAP = [
         icon: "pencil",
         settings_area: "categories_and_tags",
         multi_tabbed: true,
+        links: [
+          {
+            name: "admin_content_categories_and_tags",
+            route: "adminConfig.content.categoriesAndTags",
+            label: "admin.config.content.sub_pages.categories_and_tags.title",
+          },
+          {
+            name: "admin_content_sharing",
+            route: "adminConfig.content.sharing",
+            label: "admin.config.content.sub_pages.sharing.title",
+            settings_area: "sharing",
+          },
+          {
+            name: "admin_content_posts_and_topics",
+            route: "adminConfig.content.postsAndTopics",
+            label: "admin.config.content.sub_pages.posts_and_topics.title",
+            settings_area: "posts_and_topics",
+          },
+          {
+            name: "admin_content_stats_and_thresholds",
+            route: "adminConfig.content.statsAndThresholds",
+            label: "admin.config.content.sub_pages.stats_and_thresholds.title",
+            settings_area: "stats_and_thresholds",
+          },
+        ],
       },
       {
         name: "admin_category_management",
@@ -111,6 +203,21 @@ export const ADMIN_NAV_MAP = [
         icon: "folder",
         settings_area: "categories_and_tags",
         multi_tabbed: true,
+        links: [
+          {
+            name: "admin_category_management_settings",
+            route: "adminConfig.categoryManagement.settings",
+            label: "admin.config.category_management.tabs.settings",
+            icon: "gear",
+            settings_area: "categories",
+          },
+          {
+            name: "admin_category_management_all",
+            route: "adminConfig.categoryManagement.type",
+            routeModels: ["all"],
+            label: "admin.config.category_management.types.all.title",
+          },
+        ],
       },
       {
         name: "admin_badges",
@@ -118,6 +225,15 @@ export const ADMIN_NAV_MAP = [
         label: "admin.config.badges.title",
         description: "admin.config.badges.header_description",
         icon: "certificate",
+        links: [
+          {
+            name: "admin_badges_settings",
+            route: "adminBadges.settings",
+            label: "settings",
+            icon: "gear",
+            settings_area: "badges",
+          },
+        ],
       },
       {
         name: "admin_login",
@@ -127,6 +243,20 @@ export const ADMIN_NAV_MAP = [
         icon: "unlock",
         multi_tabbed: true,
         links: [
+          {
+            name: "admin_login_settings",
+            route: "adminConfig.login.settings",
+            label: "admin.config.login.sub_pages.common_settings.title",
+            icon: "gear",
+            settings_area: "login",
+          },
+          {
+            name: "admin_login_discourse_id",
+            route: "adminConfig.login.discourse-id",
+            label: "admin.config.login.sub_pages.discourse_id.title",
+            description: "admin.config.discourse_id.description",
+            icon: "unlock",
+          },
           {
             name: "admin_login_authenticators",
             route: "adminConfig.login.authenticators",
@@ -178,6 +308,14 @@ export const ADMIN_NAV_MAP = [
         icon: "link",
         settings_area: "permalinks",
         multi_tabbed: true,
+        links: [
+          {
+            name: "admin_permalinks_settings",
+            route: "adminPermalinks.settings",
+            label: "admin.permalink.nav.settings",
+            icon: "gear",
+          },
+        ],
       },
       {
         name: "admin_user_defaults",
@@ -246,6 +384,19 @@ export const ADMIN_NAV_MAP = [
         icon: "flag",
         settings_area: "flags",
         multi_tabbed: true,
+        links: [
+          {
+            name: "admin_moderation_flags_settings",
+            route: "adminConfig.flags.settings",
+            label: "settings",
+            icon: "gear",
+          },
+          {
+            name: "admin_moderation_flags_list",
+            route: "adminConfig.flags.index",
+            label: "admin.config_areas.flags.flags_tab",
+          },
+        ],
       },
     ],
   },
@@ -299,6 +450,14 @@ export const ADMIN_NAV_MAP = [
         icon: "discourse-emojis",
         settings_area: "emojis",
         multi_tabbed: true,
+        links: [
+          {
+            name: "admin_emoji_settings",
+            route: "adminEmojis.settings",
+            label: "settings",
+            icon: "gear",
+          },
+        ],
       },
       {
         name: "admin_navigation",
@@ -318,6 +477,14 @@ export const ADMIN_NAV_MAP = [
         currentWhen:
           "adminConfig.customize.themes adminConfig.customize.components adminConfig.customize.themeSiteSettings adminCustomizeThemes.show.index",
         links: [
+          {
+            name: "admin_components",
+            route: "adminConfig.customize.components",
+            label: "admin.config.components.title",
+            description: "admin.config.components.header_description",
+            keywords: "admin.config.components.keywords",
+            icon: "puzzle-piece",
+          },
           {
             name: "admin_theme_site_settings",
             route: "adminConfig.customize.themeSiteSettings",
@@ -354,7 +521,15 @@ export const ADMIN_NAV_MAP = [
         description: "admin.config.email.header_description",
         keywords: "admin.config.email.keywords",
         icon: "gear",
+        settings_area: "email",
         links: [
+          {
+            name: "admin_email_server_settings",
+            route: "adminEmail.serverSettings",
+            label: "admin.config.email.sub_pages.server_settings.title",
+            description:
+              "admin.config.email.sub_pages.server_settings.header_description",
+          },
           {
             name: "admin_email_preview_summary",
             route: "adminEmail.previewDigest",
@@ -384,6 +559,20 @@ export const ADMIN_NAV_MAP = [
         label: "admin.config.email_appearance.title",
         description: "admin.config.email_appearance.header_description",
         icon: "palette",
+        links: [
+          {
+            name: "admin_email_appearance_html",
+            route: "adminCustomizeEmailStyle.edit",
+            routeModels: ["html"],
+            label: "admin.customize.email_style.html",
+          },
+          {
+            name: "admin_email_appearance_css",
+            route: "adminCustomizeEmailStyle.edit",
+            routeModels: ["css"],
+            label: "admin.customize.email_style.css",
+          },
+        ],
       },
       {
         name: "admin_email_logs",
@@ -492,6 +681,13 @@ export const ADMIN_NAV_MAP = [
             description:
               "admin.config.staff_action_logs.sub_pages.search_logs.header_description",
           },
+          {
+            name: "admin_logs_error_logs",
+            href: "/logs",
+            label: "admin.logs.logster.title",
+            icon: "file-lines",
+            moderator: false,
+          },
         ],
       },
     ],
@@ -523,6 +719,12 @@ export const ADMIN_NAV_MAP = [
         multi_tabbed: true,
         links: [
           {
+            name: "admin_backups_settings",
+            route: "admin.backups.settings",
+            label: "settings",
+            icon: "gear",
+          },
+          {
             name: "admin_backups_logs",
             route: "admin.backups.logs",
             label: "admin.config.backups.sub_pages.logs.title",
@@ -538,6 +740,15 @@ export const ADMIN_NAV_MAP = [
         label: "admin.config.api_keys.title",
         description: "admin.config.api_keys.header_description",
         keywords: "admin.config.api_keys.keywords",
+        links: [
+          {
+            name: "admin_api_keys_settings",
+            route: "adminApiKeys.settings",
+            label: "settings",
+            icon: "gear",
+            settings_area: "api_keys",
+          },
+        ],
       },
       {
         name: "admin_webhooks",
@@ -608,6 +819,31 @@ export const ADMIN_NAV_MAP = [
         description: "admin.config.embedding.header_description",
         icon: "code",
         settings_area: "embedding",
+        multi_tabbed: true,
+        links: [
+          {
+            name: "admin_embedding_settings",
+            route: "adminEmbedding.settings",
+            label: "admin.embedding.nav.settings",
+            icon: "gear",
+          },
+          {
+            name: "admin_embedding_hosts",
+            route: "adminEmbedding.index",
+            label: "admin.embedding.nav.hosts",
+          },
+          {
+            name: "admin_embedding_posts_and_topics",
+            route: "adminEmbedding.postsAndTopics",
+            label: "admin.embedding.nav.posts_and_topics",
+          },
+          {
+            name: "admin_embedding_crawlers",
+            route: "adminEmbedding.crawlers",
+            label: "admin.embedding.nav.crawlers",
+            description: "admin.embedding.crawlers_description",
+          },
+        ],
       },
       {
         name: "admin_problem_checks",

@@ -3,17 +3,18 @@
 module Chat
   module UserNotificationsExtension
     def chat_summary(user, _ = nil)
-      guardian = Guardian.new(user)
+      guardian = user.guardian
       return unless guardian.can_chat?
+      return if user.user_option.send_chat_email_never?
 
       # TODO: handle muted & silenced users ?
 
       # ensures these haven't since the job was enqueued
       return if user.last_seen_at > 15.minutes.ago
+      return if user.do_not_disturb?
 
       allow_mentions = user.user_option.email_level != UserOption.email_level_types[:never]
-      allow_dms =
-        user.user_option.allow_private_messages && !user.user_option.send_chat_email_never?
+      allow_dms = user.user_option.allow_private_messages
       return if !allow_mentions && !allow_dms
 
       @grouped_channels = allow_mentions ? messages_for(unread_mentions(user), guardian) : {}
@@ -28,14 +29,23 @@ module Chat
 
       @user_tz = UserOption.user_tzinfo(user.id)
       @preferences_path = "#{Discourse.base_url}/my/preferences/emails"
+      @unsubscribe_link = UnsubscribeKey.create_url_for(user, "chat_summary")
 
-      build_summary_for(user)
+      locale = user_locale(user)
 
-      build_email(
-        user.email,
-        from_alias: chat_summary_from_alias,
-        subject: chat_summary_subject(@grouped_channels, @grouped_dms, @grouped_threads, @count),
-      )
+      I18n.with_locale(locale) do
+        build_summary_for(user)
+
+        build_email(
+          user.email,
+          from_alias: chat_summary_from_alias,
+          subject: chat_summary_subject(@grouped_channels, @grouped_dms, @grouped_threads, @count),
+          add_unsubscribe_link: true,
+          unsubscribe_url: @unsubscribe_link,
+          locale:,
+          recipient_user: user,
+        )
+      end
     end
 
     private
@@ -160,7 +170,7 @@ module Chat
           JOIN chat_messages ON chat_messages.chat_channel_id = chat_channels.id
           JOIN chat_mentions ON chat_mentions.chat_message_id = chat_messages.id
           JOIN chat_mention_notifications cmn ON cmn.chat_mention_id = chat_mentions.id
-          JOIN notifications ON notifications.id = cmn.notification_id
+          JOIN (#{user.notification_feed.notifications(state: :unread).to_sql}) notifications ON notifications.id = cmn.notification_id
           JOIN users ON users.id = chat_messages.user_id
           WHERE uccm.user_id = #{user.id}
           AND NOT uccm.muted
@@ -178,7 +188,6 @@ module Chat
             WHEN 'Chat::AllMention' THEN chat_channels.allow_channel_wide_mentions = true
             #{group_sql} END
           )
-          AND NOT notifications.read
           GROUP BY uccm.id
         )
         UPDATE user_chat_channel_memberships uccm

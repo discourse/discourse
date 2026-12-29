@@ -1,0 +1,208 @@
+import { ajax } from "discourse/lib/ajax";
+import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
+import {
+  buildAdminNavIndex,
+  formatAdminReportItem,
+  formatAdminSettingItem,
+  formatAdminThemeOrComponentItem,
+  formatAdminUpcomingChangeItem,
+} from "discourse/static/command-center/providers/admin-nav-index";
+
+let pendingAdminRequest = null;
+let pendingAdminUserId = null;
+
+export function resetAdminProviderCache() {
+  pendingAdminRequest = null;
+  pendingAdminUserId = null;
+}
+
+function filterAndRank(items, query, limit) {
+  if (!query) {
+    return items.slice(0, limit);
+  }
+
+  const matched = [];
+  for (const item of items) {
+    const match = scoreCommandItem(item, query);
+    if (match) {
+      matched.push({ item, score: match.score });
+    }
+  }
+
+  matched.sort((a, b) => b.score - a.score);
+  return matched.slice(0, limit).map((entry) => entry.item);
+}
+
+async function loadAdminSearchData(userId, sessionCache) {
+  if (sessionCache?.has("adminSearchData")) {
+    return sessionCache.get("adminSearchData");
+  }
+
+  let request;
+  if (pendingAdminRequest && pendingAdminUserId === userId) {
+    request = pendingAdminRequest;
+  } else {
+    pendingAdminUserId = userId;
+    request = ajax("/admin/search/all.json")
+      .catch(() => null)
+      .finally(() => {
+        if (pendingAdminRequest === request) {
+          pendingAdminRequest = null;
+          pendingAdminUserId = null;
+        }
+      });
+    pendingAdminRequest = request;
+  }
+
+  const data = await request;
+  if (data) {
+    sessionCache?.set("adminSearchData", data);
+  }
+  return data;
+}
+
+function getAsyncCatalog(data, context) {
+  const cached = context?.sessionCache?.get("adminAsyncCatalog");
+  if (cached?.data === data) {
+    return cached;
+  }
+
+  const { settingPageMap, pluginsMap } = buildAdminNavIndex(context);
+  const catalog = {
+    data,
+    reports: (data?.reports || []).map(formatAdminReportItem),
+    themesAndComponents: (data?.themes_and_components || []).map(
+      formatAdminThemeOrComponentItem
+    ),
+    upcomingChanges: (data?.upcoming_changes || []).map(
+      formatAdminUpcomingChangeItem
+    ),
+    settings: (data?.settings || []).map((setting) =>
+      formatAdminSettingItem(setting, {
+        router: context.router,
+        pluginsMap,
+        settingPageMap,
+      })
+    ),
+  };
+
+  context?.sessionCache?.set("adminAsyncCatalog", catalog);
+  return catalog;
+}
+
+function queryAdminCatalog(data, query, context) {
+  if (!context?.currentUser?.admin || !data) {
+    return [];
+  }
+
+  const trimmed = query?.trim() || "";
+  const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
+  const inAdminScope = context.scope === "admin";
+  const prioritizeAdmin = inAdminScope || Boolean(context.isAdmin);
+
+  if (
+    !inAdminScope &&
+    (trimmed.startsWith("@") || trimmed.startsWith("#") || cleanTerm.length < 2)
+  ) {
+    return [];
+  }
+
+  const catalog = getAsyncCatalog(data, context);
+
+  if (!cleanTerm) {
+    return catalog.reports.slice(0, 10);
+  }
+
+  return [
+    ...filterAndRank(catalog.reports, cleanTerm, prioritizeAdmin ? 12 : 6),
+    ...filterAndRank(
+      catalog.themesAndComponents,
+      cleanTerm,
+      prioritizeAdmin ? 8 : 4
+    ),
+    ...filterAndRank(
+      catalog.upcomingChanges,
+      cleanTerm,
+      prioritizeAdmin ? 8 : 4
+    ),
+    ...filterAndRank(catalog.settings, cleanTerm, prioritizeAdmin ? 15 : 5),
+  ];
+}
+
+export function preloadAdminSearchData(context) {
+  if (!context?.currentUser?.admin) {
+    return Promise.resolve(null);
+  }
+
+  return loadAdminSearchData(context.currentUser.id, context.sessionCache);
+}
+
+export const cachedAdminCatalogProvider = {
+  id: "core-admin-cached",
+  modes: ["default", "admin"],
+  priority: 30,
+
+  getItems(query, context) {
+    if (
+      !context?.currentUser?.admin ||
+      !context?.sessionCache?.has("adminSearchData")
+    ) {
+      return [];
+    }
+
+    return queryAdminCatalog(
+      context.sessionCache.get("adminSearchData"),
+      query,
+      context
+    );
+  },
+};
+
+export const adminNavProvider = {
+  id: "core-admin-nav",
+  modes: ["default", "admin"],
+  priority: 25,
+
+  getItems(_query, context) {
+    if (!context?.currentUser?.staff) {
+      return [];
+    }
+
+    return buildAdminNavIndex(context).pages;
+  },
+};
+
+export const adminProvider = {
+  id: "core-admin",
+  modes: ["default", "admin"],
+  priority: 30,
+
+  async getItems(query, context, signal) {
+    const currentUser = context?.currentUser;
+    if (!currentUser?.admin) {
+      return [];
+    }
+
+    const trimmed = query?.trim() || "";
+    const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
+    const inAdminScope = context.scope === "admin";
+
+    if (
+      !inAdminScope &&
+      (trimmed.startsWith("@") ||
+        trimmed.startsWith("#") ||
+        cleanTerm.length < 2)
+    ) {
+      return [];
+    }
+
+    const data = context.sessionCache?.has("adminSearchData")
+      ? context.sessionCache.get("adminSearchData")
+      : await loadAdminSearchData(currentUser.id, context.sessionCache);
+    if (signal?.aborted || !data) {
+      return [];
+    }
+
+    return queryAdminCatalog(data, query, context);
+  },
+};

@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 describe "Admin Welcome Banner Config" do
+  with_select_controls(false)
+
   fab!(:admin)
   let(:config_page) { PageObjects::Pages::AdminWelcomeBannerConfig.new }
 
   before do
     sign_in(admin)
-    SiteSetting.allow_user_locale = true
+    SiteSetting.allowed_user_locales = "all"
   end
 
   after { I18n.reload! }

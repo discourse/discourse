@@ -4,8 +4,17 @@ module DiscourseMcp
   module Tools
     class Search
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[query],
+          query: SchemaDefinition.string(min_length: 1, max_length: 500),
+          max_results: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 10),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          results: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         query = arguments.fetch("query").to_s
@@ -32,10 +41,28 @@ module DiscourseMcp
     class FilterTopics
       TOP_PERIODS = %w[daily weekly monthly quarterly yearly all].freeze
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          filter: SchemaDefinition.string(max_length: 1_000),
+          view: SchemaDefinition.string(enum: %w[filtered top hot], default: "filtered"),
+          top_period: SchemaDefinition.string(enum: TOP_PERIODS),
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          per_page: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 20),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          results: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian, request_context:),
+        )
+      end
+
+      def self.list!(arguments, guardian:, request_context: nil)
         view = arguments.fetch("view", "filtered")
         filter = arguments["filter"]&.strip
         top_period = arguments["top_period"]
@@ -44,7 +71,7 @@ module DiscourseMcp
         validate_arguments!(view:, filter:, top_period:)
 
         period = view == "hot" ? "daily" : (top_period || "weekly" if view == "top")
-        topics = topic_page(view:, filter:, period:, page:, per_page:, request_context:)
+        topics = topic_page(view:, filter:, period:, page:, per_page:, user: guardian.user)
         next_topics =
           topic_page(
             view:,
@@ -52,12 +79,18 @@ module DiscourseMcp
             period:,
             page: (page + 1) * per_page,
             per_page: 1,
-            request_context:,
+            user: guardian.user,
           )
 
-        visible_tag_ids = ToolHelpers.visible_tag_ids(topics, request_context.guardian)
-        results = topics.map { |topic| ToolHelpers.discovery_topic_json(topic, visible_tag_ids) }
-        ToolHelpers.text_and_structured(
+        visible_tag_ids = ToolHelpers.visible_tag_ids(topics, guardian)
+        plugin_data = request_context ? ToolHelpers.topic_plugin_data(topics, request_context) : {}
+        results =
+          topics.map do |topic|
+            result = ToolHelpers.discovery_topic_json(topic, visible_tag_ids)
+            result[:plugin_data] = plugin_data[topic.id] if plugin_data[topic.id].present?
+            result
+          end
+        {
           results:,
           meta: {
             view:,
@@ -67,7 +100,7 @@ module DiscourseMcp
             returned: results.length,
             has_more: next_topics.present?,
           },
-        )
+        }
       end
 
       def self.validate_arguments!(view:, filter:, top_period:)
@@ -83,10 +116,10 @@ module DiscourseMcp
       end
       private_class_method :validate_arguments!
 
-      def self.topic_page(view:, filter:, period:, page:, per_page:, request_context:)
+      def self.topic_page(view:, filter:, period:, page:, per_page:, user:)
         options = { page:, per_page: }
         options[:q] = filter if view == "filtered"
-        query = TopicQuery.new(request_context.user, options)
+        query = TopicQuery.new(user, options)
         list =
           if view == "filtered"
             query.list_filter
@@ -100,21 +133,36 @@ module DiscourseMcp
 
     class SearchPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[query],
+          query: SchemaDefinition.string(min_length: 1, max_length: 500),
+          page: SchemaDefinition.integer(minimum: 1, maximum: 10, default: 1),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          posts: OutputSchema::OBJECT_ARRAY,
-          topics: OutputSchema::OBJECT_ARRAY,
-          users: OutputSchema::OBJECT_ARRAY,
-          categories: OutputSchema::OBJECT_ARRAY,
-          groups: OutputSchema::ARRAY,
-          tags: OutputSchema::STRING_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          groups: SchemaDefinition::ARRAY,
+          tags: SchemaDefinition.array(items: SchemaDefinition.string),
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          search!(
+            arguments,
+            guardian: request_context.guardian,
+            exclude_private_messages: !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+          ),
+        )
+      end
+
+      def self.search!(arguments, guardian:, exclude_private_messages: true)
         query = arguments.fetch("query")
         page = arguments.fetch("page", 1)
-        guardian = request_context.guardian
         results =
           ::Search.execute(
             query,
@@ -123,7 +171,7 @@ module DiscourseMcp
             search_type: :full_page,
             page:,
             blurb_length: 300,
-            exclude_private_messages: !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+            exclude_private_messages:,
           )
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_search_query") if results.blank?
 
@@ -135,7 +183,7 @@ module DiscourseMcp
         topics = posts.map(&:topic).compact.uniq(&:id)
         visible_tag_ids = ToolHelpers.visible_tag_ids(topics, guardian)
 
-        ToolHelpers.text_and_structured(
+        {
           posts:
             posts.map do |post|
               ToolHelpers.evidence_post_json(post, excerpt: results.blurb(post, scope: guardian))
@@ -157,7 +205,7 @@ module DiscourseMcp
             exhaustive: false,
             term: results.term || query,
           },
-        )
+        }
       end
 
       def self.search_topic_json(topic, visible_tag_ids)

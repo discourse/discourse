@@ -1,0 +1,41 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pt:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categoria"
+  js:
+    documentation:
+      move_selection:
+        position: "Posição"
+      simple_mode:
+        updated: "Atualizado"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Desativado"
+          mode_direct: "Editor"
+          add_menu:
+            label: "Adicionar…"
+            topic: "Tópico"
+            link: "Hiperligação"
+          save: "Guardar"
+          batch_select_all: "selecionar tudo "
+          batch_delete: "eliminar selecionados"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Procurar"
+            shown: "%{shown} de %{total}"
+            selected:
+              one: "%{count} selecionado"
+              other: "%{count} selecionados"
+            clear: "Limpar"
+            retry: "Tentar novamente"
+            dismiss: "Ignorar"

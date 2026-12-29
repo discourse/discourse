@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
@@ -7,8 +6,6 @@ import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import dElement from "discourse/ui-kit/helpers/d-element";
 
 export default class FKControlTextarea extends FKBaseControl {
-  static controlType = "textarea";
-
   get style() {
     if (!this.args.height) {
       return;

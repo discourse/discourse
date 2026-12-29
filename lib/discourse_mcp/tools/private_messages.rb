@@ -5,27 +5,43 @@ module DiscourseMcp
     class ListPrivateMessages
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
       MAILBOXES = %w[inbox sent archive unread new].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          mailbox: SchemaDefinition.string(enum: MAILBOXES, default: "inbox"),
+          group_name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          per_page: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 30),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          mailbox: OutputSchema::STRING,
-          username: OutputSchema::STRING,
-          group_name: OutputSchema::STRING_OR_NULL,
-          messages: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          mailbox: SchemaDefinition.string,
+          username: SchemaDefinition.string,
+          group_name: SchemaDefinition.string(nullable: true),
+          messages: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          list!(arguments, user: request_context.user, guardian: request_context.guardian),
+        )
+      end
+
+      # members_only keeps to the user's own mailbox and groups they belong to, even
+      # for an admin who can open any mailbox
+      def self.list!(arguments, user:, guardian:, members_only: false)
         mailbox = arguments.fetch("mailbox", "inbox")
         page = arguments.fetch("page", 0)
         per_page = arguments.fetch("per_page", 30)
-        target = User.find_by_username(arguments["username"] || request_context.user.username)
-        guardian = request_context.guardian
+        target = User.find_by_username(arguments["username"] || user.username)
         if target.blank? || !guardian.can_see_private_messages?(target.id) ||
-             (%w[unread new].include?(mailbox) && target.id != request_context.user_id)
+             ((members_only || %w[unread new].include?(mailbox)) && target.id != user.id)
           raise Discourse::InvalidAccess
         end
 
-        group = group_for(arguments["group_name"], mailbox, guardian)
+        group = group_for(arguments["group_name"], mailbox, guardian, member: members_only && user)
         list = message_list(target, mailbox, group, page, per_page, guardian)
         topics = list.topics
         lookahead_page = (page + 1) * per_page
@@ -35,7 +51,7 @@ module DiscourseMcp
         topic_users =
           TopicUser.where(user_id: target.id, topic_id: topics.map(&:id)).index_by(&:topic_id)
 
-        ToolHelpers.text_and_structured(
+        {
           mailbox:,
           username: target.username,
           group_name: group&.name,
@@ -54,14 +70,21 @@ module DiscourseMcp
             per_page:,
             has_more:,
           },
-        )
+        }
       end
 
-      def self.group_for(group_name, mailbox, guardian)
+      def self.group_for(group_name, mailbox, guardian, member: nil)
         return if group_name.blank?
         raise ToolError, I18n.t("mcp.errors.group_mailbox_sent") if mailbox == "sent"
 
         group = Group.find_by("LOWER(name) = ?", group_name.downcase)
+        if member
+          # one answer for a missing group and a group the member is not in, so a
+          # hidden group's name stays hidden
+          if group.blank? || !GroupUser.exists?(group_id: group.id, user_id: member.id)
+            raise Discourse::InvalidAccess
+          end
+        end
         raise ToolError, I18n.t("mcp.errors.group_not_found") if group.blank?
         raise Discourse::InvalidAccess if !guardian.can_see_group_messages?(group)
         group
@@ -142,34 +165,50 @@ module DiscourseMcp
 
     class ReadPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          post_limit: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 5),
+          start_post_number: SchemaDefinition.integer(minimum: 1),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          title: OutputSchema::STRING,
-          archetype: OutputSchema::STRING,
-          subtype: OutputSchema::STRING_OR_NULL,
-          posts_count: OutputSchema::INTEGER,
-          last_read_post_number: OutputSchema::INTEGER_OR_NULL,
-          topic_archived: OutputSchema::BOOLEAN,
-          message_archived: OutputSchema::BOOLEAN,
-          allowed_users: OutputSchema::OBJECT_ARRAY,
-          allowed_groups: OutputSchema::OBJECT_ARRAY,
-          posts: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer,
+          slug: SchemaDefinition.string,
+          title: SchemaDefinition.string,
+          archetype: SchemaDefinition.string,
+          subtype: SchemaDefinition.string(nullable: true),
+          posts_count: SchemaDefinition.integer,
+          last_read_post_number: SchemaDefinition.integer(nullable: true),
+          topic_archived: SchemaDefinition::BOOLEAN,
+          message_archived: SchemaDefinition::BOOLEAN,
+          allowed_users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          allowed_groups: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
-        topic = private_message_topic!(arguments.fetch("topic_id"), request_context.guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments, user: request_context.user, guardian: request_context.guardian),
+        )
+      end
+
+      # members_only reads only PMs the user takes part in, even for an admin who can
+      # open any PM
+      def self.read!(arguments, user:, guardian:, members_only: false)
+        topic =
+          private_message_topic!(
+            arguments.fetch("topic_id"),
+            guardian,
+            member: members_only && user,
+          )
         start_post_number = arguments.fetch("start_post_number", 1)
         post_limit = arguments.fetch("post_limit", 5)
         posts =
-          request_context
-            .guardian
-            .filter_hidden_posts(
-              Post.secured(request_context.guardian).joins(:topic),
-              category: topic.category,
-            )
+          Post
+            .secured(guardian)
             .where(topic_id: topic.id, post_number: start_post_number..)
             .order(:post_number)
             .includes(:topic, :user)
@@ -177,9 +216,9 @@ module DiscourseMcp
             .to_a
         has_more = posts.length > post_limit
         posts = posts.first(post_limit)
-        topic_user = TopicUser.find_by(topic:, user: request_context.user)
+        topic_user = TopicUser.find_by(topic:, user:)
 
-        ToolHelpers.text_and_structured(
+        {
           topic_id: topic.id,
           slug: topic.slug,
           title: topic.title,
@@ -188,8 +227,8 @@ module DiscourseMcp
           posts_count: topic.posts_count,
           last_read_post_number: topic_user&.last_read_post_number,
           topic_archived: topic.archived,
-          message_archived: topic.message_archived?(request_context.user),
-          allowed_users: topic.allowed_users.map { |user| user_json(user) },
+          message_archived: topic.message_archived?(user),
+          allowed_users: topic.allowed_users.map { |allowed| user_json(allowed) },
           allowed_groups: topic.allowed_groups.map { |group| group_json(group) },
           posts: posts.map { |post| ToolHelpers.evidence_post_json(post, include_raw: true) },
           meta: {
@@ -197,16 +236,24 @@ module DiscourseMcp
             returned: posts.length,
             has_more:,
           },
-        )
+        }
       end
 
-      def self.private_message_topic!(topic_id, guardian)
+      # member: a user who must take part in the PM, directly or through a group
+      def self.private_message_topic!(topic_id, guardian, member: nil)
         topic = Topic.includes(:allowed_users, :allowed_groups).find_by(id: topic_id)
-        if topic.blank? || !topic.private_message? || !guardian.can_see?(topic)
+        if topic.blank? || !topic.private_message? || !guardian.can_see?(topic) ||
+             (member && !participant?(topic, member))
           raise ToolError, I18n.t("mcp.errors.private_message_not_found")
         end
         topic
       end
+
+      def self.participant?(topic, user)
+        topic.allowed_users.any? { |allowed| allowed.id == user.id } ||
+          topic.allowed_group_users.exists?(id: user.id)
+      end
+      private_class_method :participant?
 
       def self.user_json(user)
         { id: user.id, username: user.username, name: SiteSetting.enable_names? ? user.name : nil }
@@ -219,13 +266,32 @@ module DiscourseMcp
 
     class CreatePrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[title raw],
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          usernames:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 60),
+              max_items: 100,
+            ),
+          group_names:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 100,
+            ),
+          email_addresses:
+            SchemaDefinition.array(items: SchemaDefinition.string(format: "email"), max_items: 100),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          title: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer,
+          slug: SchemaDefinition.string,
+          title: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -276,13 +342,21 @@ module DiscourseMcp
 
     class ReplyPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id raw],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          reply_to_post_number: SchemaDefinition.integer(minimum: 1),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          reply_to_post_number: OutputSchema::INTEGER_OR_NULL,
-          slug: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer,
+          reply_to_post_number: SchemaDefinition.integer(nullable: true),
+          slug: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -311,17 +385,28 @@ module DiscourseMcp
 
     class InviteToPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          group_name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          email_address: SchemaDefinition.string(format: "email"),
+          notify_group_members: SchemaDefinition::BOOLEAN,
+          custom_message: SchemaDefinition.string(min_length: 1, max_length: 3_000),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[group notifications_requested user participant_added outcome_confirmed],
-          topic_id: OutputSchema::INTEGER,
-          recipient_type: OutputSchema::STRING,
-          status: OutputSchema::STRING,
-          group: OutputSchema::OBJECT,
-          notifications_requested: OutputSchema::BOOLEAN,
-          user: OutputSchema::OBJECT,
-          participant_added: OutputSchema::BOOLEAN,
-          outcome_confirmed: OutputSchema::BOOLEAN,
+          topic_id: SchemaDefinition.integer,
+          recipient_type: SchemaDefinition.string,
+          status: SchemaDefinition.string,
+          group: SchemaDefinition::OBJECT,
+          notifications_requested: SchemaDefinition::BOOLEAN,
+          user: SchemaDefinition::OBJECT,
+          participant_added: SchemaDefinition::BOOLEAN,
+          outcome_confirmed: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

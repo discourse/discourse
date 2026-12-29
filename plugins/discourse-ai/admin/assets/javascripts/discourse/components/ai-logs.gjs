@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -27,6 +25,7 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import AiLogRow from "discourse/plugins/discourse-ai/discourse/components/ai-log-row";
 import { newLogsPollIntervalMs } from "../lib/ai-logs-poll-interval.js";
@@ -42,6 +41,15 @@ const PERIODS = {
   day: 24,
   week: 24 * 7,
 };
+
+/** A feature is only known by its name. */
+function featureRecord(name) {
+  return { id: name, name };
+}
+
+function featureFilterText({ label }) {
+  return i18n("discourse_ai.logs.filter_by_feature", { feature: label });
+}
 
 export default class AiLogs extends Component {
   @service currentUser;
@@ -70,6 +78,8 @@ export default class AiLogs extends Component {
   keyValueStore = new KeyValueStore("discourse-ai-logs");
 
   _requestId = 0;
+  _urlUpdateOwed = false;
+  _searchSequence = 0;
   _openRequestId = 0;
   _openLogId;
   _autocompleteCleanups = [];
@@ -160,6 +170,10 @@ export default class AiLogs extends Component {
     }
 
     return this.features;
+  }
+
+  get featureRecords() {
+    return this.featureOptions.map(featureRecord);
   }
 
   // one model leaves nothing to choose between, but a model carried in on the
@@ -350,6 +364,9 @@ export default class AiLogs extends Component {
   @action
   async refresh({ focusFilters = false, quiet = false, skipUrl = false } = {}) {
     const requestId = ++this._requestId;
+    // A newer request drops this one's response, so it takes over the URL
+    // update this one owed; otherwise the URL keeps the superseded filters.
+    this._urlUpdateOwed ||= !skipUrl;
     if (!quiet) {
       this.loading = true;
     }
@@ -374,7 +391,8 @@ export default class AiLogs extends Component {
       this._pollEpoch++;
       this.newLogsCount = 0;
       this._emptyPolls = 0;
-      if (!skipUrl) {
+      if (this._urlUpdateOwed) {
+        this._urlUpdateOwed = false;
         await this.updateUrl();
         if (focusFilters) {
           next(() =>
@@ -561,10 +579,21 @@ export default class AiLogs extends Component {
     // keep the live-search state in sync with the server's 200-char cap so a
     // long paste surfaces as a truncation instead of a 400 error
     this.searchText = (event.target.value || "").slice(0, MAX_SEARCH_LENGTH);
-    discourseDebounce(this, this.performLiveSearch, {}, INPUT_DELAY);
+    discourseDebounce(
+      this,
+      this.performLiveSearch,
+      ++this._searchSequence,
+      INPUT_DELAY
+    );
   }
 
-  async performLiveSearch() {
+  async performLiveSearch(sequence) {
+    const isCurrentSearch = () =>
+      sequence === this._searchSequence && !this.isDestroying;
+    if (!isCurrentSearch()) {
+      return;
+    }
+
     // Update the URL via replaceState (not a router transition) so typing is
     // never interrupted by the focus churn a transition causes — a keystroke
     // landing on <body> in that window would be silently dropped.
@@ -577,7 +606,10 @@ export default class AiLogs extends Component {
     }
     // URLSearchParams encodes spaces as "+"; emit %20 to match router URLs
     url.search = url.search.replace(/\+/g, "%20");
-    DiscourseURL.replaceState(`${url.pathname}${url.search}${url.hash}`);
+    // Reset can run after the debounce but before the queued URL write.
+    DiscourseURL.replaceState(`${url.pathname}${url.search}${url.hash}`, {
+      shouldReplace: isCurrentSearch,
+    });
     await this.refresh({ quiet: true, skipUrl: true });
   }
 
@@ -636,6 +668,8 @@ export default class AiLogs extends Component {
 
   @action
   clearFilters() {
+    // A search still waiting to run would rewrite the URL from stale filters.
+    this._searchSequence++;
     this.selectedPeriod = undefined;
     this.startDate = moment().subtract(CUSTOM_DEFAULT_DAYS, "days").toDate();
     this.endDate = new Date();
@@ -723,6 +757,7 @@ export default class AiLogs extends Component {
           @defaultDropdownValue={{this.defaultDropdownValues}}
           @dropdownOptions={{this.dropdownOptions}}
           @dropdownValue={{this.dropdownValues}}
+          @dropdownVariant={{hash model="typeahead"}}
           @filterDropdownsExpanded={{this.rememberedDrawerExpanded}}
           @initialTextFilter={{this.searchText}}
           @inputPlaceholder={{i18n "discourse_ai.logs.search_placeholder"}}
@@ -767,21 +802,42 @@ export default class AiLogs extends Component {
           </:aboveFilters>
 
           <:additionalFilters>
-            <AiLogFeatureFilter
-              class="ai-logs__feature-filter"
-              @content={{this.featureOptions}}
-              @nameProperty={{null}}
-              @onChange={{this.changeFeature}}
-              @options={{hash
-                translatedNone=(i18n "discourse_ai.logs.all_features")
-                translatedFilterPlaceholder=(i18n
-                  "discourse_ai.logs.feature_placeholder"
-                )
-                headerAriaLabel=(i18n "discourse_ai.logs.feature")
-              }}
-              @value={{this.selectedFeature}}
-              @valueProperty={{null}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="ai-logs__feature-filter"
+                @allowCreate={{true}}
+                @createOption={{featureRecord}}
+                @noneOption={{true}}
+                @onChange={{this.changeFeature}}
+                @options={{this.featureRecords}}
+                @texts={{hash
+                  ariaLabel=(i18n "discourse_ai.logs.feature")
+                  createOption=featureFilterText
+                  noneLabel=(i18n "discourse_ai.logs.all_features")
+                  searchPlaceholder=(i18n
+                    "discourse_ai.logs.feature_placeholder"
+                  )
+                }}
+                @value={{this.selectedFeature}}
+              />
+            {{else}}
+              <AiLogFeatureFilter
+                class="ai-logs__feature-filter"
+                @content={{this.featureOptions}}
+                @nameProperty={{null}}
+                @onChange={{this.changeFeature}}
+                @options={{hash
+                  translatedNone=(i18n "discourse_ai.logs.all_features")
+                  translatedFilterPlaceholder=(i18n
+                    "discourse_ai.logs.feature_placeholder"
+                  )
+                  headerAriaLabel=(i18n "discourse_ai.logs.feature")
+                }}
+                @value={{this.selectedFeature}}
+                @valueProperty={{null}}
+              />
+            {{/if}}
 
             <div class="ai-logs__toggles">
               <DToggleSwitch

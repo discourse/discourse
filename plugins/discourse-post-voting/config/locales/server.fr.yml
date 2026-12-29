@@ -5,6 +5,25 @@
 # https://translate.discourse.org/
 
 fr:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Commentaire signalé supprimé par un responsable"
+      subject_template: "Commentaire signalé supprimé par un responsable"
+      comment_reference: "votre commentaire"
+      text_body_template: |
+        Bonjour,
+
+        Ce message vous est envoyé de manière automatisée par %{site_name} pour vous informer que %{comment_reference} a été supprimé.
+
+        %{flag_reason}
+
+        Ce commentaire a été signalé par la communauté et un responsable a décidé de le supprimer.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Pour plus d'informations, nous vous invitons à consulter les [règles de la communauté](%{base_url}/guidelines).
   post:
     post_voting:
       errors:
@@ -85,6 +104,7 @@ fr:
     comment:
       errors:
         post_voting_not_enabled: "Il n'est pas permis de commenter un message qui n'est pas dans un sujet de Vote de message."
+        requires_approval: "Ce commentaire doit être approuvé par un modérateur et n'a donc pas été envoyé."
         not_permitted: "Il n'est pas permis de commenter un message associé."
         limit_exceeded: "La limite de %{limit} commentaires par message a été atteinte."
         perform: "Commentaire de vote signalé avec un score suffisamment élevé pour désactiver l'utilisateur."

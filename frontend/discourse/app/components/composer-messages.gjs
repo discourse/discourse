@@ -1,12 +1,14 @@
-/* eslint-disable ember/no-classic-components */
+import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import Component from "@ember/component";
-import { fn } from "@ember/helper";
-import EmberObject, { action, computed } from "@ember/object";
+import EmberObject, { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
-import { tagName } from "@ember-decorators/component";
+import { service } from "@ember/service";
 import ComposerMessage from "discourse/components/composer-message";
 import ShareTopic from "discourse/components/modal/share-topic";
+import {
+  isRestrictedBySlowMode,
+  remainingCooldownSeconds,
+} from "discourse/helpers/slow-mode";
 import { ajax } from "discourse/lib/ajax";
 import {
   addUniqueValueToArray,
@@ -20,28 +22,25 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import { autoTrackedArray } from "../lib/tracked-tools.ts";
 
+const SLOW_MODE_DISMISSED_KEY = "slow_mode_popup_dismissed";
+const MAX_SLOW_MODE_DISMISSED_ENTRIES = 50;
+
 let _messagesCache = {};
-let _educationMessageShown = false;
 
 export function resetComposerMessagesCache() {
   _messagesCache = {};
-  _educationMessageShown = false;
-}
-
-function visibleMessages(messages) {
-  if (!_educationMessageShown) {
-    return messages?.content || [];
-  }
-
-  return messages?.content?.filter((msg) => msg.id !== "education") || [];
 }
 
 /**
  * @typedef {import("discourse/models/rest").default & { id: number, topic: import("discourse/models/topic").default, blurb: string, created_at: string, url: string }} SimilarComposerTopic
  * @typedef {EmberObject & { id?: string, templateName: string, extraClass?: string, title?: string, body?: string | import("@ember/template").TrustedHTML, wait_for_typing?: boolean, hide_if_whisper?: boolean, reply_username?: string | null, similarTopics?: SimilarComposerTopic[] }} ComposerPopupMessage
  */
-@tagName("")
 export default class ComposerMessages extends Component {
+  @service appEvents;
+  @service currentUser;
+  @service keyValueStore;
+  @service siteSettings;
+
   @tracked showShareModal;
 
   /** @type {SimilarComposerTopic[] | null} */
@@ -68,7 +67,41 @@ export default class ComposerMessages extends Component {
   /** @type {ComposerPopupMessage | null} */
   _similarTopicsMessage = null;
 
-  @computed("composer.viewOpenOrFullscreen")
+  constructor() {
+    super(...arguments);
+
+    this.appEvents.on("composer:typed-reply", this, this._typedReply);
+    this.appEvents.on("composer:opened", this, this._findMessages);
+    this.appEvents.on("composer:find-similar", this, this._findSimilar);
+    this.appEvents.on("composer-messages:close", this, this._closeTop);
+    this.appEvents.on("composer-messages:create", this, this._create);
+    this.appEvents.on("topic:reloaded", this, this.#syncSlowModeMessage);
+    this.reset();
+
+    if (this.composer?.viewOpenOrFullscreen) {
+      schedule("actions", () => {
+        if (!this.isDestroying) {
+          this.#showSlowModeMessage();
+        }
+      });
+    }
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+
+    this.appEvents.off("composer:typed-reply", this, this._typedReply);
+    this.appEvents.off("composer:opened", this, this._findMessages);
+    this.appEvents.off("composer:find-similar", this, this._findSimilar);
+    this.appEvents.off("composer-messages:close", this, this._closeTop);
+    this.appEvents.off("composer-messages:create", this, this._create);
+    this.appEvents.off("topic:reloaded", this, this.#syncSlowModeMessage);
+  }
+
+  get composer() {
+    return this.args.composer;
+  }
+
   get hidden() {
     return !this.composer?.viewOpenOrFullscreen;
   }
@@ -86,43 +119,14 @@ export default class ComposerMessages extends Component {
     };
   }
 
-  didInsertElement() {
-    super.didInsertElement(...arguments);
-
-    this.appEvents.on("composer:typed-reply", this, this._typedReply);
-    this.appEvents.on("composer:opened", this, this._findMessages);
-    this.appEvents.on("composer:find-similar", this, this._findSimilar);
-    this.appEvents.on("composer-messages:close", this, this._closeTop);
-    this.appEvents.on("composer-messages:create", this, this._create);
-    this.appEvents.on("composer:saved", this, this._resetEducationMessageState);
-    this.reset();
-  }
-
-  willDestroyElement() {
-    super.willDestroyElement(...arguments);
-
-    this.appEvents.off("composer:typed-reply", this, this._typedReply);
-    this.appEvents.off("composer:opened", this, this._findMessages);
-    this.appEvents.off("composer:find-similar", this, this._findSimilar);
-    this.appEvents.off("composer-messages:close", this, this._closeTop);
-    this.appEvents.off("composer-messages:create", this, this._create);
-    this.appEvents.off(
-      "composer:saved",
-      this,
-      this._resetEducationMessageState
-    );
-  }
-
   // Resets all active messages.
   // For example if composing a new post.
   reset() {
-    this.setProperties({
-      messages: [],
-      messagesByTemplate: {},
-      queuedForTyping: [],
-      checkedMessages: false,
-      similarTopics: [],
-    });
+    this.messages = [];
+    this.messagesByTemplate = {};
+    this.queuedForTyping = [];
+    this.checkedMessages = false;
+    this.similarTopics = [];
   }
 
   @action
@@ -147,7 +151,7 @@ export default class ComposerMessages extends Component {
 
     if (!this.messagesByTemplate[message.templateName]) {
       this.messages.push(message);
-      this.set("messageCount", this.messages.length);
+      this.args.setMessageCount?.(this.messages.length);
       this.messagesByTemplate[message.templateName] = message;
     }
   }
@@ -159,18 +163,170 @@ export default class ComposerMessages extends Component {
     this._removeMessage(message);
   }
 
+  #buildSlowModeMessage(topic) {
+    const isRestricted = isRestrictedBySlowMode(topic, this.currentUser);
+    const inCooldown =
+      !isRestricted &&
+      remainingCooldownSeconds(
+        this.currentUser,
+        topic.slow_mode_seconds,
+        topic.user_last_posted_at
+      ) > 0;
+
+    const kind = isRestricted ? "blocked" : inCooldown ? "wait" : "ready";
+    const noticeFingerprint = topic.slow_mode_notice || "";
+
+    return EmberObject.create({
+      id: "slow_mode",
+      templateName: "slow-mode",
+      extraClass: "education-message slow-mode-composer-message",
+      kind,
+      topicId: topic.id,
+      noticeFingerprint,
+      slowModeSeconds: topic.slow_mode_seconds,
+      allowedGroups: topic.slow_mode_allowed_groups || [],
+      isRestricted,
+      enabledUntil: topic.slow_mode_enabled_until || null,
+      cookedNotice: topic.slow_mode_notice || null,
+      lastPostedAt: topic.user_last_posted_at || null,
+    });
+  }
+
+  #showSlowModeMessage() {
+    if (
+      !this.composer?.replyingToTopic ||
+      !this.currentUser ||
+      this.currentUser.staff
+    ) {
+      return;
+    }
+
+    const topic = this.composer.topic;
+    if (!topic || !topic.slow_mode_seconds || topic.closed) {
+      return;
+    }
+
+    const message = this.#buildSlowModeMessage(topic);
+    if (
+      message.kind === "ready" &&
+      this.#isSlowModeDismissed(topic.id, message.noticeFingerprint)
+    ) {
+      return;
+    }
+
+    this.popup(message);
+  }
+
+  #syncSlowModeMessage(reloadedTopic) {
+    if (this.isDestroying) {
+      return;
+    }
+
+    const topic = this.composer?.topic;
+    if (!topic || (reloadedTopic && reloadedTopic.id !== topic.id)) {
+      return;
+    }
+
+    const existingIndex = this.messages.findIndex(
+      (msg) => msg.id === "slow_mode"
+    );
+    const active =
+      this.composer?.replyingToTopic &&
+      this.currentUser &&
+      !this.currentUser.staff &&
+      topic.slow_mode_seconds > 0 &&
+      !topic.closed;
+
+    if (!active) {
+      if (existingIndex !== -1) {
+        this.messages.splice(existingIndex, 1);
+        this.args.setMessageCount?.(this.messages.length);
+      }
+      delete this.messagesByTemplate["slow-mode"];
+      return;
+    }
+
+    const message = this.#buildSlowModeMessage(topic);
+
+    if (existingIndex !== -1) {
+      this.messages.splice(existingIndex, 1, message);
+      this.messagesByTemplate["slow-mode"] = message;
+      return;
+    }
+
+    if (
+      message.kind === "ready" &&
+      this.#isSlowModeDismissed(topic.id, message.noticeFingerprint)
+    ) {
+      return;
+    }
+
+    delete this.messagesByTemplate["slow-mode"];
+    this.popup(message);
+  }
+
+  #readSlowModeDismissedMap() {
+    const raw = this.keyValueStore.get(SLOW_MODE_DISMISSED_KEY);
+    if (!raw) {
+      return {};
+    }
+
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  #isSlowModeDismissed(topicId, noticeFingerprint) {
+    const dismissed = this.#readSlowModeDismissedMap();
+    const key = String(topicId);
+    return (
+      Object.hasOwn(dismissed, key) && dismissed[key] === noticeFingerprint
+    );
+  }
+
+  #maybeRecordSlowModeDismissal(message) {
+    if (!message || message.id !== "slow_mode" || message.kind !== "ready") {
+      return;
+    }
+
+    const dismissed = this.#readSlowModeDismissedMap();
+    const key = String(message.topicId);
+    delete dismissed[key];
+    dismissed[key] = message.noticeFingerprint;
+
+    const keys = Object.keys(dismissed);
+    if (keys.length > MAX_SLOW_MODE_DISMISSED_ENTRIES) {
+      for (const oldKey of keys.slice(
+        0,
+        keys.length - MAX_SLOW_MODE_DISMISSED_ENTRIES
+      )) {
+        delete dismissed[oldKey];
+      }
+    }
+
+    this.keyValueStore.set({
+      key: SLOW_MODE_DISMISSED_KEY,
+      value: JSON.stringify(dismissed),
+    });
+  }
+
   _closeTop() {
     if (this.isDestroying) {
       return;
     }
 
-    this.messages.pop();
-    this.set("messageCount", this.messages.length);
+    const removed = this.messages.pop();
+    this.#maybeRecordSlowModeDismissal(removed);
+    this.args.setMessageCount?.(this.messages.length);
   }
 
   _removeMessage(message) {
     removeValueFromArray(this.messages, message);
-    this.set("messageCount", this.messages.length);
+    this.#maybeRecordSlowModeDismissal(message);
+    this.args.setMessageCount?.(this.messages.length);
   }
 
   _create(info) {
@@ -182,10 +338,6 @@ export default class ComposerMessages extends Component {
       this.reset();
       this.popup(EmberObject.create(info));
     });
-  }
-
-  _resetEducationMessageState() {
-    _educationMessageShown = false;
   }
 
   // Called after the user has typed a reply.
@@ -205,10 +357,6 @@ export default class ComposerMessages extends Component {
       }
 
       this.popup(msg);
-
-      if (msg.id === "education") {
-        _educationMessageShown = true;
-      }
     }
 
     if (this.composer.privateMessage) {
@@ -257,7 +405,7 @@ export default class ComposerMessages extends Component {
           response.user_count > 0 &&
           this.usersNotSeen !== response.usernames.join("-")
         ) {
-          this.set("usersNotSeen", response.usernames.join("-"));
+          this.usersNotSeen = response.usernames.join("-");
           this.messagesByTemplate["education"] = undefined;
 
           let usernames = [];
@@ -353,6 +501,8 @@ export default class ComposerMessages extends Component {
       return;
     }
 
+    this.#showSlowModeMessage();
+
     if (this.checkedMessages) {
       return;
     }
@@ -386,19 +536,16 @@ export default class ComposerMessages extends Component {
     // Checking composer messages on replies can give us a list of links to check for
     // duplicates
     if (messages.extras?.duplicate_lookup) {
-      this.addLinkLookup(new LinkLookup(messages.extras.duplicate_lookup));
+      this.args.addLinkLookup(new LinkLookup(messages.extras.duplicate_lookup));
     }
 
-    this.set("checkedMessages", true);
+    this.checkedMessages = true;
 
-    visibleMessages(messages).forEach((msg) => {
+    (messages?.content || []).forEach((msg) => {
       if (msg.wait_for_typing) {
         addUniqueValueToArray(this.queuedForTyping, msg);
       } else {
         this.popup(msg);
-        if (msg.id === "education") {
-          _educationMessageShown = true;
-        }
       }
     });
   }

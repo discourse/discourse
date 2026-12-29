@@ -3,19 +3,27 @@ import {
   click,
   currentRouteName,
   currentURL,
+  fillIn,
   settled,
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
+import { FORMAT, timeShortcuts } from "discourse/lib/time-shortcut";
 import userFixtures from "discourse/tests/fixtures/user-fixtures";
+import pretender, {
+  response as jsonResponse,
+} from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
+  fakeTime,
+  loggedInUser,
   publishToMessageBus,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -309,6 +317,43 @@ acceptance(
 );
 
 acceptance(
+  "User - Muting other user from the redesigned profile header with the new select controls",
+  function (needs) {
+    needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
+    needs.settings({
+      enable_new_select_controls: true,
+      user_profile_redesign: true,
+    });
+
+    needs.pretender((server, helper) => {
+      server.get("/u/charlie.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/charlie.json"]);
+        cloned.user.can_mute_user = true;
+        return helper.response(200, cloned);
+      });
+
+      server.put("/u/charlie/notification_level.json", (request) => {
+        const level = new URLSearchParams(request.requestBody).get(
+          "notification_level"
+        );
+        return helper.response(level === "mute" ? 200 : 422, {});
+      });
+    });
+
+    test("the level is picked with the new select", async function (assert) {
+      await visit("/u/charlie");
+
+      assert.dom(".select-kit").doesNotExist("the old dropdown is gone");
+      assert.dSelect(".user-notifications-dropdown").hasValue("normal");
+
+      await dSelect(".user-notifications-dropdown").select("mute");
+
+      assert.dSelect(".user-notifications-dropdown").hasValue("mute");
+    });
+  }
+);
+
+acceptance(
   "User - Ignoring other user with notification level dropdown",
   function (needs) {
     needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
@@ -359,6 +404,130 @@ acceptance(
         notificationLevelDropdown.selectedRow().value(),
         "changeToIgnored"
       );
+    });
+  }
+);
+
+acceptance(
+  "User - Notification level with the new select controls",
+  function (needs) {
+    const LEVEL = ".user-notifications-dropdown";
+    const MODAL = ".ignore-duration-with-username-modal";
+    const requests = [];
+
+    needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
+    needs.settings({ enable_new_select_controls: true });
+    needs.hooks.beforeEach(() => requests.splice(0));
+    needs.pretender((server, helper) => {
+      server.get("/u/charlie.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/charlie.json"]);
+        cloned.user.can_ignore_user = true;
+        cloned.user.can_mute_user = true;
+        return helper.response(200, cloned);
+      });
+
+      server.put("/u/charlie/notification_level.json", (request) => {
+        requests.push(
+          Object.fromEntries(new URLSearchParams(request.requestBody))
+        );
+        return helper.response(200, {});
+      });
+    });
+
+    test("shows the held level, saves a picked one and keeps it when saving fails", async function (assert) {
+      await visit("/u/charlie");
+
+      assert.dSelect(LEVEL).hasValue("normal");
+      assert.dom(`${LEVEL} .d-icon-bell`).exists();
+      assert
+        .dom(LEVEL)
+        .hasAttribute("title", "Notifications from charlie: Normal")
+        .hasAria("label", "Notifications from charlie, Normal");
+
+      await dSelect(LEVEL).open();
+
+      assert
+        .dSelect(LEVEL)
+        .hasOptionDescription(
+          "mute",
+          i18n("user.user_notifications.mute_option_title")
+        );
+
+      await dSelect(LEVEL).select("mute");
+
+      assert.dSelect(LEVEL).hasValue("mute");
+      assert.dom(`${LEVEL} .d-icon-bell-slash`).exists();
+      assert.deepEqual(
+        requests.map((request) => request.notification_level),
+        ["mute"]
+      );
+
+      await dSelect(LEVEL).select("mute");
+
+      assert.strictEqual(
+        requests.length,
+        1,
+        "the held level isn't saved again"
+      );
+
+      pretender.put("/u/charlie/notification_level.json", () =>
+        jsonResponse(422, { errors: ["No"] })
+      );
+
+      await dSelect(LEVEL).select("normal");
+
+      assert.dom(".dialog-body").includesText("No");
+      assert.dSelect(LEVEL).hasValue("mute", "keeps the held level on failure");
+
+      pretender.get("/u/eviltrout.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/eviltrout.json"]);
+        cloned.user.can_mute_user = true;
+        return jsonResponse(cloned);
+      });
+      await visit("/u/eviltrout");
+
+      assert
+        .dSelect(LEVEL)
+        .hasValue("normal", "a saved level doesn't follow to another user");
+      await dSelect(LEVEL).open();
+      assert.dSelect(LEVEL).hasNoOption("ignore");
+    });
+
+    test("holds ignored only once the dialog is confirmed", async function (assert) {
+      const timezone = loggedInUser().user_option.timezone;
+      const clock = fakeTime("2100-05-03T08:00:00", timezone, true);
+
+      try {
+        await visit("/u/charlie");
+        await dSelect(LEVEL).select("ignore");
+
+        assert.dom(MODAL).exists();
+        assert.dSelect(LEVEL).hasValue("normal", "not while asking");
+
+        await click(`${MODAL} .modal-close`);
+
+        assert.dSelect(LEVEL).hasValue("normal", "not once cancelled");
+        assert.deepEqual(requests, []);
+
+        await dSelect(LEVEL).select("ignore");
+        await dSelect(`${MODAL} .future-date-input .d-select`).select(
+          "tomorrow"
+        );
+        await click(".d-modal__footer .btn-primary");
+
+        assert.dSelect(LEVEL).hasValue("ignore");
+        assert.strictEqual(requests[0].notification_level, "ignore");
+        assert.strictEqual(
+          requests[0].expiring_at,
+          timeShortcuts(timezone).tomorrow().time.locale("en").format(FORMAT)
+        );
+
+        await dSelect(LEVEL).select("ignore");
+
+        assert.dom(MODAL).exists("asks again to change for how long");
+      } finally {
+        clock.restore();
+      }
     });
   }
 );
@@ -459,6 +628,29 @@ acceptance("User - Invites - viewing another user", function (needs) {
     );
   });
 
+  test("shows redemption counts when a moderator cannot see another user's invite key", async function (assert) {
+    updateCurrentUser({ admin: false, moderator: true });
+    pretender.get("/u/charlie/invited.json", () =>
+      jsonResponse({
+        invites: [{ id: 123, redemption_count: 2, max_redemptions_allowed: 5 }],
+        can_see_invite_details: true,
+        counts: { pending: 1, expired: 0, redeemed: 0, total: 1 },
+      })
+    );
+
+    await visit("/u/charlie/invited/pending");
+
+    assert
+      .dom(".invite-shortkey")
+      .hasText(
+        i18n("user.invited.invited_via_link_without_key", { count: 2, max: 5 }),
+        "shows a persisted invite's redemption counts instead of generating link"
+      );
+    assert
+      .dom(".invite-link-target")
+      .doesNotExist("does not expose an invite link");
+  });
+
   test("hides the create invite button when viewing another user's invited page", async function (assert) {
     await visit("/u/charlie/invited/pending");
     assert.dom(".invite-button").doesNotExist();
@@ -493,5 +685,48 @@ acceptance("User - Hidden profile", function (needs) {
   test("does not render the invites tab", async function (assert) {
     await visit("/u/hideme");
     assert.dom(".user-nav__invites").doesNotExist();
+  });
+});
+
+acceptance("Flag profile", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ flaggable_user_profiles: true });
+  needs.pretender((server, helper) => {
+    server.get("/u/charlie.json", () => {
+      const profile = userFixtures["/u/charlie.json"];
+      return helper.response({
+        ...profile,
+        user: { ...profile.user, available_profile_flag_ids: [4, 7, 8] },
+      });
+    });
+  });
+
+  test("submits a profile flag with an explanation", async function (assert) {
+    const message = "Please review the links in this biography.";
+    let submitted;
+    pretender.post("/u/charlie/profile-flags", (request) => {
+      submitted = new URLSearchParams(request.requestBody);
+      return jsonResponse(201, { profile_flag: { id: 1 } });
+    });
+
+    await visit("/u/charlie/summary");
+    await click(".flag-profile");
+    assert.dom("#radio_off_topic").doesNotExist();
+    await click("#radio_spam");
+    assert.dom(".flag-modal__take-action").doesNotExist();
+    assert.dom(".flag-modal__delete-spammer").doesNotExist();
+    await click("#radio_notify_moderators");
+    assert.dom(".flag-modal__create-flag").isDisabled();
+    await fillIn(".flag-message", message);
+    await click(".flag-modal__create-flag");
+    assert.strictEqual(submitted.get("flag_type_id"), "7");
+    assert.strictEqual(submitted.get("message"), message);
+    assert.dom(".flag-profile").doesNotExist();
+  });
+
+  test("hides the button when the change is disabled", async function (assert) {
+    this.siteSettings.flaggable_user_profiles = false;
+    await visit("/u/charlie/summary");
+    assert.dom(".flag-profile").doesNotExist();
   });
 });

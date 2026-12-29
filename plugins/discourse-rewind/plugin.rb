@@ -33,10 +33,11 @@ end
 require_relative "lib/discourse_rewind/engine"
 
 after_initialize do
-  UserUpdater::OPTION_ATTR.push(:discourse_rewind_enabled, :discourse_rewind_share_publicly)
+  register_editable_user_option(:discourse_rewind_enabled)
+  register_editable_user_option(:discourse_rewind_share_publicly)
 
   # TODO: Remove once 20260105171115_rename_discourse_rewind_disabled_to_enabled has been promoted to pre-deploy
-  UserOption.ignored_columns += %i[discourse_rewind_disabled]
+  reloadable_patch { UserOption.ignored_columns += %i[discourse_rewind_disabled] }
 
   add_to_class(:user, :discourse_rewind_and_profile_public?) do
     user_option.discourse_rewind_share_publicly && !user_option.hide_profile
@@ -52,12 +53,14 @@ after_initialize do
     end
 
     add_to_serializer(serializer, :discourse_rewind_share_publicly) do
-      scope.user.discourse_rewind_and_profile_public?
+      object.user.discourse_rewind_and_profile_public?
     end
   end
 
-  add_to_serializer(:current_user, :is_rewind_active) do
-    DiscourseRewind.rewind_period? && scope.user.created_at <= 1.month.ago
+  %i[current_user user].each do |serializer|
+    add_to_serializer(serializer, :is_rewind_active) do
+      DiscourseRewind.rewind_period? && object.created_at <= 1.month.ago
+    end
   end
 
   Discourse::Application.routes.append do

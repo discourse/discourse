@@ -4,6 +4,7 @@ const PasskeyLoginButton = <template>
   <DButton
     class="btn-social passkey-login-button"
     @action={{@passkeyLogin}}
+    @disabled={{@disabled}}
     @icon="user"
     @label="login.passkey.name"
   />

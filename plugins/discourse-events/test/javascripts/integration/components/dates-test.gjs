@@ -1,5 +1,6 @@
 import { find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, skip, test } from "qunit";
+import sinon from "sinon";
 import { bbcodeAttributeDecode } from "discourse/lib/bbcode-attributes";
 import { getAbsoluteURL } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -10,7 +11,7 @@ module("Integration | Component | Dates", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    moment.tz.guess = () => "UTC";
+    sinon.stub(moment.tz, "guess").returns("UTC");
     this.clock = fakeTime("2025-11-01T00:00:00Z", "UTC", true);
   });
 

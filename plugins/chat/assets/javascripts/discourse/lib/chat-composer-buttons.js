@@ -28,6 +28,8 @@ export function registerChatComposerButton(button) {
     disabled: false,
     priority: 0,
     synchronous: false,
+    toggled: null,
+    shortcut: null,
   };
 
   const normalizedButton = Object.assign(defaultButton, button);
@@ -84,9 +86,13 @@ export function chatComposerButtons(composer, position, context) {
       const result = { id: button.id };
 
       const label = computeButton(composer, button, "label");
-      result.label = label
-        ? label
-        : computeButton(composer, button, "translatedLabel");
+      const translatedLabel = computeButton(
+        composer,
+        button,
+        "translatedLabel"
+      );
+      result.label = label ? label : translatedLabel;
+      result.translatedLabel = label ? i18n(label) : translatedLabel;
 
       const ariaLabel = computeButton(composer, button, "ariaLabel");
       if (ariaLabel) {
@@ -97,7 +103,7 @@ export function chatComposerButtons(composer, position, context) {
           button,
           "translatedAriaLabel"
         );
-        result.ariaLabel = translatedAriaLabel || result.label;
+        result.ariaLabel = translatedAriaLabel || result.translatedLabel;
       }
 
       const title = computeButton(composer, button, "title");
@@ -113,6 +119,8 @@ export function chatComposerButtons(composer, position, context) {
       result.disabled = computeButton(composer, button, "disabled");
       result.priority = computeButton(composer, button, "priority");
       result.synchronous = computeButton(composer, button, "synchronous");
+      result.toggled = computeButton(composer, button, "toggled");
+      result.shortcut = computeButton(composer, button, "shortcut");
 
       if (isFunction(button.action)) {
         result.action = () => {

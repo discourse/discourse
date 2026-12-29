@@ -62,7 +62,7 @@ export default function discourseSourceImports({ fs = nodeFs.promises } = {}) {
 
         // The mode goes last so the id cannot end in the source file's extension.
         // Template transforms match on how an id ends and ignore the \0 marker, so
-        // an id ending in .hbs or .gjs gets compiled as a template and the string
+        // an id ending in .gjs gets compiled as a template and the string
         // this plugin produced is overwritten.
         return `${VIRTUAL_PREFIX}${resolved.id}:${modes[0]}`;
       },

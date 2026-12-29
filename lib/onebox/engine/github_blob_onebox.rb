@@ -44,7 +44,7 @@ module Onebox
       def fetch_raw(url, _headers)
         Onebox::GithubAccess.client(match[:org]).raw_get(url)
       rescue ::Discourse::GithubApi::Error => e
-        raise OpenURI::HTTPError.new(e.message, nil)
+        raise FinalDestination::HTTPError.new(e.message)
       end
 
       private

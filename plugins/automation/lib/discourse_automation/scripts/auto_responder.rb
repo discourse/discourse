@@ -15,7 +15,10 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::AUTO_RESPONDER
   script do |context, fields, automation|
     key = DiscourseAutomation::AUTO_RESPONDER_TRIGGERED_IDS
 
-    answering_username = fields.dig("answering_user", "value") || Discourse.system_user.username
+    answering_user = utils.resolve_actor(fields["answering_user"])
+    next unless answering_user
+
+    answering_username = answering_user.username
     placeholders = { sender_username: answering_username }
     post = context["post"]
     next if !post.topic
@@ -51,14 +54,13 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::AUTO_RESPONDER
 
     next if answers.blank?
 
-    answering_user = User.find_by(username: answering_username)
     next if post.user == answering_user
 
     replies =
       post
         .replies
         .where(user_id: answering_user.id, deleted_at: nil)
-        .secured(Guardian.new(post.user))
+        .with_visible_post_types(post.user&.guardian)
 
     next if replies.present?
 

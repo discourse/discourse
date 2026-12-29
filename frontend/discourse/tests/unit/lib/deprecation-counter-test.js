@@ -2,7 +2,10 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setEnvironment } from "discourse/lib/environment";
-import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
+import DeprecationCounter, {
+  restoreCountingDeprecation,
+  skipCountingDeprecation,
+} from "discourse/tests/helpers/deprecation-counter";
 
 module("Unit | Lib | deprecation-counter", function (hooks) {
   setupTest(hooks);
@@ -170,6 +173,102 @@ module("Unit | Lib | deprecation-counter", function (hooks) {
       new Set(details.map(({ stack }) => stack)).size,
       1,
       "all occurrences come from the same stack"
+    );
+  });
+});
+
+module("Unit | Lib | deprecation-counter | test guard", function (hooks) {
+  setupTest(hooks);
+
+  hooks.beforeEach(function () {
+    this.sandbox = sinon.createSandbox();
+    this.sandbox.stub(window, "Testem").value(undefined);
+
+    const hooksByName = {};
+    const fakeQUnit = {
+      hooks: {
+        beforeEach: (callback) => (hooksByName.beforeEach = callback),
+        afterEach: (callback) => (hooksByName.afterEach = callback),
+      },
+    };
+
+    this.counter = new DeprecationCounter();
+    this.counter.failTestsThatCountDeprecations(fakeQUnit);
+
+    this.results = [];
+    const fakeAssert = { pushResult: (result) => this.results.push(result) };
+
+    this.startTest = () => hooksByName.beforeEach();
+    this.finishTest = () => hooksByName.afterEach(fakeAssert);
+  });
+
+  hooks.afterEach(function () {
+    this.sandbox.restore();
+  });
+
+  test("fails a test that adds a deprecation to the report", function (assert) {
+    this.startTest();
+    this.counter.handleDiscourseDeprecation("Example", {
+      id: "example.counted",
+    });
+    this.counter.handleDiscourseDeprecation("Example", {
+      id: "example.counted",
+    });
+    this.finishTest();
+
+    assert.strictEqual(this.results.length, 1, "fails once per deprecation id");
+    assert.false(this.results[0].result, "the pushed result is a failure");
+    assert.true(
+      this.results[0].message.includes("example.counted"),
+      "the failure names the deprecation"
+    );
+    assert.true(
+      this.results[0].message.includes("skipCountingDeprecation"),
+      "the failure says how to opt out when the test triggers it on purpose"
+    );
+  });
+
+  test("passes a test whose deprecation is skipped from counting", function (assert) {
+    skipCountingDeprecation("example.skipped");
+
+    try {
+      this.startTest();
+      this.counter.handleDiscourseDeprecation("Example", {
+        id: "example.skipped",
+      });
+      this.finishTest();
+    } finally {
+      restoreCountingDeprecation("example.skipped");
+    }
+
+    assert.deepEqual(this.results, [], "nothing fails");
+  });
+
+  test("checks each test only for its own deprecations", function (assert) {
+    this.counter.handleDiscourseDeprecation("Example", {
+      id: "example.before-the-test",
+    });
+
+    this.startTest();
+    this.finishTest();
+    assert.deepEqual(
+      this.results,
+      [],
+      "a deprecation counted before the test started does not fail it"
+    );
+
+    this.startTest();
+    this.counter.handleDiscourseDeprecation("Example", {
+      id: "example.first-test",
+    });
+    this.finishTest();
+
+    this.startTest();
+    this.finishTest();
+    assert.strictEqual(
+      this.results.length,
+      1,
+      "a deprecation from an earlier test does not fail the next one"
     );
   });
 });

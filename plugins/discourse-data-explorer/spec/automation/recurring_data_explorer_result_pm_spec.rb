@@ -75,6 +75,26 @@ describe "RecurringDataExplorerResultPM" do
       )
     end
 
+    it "does not deliver the report to a replacement account reusing a renamed recipient's username" do
+      freed_username = user.username
+      renamed_username = "renamed_#{freed_username}"
+      user.update!(username: renamed_username)
+
+      replacement = Fabricate(:user, username: freed_username)
+      Fabricate(:query_group, query: query, group: Fabricate(:group, users: [replacement]))
+
+      automation.reload.update(last_updated_by_id: admin.id)
+      max_topic_id = Topic.maximum(:id) || 0
+      automation.trigger!
+
+      recipients =
+        Topic
+          .where("id > ?", max_topic_id)
+          .flat_map { |topic| topic.allowed_users.pluck(:username) }
+      expect(recipients).to include(renamed_username)
+      expect(recipients).not_to include(freed_username)
+    end
+
     it "has appropriate content from the report generator" do
       freeze_time
 

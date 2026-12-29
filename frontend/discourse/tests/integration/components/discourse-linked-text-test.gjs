@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DiscourseLinkedText from "discourse/components/discourse-linked-text";

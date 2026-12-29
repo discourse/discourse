@@ -13,6 +13,7 @@ en_GB:
         category_ids: "Categories"
     boards:
       manage:
+        board_description: "Description"
         constraint_categories: "Categories"
         columns:
           color: "Colour"

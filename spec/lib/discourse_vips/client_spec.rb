@@ -27,7 +27,7 @@ RSpec.describe DiscourseVips::Client do
       FileUtils.remove_entry(directory)
     end
 
-    def serve(response:, delay_seconds: 0)
+    def serve(response:)
       server = UNIXServer.new(socket_path)
       servers << server
       server_threads << Thread.new do
@@ -35,7 +35,6 @@ RSpec.describe DiscourseVips::Client do
           connection = server.accept
           begin
             requests << MessagePack.unpack(connection.read)
-            sleep delay_seconds if delay_seconds.positive?
             connection.write(response) if response
           ensure
             connection.close
@@ -44,22 +43,14 @@ RSpec.describe DiscourseVips::Client do
       end
     end
 
-    def restore_socket_after_failure(
-      connection_error:,
-      outage_seconds: 0,
-      response_delay_seconds: 0
-    )
+    def restore_socket_after_failure(connection_error:)
       address = Addrinfo.unix(socket_path)
       allow(Addrinfo).to receive(:unix).with(socket_path).and_return(address)
       allow(address).to receive(:connect).and_wrap_original do |connect, **options|
         connect.call(**options)
       rescue connection_error
-        sleep outage_seconds if outage_seconds.positive?
         File.unlink(socket_path) if File.exist?(socket_path)
-        serve(
-          response: MessagePack.pack({ "status" => "ok", "value" => "8.15.0" }),
-          delay_seconds: response_delay_seconds,
-        )
+        serve(response: MessagePack.pack({ "status" => "ok", "value" => "8.15.0" }))
         raise
       end
     end
@@ -108,11 +99,30 @@ RSpec.describe DiscourseVips::Client do
     end
 
     it "charges shared connection recovery against the operation timeout" do
-      restore_socket_after_failure(
-        connection_error: Errno::ENOENT,
-        outage_seconds: 0.6,
-        response_delay_seconds: 0.6,
-      )
+      now = 0.0
+      outage = 0.6
+      response_delay = 0.6
+      allow(Process).to receive(:clock_gettime).and_call_original
+      allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC) { now }
+
+      allow(described_class).to receive(:sleep) do |backoff|
+        now += outage + backoff
+        servers << UNIXServer.new(socket_path)
+      end
+
+      # Read the real request synchronously and model when the worker's response would be ready.
+      allow(IO).to receive(:select).and_call_original
+      allow(IO).to receive(:select).with([Socket], nil, nil, Numeric) do |readers, _, _, timeout|
+        connection = servers.fetch(0).accept
+        requests << MessagePack.unpack(connection.read)
+        now += [timeout, response_delay].min
+        if timeout >= response_delay
+          connection.write(MessagePack.pack({ "status" => "ok", "value" => "8.15.0" }))
+          [readers, [], []]
+        end
+      ensure
+        connection&.close
+      end
 
       stub_const(described_class, :WORKER_GRACE_SECONDS, 0) do
         Timeout.timeout(5) do

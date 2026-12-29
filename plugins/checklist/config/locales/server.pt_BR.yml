@@ -7,3 +7,7 @@
 pt_BR:
   site_settings:
     checklist_enabled: "Ativar o plugin de lista de verificação?"
+  checklist:
+    checkboxes_changed: "Esta postagem foi alterada desde que foi carregada. Atualize e tente novamente."
+    checkbox_locked: "Este item da lista de verificação não pode ser alterado."
+    revision_failed: "Não foi possível atualizar a caixa de seleção."

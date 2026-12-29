@@ -57,6 +57,14 @@ module ::DiscourseAutomation
     suppressed_triggers_count.positive?
   end
 
+  # Usernames are compared the way core normalizes them for account uniqueness
+  # and lookups (`User.normalize_username`). Unicode case folding is wider than
+  # that: it treats "straße" and "strasse" as the same name, so using it on stored
+  # identities would rewrite, remove, or repair a different account's binding.
+  def self.same_username?(one, other)
+    User.normalize_username(one.to_s) == User.normalize_username(other.to_s)
+  end
+
   def self.recursion_depth
     Thread.current[RECURSION_DEPTH_KEY] || 0
   end
@@ -100,14 +108,11 @@ end
 require_relative "lib/discourse_automation/engine"
 
 after_initialize do
-  Dir
-    .glob("./lib/discourse_automation/scripts/*.rb", base: __dir__)
-    .each { |file| require_relative file }
-  Dir
-    .glob("./lib/discourse_automation/triggers/*.rb", base: __dir__)
-    .each { |file| require_relative file }
-
   reloadable_patch do
+    Dir["#{__dir__}/lib/discourse_automation/{scripts,triggers}/*.rb"].each do |file|
+      silence_warnings { load file } # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+
     Post.prepend DiscourseAutomation::PostExtension
     Plugin::Instance.prepend DiscourseAutomation::PluginInstanceExtension
   end

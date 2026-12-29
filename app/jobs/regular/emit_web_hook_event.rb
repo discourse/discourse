@@ -15,6 +15,11 @@ module Jobs
       validate_arguments!
 
       return if @web_hook.blank? # Web Hook was deleted
+      # Keep queued sends bound to the destination the caller confirmed.
+      if @arguments[:expected_destination_fingerprint].present? &&
+           @web_hook.destination_fingerprint != @arguments[:expected_destination_fingerprint]
+        return
+      end
 
       unless ping_event?(@arguments[:event_type])
         validate_argument!(:payload)
@@ -54,9 +59,9 @@ module Jobs
     end
 
     def process_webhook_response(web_hook_response)
-      return if web_hook_response&.status.blank?
+      return unless web_hook_response
 
-      case web_hook_response.status
+      case web_hook_response.code.to_i
       when 200..299
       when 404, 410
         if @retry_count >= MAX_RETRY_COUNT
@@ -64,7 +69,7 @@ module Jobs
 
           StaffActionLogger.new(Discourse.system_user).log_web_hook_deactivate(
             @web_hook,
-            web_hook_response.status,
+            web_hook_response.code.to_i,
           )
         end
       else

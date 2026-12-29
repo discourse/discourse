@@ -26,14 +26,10 @@ export default class FKFieldData extends Component {
 
   #controlArgs = { field: this };
 
-  // Set by legacy controls in their constructor (during render),
-  // read by the applyControlType modifier (post-render)
-  _legacyControlType;
-
   /**
    * Initializes the FKFieldData component.
    * Validates the presence of required arguments and registers the field.
-   * @throws {Error} If `@title` is not provided.
+   * @throws {Error} If `@title` or `@type` is not provided.
    */
   constructor() {
     super(...arguments);
@@ -41,14 +37,22 @@ export default class FKFieldData extends Component {
     if (!this.args.title?.toString?.()?.length) {
       throw new Error("@title is required on `<form.Field />`.");
     }
+
+    if (!this.args.type) {
+      throw new Error(
+        `@type is required on \`<form.Field @name="${
+          this.args.name ?? this.args.parentName
+        }" />\`.`
+      );
+    }
   }
 
+  /**
+   * Control type of the field, set by `@type`.
+   * @type {string}
+   */
   get type() {
-    return this.args.type ?? this._legacyControlType;
-  }
-
-  set type(value) {
-    this._legacyControlType = value;
+    return this.args.type;
   }
 
   /**
@@ -75,10 +79,6 @@ export default class FKFieldData extends Component {
    */
   get title() {
     return this.args.title;
-  }
-
-  get hasExplicitType() {
-    return this.args.type !== undefined;
   }
 
   /**
@@ -110,6 +110,10 @@ export default class FKFieldData extends Component {
    */
   get labelFormat() {
     return this.args.labelFormat;
+  }
+
+  get isHorizontal() {
+    return this.args.layout === "horizontal";
   }
 
   /**
@@ -157,6 +161,10 @@ export default class FKFieldData extends Component {
     return (this.args.errors ?? {})[this.name];
   }
 
+  get labelId() {
+    return `${this.id}-label`;
+  }
+
   get descriptionId() {
     return `${this.id}-description`;
   }
@@ -195,11 +203,12 @@ export default class FKFieldData extends Component {
 
   /**
    * Indicates whether a control that renders the field's title itself, inline
-   * in its own markup, should render it. Defaults to `true`.
+   * in its own markup, should render it. Defaults to `true`, or `false` in the
+   * horizontal layout when the container renders the title instead.
    * @type {boolean}
    */
   get showControlTitle() {
-    return this.args.showControlTitle ?? true;
+    return this.args.showControlTitle ?? !(this.isHorizontal && this.showTitle);
   }
 
   /**
@@ -314,6 +323,14 @@ export default class FKFieldData extends Component {
     }
 
     this.args.triggerRevalidationFor(this.name);
+  }
+
+  /**
+   * Removes the errors of the field.
+   */
+  @action
+  removeError() {
+    this.args.data.removeError(this.name);
   }
 
   /**

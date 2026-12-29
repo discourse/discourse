@@ -35,24 +35,40 @@ RSpec.describe "Discourse Workflows | node names" do
     expect(page).to have_no_css(".dialog-body")
   end
 
-  it "renames imported nodes that collide with existing ones" do
-    build_two_node_workflow
+  context "when importing into an existing two-node workflow" do
+    fab!(:workflow) do
+      graph =
+        build_workflow_graph do |g|
+          g.node "trigger-1", "trigger:topic_created", name: "Topic created"
+          g.node "post-1",
+                 "action:post",
+                 name: "Create post",
+                 parameters: {
+                   "operation" => "create",
+                 }
+          g.chain "trigger-1", "post-1"
+        end
+      Fabricate(:discourse_workflows_workflow, created_by: admin, **graph)
+    end
 
-    import_nodes(
-      [{ type: "action:post", typeVersion: "1.0", name: "Topic created", parameters: {} }],
-    )
+    before { editor_page.visit(workflow.id) }
 
-    expect(editor_page).to have_node_count(3)
-    expect(editor_page).to have_node("Topic created 1")
-    expect(page).to have_no_css(".dialog-body")
-  end
+    it "renames imported nodes that collide with existing ones" do
+      import_nodes(
+        [{ type: "action:post", typeVersion: "1.0", name: "Topic created", parameters: {} }],
+      )
 
-  it "names imported nodes that arrive without one" do
-    build_two_node_workflow
+      expect(editor_page).to have_node_count(3)
+      expect(editor_page).to have_node("Topic created 1")
+      expect(page).to have_no_css(".dialog-body")
+    end
 
-    import_nodes([{ type: "action:http_request", typeVersion: "1.0", parameters: {} }])
+    it "names imported nodes that arrive without one" do
+      import_nodes([{ type: "action:http_request", typeVersion: "1.0", parameters: {} }])
 
-    expect(editor_page).to have_node_count(3)
-    expect(page).to have_no_css(".dialog-body")
+      expect(editor_page).to have_node_count(3)
+      expect(page).to have_no_css(".dialog-body")
+      expect(editor_page.double_click_node(2)).to have_node_configurator(name: "HTTP request")
+    end
   end
 end

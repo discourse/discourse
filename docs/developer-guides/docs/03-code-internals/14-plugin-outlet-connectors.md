@@ -47,17 +47,9 @@ For our hypothetical "brand official topics" connector, the file might look like
 </template>
 ```
 
-[quote]
-[details=ℹ️ Legacy wrapper elements]
-In the past, connectors were authored using `.hbs` files. When these files are used, the plugin outlet may automatically introduce a wrapper element. The element type is defined by `@connectorTagName` on the `<PluginOutlet />`.
-
-Modern `.gjs`-based connectors have full control of their DOM. No automatic wrapper element will be introduced.
-[/details]
-[/quote]
-
 # Using outlet arguments
 
-Plugin Outlets provide information about the surrounding context via `@outletArgs`. The arguments passed to each outlet vary. An easy way to view the arguments is to add this to your template:
+Plugin Outlets provide information about the surrounding context as named arguments (e.g. `@model`). The arguments vary per outlet, and `@outletArgs` holds the full set. An easy way to view them is to add this to your template:
 
 ```hbs
 {{log @outletArgs}}
@@ -65,26 +57,18 @@ Plugin Outlets provide information about the surrounding context via `@outletArg
 
 This will log the arguments to your browser's developer console. They will appear as a `Proxy` object - to explore the list of arguments, expand the `[[Target]]` of the proxy.
 
-In our `topic-above-posts` example, the rendered topic is available under `@outletArgs.model`. So we can add the username of the team member like this:
+In our `topic-above-posts` example, the rendered topic is available as `@model`. So we can add the username of the team member like this:
 
 ```gjs
 <template>
   <div class="alert alert-info">
     This topic was created by
-    {{@outletArgs.model.details.created_by.username}}
+    {{@model.details.created_by.username}}
     (a member of the
     <a href="https://discourse.org/team">Discourse Team</a>)
   </div>
 </template>
 ```
-
-[quote]
-[details=ℹ️ Legacy ways to access arguments]
-In many Plugin Outlets, by default it is possible to access arguments using `{{argName}}` or `{{this.argName}}`. For now, this still works in existing outlets.
-
-New plugin outlets (with `@defaultGlimmer={{true}}`) render connectors as 'template only glimmer components', which do not have a `this` context. Eventually, existing Plugin Outlets will also be migrated to this pattern. The `@outletArgs` technique is best because it will work consistently in both classic and glimmer plugin outlets.
-[/details]
-[/quote]
 
 # Adding more complex logic
 
@@ -102,7 +86,7 @@ export default class BrandOfficialTopics extends Component {
   @service siteSettings;
 
   get displayName() {
-    const user = this.args.outletArgs.model.details.created_by;
+    const user = this.args.model.details.created_by;
     if (this.siteSettings.prioritize_username_in_ux) {
       return user.username;
     } else {
@@ -120,12 +104,6 @@ export default class BrandOfficialTopics extends Component {
   </template>
 }
 ```
-
-[quote]
-[details=ℹ️ Legacy ways to define complex logic]
-In older versions of Discourse, connectors were defined as a `.hbs` template plus an adjacent `.js` file, and it wasn't possible to export a custom component definition. Instead, you could export an object with `setupComponent(args, component)` and `teardownComponent(component)` functions. These older techniques are not officially deprecated yet, but we recommend switching to a single `.gjs` file with a class-based component going forwards.
-[/details]
-[/quote]
 
 # Conditional rendering
 
@@ -152,14 +130,6 @@ export default class BrandOfficialTopics extends Component {
 Now the connector will only be rendered when the first post of the topic was created by a team member.
 
 `shouldRender` is evaluated in a Glimmer autotracking context. Future changes to any referenced properties (e.g. `outletArgs`) will cause the function to be re-evaluated.
-
-[quote]
-[details=ℹ️ Legacy shouldRender implementations]
-**Autotracking:** Before Discourse 3.1, `shouldRender` would only be evaluated during initial render. Changes to referenced properties would not cause the function to be re-evaluated.
-
-**Non-class syntax:** For now, defining a `shouldRender` function in a plain (non-class) javascript object is still supported, but we recommend moving towards a class-based or templateOnly-based syntax going forward.
-[/details]
-[/quote]
 
 # Introducing new outlets
 

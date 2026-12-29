@@ -192,6 +192,32 @@ RSpec.describe Onebox::Engine::AllowlistedGenericOnebox do
     end
   end
 
+  describe "media oneboxes" do
+    it "escapes metadata in video and player attributes" do
+      payload = "x'\"><div class='injected'></div>"
+      stub_request(:get, "https://example.com/video").to_return(body: <<~HTML)
+        <meta property="og:type" content="video.other">
+        <meta property="og:video" content="https://example.com/video.mp4">
+        <meta property="og:video:type" content="video/mp4">
+        <meta name="twitter:title" content="#{CGI.escapeHTML(payload)}">
+      HTML
+      stub_request(:get, "https://example.com/player").to_return(body: <<~HTML)
+        <meta name="twitter:card" content="player">
+        <meta name="twitter:player" content="https://example.com/embed">
+        <meta name="twitter:player:width" content="#{CGI.escapeHTML(payload)}">
+      HTML
+
+      player_onebox = described_class.new("https://example.com/player")
+      player_onebox.options = { allowed_iframe_regexes: [%r{\Ahttps://example\.com/}] }
+
+      video = Nokogiri::HTML5.fragment(described_class.new("https://example.com/video").to_html)
+      player = Nokogiri::HTML5.fragment(player_onebox.to_html)
+
+      expect(video.at_css("video")["title"]).to eq(payload)
+      expect(player.at_css("iframe")["width"]).to eq(payload)
+    end
+  end
+
   describe "missing description" do
     let(:url) { "https://en-americas-support.nintendo.com/app/answers/detail/a_id/67660" }
 
@@ -325,6 +351,67 @@ RSpec.describe Onebox::Engine::AllowlistedGenericOnebox do
       it "shows duration" do
         onebox = described_class.new("https://www.imdb.com/title/tt0108002/")
         expect(onebox.to_html).to include("01:54")
+      end
+    end
+  end
+
+  describe "#to_html" do
+    it "ignores page metadata for layout_class and link" do
+      url = "https://example.com/article"
+      stub_request(:get, url).to_return(body: <<~HTML)
+        <html><head>
+          <meta property="og:title" content="Article Title">
+          <meta property="og:link" content="https://spoofed.example.com/other">
+          <meta name="twitter:layout_class" content="injected-class">
+        </head></html>
+      HTML
+
+      aside = Nokogiri::HTML5.fragment(described_class.new(url).to_html).at_css("aside")
+
+      expect(aside["class"]).to eq("onebox allowlistedgeneric")
+      expect(aside["data-onebox-src"]).to eq(url)
+      expect(aside.css("a").map { |anchor| anchor["href"] }.uniq).to eq([url])
+    end
+
+    context "with an allowed iframe from an untrusted oEmbed provider" do
+      let(:url) { "https://example.com/video" }
+      let(:iframe_source) { "https://www.youtube.com/embed/dQw4w9WgXcQ" }
+      let(:onebox) do
+        described_class
+          .new(url)
+          .tap { |onebox| onebox.options = { allowed_iframe_regexes: [/\A#{iframe_source}\z/] } }
+      end
+
+      before { stub_request(:get, url).to_return(body: <<~HTML) }
+          <link type="application/json+oembed" href="https://example.com/oembed">
+        HTML
+
+      it "drops markup nested inside the iframe" do
+        stub_request(:get, "https://example.com/oembed").to_return(body: { html: <<~HTML }.to_json)
+          <svg><iframe src="#{iframe_source}"><style><![CDATA[</iframe><style>body { display: none; }</style>]]></style></iframe></svg>
+        HTML
+
+        elements = Nokogiri::HTML5.fragment(onebox.to_html).css("*")
+
+        expect(elements.map(&:name)).to eq(["iframe"])
+      end
+
+      it "takes only the iframe's source, height, title and fullscreen option" do
+        stub_request(:get, "https://example.com/oembed").to_return(body: { html: <<~HTML }.to_json)
+          <iframe src="#{iframe_source}" height="204" title="A video" allowfullscreen class="dialog-container" id="reply-control" style="position: fixed" data-original-href="https://example.com/other" hidden></iframe>
+        HTML
+
+        iframe = Nokogiri::HTML5.fragment(onebox.to_html).at_css("iframe")
+
+        expect(iframe.to_h).to eq(
+          "src" => iframe_source,
+          "height" => "204",
+          "title" => "A video",
+          "allowfullscreen" => "",
+          "width" => "100%",
+          "scrolling" => "no",
+          "frameborder" => "0",
+        )
       end
     end
   end

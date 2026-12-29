@@ -17,6 +17,7 @@ fr:
     topic_voting:
       notification_label:
         vote_released: "Vote restitué"
+        voting_closed: "Vote clos"
       hot_nav_help: "sujets récents les mieux classés, y compris ceux ayant reçu des votes récemment"
       voted: "Vous avez voté pour ce sujet"
       vote_title: "Voter"

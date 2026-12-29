@@ -102,6 +102,38 @@ RSpec.describe PostActionCreator do
       expect(result.errors.full_messages.join).to eq(I18n.t("action_already_performed"))
     end
 
+    it "keeps the caller's transaction usable when restoring a flag conflicts with an existing flag" do
+      spam_type_id = PostActionType.types[:spam]
+      creator = PostActionCreator.new(admin, post, spam_type_id)
+      # Cache the preflight check before the competing flag appears.
+      expect(creator.post_can_act?).to eq(true)
+      winner = PostActionCreator.spam(admin, Post.find(post.id))
+      expect(winner).to be_success
+
+      PostAction.with_deleted.insert!(
+        {
+          post_id: post.id,
+          user_id: admin.id,
+          post_action_type_id: spam_type_id,
+          deleted_at: Time.current,
+        },
+      )
+
+      PostAction.transaction(requires_new: true) do
+        result = creator.perform
+        expect(result).to be_failed
+        expect(result.forbidden).to be_falsey
+        expect(result.errors.full_messages).to contain_exactly(I18n.t("action_already_performed"))
+
+        expect(PostAction.spam_flags.where(post: post, user: admin)).to contain_exactly(
+          winner.post_action,
+        )
+        expect(winner.reviewable.reviewable_scores.reload).to contain_exactly(
+          winner.reviewable_score,
+        )
+      end
+    end
+
     it "notifies subscribers" do
       expect(post.reload.like_count).to eq(0)
 

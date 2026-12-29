@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import SharedArtifactsList from "../../components/shared-artifacts-list.gjs";
 
 export default <template>

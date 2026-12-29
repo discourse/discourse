@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { LinkTo } from "@ember/routing";
 
 export default <template>

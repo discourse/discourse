@@ -9,7 +9,7 @@ const FormTemplateFormPreview = <template>
     @title={{i18n "admin.form_templates.preview_modal.title"}}
   >
     <:body>
-      <Wrapper @content={{@content}} />
+      <Wrapper @content={{@content}} @translations={{@translations}} />
     </:body>
   </DModal>
 </template>;

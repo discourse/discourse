@@ -41,7 +41,7 @@ module ReleaseUtils
   end
 
   def self.write_version(version)
-    File.write("lib/version.rb", read_version_rb.sub(/STRING = ".*"/, "STRING = \"#{version}\""))
+    File.write("lib/version.rb", read_version_rb.sub(/STRING = ".*"/) { "STRING = \"#{version}\"" })
   end
 
   def self.commit_version_bump(version, message)

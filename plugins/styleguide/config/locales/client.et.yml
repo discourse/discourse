@@ -22,6 +22,9 @@ et:
           table_type: "Tüüp"
         colors:
           title: "Värvid"
+        design_variables:
+          type: "Tüüp"
+          default: "Vaikimisi"
         icons:
           title: "Ikoonid"
         categories:
@@ -51,6 +54,9 @@ et:
             never: "Mitte kunagi"
           tree:
             components: "Komponendid"
+        pill:
+          neutral: "Homme"
+          category_name: "Meeskond"
         tooltips:
           description: "Kirjeldus"
           header: "Päis"

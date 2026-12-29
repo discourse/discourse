@@ -18,7 +18,6 @@ import { addGlobalNotice } from "discourse/components/global-notice";
 import { headerButtonsDAG } from "discourse/components/header";
 import { headerIconsDAG } from "discourse/components/header/icons";
 import { registeredTabs } from "discourse/components/more-topics";
-import { addPluginOutletDecorator } from "discourse/components/plugin-connector";
 import { STREAM_HTML_DECORATOR } from "discourse/components/post/cooked-html";
 import { addGroupPostSmallActionCode } from "discourse/components/post/small-action";
 import {
@@ -59,10 +58,17 @@ import { _registerOutlet } from "discourse/lib/blocks/-internals/registry/outlet
 import classPrepend, {
   withPrependsRolledBack,
 } from "discourse/lib/class-prepend";
+import { registerCodeEditorLanguage } from "discourse/lib/code-editor-languages";
+import {
+  registerCommandCenterAction,
+  registerCommandCenterProvider,
+  registerCommandCenterUserLink,
+} from "discourse/lib/command-center/registry";
 import { registerComposerAction } from "discourse/lib/composer/actions-registry";
 import { addPopupMenuOption } from "discourse/lib/composer/custom-popup-menu-options";
 import { addImageWrapperButton } from "discourse/lib/composer/image-controls";
 import { registerRichEditorExtension } from "discourse/lib/composer/rich-editor-extensions";
+import { registerComposerPickerTab } from "discourse/lib/composer-picker";
 import {
   _INTERNAL_SOURCE_KEY,
   CORE_SOURCE,
@@ -76,6 +82,7 @@ import { registerDesktopNotificationHandler } from "discourse/lib/desktop-notifi
 import { downloadCalendar } from "discourse/lib/download-calendar";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { isDevelopment, isTesting } from "discourse/lib/environment";
+import { registerFilterTypeSuggester } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { registerHashtagType } from "discourse/lib/hashtag-type-registry";
 import { makeArray } from "discourse/lib/helpers";
@@ -84,6 +91,7 @@ import {
   registerHighlightJSPlugin,
 } from "discourse/lib/highlight-syntax";
 import { registerIconRenderer, replaceIcon } from "discourse/lib/icon-library";
+import { registerMobileFooterTab } from "discourse/lib/mobile-tab-bar";
 import {
   defineModelAccessor,
   defineModelMethod,
@@ -97,10 +105,7 @@ import { registerModelTransformer } from "discourse/lib/model-transformers";
 import { registerNotificationTypeRenderer } from "discourse/lib/notification-types-manager";
 import { registerOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import { addGTMPageChangedCallback } from "discourse/lib/page-tracker";
-import {
-  extraConnectorClass,
-  extraConnectorComponent,
-} from "discourse/lib/plugin-connectors";
+import { extraConnectorComponent } from "discourse/lib/plugin-connectors";
 import { registerTopicFooterButton } from "discourse/lib/register-topic-footer-button";
 import { registerTopicFooterDropdown } from "discourse/lib/register-topic-footer-dropdown";
 import { replaceTagRenderer } from "discourse/lib/render-tag";
@@ -111,6 +116,11 @@ import {
   addLogSearchLinkClickedCallbacks,
   addSearchResultsCallback,
 } from "discourse/lib/search";
+import {
+  deprecateModifySelectKit,
+  deprecateSelectKitModifyClass,
+} from "discourse/lib/select-kit-modify-class-deprecation";
+import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
 import { addSectionLink as addCustomCommunitySectionLink } from "discourse/lib/sidebar/custom-community-section-links";
@@ -124,7 +134,6 @@ import {
   registerCustomCountable as registerUserCategorySectionLinkCountable,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import { registerCustomTagSectionLinkPrefixIcon } from "discourse/lib/sidebar/user/tags-section/base-tag-section-link";
-import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
 import { consolePrefix } from "discourse/lib/source-identifier";
 import {
   _addTransformerName,
@@ -164,8 +173,6 @@ import {
   replaceCategoryLinkRenderer,
 } from "discourse/ui-kit/helpers/d-category-link";
 import { registerCustomAvatarHelper } from "discourse/ui-kit/helpers/d-user-avatar";
-
-const blockedModifications = ["component:topic-list"];
 
 const appliedModificationIds = new WeakMap();
 
@@ -366,7 +373,11 @@ class _PluginApi {
           Object.getOwnPropertyDescriptors(changes)
         );
       }
+
+      this.#deprecateSelectKitModifyClass(klass, resolverName, "modifyClass");
     }
+
+    deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
 
     return klass;
   }
@@ -400,7 +411,19 @@ class _PluginApi {
       withPrependsRolledBack(klass.class, () => {
         klass.class.reopenClass(changes);
       });
+
+      this.#deprecateSelectKitModifyClass(
+        klass,
+        resolverName,
+        "modifyClassStatic"
+      );
     }
+
+    deprecateRetiredSelectKitModifyClass(
+      klass,
+      resolverName,
+      "modifyClassStatic"
+    );
 
     return klass;
   }
@@ -691,6 +714,13 @@ class _PluginApi {
     this.container
       .lookup("service:keyboard-shortcuts")
       .addShortcut(shortcut, callback, opts);
+  }
+
+  /**
+   * See KeyboardShortcuts.addShortcutHelp documentation.
+   **/
+  addKeyboardShortcutHelp(help) {
+    this.container.lookup("service:keyboard-shortcuts").addShortcutHelp(help);
   }
 
   /**
@@ -1182,18 +1212,6 @@ class _PluginApi {
     addPopupMenuOption(opts);
   }
 
-  addToolbarPopupMenuOptionsCallback(opts) {
-    deprecated(
-      "`addToolbarPopupMenuOptionsCallback` has been renamed to `addComposerToolbarPopupMenuOption`",
-      {
-        id: "discourse.add-toolbar-popup-menu-options-callback",
-        since: "3.2",
-      }
-    );
-
-    this.addComposerToolbarPopupMenuOption(opts);
-  }
-
   /**
    * Register a custom item in the composer-actions dropdown (the menu next
    * to the composer title that switches between Reply, Create Topic, etc.).
@@ -1358,29 +1376,6 @@ class _PluginApi {
   }
 
   /**
-   * @deprecated
-   *
-   * Register a Connector class for a particular outlet and connector.
-   *
-   * For example, if the outlet is `user-profile-primary` and your connector
-   * template is called `my-connector.hbs`:
-   *
-   * ```javascript
-   * api.registerConnectorClass('user-profile-primary', 'my-connector', {
-   *   shouldRender(args, component) {
-   *     return component.siteSettings.my_plugin_enabled;
-   *   }
-   * });
-   * ```
-   *
-   * This API is deprecated. See renderInOutlet instead.
-   *
-   **/
-  registerConnectorClass(outletName, connectorName, klass) {
-    extraConnectorClass(`${outletName}/${connectorName}`, klass);
-  }
-
-  /**
    * Register a component to be rendered in a particular outlet.
    *
    * For example, if the outlet is `user-profile-primary`, you could register
@@ -1396,10 +1391,6 @@ class _PluginApi {
    * ```javascript
    * api.renderInOutlet('user-profile-primary', <template>Hello world</template>);
    * ```
-   *
-   * Note that when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1430,9 +1421,6 @@ class _PluginApi {
    * - the content of the outlet is not overridden when using this API, and unlike the main outlet,
    *   multiple connectors can be registered for the same outlet.
    * - this API only works with wrapper outlets. It won't have any effect on standard outlets.
-   * - when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1463,9 +1451,6 @@ class _PluginApi {
    * - the content of the outlet is not overridden when using this API, and unlike the main outlet,
    *   multiple connectors can be registered for the same outlet.
    * - this API only works with wrapper outlets. It won't have any effect on standard outlets.
-   * - when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1488,6 +1473,28 @@ class _PluginApi {
    **/
   registerTopicFooterButton(buttonOptions) {
     registerTopicFooterButton(buttonOptions);
+  }
+
+  /**
+   * Register a tab in the composer picker (the tabbed emoji/GIF popover used
+   * by the post and chat composers). Use this to add media tabs such as
+   * stickers or animated images alongside the built-in emoji and GIF tabs.
+   *
+   * ```javascript
+   * api.registerComposerPickerTab({
+   *   id: "stickers",
+   *   icon: "sticker",
+   *   title: "my_plugin.stickers.tab",
+   *   // Panel receives @onSelect, @close, @context, @term. Call @onSelect(value)
+   *   // when the user picks something; the host inserts/sends it like the GIF tab.
+   *   component: MyStickerPanel,
+   *   priority: 80,
+   *   enabled: ({ siteSettings }) => siteSettings.my_plugin_stickers_enabled,
+   * });
+   * ```
+   **/
+  registerComposerPickerTab(tab) {
+    registerComposerPickerTab(tab);
   }
 
   /**
@@ -1590,28 +1597,6 @@ class _PluginApi {
    **/
   addTagsHtmlCallback(callback, options) {
     addTagsHtmlCallback(callback, options);
-  }
-
-  /**
-   * Adds a glyph to the legacy user menu after bookmarks
-   * WARNING: there is limited space there
-   *
-   * example:
-   *
-   * api.addUserMenuGlyph({
-   *    title: 'awesome.label',
-   *    className: 'my-class',
-   *    icon: 'my-icon',
-   *    data: { url: `/some/path` },
-   * });
-   *
-   * To customize the new user menu, see api.registerUserMenuTab
-   */
-  addUserMenuGlyph() {
-    deprecated(
-      "addUserMenuGlyph has been removed. Use api.registerUserMenuTab instead.",
-      { id: "discourse.add-user-menu-glyph" }
-    );
   }
 
   /**
@@ -1771,15 +1756,28 @@ class _PluginApi {
    *
    * Access SelectKit plugin api
    *
+   * The callbacks apply to the legacy select-kit components only. While
+   * `enable_new_select_controls` is on, registering for a component that core replaced with the
+   * new select controls reports a deprecation. Customize the new controls with the
+   * `d-select-extensions` value transformer instead.
+   *
    * Example:
    *
    * api.modifySelectKit("topic-footer-mobile-dropdown").appendContent(() => [{
    *   name: "discourse",
    *   id: 1
    * }])
+   *
+   * @param {string} pluginApiKey - The select-kit identifier to customize.
    */
   modifySelectKit(pluginApiKey) {
-    return modifySelectKit(pluginApiKey);
+    const chain = modifySelectKit(pluginApiKey);
+    deprecateModifySelectKit(
+      pluginApiKey,
+      this.source,
+      this._lookupContainer("service:site-settings")
+    );
+    return chain;
   }
 
   /**
@@ -2115,35 +2113,6 @@ class _PluginApi {
   }
 
   /**
-   *
-   * Used for decorating the rendered HTML content of a plugin-outlet after it's been rendered
-   *
-   * `callback` will be called when it is time to decorate it.
-   *
-   * For example, to add a yellow background to a connector:
-   *
-   * ```
-   * api.decoratePluginOutlet(
-   *   "discovery-list-container-top",
-   *   (elem, args) => {
-   *     if (elem.classList.contains("foo")) {
-   *       elem.style.backgroundColor = "yellow";
-   *     }
-   *   }
-   * );
-   * ```
-   *
-   * @deprecated because modifying an Ember-rendered DOM tree can lead to very unexpected errors. Use CSS or plugin outlet connectors instead
-   **/
-  decoratePluginOutlet(outletName, callback, opts) {
-    deprecated(
-      "decoratePluginOutlet is deprecated because modifying an Ember-rendered DOM tree can lead to very unexpected errors. Use CSS or plugin outlet connectors instead",
-      { id: "discourse.decorate-plugin-outlet" }
-    );
-    addPluginOutletDecorator(outletName, callback, opts || {});
-  }
-
-  /**
    * Used to set the min and max height for the topic timeline scroll area on desktop. Pass object with min/max key value pairs.
    * Example:
    * api.setDesktopTopicTimelineScrollAreaHeight({ min: 50, max: 100 });
@@ -2347,21 +2316,6 @@ class _PluginApi {
   }
 
   /**
-   * @deprecated Use `addSaveableUserOption` instead
-   */
-  addSaveableUserOptionField(fieldName, options = {}) {
-    deprecated(
-      "`addSaveableUserOptionField` has been renamed to `addSaveableUserOption`",
-      {
-        id: "discourse.add-saveable-user-option-field",
-        since: "2026.3",
-      }
-    );
-
-    this.addSaveableUserOption(fieldName, options);
-  }
-
-  /**
    * Ensures custom_fields are saved on a specific preferences page.
    * Custom fields are stored in the user_custom_fields table.
    *
@@ -2475,7 +2429,7 @@ class _PluginApi {
 
   /**
    * Register custom status names for a reviewable type, used in the
-   * review queue status badge (e.g. "Tool approved" instead of "Flag approved").
+   * review queue status badge (e.g. "Tool approved" instead of "No problem found").
    *
    * The names are i18n key suffixes looked up as `review.statuses.{name}.title`.
    *
@@ -2976,6 +2930,18 @@ class _PluginApi {
   }
 
   /**
+   * Declares an experimental mobile footer tab for the admin picker. Call
+   * before checking user permissions so admins can configure tabs they
+   * cannot personally access. The key must match the runtime sidebar panel.
+   *
+   * @param {{key: string, label: string, primary?: boolean}} tab The stable
+   * panel key, translation key, and whether it appears before other add-ons.
+   */
+  registerMobileFooterTab(tab) {
+    registerMobileFooterTab(tab);
+  }
+
+  /**
    * EXPERIMENTAL. Do not use.
    * Support for adding links to specific admin sidebar sections.
    *
@@ -3002,40 +2968,6 @@ class _PluginApi {
    */
   addAdminSidebarSectionLink(sectionName, link) {
     addAdminSidebarSectionLink(sectionName, link);
-  }
-
-  /**
-   * EXPERIMENTAL. Do not use.
-   * Adds a link to a section of the user nav sidebar panel.
-   *
-   * The panel replaces the horizontal user navs, and the outlets a plugin adds
-   * its tabs through (`user-main-nav`, `user-activity-bottom`,
-   * `user-notifications-bottom`, `user-preferences-nav`) render markup the
-   * panel cannot read. A plugin with a tab in any of them registers it here as
-   * well to stay reachable once those navs are hidden.
-   *
-   * ```javascript
-   * api.addUserNavSidebarLink("activity", {
-   *   name: "activity-solved",
-   *   route: "userActivity.solved",
-   *   label: "solved.title",
-   *   icon: "square-check",
-   *   displayed: ({ siteSettings }) => siteSettings.solved_enabled,
-   * });
-   * ```
-   *
-   * @param {String} sectionName - The panel section to add the link to: profile,
-   *   activity, notifications, messages, invites or preferences.
-   * @param {Object} link - A link object representing a section link.
-   * @param {string} link.name - The name of the link. Needs to be dasherized and lowercase.
-   * @param {string} link.route - The Ember route name the link points at.
-   * @param {string} link.label - The i18n key for the link's text.
-   * @param {string} [link.icon] - The FontAwesome icon to display for the link.
-   * @param {Array} [link.routeParams] - Extra route models, after the username.
-   * @param {Function} [link.displayed] - Predicate deciding whether to show the link.
-   */
-  addUserNavSidebarLink(sectionName, link) {
-    addUserNavSidebarLink(sectionName, link);
   }
 
   /**
@@ -3270,22 +3202,22 @@ class _PluginApi {
    * match the one registered there, and the loader block registered there
    * produces the `@data` this component receives.
    *
-   * The component is rendered once for each visible section with a matching id.
-   * The render site also stamps a `--<id>` class and a `data-section-id="<id>"`
-   * attribute on it, so forward `...attributes` onto your root element (wrapping
-   * the shared `<DashboardSection>` component does this for you).
+   * The component is rendered after its dedicated section request succeeds.
+   * Its wrapper carries `data-section-id="<id>"`. Forward `...attributes` to
+   * apply the `--<id>` class to the component root (wrapping
+   * the shared `<DashboardSection>` component does this for you). Define the
+   * `admin.dashboard.sections.<id>.title` translation used by the loading and
+   * error states.
    *
    * The component receives these args:
    * - `@data` {Object} — the section payload: the hash returned by the
    *   server-side loader block passed to `register_admin_dashboard_section`.
    * - `@startDate` {Date} — start of the selected dashboard period.
    * - `@endDate` {Date} — end of the selected dashboard period.
-   * - `@fetchError` {boolean} — true when the dashboard sections request failed.
+   * - `@fetchError` {boolean} — always false. The dashboard handles failures.
    * - `@period` {string} — the selected period preset (e.g. "monthly"), or
    *   "custom" for a custom range.
-   * - `@loading` {boolean} — true while the dashboard is (re)loading sections.
-   *   Provided for convenience; a section that refetches on its own (as Solved's
-   *   "support" section does) may track its own loading state instead.
+   * - `@loading` {boolean} — true while refreshing previously loaded data.
    *
    * ```
    * import MySection from "discourse/plugins/my-plugin/admin/components/dashboard/my-section";
@@ -3293,7 +3225,8 @@ class _PluginApi {
    * api.registerAdminDashboardSection("my_section", MySection);
    * ```
    *
-   * @param {string} id - The section id, matching the server-side registration.
+   * @param {string} id - The section id, which must contain only ASCII
+   * letters, digits, hyphens, and underscores and match the server-side registration.
    * @param {Component} componentClass - A Glimmer component for the section.
    */
   registerAdminDashboardSection(id, componentClass) {
@@ -3411,6 +3344,27 @@ class _PluginApi {
    */
   registerHashtagType(type, typeClassInstance) {
     registerHashtagType(type, typeClassInstance);
+  }
+
+  /**
+   * Registers a language shortcut for code editors, so a field can ask for it
+   * by name through the `language` argument.
+   *
+   * The loader is called the first time something asks for the language, and
+   * its module's default export receives the editor's modules and returns the
+   * extensions to apply.
+   *
+   * ```
+   * api.registerCodeEditorLanguage("toml", () =>
+   *   import("discourse/plugins/my-plugin/discourse/lib/toml-language")
+   * );
+   * ```
+   *
+   * @param {string} name - The name a field refers to the language by.
+   * @param {import("discourse/lib/code-editor-languages").CodeEditorLanguageLoader} loader - Returns a promise for the module.
+   */
+  registerCodeEditorLanguage(name, loader) {
+    registerCodeEditorLanguage(name, loader);
   }
 
   /**
@@ -3943,6 +3897,50 @@ class _PluginApi {
     _registerConditionType(ConditionClass, this.source);
   }
 
+  /**
+   * Register an async value suggester for a custom filter option type used on
+   * the `/filter` page.
+   *
+   * @param {string} type - Matches the `type` field on a filter option entry.
+   * @param {Function} callback - Async function returning `{ term, description?, quote? }[]`.
+   */
+  registerFilterTypeSuggester(type, callback) {
+    registerFilterTypeSuggester(type, callback);
+  }
+
+  /**
+   * Registers a provider that supplies items to the Command Center.
+   *
+   * @param {object} provider
+   */
+  registerCommandCenterProvider(provider) {
+    registerCommandCenterProvider(provider);
+  }
+
+  /**
+   * Registers a single command action for the Command Center.
+   *
+   * @param {object} action
+   */
+  registerCommandCenterAction(action) {
+    registerCommandCenterAction(action);
+  }
+
+  /**
+   * Registers a Command Center shortcut to the current user's page.
+   *
+   * @param {"profile"|"activity"|"notifications"|"messages"|"invites"|"preferences"} section
+   * @param {object} link
+   * @param {string} link.name Unique name within the section.
+   * @param {string} link.route Route that takes the current username as its first model.
+   * @param {string} link.label Translation key for the shortcut.
+   * @param {string} [link.icon]
+   * @param {Function} [link.displayed] Receives the Command Center context.
+   */
+  registerCommandCenterUserLink(section, link) {
+    registerCommandCenterUserLink(section, link);
+  }
+
   // The module may not have been evaluated yet, and registers itself when it is.
   #deferModification(resolverName, retry) {
     deferClassModification(
@@ -3962,6 +3960,16 @@ class _PluginApi {
         id: "discourse.modify-class-model",
         since: "2026.8",
       }
+    );
+  }
+
+  #deprecateSelectKitModifyClass(klass, resolverName, apiName) {
+    deprecateSelectKitModifyClass(
+      klass,
+      resolverName,
+      apiName,
+      this.source,
+      (path) => this._lookupContainer(path)
     );
   }
 
@@ -3988,12 +3996,20 @@ class _PluginApi {
       return;
     }
 
-    let klass;
-    if (!blockedModifications.includes(normalized)) {
-      klass = this.container.factoryFor(normalized) || lazyClassFor(normalized);
+    const factory = this.container.factoryFor(normalized);
+    if (!factory) {
+      // A lazy module can arrive after this lookup. Ember caches failed resolutions
+      // in both the instance registry and its fallback application registry.
+      for (
+        let registry = this.container.registry;
+        registry;
+        registry = registry.fallback
+      ) {
+        registry._failSet.delete(normalized);
+      }
     }
 
-    return klass;
+    return factory || lazyClassFor(normalized);
   }
 
   // Resolves the `model:<name>` class; `stamp` marks it so instances can

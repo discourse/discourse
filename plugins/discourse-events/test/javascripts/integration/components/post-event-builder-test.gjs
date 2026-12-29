@@ -1,8 +1,12 @@
 import { getOwner } from "@ember/owner";
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import PostEventBuilder from "discourse/plugins/discourse-events/discourse/components/modal/post-event-builder";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
@@ -56,6 +60,78 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     getOwner(this).register("service:current-user", this.user, {
       instantiate: false,
     });
+  });
+
+  test("reminder edits persist in advanced settings and the saved event", async function (assert) {
+    const event = eventWith({
+      reminders: [
+        { type: "notification", value: 15, unit: "minutes", period: "before" },
+        { type: "notification", value: 30, unit: "minutes", period: "before" },
+      ],
+    });
+    let savedEvent;
+    await renderAdvanced(event, {
+      onUpdate: (startsAt, endsAt, updatedEvent) => {
+        savedEvent = updatedEvent;
+      },
+    });
+
+    await fillIn('[data-name="reminders.1.value"] input', "2");
+    assert
+      .dom('[data-name="reminders.1.value"] input')
+      .hasValue("2", "the number does not reset");
+
+    await formKit().field("reminders.1.unit").select("hours");
+    assert
+      .dom('[data-name="reminders.1.unit"] select')
+      .hasValue("hours", "the unit does not reset");
+
+    await fillIn('[data-name="location"] input', "Sydney");
+    assert
+      .dom('[data-name="reminders.1.value"] input')
+      .hasValue("2", "the number survives another field edit");
+    assert
+      .dom('[data-name="reminders.1.unit"] select')
+      .hasValue("hours", "the unit survives another field edit");
+
+    await click(".btn-primary");
+    assert.strictEqual(
+      Number(savedEvent.reminders[1].value),
+      2,
+      "saves the edited number"
+    );
+    assert.strictEqual(
+      savedEvent.reminders[1].unit,
+      "hours",
+      "saves the edited unit"
+    );
+    assert.strictEqual(
+      Number(savedEvent.reminders[0].value),
+      15,
+      "leaves the other reminder unchanged"
+    );
+    assert.strictEqual(
+      savedEvent.reminders[0].unit,
+      "minutes",
+      "leaves the other unit unchanged"
+    );
+  });
+
+  test("deleting passes the event to onDelete", async function (assert) {
+    sinon
+      .stub(getOwner(this).lookup("service:dialog"), "yesNoConfirm")
+      .resolves(true);
+    const event = eventWith({ id: 42 });
+    let deletedEvent;
+    await renderAdvanced(event, {
+      onDelete: (value) => {
+        deletedEvent = value;
+      },
+    });
+
+    await click(".btn-danger");
+
+    assert.strictEqual(deletedEvent?.id, 42);
   });
 
   test("advanced screen renders an existing image upload as its URL", async function (assert) {
@@ -171,6 +247,55 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       savedDates.endsAt.format("YYYY-MM-DD HH:mm Z"),
       "2026-09-30 22:15 +02:00",
       "the end remains anchored to the event timezone"
+    );
+  });
+
+  test("recurrence end keeps the picked day in the event timezone", async function (assert) {
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_day",
+        recurrence_until: "2026-06-14 23:59",
+        timezone: "Pacific/Kiritimati",
+      })
+    );
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-14", "reads an offset-less end in the event timezone");
+
+    await fillIn(".recurrence-until .date-picker", "2026-06-15");
+
+    assert.dom(".recurrence-until .date-picker").hasValue("2026-06-15");
+
+    const timezoneInput = selectKit('[data-name="timezone"] .timezone-input');
+    await timezoneInput.expand();
+    await timezoneInput.selectRowByValue("Pacific/Honolulu");
+
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-15", "a timezone change keeps the day");
+  });
+
+  test("a timezone picked after removing one keeps the start time", async function (assert) {
+    let savedStartsAt;
+    await renderAdvanced(
+      eventWith({
+        starts_at: "2026-09-30T20:15:00",
+        ends_at: "2026-09-30T22:15:00",
+        timezone: "Europe/Madrid",
+      }),
+      { onUpdate: (startsAt) => (savedStartsAt = startsAt) }
+    );
+
+    const timezoneInput = selectKit('[data-name="timezone"] .timezone-input');
+    await timezoneInput.expand();
+    await timezoneInput.selectNoneRow();
+    await timezoneInput.expand();
+    await timezoneInput.selectRowByValue("Europe/London");
+    await click(".btn-primary");
+
+    assert.strictEqual(
+      savedStartsAt.format("YYYY-MM-DD HH:mm Z"),
+      "2026-09-30 20:15 +01:00"
     );
   });
 
@@ -349,14 +474,32 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     const event = eventWith({ ends_at: "2022-07-01T12:00:00Z" });
     await renderAdvanced(event);
 
-    const toTime = selectKit(".to .d-time-input .select-kit");
-    await toTime.expand();
-    await toTime.selectRowByName("10:00 AM");
+    await fillIn(".to .time-input", "10:00");
 
     assert.strictEqual(
       moment(event.endsAt).toISOString(),
       "2022-07-01T11:00:00.000Z",
       "an end time at or before start is pushed an hour past start"
+    );
+  });
+
+  test("with the new select controls, picked hosts become the event's hosts", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [{ username: "bob", name: "Bob", avatar_template: "/a/{size}" }],
+      })
+    );
+    const event = eventWith();
+
+    await renderAdvanced(event);
+    const hosts = dSelect("[data-name='hosts'] .d-select");
+    await hosts.search("bo");
+    await hosts.selectByName("bob");
+
+    assert.deepEqual(
+      event.hosts.map((host) => host.username),
+      ["bob"]
     );
   });
 });

@@ -18,11 +18,9 @@ module PageObjects
         end
 
         def click_add_credential
-          if page.has_css?(".workflows-empty-state", wait: 5)
-            find(".workflows-empty-state .btn-primary").click
-          else
-            find(".workflows-admin-table__toolbar .btn-primary").click
-          end
+          find(
+            ".workflows-empty-state .btn-primary, .workflows-admin-table__toolbar .btn-primary",
+          ).click
           self
         end
 
@@ -32,7 +30,10 @@ module PageObjects
         end
 
         def select_credential_type(type)
-          find(".d-modal select[name='credential_type']").select(type)
+          PageObjects::Components::FormKit
+            .new(".d-modal .form-kit")
+            .field("credential_type")
+            .select(type)
           self
         end
 

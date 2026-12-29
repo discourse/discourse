@@ -1,0 +1,115 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pl_PL:
+  theme_metadata:
+    description: "Zastępuje pasek boczny pojedynczą listą kanałów składającą się z kategorii, kanałów czatu i pokoi głosowych."
+    settings:
+      include_tags: "Wyświetlaj tagi paska bocznego użytkownika jako kanały. Na razie domyślnie wyłączone."
+      include_chat_channels: "Wyświetlaj kanały czatu jako kanały tekstowe: każdy otwarty, który użytkownik może zobaczyć, bez względu na to, czy dołączył do niego, czy nie (wymaga czatu)."
+      show_logo: "Wyświetlaj logo witryny zamiast jej nazwy u góry listy kanałów. Nazwa będzie nadal wyświetlana, nawet jeśli logo nie zostanie ustawione."
+      home_link: "Dodaj odnośnik do strony głównej na górze menu nazwy serwera."
+      ai_conversations_link: "Link do konwersacji z botem AI znajduje się obok nazwy serwera, dla osób, które mogą taką konwersację rozpocząć (wymaga Discourse AI)."
+      remember_last_channel: "Otwórz ponownie kanał, z którego użytkownik korzystał ostatnio, gdy wracał na adres witryny. Linki do innych stron i link do strony głównej nie zostaną naruszone. Tylko dla zalogowanych użytkowników."
+      sidebar_sections:
+        description: "Sekcje z nagłówkami, na które podzielona jest lista kanałów, oraz kanały w każdej z nich. Okno modalne „Utwórz kanał” dodaje je do listy; kanały w żadnej sekcji nie są wyświetlane na górze, bez nagłówka."
+        schema:
+          properties:
+            name:
+              label: "Nazwa"
+            channels:
+              label: "Kanały"
+              schema:
+                properties:
+                  type:
+                    label: "Typ"
+                  id:
+                    label: "ID"
+                    description: "Identyfikator kategorii dla forum, identyfikator kanału czatu dla tekstu, identyfikator pokoju dla głosu, identyfikator tagu dla tagu."
+      member_list_roles: "Grupy są wyświetlane jako role na liście członków, w podanej kolejności. Każdy z ich członków online otrzymuje sekcję, nad wszystkimi innymi."
+      chat_container_category: "Ślimak kategorii, która zawiera kategorie kanałów czatu utworzone w oknie dialogowym tworzenia kanału. Jest tworzony, jeśli brakuje, i ukrywany na liście kanałów."
+  create_channel:
+    action: "Utwórz kanał"
+    title: "Utwórz kanał"
+    type: "Typ kanału"
+    types:
+      text:
+        title: "Tekst"
+        description: "Wysyłaj wiadomości, obrazy, pliki GIF, emoji i opinie"
+      voice:
+        title: "Głos"
+        description: "Spotkaj się z innymi dzięki udostępnianiu głosu, obrazu i ekranu"
+      forum:
+        title: "Forum"
+        description: "Stwórz przestrzeń do zorganizowanych dyskusji"
+    section: "Sekcja"
+    no_section: "Brak akcji"
+    section_description: "Wybierz sekcję kanału lub wpisz nową nazwę, aby ją utworzyć."
+    name: "Nazwa kanału"
+    name_placeholder: "nowy-kanał"
+    private: "Kanał prywatny"
+    private_description: "Tylko wybrane grupy będą mogły oglądać ten kanał."
+    groups: "Kto może uzyskać dostęp do tego kanału"
+    groups_required: "Wybierz co najmniej jedną grupę dla kanału prywatnego."
+    voice_groups_note: "Kanały głosowe dodają aktualnych członków tych grup. Osoby, które dołączą do grupy później, nie uzyskają do niej dostępu automatycznie."
+    voice_members_capped: "Do kanału głosowego dodanych zostało tylko pierwszych %{count} członków."
+    container_name: "Kanały czatu"
+    submit: "Utwórz kanał"
+  channel_menu:
+    title: "Opcje kanału"
+    section_title: "Opcje sekcji"
+    name: "Nazwa"
+    rename: "Zmień nazwę"
+    rename_section: "Zmień nazwę sekcji"
+    move_up: "Przenieś wyżej"
+    move_down: "Przenieś niżej"
+    delete: "Delete"
+    delete_section: "Usuń sekcję"
+    delete_section_confirm: "Usunąć sekcję %{name} ? Jej kanały pozostaną i zostaną przeniesione na górę listy."
+    delete_confirm: "Usunąć %{name}? Tego nie da się cofnąć."
+    mark_read: "Oznacz jako przeczytane"
+    notifications: "Powiadomienia"
+    all_posts: "Wszystkie wpisy"
+    default: "Domyślna"
+    all_messages: "Wszystkie wiadomości"
+    mentions_only: "Tylko wzmianki"
+    nothing: "Nic"
+    mute: "Wycisz"
+    copy_link: "Skopiuj link"
+    link_copied: "Link skopiowany"
+    move_to_section: "Przejdź do sekcji"
+    no_section: "Brak sekcji"
+    close_dm: "Zamknij rozmowę"
+    privacy: "Prywatność"
+    new_section: "Nowa sekcja…"
+    create_section: "Utwórz sekcję"
+  channel_privacy:
+    title: "Prywatność dla %{name}"
+    shared: "Ten kanał pobiera informacje o tym, kto może go oglądać, z kategorii %{category} , z której korzysta również jego kanał forum. Zmień to w ustawieniach bezpieczeństwa tej kategorii."
+    open_category: "Otwarta kategoria bezpieczeństwa"
+    voice_groups: "Dodaj członków tych grup"
+    required_groups: "Zawsze uwzględniane, ponieważ jego podkategorie z nich korzystają: %{groups}"
+    public_subcategory: "Nie może być prywatny, jeśli jego podkategoria %{name} jest otwarta dla wszystkich."
+    private_parent: "Pozostaje prywatny, ponieważ jego kategoria nadrzędna %{name} jest prywatna."
+    parent_groups: "Można dodać tylko grupy, które widzą %{name} : %{groups}."
+    voice_note: "Dodaje obecnych członków. Osoby, które dołączą do grupy później, nie uzyskają do niej dostępu. Aby usunąć kogoś, należy skorzystać z listy członków pokoju."
+  ai_conversations: "Rozmowy AI"
+  back_to_channels: "Powrót do wszystkich kanałów"
+  direct_messages:
+    title: "Wiadomości bezpośrednie"
+    new: "Nowy czat DM lub grupowy"
+  channel_header:
+    back: "Powrót do %{name}"
+    more: "Więcej"
+    threads: "Wątki"
+    pins: "Przypięte wiadomości"
+    member_list: "Lista członków"
+    settings: "Ustawienia kanału"
+    exit_admin: "Wyjdź z administratora"
+  member_list:
+    title: "Członkowie"
+    online: "Dostępny"
+    offline: "Niedostępny"

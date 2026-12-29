@@ -18,7 +18,11 @@ export default <template>
       />
     </:breadcrumbs>
     <:actions as |actions|>
-      <actions.Primary @label="admin.api_keys.add" @route="adminApiKeys.new" />
+      <actions.Primary
+        @label="admin.api_keys.add"
+        @route="adminApiKeys.new"
+        @routeModels={{hash queryParams=@controller.newKeyQueryParams}}
+      />
     </:actions>
     <:tabs>
       <DNavItem

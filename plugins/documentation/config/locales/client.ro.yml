@@ -1,0 +1,36 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ro:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categorie"
+  js:
+    documentation:
+      move_selection:
+        position: "Poziție"
+      simple_mode:
+        updated: "Actualizat"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Dezactivate"
+          mode_direct: "Editor"
+          add_menu:
+            topic: "Subiect"
+            link: "Legătură"
+          save: "Salvează"
+          batch_select_all: "selectează tot"
+          batch_delete: "șterge selecția"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Caută"
+            shown: "%{shown} din %{total}"
+            clear: "Șterge"
+            dismiss: "Respinge"

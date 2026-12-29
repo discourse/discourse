@@ -19,6 +19,10 @@ module PageObjects
         has_css?(".btn-danger.unsuspend-user")
       end
 
+      def has_suspension_reason?(reason)
+        has_css?(".suspension-info .full-reason", text: reason)
+      end
+
       def has_no_suspend_button?
         has_no_css?(".btn-danger.suspend-user")
       end
@@ -36,12 +40,11 @@ module PageObjects
       end
 
       def has_change_trust_level_dropdown_enabled?
-        has_css?(".change-trust-level-dropdown") &&
-          has_no_css?(".change-trust-level-dropdown.is-disabled")
+        has_css?(".change-trust-level-dropdown") && has_no_css?(disabled_trust_level_selector)
       end
 
       def has_change_trust_level_dropdown_disabled?
-        has_css?(".change-trust-level-dropdown.is-disabled")
+        has_css?(disabled_trust_level_selector)
       end
 
       def click_suspend_button
@@ -58,6 +61,10 @@ module PageObjects
 
       def click_unsilence_button
         find(".btn-danger.unsilence-user").click
+      end
+
+      def click_grant_moderation_button
+        find(".btn.grant-moderation").click
       end
 
       def click_approve_button
@@ -157,6 +164,16 @@ module PageObjects
             ".admin-user-upcoming-changes-modal .user-upcoming-changes-table .d-table__row[data-upcoming-change-name='#{change_name}']",
           )
         UpcomingChangeRow.new(row)
+      end
+
+      private
+
+      def disabled_trust_level_selector
+        if SiteSetting.enable_new_select_controls
+          ".change-trust-level-dropdown.d-select[aria-disabled='true']"
+        else
+          ".change-trust-level-dropdown.is-disabled"
+        end
       end
     end
   end

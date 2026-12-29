@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "vips"
+
 describe "Composer image optimization for uploads using media-optimization-worker" do
   fab!(:current_user) { Fabricate(:user, refresh_auto_groups: true) }
 
@@ -72,7 +74,7 @@ describe "Composer image optimization for uploads using media-optimization-worke
   end
 
   describe "png images" do
-    it "optimizes an uploaded png image in the composer" do
+    it "converts opaque PNGs to JPEG and transparent PNGs to WebP" do
       visit "/new-topic"
       expect(composer).to be_opened
 
@@ -82,10 +84,10 @@ describe "Composer image optimization for uploads using media-optimization-worke
       # We do a conversion here to simulate a PNG with no transparency, the
       # fixture has transparency and transparent PNGs are converted to WEBP
       # rather than JPEG (see the transparent PNG test below).
-      Discourse::Utils.execute_command(
-        *["convert", file.path, "-background", "white", "-alpha", "remove", converted_file_path],
-        timeout: 3,
-      )
+      Vips::Image
+        .pngload(file.path)
+        .flatten(background: [255, 255, 255])
+        .pngsave(converted_file_path)
 
       attach_file("file-uploader", [converted_file_path], make_visible: true)
 
@@ -97,13 +99,9 @@ describe "Composer image optimization for uploads using media-optimization-worke
 
       # Original large_and_unoptimized PNG with no transparency is 312_889 bytes
       expect(upload.filesize).to eq(271_246)
-    ensure
-      FileUtils.rm(converted_file_path)
-    end
-
-    it "converts a png with transparent pixels to webp in the composer" do
-      visit "/new-topic"
-      expect(composer).to be_opened
+      composer.clear_content
+      expect(composer).to have_value("")
+      expect(composer.preview).to have_no_css(".image-wrapper")
 
       file = file_from_fixtures("large_and_unoptimized.png", "images")
       attach_file("file-uploader", [file.path], make_visible: true)
@@ -116,6 +114,8 @@ describe "Composer image optimization for uploads using media-optimization-worke
       # Original large_and_unoptimized.png is 421_730 bytes and 2032px wide;
       # transparent PNGs are resized and re-encoded as WEBP instead of JPEG.
       expect(upload.filesize).to eq(126_626)
+    ensure
+      FileUtils.rm(converted_file_path) if converted_file_path && File.exist?(converted_file_path)
     end
 
     it "keeps the original transparent png when webp is not an authorized extension" do

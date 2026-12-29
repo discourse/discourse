@@ -142,41 +142,43 @@ RSpec.describe DiscourseAi::AiBot::SharedAiConversationsController do
       expect(response.parsed_body["items"].sole["available"]).to eq(false)
     end
 
-    it "paginates 20 rows in both directions without skipping tied timestamps or deleted rows" do
-      sign_in(user)
-      conversations =
-        22.times.map do |index|
-          pm_topic = Fabricate(:private_message_topic, user: user, recipient: bot_user)
-          post = Fabricate(:post, topic: pm_topic, user: user)
-          SharedAiConversation.create!(
-            user: user,
-            target: pm_topic,
-            title: "Conversation #{index}",
-            llm_name: "Bot",
-            excerpt: "Snapshot",
-            context: [{ id: post.id, cooked: post.cooked }],
-          )
-        end
-      timestamp = Time.utc(2026, 1, 1, 12, 0, 0, 123_456)
-      SharedAiConversation.where(id: conversations.map(&:id)).update_all(created_at: timestamp)
+    it "paginates rows in both directions without skipping tied timestamps or deleted rows" do
+      stub_const(DiscourseAi::AiBot::SharedConversationsQuery, :PAGE_SIZE, 3) do
+        sign_in(user)
+        conversations =
+          6.times.map do |index|
+            pm_topic = Fabricate(:private_message_topic, user: user, recipient: bot_user)
+            post = Fabricate(:post, topic: pm_topic, user: user)
+            SharedAiConversation.create!(
+              user: user,
+              target: pm_topic,
+              title: "Conversation #{index}",
+              llm_name: "Bot",
+              excerpt: "Snapshot",
+              context: [{ id: post.id, cooked: post.cooked }],
+            )
+          end
+        timestamp = Time.utc(2026, 1, 1, 12, 0, 0, 123_456)
+        SharedAiConversation.where(id: conversations.map(&:id)).update_all(created_at: timestamp)
 
-      %w[newest oldest].each do |order|
-        get "#{path}.json", params: { order: order }
-        first_page = response.parsed_body
-        expect(first_page["items"].size).to eq(20)
-        expect(first_page["has_more"]).to eq(true)
-        expect(first_page["next_cursor"].keys.sort).to eq(%w[created_at id order])
-        expected_ids = first_page["items"].map { |item| item["id"] }
-        remaining_ids =
-          SharedAiConversation.where(user: user).where.not(id: expected_ids).pluck(:id)
-        SharedAiConversation.find(expected_ids.last).destroy!
-        get "#{path}.json", params: { order: order, cursor: first_page["next_cursor"].to_json }
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body["items"].map { |item| item["id"] }).to eq(
-          order == "newest" ? remaining_ids.sort.reverse : remaining_ids.sort,
-        )
-        expect(response.parsed_body["has_more"]).to eq(false)
-        expect(response.parsed_body["next_cursor"]).to be_nil
+        %w[newest oldest].each do |order|
+          get "#{path}.json", params: { order: order }
+          first_page = response.parsed_body
+          expect(first_page["items"].size).to eq(3)
+          expect(first_page["has_more"]).to eq(true)
+          expect(first_page["next_cursor"].keys.sort).to eq(%w[created_at id order])
+          expected_ids = first_page["items"].map { |item| item["id"] }
+          remaining_ids =
+            SharedAiConversation.where(user: user).where.not(id: expected_ids).pluck(:id)
+          SharedAiConversation.find(expected_ids.last).destroy!
+          get "#{path}.json", params: { order: order, cursor: first_page["next_cursor"].to_json }
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body["items"].map { |item| item["id"] }).to eq(
+            order == "newest" ? remaining_ids.sort.reverse : remaining_ids.sort,
+          )
+          expect(response.parsed_body["has_more"]).to eq(false)
+          expect(response.parsed_body["next_cursor"]).to be_nil
+        end
       end
     end
 
@@ -670,9 +672,31 @@ RSpec.describe DiscourseAi::AiBot::SharedAiConversationsController do
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")
       expect(response.body).not_to include("Translation missing")
       expect(response.headers["Cache-Control"]).to eq("max-age=60, public")
+      html = Nokogiri.HTML5(response.body)
+      expect(html.at_css(".llm-name").text.strip).to eq(shared_conversation.llm_name)
+      expect(html.at_css(".post__model").text).to eq("Claude-2")
+    end
+
+    it "hides model labels on shared conversations when disabled" do
+      SiteSetting.ai_bot_show_model_name = false
+
+      get "#{path}/#{shared_conversation.share_key}"
+
+      expect(response).to have_http_status(:success)
+      html = Nokogiri.HTML5(response.body)
+      expect(html.css(".llm-name, .post__model")).to be_empty
+      expect(html.at_css(".post__agent").text).to eq(agent.name)
+      expect(html.at_css('meta[property="og:description"]')["content"]).to eq(
+        "AI conversation with #{agent.name}:\n #{shared_conversation.excerpt}",
+      )
+      expect(html.at_css('meta[name="twitter:description"]')["content"]).to eq(
+        "AI conversation with #{agent.name}:\n #{shared_conversation.excerpt}",
+      )
     end
 
     it "is also able to render in json format" do
+      SiteSetting.ai_bot_show_model_name = false
+
       get "#{path}/#{shared_conversation.share_key}.json"
       expect(response.parsed_body["llm_name"]).to eq("Claude-2")
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")

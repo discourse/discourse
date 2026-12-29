@@ -22,6 +22,7 @@ import type MenuService from "discourse/float-kit/services/menu";
 import type ToastsService from "discourse/float-kit/services/toasts";
 import type Session from "discourse/models/session";
 import type Site from "discourse/models/site";
+import type User from "discourse/models/user";
 import type A11yService from "discourse/services/a11y";
 import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
@@ -35,16 +36,34 @@ export interface MarkdownOptions {
     postNumber: number,
     topicId: number
   ) => string | undefined;
+  /**
+   * The only markdown features the host cooks with. Extensions that need
+   * another feature are left out, so the editor can't author what the host
+   * won't render.
+   */
+  featuresOverride?: string[];
+  /** The only markdown-it rules the host cooks with; see `featuresOverride`. */
+  markdownItRules?: string[];
   [key: string]: unknown;
 }
 
 export interface PluginContext {
+  /** The signed-in user, or null for an anonymous visitor. */
+  currentUser: User | null;
   /** Placeholder shown when the document is empty. */
   placeholder?: string;
   /** ID of the topic being edited. */
   topicId?: number;
+  /** Mentions that address everyone and need no lookup, besides the site's here mention. */
+  globalMentions?: string[];
+  /** Displays a mention warning in the owning composer. */
+  onMentionWarning?: (body: string) => void;
+  /** The `hashtag_configurations` entry whose type order resolves hashtags. */
+  hashtagContext?: string;
   /** ID of the category being edited. */
   categoryId?: number;
+  /** Whether the host enables post composer image descriptions. */
+  composerImageDescriptions?: boolean;
   /** Current application session. */
   session: Session;
   /** Service used to show contextual menus. */
@@ -69,6 +88,10 @@ export interface PluginContext {
   replaceToolbar?: (toolbar: ToolbarBase | null, owner?: ToolbarBase) => void;
   /** Markdown cook options provided by the host editor. */
   markdownOptions?: MarkdownOptions;
+  /** Whether an empty paragraph is kept after a trailing non-paragraph block. */
+  trailingParagraph?: boolean;
+  /** Uploads files as attachments, for hosts that don't upload inline; returns false when it can't take them. */
+  uploadFiles?: (files: File[]) => boolean | void;
   /** Registers a rendered component-backed node view. */
   addGlimmerNodeView: (nodeView: GlimmerNodeView) => void;
   /** Unregisters a rendered component-backed node view. */
@@ -233,6 +256,8 @@ export type DiscourseMarkdownSerializerState = MarkdownSerializerState & {
   inTable?: boolean;
   inAutolink?: boolean;
   linkMarkup?: string;
+  linkifyEnd?: number;
+  out: string;
 };
 
 export type SerializeNodeFn = (
@@ -310,6 +335,10 @@ export interface RichEditorExtension {
   commands?: (params: PluginParams) => Record<string, RichCommand>;
   /** Custom toolbar state contributed by the extension. */
   state?: StateFunction;
+  /** Markdown features the extension's markup needs; see `MarkdownOptions.featuresOverride`. */
+  markdownFeatures?: string[];
+  /** markdown-it rules the extension's markup needs; see `MarkdownOptions.markdownItRules`. */
+  markdownItRules?: string[];
 }
 
 const registeredExtensions: RichEditorExtension[] = [];
@@ -355,4 +384,27 @@ export async function resetRichEditorExtensions() {
  */
 export function getExtensions(): RichEditorExtension[] {
   return registeredExtensions;
+}
+
+/**
+ * The extensions whose markup the host cooks, given its markdown options.
+ * Without `featuresOverride` or `markdownItRules`, every extension qualifies.
+ */
+export function extensionsCookedBy(
+  extensions: RichEditorExtension[],
+  options: MarkdownOptions | undefined
+): RichEditorExtension[] {
+  const { featuresOverride, markdownItRules } = options ?? {};
+
+  return extensions.filter(
+    (extension) =>
+      (!featuresOverride ||
+        (extension.markdownFeatures ?? []).every((feature) =>
+          featuresOverride.includes(feature)
+        )) &&
+      (!markdownItRules ||
+        (extension.markdownItRules ?? []).every((rule) =>
+          markdownItRules.includes(rule)
+        ))
+  );
 }

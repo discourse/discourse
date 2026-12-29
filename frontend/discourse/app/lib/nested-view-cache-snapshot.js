@@ -23,6 +23,7 @@ export function snapshotNestedModelData(modelData) {
     rootNodes: snapshotNodes(modelData.rootNodes),
     page: modelData.page,
     hasMoreRoots: modelData.hasMoreRoots,
+    totalRootCount: modelData.totalRootCount,
     sort: modelData.sort,
     effectiveSort: modelData.effectiveSort || modelData.sort,
     messageBusLastId: modelData.messageBusLastId,
@@ -46,12 +47,12 @@ export function hydrateNestedModelData(store, snapshot) {
   delete topicSnapshot.details;
 
   const topic = createFreshRecord(store, "topic", topicSnapshot);
-  if (topicDetails) {
-    topic.details = topicDetails;
-  }
   topic.set("is_nested_view", true);
   setFreshPostStream(store, topic);
   topic.details.set("topic", topic);
+  if (topicDetails) {
+    topic.details.updateFromJson(topicDetails);
+  }
 
   return {
     topic,
@@ -59,6 +60,7 @@ export function hydrateNestedModelData(store, snapshot) {
     rootNodes: hydrateNodes(store, topic, snapshot.rootNodes),
     page: snapshot.page,
     hasMoreRoots: snapshot.hasMoreRoots,
+    totalRootCount: snapshot.totalRootCount ?? snapshot.rootNodes?.length ?? 0,
     sort: snapshot.sort,
     effectiveSort: snapshot.effectiveSort || snapshot.sort,
     messageBusLastId: snapshot.messageBusLastId,
@@ -157,6 +159,12 @@ function hydrateNode(store, topic, node) {
 function hydratePost(store, topic, snapshot) {
   if (!snapshot) {
     return null;
+  }
+
+  const existing =
+    snapshot.id != null ? topic?.postStream?.findLoadedPost(snapshot.id) : null;
+  if (existing) {
+    return existing;
   }
 
   const post = createFreshRecord(store, "post", snapshot);

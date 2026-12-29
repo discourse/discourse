@@ -23,6 +23,8 @@ import Topic, {
   type TopicFields,
   type TopicPendingPost,
   type TopicPublishedPage,
+  type TopicSlowModeGroup,
+  type TopicSlowModeResponse,
   type TopicTag,
   type TopicThumbnail,
   type TopicTimerData,
@@ -67,6 +69,23 @@ interface ExpectedPendingPost {
   id: number;
   created_at: string;
   raw?: string;
+}
+
+/** `TopicViewSerializer#slow_mode_allowed_groups`. */
+interface ExpectedSlowModeGroup {
+  id: number;
+  name: string;
+}
+
+/** `TopicsController#set_slow_mode` response payload. */
+interface ExpectedSlowModeResponse {
+  slow_mode_seconds: number;
+  slow_mode_enabled_until: string | null;
+  slow_mode_allowed_groups: ExpectedSlowModeGroup[];
+  slow_mode_notice: string | null;
+  slow_mode_notice_raw: string | null;
+  slow_mode_restricted: boolean;
+  can_create_post: boolean;
 }
 
 /** `PublishedPageSerializer`; `id` is the topic id. */
@@ -187,7 +206,7 @@ interface ExpectedTopicFields {
   has_activity_log?: boolean;
   has_deleted?: boolean;
   has_localized_content?: boolean;
-  has_new_replies?: true;
+  has_new_replies?: boolean;
   has_summary?: boolean;
   highest_post_number?: number | null;
   image_url?: string | null;
@@ -222,7 +241,7 @@ interface ExpectedTopicFields {
   pm_with_non_human_user?: boolean;
   post_stream?: object;
   posted?: boolean;
-  posters?: ExpectedPoster[] & { firstObject?: ExpectedPoster };
+  posters?: ExpectedPoster[];
   posts_count?: number;
   published_page?: ExpectedPublishedPage;
   queued_posts_count?: number;
@@ -230,7 +249,11 @@ interface ExpectedTopicFields {
   reply_count?: number;
   requested_group_name?: string | null;
   show_read_indicator?: boolean;
+  slow_mode_allowed_groups?: ExpectedSlowModeGroup[];
   slow_mode_enabled_until?: string | null;
+  slow_mode_notice?: string | null;
+  slow_mode_notice_raw?: string | null;
+  slow_mode_restricted?: boolean;
   slow_mode_seconds?: number;
   slug?: string;
   suggested_group_name?: string | null;
@@ -247,7 +270,23 @@ interface ExpectedTopicFields {
   unread_by_group_member?: boolean;
   unread_posts?: number;
   unseen?: boolean;
-  user_badges?: object | null;
+  /** `TopicView#user_badges`, sent when a theme asks for post user badges. */
+  user_badges?: {
+    users: Record<string, { id: number; badge_ids: number[] }>;
+    badges: Record<
+      string,
+      {
+        id: number;
+        name: string;
+        slug: string;
+        description: string;
+        icon: string | null;
+        image_url: string | null;
+        badge_grouping_id: number;
+        badge_type_id: number;
+      }
+    >;
+  } | null;
   user_id?: number | null;
   user_last_posted_at?: string | null;
   views?: number;
@@ -356,13 +395,11 @@ expectTypeOf(topic.searchContext).toEqualTypeOf<{
   type: "topic";
   id: number;
 }>();
-expectTypeOf(topic.totalUnread).toEqualTypeOf<number | undefined>();
-expectTypeOf(topic.displayNewPosts).toEqualTypeOf<number | undefined>();
 expectTypeOf(topic.viewsHeat).toEqualTypeOf<
   "heatmap-high" | "heatmap-med" | "heatmap-low" | null
 >();
 expectTypeOf(topic.archetypeObject).toEqualTypeOf<Archetype | undefined>();
-expectTypeOf(topic.escapedExcerpt).toEqualTypeOf<string>();
+expectTypeOf(topic.escapedExcerpt).toEqualTypeOf<string | null | undefined>();
 expectTypeOf(topic.excerptTruncated).toExtend<
   string | boolean | null | undefined
 >();
@@ -406,6 +443,14 @@ expectTypeOf(Topic.NotificationLevel).toEqualTypeOf<{
 expectTypeOf(
   Topic.update(topic, { title: "New title", categoryId: 2 })
 ).resolves.toEqualTypeOf<void>();
+expectTypeOf<TopicSlowModeGroup>().toEqualTypeOf<ExpectedSlowModeGroup>();
+expectTypeOf<TopicSlowModeResponse>().toEqualTypeOf<ExpectedSlowModeResponse>();
+expectTypeOf(
+  Topic.setSlowMode(1, 3600, null, {
+    allowedGroupIds: [11],
+    notice: "Take a breath",
+  })
+).resolves.toEqualTypeOf<ExpectedSlowModeResponse>();
 
 // Module exports.
 expectTypeOf(ID_CONSTRAINT).toEqualTypeOf<RegExp>();

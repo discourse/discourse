@@ -14,7 +14,6 @@ import { i18n } from "discourse-i18n";
 export default <template>
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="before-group-container"
       @outletArgs={{lazyHash group=@controller.model}}
     />
@@ -30,21 +29,14 @@ export default <template>
     <div class="group-details-container">
       <div class="group-info">
         {{#if
-          (or
-            @controller.model.flair_icon
-            @controller.model.flair_url
-            @controller.model.flair_bg_color
-          )
+          (or @controller.model.flair_url @controller.model.flair_bg_color)
         }}
           <div class="group-avatar-flair">
             <DAvatarFlair
               @flairBgColor={{@controller.model.flair_bg_color}}
               @flairColor={{@controller.model.flair_color}}
               @flairName={{@controller.model.name}}
-              @flairUrl={{or
-                @controller.model.flair_icon
-                @controller.model.flair_url
-              }}
+              @flairUrl={{@controller.model.flair_url}}
             />
           </div>
         {{/if}}
@@ -102,7 +94,6 @@ export default <template>
         </div>
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="group-details-after"
           @outletArgs={{lazyHash model=@controller.model}}
         />

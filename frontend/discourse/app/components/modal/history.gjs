@@ -45,6 +45,7 @@ const VISIBILITY_TRANSITIONS = {
 };
 
 export default class History extends Component {
+  @service capabilities;
   @service dialog;
   @service modal;
   @service site;
@@ -53,7 +54,8 @@ export default class History extends Component {
 
   @tracked loading;
   @tracked postRevision;
-  @tracked viewMode = this.site.mobileView ? "inline" : "side_by_side";
+  @tracked isUnified = !this.capabilities.viewport.sm;
+  @tracked isRaw = false;
   @tracked bodyDiff;
   @tracked initialLoad = true;
   @tracked error;
@@ -130,11 +132,14 @@ export default class History extends Component {
   }
 
   get titleDiff() {
-    let mode = this.viewMode;
-    if (mode === "side_by_side_markdown") {
-      mode = "side_by_side";
-    }
-    return this.postRevision?.title_changes?.[mode];
+    return this.postRevision?.title_changes?.[
+      this.isUnified ? "inline" : "side_by_side"
+    ];
+  }
+
+  get viewMode() {
+    const layout = this.isUnified ? "inline" : "side_by_side";
+    return this.isRaw ? `${layout}_markdown` : layout;
   }
 
   get bodyDiffHTML() {
@@ -208,7 +213,7 @@ export default class History extends Component {
       return null;
     }
 
-    if (this.viewMode === "inline") {
+    if (this.isUnified) {
       return this.postRevision?.previous_hidden ||
         this.postRevision?.current_hidden
         ? "hidden-revision-either"
@@ -259,7 +264,7 @@ export default class History extends Component {
   @action
   async calculateBodyDiff(_, [bodyDiff]) {
     let html = bodyDiff;
-    if (this.viewMode !== "side_by_side_markdown") {
+    if (!this.isRaw) {
       const opts = {
         features: { editHistory: true, historyOneboxes: true },
         allowListed: {
@@ -268,6 +273,9 @@ export default class History extends Component {
         },
       };
       html = await sanitizeAsync(html, opts);
+      if (bodyDiff !== this.bodyDiffHTML) {
+        return;
+      }
     }
     this.bodyDiff = html;
   }
@@ -336,21 +344,13 @@ export default class History extends Component {
   }
 
   @action
-  displayInline(event) {
-    event?.preventDefault();
-    this.viewMode = "inline";
+  setContent(raw) {
+    this.isRaw = raw;
   }
 
   @action
-  displaySideBySide(event) {
-    event?.preventDefault();
-    this.viewMode = "side_by_side";
-  }
-
-  @action
-  displaySideBySideMarkdown(event) {
-    event?.preventDefault();
-    this.viewMode = "side_by_side_markdown";
+  setLayout(unified) {
+    this.isUnified = unified;
   }
 
   @action
@@ -447,12 +447,12 @@ export default class History extends Component {
           {{#if this.postRevision}}
             <Revision
               @currentCategory={{this.currentCategory}}
-              @displayInline={{this.displayInline}}
-              @displaySideBySide={{this.displaySideBySide}}
-              @displaySideBySideMarkdown={{this.displaySideBySideMarkdown}}
+              @isRaw={{this.isRaw}}
+              @isUnified={{this.isUnified}}
               @model={{this.postRevision}}
               @previousCategory={{this.previousCategory}}
-              @viewMode={{this.viewMode}}
+              @setContent={{this.setContent}}
+              @setLayout={{this.setLayout}}
             />
             <Revisions
               @bodyDiff={{this.bodyDiff}}
@@ -462,13 +462,13 @@ export default class History extends Component {
               @currentTagChanges={{this.currentTagChanges}}
               @diffHidden={{this.diffHidden}}
               @hiddenClasses={{this.hiddenClasses}}
+              @isUnified={{this.isUnified}}
               @mobileView={{this.site.mobileView}}
               @model={{this.postRevision}}
               @previousCategory={{this.previousCategory}}
               @previousTagChanges={{this.previousTagChanges}}
               @titleDiff={{this.titleDiff}}
               @userChanges={{this.user_changes}}
-              @viewMode={{this.viewMode}}
             />
           {{/if}}
         </DConditionalLoadingSpinner>

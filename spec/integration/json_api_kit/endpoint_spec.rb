@@ -20,6 +20,8 @@ module JsonApiKitSpec
     def show = raise Discourse::NotFound
 
     def forbidden = raise Discourse::InvalidAccess
+
+    def rate_limited = raise RateLimiter::LimitExceeded.new(10, nil, "api_limit")
   end
 end
 
@@ -49,6 +51,7 @@ RSpec.describe "a JSON:API endpoint", type: :request do
       get "/api/failing" => "json_api_kit_spec/failing#index"
       get "/api/missing" => "json_api_kit_spec/failing#show"
       get "/api/forbidden" => "json_api_kit_spec/failing#forbidden"
+      get "/api/rate-limited" => "json_api_kit_spec/failing#rate_limited"
     end
     Rails.application.routes.disable_clear_and_finalize = false
     get path, headers: { "HTTP_API_VERSION" => version, **headers }, params: query
@@ -190,6 +193,11 @@ RSpec.describe "a JSON:API endpoint", type: :request do
       )
     end
 
+    it "preserves indifferent access on request parameters", :aggregate_failures do
+      expect(controller.request.parameters["id"]).to eq(middle.id.to_s)
+      expect(controller.request.parameters[:fields]).to eq("topics" => "title")
+    end
+
     context "when Discourse runs in a subfolder" do
       let(:subfolder) { "/forum" }
       let(:query) { { "fields" => { "topics" => "title,posts" }, "include" => "posts" } }
@@ -232,13 +240,17 @@ RSpec.describe "a JSON:API endpoint", type: :request do
       )
     end
 
-    context "when Discourse answers the error itself" do
+    context "when Discourse reports a missing resource" do
       let(:path) { "/api/missing" }
 
       it { expect(response).to have_http_status(:not_found) }
 
-      it "sends JSON" do
-        expect(response.media_type).to eq("application/json")
+      it "sends the JSON:API media type" do
+        expect(response.media_type).to eq(profile_media_type)
+      end
+
+      it "sends a JSON:API error" do
+        expect(error).to eq(not_found.deep_stringify_keys)
       end
     end
   end
@@ -257,6 +269,31 @@ RSpec.describe "a JSON:API endpoint", type: :request do
         "status" => "403",
         "title" => "Forbidden",
         "detail" => "You are not allowed to make this request.",
+      )
+    end
+  end
+
+  describe "a rate-limited request" do
+    let(:path) { "/api/rate-limited" }
+
+    it { expect(response).to have_http_status(:too_many_requests) }
+
+    it "sends the JSON:API media type" do
+      expect(response.media_type).to eq(profile_media_type)
+    end
+
+    it "sends the rate limit headers" do
+      expect(response.headers).to include(
+        "Retry-After" => "10",
+        "Discourse-Rate-Limit-Error-Code" => "api_limit",
+      )
+    end
+
+    it "sends the reason" do
+      expect(error).to match(
+        "status" => "429",
+        "title" => "Too many requests",
+        "detail" => be_present,
       )
     end
   end

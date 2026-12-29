@@ -226,7 +226,9 @@ module DiscourseAutomation
       return if topic.user_id < 0
 
       user = topic.user
-      target_usernames = topic.allowed_users.pluck(:username) - [user.username]
+      allowed_users = topic.allowed_users.pluck(:id, :username)
+      target_user_ids = allowed_users.map(&:first) - [user.id]
+      target_usernames = allowed_users.map(&:last) - [user.username]
       target_group_ids = topic.allowed_groups.pluck(:id)
       return if (target_usernames.length + target_group_ids.length) > 1
 
@@ -235,8 +237,15 @@ module DiscourseAutomation
       DiscourseAutomation::Automation
         .where(trigger: name, enabled: true)
         .find_each do |automation|
-          restricted_username = automation.trigger_field("restricted_user")["value"]
-          next if restricted_username.present? && restricted_username != target_usernames.first
+          restricted_user_field = automation.trigger_field("restricted_user")
+          next if restricted_user_field[DiscourseAutomation::Field::UNRESOLVED].present?
+
+          restricted_user_id = Array(restricted_user_field["user_ids"]).first.to_i
+          if restricted_user_id != 0
+            next if restricted_user_id != target_user_ids.first
+          elsif restricted_user_field["value"].present?
+            next if restricted_user_field["value"] != target_usernames.first
+          end
 
           restricted_group_id = automation.trigger_field("restricted_group")["value"]
           next if restricted_group_id.present? && restricted_group_id != target_group_ids.first

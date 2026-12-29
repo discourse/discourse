@@ -89,6 +89,7 @@ export default class DiscoursePostEventEvent {
   @tracked minimal;
   @tracked chatEnabled;
   @tracked livestream;
+  @tracked allowAnonymousLivestream;
   @tracked livestreamOnebox;
   @tracked livestreamUrl;
   @tracked livestreamChatChannelId;
@@ -105,6 +106,7 @@ export default class DiscoursePostEventEvent {
   @tracked atCapacity;
   @tracked recurrenceUntil;
   @tracked recurrence;
+  @tracked recurrenceAnchorStartsAt;
   @tracked customFields;
   @tracked channel;
   @tracked imageUpload;
@@ -146,6 +148,7 @@ export default class DiscoursePostEventEvent {
     this.minimal = args.minimal;
     this.chatEnabled = args.chat_enabled;
     this.livestream = args.livestream;
+    this.allowAnonymousLivestream = args.allow_anonymous_livestream;
     this.livestreamOnebox = args.livestream_onebox;
     this.livestreamUrl = args.livestream_url;
     this.livestreamChatChannelId = args.livestream_chat_channel_id;
@@ -155,6 +158,7 @@ export default class DiscoursePostEventEvent {
     this.maxAttendees = args.max_attendees;
     this.atCapacity = args.at_capacity;
     this.recurrence = args.recurrence;
+    this.recurrenceAnchorStartsAt = args.recurrence_anchor_starts_at;
     this.recurrenceUntil = args.recurrence_until;
     this.canUpdateAttendance = args.can_update_attendance;
     this.canActOnDiscoursePostEvent = args.can_act_on_discourse_post_event;
@@ -283,16 +287,23 @@ export default class DiscoursePostEventEvent {
     this.minimal = event.minimal;
     this.chatEnabled = event.chatEnabled;
     this.livestream = event.livestream;
-    this.livestreamOnebox = event.livestreamOnebox;
+    this.allowAnonymousLivestream = event.allowAnonymousLivestream;
+    // Assigning the same markup again would re-render the embed and restart playback.
+    if (this.livestreamOnebox !== event.livestreamOnebox) {
+      this.livestreamOnebox = event.livestreamOnebox;
+    }
     this.livestreamUrl = this.location || this.url;
     this.livestreamChatChannelId = event.livestreamChatChannelId;
     this.isZoomLivestream = event.isZoomLivestream;
     this.recordingUrl = event.recordingUrl;
-    this.recordingOnebox = event.recordingOnebox;
+    if (this.recordingOnebox !== event.recordingOnebox) {
+      this.recordingOnebox = event.recordingOnebox;
+    }
     this.rrule = event.rrule;
     this.maxAttendees = event.maxAttendees;
     this.atCapacity = event.atCapacity;
     this.recurrence = event.recurrence;
+    this.recurrenceAnchorStartsAt = event.recurrenceAnchorStartsAt;
     this.recurrenceUntil = event.recurrenceUntil;
     this.canUpdateAttendance = event.canUpdateAttendance;
     this.canActOnDiscoursePostEvent = event.canActOnDiscoursePostEvent;

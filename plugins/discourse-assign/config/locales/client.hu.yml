@@ -64,7 +64,6 @@ hu:
         help: "Téma kiosztása saját magának"
       assign_mailer:
         never: "Soha"
-        different_users: "Csak akkor, ha a kiosztó, és aki kapja, különböző felhasználók"
         always: "Mindig"
       reminders_frequency:
         description: "Kiosztott témákra vonatkozó emlékeztetők fogadási gyakorisága"

@@ -25,6 +25,68 @@ RSpec.describe Jobs::CheckUpcomingChanges do
       end
     end
 
+    context "when Uncategorized remains after the change becomes permanent" do
+      let(:uncategorized) { Category.find(SiteSetting.uncategorized_category_id) }
+
+      it "converts the category for a site that opted out after an earlier promotion" do
+        category = uncategorized
+        SiteSetting.provider.save(
+          :remove_and_replace_uncategorized,
+          false,
+          SiteSetting.types[:bool],
+        )
+        SiteSetting.refresh!
+        UpcomingChangeEvent.create!(
+          upcoming_change_name: :remove_and_replace_uncategorized,
+          event_type: :automatically_promoted,
+        )
+        UpcomingChangeEvent.create!(
+          upcoming_change_name: :remove_and_replace_uncategorized,
+          event_type: :status_changed,
+          event_data: {
+            new_value: "stable",
+          },
+        )
+
+        described_class.new.execute({})
+
+        expect(category.reload).not_to be_uncategorized
+        expect(SiteSetting.default_composer_category).to eq(category.id.to_s)
+      end
+
+      it "retries cleanup when a Permanent handler fails" do
+        category = uncategorized
+        SiteSetting.uncategorized_category_id = -1
+        UpcomingChangeEvent.create!(
+          upcoming_change_name: :remove_and_replace_uncategorized,
+          event_type: :automatically_promoted,
+          event_data: {
+            allow_uncategorized_topics: false,
+            uncategorized_category_id: category.id,
+          },
+        )
+        CategoryDestroyer.stubs(:destroy).raises(ActiveRecord::RecordNotDestroyed)
+
+        expect { described_class.new.execute({}) }.not_to change { Category.exists?(category.id) }
+
+        CategoryDestroyer.unstub(:destroy)
+        expect { described_class.new.execute({}) }.to change { Category.exists?(category.id) }.to(
+          false,
+        )
+      end
+
+      it "deletes the unused seed when the site disables automatic promotion" do
+        category = uncategorized
+        SiteSetting.promote_upcoming_changes_on_status = :never
+        SiteSetting.allow_uncategorized_topics = false
+
+        described_class.new.execute({})
+
+        expect(Category.exists?(category.id)).to eq(false)
+        expect(SiteSetting.uncategorized_category_id).to eq(-1)
+      end
+    end
+
     context "when there are upcoming changes to track" do
       before do
         mock_upcoming_change_metadata(

@@ -24,6 +24,16 @@ module PageObjects
         has_no_css?(log_row_selector(user_history))
       end
 
+      def has_logs_within_viewport?
+        has_css?(".staff-logs") { |table| table.evaluate_script(<<~JS) }
+          (() => {
+            const bounds = this.getBoundingClientRect();
+            return bounds.left >= 0 && bounds.right <= window.innerWidth &&
+              this.scrollWidth <= this.clientWidth;
+          })()
+        JS
+      end
+
       def has_no_injected_detail_element?(user_history)
         has_no_css?("#{log_row_selector(user_history)} .details img[onerror]")
       end
@@ -33,16 +43,22 @@ module PageObjects
       end
 
       def show_details(user_history)
-        log_row(user_history).find(
-          ".details a",
-          text: I18n.t("admin_js.admin.logs.staff_actions.show"),
-        ).click
+        log_row(user_history).click_button(I18n.t("admin_js.admin.logs.staff_actions.show"))
       end
 
       def filter_by_action(action)
-        filter = PageObjects::Components::SelectKit.new("#staff-action-logs-action-filter")
-        filter.search(I18n.t("admin_js.admin.logs.staff_actions.actions.#{action}"))
-        filter.select_row_by_value(action.to_s)
+        name = I18n.t("admin_js.admin.logs.staff_actions.actions.#{action}")
+        if find(
+             ".d-select.staff-action-logs-action-filter, .select-kit#staff-action-logs-action-filter",
+           ).matches_css?(".d-select", wait: 0)
+          filter = PageObjects::Components::UiKit::DSelect.at(".staff-action-logs-action-filter")
+          filter.search(name)
+          filter.select(action.to_s)
+        else
+          filter = PageObjects::Components::SelectKit.new("#staff-action-logs-action-filter")
+          filter.search(name)
+          filter.select_row_by_value(action.to_s)
+        end
       end
 
       def clear_filter
@@ -76,7 +92,11 @@ module PageObjects
       private
 
       def staff_user_filter_label(user)
-        "#{I18n.t("admin_js.admin.logs.staff_actions.staff_user")}: #{user.username}"
+        I18n.t(
+          "admin_js.admin.logs.staff_actions.active_filter",
+          label: I18n.t("admin_js.admin.logs.staff_actions.staff_user"),
+          value: user.username,
+        )
       end
     end
   end

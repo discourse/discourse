@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import MobileNav from "discourse/components/mobile-nav";
 import bodyClass from "discourse/helpers/body-class";
 import withEventValue from "discourse/helpers/with-event-value";

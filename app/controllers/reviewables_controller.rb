@@ -75,23 +75,17 @@ class ReviewablesController < ApplicationController
         filters.merge(
           total_rows_reviewables: total_rows,
           types: meta_types,
-          reviewable_types:
-            Reviewable.types + Reviewable.custom_filter_type_options.map { |option| option[:id] },
+          reviewable_types: reviewable_filter_types,
           unknown_reviewable_types_and_sources: Reviewable.unknown_types_and_sources,
-          score_types:
-            ReviewableScore
-              .types
-              .filter { |k, v| k != :notify_user }
-              .map { |k, v| { id: v, name: ReviewableScore.type_title(k) } }
-              .concat(
-                Reviewable.custom_reason_filter_options.map { |option| option.slice(:id, :name) },
-              ),
+          score_types: Reviewable.reason_filter_options(current_user),
           reviewable_count: current_user.reviewable_count,
           unseen_reviewable_count: Reviewable.unseen_reviewable_count(current_user),
         ),
     }
     if (offset + PER_PAGE) < total_rows
-      json[:meta][:load_more_reviewables] = review_path(filters.merge(offset: offset + PER_PAGE))
+      next_page = filters.merge(offset: offset + PER_PAGE)
+      next_page[:additional_filters] = additional_filters.to_json if additional_filters.present?
+      json[:meta][:load_more_reviewables] = review_path(next_page)
     end
     json.merge!(hash)
 
@@ -199,7 +193,17 @@ class ReviewablesController < ApplicationController
       )
     raise Discourse::NotFound.new if reviewable.blank?
 
-    reviewable.perform(current_user, :delete, { guardian: @guardian })
+    begin
+      reviewable.perform(
+        current_user,
+        :delete,
+        { guardian: @guardian, version: reviewable.version },
+      )
+    rescue Reviewable::InvalidAction => e
+      raise Discourse::InvalidAccess.new(e.message)
+    rescue Reviewable::UpdateConflict
+      return render_json_error(I18n.t("reviewables.conflict"), status: 409)
+    end
 
     render json: success_json
   end
@@ -213,7 +217,7 @@ class ReviewablesController < ApplicationController
       Reviewable.find_by(
         id: params[:reviewable_id],
         status: Reviewable.statuses[:rejected],
-        type: Reviewable.scrubbable_types,
+        type: Reviewable.scrubbable_types.map(&:sti_name),
       )
     raise Discourse::NotFound if reviewable.blank?
 
@@ -249,14 +253,20 @@ class ReviewablesController < ApplicationController
       if reviewable.update_fields(edit_params, current_user, version: params[:version].to_i)
         result = edit_params.merge(version: reviewable.version)
         if reviewable.is_a?(ReviewableQueuedPost) && reviewable.payload.present?
-          result[:cooked] = PrettyText.cook(reviewable.payload["raw"]) if reviewable.payload["raw"]
+          result[:cooked] = reviewable.cooked if reviewable.payload["raw"]
           if reviewable.payload["title"]
             result[:fancy_title] = ERB::Util.html_escape(reviewable.payload["title"])
+          end
+          if result.dig(:payload, :tags) && reviewable.payload["tags"].is_a?(Array)
+            result =
+              result.merge(
+                payload: result[:payload].merge(tags: reviewable.visible_tag_names(guardian)),
+              )
           end
         end
         render json: result
       else
-        render_json_error(reviewable.errors)
+        render_json_error(reviewable)
       end
     rescue Reviewable::UpdateConflict
       render_json_error(I18n.t("reviewables.conflict"), status: 409)
@@ -265,6 +275,7 @@ class ReviewablesController < ApplicationController
 
   def perform
     args = { version: params[:version].to_i }
+    args[:dsa_classification] = dsa_classification_args if params.has_key?(:dsa_classification)
 
     result = nil
     begin
@@ -284,7 +295,10 @@ class ReviewablesController < ApplicationController
         end
       args.merge!(params.slice(*plugin_params.map { |pp| pp[:param] }).permit!)
 
-      result = reviewable.perform(current_user, params[:action_id].to_sym, args)
+      result =
+        reviewable.perform(current_user, params[:action_id].to_sym, args) do
+          DiscourseEvent.trigger(:before_reviewable_action, reviewable, guardian, params)
+        end
     rescue Reviewable::InvalidAction => e
       if reviewable.type == "ReviewableUser" && !reviewable.pending? && reviewable.target.blank?
         raise Discourse::NotFound.new(
@@ -342,6 +356,24 @@ class ReviewablesController < ApplicationController
     end
   end
 
+  def dsa_classification_args
+    raise Discourse::InvalidAccess unless DsaStatementOfRecord.classification_enabled?
+
+    unless params[:dsa_classification].is_a?(ActionController::Parameters)
+      raise Discourse::InvalidParameters.new(:dsa_classification)
+    end
+
+    classification =
+      DsaStatementOfRecord::ClassificationContract.new(
+        **params.require(:dsa_classification).permit(:community_rule, :category).to_h,
+      )
+    rule = classification.rule
+
+    raise Discourse::InvalidParameters.new(:dsa_classification) if !classification.valid? || !rule
+
+    { community_rule: rule, category: classification.category }
+  end
+
   def find_reviewable
     reviewable = Reviewable.viewable_by(current_user).where(id: params[:reviewable_id]).first
     raise Discourse::NotFound.new if reviewable.blank?
@@ -349,11 +381,20 @@ class ReviewablesController < ApplicationController
   end
 
   def allowed_statuses
-    @allowed_statuses ||= (%i[reviewed all] + Reviewable.statuses.symbolize_keys.keys)
+    @allowed_statuses ||=
+      %i[reviewed all] + Reviewable::OUTCOME_STATUSES + Reviewable.statuses.symbolize_keys.keys
   end
 
   def version_required
     render_json_error(I18n.t("reviewables.missing_version"), status: 422) if params[:version].blank?
+  end
+
+  def reviewable_filter_types
+    types = Reviewable.types
+    unless UpcomingChanges.enabled?(:flaggable_user_profiles) || ReviewableFlaggedProfile.exists?
+      types = types - [ReviewableFlaggedProfile]
+    end
+    types + Reviewable.custom_filter_type_options.pluck(:id)
   end
 
   def meta_types

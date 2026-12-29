@@ -145,14 +145,25 @@ class NewPostManager
     end
   end
 
+  def self.visible_topic(user, topic_id)
+    return if topic_id.blank?
+
+    topic = Topic.find_by(id: topic_id)
+    topic if topic && user&.guardian&.can_see?(topic)
+  end
+
   def self.default_handler(manager)
     reason = post_needs_approval?(manager)
     return if reason == :skip
 
     validator = PostValidator.new
-    post = Post.new(raw: manager.args[:raw])
+    post =
+      Post.new(raw: manager.args[:raw], topic: visible_topic(manager.user, manager.args[:topic_id]))
     post.user = manager.user
-    validator.validate(post)
+    if !PostValidator.skips_content_validation?(post)
+      validator.post_body_validator(post)
+      validator.unique_post_validator(post)
+    end
 
     if post.errors[:raw].present?
       result = NewPostResult.new(:created_post, false)
@@ -163,7 +174,13 @@ class NewPostManager
 
       unless manager.user.guardian.can_create_post_on_topic?(topic)
         result = NewPostResult.new(:created_post, false)
-        result.errors.add(:base, I18n.t(:topic_not_found))
+        message =
+          if manager.user.guardian.slow_mode_prevents_reply?(topic)
+            TopicSlowMode.restricted_error_message(topic, manager.user)
+          else
+            I18n.t(:topic_not_found)
+          end
+        result.errors.add(:base, message)
         return result
       end
     elsif manager.args[:category]
@@ -231,6 +248,10 @@ class NewPostManager
   end
 
   def perform
+    if (rejection = oversized_raw_result)
+      return rejection
+    end
+
     if !self.class.exempt_user?(@user) &&
          matches = WordWatcher.new("#{@args[:title]} #{@args[:raw]}").should_block?.presence
       result = NewPostResult.new(:created_post, false)
@@ -266,7 +287,7 @@ class NewPostManager
   # Enqueue this post
   def enqueue(reason = nil, creator_opts: {})
     result = NewPostResult.new(:enqueued)
-    payload = { raw: @args[:raw], tags: @args[:tags] }
+    payload = { raw: @args[:raw], tags: (SiteSetting.tagging_enabled ? @args[:tags] : nil) }
     %w[typing_duration_msecs composer_open_duration_msecs reply_to_post_number].each do |a|
       payload[a] = @args[a].to_i if @args[a]
     end
@@ -304,15 +325,21 @@ class NewPostManager
     creator.errors.full_messages.each { |msg| errors << msg }
     errors = creator.errors.full_messages.uniq
     if errors.blank?
-      if reviewable.save
-        reviewable.add_score(
-          Discourse.system_user,
-          ReviewableScore.types[:needs_approval],
-          reason: reason,
-          force_review: true,
-        )
-      else
-        reviewable.errors.full_messages.each { |msg| errors << msg }
+      if @args[:topic_id].blank? && @args[:tags].present? && creator.resolved_tag_names
+        reviewable.payload["tags"] = creator.resolved_tag_names
+      end
+
+      ReviewableQueuedPost.transaction do
+        if reviewable.save
+          reviewable.add_score(
+            Discourse.system_user,
+            ReviewableScore.types[:needs_approval],
+            reason: reason,
+            force_review: true,
+          )
+        else
+          reviewable.errors.full_messages.each { |msg| errors << msg }
+        end
       end
     end
 
@@ -335,6 +362,25 @@ class NewPostManager
       @user.flag_linked_posts_as_spam if creator.spam?
     end
 
+    result
+  end
+
+  private
+
+  def oversized_raw_result
+    return if @args[:skip_validations]
+
+    raw = @args[:raw].to_s
+    return if raw.length <= SiteSetting.max_post_length
+
+    acting_user = @args[:acting_user] || @user
+    topic = self.class.visible_topic(acting_user, @args[:topic_id])
+    probe_post = Post.new(raw: raw, topic: topic, acting_user: acting_user)
+    return if !PostValidator.raw_exceeds_max_length?(probe_post)
+
+    PostValidator.new.stripped_length(probe_post)
+    result = NewPostResult.new(:created_post, false)
+    result.check_errors_from(probe_post)
     result
   end
 end

@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render } from "@ember/test-helpers";
+import { clearRender, click, render } from "@ember/test-helpers";
 import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -137,7 +137,12 @@ module("Integration | Component | Nested | Post", function (hooks) {
 
     await click(".nested-post__depth-line");
 
-    assert.dom(".nested-post__article").doesNotExist("collapses the post body");
+    assert
+      .dom(".nested-post__article")
+      .isNotVisible("hides the post body via CSS without tearing it down");
+    assert
+      .dom(".nested-post__article")
+      .hasAttribute("hidden", "", "marks the collapsed post body hidden");
     assert.dom(".nested-post__collapsed-bar").exists("shows the collapsed bar");
     assert
       .dom(".nested-post__collapsed-reply-count")
@@ -150,7 +155,12 @@ module("Integration | Component | Nested | Post", function (hooks) {
 
     await click(".nested-post__collapsed-bar");
 
-    assert.dom(".nested-post__article").exists("expands the post body again");
+    assert
+      .dom(".nested-post__article")
+      .isVisible("expands the post body again");
+    assert
+      .dom(".nested-post__article")
+      .doesNotHaveAttribute("hidden", "clears hidden when re-expanded");
     assert
       .dom(".nested-post__depth-line")
       .exists("restores the depth-line affordance");
@@ -168,13 +178,36 @@ module("Integration | Component | Nested | Post", function (hooks) {
     await renderComponent(this);
     await click(".nested-post__depth-line");
 
-    assert.dom(".nested-post__article").doesNotExist("collapses the post body");
+    assert.dom(".nested-post__article").isNotVisible("collapses the post body");
     assert
       .dom(".nested-post__collapsed-bar .nested-post__collapsed-avatar img")
       .exists("renders the poster avatar in the collapsed bar");
     assert
       .dom(".nested-post__gutter .topic-avatar")
       .doesNotExist("keeps the mobile gutter avatar-free");
+  });
+
+  test("CSS collapse preserves mounted DOM node identity and unmounts iframe embeds", async function (assert) {
+    await renderComponent(this);
+
+    const originalArticle = document.querySelector(".nested-post__article");
+    await click(".nested-post__depth-line");
+    await click(".nested-post__collapsed-bar");
+
+    assert.strictEqual(
+      document.querySelector(".nested-post__article"),
+      originalArticle,
+      "reuses the mounted article DOM node across collapse/expand"
+    );
+
+    const iframe = document.createElement("iframe");
+    originalArticle.querySelector(".cooked").appendChild(iframe);
+
+    await click(".nested-post__depth-line");
+
+    assert
+      .dom(".nested-post__article")
+      .doesNotExist("unmounts posts containing iframes when collapsed");
   });
 
   test("post registration can update post topic", async function (assert) {
@@ -418,5 +451,50 @@ module("Integration | Component | Nested | Post", function (hooks) {
     assert
       .dom(".select-post")
       .hasText(i18n("topic.multi_select.selected_post.label"));
+  });
+
+  test("tearing down preloaded children caches them without firing tree-changed", async function (assert) {
+    const childPost = this.store.createRecord("post", {
+      id: 49,
+      post_number: 49,
+      topic: this.topic,
+      user_id: 2,
+      username: "child-user",
+      avatar_template: "/letter_avatar_proxy/v4/letter/c/25/49.png",
+      cooked: "<p>Child reply</p>",
+      created_at: "2026-01-01T00:00:00.000Z",
+      actions_summary: [],
+      direct_reply_count: 0,
+      total_descendant_count: 0,
+    });
+    this.post.setProperties({
+      direct_reply_count: 1,
+      total_descendant_count: 1,
+    });
+    this.children = [{ post: childPost, children: [] }];
+
+    const appEvents = getOwner(this).lookup("service:app-events");
+    let treeChangedCount = 0;
+    const onTreeChanged = () => treeChangedCount++;
+    appEvents.on("nested-replies:tree-changed", onTreeChanged);
+
+    try {
+      await renderComponent(this);
+      assert.dom('[data-post-id="49"]').exists("renders the preloaded child");
+
+      await clearRender();
+
+      assert.true(
+        this.fetchedChildrenCache.has("1:2"),
+        "preserves children in cache on teardown"
+      );
+      assert.strictEqual(
+        treeChangedCount,
+        0,
+        "cloaking/unmount teardown does not trigger minimap tree rebuilds"
+      );
+    } finally {
+      appEvents.off("nested-replies:tree-changed", onTreeChanged);
+    }
   });
 });

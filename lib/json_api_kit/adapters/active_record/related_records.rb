@@ -24,7 +24,7 @@ module JsonApiKit
         attr_reader :relationship, :owner_resource
 
         def association
-          @association ||= owner_resource.schema.association(relationship.name.to_sym, owners)
+          @association ||= owner_resource.association_for(relationship, owners)
         end
       end
     end

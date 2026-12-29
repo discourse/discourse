@@ -31,7 +31,8 @@ class PublishedPagesController < ApplicationController
     end
 
     @topic = pp.topic
-    @canonical_url = @topic.url
+    @canonical_url =
+      SiteSetting.login_required? || !Guardian.new.can_see?(@topic) ? pp.url : @topic.url
     @logo = SiteSetting.logo_small || SiteSetting.logo
     @site_url = Discourse.base_url
     @border_color = "#" + ColorScheme.base_colors["tertiary"]

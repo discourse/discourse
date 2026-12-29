@@ -22,6 +22,9 @@ export default class ProfileController extends Controller {
     { name: i18n("download_calendar.ics"), value: "ics" },
   ];
 
+  /** The topic picked in the featured topic field, kept until Save changes stores it. */
+  #pickedFeaturedTopic = null;
+
   @computed("model.can_change_bio")
   get canChangeBio() {
     return this.model?.can_change_bio;
@@ -51,6 +54,10 @@ export default class ProfileController extends Controller {
     return applyValueTransformer(
       "preferences-save-attributes",
       [
+        // An untouched featured topic field leaves the featured topic alone.
+        ...(this.model?.featured_topic_id === undefined
+          ? []
+          : ["featured_topic_id"]),
         "bio_raw",
         "website",
         "location",
@@ -65,6 +72,15 @@ export default class ProfileController extends Controller {
       ],
       { page: "profile" }
     );
+  }
+
+  /** The featured topic field's value: a pick waiting for Save changes, otherwise the saved topic. */
+  @computed("model.featured_topic_id", "model.featured_topic.id")
+  get featuredTopicId() {
+    const picked = this.model?.featured_topic_id;
+    return picked === undefined
+      ? (this.model?.featured_topic?.id ?? null)
+      : picked;
   }
 
   @computed("model.user_fields.@each.value")
@@ -94,9 +110,9 @@ export default class ProfileController extends Controller {
       });
   }
 
-  @computed("currentUser.needs_required_fields_check")
+  @computed("model.isCurrent", "currentUser.needs_required_fields_check")
   get showEnforcedRequiredFieldsNotice() {
-    return this.currentUser?.needs_required_fields_check;
+    return this.model.isCurrent && this.currentUser.needs_required_fields_check;
   }
 
   @computed("model.user_option.default_calendar")
@@ -113,6 +129,12 @@ export default class ProfileController extends Controller {
       },
     });
     document.querySelector(".feature-topic-on-profile-btn")?.focus();
+  }
+
+  @action
+  changeFeaturedTopic(topicId, topic) {
+    this.#pickedFeaturedTopic = topic;
+    this.model.set("featured_topic_id", topicId);
   }
 
   @action
@@ -157,7 +179,17 @@ export default class ProfileController extends Controller {
       .save(this.saveAttrNames)
       .then(({ user }) => {
         this.model.set("bio_cooked", user.bio_cooked);
-        this.currentUser.set("needs_required_fields_check", false);
+        if (this.model.featured_topic_id !== undefined) {
+          this.model.setProperties({
+            featured_topic: this.#pickedFeaturedTopic,
+            featured_topic_id: undefined,
+          });
+        }
+
+        if (this.model.isCurrent) {
+          this.currentUser.set("needs_required_fields_check", false);
+        }
+
         this.set("saved", true);
 
         const destinationUrl = cookie("destination_url");
@@ -171,10 +203,13 @@ export default class ProfileController extends Controller {
 
   _missingRequiredFields(siteFields, userFields) {
     return siteFields
-      .filter(
-        (siteField) =>
-          siteField.requirement === "for_all_users" && !userFields[siteField.id]
-      )
+      .filter((siteField) => {
+        const value = userFields[siteField.id];
+        // Number fields can legitimately hold 0.
+        return (
+          siteField.requirement === "for_all_users" && value !== 0 && !value
+        );
+      })
       .map((field) => EmberObject.create({ field, value: "" }));
   }
 

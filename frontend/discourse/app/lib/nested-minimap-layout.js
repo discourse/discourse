@@ -1,0 +1,354 @@
+const MAX_VISUAL_DEPTH = 4;
+const TRACK_PADDING_X = 4;
+const TRACK_PADDING_Y = 8;
+const ROOT_BAR_HEIGHT = 2;
+const CHILD_BAR_HEIGHT = 1.5;
+const COLLAPSED_BAR_HEIGHT = 1.5;
+const ROW_GAP_PX = 5;
+const ROOT_GAP_PX = 10;
+
+const BASE_WIDTH_BY_DEPTH = [24, 17, 12, 8, 5];
+
+const excerptCache = new WeakMap();
+
+function normalizeWhitespace(text) {
+  return (text || "").replace(/\s+/g, " ").trim();
+}
+
+export function estimateMinimapPostHeight(post) {
+  const cookedLen = post?.cooked?.length || 0;
+  return 140 + Math.min(450, Math.round(cookedLen * 0.22));
+}
+
+/**
+ * Extracts a clean plain-text excerpt for a post, stripping leading blockquotes
+ * so hover previews show the commenter's own words.
+ */
+export function extractPostExcerpt(post, maxLength = 140) {
+  if (!post) {
+    return "";
+  }
+
+  if (post.deleted_post_placeholder) {
+    return "";
+  }
+
+  const cached = excerptCache.get(post);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const rawHtml = post.cooked || "";
+  if (!rawHtml) {
+    excerptCache.set(post, "");
+    return "";
+  }
+
+  // DOMParser builds an inert document, so the post's images aren't fetched.
+  const body = new DOMParser().parseFromString(rawHtml, "text/html").body;
+  const fullText = normalizeWhitespace(body.textContent);
+
+  // Strip Discourse quote blocks so previews don't repeat the parent comment.
+  for (const quote of body.querySelectorAll("aside.quote, blockquote")) {
+    quote.remove();
+  }
+
+  // Fall back to the full text if the post consisted entirely of a quote.
+  let text = normalizeWhitespace(body.textContent) || fullText;
+
+  if (text.length > maxLength) {
+    text = `${text.slice(0, maxLength - 1).trimEnd()}…`;
+  }
+
+  excerptCache.set(post, text);
+  return text;
+}
+
+function computeTickWidth(visualDepth, maxWidth, isCollapsed) {
+  const base =
+    BASE_WIDTH_BY_DEPTH[
+      Math.min(visualDepth, BASE_WIDTH_BY_DEPTH.length - 1)
+    ] || 5;
+  if (isCollapsed) {
+    return Math.min(maxWidth, Math.max(8, base));
+  }
+
+  return Math.min(maxWidth, base);
+}
+
+/**
+ * Builds the 2D structural hairline layout for the nested replies tree scroller.
+ * Pure, deterministic, and cycle-safe.
+ */
+export function buildMinimapLayout({
+  rootNodes = [],
+  topic = null,
+  expansionState = null,
+  fetchedChildrenCache = null,
+  collapseFromDepth = null,
+  pinnedPostIds = [],
+  currentUserId = null,
+  maxDepth = null,
+  trackWidth = 76,
+} = {}) {
+  const items = [];
+  const rootBands = [];
+  const postNumberToIndex = new Map();
+  const pinnedSet = new Set(pinnedPostIds || []);
+  const opUserId = topic?.user_id ?? null;
+  const topicId = topic?.id ?? null;
+
+  let y = TRACK_PADDING_Y;
+  let totalWeight = 0;
+  let hasOP = false;
+  let hasPinned = false;
+  let hasUnread = false;
+
+  const rightEdge = Math.max(
+    TRACK_PADDING_X + 24,
+    trackWidth - TRACK_PADDING_X
+  );
+  const maxBarWidth = Math.max(24, rightEdge - TRACK_PADDING_X);
+
+  const resolveChildren = (node) => {
+    const postNumber = node?.post?.post_number;
+    if (topicId != null && postNumber != null && fetchedChildrenCache) {
+      const cached = fetchedChildrenCache.get(`${topicId}:${postNumber}`);
+      if (cached?.childNodes) {
+        return cached.childNodes;
+      }
+    }
+    return node?.children || [];
+  };
+
+  const countVisibleDescendants = (nodes, depth, seen) => {
+    let count = 0;
+    for (const child of nodes || []) {
+      const post = child?.post;
+      if (!post || seen.has(post.post_number)) {
+        continue;
+      }
+      seen.add(post.post_number);
+      count++;
+      const state = expansionState?.get(post.post_number);
+      const collapsed = Boolean(state?.collapsed);
+      const atCap = maxDepth != null && depth >= maxDepth;
+      const expanded =
+        !collapsed &&
+        !atCap &&
+        (state !== undefined
+          ? state.expanded
+          : collapseFromDepth == null || depth < collapseFromDepth);
+      if (expanded) {
+        count += countVisibleDescendants(
+          resolveChildren(child),
+          depth + 1,
+          seen
+        );
+      }
+    }
+    return count;
+  };
+
+  const walk = (node, depth, rootCtx) => {
+    const post = node?.post;
+    if (!post || rootCtx.seen.has(post.post_number)) {
+      return;
+    }
+    rootCtx.seen.add(post.post_number);
+
+    const postNumber = post.post_number;
+    const state = expansionState?.get(postNumber);
+    const isCollapsed = Boolean(state?.collapsed);
+    const atCap = maxDepth != null && depth >= maxDepth;
+    const children = resolveChildren(node);
+    const defaultExpanded =
+      (children.length > 0 ||
+        post.deleted_post_placeholder === true ||
+        post.ignored_post_placeholder === true) &&
+      (collapseFromDepth == null || depth < collapseFromDepth);
+    const isExpanded =
+      !isCollapsed &&
+      !atCap &&
+      (state !== undefined ? state.expanded : defaultExpanded);
+
+    const isRoot = depth === 0;
+    const visualDepth = Math.min(depth, MAX_VISUAL_DEPTH);
+    const height = isCollapsed
+      ? COLLAPSED_BAR_HEIGHT
+      : isRoot
+        ? ROOT_BAR_HEIGHT
+        : CHILD_BAR_HEIGHT;
+    const width = computeTickWidth(visualDepth, maxBarWidth, isCollapsed);
+    const x = rightEdge - width;
+
+    const totalDescendants =
+      post.total_descendant_count || post.direct_reply_count || 0;
+    const visibleDescendants = isExpanded
+      ? countVisibleDescendants(children, depth + 1, new Set(rootCtx.seen))
+      : 0;
+    const hiddenReplies = Math.max(0, totalDescendants - visibleDescendants);
+
+    const isPinned = isRoot && pinnedSet.has(post.id);
+    const isOP =
+      opUserId != null &&
+      post.user_id === opUserId &&
+      !post.deleted_post_placeholder;
+    const isCurrentUser =
+      currentUserId != null &&
+      post.user_id === currentUserId &&
+      !post.deleted_post_placeholder;
+    const isUnread =
+      currentUserId != null &&
+      post.read === false &&
+      !post.deleted_post_placeholder;
+
+    if (isOP) {
+      hasOP = true;
+    }
+    if (isPinned) {
+      hasPinned = true;
+    }
+    if (isUnread) {
+      hasUnread = true;
+    }
+
+    const estimatedDocHeight = isCollapsed
+      ? 48
+      : estimateMinimapPostHeight(post);
+
+    const item = {
+      index: items.length,
+      post,
+      postNumber,
+      postId: post.id,
+      rootIndex: rootCtx.rootIndex,
+      rootPostNumber: rootCtx.rootPostNumber,
+      rootUsername: rootCtx.rootUsername,
+      depth,
+      visualDepth,
+      isRoot,
+      isPinned,
+      isOP,
+      isCurrentUser,
+      isUnread,
+      isCollapsed,
+      isDeleted: Boolean(post.deleted_post_placeholder),
+      hiddenReplies,
+      totalDescendants,
+      likeCount: post.like_count || 0,
+      x,
+      y,
+      width,
+      height,
+      centerY: y + height / 2,
+      estimatedDocHeight,
+      cumWeightStart: totalWeight,
+      cumWeightEnd: totalWeight + estimatedDocHeight,
+    };
+
+    postNumberToIndex.set(postNumber, items.length);
+    items.push(item);
+    totalWeight += estimatedDocHeight;
+    y += height + ROW_GAP_PX;
+
+    if (isExpanded && children.length > 0) {
+      for (const child of children) {
+        walk(child, depth + 1, rootCtx);
+      }
+    }
+  };
+
+  for (let rootIndex = 0; rootIndex < rootNodes.length; rootIndex++) {
+    const rootNode = rootNodes[rootIndex];
+    if (!rootNode?.post) {
+      continue;
+    }
+
+    if (items.length > 0) {
+      y += ROOT_GAP_PX - ROW_GAP_PX;
+    }
+
+    const bandStartIndex = items.length;
+    const bandYStart = y;
+    const rootPostNumber = rootNode.post.post_number;
+    const rootUsername = rootNode.post.username || "";
+
+    walk(rootNode, 0, {
+      rootIndex,
+      rootPostNumber,
+      rootUsername,
+      seen: new Set(),
+    });
+
+    const bandEndIndex = items.length - 1;
+    if (bandEndIndex >= bandStartIndex) {
+      const lastItem = items[bandEndIndex];
+      const yStart = bandYStart - 2;
+      const yEnd = lastItem.y + lastItem.height + 2;
+      rootBands.push({
+        rootIndex,
+        rootPostNumber,
+        startIndex: bandStartIndex,
+        endIndex: bandEndIndex,
+        yStart,
+        yEnd,
+        bandHeight: Math.max(0, yEnd - yStart),
+        hasChildren: bandEndIndex > bandStartIndex,
+      });
+    }
+  }
+
+  if (totalWeight > 0) {
+    for (const item of items) {
+      item.normStart = item.cumWeightStart / totalWeight;
+      item.normEnd = item.cumWeightEnd / totalWeight;
+    }
+  }
+
+  const contentHeight = Math.max(
+    TRACK_PADDING_Y * 2,
+    items.length > 0
+      ? items[items.length - 1].y +
+          items[items.length - 1].height +
+          TRACK_PADDING_Y
+      : TRACK_PADDING_Y * 2
+  );
+
+  return {
+    items,
+    rootBands,
+    postNumberToIndex,
+    contentHeight,
+    totalWeight,
+    rootCount: rootBands.length,
+    trackWidth,
+    rightEdge,
+    maxBarWidth,
+    hasOP,
+    hasPinned,
+    hasUnread,
+  };
+}
+
+/**
+ * Finds the minimap item closest to a vertical coordinate `y` in content space.
+ */
+export function findMinimapItemAtY(items, y) {
+  if (!items?.length) {
+    return null;
+  }
+
+  let lo = 0;
+  let hi = items.length - 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const item = items[mid];
+    if (y > item.y + item.height + ROW_GAP_PX / 2) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  return items[lo] || null;
+}

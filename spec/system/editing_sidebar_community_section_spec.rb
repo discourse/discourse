@@ -7,17 +7,7 @@ RSpec.describe "Editing Sidebar Community Section" do
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
   let(:sidebar_header_dropdown) { PageObjects::Components::NavigationMenu::HeaderDropdown.new }
 
-  it "hides the edit-section button from non-administrators" do
-    sign_in(user)
-
-    visit("/latest")
-
-    sidebar.click_community_section_more_button
-
-    expect(sidebar).to have_no_customize_community_section_button
-  end
-
-  it "allows admin to edit community section and reset to default" do
+  it "allows admin to edit community section, reset to default, and open the modal from header dropdown or without secondary links" do
     sign_in(admin)
 
     visit("/latest")
@@ -54,6 +44,27 @@ RSpec.describe "Editing Sidebar Community Section" do
     expect(sidebar.primary_section_icons("community")).to eq(
       %w[layer-group user inbox flag wrench paper-plane ellipsis-vertical],
     )
+
+    SiteSetting.navigation_menu = "header dropdown"
+    visit("/latest")
+
+    sidebar_header_dropdown.open
+    expect(sidebar_header_dropdown).to have_dropdown_visible
+    modal = sidebar_header_dropdown.click_customize_community_section_button
+    expect(modal).to be_visible
+
+    SiteSetting.navigation_menu = "sidebar"
+    SidebarSection
+      .where(title: "Community")
+      .first
+      .sidebar_section_links
+      .where.not(position: 0)
+      .destroy_all
+
+    visit("/latest")
+
+    modal = sidebar.click_customize_community_section_button
+    expect(modal).to be_visible
   end
 
   # TODO (ui-kit-reorderable-list-cleanup) fold this over the example above
@@ -127,7 +138,7 @@ RSpec.describe "Editing Sidebar Community Section" do
     end
   end
 
-  it "lets an admin localize manually created Community section links" do
+  it "lets an admin localize manually created Community section links and hides editing from non-administrators" do
     SiteSetting.content_localization_enabled = true
     SiteSetting.content_localization_supported_locales = "ja"
     user.update!(locale: "ja")
@@ -154,36 +165,8 @@ RSpec.describe "Editing Sidebar Community Section" do
 
     expect(sidebar).to have_community_section_link("ソリューションリーダーボード", href: "/solutions-leaderboard")
     expect(sidebar).to have_community_section_link("Untranslated Link", href: "/untranslated-link")
-  end
 
-  it "allows admin to edit community section when no secondary section links" do
-    SidebarSection
-      .where(title: "Community")
-      .first
-      .sidebar_section_links
-      .where.not(position: 0)
-      .destroy_all
-
-    sign_in(admin)
-
-    visit("/latest")
-
-    modal = sidebar.click_customize_community_section_button
-
-    expect(modal).to be_visible
-  end
-
-  it "lets administrators edit the section from the header dropdown" do
-    SiteSetting.navigation_menu = "header dropdown"
-
-    sign_in(admin)
-
-    visit("/latest")
-
-    sidebar_header_dropdown.open
-    expect(sidebar_header_dropdown).to have_dropdown_visible
-    modal = sidebar_header_dropdown.click_customize_community_section_button
-
-    expect(modal).to be_visible
+    sidebar.click_community_section_more_button
+    I18n.with_locale(user.locale) { expect(sidebar).to have_no_customize_community_section_button }
   end
 end

@@ -78,9 +78,13 @@ export function hasEventEnded({
   endsAt,
   recurrence,
   recurrenceUntil,
+  timezone,
 }) {
   if (recurrence) {
-    return !!recurrenceUntil && moment().isAfter(moment(recurrenceUntil));
+    return (
+      !!recurrenceUntil &&
+      moment().isAfter(eventDateInTimezone(recurrenceUntil, timezone))
+    );
   }
 
   const end = endsAt || (startsAt && moment(startsAt).endOf("day"));
@@ -283,9 +287,10 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
   }
 
   if (event.recurrenceUntil) {
-    params.recurrenceUntil = moment(event.recurrenceUntil)
-      .tz(eventTz)
-      .format("YYYY-MM-DD HH:mm");
+    params.recurrenceUntil = eventDateInTimezone(
+      event.recurrenceUntil,
+      eventTz
+    ).format("YYYY-MM-DD HH:mm");
   }
 
   if (event.showLocalTime) {
@@ -302,6 +307,9 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
 
   if (event.livestream) {
     params.livestream = "true";
+    if (event.allowAnonymousLivestream) {
+      params.allowAnonymousLivestream = "true";
+    }
   }
 
   if (event.maxAttendees) {
@@ -454,6 +462,7 @@ export function defaultEventState() {
     showLocalTime: false,
     chatEnabled: false,
     livestream: false,
+    allowAnonymousLivestream: false,
     minimal: false,
     url: null,
     recording: null,
@@ -494,6 +503,8 @@ export function parseEventAttrs(
     showLocalTime: attrs.showLocalTime === "true",
     chatEnabled: attrs.chatEnabled === "true",
     livestream: attrs.livestream === "true",
+    allowAnonymousLivestream:
+      attrs.livestream === "true" && attrs.allowAnonymousLivestream === "true",
     minimal: attrs.minimal === "true",
     url: attrs.url || null,
     recording: attrs.recording || null,
@@ -521,6 +532,7 @@ export function stateToEventInput(state) {
     minimal: state.minimal,
     chatEnabled: state.chatEnabled,
     livestream: state.livestream,
+    allowAnonymousLivestream: state.allowAnonymousLivestream,
     maxAttendees: state.maxAttendees,
     rawInvitees: state.allowedGroups ? state.allowedGroups.split(",") : [],
     reminders: state.reminders,
@@ -545,7 +557,9 @@ export function parseReminders(reminders) {
       return {
         type: type || "notification",
         value: Math.abs(numericValue),
-        unit,
+        unit: ["minute", "hour", "day", "week"].includes(unit)
+          ? `${unit}s`
+          : unit,
         period: numericValue < 0 ? "after" : "before",
       };
     })

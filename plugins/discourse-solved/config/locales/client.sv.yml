@@ -7,27 +7,107 @@
 sv:
   admin_js:
     admin:
+      site_settings:
+        categories:
+          discourse_solved: "Discourse Solved"
       dashboard:
         highlights:
           kpi:
             accepted_solutions:
               label: "Godkända lösningar"
+              tooltip: "Antal ämnen där ett inlägg markerats som lösning."
         sections:
           support:
             title: "Stöd"
+            fetch_error: "Supportinformationen kunde inte läsas in."
+            save_error: "Det gick inte att spara ditt val till nästa gång."
+            headline:
+              titles:
+                insufficient_activity: "Det finns ännu inte tillräckligt med supportaktivitet"
+                resolution_rate_and_first_reply_time_improved: "Lösningsgraden har ökat och tiden till första svar har minskat under den valda perioden"
+                resolution_rate_improved: "Lösningsgraden har ökat under den valda perioden"
+                first_reply_time_decreased: "Tiden till första svar har minskat under den valda perioden"
+                resolution_rate_and_first_reply_time_declined: "Lösningsgraden har minskat och tiden till första svar har ökat under den valda perioden"
+                resolution_rate_decreased: "Lösningsgraden har minskat under den valda perioden"
+                first_reply_time_increased: "Tiden till första svar har ökat under den valda perioden"
+                support_steady: "Supporten är oförändrad under den valda perioden"
+              summaries:
+                insufficient_activity: "Det har ännu inte förekommit någon aktivitet i supporten under den här perioden. När nya ämnen publiceras kan du se hur forumet hanterar dem."
+                more_answers_and_faster_replies: "Fler frågor får svar, och svaren kommer snabbare."
+                more_answers_but_slower_replies: "Fler frågor får svar, men tiden till första svar har ökat."
+                more_answers_first_reply_time_flat: "Fler frågor får svar, men tiden till första svar är oförändrad."
+                faster_replies_but_lower_resolution_rate: "Medlemmarna får snabbare svar, men lösningsgraden har minskat."
+                faster_replies_resolution_rate_steady: "Medlemmarna får snabbare svar, men lösningsgraden är oförändrad."
+                fewer_answers_and_slower_replies: "Färre frågor får en lösning, och medlemmarna väntar längre på det första svaret."
+                fewer_answers_first_reply_time_steady: "Färre frågor får en lösning, men tiden till första svar är oförändrad."
+                slower_replies_resolution_rate_steady: "Medlemmarna väntar längre på det första svaret, men lösningsgraden är oförändrad."
+                resolution_rate_and_first_reply_time_steady: "Ingen tydlig förändring i lösningsgrad eller tid till första svar."
+                more_answers: "Fler frågor får svar."
+                fewer_answers: "Färre frågor får en lösning."
+                resolution_rate_steady: "Ingen tydlig förändring i lösningsgraden."
+                faster_replies: "Medlemmarna får svar snabbare."
+                slower_replies: "Medlemmarna får vänta längre på sitt första svar."
+                first_reply_time_steady: "Ingen tydlig förändring av tiden till första svar."
+              cta:
+                unanswered: "Titta på de obesvarade ämnena och se vilka du kan svara på."
+                in_progress: "Titta på de pågående ämnena och se om något svar bör markeras som lösning."
+                in_progress_and_unanswered: "Granska de pågående och obesvarade ämnena så att medlemmarna får svar i tid."
+            kpi:
+              resolution_rate:
+                label: "Lösningsgrad"
+                tooltip: "Andelen öppna supportämnen som fått en lösning."
+              staff_involvement:
+                label: "Personalens medverkan"
+                tooltip: "Andelen öppna supportämnen där personalen skrev det första svaret."
+              avg_first_reply:
+                label: "Genomsnittlig tid till första svar"
+                tooltip: "Den genomsnittliga tiden från publicering av ett supportämne till dess första svar."
+            outcomes:
+              title: "Ämnesstatus"
+              resolved:
+                label: "Lösta"
+                tooltip: "Antalet ämnen som markerats som lösta."
+              in_progress:
+                label: "Pågående"
+                tooltip: "Antalet ämnen med minst ett svar."
+              unanswered:
+                label: "Obesvarade"
+                tooltip: "Antalet ämnen utan svar."
             answerers:
+              title: "Vem svarar?"
+              empty: "Inga svar under den här perioden."
               staff: "Personal"
+              leader: "Ledare"
+              regular: "Stammisar"
               member: "Medlemmar"
               basic: "Grundläggande"
             response_time:
+              title: "Fördelning av svarstider"
               buckets:
                 lt_1h: "< 1 timme"
+                "1_4h": "1–4 timmar"
+                "4_24h": "4–24 timmar"
                 gt_24h: "> 24 timmar"
+              trend:
+                faster: "%{duration} snabbare"
+                slower: "%{duration} långsammare"
+                tooltip: "Utvecklingen av den genomsnittliga svarstiden."
   js:
     discourse_workflows:
+      node_unavailable:
+        requires_solved: "Kräver att insticksmodulen Discourse Solved är aktiverad"
+      nodes:
+        "trigger:solution_changed": "Lösning ändrad"
+      node_descriptions:
+        "trigger:solution_changed": "Aktiveras när ett svar markeras som lösning eller när markeringen tas bort"
       solution_changed:
+        changes: "Ändringar"
+        changes_description: "Lämna tomt för att matcha alla ändringar."
+        changes_accepted: "Lösning godkänd"
         changes_removed: "Borttagen"
+        changes_placeholder: "Alla ändringar"
         tag_names: "Taggar"
+        tag_names_description: "Utlös bara för ämnen som har minst en av de här taggarna"
     notifications:
       alt:
         solved:
@@ -36,8 +116,11 @@ sv:
     solutions: "Lösningar"
     solved:
       title: "Löst"
+      notify_on_solved: "Meddela mig när ett ämne som jag följer eller bevakar blir löst. Gäller bara ämnen i kategorier som tillåter lösningar."
       allow_accepted_answers: "Låt ämnesägare och personal markera ett svar som lösningen"
       solved_topics_auto_close_hours: "Stäng automatiskt ämnet (n) timmar efter det senaste svaret när ämnet har markerats som löst."
+      notify_on_staff_accept_solved: "Meddela ämnets skapare när personal markerar ett svar som lösningen"
+      empty_box_on_unsolved: "Visa status för olösta ämnen i ämneslistan i teman som stöder funktionen"
       accept_answer: "Välj om det här svaret löser problemet"
       accepted_description: "Detta är den accepterade lösningen för detta ämne"
       has_no_accepted_answer: "Detta ämne har ingen lösning"
@@ -47,6 +130,7 @@ sv:
       solution_summary:
         one: "lösning"
         other: "lösningar"
+      accepted_answer_solver_info: "av %{user} i %{post}"
       accepted_answer_post_number: "inlägg %{post_number}"
       accepted_notification: "<p><span>%{username}</span> %{description}</p>"
       topic_status_filter:
@@ -56,15 +140,39 @@ sv:
       no_solved_topics_title: "Du har inte löst några ämnen än"
       no_solved_topics_title_others: "%{username} har inte löst några ämnen ännu"
       no_solved_topics_body: "När du ger ett användbart svar på ett ämne kan ditt svar väljas som lösningen av ämnesägaren eller personalen."
+      marked_solved_by: "godkänt av %{user}"
+      confirm_move_solution_title: "Flytta lösningsinlägg"
+      confirm_move_solution:
+        one: "Inlägget du valde är markerat som lösningen i det här ämnet. Om du flyttar det markeras ämnet som olöst."
+        other: "Ett av inläggen du valde är markerat som lösningen i det här ämnet. Om du flyttar dem markeras ämnet som olöst."
+      move_post_confirm:
+        one: "Flytta inlägg"
+        other: "Flytta inlägg"
       move_post_cancel: "Avbryt"
+      dont_show_again: "Jag förstår, visa inte det här igen"
+      confirm_solved_removal_title: "Lösningen tas bort"
+      confirm_solved_removal: "Den här ändringen inaktiverar lösningar för ämnet och tar bort den accepterade lösningen."
       confirm_solved_removal_confirm: "Bekräfta"
       confirm_solved_removal_cancel: "Avbryt"
       shared_issue:
+        label: "Samma här"
         label_with_count: "%{label} (%{count})"
+        title: "Jag har också stött på det här problemet"
+        author_title: "Du har skapat det här ämnet"
+        closed_title: "Ämnet är stängt"
+        archived_title: "Ämnet är arkiverat"
       no_answer:
         title: Har din fråga besvarats?
         description: "Markera svaret och hjälp andra genom att använda lösningsknappen under det korrekta svaret."
       topic_solved_notification: "<p><span>%{username}</span> %{description}</p>"
+      notification:
+        title: "ditt inlägg har markerats som lösning"
+        topic_solved_title: "Ämnet är löst"
+      topic_notifications:
+        tracking:
+          description: "Du får en avisering om någon nämner ditt @name, svarar dig eller markerar ämnet som löst. Antalet nya svar i ämnet visas."
+        watching:
+          description: "Du får en avisering om varje nytt svar i ämnet och när ämnet markeras som löst. Antalet nya svar i ämnet visas."
       category_type_support:
         title: "Stöd"
     topic_statuses:
@@ -78,12 +186,25 @@ sv:
     admin:
       reports:
         related_items:
+          solved_topics:
+            title: "Lösta ämnen"
+            description: "Ämnen som markerats som lösta mellan %{startDate} och %{endDate}, nyast först."
           labels:
             topic: "Ämne"
+            solved_by: "Svar av"
             category: "Kategori"
+          table_summary:
+            solved_topics_title: "Lösta ämnen den %{date}"
       web_hooks:
         solved_event:
           group_name: "Löst händelse"
+          accepted_solution: "När en användare markerar ett inlägg som det godkända svaret"
+          unaccepted_solution: "När en användare tar bort markeringen för godkänt svar på ett inlägg"
+      api:
+        scopes:
+          descriptions:
+            solved:
+              answer: Godkänn eller ta bort lösningsmarkeringen.
     discourse_automation:
       triggerables:
         first_accepted_solution:

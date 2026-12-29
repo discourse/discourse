@@ -80,6 +80,11 @@ class DiscoursePluginRegistry
   define_register :admin_config_login_routes, Set
   define_register :discourse_dev_populate_reviewable_types, Set
   define_register :category_update_param_with_callback, Hash
+  define_register :bot_creation_params, Hash
+  define_register :editable_user_options, Set
+
+  define_filtered_register :first_admin_bootstrap
+  define_filtered_register :bot_role_return_destinations
 
   define_filtered_register :staff_user_custom_fields
   define_filtered_register :public_user_custom_fields
@@ -98,6 +103,7 @@ class DiscoursePluginRegistry
   define_filtered_register :category_list_topics_preloader_associations
   define_filtered_register :user_cards_preloaded_custom_fields
   define_filtered_register :user_cards_preloaders
+  define_filtered_register :preloaded_data_callbacks
 
   define_filtered_register :api_parameter_routes
   define_filtered_register :api_key_scope_mappings
@@ -117,6 +123,7 @@ class DiscoursePluginRegistry
   define_filtered_register :notification_consolidation_plans
 
   define_filtered_register :email_unsubscribers
+  define_filtered_register :email_unsubscribe_options
 
   define_filtered_register :user_destroyer_on_content_deletion_callbacks
 
@@ -131,6 +138,7 @@ class DiscoursePluginRegistry
   define_filtered_register :admin_dashboard_highlight_kpis
   define_filtered_register :admin_dashboard_sections
   define_filtered_register :bookmarkables
+  define_register :notification_visibility_rules, Array
   define_filtered_register :admin_dashboard_report_sources
 
   define_filtered_register :list_suggested_for_providers
@@ -156,6 +164,8 @@ class DiscoursePluginRegistry
   define_filtered_register :acl_target_classes
 
   define_filtered_register :svg_icon_sources
+
+  define_filtered_register :svg_symbol_sources
 
   define_filtered_register :reviewable_types do |singleton|
     singleton.define_singleton_method("reviewable_types_lookup") do
@@ -205,7 +215,7 @@ class DiscoursePluginRegistry
     Archetype.register(name, options)
   end
 
-  JS_REGEX = /\.js$|\.js\.erb$|\.js\.es6\z/
+  JS_REGEX = /\.js$|\.js\.erb$/
 
   def self.register_asset(asset, opts = nil, plugin_directory_name = nil)
     if asset =~ JS_REGEX

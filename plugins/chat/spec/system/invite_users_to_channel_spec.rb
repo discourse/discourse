@@ -2,6 +2,7 @@
 
 RSpec.describe "Invite users to channel" do
   fab!(:user_1, :user)
+  fab!(:inviting_admin, :admin)
   fab!(:channel_1, :category_channel)
 
   let(:user_menu) { PageObjects::Components::UserMenu.new }
@@ -17,7 +18,7 @@ RSpec.describe "Invite users to channel" do
     context "when the invitation is linking to a channel" do
       before do
         Chat::InviteUsersToChannel.call(
-          guardian: Guardian.new(Fabricate(:admin)),
+          guardian: inviting_admin.guardian,
           params: {
             channel_id: channel_1.id,
             user_ids: [user_1.id],
@@ -28,7 +29,9 @@ RSpec.describe "Invite users to channel" do
       it "loads the channel" do
         visit("/")
         user_menu.open
-        find("[title='#{I18n.t("js.notifications.titles.chat_invitation")}']").click
+        locator("[title='#{I18n.t("js.notifications.titles.chat_invitation")}']").click(
+          timeout: Capybara.default_max_wait_time * 1000,
+        )
 
         expect(chat_drawer_page).to have_open_channel(channel_1)
       end
@@ -39,7 +42,7 @@ RSpec.describe "Invite users to channel" do
 
       before do
         Chat::InviteUsersToChannel.call(
-          guardian: Guardian.new(Fabricate(:admin)),
+          guardian: inviting_admin.guardian,
           params: {
             channel_id: channel_1.id,
             user_ids: [user_1.id],
@@ -51,7 +54,8 @@ RSpec.describe "Invite users to channel" do
       it "loads the channel" do
         visit("/")
         user_menu.open
-        find("[title='#{I18n.t("js.notifications.titles.chat_invitation")}']").click
+        invitation_selector = "[title='#{I18n.t("js.notifications.titles.chat_invitation")}']"
+        locator(invitation_selector).click(timeout: Capybara.default_max_wait_time * 1000)
 
         expect(chat_drawer_page).to have_open_channel(channel_1)
       end

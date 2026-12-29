@@ -136,7 +136,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
     expect(post.post_policy.accepted_by).to contain_exactly(user2)
   end
 
-  %w[monthly quarterly yearly].each do |how_often|
+  shared_examples "scheduling policy renewal from its start date" do |how_often:|
     it "sets correctly next_renew_at for #{how_often} when renew-start is set" do
       period =
         case how_often
@@ -176,7 +176,19 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
     end
   end
 
-  %w[monthly quarterly yearly].each do |how_often|
+  context "with a monthly renewal period and a specified start date" do
+    include_examples "scheduling policy renewal from its start date", how_often: "monthly"
+  end
+
+  context "with a quarterly renewal period and a specified start date" do
+    include_examples "scheduling policy renewal from its start date", how_often: "quarterly"
+  end
+
+  context "with a yearly renewal period and a specified start date" do
+    include_examples "scheduling policy renewal from its start date", how_often: "yearly"
+  end
+
+  shared_examples "expiring a renewable policy" do |how_often:|
     it "expires policies when #{how_often}" do
       period =
         case how_often
@@ -214,6 +226,18 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
       expect(post.post_policy.accepted_by).to be_empty
       expect(post.post_policy.renew_start).to eq(nil)
     end
+  end
+
+  context "with a monthly renewal period and no specified start date" do
+    include_examples "expiring a renewable policy", how_often: "monthly"
+  end
+
+  context "with a quarterly renewal period and no specified start date" do
+    include_examples "expiring a renewable policy", how_often: "quarterly"
+  end
+
+  context "with a yearly renewal period and no specified start date" do
+    include_examples "expiring a renewable policy", how_often: "yearly"
   end
 
   it "sends high-priority notifications to users" do
@@ -353,5 +377,32 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
     job.execute
 
     expect(policy.reload.next_renew_at).to be_nil
+  end
+
+  it "skips reminders, renewals, and serialization for legacy wiki policies" do
+    freeze_time Time.utc(2026, 1, 1)
+
+    post = create_post(user: Fabricate(:admin), raw: <<~MD)
+      [policy group=#{group.name} reminder=weekly renew=1 renew-start="2026-01-02"]
+      I agree
+      [/policy]
+    MD
+    PolicyUser.add!(user1, post.post_policy)
+    post.update_column(:wiki, true)
+    post.reload
+
+    expect(
+      PostSerializer.new(post, scope: user2.guardian).as_json[:post][:policy_can_accept],
+    ).to be_nil
+
+    freeze_time Time.utc(2026, 1, 10)
+    expect { job.execute }.not_to change {
+      Notification.where(
+        notification_type: Notification.types[:topic_reminder],
+        topic_id: post.topic_id,
+      ).count
+    }
+
+    expect(post.post_policy.reload.accepted_by).to contain_exactly(user1)
   end
 end

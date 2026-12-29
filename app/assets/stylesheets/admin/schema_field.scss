@@ -20,13 +20,22 @@
     flex-direction: column;
     min-width: 0;
 
-    input {
+    input,
+    textarea {
       width: 100%;
       margin-bottom: 0;
     }
 
+    .expanding-text-area {
+      --expanding-text-area-min-height: calc(var(--space-12) * 2);
+    }
+
     input[type="checkbox"] {
       width: auto;
+    }
+
+    .d-select {
+      width: 100%;
     }
 
     .select-kit {

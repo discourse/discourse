@@ -307,61 +307,109 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GeminiInteractions do
     )
   end
 
-  it "maps Gemini 3.8 agent and LLM minimal thinking settings to low" do
-    model.update!(name: "gemini-3.8-flash", provider_params: { thinking_level: "minimal" })
-    request_bodies = []
-    stub_request(:post, url).with(
-      body:
-        proc do |body|
-          request_bodies << JSON.parse(body, symbolize_names: true)
-          true
-        end,
-    ).to_return(
-      status: 200,
-      body:
-        interaction_response(
-          steps: [{ type: "model_output", content: [{ type: "text", text: "Done" }] }],
-        ).to_json,
-    )
+  describe "Interactions presets" do
+    let(:configs) { [] }
 
-    expect(llm.generate("Think", user:)).to eq("Done")
-    expect(llm.generate("Think", user:, thinking_effort: "minimal")).to eq("Done")
-    expect(request_bodies.map { |body| body.dig(:generation_config, :thinking_level) }).to eq(
-      %w[low low],
-    )
-  end
+    before do
+      stub_request(:post, url).to_return do |request|
+        configs << JSON.parse(request.body, symbolize_names: true)[:generation_config]
+        { body: interaction_response(steps: []).to_json }
+      end
+    end
 
-  it "strips deprecated agent sampling settings and unsupported extra parameters for Gemini 3.8" do
-    SiteSetting.ai_llm_temperature_top_p_enabled = true
-    model.update!(name: "gemini-3.8-flash")
-    request_body = nil
-    stub_request(:post, url).with(
-      body:
-        proc do |body|
-          request_body = JSON.parse(body, symbolize_names: true)
-          true
-        end,
-    ).to_return(
-      status: 200,
-      body:
-        interaction_response(
-          steps: [{ type: "model_output", content: [{ type: "text", text: "Done" }] }],
-        ).to_json,
-    )
+    shared_examples "an Interactions preset" do |name:, minimum:, maximum: "high"|
+      it "maps provider and agent thinking levels to the supported range" do
+        model.update!(name:, provider_params: { thinking_level: "minimal" })
 
-    expect(
-      llm.generate(
-        "Think",
-        user:,
-        temperature: 0.4,
-        top_p: 0.8,
-        extra_model_params: {
-          top_k: 40,
-          thinking_budget: 1_000,
-        },
-      ),
-    ).to eq("Done")
-    expect(request_body).not_to have_key(:generation_config)
+        llm.generate("Think", user:)
+        %w[none minimal low medium high xhigh max].each do |thinking_effort|
+          llm.generate("Think", user:, thinking_effort:)
+        end
+
+        expect(configs.pluck(:thinking_level)).to eq(
+          [minimum, minimum, minimum, "low", "medium", "high", maximum, maximum],
+        )
+      end
+
+      it "drops sampling controls and thinking budgets" do
+        SiteSetting.ai_llm_temperature_top_p_enabled = true
+        model.update!(name:)
+
+        llm.generate(
+          "Think",
+          user:,
+          temperature: 0.4,
+          top_p: 0.8,
+          max_tokens: 256,
+          extra_model_params: {
+            top_k: 40,
+            thinking_budget: 1_000,
+            thinkingConfig: {
+              thinkingBudget: 500,
+            },
+            thinking_config: {
+              thinking_budget: 250,
+            },
+          },
+        )
+
+        expect(configs.sole).to eq(max_output_tokens: 256)
+      end
+    end
+
+    context "with Gemini 3.8 Flash" do
+      include_examples "an Interactions preset", name: "gemini-3.8-flash", minimum: "low"
+    end
+
+    context "with Gemini 4 Hydrogen" do
+      include_examples "an Interactions preset",
+                       name: "gemini-4-hydrogen",
+                       minimum: "low",
+                       maximum: "xhigh"
+    end
+
+    context "with Gemini 4 Neon" do
+      include_examples "an Interactions preset",
+                       name: "gemini-4-neon",
+                       minimum: "low",
+                       maximum: "xhigh"
+    end
+
+    context "with Gemini 4 Carbon" do
+      include_examples "an Interactions preset", name: "gemini-4-carbon", minimum: "low"
+    end
+
+    context "with Gemini 3.5 Flash-Lite" do
+      include_examples "an Interactions preset", name: "gemini-3.5-flash-lite", minimum: "minimal"
+    end
+
+    it "uses the configured xhigh level when Neon has no agent override" do
+      model.update!(name: "gemini-4-neon", provider_params: { thinking_level: "xhigh" })
+
+      llm.generate("Think", user:)
+
+      expect(configs.sole).to eq(thinking_level: "xhigh")
+    end
+
+    it "reserves output in Carbon's shared window but not in Flash's input-only window" do
+      prompt = DiscourseAi::Completions::Prompt.new("Summarize this topic")
+      model.update!(
+        name: "gemini-4-carbon",
+        max_prompt_tokens: 1_048_576,
+        max_output_tokens: 65_536,
+      )
+      dialect = DiscourseAi::Completions::Dialects::GeminiInteractions
+
+      expect(
+        dialect.new(prompt, model, opts: endpoint.prepare_model_params({})).max_prompt_tokens,
+      ).to eq(1_048_576 - 65_536)
+      opts = endpoint.prepare_model_params(max_tokens: 2_000)
+      expect(dialect.new(prompt, model, opts:).max_prompt_tokens).to eq(1_048_576 - 2_000)
+
+      model.update!(name: "gemini-3.8-flash")
+      opts = described_class.new(model).prepare_model_params(max_tokens: 2_000)
+      expect(dialect.new(prompt, model, opts:).max_prompt_tokens).to eq(1_048_576)
+    end
   end
 
   it "omits the unsupported disabled thinking override for Gemini 2.5" do

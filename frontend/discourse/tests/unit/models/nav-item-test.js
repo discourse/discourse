@@ -2,8 +2,9 @@ import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { addUniqueValueToArray } from "discourse/lib/array-tools";
+import { setPrefix } from "discourse/lib/get-url";
 import Category from "discourse/models/category";
-import NavItem from "discourse/models/nav-item";
+import NavItem, { addNavItem } from "discourse/models/nav-item";
 
 module("Unit | Model | nav-item", function (hooks) {
   setupTest(hooks);
@@ -87,5 +88,17 @@ module("Unit | Model | nav-item", function (hooks) {
 
     navItem.set("title", "Extra Item");
     assert.strictEqual(navItem.title, "Extra Item");
+  });
+
+  test("buildList prefixes an href set by an extra item's init", function (assert) {
+    setPrefix("/forum");
+    addNavItem({ name: "custom", init: (item) => (item.href = "/custom") });
+    const siteSettings = getOwner(this).lookup("service:site-settings");
+
+    const item = NavItem.buildList(undefined, { siteSettings }).find(
+      (navItem) => navItem.name === "custom"
+    );
+
+    assert.strictEqual(item.href, "/forum/custom");
   });
 });

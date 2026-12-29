@@ -1,5 +1,6 @@
 const TapReporter = require("testem/lib/reporters/tap_reporter");
 const fs = require("fs");
+const { execFileSync } = require("node:child_process");
 const path = require("path");
 const displayUtils = require("testem/lib/utils/displayutils");
 const colors = require("@colors/colors/safe");
@@ -11,14 +12,22 @@ const {
 require("./patch-testem-output")();
 require("./patch-testem-browser-watchdog")();
 
-const SANDBOX_DISABLE_VALUES = ["1", "true"];
-const sandboxDisabled =
-  process.env.CI ||
-  SANDBOX_DISABLE_VALUES.includes(
-    (process.env.DISCOURSE_DISABLE_BROWSER_SANDBOX || "").toLowerCase()
-  );
-
+const browser = process.env.TESTEM_DEFAULT_BROWSER || "Chrome";
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
+
+function chromiumPath() {
+  try {
+    return execFileSync(path.join(REPO_ROOT, "script/test-chromium"), {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+    }).trim();
+  } catch (error) {
+    throw new Error(
+      "Chromium is unavailable. Run `script/test-chromium --install` and try again.",
+      { cause: error }
+    );
+  }
+}
 
 /**
  * Label identifying which CI run group produced a report, so the artifacts of a
@@ -46,9 +55,14 @@ class Reporter extends TapReporter {
   deprecationCounts = new Map();
   deprecationCountsByOrigin = new Map();
   deprecationDetails = new Map();
+  #pageTestTotals = new Map();
+  #printedTestTotal = null;
+  #testPageCount;
 
-  constructor() {
+  constructor(silent, out, config) {
     super(...arguments);
+
+    this.#testPageCount = config.get("test_page")?.length ?? 1;
 
     // Colors are enabled automatically in dev env, just need to toggle them on in GH
     if (process.env.GITHUB_ACTIONS) {
@@ -87,6 +101,24 @@ class Reporter extends TapReporter {
       }
     } else if (tag === "summary-line") {
       this.out.write(`\n${metadata.message}\n`);
+    } else if (tag === "test-total") {
+      // Pages may run one after another, so print only once every page has
+      // reported. A page that reports again replaces its earlier total.
+      this.#pageTestTotals.set(metadata.page, metadata.total);
+      if (this.#pageTestTotals.size < this.#testPageCount) {
+        return;
+      }
+
+      let total = 0;
+      for (const pageTotal of this.#pageTestTotals.values()) {
+        total += pageTotal;
+      }
+
+      // A TAP comment, because a second `1..N` plan would break TAP consumers.
+      if (total !== this.#printedTestTotal) {
+        this.#printedTestTotal = total;
+        this.out.write(`# total ${total}\n`);
+      }
     } else {
       super.reportMetadata(...arguments);
     }
@@ -192,7 +224,10 @@ class Reporter extends TapReporter {
       fs.appendFileSync(
         process.env.GITHUB_STEP_SUMMARY,
         `${renderReportSummary(report.document, {
-          reportLocation: "the `js-deprecation-report` artifact",
+          reportLocation:
+            process.env.PUBLISH_JS_DEPRECATION_REPORT === "1"
+              ? "the `js-deprecation-report` artifact"
+              : undefined,
         })}\n`
       );
     }
@@ -265,7 +300,7 @@ class Reporter extends TapReporter {
 module.exports = {
   test_page: "tests?hidepassed",
   disable_watching: true,
-  launch_in_ci: [process.env.TESTEM_DEFAULT_BROWSER || "Chrome"],
+  launch_in_ci: [browser],
   tap_failed_tests_only: false,
   parallel: parseInt(process.env.QUNIT_PARALLEL || 1, 10),
   socket_server_options: {
@@ -278,42 +313,36 @@ module.exports = {
   browser_disconnect_timeout: 30,
   chrome_stderr_info_only: true,
   browser_args: {
-    Chromium: [
-      // --no-sandbox is needed when running Chromium inside a container or when explicitly requested
-      sandboxDisabled ? "--no-sandbox" : null,
-      process.env.QUNIT_HEADLESS === "0" ? null : "--headless=new",
-      "--disable-dev-shm-usage",
-      "--disable-software-rasterizer",
-      "--disable-search-engine-choice-screen",
-      "--mute-audio",
-      "--remote-debugging-port=0",
-      "--window-size=1440,900",
-      "--enable-precise-memory-info",
-      "--js-flags=--max_old_space_size=4096",
-      "--disable-background-networking",
-    ].filter(Boolean),
     Chrome: [
-      // --no-sandbox is needed when running Chrome inside a container or when explicitly requested
-      sandboxDisabled ? "--no-sandbox" : null,
+      // The test container runs Chromium without its own sandbox.
+      "--no-sandbox",
       process.env.QUNIT_HEADLESS === "0" ? null : "--headless=new",
       "--disable-dev-shm-usage",
       "--disable-software-rasterizer",
       "--disable-search-engine-choice-screen",
+      "--disable-features=WebUIOmniboxPopup,WebUIOmniboxAimPopup",
       "--mute-audio",
       "--remote-debugging-port=0",
       "--window-size=1440,900",
       "--enable-precise-memory-info",
-      "--js-flags=--max_old_space_size=4096",
+      "--js-flags=--max_old_space_size=4096 --no-enable-lazy-source-positions",
       "--disable-background-networking",
+      // Without it, macOS asks for the login keychain password whenever Chromium needs its
+      // storage encryption key.
+      "--use-mock-keychain",
     ].filter(Boolean),
     Firefox: ["-headless", "--width=1440", "--height=900"],
   },
   reporter: Reporter,
 };
 
+if (browser === "Chrome") {
+  module.exports.browser_paths = { Chrome: chromiumPath() };
+}
+
 if (process.env.TESTEM_FIREFOX_PATH) {
   module.exports.browser_paths ||= {};
-  module.exports.browser_paths["Firefox"] = process.env.TESTEM_FIREFOX_PATH;
+  module.exports.browser_paths.Firefox = process.env.TESTEM_FIREFOX_PATH;
 }
 
 const target = `http://127.0.0.1:${process.env.UNICORN_PORT || "3000"}`;

@@ -8,6 +8,7 @@ import { removeValueFromArray } from "discourse/lib/array-tools";
 import { forceMobile } from "discourse/lib/mobile";
 import { registerOptimisticPostUpdate } from "discourse/lib/optimistic-post-updates";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import DiscourseURL from "discourse/lib/url";
 import { Placeholder } from "discourse/models/post-stream";
 import pretender, {
   response,
@@ -25,6 +26,19 @@ module("Unit | Controller | topic", function (hooks) {
 
   hooks.beforeEach(function () {
     this.store = getOwner(this).lookup("service:store");
+  });
+
+  test("jumpToIndex on mega topics routes to the post number and keeps filters", function (assert) {
+    const controller = getOwner(this).lookup("controller:topic");
+    const model = topicWithStream.call(this, { isMegaTopic: true });
+    controller.setProperties({ model });
+    const routeTo = sinon.stub(DiscourseURL, "routeTo");
+
+    controller.jumpToIndex(9999);
+
+    assert.true(
+      routeTo.calledOnceWith(model.urlForPostNumber(9999), { keepFilter: true })
+    );
   });
 
   test("revised messages skip only the originating optimistic refresh", function (assert) {
@@ -60,7 +74,7 @@ module("Unit | Controller | topic", function (hooks) {
 
   test("editTopic", function (assert) {
     const controller = getOwner(this).lookup("controller:topic");
-    const model = this.store.createRecord("topic");
+    const model = this.store.createRecord("topic", { category_id: 1 });
     controller.setProperties({ model });
     assert.false(controller.editingTopic, "we are not editing by default");
 
@@ -79,14 +93,19 @@ module("Unit | Controller | topic", function (hooks) {
       controller.editingTopic,
       "calling editTopic enables editing if the user can edit"
     );
-    assert.strictEqual(controller.buffered.title, model.title);
-    assert.strictEqual(controller.buffered.category_id, model.category_id);
+    assert.strictEqual(controller.buffered.category_id, 1);
 
+    controller.buffered.category_id = 2;
     controller.send("cancelEditingTopic");
 
     assert.false(
       controller.editingTopic,
       "cancelling edit mode reverts the property value"
+    );
+    assert.strictEqual(
+      controller.buffered.category_id,
+      1,
+      "cancelling edit mode discards buffered changes"
     );
   });
 

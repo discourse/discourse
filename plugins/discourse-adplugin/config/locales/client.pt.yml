@@ -29,3 +29,7 @@ pt:
           edit: "Editar"
           tabs:
             settings: "Configurações"
+        dfp_settings:
+          category: "Categoria"
+          not_set: "Não definido"
+          save: "Guardar"

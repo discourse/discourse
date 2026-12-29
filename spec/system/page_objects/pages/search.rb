@@ -16,8 +16,13 @@ module PageObjects
         self
       end
 
+      # TODO (select-kit-replacement-cleanup): Drop the select-kit branch after rollout.
       def sort_order
-        PageObjects::Components::SelectKit.new("#search-sort-by")
+        if find("#search-sort-by").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at("#search-sort-by")
+        else
+          PageObjects::Components::SelectKit.new("#search-sort-by")
+        end
       end
 
       def bulk_select_result_and_open_dropdown(topic)
@@ -49,6 +54,26 @@ module PageObjects
 
       def click_search_button
         find(".search-cta").click
+      end
+
+      def click_search_type(type)
+        find(".search-types__type[data-search-type='#{type}']").click
+      end
+
+      def has_active_search_type?(type)
+        has_css?(".search-types__type.active[data-search-type='#{type}']")
+      end
+
+      def click_category_result(name)
+        find(".fps-category-item", text: name).click
+      end
+
+      def has_category_result?(name)
+        has_css?(".fps-category-item", text: name)
+      end
+
+      def has_user_result?(username)
+        has_css?(".fps-user-item .username", text: username)
       end
 
       def expand_dropdown
@@ -127,6 +152,15 @@ module PageObjects
 
       def has_found_no_results?
         page.has_css?(".search-menu-container .results .no-results")
+      end
+
+      def type_post_date(digits)
+        find("#search-post-date").send_keys(digits)
+        self
+      end
+
+      def has_post_date?(date)
+        has_field?("search-post-date", with: date)
       end
 
       def search_term(id = "icon-search-input")

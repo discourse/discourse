@@ -16,7 +16,10 @@ module Chat
     #   @option params [Integer] :channel_id
     #   @return [Service::Base::Context]
 
-    options { attribute :max_page_size, :integer, default: Chat::MessagesQuery::MAX_PAGE_SIZE }
+    options do
+      attribute :max_page_size, :integer, default: Chat::MessagesQuery::MAX_PAGE_SIZE
+      attribute :track_view, :boolean, default: true
+    end
 
     params do
       attribute :channel_id, :integer
@@ -96,10 +99,13 @@ module Chat
     end
 
     def fetch_messages(metadata:, guardian:)
+      target_message = metadata[:target_message]
+      target_message = nil unless target_message&.channel_stream?
+
       messages = [
         metadata[:messages],
         metadata[:past_messages]&.reverse,
-        (metadata[:target_message] unless metadata[:target_message]&.thread_reply?),
+        target_message,
         metadata[:future_messages],
       ].flatten.compact
 
@@ -136,14 +142,16 @@ module Chat
       ::Chat::UserChatThreadMembership.where(thread_id: thread_ids, user_id: guardian.user.id)
     end
 
-    def update_membership_last_viewed_at(guardian:, membership:)
+    def update_membership_last_viewed_at(guardian:, membership:, options:)
+      return if !options.track_view
+
       Scheduler::Defer.later "Chat::ListChannelMessages - defer update_membership_last_viewed_at" do
         membership&.update!(last_viewed_at: Time.zone.now)
       end
     end
 
-    def update_user_last_channel(guardian:, channel:)
-      return if guardian.anonymous?
+    def update_user_last_channel(guardian:, channel:, options:)
+      return if !options.track_view || guardian.anonymous?
 
       Scheduler::Defer.later "Chat::ListChannelMessages - defer update_user_last_channel" do
         next if guardian.user.custom_fields[::Chat::LAST_CHAT_CHANNEL_ID] == channel.id

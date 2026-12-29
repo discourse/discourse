@@ -46,6 +46,7 @@
   z-index: z("modal", "content");
   position: relative;
   background-color: var(--secondary);
+  border-radius: var(--d-border-radius);
   box-shadow: var(--shadow-card);
   min-width: 40vw;
   animation: fade-in 250ms both;

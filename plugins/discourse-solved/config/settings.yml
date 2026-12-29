@@ -62,17 +62,6 @@ discourse_solved:
     type: tag_list
     default: ""
     client: true
-  enable_support_category_type_setup:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,staff"
-      learn_more_url: "https://meta.discourse.org/t/-/398338"
-      # Offers a category type that enables the plugin when chosen, so it must stay
-      # usable while the plugin is disabled.
-      requires_plugin_enabled: false
   enable_solved_shared_issues:
     default: true
     client: true

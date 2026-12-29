@@ -100,6 +100,17 @@ You can set the default list of values for the setting by joining the values wit
 
 You can see a real-world use case for list settings here: https://meta.discourse.org/t/linkify-words-in-post-theme-component/82193?u=osama.
 
+**Color list setting:**
+
+```yaml
+brand_palette:
+  default: "bf1e2e|f1592a|f7941d"
+  type: list
+  list_type: color
+```
+
+With `list_type: color`, each value is a 6-digit hex color without `#`, such as `ff0000`, and an empty list is allowed. Site owners edit the colors in a reorderable list, typing a color or choosing one with a color picker, so the order you read in your theme is the order they chose. A default or a saved value holding anything else is refused.
+
 > :loudspeaker: **Note**: Pay attention to indentation when working with YAML because YAML is very picky about spaces and will throw a syntax error if your code indentation is incorrect.
 
 **Icon Setting:**
@@ -114,7 +125,7 @@ Icon settings give site owners a searchable icon picker, and the value is the ic
 
 ### `objects` type
 
-The `objects` setting type is a special type that allows you to accomplish advanced settings with custom structure and validations. We have a [separate documentation](https://meta.discourse.org/t/objects-type-for-theme-setting/305009) for this type.
+The `objects` type holds a list of objects with a structure and validations you define. See [objects type for theme settings](10-objects-for-theme-settings.md).
 
 ## :capital_abcd: Setting description and localizations
 

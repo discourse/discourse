@@ -165,6 +165,7 @@ module Jobs
               AND (notified.event_type = :admins_notified_available_change
                   OR notified.event_type = :admins_notified_automatic_promotion)
           )
+          ORDER BY eligible.upcoming_change_name
         SQL
           added: UpcomingChangeEvent.event_types[:added],
           admins_notified_available_change:

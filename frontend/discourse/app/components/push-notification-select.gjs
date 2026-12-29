@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default class PushNotificationSelect extends Component {
@@ -44,7 +45,7 @@ export default class PushNotificationSelect extends Component {
   }
 
   get value() {
-    if (!this.desktopNotifications.isSubscribed) {
+    if (this.args.model.isCurrent && !this.desktopNotifications.isSubscribed) {
       return "none";
     }
 
@@ -57,6 +58,11 @@ export default class PushNotificationSelect extends Component {
 
   @action
   async onChange(value) {
+    if (!this.args.model.isCurrent) {
+      await this.persistLevel(value);
+      return;
+    }
+
     if (value === "none") {
       await this.desktopNotifications.disable();
       await this.persistLevel("none");
@@ -88,14 +94,16 @@ export default class PushNotificationSelect extends Component {
   }
 
   <template>
-    {{#if this.desktopNotifications.isNotSupported}}
+    {{#if (and @model.isCurrent this.desktopNotifications.isNotSupported)}}
       <DButton
         class="btn-default"
         @disabled="true"
         @icon="bell-slash"
         @label="user.desktop_notifications.not_supported"
       />
-    {{else if this.desktopNotifications.isDeniedPermission}}
+    {{else if
+      (and @model.isCurrent this.desktopNotifications.isDeniedPermission)
+    }}
       <DButton
         class="btn-default"
         @disabled="true"
@@ -106,16 +114,30 @@ export default class PushNotificationSelect extends Component {
         {{i18n "user.desktop_notifications.perm_denied_expl"}}
       </span>
     {{else}}
-      <label class="sr-only">{{i18n
+      <label class="sr-only" id="user-push-notification-level-label">{{i18n
           "user.desktop_notifications.push_level.title"
         }}</label>
-      <ComboBox
-        class="push-notification-select"
-        @content={{this.content}}
-        @onChange={{this.onChange}}
-        @value={{this.value}}
-        @valueProperty="value"
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelect
+          class="push-notification-select"
+          @ariaLabelledBy="user-push-notification-level-label"
+          @clearMode="never"
+          @onChange={{this.onChange}}
+          @options={{this.content}}
+          @value={{this.value}}
+          @valueField="value"
+          @variant="static"
+        />
+      {{else}}
+        <ComboBox
+          class="push-notification-select"
+          @content={{this.content}}
+          @onChange={{this.onChange}}
+          @value={{this.value}}
+          @valueProperty="value"
+        />
+      {{/if}}
     {{/if}}
   </template>
 }

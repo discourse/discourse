@@ -144,6 +144,8 @@ class ApplicationController < ActionController::Base
   end
 
   rescue_from RenderEmpty do
+    # Rescued responses skip after_action callbacks.
+    add_noindex_header if !SiteSetting.allow_index_in_robots_txt
     with_resolved_locale { render "default/empty" }
   end
 
@@ -195,7 +197,8 @@ class ApplicationController < ActionController::Base
 
   rescue_from ActiveRecord::RecordInvalid do |e|
     if request.format && request.format.json?
-      render_json_error e, type: :record_invalid, status: 422
+      # Rescue handlers run outside the action's locale.
+      with_resolved_locale { render_json_error e, type: :record_invalid, status: 422 }
     else
       raise e
     end
@@ -268,6 +271,10 @@ class ApplicationController < ActionController::Base
       group: e.group,
       authentication_failed: e.opts[:authentication_failed],
     )
+  end
+
+  rescue_from Discourse::ScopedApiKeyHtmlNotAllowed do
+    render_scoped_api_key_html_not_allowed
   end
 
   rescue_from Discourse::ReadOnly do
@@ -371,7 +378,7 @@ class ApplicationController < ActionController::Base
                    request.params[:action] == "find_by_slug"
                )
             opts[:extras] = {
-              title: I18n.t("page_not_found.page_title"),
+              title: error_page_title(status_code),
               html: build_not_found_page(error_page_opts),
               group: error_page_opts[:group],
             }
@@ -390,9 +397,21 @@ class ApplicationController < ActionController::Base
       end
 
       with_resolved_locale do
-        error_page_opts[:layout] = opts[:include_ember] && @_preloaded ? set_layout : "no_ember"
+        use_application_layout =
+          opts[:include_ember] && @_preloaded &&
+            !Auth::DefaultCurrentUserProvider.html_layout_disallowed?(request.env)
+        error_page_opts[:layout] = use_application_layout ? set_layout : "no_ember"
         render html: build_not_found_page(error_page_opts)
       end
+    end
+  rescue Discourse::ScopedApiKeyHtmlNotAllowed
+    render_scoped_api_key_html_not_allowed
+  end
+
+  def render_scoped_api_key_html_not_allowed
+    with_resolved_locale do
+      response.content_type = "application/json"
+      render_json_error I18n.t("scoped_api_key_html_not_allowed"), status: 406
     end
   end
 
@@ -440,7 +459,6 @@ class ApplicationController < ActionController::Base
       if notifications.present?
         notification_ids = notifications.split(",").map(&:to_i)
         Notification.read(current_user, notification_ids)
-        current_user.reload
         current_user.publish_notifications_state
         cookie_args = {}
         cookie_args[:path] = Discourse.base_path if Discourse.base_path.present?
@@ -624,9 +642,8 @@ class ApplicationController < ActionController::Base
   end
 
   def rate_limit_second_factor!(user)
-    return if params[:second_factor_token].blank?
-    RateLimiter.new(nil, "second-factor-min-#{request.remote_ip}", 6, 1.minute).performed!
-    RateLimiter.new(nil, "second-factor-min-#{user.username}", 6, 1.minute).performed! if user
+    rate_limit_second_factor_by_ip!
+    rate_limit_second_factor_by_account!(user)
   end
 
   def login_method
@@ -635,6 +652,54 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  def rate_limit_search!
+    if current_user.present?
+      RateLimiter.new(
+        current_user,
+        "search-min",
+        SiteSetting.rate_limit_search_user,
+        1.minute,
+      ).performed!
+
+      return
+    end
+
+    RateLimiter.new(
+      nil,
+      "search-min-#{request.remote_ip}-per-sec",
+      SiteSetting.rate_limit_search_anon_user_per_second,
+      1.second,
+    ).performed!
+    RateLimiter.new(
+      nil,
+      "search-min-#{request.remote_ip}-per-min",
+      SiteSetting.rate_limit_search_anon_user_per_minute,
+      1.minute,
+    ).performed!
+    RateLimiter.new(
+      nil,
+      "search-min-anon-global-per-sec",
+      SiteSetting.rate_limit_search_anon_global_per_second,
+      1.second,
+    ).performed!
+    RateLimiter.new(
+      nil,
+      "search-min-anon-global-per-min",
+      SiteSetting.rate_limit_search_anon_global_per_minute,
+      1.minute,
+    ).performed!
+  end
+
+  def rate_limit_second_factor_by_ip!
+    return if params[:second_factor_token].blank?
+    RateLimiter.new(nil, "second-factor-min-#{request.remote_ip}", 6, 1.minute).performed!
+  end
+
+  def rate_limit_second_factor_by_account!(user)
+    return if params[:second_factor_token].blank? || user.blank?
+    RateLimiter.new(user, "second-factor-min", 6, 1.minute, apply_limit_to_staff: true).performed!
+  end
 
   # This method is intended to be a no-op.
   # The only reason this `before_action` callback continues to exist is for backwards compatibility purposes which we cannot easily
@@ -669,6 +734,7 @@ class ApplicationController < ActionController::Base
   #   type    - a machine-readable description of the error
   #   status  - HTTP status code to return
   #   headers - extra headers for the response
+  #   skip_error_prefix - display a single error without the client's generic prefix
   def render_json_error(obj, opts = {})
     opts = { status: opts } if opts.is_a?(Integer)
     opts.fetch(:headers, {}).each { |name, value| headers[name.to_s] = value }
@@ -738,23 +804,8 @@ class ApplicationController < ActionController::Base
     false
   end
 
-  def mini_profiler_flamegraph_request?
-    return false if !mini_profiler_enabled?
-
-    mini_profiler_matches_action?("flamegraph") ||
-      mini_profiler_matches_action?("async-flamegraph") ||
-      request.referer.to_s.match?(/pp=async-flamegraph/)
-  end
-
   def authorize_mini_profiler
     MINI_PROFILER_CLASS.authorize_request if mini_profiler_enabled?
-  end
-
-  def mini_profiler_matches_action?(action)
-    profile_parameter = Regexp.escape(MINI_PROFILER_CLASS.config.profile_parameter)
-
-    request.query_string.match?(/#{profile_parameter}=#{Regexp.escape(action)}/) ||
-      request.get_header("HTTP_X_RACK_MINI_PROFILER") == action
   end
 
   def check_xhr
@@ -805,7 +856,7 @@ class ApplicationController < ActionController::Base
     raise Discourse::InvalidAccess.new unless SiteSetting.wizard_enabled?
   end
 
-  # Keep in sync with `NO_DESTINATION_COOKIE` in `frontend/discourse/app/lib/utilities.js`
+  # Keep in sync with `NO_DESTINATION_COOKIE` in `frontend/discourse/app/lib/utilities.ts`
   NO_DESTINATION_COOKIE = %w[/login /signup /session/ /auth/ /uploads/].freeze
 
   def is_valid_destination_url?(url)
@@ -824,13 +875,18 @@ class ApplicationController < ActionController::Base
       server_session[:destination_url] = destination_url
       redirect_to path("/session/sso")
     elsif SiteSetting.auth_immediately && !SiteSetting.enable_local_logins &&
-          Discourse.enabled_authenticators.one? && !cookies[:authentication_data]
+          !SiteSetting.invite_only && Discourse.enabled_authenticators.one? &&
+          !cookies[:authentication_data]
       # Only one authentication provider, direct straight to it.
       # If authentication_data is present, then we are halfway though registration. Don't redirect offsite
       cookies[:destination_url] = destination_url
       redirect_to path("/auth/#{Discourse.enabled_authenticators.first.name}")
     else
-      return if request.path == path("/") && !cookies[:authentication_data]
+      # Only the login landing page is public; other routes at the root still require login.
+      if request.path == path("/") && !cookies[:authentication_data] &&
+           controller_name == "home_page" && action_name == "blank"
+        return
+      end
       # save original URL in a cookie (javascript redirects after login in this case)
       cookies[:destination_url] = destination_url
       redirect_to path("/login")
@@ -846,8 +902,8 @@ class ApplicationController < ActionController::Base
     # - one_time_password scope is allowed
     if !current_user && params.has_key?(:user_api_public_key) && params.has_key?(:auth_redirect)
       begin
-        OpenSSL::PKey::RSA.new(params[:user_api_public_key])
-      rescue OpenSSL::PKey::RSAError
+        UserApiKey::DeviceAuth::Crypto.parse_public_key!(params[:user_api_public_key])
+      rescue Discourse::InvalidParameters
         return render plain: I18n.t("user_api_key.invalid_public_key")
       end
 
@@ -932,6 +988,10 @@ class ApplicationController < ActionController::Base
     end
   end
 
+  def error_page_title(status)
+    I18n.t(status == 403 ? "js.errors.reasons.forbidden" : "page_not_found.page_title")
+  end
+
   def build_not_found_page(opts = {})
     if SiteSetting.bootstrap_error_pages?
       initialize_application_layout_preloader
@@ -965,7 +1025,7 @@ class ApplicationController < ActionController::Base
     end
 
     @container_class = "wrap not-found-container"
-    @page_title = I18n.t("page_not_found.page_title")
+    @page_title = error_page_title(opts[:status])
     @title =
       if opts[:custom_message]
         I18n.t(opts[:custom_message], opts[:custom_message_params] || {})
@@ -1002,20 +1062,46 @@ class ApplicationController < ActionController::Base
 
   def add_noindex_header
     if request.get? && !response.headers["X-Robots-Tag"]
-      if SiteSetting.allow_index_in_robots_txt
-        response.headers["X-Robots-Tag"] = "noindex"
-      else
-        response.headers["X-Robots-Tag"] = "noindex, nofollow"
-      end
+      response.headers["X-Robots-Tag"] = noindex_header_value
     end
+  end
+
+  # "noindex", or "noindex, nofollow" when the whole site is kept out of
+  # search engines, so a page-level noindex never drops the site-wide
+  # directive.
+  def noindex_header_value
+    SiteSetting.allow_index_in_robots_txt ? "noindex" : "noindex, nofollow"
   end
 
   def add_noindex_header_to_non_canonical
     canonical = @canonical_url || @default_canonical
     if canonical.present? && canonical != request.url &&
          !SiteSetting.allow_indexing_non_canonical_urls
-      response.headers["X-Robots-Tag"] ||= "noindex"
+      response.headers["X-Robots-Tag"] ||= noindex_header_value
     end
+  end
+
+  # Whether search engines are told not to index a topic. Core only keeps
+  # unlisted topics out; the `topic_noindex` modifier receives that decision
+  # and the topic, so a plugin can send noindex for other topics too. It runs
+  # on every request that reaches the controller, so a topic that is flagged
+  # or moved follows once the anonymous cache (one minute) has expired.
+  def topic_noindex?(topic)
+    DiscoursePluginRegistry.apply_modifier(:topic_noindex, !topic.visible, topic)
+  end
+
+  # Sends that decision on a response that reproduces the topic: its page in
+  # any format, or the raw text of its posts.
+  def add_topic_noindex_header(topic)
+    response.headers["X-Robots-Tag"] = noindex_header_value if topic && topic_noindex?(topic)
+  end
+
+  # Whether search engines are told not to index a topic list that loads a
+  # category: its own pages, `?category=` lists and tag pages within it.
+  # Core indexes them all; the `category_noindex` modifier receives `false`
+  # and the category, so a plugin can send noindex for a category.
+  def category_noindex?(category)
+    DiscoursePluginRegistry.apply_modifier(:category_noindex, false, category)
   end
 
   def set_cross_origin_opener_policy_header
@@ -1059,7 +1145,12 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def run_second_factor!(action_class, action_data: nil, target_user: current_user)
+  def run_second_factor!(
+    action_class,
+    action_data: nil,
+    target_user: current_user,
+    nonce: params[:second_factor_nonce].presence
+  )
     if current_user && target_user != current_user
       # Anon can run 2fa against another target, but logged-in users should not.
       # This should be validated at the `run_second_factor!` call site.
@@ -1069,7 +1160,7 @@ class ApplicationController < ActionController::Base
     action = action_class.new(guardian, request, opts: action_data, target_user: target_user)
     manager = SecondFactor::AuthManager.new(guardian, action, target_user: target_user)
     yield(manager) if block_given?
-    result = manager.run!(request, params, server_session)
+    result = manager.run!(request, params, server_session, nonce:)
 
     if !result.no_second_factors_enabled? && !result.second_factor_auth_completed? &&
          !result.second_factor_auth_skipped?
@@ -1098,7 +1189,11 @@ class ApplicationController < ActionController::Base
       links.push(*@asset_preload_links)
     end
 
-    response.headers[GlobalSetting.early_hint_header_name] = links.join(", ") if links.present?
+    return if links.blank?
+
+    # The header may already carry other links, such as a Markdown alternate.
+    name = GlobalSetting.early_hint_header_name
+    response.headers[name] = [response.headers[name], *links].compact.join(", ")
   end
 
   def spa_boot_request?

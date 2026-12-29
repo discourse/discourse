@@ -81,6 +81,14 @@ RSpec.describe HashtagAutocompleteService do
       expect(service.hashtags_for("tag", [category.name])).to eq(["##{category.name}::tag"])
     end
 
+    it "disambiguates category slugs with Unicode case-folded tag names" do
+      category = Fabricate(:category, name: "Football")
+      category.update_column(:slug, "fußball")
+      expect(PrettyText.cook("#fussball", user_id: user.id)).to include(category.name)
+
+      expect(service.hashtags_for("tag", ["fussball"])).to eq(["#fussball::tag"])
+    end
+
     it "falls back to the plain name when the reference cannot be matched" do
       expect(service.hashtags_for("tag", ["l’amour"])).to eq(["l’amour"])
     end
@@ -97,6 +105,16 @@ RSpec.describe HashtagAutocompleteService do
       expect(service.search("book", %w[tag category]).map(&:text)).to eq(
         ["great-books", "The Book Club"],
       )
+    end
+
+    it "queries each data source once when a type is repeated" do
+      allow(TagHashtagDataSource).to receive(:lookup).and_call_original
+      allow(TagHashtagDataSource).to receive(:search).and_call_original
+
+      service.search("zzqnomatch", %w[tag tag tag])
+
+      expect(TagHashtagDataSource).to have_received(:lookup).once
+      expect(TagHashtagDataSource).to have_received(:search).twice
     end
 
     it "respects the limit param" do
@@ -362,6 +380,14 @@ RSpec.describe HashtagAutocompleteService do
       category1.update!(read_restricted: true)
       result = service.lookup(%w[the-book-club great-books fiction-books], %w[category tag])
       expect(result[:category]).to eq([])
+    end
+
+    it "queries each data source once when a type is repeated" do
+      allow(TagHashtagDataSource).to receive(:lookup).and_call_original
+
+      service.lookup(%w[no-such-slug], %w[tag tag tag])
+
+      expect(TagHashtagDataSource).to have_received(:lookup).once
     end
 
     it "does not include tag the user cannot access" do

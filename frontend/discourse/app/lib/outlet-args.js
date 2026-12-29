@@ -111,10 +111,6 @@ export function buildArgsWithDeprecations(args, deprecatedArgs, opts = {}) {
  * @param {Object} options - Options for the deprecation warning.
  * @param {string} options.argumentName - The name of the deprecated arg.
  * @param {string} [options.outletName] - The outlet name for the warning message.
- * @param {string} [options.classModuleName] - Module name for connector class.
- * @param {string} [options.templateModule] - Module name for connector template.
- * @param {string} [options.connectorName] - Connector name.
- * @param {string} [options.layoutName] - Layout name.
  * @returns {unknown} The value of the deprecated arg.
  * @throws {Error} If the deprecated arg was not created with `deprecatedOutletArgument`.
  */
@@ -132,15 +128,6 @@ export function deprecatedArgumentValue(deprecatedArg, options) {
     } else {
       message = `${options.argumentName} is deprecated`;
     }
-  }
-
-  const connectorModule =
-    options.classModuleName || options.templateModule || options.connectorName;
-
-  if (connectorModule) {
-    message += ` [used on connector ${connectorModule}]`;
-  } else if (options.layoutName) {
-    message += ` [used on ${options.layoutName}]`;
   }
 
   if (!deprecatedArg.silence) {

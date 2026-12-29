@@ -10,6 +10,7 @@
 register_asset "stylesheets/common/topic-voting.scss"
 
 register_svg_icon "check-to-slot"
+register_svg_icon "lightbulb"
 register_svg_icon "vote-up"
 register_svg_icon "vote-up-filled"
 
@@ -58,12 +59,14 @@ after_initialize do
   end
 
   add_to_serializer(:topic_view, :can_vote) { object.topic.can_vote? }
-  add_to_serializer(:topic_view, :vote_count) { object.topic.vote_count }
-  add_to_serializer(:topic_view, :user_voted) do
+  add_to_serializer(:topic_view, :vote_count, include_condition: -> { object.topic.can_vote? }) do
+    object.topic.vote_count
+  end
+  add_to_serializer(:topic_view, :user_voted, include_condition: -> { object.topic.can_vote? }) do
     scope.user ? object.topic.user_voted?(scope.user) : false
   end
 
-  TopicQuery.results_filter_callbacks << ->(_type, result, user, options) do
+  votes_filter = ->(_type, result, user, options) do
     return result unless SiteSetting.topic_voting_enabled
 
     result = result.preload(:topic_vote_count)
@@ -94,6 +97,7 @@ after_initialize do
 
     result
   end
+  reloadable_patch { TopicQuery.results_filter_callbacks << votes_filter }
 
   register_category_custom_field_type(DiscourseTopicVoting::ENABLE_TOPIC_VOTING_SETTING, :boolean)
   register_preloaded_category_custom_fields DiscourseTopicVoting::ENABLE_TOPIC_VOTING_SETTING
@@ -136,11 +140,19 @@ after_initialize do
       [
         {
           name: "votes-min:",
+          icon: "check-to-slot",
+          chip_merge: {
+            mode: "replace",
+          },
           description: I18n.t("topic_voting.filter.description.topic_votes_min"),
           type: "number",
         },
         {
           name: "votes-max:",
+          icon: "check-to-slot",
+          chip_merge: {
+            mode: "replace",
+          },
           description: I18n.t("topic_voting.filter.description.topic_votes_max"),
           type: "number",
         },
@@ -266,20 +278,7 @@ after_initialize do
     title: "Set topic vote",
     description: "Casts or removes the authenticated user's vote on a visible votable topic.",
     implementation: DiscourseTopicVoting::McpTools::SetVote,
-    input_schema: {
-      type: "object",
-      properties: {
-        topic_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        voted: {
-          type: "boolean",
-        },
-      },
-      required: %w[topic_id voted],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseTopicVoting::McpTools::SetVote::INPUT_SCHEMA,
     output_schema: DiscourseTopicVoting::McpTools::SetVote::OUTPUT_SCHEMA,
     required_scopes: DiscourseTopicVoting::McpTools::SetVote::REQUIRED_SCOPES,
     annotations: {
@@ -288,5 +287,6 @@ after_initialize do
     },
     risk: :write,
     availability: -> { SiteSetting.topic_voting_enabled },
+    default_enabled: true,
   )
 end

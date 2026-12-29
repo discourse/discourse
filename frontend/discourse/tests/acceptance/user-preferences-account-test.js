@@ -1,13 +1,22 @@
-import { click, fillIn, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentRouteName,
+  fillIn,
+  focus,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import DiscourseURL from "discourse/lib/url";
 import pretender, {
   fixturesByUrl,
+  parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("User Preferences - Account", function (needs) {
@@ -112,6 +121,66 @@ acceptance("User Preferences - Account", function (needs) {
     await click(".dialog-container .btn-primary");
 
     sinon.assert.calledOnce(stub);
+  });
+
+  test("disables the settings only the user can use on another user's account", async function (assert) {
+    await visit("/u/charlie/preferences/account");
+
+    assert
+      .dom(".pref-data-export .access-notice.--self")
+      .exists("explains only the user can export their data");
+    assert
+      .dom(".btn-request-archive")
+      .isDisabled("disables requesting an archive");
+
+    await click(".user-nav__preferences-calendar-subscriptions a");
+
+    assert.strictEqual(
+      currentRouteName(),
+      "preferences.calendar-subscriptions",
+      "opens the calendar subscriptions page"
+    );
+    assert
+      .dom(".calendar-subscriptions .access-notice.--self")
+      .exists("explains only the user can subscribe");
+    assert
+      .dom(".calendar-subscriptions .btn-primary")
+      .isDisabled("disables generating subscription URLs");
+  });
+
+  test("explains once that only the user can connect accounts", async function (assert) {
+    const site = this.owner.lookup("service:site");
+    site.set("auth_providers", [
+      ...site.auth_providers,
+      { name: "github", can_connect: true, can_revoke: true },
+    ]);
+    pretender.get("/u/charlie/emails.json", () =>
+      response({ email: "charlie@example.com", associated_accounts: [] })
+    );
+
+    await visit("/u/charlie/preferences/account");
+    await click(".pref-associated-accounts .btn");
+
+    assert
+      .dom(".pref-associated-accounts .access-notice.--self")
+      .exists({ count: 1 }, "shows the notice once");
+    assert
+      .dom(".pref-associated-accounts .associated-account__actions .btn")
+      .exists({ count: 2 })
+      .isDisabled("disables connecting accounts");
+  });
+
+  test("loads your calendar subscription after viewing another user's", async function (assert) {
+    pretender.get("/calendar-subscriptions.json", () =>
+      response({ has_subscription: true })
+    );
+
+    await visit("/u/charlie/preferences/calendar-subscriptions");
+    await visit("/u/eviltrout/preferences/calendar-subscriptions");
+
+    assert
+      .dom(".calendar-subscriptions__active")
+      .exists("shows your active subscription");
   });
 
   test("Delete dialog", async function (assert) {
@@ -331,6 +400,189 @@ acceptance("User Preferences - Account", function (needs) {
     assert
       .dom(".avatar-choice--associated-account")
       .doesNotExist("provider choices require the same permission as uploads");
+  });
+
+  test("picks a flair, a title and a primary group with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.user_selected_primary_groups = true;
+    customUserProps = {
+      flair_group_id: null,
+      title: null,
+      primary_group_id: null,
+      groups: [
+        {
+          id: 44,
+          name: "ubuntu",
+          automatic: false,
+          title: "<b>Ubuntu</b> & friends",
+          flair_url: "rocket",
+          flair_bg_color: "cc0000",
+          flair_color: "ffffff",
+        },
+        {
+          id: 47,
+          name: "discourse",
+          automatic: false,
+          flair_url: "/images/discourse-logo-sketch-small.png",
+        },
+        { id: 50, name: "plain", automatic: false },
+      ],
+    };
+
+    let savedUserData;
+    pretender.put("/u/eviltrout.json", (request) => {
+      savedUserData = parsePostData(request.requestBody);
+      return response({ user: {} });
+    });
+
+    await visit("/u/eviltrout/preferences/account");
+
+    const FLAIR = "[data-identifier='flair-chooser'][data-trigger]";
+    const flair = dSelect(FLAIR);
+    assert
+      .dom(flair.combobox())
+      .hasAttribute(
+        "aria-labelledby",
+        document.querySelector(".pref-flair .control-label").id,
+        "the field's label names it"
+      )
+      .hasAttribute("placeholder", i18n("user.flair.none"));
+
+    await flair.open();
+
+    assert
+      .dSelect(flair)
+      .hasOptionIcon(44, "rocket", "an icon flair is drawn before its group");
+    assert
+      .dom(".avatar-flair", flair.optionIconElement(47))
+      .exists("an image flair is drawn before its group");
+    assert
+      .dSelect(flair)
+      .hasNoOption(50, "a group without flair isn't offered");
+
+    await flair.select(44);
+    // A focused typeahead shows its input in place of the selection.
+    await focus(".save-changes");
+
+    assert
+      .dSelect(flair)
+      .hasIcon("rocket", "the held flair is drawn in the field");
+
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.flair_group_id, "44", "saves the flair");
+
+    await flair.clear();
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.flair_group_id, "", "clears the flair");
+
+    const title = dSelect(".pref-title .d-select");
+    const primaryGroup = dSelect(".pref-primary-group .d-select");
+
+    assert
+      .dom(title.combobox())
+      .hasAria("labelledby", "user-title-label")
+      .hasAttribute("placeholder", i18n("user.title.none"));
+    assert
+      .dom(primaryGroup.combobox())
+      .hasAria("labelledby", "user-primary-group-label")
+      .hasAttribute("placeholder", i18n("user.primary_group.none"));
+
+    await title.open();
+    assert
+      .dom(title.optionElement("<b>Ubuntu</b> & friends"))
+      .hasText("<b>Ubuntu</b> & friends", "shows the title as written");
+    await title.select("<b>Ubuntu</b> & friends");
+    await primaryGroup.open();
+    assert
+      .dom(".d-group-option__name", primaryGroup.optionElement(47))
+      .hasText("discourse", "lists groups as the group picker does");
+    await primaryGroup.select(47);
+    await click(".save-changes");
+
+    assert.strictEqual(
+      savedUserData.title,
+      "<b>Ubuntu</b> & friends",
+      "saves the title as written"
+    );
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "47",
+      "saves the primary group"
+    );
+
+    await title.clear();
+    await primaryGroup.clear();
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.title, "", "clears the title");
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "",
+      "clears the primary group"
+    );
+  });
+
+  test("saves the selected primary group", async function (assert) {
+    this.siteSettings.user_selected_primary_groups = true;
+    customUserProps = {
+      primary_group_id: null,
+      groups: [
+        { id: 44, name: "ubuntu", automatic: false },
+        { id: 47, name: "discourse", automatic: false },
+      ],
+    };
+
+    let savedUserData;
+    pretender.put("/u/eviltrout.json", (request) => {
+      savedUserData = parsePostData(request.requestBody);
+      return response({ user: {} });
+    });
+
+    await visit("/u/eviltrout/preferences/account");
+
+    const primaryGroup = selectKit(".pref-primary-group .combo-box");
+    await primaryGroup.expand();
+    await primaryGroup.selectRowByValue(47);
+
+    assert.strictEqual(
+      primaryGroup.header().value(),
+      "47",
+      "shows the selected group"
+    );
+
+    await click(".save-changes");
+
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "47",
+      "saves the selected group as the primary group"
+    );
+  });
+
+  test("shows a title with special characters as written", async function (assert) {
+    customUserProps = {
+      title: null,
+      groups: [
+        {
+          id: 44,
+          name: "ubuntu",
+          automatic: false,
+          title: "<b>Ubuntu</b> & friends",
+        },
+      ],
+    };
+
+    await visit("/u/eviltrout/preferences/account");
+    await selectKit(".pref-title .combo-box").expand();
+
+    assert
+      .dom(".pref-title .select-kit-row[data-value='<b>Ubuntu</b> & friends']")
+      .hasText("<b>Ubuntu</b> & friends");
+    assert
+      .dom(".pref-title .select-kit-row b")
+      .doesNotExist("renders the title's markup as text");
   });
 });
 

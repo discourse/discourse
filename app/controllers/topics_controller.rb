@@ -3,6 +3,7 @@
 class TopicsController < ApplicationController
   include TagParamLimit
   include EmbedModeHandler
+  include NestedTopicResponses
 
   MAX_BULK_TOPIC_IDS = 1_000
 
@@ -130,6 +131,10 @@ class TopicsController < ApplicationController
       end
     end
 
+    if nested_view_opt_in?(opts) && skip_flat_posts_for_nested?
+      opts[:skip_post_loading_if_nested] = true
+    end
+
     begin
       @topic_view = TopicView.new(params[:id] || params[:topic_id], current_user, opts)
     rescue Discourse::NotFound => ex
@@ -151,7 +156,7 @@ class TopicsController < ApplicationController
       raise(SiteSetting.detailed_404 ? ex : Discourse::NotFound)
     rescue Discourse::InvalidAccess => ex
       # If the user can't see the topic, clean up notifications for it.
-      Notification.remove_for(current_user.id, params[:topic_id]) if current_user
+      Notification.remove_for(current_user.id, ex.obj.id) if current_user && ex.obj
 
       deleted = deleted_for_permalink?(ex.obj)
 
@@ -189,7 +194,7 @@ class TopicsController < ApplicationController
     page = params[:page]
     raise Discourse::NotFound if page < 0
 
-    if page > 1
+    if page > 1 && !@topic_view.skip_post_loading
       visible_posts_count = @topic_view.filtered_posts.count
       chunk_size = @topic_view.chunk_size
       if (page - 1) * chunk_size >= visible_posts_count
@@ -218,13 +223,13 @@ class TopicsController < ApplicationController
     # route decides whether to mount the flat post stream or the nested tree;
     # crawlers still receive the flat topic HTML from this controller.
 
-    track_visit_to_topic
-
     if should_track_visit_to_topic?
       @topic_view.draft = Draft.get(current_user, @topic_view.draft_key, @topic_view.draft_sequence)
     end
 
-    response.headers["X-Robots-Tag"] = "noindex" unless @topic_view.topic.visible
+    add_topic_noindex_header(@topic_view.topic)
+    # A single post page is thin content that search engines may index on its own
+    response.headers["X-Robots-Tag"] ||= noindex_header_value if @topic_view.single_post_request?
 
     canonical_url UrlHelper.absolute_without_cdn(@topic_view.canonical_path)
     # The canonical can be an embedding page, which has no translated versions.
@@ -239,6 +244,7 @@ class TopicsController < ApplicationController
     end
 
     perform_show_response
+    track_visit_to_topic
   end
 
   def publish
@@ -248,7 +254,9 @@ class TopicsController < ApplicationController
     category = Category.find(params[:destination_category_id])
 
     raise Discourse::InvalidParameters if category.id == SiteSetting.shared_drafts_category.to_i
+    raise Discourse::InvalidAccess if topic.shared_draft.blank?
 
+    guardian.ensure_can_edit!(topic)
     guardian.ensure_can_publish_topic!(topic, category)
     topic = TopicPublisher.new(topic, current_user, category.id).publish!
 
@@ -416,8 +424,14 @@ class TopicsController < ApplicationController
     category = Category.find_by(id: params[:category_id].to_i)
     guardian.ensure_can_publish_topic!(topic, category)
 
-    row_count = SharedDraft.where(topic_id: topic.id).update_all(category_id: category.id)
-    SharedDraft.create(topic_id: topic.id, category_id: category.id) if row_count == 0
+    # Creating the record turns the topic into a shared draft, which hides it and lets
+    # `publish` act on it, so only staff may do it, and only inside the drafts category.
+    if topic.shared_draft.blank? &&
+         (!guardian.is_staff? || topic.category_id != SiteSetting.shared_drafts_category.to_i)
+      raise Discourse::InvalidAccess
+    end
+
+    (topic.shared_draft || topic.build_shared_draft).update!(category: category)
 
     render json: success_json
   end
@@ -434,7 +448,8 @@ class TopicsController < ApplicationController
     end
 
     original_tag_ids = params[:original_tags]&.map { |t| t["id"] }&.sort
-    if original_tag_ids.present? && original_tag_ids != topic.tags.pluck(:id).sort
+    if original_tag_ids.present? &&
+         original_tag_ids != DiscourseTagging.visible_tag_ids(topic.tags, guardian).sort
       return render_json_error(I18n.t("edit_conflict"), status: 409)
     end
 
@@ -478,11 +493,13 @@ class TopicsController < ApplicationController
           )
         end
 
-        changes.delete(:tags) if PostRevisor.tag_change_noop?(topic, incoming)
+        if !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, incoming, guardian:)
+          changes.delete(:tags)
+        end
 
         # resolve to name strings before passing to PostRevisor
         changes[:tags] = resolve_tag_names(topic) if changes.has_key?(:tags)
-      elsif topic.tags.empty?
+      elsif !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, [], guardian:)
         changes.delete(:tags)
       end
     end
@@ -538,7 +555,7 @@ class TopicsController < ApplicationController
       )
     end
 
-    unless PostRevisor.tag_change_noop?(topic, tags)
+    unless PostRevisor.tag_change_noop?(topic, tags, guardian:)
       PostRevisor.new(topic.first_post, topic).revise!(
         current_user,
         { tags: },
@@ -574,6 +591,17 @@ class TopicsController < ApplicationController
     end
 
     render json: result
+  end
+
+  def lookup
+    Topic::LookupByIds.call(service_params) do
+      on_success do |topics:|
+        render_serialized(topics, SearchTopicListItemSerializer, root: :topics)
+      end
+      on_failed_contract do |contract|
+        render_json_error(contract.errors.full_messages, status: 400)
+      end
+    end
   end
 
   def status
@@ -659,6 +687,7 @@ class TopicsController < ApplicationController
       category = Category.find_by(id: params[:category_id])
       raise Discourse::NotFound if !category
       raise Discourse::InvalidAccess if !guardian.can_create_topic_on_category?(category)
+      raise Discourse::InvalidAccess if !guardian.can_edit?(topic)
       if topic.private_message? && !guardian.can_convert_topic?(topic)
         raise Discourse::InvalidAccess
       end
@@ -1269,7 +1298,7 @@ class TopicsController < ApplicationController
         topic_scope.joins(:tags).where(tags: { name: tag_name })
       else
         if params[:tracked].to_s == "true"
-          TopicQuery.tracked_filter(topic_scope, current_user.id)
+          TopicQuery.tracked_filter(topic_scope, current_user)
         else
           current_user.user_stat.update_column(:new_since, Time.zone.now)
           topic_scope
@@ -1344,26 +1373,32 @@ class TopicsController < ApplicationController
   end
 
   def set_slow_mode
-    topic = Topic.find(params[:topic_id])
-    slow_mode_type = TopicTimer.types[:clear_slow_mode]
-    timer = TopicTimer.find_by(topic: topic, status_type: slow_mode_type)
-
-    guardian.ensure_can_moderate!(topic)
-    topic.update!(slow_mode_seconds: params[:seconds])
-    enabled = params[:seconds].to_i > 0
-
-    time = enabled && params[:enabled_until].present? ? params[:enabled_until] : nil
-
-    topic.set_or_create_timer(slow_mode_type, time, by_user: timer&.user)
-
-    StaffActionLogger.new(current_user).log_topic_slow_mode(
-      topic,
-      enabled:,
-      seconds: params[:seconds],
-      until: time,
-    )
-
-    head :ok
+    Topic::SetSlowMode.call(service_params) do
+      on_success do |topic:, allowed_groups:|
+        render json: {
+                 slow_mode_seconds: topic.slow_mode_seconds,
+                 slow_mode_enabled_until: topic.slow_mode_topic_timer&.execute_at,
+                 slow_mode_allowed_groups:
+                   allowed_groups.map { |group| { id: group.id, name: group.name } },
+                 slow_mode_notice: topic.topic_slow_mode&.cooked_notice,
+                 slow_mode_notice_raw: topic.topic_slow_mode&.notice,
+                 slow_mode_restricted: !guardian.can_reply_in_slow_mode?(topic),
+                 can_create_post: guardian.can_create?(Post, topic),
+               }
+      end
+      on_failed_contract do |contract|
+        render_json_error(contract.errors.full_messages, status: 400)
+      end
+      on_model_not_found(:topic) { raise Discourse::NotFound }
+      on_failed_policy(:can_moderate_topic) { raise Discourse::InvalidAccess }
+      on_failed_policy(:can_edit_existing_rules) do
+        render_json_error(I18n.t("slow_mode.staff_only_groups"), status: 403)
+      end
+      on_failed_policy(:allowed_groups_valid) do
+        render_json_error(I18n.t("slow_mode.invalid_groups"), status: 422)
+      end
+      on_failure { render json: failed_json, status: :unprocessable_entity }
+    end
   end
 
   private
@@ -1483,21 +1518,30 @@ class TopicsController < ApplicationController
 
     opts =
       params.slice(
-        *%i[page print filter_top_level_replies preview_theme_id include_raw],
+        *%i[
+          page
+          print
+          filter_top_level_replies
+          preview_theme_id
+          preview_color_scheme_id
+          preview_dark_color_scheme_id
+          preview_base_font
+          preview_heading_font
+          preview_component_ids
+          preview_hide_component_ids
+          include_raw
+        ],
         Discourse::LOCALE_PARAM,
         *additional_allowed_query_parameters,
       )
-    opts.delete(:page) if params[:page] == 0
+    opts.delete(:page) if opts[:page].to_s.to_i.zero?
 
     url = topic.relative_url
     url << "/#{post_number}" if post_number.to_i > 0
     url << ".json" if request.format.json?
     url << ".md" if request.format.md?
 
-    opts.each do |k, v|
-      s = url.include?("?") ? "&" : "?"
-      url << "#{s}#{k}=#{v}"
-    end
+    url << "?#{Rack::Utils.build_nested_query(opts.to_unsafe_h)}" if opts.present?
 
     redirect_to url, status: :moved_permanently
   end
@@ -1521,7 +1565,10 @@ class TopicsController < ApplicationController
       TopicsController.defer_add_incoming_link(hash)
     end
 
-    TopicsController.defer_track_visit(topic_id, user_id) if should_track_visit_to_topic?
+    if should_track_visit_to_topic?
+      TopicsController.defer_track_visit(topic_id, user_id)
+      NestedTopicsController.defer_mark_caught_up(topic_id, user_id) if serving_nested_view?
+    end
   end
 
   def self.defer_track_visit(topic_id, user_id)
@@ -1564,19 +1611,26 @@ class TopicsController < ApplicationController
       return
     end
 
-    if params[:replies_to_post_number] || params[:filter_upwards_post_id] ||
-         params[:filter_top_level_replies] || @topic_view.next_page.present?
-      @topic_view.include_suggested = false
-      @topic_view.include_related = false
-    end
+    if serving_nested_view?
+      nested_response, desired_post = build_nested_show_response
+      if request.format.html? && @topic_view.skip_post_loading
+        @topic_view.desired_post = guardian.can_see_post?(desired_post) ? desired_post : nil
+      end
+    else
+      if params[:replies_to_post_number] || params[:filter_upwards_post_id] ||
+           params[:filter_top_level_replies] || @topic_view.next_page.present?
+        @topic_view.include_suggested = false
+        @topic_view.include_related = false
+      end
 
-    topic_view_serializer =
-      TopicViewSerializer.new(
-        @topic_view,
-        scope: guardian,
-        root: false,
-        include_raw: !!params[:include_raw],
-      )
+      topic_view_serializer =
+        TopicViewSerializer.new(
+          @topic_view,
+          scope: guardian,
+          root: false,
+          include_raw: !!params[:include_raw],
+        )
+    end
 
     respond_to do |format|
       format.html do
@@ -1590,14 +1644,18 @@ class TopicsController < ApplicationController
           helpers.localize_topic_view_content(@topic_view)
         end
         @breadcrumbs = helpers.categories_breadcrumb(@topic_view.topic) || []
-        @description_meta = @topic_view.topic.plain_text_excerpt || @topic_view.summary
+        @description_meta = @topic_view.first_post_excerpt || @topic_view.summary
         if set_layout == "application"
-          store_preloaded("topic_#{@topic_view.topic.id}", MultiJson.dump(topic_view_serializer))
+          if nested_response
+            store_preloaded("nested_topic_#{@topic_view.topic.id}", MultiJson.dump(nested_response))
+          else
+            store_preloaded("topic_#{@topic_view.topic.id}", MultiJson.dump(topic_view_serializer))
+          end
         end
         render :show
       end
 
-      format.json { render_json_dump(topic_view_serializer) }
+      format.json { render_json_dump(nested_response || topic_view_serializer) }
       format.md do
         render_markdown(
           MarkdownEndpoint::TopicRenderer.new(
@@ -1611,6 +1669,61 @@ class TopicsController < ApplicationController
           ).render,
         )
       end
+    end
+  end
+
+  def nested_view_opt_in?(opts = nil)
+    return false unless SiteSetting.nested_replies_enabled
+    return false if opts&.dig(:print) || params[:print] == "true"
+
+    if request.format.json?
+      ActiveModel::Type::Boolean.new.cast(params[:nested_view]) == true
+    elsif request.format.html?
+      set_layout == "application"
+    else
+      false
+    end
+  end
+
+  def serving_nested_view?
+    nested_view_opt_in? && @topic_view.topic.nested_view?
+  end
+
+  def skip_flat_posts_for_nested?
+    return true if request.format.json?
+    return false unless request.format.html?
+    return false if use_crawler_layout?
+
+    if current_user
+      !params.key?(:print)
+    else
+      SiteSetting.login_required? ||
+        (
+          MobileDetection.mobile_device?(request.user_agent) &&
+            MobileDetection.modern_mobile_device?(request.user_agent)
+        )
+    end
+  end
+
+  def build_nested_show_response
+    nested_topic_view =
+      if @topic_view.skip_post_loading
+        @topic_view
+      else
+        TopicView
+          .new(@topic_view.topic, current_user, skip_custom_fields: true, skip_post_loading: true)
+          .tap { |tv| tv.draft = @topic_view.draft }
+      end
+
+    post_number = params[:post_number].to_i
+    if post_number > 1
+      nested_show_context_result(
+        topic_view: nested_topic_view,
+        post_number: post_number,
+        fallback_to_roots: true,
+      )
+    else
+      nested_list_roots_result(topic_view: nested_topic_view, page: 0)
     end
   end
 
@@ -1688,7 +1801,7 @@ class TopicsController < ApplicationController
           whisperer: guardian.is_whisperer?,
         ).listable_topics
 
-      topics = TopicQuery.tracked_filter(topics, current_user.id) if params[:tracked].to_s == "true"
+      topics = TopicQuery.tracked_filter(topics, current_user) if params[:tracked].to_s == "true"
 
       if params[:category_id]
         category_ids =
@@ -1702,7 +1815,9 @@ class TopicsController < ApplicationController
       end
 
       if params[:tag_name].present?
-        topics = topics.joins(:tags).where("tags.name": params[:tag_name])
+        tag_ids =
+          DiscourseTagging.visible_tag_ids_resolving_synonyms(params[:tag_name].to_s, guardian)
+        topics = topics.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
       end
     end
 

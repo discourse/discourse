@@ -5,3 +5,20 @@
     }
   }
 }
+
+.chat-channel-sidebar-link-menu__muted-until {
+  margin-left: auto;
+  padding-left: 1em;
+  color: var(--token-color-text-subtle);
+  font-size: var(--font-down-1);
+}
+
+body:has(.sidebar-hamburger-dropdown) .fk-d-menu {
+  &[data-identifier^="chat-channel-list-"],
+  &[data-identifier="chat-channel-menu"],
+  &[data-identifier="chat-direct-message-channel-menu"],
+  &[data-identifier="chat-channel-menu-notification-submenu"],
+  &[data-identifier="chat-channel-menu-mute-submenu"] {
+    z-index: z("header") + 1;
+  }
+}

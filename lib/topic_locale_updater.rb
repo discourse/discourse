@@ -6,6 +6,7 @@ class TopicLocaleUpdater
     validate_locale!(locale)
 
     topic.update!(locale:)
+    topic.destroy_same_language_localizations
     topic
   end
 

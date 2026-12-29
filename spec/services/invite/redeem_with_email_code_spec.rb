@@ -120,6 +120,24 @@ RSpec.describe Invite::RedeemWithEmailCode do
       end
     end
 
+    context "when a required number field gets a value that isn't a number" do
+      fab!(:user_field) { Fabricate(:user_field, field_type: "number") }
+
+      let(:params) do
+        {
+          invite_key: invite.invite_key,
+          email:,
+          code:,
+          username:,
+          user_fields: {
+            user_field.id.to_s => "abc",
+          },
+        }
+      end
+
+      it { is_expected.to fail_a_policy(:required_fields_provided) }
+    end
+
     context "when required signup fields are provided" do
       fab!(:user_field)
 
@@ -139,6 +157,36 @@ RSpec.describe Invite::RedeemWithEmailCode do
 
       it "saves the field on the invited user" do
         expect(result[:user].custom_fields["user_field_#{user_field.id}"]).to eq("Engineer")
+      end
+    end
+
+    context "when a required dropdown field gets a value that isn't an option" do
+      fab!(:dropdown_field) do
+        Fabricate(:user_field, field_type: "dropdown").tap do |field|
+          field.user_field_options.create!(value: "Engineer")
+        end
+      end
+
+      let(:params) do
+        {
+          invite_key: invite.invite_key,
+          email:,
+          code:,
+          username:,
+          user_fields: {
+            dropdown_field.id.to_s => "Staff",
+          },
+        }
+      end
+
+      it { is_expected.to fail_a_policy(:required_fields_provided) }
+
+      it "does not consume the code or redeem the invite" do
+        result
+
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+        expect(invite.reload.redemption_count).to eq(0)
       end
     end
 
@@ -264,6 +312,20 @@ RSpec.describe Invite::RedeemWithEmailCode do
       end
     end
 
+    context "when a staged user has an unverified password" do
+      fab!(:staged_user) { Fabricate(:staged, email: "invited@example.com", active: false) }
+
+      let(:email) { staged_user.email }
+
+      it "removes the password when redeeming the invite" do
+        staged_user.password = "attacker-password"
+        staged_user.save!
+
+        expect(result).to run_successfully
+        expect(staged_user.reload.user_password).to be_nil
+      end
+    end
+
     context "when a new user redeems the invite" do
       it { is_expected.to run_successfully }
 
@@ -296,6 +358,19 @@ RSpec.describe Invite::RedeemWithEmailCode do
 
       let(:username) { nil }
 
+      it "rejects a code when the account email changes before the lock is acquired" do
+        login_code
+        code
+        allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+          existing_user.update!(email: "changed@example.com")
+          lock.call(*args)
+        end
+
+        expect(result).to fail_a_step(:consume_code)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(invite.reload).not_to be_redeemed
+      end
+
       it "ignores a supplied username when redeeming for an existing user" do
         params[:username] = "replacement_name"
 
@@ -304,6 +379,20 @@ RSpec.describe Invite::RedeemWithEmailCode do
       end
 
       it { is_expected.to run_successfully }
+
+      context "when the code is sent to a secondary email" do
+        fab!(:secondary_email) { Fabricate(:secondary_email, user: existing_user) }
+
+        let(:email) { secondary_email.email }
+
+        before { invite.update!(email: nil) }
+
+        it "redeems the invite for the existing user" do
+          expect(result).to run_successfully
+          expect(result[:user]).to eq(existing_user)
+          expect(login_code.reload.consumed_at).to be_present
+        end
+      end
 
       it "returns the existing user and consumes the code" do
         expect(result[:user]).to eq(existing_user)
@@ -316,6 +405,72 @@ RSpec.describe Invite::RedeemWithEmailCode do
 
         expect(result).to run_successfully
         expect(invite.reload).to be_redeemed
+      end
+
+      it "preserves the password, code and invite when activation fails validation" do
+        existing_user.update!(active: false)
+        field = Fabricate(:user_field, show_on_profile: true)
+        existing_user.set_user_field(field.id, "newlyblocked")
+        existing_user.custom_fields["activation_reminder"] = true
+        existing_user.save!
+        Fabricate(:watched_word, word: "newlyblocked", action: WatchedWord.actions[:block])
+
+        expect(result).to fail_a_step(:activate_user)
+        expect(existing_user.reload).not_to be_active
+        expect(existing_user.confirm_password?("myawesomepassword")).to eq(true)
+        expect(existing_user.email_tokens.where(confirmed: true)).not_to exist
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(invite.reload).not_to be_redeemed
+      end
+    end
+
+    context "when an active recipient already has a deferred PM grant" do
+      fab!(:inviter, :admin)
+      fab!(:invite) do
+        Fabricate(:invite, email: "invited@example.com", invited_by: Fabricate(:admin))
+      end
+      fab!(:pm_invite) { Fabricate(:invite, email: "invited@example.com", invited_by: inviter) }
+      fab!(:topic) { Fabricate(:private_message_topic, user: inviter) }
+      fab!(:invitee) { Fabricate(:active_user, email: pm_invite.email) }
+
+      before do
+        Fabricate(:single_sign_on_record, user: invitee, external_email: "other@example.com")
+        Fabricate(
+          :invited_user,
+          invite: pm_invite,
+          user: invitee,
+          private_topic_grants_pending: true,
+        )
+        pm_invite.topics << topic
+      end
+
+      it "completes the pending PM grant when accepting another invite with primary email proof" do
+        expect(result).to run_successfully
+        expect(result[:user]).to eq(invitee)
+        expect(invite.reload.redeemed_by_user?(invitee)).to eq(true)
+        expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(true)
+      end
+
+      it "redeems the explicitly selected invite when it also has a deferred PM grant" do
+        invited_topic = Fabricate(:private_message_topic, user: invite.invited_by)
+        invite.topic_invites.create!(topic: invited_topic, deferred_recipient_id: invitee.id)
+
+        expect(result).to run_successfully
+        expect(invite.reload.redeemed_by_user?(invitee)).to eq(true)
+        expect(TopicAllowedUser.exists?(topic: invited_topic, user: invitee)).to eq(true)
+      end
+
+      context "with a code verifying a secondary address" do
+        fab!(:invite) { Fabricate(:invite, email: nil) }
+
+        let(:email) { Fabricate(:secondary_email, user: invitee).email }
+
+        it "redeems the new invite and leaves the primary address grant pending" do
+          expect(result).to run_successfully
+          expect(result[:user]).to eq(invitee)
+          expect(invite.reload.redeemed_by_user?(invitee)).to eq(true)
+          expect(TopicAllowedUser.exists?(topic: topic, user: invitee)).to eq(false)
+        end
       end
     end
 

@@ -142,9 +142,11 @@ module Discourse
     # Run "rake -D time" for a list of tasks for finding time zone names. Default is UTC.
     config.time_zone = "UTC"
 
-    # auto-load locales in plugins
-    # NOTE: we load both client & server locales since some might be used by PrettyText
-    config.i18n.load_path += Dir["#{Rails.root.join("plugins/*/config/locales/*.yml")}"]
+    # Client locales are included because PrettyText looks up `js.*` keys on the server.
+    config.i18n.load_path +=
+      Dir[Rails.root.join("plugins/*/config/locales/*.yml").to_s].select do |path|
+        GlobalSetting.load_plugin?(File.basename(File.dirname(path, 3)))
+      end
 
     # Configure the default encoding used in templates for Ruby 1.9.
     config.encoding = "utf-8"
@@ -183,8 +185,8 @@ module Discourse
     config.middleware.use Middleware::CrawlerHooks
 
     require "content_security_policy/middleware"
-    config.middleware.swap ActionDispatch::ContentSecurityPolicy::Middleware,
-                           ContentSecurityPolicy::Middleware
+    config.middleware.delete ActionDispatch::ContentSecurityPolicy::Middleware
+    config.middleware.insert_after Rack::Head, ContentSecurityPolicy::Middleware
 
     require "middleware/csp_script_nonce_injector"
     config.middleware.insert_after(ActionDispatch::Flash, Middleware::CspScriptNonceInjector)
@@ -221,12 +223,7 @@ module Discourse
       Plugin.initialization_guard { Discourse.activate_plugins! }
     end
 
-    # Use discourse-fonts gem to symlink fonts and generate .scss file
-    fonts_path = File.join(config.root, "public/fonts")
-    if !File.exist?(fonts_path) || File.realpath(fonts_path) != DiscourseFonts.path_for_fonts
-      File.delete(fonts_path) if File.exist?(fonts_path)
-      Discourse::Utils.atomic_ln_s(DiscourseFonts.path_for_fonts, fonts_path)
-    end
+    Discourse::Utils.atomic_ln_s(DiscourseFonts.path_for_fonts, config.root.join("public/fonts"))
 
     require "stylesheet/manager"
     require "svg_sprite"

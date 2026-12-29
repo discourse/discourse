@@ -15,4 +15,5 @@ plugins:
   apple_pem:
     default: ''
     textarea: true
+    secret: true
     area: "authenticators"

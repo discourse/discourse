@@ -25,6 +25,23 @@
     }
   }
 
+  .automation-workflows-notice {
+    margin-block-end: var(--space-4);
+    padding: var(--space-4);
+    border-inline-start: 4px solid var(--primary-low-mid);
+    background: var(--primary-very-low);
+
+    &__title {
+      margin: 0;
+      font-size: inherit;
+      font-weight: bold;
+    }
+
+    p {
+      margin-block: var(--space-1) var(--space-3);
+    }
+  }
+
   .discourse-automations-table {
     margin-top: 1em;
   }
@@ -189,6 +206,21 @@
         display: flex;
       }
     }
+
+    // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
+    // Beside their labels the new selects would be half as wide as the screen.
+    @include viewport.until(sm) {
+      &:has(.d-select) {
+        .control-label {
+          float: none;
+          width: auto;
+        }
+
+        .controls {
+          margin-inline-start: 0;
+        }
+      }
+    }
   }
 
   .automation-presentation {
@@ -236,12 +268,24 @@
 
     .input-large,
     .select-kit,
+    .d-select,
     .d-date-time-input {
       width: 300px;
 
       .select-kit,
       input[type="text"] {
         width: auto;
+      }
+    }
+
+    .d-select {
+      max-width: 100%;
+
+      // The longest names, or a few chips, need more than the other fields.
+      &.scriptables,
+      &.--multiple {
+        width: 100%;
+        max-width: var(--form-kit-max-input);
       }
     }
 
@@ -252,7 +296,8 @@
         display: flex;
       }
 
-      .select-kit {
+      .select-kit,
+      .d-select {
         width: 150px;
         margin-left: 6px;
 

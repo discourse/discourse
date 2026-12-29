@@ -1,0 +1,128 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -117,4 +117,5 @@
+ }
+ function hideTooltip(tr, tooltip) {
++    if (removedSource(tr)) return true;
+     let from = tooltip.pos, to = tooltip.end || from;
+     let result = tr.state.facet(lintConfig).hideOn(tr, from, to);
+@@ -144,4 +145,9 @@
+ const togglePanel = /*@__PURE__*/StateEffect.define();
+ const movePanelSelection = /*@__PURE__*/StateEffect.define();
++function removedSource(tr) {
++    if (!tr.reconfigured) return false;
++    let current = tr.state.facet(lintConfig).sources;
++    return tr.startState.facet(lintConfig).sources.some(source => !current.includes(source));
++}
+ const lintState = /*@__PURE__*/StateField.define({
+     create() {
+@@ -149,4 +155,6 @@
+     },
+     update(value, tr) {
++        if (removedSource(tr))
++            value = LintState.init([], tr.state.facet(lintConfig).autoPanel ? null : value.panel, tr.state);
+         if (tr.docChanged && value.diagnostics.size) {
+             let mapped = value.diagnostics.map(tr.changes), selected = null, panel = value.panel;
+@@ -313,8 +321,9 @@
+         else {
+             this.set = false;
+-            let { state } = this.view, { sources } = state.facet(lintConfig);
++            let { state } = this.view, config = state.facet(lintConfig), { sources } = config;
++            let batch = this.currentBatch = {};
+             if (sources.length)
+-                batchResults(sources.map(s => Promise.resolve(s(this.view))), annotations => {
+-                    if (this.view.state.doc == state.doc)
++                batchResults(sources.map(async s => s(this.view)), annotations => {
++                    if (batch == this.currentBatch && this.view.state.doc == state.doc && this.view.state.facet(lintConfig) == config)
+                         this.view.dispatch(setDiagnostics(this.view.state, annotations.reduce((a, b) => a.concat(b))));
+                 }, error => { logException(this.view.state, error); });
+@@ -339,4 +348,5 @@
+     }
+     destroy() {
++        this.currentBatch = null;
+         clearTimeout(this.timeout);
+     }
+@@ -793,4 +803,5 @@
+ function gutterMarkerMouseOver(view, marker, diagnostics) {
+     function hovered() {
++        if (!marker.isConnected || view.destroyed) return;
+         let line = view.elementAtHeight(marker.getBoundingClientRect().top + 5 - view.documentTop);
+         const linePos = view.coordsAtPos(line.from);
+@@ -851,5 +862,5 @@
+     },
+     update(markers, tr) {
+-        markers = markers.map(tr.changes);
++        markers = removedSource(tr) ? markersForDiagnostics(tr.state.doc, []) : markers.map(tr.changes);
+         let diagnosticFilter = tr.state.facet(lintGutterConfig).markerFilter;
+         for (let effect of tr.effects) {
+@@ -868,4 +879,5 @@
+     create() { return null; },
+     update(tooltip, tr) {
++        if (tooltip && (removedSource(tr) || tr.effects.some(e => e.is(setDiagnosticsEffect)))) return null;
+         if (tooltip && tr.docChanged)
+             tooltip = hideTooltip(tr, tooltip) ? null : { ...tooltip, pos: tr.changes.mapPos(tooltip.pos) };
+diff --git a/dist/index.cjs b/dist/index.cjs
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -119,4 +119,5 @@
+ }
+ function hideTooltip(tr, tooltip) {
++    if (removedSource(tr)) return true;
+     let from = tooltip.pos, to = tooltip.end || from;
+     let result = tr.state.facet(lintConfig).hideOn(tr, from, to);
+@@ -146,4 +147,9 @@
+ const togglePanel = state.StateEffect.define();
+ const movePanelSelection = state.StateEffect.define();
++function removedSource(tr) {
++    if (!tr.reconfigured) return false;
++    let current = tr.state.facet(lintConfig).sources;
++    return tr.startState.facet(lintConfig).sources.some(source => !current.includes(source));
++}
+ const lintState = state.StateField.define({
+     create() {
+@@ -151,4 +157,6 @@
+     },
+     update(value, tr) {
++        if (removedSource(tr))
++            value = LintState.init([], tr.state.facet(lintConfig).autoPanel ? null : value.panel, tr.state);
+         if (tr.docChanged && value.diagnostics.size) {
+             let mapped = value.diagnostics.map(tr.changes), selected = null, panel = value.panel;
+@@ -315,8 +323,9 @@
+         else {
+             this.set = false;
+-            let { state } = this.view, { sources } = state.facet(lintConfig);
++            let { state } = this.view, config = state.facet(lintConfig), { sources } = config;
++            let batch = this.currentBatch = {};
+             if (sources.length)
+-                batchResults(sources.map(s => Promise.resolve(s(this.view))), annotations => {
+-                    if (this.view.state.doc == state.doc)
++                batchResults(sources.map(async s => s(this.view)), annotations => {
++                    if (batch == this.currentBatch && this.view.state.doc == state.doc && this.view.state.facet(lintConfig) == config)
+                         this.view.dispatch(setDiagnostics(this.view.state, annotations.reduce((a, b) => a.concat(b))));
+                 }, error => { view.logException(this.view.state, error); });
+@@ -341,4 +350,5 @@
+     }
+     destroy() {
++        this.currentBatch = null;
+         clearTimeout(this.timeout);
+     }
+@@ -795,4 +805,5 @@
+ function gutterMarkerMouseOver(view, marker, diagnostics) {
+     function hovered() {
++        if (!marker.isConnected || view.destroyed) return;
+         let line = view.elementAtHeight(marker.getBoundingClientRect().top + 5 - view.documentTop);
+         const linePos = view.coordsAtPos(line.from);
+@@ -853,5 +864,5 @@
+     },
+     update(markers, tr) {
+-        markers = markers.map(tr.changes);
++        markers = removedSource(tr) ? markersForDiagnostics(tr.state.doc, []) : markers.map(tr.changes);
+         let diagnosticFilter = tr.state.facet(lintGutterConfig).markerFilter;
+         for (let effect of tr.effects) {
+@@ -870,4 +881,5 @@
+     create() { return null; },
+     update(tooltip, tr) {
++        if (tooltip && (removedSource(tr) || tr.effects.some(e => e.is(setDiagnosticsEffect)))) return null;
+         if (tooltip && tr.docChanged)
+             tooltip = hideTooltip(tr, tooltip) ? null : { ...tooltip, pos: tr.changes.mapPos(tooltip.pos) };

@@ -15,7 +15,18 @@ module Jobs
 
       # generate_representation_from checks compares the digest value to make sure
       # the embedding is only generated once per fragment unless something changes.
-      fragments.map { |fragment| vector.generate_representation_from(fragment) }
+      generated_count =
+        fragments.to_a.count { |fragment| vector.generate_representation_from(fragment).present? }
+
+      # A pending source upload must still be promoted when its embeddings already exist.
+      if generated_count.zero? &&
+           !RagDocumentSource.exists?(
+             target_type: target.class.to_s,
+             target_id: target.id,
+             pending_upload_id: upload.id,
+           )
+        return
+      end
 
       indexing_status = RagDocumentFragment.indexing_status(target, [upload])[upload.id]
       RagDocumentFragment.publish_status(upload, indexing_status)

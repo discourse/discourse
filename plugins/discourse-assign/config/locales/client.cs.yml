@@ -87,7 +87,6 @@ cs:
         help: "Přidělte téma sami sobě"
       assign_mailer:
         never: "Nikdy"
-        different_users: "Pouze pokud přidělující a přidělený jsou různí uživatelé."
         always: "Vždy"
       reminders_frequency:
         description: "Frekvence upozorňování na přidělená témata"

@@ -6,6 +6,9 @@
 
 bg:
   js:
+    login:
+      patreon:
+        title: Влезте с Patreon
     patreon:
       group: 'Група'
       filter: 'Филтър'

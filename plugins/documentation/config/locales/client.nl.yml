@@ -1,0 +1,48 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+nl:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categorie"
+  js:
+    documentation:
+      move_selection:
+        destination: "Bestemming"
+        position: "Positie"
+      simple_mode:
+        updated: "Bijgewerkt"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Blijven"
+          mode_none: "Uitgeschakeld"
+          mode_direct: "Bewerker"
+          add_menu:
+            label: "Toevoegen…"
+            topic: "Topic"
+            link: "Link"
+          section_title_placeholder: "Sectietitel"
+          edit_link_title: "%{title} bewerken"
+          all_topics_section: "Alle topics"
+          save: "Opslaan"
+          batch_edit: "Bulkselectie"
+          batch_select_all: "alles selecteren"
+          batch_delete: "geselecteerde verwijderen"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Zoeken"
+            search_placeholder: "Filteren op titel"
+            shown: "%{shown} van %{total}"
+            selected:
+              one: "%{count} geselecteerd"
+              other: "%{count} geselecteerd"
+            clear: "Wissen"
+            retry: "Opnieuw proberen"
+            dismiss: "Sluiten"

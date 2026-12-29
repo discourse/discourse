@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
@@ -71,11 +70,7 @@ export default class NestedHeader extends Component {
         </h1>
         <TopicCategory class="topic-category" @topic={{@topic}} />
       {{/if}}
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-title"
-        @outletArgs={{lazyHash model=@topic}}
-      />
+      <PluginOutlet @name="topic-title" @outletArgs={{lazyHash model=@topic}} />
     </div>
   </template>
 }

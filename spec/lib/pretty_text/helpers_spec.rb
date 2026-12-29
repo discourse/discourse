@@ -5,7 +5,7 @@ RSpec.describe PrettyText::Helpers do
     let(:upload) { Fabricate(:upload) }
 
     it "resolves thumbnails by their exact video SHA1" do
-      thumbnail = Fabricate(:upload, original_filename: "#{upload.sha1}.png")
+      thumbnail = Fabricate(:video_thumbnail, upload:).thumbnail_upload
       short_url = Upload.base62_sha1(upload.sha1)
 
       result = PrettyText::Helpers.lookup_upload_urls([short_url])
@@ -13,12 +13,12 @@ RSpec.describe PrettyText::Helpers do
       expect(result[short_url][:url]).to eq(thumbnail.url)
     end
 
-    it "resolves legacy non-ASCII video thumbnails" do
-      thumbnail = Fabricate(:upload, original_filename: "動画.png")
+    it "resolves thumbnails for old posts that send the hex video SHA1" do
+      thumbnail = Fabricate(:video_thumbnail, upload:).thumbnail_upload
 
-      result = PrettyText::Helpers.lookup_upload_urls(["動画"])
+      result = PrettyText::Helpers.lookup_upload_urls([upload.sha1])
 
-      expect(result["動画"][:url]).to eq(thumbnail.url)
+      expect(result[upload.sha1][:url]).to eq(thumbnail.url)
     end
 
     it "returns the CDN URL when available" do
@@ -165,6 +165,18 @@ RSpec.describe PrettyText::Helpers do
           type: "category",
         },
       )
+    end
+
+    it "only resolves hashtags that all the cooking users resolve to the same target" do
+      Fabricate(:private_category, slug: "somecooltag", group: Fabricate(:group))
+      admin = Fabricate(:admin)
+
+      expect(
+        PrettyText::Helpers.hashtag_lookup("somecooltag", [user.id, admin.id], %w[category tag]),
+      ).to eq(nil)
+      expect(
+        PrettyText::Helpers.hashtag_lookup("somecooltag", [user.id, user.id], %w[category tag]),
+      ).to include(id: tag.id, type: "tag")
     end
 
     it "does not return any results for disabled types" do

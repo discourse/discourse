@@ -11,5 +11,7 @@ module JsonApiKit
     def type = nil
 
     def meta = {}
+
+    def headers = {}
   end
 end

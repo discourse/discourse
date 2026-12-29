@@ -18,7 +18,12 @@ import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 import type { default as Post, PostCreateAttrs } from "discourse/models/post";
 import RestModel, { type RestPayload } from "discourse/models/rest";
-import { type default as Topic, loadTopicView } from "discourse/models/topic";
+import {
+  type default as Topic,
+  isNestedTopicResponse,
+  loadTopicView,
+  type TopicResponse,
+} from "discourse/models/topic";
 import type User from "discourse/models/user";
 import type AppEventsService from "discourse/services/app-events";
 import type StoreService from "discourse/services/store";
@@ -159,8 +164,6 @@ export default interface PostStream {
   _loadingPostIds?: number[] | null;
   /** Initialized before excerpt callbacks run; callbacks assume the cache is retained. */
   _excerpts?: ExcerptCache;
-  /** TODO(typescript-pending): Core never supplies this nextWindow bound; remove when its source is established. */
-  highest_post_number?: number;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -287,7 +290,11 @@ export default class PostStream extends RestModel {
 
   @dependentKeyCompat
   get firstPostId(): number | undefined {
-    return this.stream[0];
+    deprecated(
+      "`postStream.firstPostId` is deprecated, use `topic.firstPost()` instead",
+      { id: "discourse.post-stream.first-post-id" }
+    );
+    return this.findPostIdForPostNumber(1);
   }
 
   @dependentKeyCompat
@@ -389,10 +396,6 @@ export default class PostStream extends RestModel {
     // Find the index of the last post loaded, if not found, bail
     const lastIndex = this.indexOf(lastLoadedPost);
     if (lastIndex === -1) {
-      return [];
-    }
-    // Preserve the numeric comparison against the currently unsupplied stream bound.
-    if (lastIndex + 1 >= (this.highest_post_number as number)) {
       return [];
     }
 
@@ -510,7 +513,14 @@ export default class PostStream extends RestModel {
     Loads a new set of posts into the stream. If you provide a `nearPost` option and the post
     is already loaded, it will simply scroll there and load nothing.
   **/
-  refresh(opts?: PostStreamRefreshOptions): globalThis.Promise<void> {
+  refresh(
+    opts: PostStreamRefreshOptions & { nested_view: true }
+  ): globalThis.Promise<TopicResponse | void>;
+
+  refresh(opts?: PostStreamRefreshOptions): globalThis.Promise<void>;
+  refresh(
+    opts?: PostStreamRefreshOptions
+  ): globalThis.Promise<TopicResponse | void> {
     opts ||= {};
     // parseInt retains number/string coercion; the assignment makes loadingNearPost numeric.
     if (opts.nearPost) {
@@ -547,6 +557,18 @@ export default class PostStream extends RestModel {
     // Request a topicView
     return loadTopicView(this.topic, opts!)
       .then((json) => {
+        if (isNestedTopicResponse(json)) {
+          this.set("loadingFilter", false);
+          this.topic.setProperties({
+            errorLoading: false,
+            errorTitle: null,
+            errorHtml: null,
+            errorMessage: null,
+            noRetry: false,
+          });
+          return json;
+        }
+
         // TODO(typescript-pending): TopicResponse leaves post_stream unknown; remove when its payload contract is typed.
         this.updateFromJson(json.post_stream as PostStreamData | undefined);
         this.setProperties({
@@ -883,19 +905,6 @@ export default class PostStream extends RestModel {
     });
   }
 
-  /* mainly for backwards compatibility with plugins, used in quick messages plugin
-   * TODO: remove July 2022
-   * */
-  triggerNewPostInStream(postId: number, opts?: LoadOptions) {
-    deprecated(
-      "Please use triggerNewPostsInStream, this method will be removed July 2021",
-      {
-        id: "discourse.post-stream.trigger-new-post",
-      }
-    );
-    return this.triggerNewPostsInStream([postId], opts);
-  }
-
   /**
     Finds and adds posts to the stream by id. Typically this would happen if we receive a message
     from the message bus indicating there's a new post. We'll only insert it if we currently
@@ -1184,7 +1193,7 @@ export default class PostStream extends RestModel {
   }
 
   /** Returns the progress index of a Post object, despite the method name; mega topics use its post_number. */
-  progressIndexOfPostId(post: Post) {
+  progressIndexOfPostId(post: Pick<Post, "id" | "post_number">) {
     const postId = post.id;
 
     if (this.isMegaTopic) {
@@ -1251,6 +1260,10 @@ export default class PostStream extends RestModel {
 
   /** Find a postId for a postNumber, respecting gaps */
   findPostIdForPostNumber(postNumber: number): number | undefined {
+    if (this.isMegaTopic) {
+      return this.postForPostNumber(postNumber)?.id;
+    }
+
     const beforeLookup = this.gaps?.before;
 
     let sum = 1;
@@ -1436,7 +1449,7 @@ export default class PostStream extends RestModel {
 
       this._setSuggestedTopics(result);
       if (result.user_badges) {
-        this.topic.user_badges ??= {};
+        this.topic.user_badges ??= {} as NonNullable<Topic["user_badges"]>;
         Object.assign(this.topic.user_badges, result.user_badges);
       }
 

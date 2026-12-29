@@ -4,8 +4,6 @@ import UppyImageUploader from "discourse/components/uppy-image-uploader";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 
 export default class FKControlImage extends FKBaseControl {
-  static controlType = "image";
-
   get imageUrl() {
     return isBlank(this.args.field.value) ? null : this.args.field.value;
   }

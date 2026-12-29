@@ -24,8 +24,20 @@ $calendar-icon: '<svg xmlns="http://www.w3.org/2000/svg" width="14px" height="16
       @include default-focus;
     }
 
-    // iOS doesn't display the placeholder attribute for date inputs
-    html.ios-device &:not(.--has-value)::after {
+    // Mobile browsers don't display the placeholder attribute for date inputs.
+    // ::before leaves ::after free for the calendar icon.
+    // Positioned out of flow because Android lays out the empty value as a
+    // block, which would push inline content onto its own line.
+    html:is(.ios-device, .android-device) &:not(.--has-value)::before {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      padding: inherit;
+      overflow: hidden;
+      white-space: nowrap;
+      pointer-events: none;
       font-size: var(--font-0);
       color: var(--primary-medium);
       content: attr(placeholder);

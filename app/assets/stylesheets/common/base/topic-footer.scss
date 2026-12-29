@@ -24,7 +24,9 @@
 
       .btn,
       .topic-notifications-button .btn,
-      .pinned-button .btn {
+      .topic-notifications-button .d-select__trigger,
+      .pinned-button .btn,
+      .pinned-button .d-select__trigger {
         font-size: var(--font-up-1-rem);
       }
 
@@ -130,7 +132,8 @@
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    grid-area: posts;
+    align-self: center;
+    grid-column: 2;
     grid-row: 3;
     width: auto;
     margin-top: var(--border-offset);

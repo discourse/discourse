@@ -23,6 +23,9 @@ hy:
           cross_list_primary: "Հիմնական"
         colors:
           title: "Գույներ"
+        design_variables:
+          type: "Տիպ"
+          default: "Լռելյայն"
         icons:
           title: "Պատկերակներ"
         categories:
@@ -52,6 +55,9 @@ hy:
             never: "Երբեք"
           tree:
             components: "Բաղադրիչներ"
+        pill:
+          neutral: "Վաղը"
+          category_name: "Անձնակազմ"
         tooltips:
           description: "Նկարագրությունը"
           header: "Վերնամաս"

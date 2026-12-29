@@ -2,7 +2,6 @@
 import Component from "@ember/component";
 import EmberObject, { computed, get } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
-import { getOwner } from "@ember/owner";
 import { bind, cancel, next, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty, isNone, isPresent } from "@ember/utils";
@@ -27,6 +26,7 @@ import discourseDebounce from "discourse/lib/debounce";
 import deprecated from "discourse/lib/deprecated";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { makeArray } from "discourse/lib/helpers";
+import identifySource from "discourse/lib/source-identifier";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import { normalize } from "discourse/select-kit/lib/input-utils";
 import {
@@ -103,6 +103,17 @@ export const MAIN_COLLECTION = "MAIN_COLLECTION";
 export const ERRORS_COLLECTION = "ERRORS_COLLECTION";
 export const FILTER_VISIBILITY_THRESHOLD = 10;
 
+/** Warns callers when a fallback writes back to a bound argument. */
+export function deprecateImplicitMutation() {
+  deprecated(
+    "SelectKit implicit mutation is deprecated. Pass an `onChange` handler instead of relying on the selected value being written back.",
+    {
+      id: "discourse.select-kit.implicit-mutation",
+      since: "2026.10.0",
+    }
+  );
+}
+
 function isDocumentRTL() {
   return document.documentElement.classList.contains("rtl");
 }
@@ -148,20 +159,10 @@ export function pluginApiIdentifiers(identifiers) {
 }
 
 export function resolveComponent(context, component) {
-  const owner = getOwner(context);
-
   if (typeof component === "string") {
-    deprecated(
-      `[${component}] SelectKit components should be imported and passed by reference, not as a string`,
-      {
-        id: "discourse.select-kit-resolved-components",
-      }
+    throw new Error(
+      `[${component}] SelectKit components must be imported and passed by reference, not as a string`
     );
-    const result = owner.resolveRegistration(`component:${component}`);
-    if (!result) {
-      throw new Error(`Component not found: ${component}`);
-    }
-    return result;
   }
 
   return component;
@@ -234,6 +235,9 @@ export default class SelectKit extends Component {
   singleSelect = false;
   multiSelect = false;
 
+  /** Suppresses migration notices for intentional comparisons of legacy controls. */
+  skipLegacyRenderDeprecation = false;
+
   @protoProp tabindex = 0;
 
   /** @type {unknown[] | null | undefined} */
@@ -273,6 +277,19 @@ export default class SelectKit extends Component {
 
   init() {
     super.init(...arguments);
+
+    // Resolved lazily: the helper's compat modules import subclasses of this base.
+    const {
+      deprecateSelectKitLegacyRender,
+      MIGRATED_SELECT_KIT_MODULES,
+    } = require("discourse/lib/select-kit-modify-class-deprecation");
+    if (
+      MIGRATED_SELECT_KIT_MODULES.size > 0 &&
+      !this.skipLegacyRenderDeprecation
+    ) {
+      // Capture the caller's source before afterRender loses the init stack.
+      deprecateSelectKitLegacyRender(this, identifySource());
+    }
 
     this._searchPromise =
       /** @type {Promise<unknown[] | undefined> | null | undefined} */ (null);
@@ -867,8 +884,8 @@ export default class SelectKit extends Component {
       }
 
       if (this.singleSelect) {
-        const firstValue = value.firstObject;
-        const firstItem = items.firstObject;
+        const firstValue = value[0];
+        const firstItem = items[0];
 
         value =
           isPresent(firstValue) || (firstValue === "" && firstItem)
@@ -1051,7 +1068,7 @@ export default class SelectKit extends Component {
         });
 
         this._safeAfterRender(() => {
-          if (this.selectKit.isExpanded) {
+          if (this.selectKit.isExpanded && !this._focusMovedAway()) {
             this._focusFilter();
           }
         });
@@ -1065,8 +1082,10 @@ export default class SelectKit extends Component {
   }
 
   _safeAfterRender(fn) {
+    const wasOpen = this.element?.open;
+
     next(() => {
-      if (!this.element || this.isDestroying) {
+      if (!this.element || this.isDestroying || this.element.open !== wasOpen) {
         return;
       }
 
@@ -1264,11 +1283,13 @@ export default class SelectKit extends Component {
     }
   }
 
-  // onChange may move focus on purpose, e.g. into an input it revealed
-  _focusMovedAway() {
+  // Focus may leave on purpose before async work settles, e.g. onChange moving it into an
+  // input it revealed, or the user moving on while a search is in flight
+  _focusMovedAway(previousFocus) {
     const active = document.activeElement;
     return (
       !!active &&
+      active !== previousFocus &&
       active !== document.body &&
       !this.selectKit.mainElement()?.contains(active)
     );
@@ -1285,16 +1306,26 @@ export default class SelectKit extends Component {
       return;
     }
 
+    const filter = forceHeader ? null : this.getFilterInput();
+    const expectedFocus = filter ?? document.activeElement;
+
     // setting focus as early as possible is best for iOS
     // because render/promise delays may cause keyboard not to show
-    if (!forceHeader) {
-      this._focusFilterInput();
+    if (filter) {
+      this._focusFilterInput(filter);
     }
 
     this._safeAfterRender(() => {
+      if (
+        !this.selectKit.mainElement()?.open ||
+        this._focusMovedAway(expectedFocus)
+      ) {
+        return;
+      }
+
       const input = this.getFilterInput();
       if (!forceHeader && input) {
-        this._focusFilterInput();
+        this._focusFilterInput(input);
       } else if (!this.selectKit.options.preventHeaderFocus) {
         const headerContainer = this.getHeader();
         headerContainer && headerContainer.focus({ preventScroll: true });
@@ -1302,9 +1333,7 @@ export default class SelectKit extends Component {
     });
   }
 
-  _focusFilterInput() {
-    const input = this.getFilterInput();
-
+  _focusFilterInput(input = this.getFilterInput()) {
     if (input && document.activeElement !== input) {
       input.focus({ preventScroll: true });
 
@@ -1369,7 +1398,10 @@ export default class SelectKit extends Component {
         onChange:
           this.onSelect ||
           this.actions?.onSelect ||
-          ((value) => this.set("value", value)),
+          ((value) => {
+            deprecateImplicitMutation();
+            return this.set("value", value);
+          }),
       };
     }
   }

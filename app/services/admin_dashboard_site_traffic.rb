@@ -3,6 +3,12 @@
 class AdminDashboardSiteTraffic
   DEFAULT_RANGE_DAYS = 30
   TOP_CARD_LIMIT = 5
+  CARD_REPORTS = {
+    "top_referrers" => "top_referrers_by_browser_pageviews",
+    "top_entry_urls" => "top_entry_urls",
+    "top_countries" => "top_countries_by_browser_pageviews",
+  }.freeze
+  private_constant :CARD_REPORTS
   SERIES_LABEL_REQS = {
     logged_in: "page_view_logged_in_browser",
     anonymous: "page_view_anon_browser",
@@ -40,18 +46,13 @@ class AdminDashboardSiteTraffic
       pageview_series: pageview_series(current_rows, include_embedded: include_embedded),
     }
 
-    if !SiteSetting.use_legacy_pageviews
-      top_countries = fetch_card("top_countries_by_browser_pageviews")
-      response[:top_countries] = top_countries if top_countries
-
-      top_referrers = fetch_card("top_referrers_by_browser_pageviews")
-      response[:top_referrers] = top_referrers if top_referrers
-
-      top_entry_urls = fetch_card("top_entry_urls")
-      response[:top_entry_urls] = top_entry_urls if top_entry_urls
-    end
-
+    cards = visible_card_reports.map { |id, report| { id:, report: } }
+    response[:cards] = cards if cards.present?
     response
+  end
+
+  def fetch_cards
+    visible_card_reports.transform_values { |type| fetch_card(type) }
   end
 
   private
@@ -59,39 +60,32 @@ class AdminDashboardSiteTraffic
   attr_reader :start_date, :end_date, :guardian
 
   def fetch_card(type)
-    return nil if Report.hidden?(type, guardian: guardian)
-
     opts = {
       start_date: start_date,
       end_date: end_date,
       guardian: guardian,
-      filters: {
-        login_required: SiteSetting.login_required,
-        host: Discourse.current_hostname,
-      },
       wrap_exceptions_in_test: true,
     }
 
     cached = Report.find_cached(type, opts)
-    return cached_to_payload(cached) if cached
+    return cached_to_payload(cached) if cached && cached[:error].blank?
 
     report = Report.find(type, opts)
     return { rows: [], error: "exception" } if report.nil?
-
-    # Timeouts skip the cache so the next request retries instead of being
-    # pinned to the error for the full TTL.
-    Report.cache(report) if report.error != :timeout
-
     return { rows: [], error: report.error.to_s } if report.error.present?
 
+    Report.cache(report)
     { rows: report.data.first(TOP_CARD_LIMIT), error: nil }
   end
 
-  def cached_to_payload(cached)
-    error = cached[:error]
-    return { rows: [], error: error.to_s } if error.present?
+  def visible_card_reports
+    return {} if SiteSetting.use_legacy_pageviews
 
-    { rows: (cached[:data] || []).map(&:symbolize_keys).first(TOP_CARD_LIMIT), error: nil }
+    CARD_REPORTS.reject { |_, type| Report.hidden?(type, guardian: guardian) }
+  end
+
+  def cached_to_payload(cached)
+    { rows: Array(cached[:data]).first(TOP_CARD_LIMIT).map(&:symbolize_keys), error: nil }
   end
 
   def series_ids(include_embedded:)
@@ -249,16 +243,9 @@ class AdminDashboardSiteTraffic
 
     req_type_sql =
       if login_required?
-        "req_type IN (:logged_in_req_type, :logged_in_beacon_req_type)"
+        "req_type = :logged_in_req_type"
       else
-        <<~SQL.squish
-          req_type IN (
-            :logged_in_req_type,
-            :anonymous_req_type,
-            :logged_in_beacon_req_type,
-            :anonymous_beacon_req_type
-          )
-        SQL
+        "req_type IN (:logged_in_req_type, :anonymous_req_type)"
       end
 
     @prior_period_tracking_started =
@@ -273,8 +260,6 @@ class AdminDashboardSiteTraffic
         prior_start_date: prior_start_date,
         logged_in_req_type: selected_request_types[:logged_in],
         anonymous_req_type: selected_request_types[:anonymous],
-        logged_in_beacon_req_type: beacon_request_types[:logged_in],
-        anonymous_beacon_req_type: beacon_request_types[:anonymous],
       ).present?
   end
 
@@ -288,7 +273,9 @@ class AdminDashboardSiteTraffic
 
   def selected_request_types
     @selected_request_types ||=
-      selected_request_type_names.transform_values { |name| ApplicationRequest.req_types[name] }
+      selected_request_type_names.transform_values do |name|
+        ApplicationRequest.stored_req_type_id(name)
+      end
   end
 
   def selected_request_type_names
@@ -300,36 +287,20 @@ class AdminDashboardSiteTraffic
       end.merge(crawlers: "page_view_crawler", embedded: "page_view_embed")
   end
 
-  def beacon_request_types
-    @beacon_request_types ||= {
-      logged_in: ApplicationRequest.req_types["page_view_logged_in_browser_beacon"],
-      anonymous: ApplicationRequest.req_types["page_view_anon_browser_beacon"],
-    }
-  end
-
   def human_pageviews_sql(range_start_date, range_end_date)
     requests =
-      if SiteSetting.use_legacy_pageviews
-        ApplicationRequest.where(req_type: selected_request_types.values_at(:logged_in, :anonymous))
-      else
-        ApplicationRequest.browser_pageviews
-      end
+      ApplicationRequest.where(
+        req_type: selected_request_types.values_at(:logged_in, :anonymous),
+        date: range_start_date..range_end_date,
+      )
 
     <<~SQL
       SELECT date,
-        COALESCE(SUM(count) FILTER (WHERE req_type IN (#{logged_in_req_types.join(",")})), 0)::bigint AS logged_in,
-        COALESCE(SUM(count) FILTER (WHERE req_type IN (#{anonymous_req_types.join(",")})), 0)::bigint AS anonymous
-      FROM (#{requests.where(date: range_start_date..range_end_date).to_sql}) requests
+        COALESCE(SUM(count) FILTER (WHERE req_type = #{selected_request_types[:logged_in]}), 0)::bigint AS logged_in,
+        COALESCE(SUM(count) FILTER (WHERE req_type = #{selected_request_types[:anonymous]}), 0)::bigint AS anonymous
+      FROM (#{requests.to_sql}) requests
       GROUP BY date
     SQL
-  end
-
-  def logged_in_req_types
-    [selected_request_types[:logged_in], beacon_request_types[:logged_in]].compact
-  end
-
-  def anonymous_req_types
-    [selected_request_types[:anonymous], beacon_request_types[:anonymous]].compact
   end
 
   def traffic_rows(range_start_date, range_end_date)

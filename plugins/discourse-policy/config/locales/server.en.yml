@@ -30,9 +30,6 @@ en:
       unsubscribe: "Change your %{email_preferences_link}, or %{unsubscribe_link} to unsubscribe."
       your_policy_email_settings: "policy emails frequency preference"
   unsubscribe:
-    policy_emails:
-      select_title: "Set policy alert emails frequency to:"
-      never: Never
-      when_away: Only when away
-      always: Always
+    types:
+      policy_email: "Don’t email me when a policy needs my review"
 

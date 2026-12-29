@@ -135,5 +135,148 @@ describe DiscourseAi::Translation::BaseTranslator do
         ).to eq "hurdur hur\ndur!"
       end
     end
+
+    describe "markup validation" do
+      let(:text) do
+        "My cat ![cat|690x388](upload://cat.jpeg)\n\n[details=More]\nShe is great\n[/details]"
+      end
+      let(:valid) do
+        "Meine Katze ![Katze|690x388](upload://cat.jpeg)\n\n[details=Mehr]\nSie ist toll\n[/details]"
+      end
+      let(:without_image) { "Meine Katze\n\n[details=Mehr]\nSie ist toll\n[/details]" }
+
+      def translator(klass = DiscourseAi::Translation::PostRawTranslator, **args)
+        klass.new(text:, target_locale:, post:, **args)
+      end
+
+      it "does not retry a translation that keeps the markup" do
+        DiscourseAi::Completions::Llm.with_prepared_responses([valid, "unused"]) do |_, _, prompts|
+          expect(translator.translate).to eq(valid)
+          expect(prompts.size).to eq(1)
+        end
+      end
+
+      it "asks again with the failures listed in the request and uses the corrected translation" do
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [without_image, valid],
+        ) do |_, _, prompts|
+          expect(translator.translate).to eq(valid)
+          expect(prompts.size).to eq(2)
+
+          first, second = prompts.map(&:messages)
+          expect(first.last).to eq(
+            type: :user,
+            content: JSON.generate(content: text, target_locale:),
+          )
+          expect(second.size).to eq(first.size)
+          expect(second.last).to eq(
+            type: :user,
+            content:
+              JSON.generate(
+                content: text,
+                target_locale:,
+                markup_errors_in_previous_translation: [
+                  "image upload://cat.jpeg: expected 1, found 0",
+                ],
+              ),
+          )
+        end
+      end
+
+      it "keeps the first translation when the retry only fixes some of the failures" do
+        first = "Meine Katze\n\nSie ist toll"
+        retried = "Meine Katze ![Katze|690x388](upload://cat.jpeg)\n\nSie ist toll"
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([first, retried]) do
+          expect(translator.translate).to eq(first)
+        end
+      end
+
+      it "retries only once and keeps the first translation when the retry is no better" do
+        SiteSetting.ai_translation_verbose_logs = true
+        fake_logger = FakeLogger.new
+        Rails.logger.broadcast_to(fake_logger)
+        retried = "Meine Katze ![Katze|690x388](upload://cat.jpeg)\n\nSie ist toll"
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [without_image, retried, "unused"],
+        ) do |_, _, prompts|
+          expect(translator.translate).to eq(without_image)
+          expect(prompts.size).to eq(2)
+        end
+
+        expect(fake_logger.warnings.last).to include(
+          "Translation of post #{post.id} to de still fails validation after retry",
+          "BBCode tag [/details]: expected 1, found 0",
+        )
+      ensure
+        Rails.logger.stop_broadcasting_to(fake_logger)
+      end
+
+      it "keeps the first translation when the retry comes back empty" do
+        DiscourseAi::Completions::Llm.with_prepared_responses([without_image, ""]) do
+          expect(translator.translate).to eq(without_image)
+        end
+      end
+
+      it "validates each chunk against its own source" do
+        llm_model = Fabricate(:fake_model, max_output_tokens: 128)
+        text = "![a](upload://one.png) #{"cats are great. " * 30}![b](upload://two.png)"
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          Array.new(40, "Katzen sind toll. "),
+        ) do |_, _, prompts|
+          DiscourseAi::Translation::PostRawTranslator.new(
+            text:,
+            target_locale:,
+            llm_model:,
+          ).translate
+
+          reported =
+            prompts.filter_map do |prompt|
+              JSON.parse(prompt.messages.last[:content])["markup_errors_in_previous_translation"]
+            end
+
+          expect(prompts.size).to be > 4
+          expect(reported).to eq(
+            [
+              ["image upload://one.png: expected 1, found 0"],
+              ["image upload://two.png: expected 1, found 0"],
+            ],
+          )
+        end
+      end
+
+      it "skips the retry when it would not fit the context without compression" do
+        agent.update!(thinking_effort: nil)
+        allow(agent.class_instance).to receive(:compression_threshold).and_return(nil)
+        llm_model = Fabricate(:fake_model, max_output_tokens: 8192, max_prompt_tokens: 4096)
+        text = "![a](upload://one.png) #{"hello world " * 3000}"
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          Array.new(40, "translated"),
+        ) do |_, _, prompts|
+          DiscourseAi::Translation::PostRawTranslator.new(
+            text:,
+            target_locale:,
+            llm_model:,
+          ).translate
+          chunks = prompts.map { |prompt| JSON.parse(prompt.messages.last[:content])["content"] }
+
+          expect(chunks.join).to eq(text)
+        end
+      end
+
+      it "does not validate plain text translators" do
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [without_image, "unused"],
+        ) do |_, _, prompts|
+          expect(translator(DiscourseAi::Translation::ShortTextTranslator).translate).to eq(
+            without_image,
+          )
+          expect(prompts.size).to eq(1)
+        end
+      end
+    end
   end
 end

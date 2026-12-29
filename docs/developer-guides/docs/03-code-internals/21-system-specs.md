@@ -6,9 +6,9 @@ id: system-specs
 
 ## Background
 
-Rails system specs are used to simulate the actions of a real user using the app in a browser. We use the `Playwright ruby driver` which is becoming an industry standard. The tests run locally and in CI out of the box. Capybara is the test framework used on top of `rspec` to interact with the web browser, and it sends commands to `Playwright`.
+Rails system specs are used to simulate the actions of a real user using the app in a browser. The tests run locally and in CI out of the box. Capybara is the test framework used on top of `rspec` to interact with the web browser through [Discourse's Capybara driver](https://github.com/discourse/mini_capybara_driver).
 
-We currently only support running system specs in Chrome, make sure you have Chrome installed before proceeding. Run `pnpm i` to ensure Playwright is correctly set up.
+We currently only support running system specs in Chrome. Run `bundle install` and `pnpm i`, then install Chrome for Testing with `bundle exec mini_capybara_driver install --with-deps chromium`.
 
 Since the Discourse app is an Ember Single Page Application, there are some unique constraints and challenges to writing system specs. It's important to keep in mind that you should always be observing for changes in the DOM in your tests, not manually waiting for things to happen or adding artificial sleep time. Also, the JavaScript build is separate from the Rails server, which means you must be running the frontend bundler when writing system specs.
 
@@ -24,16 +24,14 @@ There are various environment flags that can be used to change how the spec is r
 
 ### Commonly Used
 
-- `PLAYWRIGHT_HEADLESS` - Set to `0` to open a browser while the spec is running. This will allow you to observe what is going on while the browser is being driven by the test harness. Combine with debugging tools and Chrome devtools to help write and debug specs.
+- Run `bin/rspec --headful` to watch the browser while a spec runs.
 
 ### Rarely Used
 
-[details="These environment variables aren't often used but provide greater control over Playwright and Capybara"]
+[details="These environment variables aren't often used but provide greater control over system specs"]
 
-- `CAPYBARA_REMOTE_DRIVER_URL` - Allows Capybara to control a remote Chrome browser instead of a local one.
-- `PLAYWRIGHT_DISABLE_VERBOSE_JS_LOGS` - By default JS logs are verbose, so errors from JS are shown when running system tests, you can disable this by setting it to `1`.
-- `CAPYBARA_SERVER_HOST` - The hostname of the server that Playwright Webdriver is running on.
-- `CAPYBARA_SERVER_PORT` - The port of the server that Playwright Webdriver is running on.
+- `CAPYBARA_SERVER_HOST` - The hostname of the Capybara test server.
+- `CAPYBARA_SERVER_PORT` - The port of the Capybara test server.
 - `CAPYBARA_DEFAULT_MAX_WAIT_TIME` - Overrides the default wait time when looking for DOM elements in Capybara.
   [/details]
 
@@ -88,7 +86,7 @@ This will change the screen size with Capybara and `this.site.isMobileDevice` wi
 Many of these will be further expanded throughout this document, but this is a quick reference to come back to.
 
 1. Remember that you should never manually sleep or wait for things in system specs, see the Gotchas section below
-1. Do not store references to elements on the page in variables, they can quickly go "stale" in Playwright. Always `find` them again when you need them
+1. Do not store references to elements on the page in variables, they can quickly become stale after a browser rerender. Always `find` them again when you need them
 1. Refactor system spec code into Page Objects once a repetitive pattern is apparent
 1. RSpec expectations should be used very sparingly in Page Objects and preferably not at all, most expectations should be in the spec file
 1. Use high specificity CSS classes with BEM, these will aid in finding unique elements when writing system specs
@@ -447,7 +445,7 @@ Our `RateLimiter` system is disabled by default in specs. However if you need to
 
 ## Advanced Chrome Interaction
 
-In certain cases you will need to use some advanced features of Chrome in your system specs. Some examples are interacting with the clipboard (copy and paste) and network manipulation (simulating slow connections). This is achieved using the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/), and sometimes with native Capybara functionality.
+In certain cases you will need to use some advanced features of Chrome in your system specs. Some examples are interacting with the clipboard (copy and paste) and pausing network requests. This is achieved using the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/), and sometimes with native Capybara functionality.
 
 These advanced interactions are all stored in the `PageObjects::CDP` class.
 
@@ -470,8 +468,8 @@ it "allows cancelling uploads" do
   expect(composer).to be_opened
 
   file_path_1 = file_from_fixtures("huge.jpg", "images").path
-  cdp.with_slow_upload do
-    attach_file(file_path_1) { composer.click_toolbar_button("upload") }
+  cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
+    attach_file("file-uploader", file_path_1, make_visible: true)
     expect(composer).to have_in_progress_uploads
     find("#cancel-file-upload").click
 
@@ -495,7 +493,7 @@ JS
 
 Writing and debugging system specs can be tricky at times, especially when they become "flaky" and start failing in strange ways. These debugging tools help with writing the specs in the first place and figuring out what is wrong.
 
-- `:trace` allows to capture a trace in a zip file which you can load at https://trace.playwright.dev or locally through `pnpm dlx playwright show-trace /path/to/trace.zip`
+- `:trace` saves a Chrome trace as JSON. Load it in the Performance panel in Chrome DevTools.
 
 ```rb
 it "shows bar", trace: true do
@@ -503,7 +501,7 @@ it "shows bar", trace: true do
 end
 ```
 
-- `:video` allows to capture a video of your spec
+- `:video` records a video of your spec. Install `ffmpeg` and make it available on your `PATH`.
 
 ```rb
 it "shows bar", video: true do
@@ -511,11 +509,10 @@ it "shows bar", video: true do
 end
 ```
 
-- `pause_test` - This helper can be used in your spec to pause execution using `binding.pry` so you can inspect the page and other local spec variables. You can resume execution when done. This can be used with `PWDEBUG=1` to start the playwright debugger, this is currently limited.
-- `debugger` and `{{debugger}}` - If you are using `PLAYWRIGHT_HEADLESS=0` then any JavaScript debug breakpoints will be hit in the browser. The Ember `{{debugger}}` helper in templates works as well.
+- `pause_test` - This helper can be used in your spec to pause execution using `binding.pry` so you can inspect the page and other local spec variables. You can resume execution when done.
+- `debugger` and `{{debugger}}` - Run `bin/rspec --headful` to hit JavaScript and Ember template breakpoints in the browser.
 - Screenshots - Every time a system spec fails Capybara will produce a screenshot, typically in the `$REPO/tmp/capybara` directory. You can also manually call `save_screenshot` inside your spec to do this.
 - `save_and_open_page` - Use this to dump the current HTML of the page and open it in your browser.
-- `PLAYWRIGHT_SLOW_MO_MS=1000` allows you to have 1000ms delay on each action, useful to see what's happening in your test.
 
 ### Getting screenshots from Github Actions
 

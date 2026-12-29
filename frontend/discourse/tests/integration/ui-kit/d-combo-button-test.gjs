@@ -1,7 +1,8 @@
 import { tracked } from "@glimmer/tracking";
-import { render, rerender, triggerEvent } from "@ember/test-helpers";
+import { click, render, rerender, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import DButton from "discourse/ui-kit/d-button";
 import DComboButton from "discourse/ui-kit/d-combo-button";
 
 module("Integration | ui-kit | DComboButton", function (hooks) {
@@ -186,5 +187,81 @@ module("Integration | ui-kit | DComboButton", function (hooks) {
       .hasClass("--has-menu", "the group's own token is not dropped");
     assert.dom(".d-combo-button").hasClass("second");
     assert.dom(".d-combo-button").doesNotHaveClass("first");
+  });
+
+  test("changing an argument updates both halves in place and keeps the menu open", async function (assert) {
+    const btnTypeClass = tracked("btn-default");
+    const icon = tracked("plus");
+
+    await render(
+      <template>
+        <DComboButton
+          @btnTypeClass={{btnTypeClass.value}}
+          @hasMenu={{true}}
+          as |combo|
+        >
+          <combo.Button @icon={{icon.value}} @translatedLabel="Action" />
+          <combo.Menu @inline={{true}} @visibilityOptimizer="none">
+            content
+          </combo.Menu>
+        </DComboButton>
+      </template>
+    );
+    await open();
+
+    const button = document.querySelector(".d-combo-button-button");
+    const trigger = document.querySelector(".fk-d-menu__trigger");
+
+    btnTypeClass.value = "btn-success";
+    icon.value = "check";
+    await rerender();
+
+    assert.dom(".fk-d-menu").exists("the open menu stays open");
+    assert.dom(".d-combo-button-button").hasClass("btn-success");
+    assert.dom(".d-combo-button-button .d-icon-check").exists();
+    assert.dom(".fk-d-menu__trigger").hasClass("btn-success");
+    assert.strictEqual(
+      document.querySelector(".d-combo-button-button"),
+      button,
+      "the button element is kept"
+    );
+    assert.strictEqual(
+      document.querySelector(".fk-d-menu__trigger"),
+      trigger,
+      "the trigger element is kept"
+    );
+  });
+
+  test("combo.Menu yields the menu API so its content can close it", async function (assert) {
+    await render(
+      <template>
+        <DComboButton @hasMenu={{true}} as |combo|>
+          <combo.Button @translatedLabel="Action" />
+          <combo.Menu @inline={{true}} @visibilityOptimizer="none" as |menu|>
+            <DButton class="inert" @translatedLabel="Inert" />
+            <DButton
+              class="close-from-content"
+              @action={{menu.close}}
+              @translatedLabel="Close"
+            />
+          </combo.Menu>
+        </DComboButton>
+      </template>
+    );
+    await open();
+
+    assert.dom(".close-from-content").exists("the content block rendered");
+
+    await click(".inert");
+
+    assert
+      .dom(".fk-d-menu")
+      .exists("a click inside the content alone does not close it");
+
+    await click(".close-from-content");
+
+    assert
+      .dom(".fk-d-menu")
+      .doesNotExist("the yielded close() shut the menu it belongs to");
   });
 });

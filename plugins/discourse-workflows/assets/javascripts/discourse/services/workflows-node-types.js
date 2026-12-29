@@ -81,7 +81,8 @@ export default class WorkflowsNodeTypes extends Service {
     identifier,
     methodName,
     typeVersion = null,
-    context = {}
+    context = {},
+    { showError = true } = {}
   ) {
     const requestPayload = this.buildNodeParameterOptionsPayload({
       identifier,
@@ -112,7 +113,9 @@ export default class WorkflowsNodeTypes extends Service {
       this._nodeParameterOptionsCache.set(cacheKey, options);
       return options;
     } catch (e) {
-      popupAjaxError(e);
+      if (showError) {
+        popupAjaxError(e);
+      }
       return [];
     }
   }

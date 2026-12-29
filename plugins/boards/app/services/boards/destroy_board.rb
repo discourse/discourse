@@ -3,6 +3,7 @@
 module Boards
   class DestroyBoard
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :id, :integer
@@ -13,9 +14,11 @@ module Boards
 
     model :board
     policy :can_destroy
-    step :publish_update
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_destroy
+      step :publish_deletion
       step :destroy
       step :create_history
     end
@@ -30,8 +33,8 @@ module Boards
       guardian.can_destroy_board?(board)
     end
 
-    def publish_update(board:, params:)
-      Publisher.publish_board_updated!(board, client_id: params.client_id)
+    def publish_deletion(board:, params:)
+      Publisher.publish_board_deleted_after_commit(board, client_id: params.client_id)
     end
 
     def destroy(board:)

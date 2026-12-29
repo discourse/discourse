@@ -1,0 +1,34 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+th:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "ชื่อ"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "ชนิด"
+  create_channel:
+    types:
+      text:
+        title: "ข้อความ"
+  channel_menu:
+    name: "ชื่อ"
+    delete: "ลบ"
+    notifications: "การแจ้งเตือน"
+    default: "ค่าเริ่มต้น"
+    mute: "ปิด"
+    privacy: "ความเป็นส่วนตัว"
+  channel_header:
+    more: "อื่น"
+  member_list:
+    title: "สมาชิก"

@@ -14,19 +14,32 @@ RSpec.describe UserAvatarsController do
       )
     end
 
-    %i[auth_overrides_avatar discourse_connect_overrides_avatar].each do |setting|
-      it "rejects refreshing the selected Gravatar when #{setting} is enabled" do
-        SiteSetting.public_send("#{setting}=", true)
-
+    shared_examples "protecting the selected avatar from a Gravatar refresh" do
+      it "rejects the refresh and preserves the selected avatar" do
         post "/user_avatar/#{user.username}/refresh_gravatar.json"
 
         expect(response).to be_forbidden
         expect(user.reload.uploaded_avatar_id).to eq(upload.id)
       end
     end
+
+    context "with auth_overrides_avatar enabled" do
+      before { SiteSetting.auth_overrides_avatar = true }
+
+      include_examples "protecting the selected avatar from a Gravatar refresh"
+    end
+
+    context "with discourse_connect_overrides_avatar enabled" do
+      before { SiteSetting.discourse_connect_overrides_avatar = true }
+
+      include_examples "protecting the selected avatar from a Gravatar refresh"
+    end
   end
 
   describe "#show_proxy_letter" do
+    before { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
+    after { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
+
     it "returns not found if external avatar is set somewhere else" do
       SiteSetting.external_system_avatars_url = "https://somewhere.else.com/avatar.png"
       get "/letter_avatar_proxy/v2/letter/a/aaaaaa/20.png"
@@ -40,6 +53,19 @@ RSpec.describe UserAvatarsController do
       )
       get "/letter_avatar_proxy/v3/letter/a/aaaaaa/360.png"
       expect(response.status).to eq(200)
+    end
+
+    it "renders blank avatar when the connection to the avatar CDN fails" do
+      UserAvatarsController.any_instance.stubs(:disable_proxy?).returns(false)
+      stub_request(:get, "https://avatars.discourse-cdn.com/v3/letter/a/aaaaaa/360.png").to_raise(
+        Errno::ECONNRESET,
+      )
+
+      get "/letter_avatar_proxy/v3/letter/a/aaaaaa/360.png"
+
+      expect(response.status).to eq(200)
+      expect(response.body).to eq(File.binread(Rails.public_path.join("images/avatar.png")))
+      expect(response.headers["Cache-Control"]).to include("max-age=600")
     end
   end
 
@@ -139,7 +165,7 @@ RSpec.describe UserAvatarsController do
       )
     end
 
-    shared_examples "avatar extension correction" do
+    context "when an avatar has an incorrect extension" do
       after { FileUtils.rm(Discourse.store.path_for(upload)) }
 
       let :upload do
@@ -177,18 +203,6 @@ RSpec.describe UserAvatarsController do
         upload.reload
         expect(upload.extension).to eq("png")
       end
-    end
-
-    context "when an avatar has an incorrect extension with libvips disabled" do
-      before { global_setting :enable_vips_image_processing, false }
-
-      include_examples "avatar extension correction"
-    end
-
-    context "when an avatar has an incorrect extension with libvips enabled" do
-      before { global_setting :enable_vips_image_processing, true }
-
-      include_examples "avatar extension correction"
     end
 
     it "serves sanitized SVG avatars without DTD entities" do
@@ -373,6 +387,17 @@ RSpec.describe UserAvatarsController do
       user = Fabricate(:user, uploaded_avatar_id: upload.id)
 
       get "/user_avatar/default/#{user.username}/51/#{upload.id}.png"
+
+      expect(response.status).to eq(200)
+    end
+
+    it "renders blank when the optimized image is outside of the store directories" do
+      SiteSetting.avatar_sizes = "50"
+      upload = Fabricate(:upload)
+      user = Fabricate(:user, uploaded_avatar_id: upload.id)
+      Fabricate(:optimized_image, upload:, width: 50, height: 50, url: "/other/x.png")
+
+      get "/user_avatar/default/#{user.username}/50/#{upload.id}.png"
 
       expect(response.status).to eq(200)
     end

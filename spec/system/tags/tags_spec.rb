@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Tags" do
+  with_select_controls(false)
+
   fab!(:user_tl1) { Fabricate(:user, trust_level: TrustLevel[1]) }
   fab!(:user_tl2) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:user_tl3) { Fabricate(:user, trust_level: TrustLevel[3]) }
@@ -93,26 +95,13 @@ describe "Tags" do
       expect(discovery.topic_list).to have_topic_tag(topic_with_one_tag, "tag-one")
       expect(discovery.topic_list).to have_topic_tags(topic_with_two_tags, tags: [tag_one, tag_two])
       expect(discovery.topic_list).to have_no_topic_tags(topic_with_no_tags)
-      expect(discovery.tag_drop).to have_selected_name("tags") # unselected
+      expect(discovery.tag_drop).to have_selected_name(I18n.t("js.tagging.selector_tags")) # unselected
 
       # /latest -> /tag/tag-one/id (by clicking tag on topic)
       discovery.topic_list.click_topic_tag(topic_with_one_tag, "tag-one")
       expect(page).to have_current_path("/tag/#{tag_one.slug}/#{tag_one.id}")
       expect(discovery.topic_list).to have_topic(topic_with_one_tag)
 
-      # /c/category
-      category_page.visit(category)
-      expect(discovery.topic_list).to have_topic_tag(topic_in_category_with_tag, "tag-three")
-
-      # /c/category -> /tags/c/category-slug/category-id/tag-slug/tag-id
-      discovery.tag_drop.select_row_by_name("tag-three")
-      expect(page).to have_current_path(
-        "/tags/c/#{category.slug}/#{category.id}/#{tag_three.slug}/#{tag_three.id}",
-      )
-      expect(discovery.tag_drop).to have_selected_name("tag-three")
-      expect(discovery.topic_list).to have_topic(topic_in_category_with_tag)
-
-      tag_page.visit_tag(tag_one)
       # /tag/tag-one topic list filters correctly
       expect(discovery.topic_list).to have_topic(topic_with_one_tag)
       expect(discovery.topic_list).to have_topic(topic_with_two_tags)
@@ -124,6 +113,23 @@ describe "Tags" do
       expect(page).to have_current_path("/tag/#{tag_two.slug}/#{tag_two.id}")
       expect(discovery.topic_list).to have_topic(topic_with_two_tags)
       expect(discovery.topic_list).to have_no_topic(topic_with_one_tag)
+
+      discovery.tag_drop.select_row_by_value("all-tags")
+      expect(page).to have_current_path("/")
+      expect(discovery.topic_list).to have_topic(topic_with_no_tags)
+
+      discovery.category_drop.select_row_by_value(category.id)
+      expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
+      expect(discovery.category_drop).to have_selected_name(category.name)
+      expect(discovery.topic_list).to have_topics(count: 1)
+      expect(discovery.topic_list).to have_topic_tag(topic_in_category_with_tag, "tag-three")
+
+      discovery.tag_drop.select_row_by_name("tag-three")
+      expect(page).to have_current_path(
+        "/tags/c/#{category.slug}/#{category.id}/#{tag_three.slug}/#{tag_three.id}",
+      )
+      expect(discovery.tag_drop).to have_selected_name("tag-three")
+      expect(discovery.topic_list).to have_topic(topic_in_category_with_tag)
 
       ## PMs with tags
 
@@ -332,7 +338,6 @@ describe "Tags" do
     it "saves draft correctly when editing topic with tags" do
       topic = Fabricate(:topic, user: admin, tags: [tag_one, tag_two])
       Fabricate(:post, topic: topic, user: admin)
-      toasts = PageObjects::Components::Toasts.new
 
       sign_in(admin)
       visit topic.url
@@ -344,6 +349,7 @@ describe "Tags" do
       # this ensures originalTags is set from topic.tags
       expect(page).to have_css(".mini-tag-chooser", text: "tag-one")
 
+      page.execute_script("globalThis.__discourseSystemTestFastDraftAutosave = true")
       composer.fill_content("Updated content for draft test")
 
       draft = nil
@@ -405,6 +411,107 @@ describe "Tags" do
       expect(composer_tag_chooser).to have_option_name("cap-approved")
       expect(composer_tag_chooser).to have_option_name("cap-closed")
       expect(composer_tag_chooser).to have_option_name("cap-open")
+    end
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    let(:discovery) { PageObjects::Pages::Discovery.new }
+    let(:category_page) { PageObjects::Pages::Category.new }
+    let(:tag_page) { PageObjects::Pages::Tag.new }
+
+    describe "topic lists" do
+      fab!(:topic_with_one_tag) do
+        Fabricate(:topic, tags: [tag_one]).tap { |t| Fabricate(:post, topic: t) }
+      end
+      fab!(:topic_with_no_tags) { Fabricate(:topic).tap { |t| Fabricate(:post, topic: t) } }
+
+      it "uses the tag slug when picking a searched tag from the new select controls tag drop" do
+        rare_tag = Fabricate(:tag, name: "rare-tag")
+        popular_tag = Fabricate(:tag, name: "popular-tag")
+        category_for_tags = Fabricate(:category)
+
+        2.times do
+          Fabricate(:topic, category: category_for_tags, tags: [popular_tag]).tap do |t|
+            Fabricate(:post, topic: t)
+          end
+        end
+        Fabricate(:topic, category: category_for_tags, tags: [rare_tag]).tap do |t|
+          Fabricate(:post, topic: t)
+        end
+        CategoryTagStat.update_topic_counts
+
+        SiteSetting.max_tags_in_filter_list = 1
+
+        sign_in(user_tl1)
+        category_page.visit(category_for_tags)
+
+        discovery.tag_drop.search(rare_tag.name)
+        discovery.tag_drop.select_by_name(rare_tag.name)
+
+        expect(page).to have_current_path(
+          "/tags/c/#{category_for_tags.slug}/#{category_for_tags.id}/#{rare_tag.slug}/#{rare_tag.id}",
+        )
+      end
+
+      it "filters untagged topics with the new select controls tag drop" do
+        sign_in(user_tl1)
+
+        visit "/latest"
+        expect(discovery.topic_list).to have_topic(topic_with_one_tag)
+        expect(discovery.tag_drop).to have_value("")
+
+        discovery.tag_drop.select("no-tags")
+        expect(page).to have_current_path("/tag/none")
+        expect(discovery.topic_list).to have_topic(topic_with_no_tags)
+        expect(discovery.topic_list).to have_no_topic(topic_with_one_tag)
+      end
+
+      it "highlights the selected tag in the new select controls tag drop" do
+        ditto = Fabricate(:tag, name: "ditto")
+        bulbasaur = Fabricate(:tag, name: "bulbasaur")
+        sprigatito = Fabricate(:tag, name: "sprigatito")
+        tag_category = Fabricate(:category)
+
+        [ditto, bulbasaur, sprigatito].each do |tag|
+          Fabricate(:topic, category: tag_category, tags: [tag]).tap do |t|
+            Fabricate(:post, topic: t)
+          end
+        end
+        CategoryTagStat.update_topic_counts
+
+        sign_in(user_tl1)
+
+        tag_page.visit_tag(ditto)
+        discovery.tag_drop.open
+        expect(discovery.tag_drop).to have_selected_option_name("ditto")
+
+        discovery.tag_drop.search(ditto.name)
+        expect(discovery.tag_drop).to have_selected_option_name("ditto")
+
+        discovery.tag_drop.search(bulbasaur.name)
+        expect(discovery.tag_drop).to have_option_name("bulbasaur")
+        expect(discovery.tag_drop).to have_no_selected_option
+
+        discovery.tag_drop.select_by_name("bulbasaur")
+        expect(page).to have_current_path("/tag/#{bulbasaur.slug}/#{bulbasaur.id}")
+        discovery.tag_drop.open
+        expect(discovery.tag_drop).to have_selected_option_name("bulbasaur")
+
+        discovery.tag_drop.select("all-tags")
+        expect(page).to have_current_path("/")
+        discovery.tag_drop.open
+        expect(discovery.tag_drop).to have_option("no-tags")
+        expect(discovery.tag_drop).to have_no_selected_option
+        discovery.tag_drop.close
+
+        discovery.tag_drop.select("no-tags")
+        expect(page).to have_current_path("/tag/none")
+        discovery.tag_drop.open
+        expect(discovery.tag_drop).to have_option("all-tags")
+        expect(discovery.tag_drop).to have_selected_option_name("No tags")
+      end
     end
   end
 

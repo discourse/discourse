@@ -46,12 +46,12 @@ export function setup(helper) {
     opts.features["your-extension"] = !!siteSettings.enable_my_plugin;
   });
 
-  // whitelist any attributes that you need to support,
+  // allow any attributes that you need to support,
   // otherwise our sanitizer will strip them
-  helper.whiteList(["div.amazingness"]);
+  helper.allowList(["div.amazingness"]);
 
   // you can also do fancy stuff like this
-  helper.whiteList({
+  helper.allowList({
     custom(tag, name, value) {
       if ((tag === "a" || tag === "li") && name === "id") {
         return !!value.match(/^fn(ref)?\d+$/);
@@ -68,11 +68,7 @@ export function setup(helper) {
 
 ### Always be testing
 
-Discourse's `bin/rake autospec` is plugin aware :innocent:
-
-This means that when you add the file `spec/pretty_text_spec.rb` every time you save it the plugin test file will run.
-
-I use this extensively cause it makes work so much faster.
+Put your tests in `spec/pretty_text_spec.rb` in your plugin, and run them with `bin/rspec plugins/<your-plugin>/spec/pretty_text_spec.rb`.
 
 Say you added a plugin that changes every number in a post to 8 circle, you can call it discourse-magic-8-ball.
 

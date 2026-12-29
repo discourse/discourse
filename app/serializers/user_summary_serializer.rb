@@ -5,6 +5,10 @@ class UserSummarySerializer < ApplicationSerializer
     attributes :category_id, :like_count, :created_at
   end
 
+  class BadgeSerializer < UserBadgeSerializer
+    attributes :is_favorite
+  end
+
   class ReplySerializer < ApplicationSerializer
     attributes :post_number, :like_count, :created_at
     has_one :topic, serializer: TopicSerializer
@@ -84,7 +88,7 @@ class UserSummarySerializer < ApplicationSerializer
   has_many :most_liked_by_users, serializer: UserWithCountSerializer, embed: :object
   has_many :most_liked_users, serializer: UserWithCountSerializer, embed: :object
   has_many :most_replied_to_users, serializer: UserWithCountSerializer, embed: :object
-  has_many :badges, serializer: UserBadgeSerializer, embed: :object
+  has_many :badges, serializer: BadgeSerializer, embed: :object
   has_many :top_categories, serializer: CategoryWithCountsSerializer, embed: :object
 
   attributes :likes_given,

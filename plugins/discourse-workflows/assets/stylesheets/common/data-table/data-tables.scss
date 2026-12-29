@@ -13,8 +13,12 @@
 }
 
 .workflows-data-table-viewer {
+  --cell-max-width: min(22rem, 65vw);
+  --id-width: 6.5rem;
+
   &__header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     margin-bottom: var(--space-4);
@@ -27,6 +31,8 @@
     padding: 0;
     margin: 0;
     flex: 1;
+    min-width: min(100%, 10em);
+    overflow-wrap: anywhere;
     font: inherit;
     font-size: var(--font-up-3);
     font-weight: 700;
@@ -59,26 +65,89 @@
 
   &__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  &__count {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+
+  &__query {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    min-width: 0;
+    gap: var(--space-2);
+  }
+
+  &__chip {
+    display: inline-flex;
+    min-width: 0;
+    max-width: min(100%, 24rem);
+    background: var(--tertiary-very-low);
+    border-radius: var(--d-border-radius);
+
+    .btn {
+      color: var(--primary-high);
+      padding: var(--space-1) var(--space-2);
+
+      .d-icon {
+        color: currentcolor;
+      }
+    }
+  }
+
+  &__edit-filter,
+  &__toggle-sort {
+    min-width: 0;
+
+    span {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__empty {
+    position: sticky;
+    inset-inline-start: 0;
+    display: inline-block;
+    padding: var(--space-4) var(--space-3);
+    color: var(--primary-medium);
   }
 
   // Bounded height makes this the vertical scroller too, so the horizontal
   // scrollbar stays on screen and the sticky header has something to stick to.
   &__scroll {
     overflow: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline-start: var(--id-width);
     max-height: max(50dvh, calc(100dvh - var(--top-offset) - var(--space-4)));
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  // Keep the load-more sentinel as wide as the table when scrolled sideways.
+  &__content {
+    min-width: max-content;
   }
 
   &__table {
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     width: 100%;
-    min-width: max-content;
 
     th,
     td {
       padding: 0;
-      border: 1px solid var(--primary-low);
-      text-align: left;
+      border-inline-end: 1px solid var(--primary-low);
+      border-bottom: 1px solid var(--primary-low);
+      text-align: start;
       min-width: 150px;
     }
 
@@ -90,15 +159,25 @@
       background: var(--primary-very-low);
       font-weight: 700;
       white-space: nowrap;
-
-      // collapsed borders belong to the table and scroll away from sticky cells
-      box-shadow: inset 0 -1px 0 var(--primary-low);
+      border-top: 1px solid var(--primary-low);
     }
 
     th.--id,
     td.--id {
-      min-width: 60px;
-      width: 60px;
+      position: sticky;
+      inset-inline-start: 0;
+      border-inline-start: 1px solid var(--primary-low);
+      box-sizing: border-box;
+      min-width: var(--id-width);
+      width: var(--id-width);
+    }
+
+    th.--id {
+      z-index: 2;
+    }
+
+    td.--id {
+      background: var(--secondary);
     }
 
     th.--add-column,
@@ -133,7 +212,11 @@
   }
 
   &__col-menu {
-    margin-left: var(--space-1);
+    margin-inline-start: var(--space-1);
+
+    [aria-sort] & .d-icon {
+      color: var(--tertiary);
+    }
   }
 
   &__col-name-input {
@@ -149,6 +232,10 @@
   }
 
   &__cell {
+    --expanding-text-area-padding: var(--space-2) var(--space-3);
+    --expanding-text-area-max-height: 40dvh;
+    max-width: var(--cell-max-width);
+
     &.--id,
     &.--system {
       padding: var(--space-2) var(--space-3);
@@ -170,10 +257,10 @@
     display: block;
     width: 100%;
     min-height: 1.5em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     background: none;
     border: none;
-    // stylelint-disable-next-line declaration-no-important
-    outline: none !important;
     padding: var(--space-2) var(--space-3);
     margin: 0;
     cursor: pointer;
@@ -188,6 +275,7 @@
   }
 
   &__cell-input {
+    max-width: var(--cell-max-width);
     box-sizing: border-box;
     width: 100%;
     // stylelint-disable-next-line declaration-no-important
@@ -196,8 +284,6 @@
     // stylelint-disable-next-line declaration-no-important
     border: none !important;
     border-radius: 0;
-    // stylelint-disable-next-line declaration-no-important
-    outline: none !important;
     font: inherit;
   }
 
@@ -207,6 +293,6 @@
   }
 
   &__add-row td {
-    border-bottom: 1px solid var(--primary-low);
+    border-inline-start: 1px solid var(--primary-low);
   }
 }

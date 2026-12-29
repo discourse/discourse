@@ -6,50 +6,55 @@ import Filter from "./filter.gjs";
 import FilterNoResults from "./filter-no-results.gjs";
 import ToggleAllSections from "./toggle-all-sections.gjs";
 
+function visibleSections(sections) {
+  return sections.flatMap((section) =>
+    section.displaySection === false
+      ? []
+      : [section, ...visibleSections(section.childSections)]
+  );
+}
+
 export default class PanelHeader extends Component {
   @service sidebarState;
 
-  get shouldDisplay() {
-    return this.sidebarState.currentPanel.displayHeader;
+  get panel() {
+    return this.args.panel ?? this.sidebarState.currentPanel;
   }
 
-  get showFilter() {
-    const minimum = this.sidebarState.currentPanel.filterableMinLinks;
+  get shouldDisplay() {
+    return this.panel.displayHeader;
+  }
 
-    if (!minimum || this.sidebarState.filter) {
-      return true;
+  get sections() {
+    return visibleSections(this.args.sections);
+  }
+
+  get emptyState() {
+    if (
+      this.args.filteredSections?.length === 0 &&
+      !this.sidebarState.filter?.trim()
+    ) {
+      return this.panel.emptyState;
     }
-
-    const links = (this.args.sections ?? [])
-      .filter((section) => section.displaySection)
-      .reduce(
-        (total, section) =>
-          total +
-          (section.links?.length ?? 0) +
-          (section.moreLinks?.length ?? 0),
-        0
-      );
-
-    return links >= minimum;
   }
 
   <template>
     {{#if this.shouldDisplay}}
       <div class="sidebar-panel-header">
-        <div class="sidebar-panel-header__row">
-          <BackToForum
-            @href={{this.sidebarState.currentPanel.backLink.href}}
-            @label={{this.sidebarState.currentPanel.backLink.label}}
-          />
-          <ToggleAllSections @sections={{@sections}} />
-        </div>
-        <div class="sidebar-panel-header__row">
-          <Search />
-          {{#if this.showFilter}}
+        {{#unless this.emptyState}}
+          <div class="sidebar-panel-header__row">
+            <BackToForum />
+            <ToggleAllSections @sections={{this.sections}} />
+          </div>
+          <div class="sidebar-panel-header__row">
+            <Search />
             <Filter />
-          {{/if}}
-        </div>
-        <FilterNoResults @sections={{@sections}} />
+          </div>
+        {{/unless}}
+        <FilterNoResults
+          @emptyState={{this.emptyState}}
+          @sections={{@filteredSections}}
+        />
       </div>
     {{/if}}
   </template>

@@ -17,7 +17,6 @@ RSpec.describe "Chat pinned messages" do
 
   before do
     chat_system_bootstrap
-    SiteSetting.chat_pinned_messages = true
     channel.add(admin)
     sign_in(admin)
   end
@@ -103,6 +102,7 @@ RSpec.describe "Chat pinned messages" do
 
     find(".c-navbar__close-pins-button").click
 
+    expect(page).to have_css(".chat-pinned-bar__see-all")
     expect(page).to have_no_css(".chat-pinned-bar__unread-indicator")
   end
 
@@ -117,10 +117,11 @@ RSpec.describe "Chat pinned messages" do
     find(".chat-pinned-bar__see-all").click
     expect(page).to have_css(".c-routes.--channel-pins")
 
-    # Reload while panel is open — pins should stay marked as read
     page.refresh
 
+    # Load the channel without reopening the panel to check the persisted read state.
     chat_page.visit_channel(channel)
+    expect(page).to have_css(".chat-pinned-bar")
     expect(page).to have_no_css(".chat-pinned-bar__unread-indicator")
   end
 
@@ -137,6 +138,7 @@ RSpec.describe "Chat pinned messages" do
     find(".c-navbar__close-pins-button").click
     find(".chat-pinned-bar__see-all").click
     expect(page).to have_css(".c-routes.--channel-pins")
+    expect(page).to have_css(".chat-pinned-message", count: 2)
     expect(page).to have_no_css(".chat-pinned-message__pinned-by-icon")
   end
 
@@ -145,18 +147,23 @@ RSpec.describe "Chat pinned messages" do
 
     chat_page.visit_channel(channel)
 
+    # Each pin change reloads the bar's pins when its MessageBus echo arrives; the
+    # excerpt shows the newest pin, so it changes only once that reload has landed.
+    # Waiting for it keeps the reload from shifting the list under the next hover.
+
     # first pin: bar appears, no position indicator for a single pin
     channel_page.messages.find(id: message.id).secondary_action("pin")
-    expect(page).to have_css(".chat-pinned-bar")
+    expect(page).to have_css(".chat-pinned-bar__excerpt", text: message.message)
     expect(page).to have_no_css(".chat-pinned-bar__indicator")
 
     # second pin: position indicator appears with a segment per pin
     channel_page.messages.find(id: other_message.id).secondary_action("pin")
     expect(page).to have_css(".chat-pinned-bar__indicator-segment", count: 2)
+    expect(page).to have_css(".chat-pinned-bar__excerpt", text: other_message.message)
 
     # unpin one: bar stays, back to a single pin
     channel_page.messages.find(id: other_message.id).secondary_action("unpin")
-    expect(page).to have_css(".chat-pinned-bar")
+    expect(page).to have_css(".chat-pinned-bar__excerpt", text: message.message)
     expect(page).to have_no_css(".chat-pinned-bar__indicator")
 
     # unpin the last one: bar disappears
@@ -164,7 +171,7 @@ RSpec.describe "Chat pinned messages" do
     expect(page).to have_no_css(".chat-pinned-bar")
   end
 
-  it "cycles through pins when clicking the sticky bar" do
+  it "cycles through pins in the bar and jumps to a pin from the ordered panel" do
     other_message = Fabricate(:chat_message, chat_channel: channel, message: "Second message")
     Chat::PinnedMessage.create!(chat_message: message, chat_channel: channel, user: admin)
     Chat::PinnedMessage.create!(chat_message: other_message, chat_channel: channel, user: admin)
@@ -179,32 +186,14 @@ RSpec.describe "Chat pinned messages" do
 
     find(".chat-pinned-bar__jump").click
     expect(page).to have_css(".chat-pinned-bar__excerpt", text: "Second message")
-  end
-
-  it "shows the visited pin in the sticky bar when clicking a pin in the panel" do
-    other_message = Fabricate(:chat_message, chat_channel: channel, message: "Second message")
-    Chat::PinnedMessage.create!(chat_message: message, chat_channel: channel, user: admin)
-    Chat::PinnedMessage.create!(chat_message: other_message, chat_channel: channel, user: admin)
-
-    chat_page.visit_channel(channel)
-    expect(page).to have_css(".chat-pinned-bar__excerpt", text: "Second message")
 
     find(".chat-pinned-bar__see-all").click
+    expect(page).to have_css(".chat-pinned-message:first-child", text: "Important message")
+    expect(page).to have_css(".chat-pinned-message:last-child", text: "Second message")
+
     find(".chat-pinned-message", text: "Important message").click
 
     expect(page).to have_css(".chat-pinned-bar__excerpt", text: "Important message")
-  end
-
-  it "lists pins oldest-first in the panel (channel timeline order)" do
-    other_message = Fabricate(:chat_message, chat_channel: channel, message: "Second message")
-    Chat::PinnedMessage.create!(chat_message: message, chat_channel: channel, user: admin)
-    Chat::PinnedMessage.create!(chat_message: other_message, chat_channel: channel, user: admin)
-
-    chat_page.visit_channel(channel)
-    find(".chat-pinned-bar__see-all").click
-
-    expect(page).to have_css(".chat-pinned-message:first-child", text: "Important message")
-    expect(page).to have_css(".chat-pinned-message:last-child", text: "Second message")
   end
 
   it "removes a pinned message from the bar when it is deleted" do
@@ -217,20 +206,6 @@ RSpec.describe "Chat pinned messages" do
     channel_page.messages.delete(message)
 
     expect(page).to have_no_css(".chat-pinned-bar")
-  end
-
-  it "toggles the pinned messages panel from the bar's see-all button" do
-    Chat::PinnedMessage.create!(chat_message: message, chat_channel: channel, user: admin)
-    pin_another_message
-
-    chat_page.visit_channel(channel)
-
-    find(".chat-pinned-bar__see-all").click
-    expect(page).to have_css(".c-routes.--channel-pins")
-
-    # clicking again closes the panel
-    find(".chat-pinned-bar__see-all").click
-    expect(page).to have_no_css(".c-routes.--channel-pins")
   end
 
   it "lets a user without pin permissions hide the bar from the pins panel" do
@@ -292,12 +267,21 @@ RSpec.describe "Chat pinned messages" do
     expect(page).to have_no_css(".c-navbar__pinned-messages-btn")
   end
 
-  it "hides the bar from the pins panel for a user who can manage pins" do
+  it "toggles the pins panel from the bar and hides the bar without unpinning" do
     Chat::PinnedMessage.create!(chat_message: message, chat_channel: channel, user: admin)
     pin_another_message
 
     chat_page.visit_channel(channel)
+
     find(".chat-pinned-bar__see-all").click
+    expect(page).to have_css(".c-routes.--channel-pins")
+
+    # clicking again closes the panel
+    find(".chat-pinned-bar__see-all").click
+    expect(page).to have_no_css(".c-routes.--channel-pins")
+
+    find(".chat-pinned-bar__see-all").click
+    expect(page).to have_css(".c-routes.--channel-pins")
     find(".chat-pinned-messages-list__dismiss").click
 
     expect(page).to have_no_css(".c-routes.--channel-pins")
@@ -347,9 +331,7 @@ RSpec.describe "Chat pinned messages" do
 
       find(".c-navbar__close-pins-button").click
 
-      expect(page).to have_no_css(
-        ".chat-message-container[data-id='#{message.id}'] .chat-message-info__pinned",
-      )
+      expect(channel_page.message_by_id(message.id)).to have_no_css(".chat-message-info__pinned")
 
       # the remaining pin still counts: the bar must not vanish
       expect(page).to have_css(".chat-pinned-bar__excerpt", text: "Second message")
@@ -364,6 +346,7 @@ RSpec.describe "Chat pinned messages" do
         ".chat-pinned-message__unpin",
       ).click
 
+      expect(page).to have_css(".chat-pinned-message", text: "Second message")
       expect(page).to have_no_css(".chat-pinned-message", text: "Important message")
     end
   end

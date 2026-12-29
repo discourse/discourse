@@ -1,9 +1,12 @@
 import { getOwner } from "@ember/owner";
+import { settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import {
   registerRichEditorExtension,
   resetRichEditorExtensions,
 } from "discourse/lib/composer/rich-editor-extensions";
+import { generateCookFunction } from "discourse/lib/text";
+import toMarkdown from "discourse/lib/to-markdown";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { setupRichEditor } from "discourse/tests/helpers/rich-editor-helper";
 import richEditorExtension from "discourse/plugins/chat/lib/rich-editor-extension";
@@ -13,7 +16,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    hooks.beforeEach(function () {
+    hooks.beforeEach(async function () {
       this.siteSettings.chat_enabled = true;
 
       // This is necessary for the chat transcripts to work in JS, because this
@@ -27,9 +30,44 @@ module(
         )
       );
 
-      resetRichEditorExtensions().then(() => {
-        registerRichEditorExtension(richEditorExtension);
-      });
+      await resetRichEditorExtensions();
+      registerRichEditorExtension(richEditorExtension);
+    });
+
+    test("converting a rendered transcript keeps the message and surrounding formatting", async function (assert) {
+      const cook = await generateCookFunction();
+      const html = cook(`**Before**
+
+[chat quote="alice;101;2023-12-01T21:10:53Z"]
+Hello **world**
+[/chat]
+
+*After*`);
+
+      assert.true(
+        html.includes('class="chat-transcript"'),
+        "Chat rendered the transcript"
+      );
+      const markdown = await toMarkdown(html);
+      assert.deepEqual(
+        markdown.split("\n\n").map((paragraph) => paragraph.trim()),
+        ["**Before**", "alice", "Hello **world**", "*After*"],
+        "the converted selection keeps the author, message and both paragraphs"
+      );
+    });
+
+    test("pasting partial transcript HTML keeps the selected content", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      editor.view.pasteHTML(
+        '<p>Before</p><div class="chat-transcript"><div class="chat-transcript-messages"><p>Hello <strong>world</strong></p></div></div><p>After</p>'
+      );
+      await settled();
+
+      assert.strictEqual(
+        editor.value,
+        "Before\n\nHello **world**\n\nAfter",
+        "a partial transcript becomes editable content"
+      );
     });
 
     test("single message from single user transcript", async function (assert) {
@@ -60,6 +98,121 @@ haha **ok** _cool_
       assert.dom(".chat-transcript-group__channel img[title='tada']").exists();
 
       assert.strictEqual(value, singleMessageSingleUserMarkdown);
+    });
+
+    test("keeps only the text of pasted inline HTML chat can't show", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const [editor] = await setupRichEditor(assert, "", {
+        markdownOptions: {
+          featuresOverride: chat.limited_pretty_text_features,
+          markdownItRules: chat.limited_pretty_text_markdown_rules,
+        },
+      });
+
+      editor.view.pasteHTML("<p>H<sub>2</sub>O is <abbr>wet</abbr></p>");
+      await settled();
+
+      assert.strictEqual(editor.value, "H2O is wet");
+    });
+
+    test("keeps the text of a lone pasted inline HTML element", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const markdownOptions = {
+        featuresOverride: chat.limited_pretty_text_features,
+        markdownItRules: chat.limited_pretty_text_markdown_rules,
+      };
+
+      const [editor] = await setupRichEditor(assert, "", { markdownOptions });
+      editor.view.pasteHTML("<p><sub>2</sub></p>");
+      await settled();
+
+      assert.strictEqual(editor.value, "2");
+    });
+
+    test("keeps pasted inline HTML chat can show", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const markdownOptions = {
+        featuresOverride: chat.limited_pretty_text_features,
+        markdownItRules: chat.limited_pretty_text_markdown_rules,
+      };
+
+      const [editor] = await setupRichEditor(assert, "", { markdownOptions });
+      editor.view.pasteHTML(
+        "<p>press <kbd>Ctrl</kbd> to <mark>go</mark> now</p>"
+      );
+      await settled();
+      assert.strictEqual(
+        editor.value,
+        "press <kbd>Ctrl</kbd> to <mark>go</mark> now"
+      );
+    });
+
+    test("keeps inline HTML chat can show in pasted text", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const [editor] = await setupRichEditor(assert, "", {
+        markdownOptions: {
+          featuresOverride: chat.limited_pretty_text_features,
+          markdownItRules: chat.limited_pretty_text_markdown_rules,
+        },
+      });
+      editor.view.pasteText("press <kbd>Ctrl</kbd> to <mark>go</mark> now");
+      await settled();
+      assert.strictEqual(
+        editor.value,
+        "press <kbd>Ctrl</kbd> to <mark>go</mark> now"
+      );
+    });
+
+    test("keeps typed inline HTML as text in chat", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const [editor] = await setupRichEditor(assert, "", {
+        markdownOptions: {
+          featuresOverride: chat.limited_pretty_text_features,
+          markdownItRules: chat.limited_pretty_text_markdown_rules,
+        },
+      });
+      const { view } = editor;
+
+      view.dispatch(view.state.tr.insertText("x <sup"));
+      const { from, to } = view.state.selection;
+      const handled = view.someProp("handleTextInput", (f) =>
+        f(view, from, to, ">")
+      );
+      if (!handled) {
+        view.dispatch(view.state.tr.insertText(">"));
+      }
+      await settled();
+
+      assert.strictEqual(editor.value, "x <sup>");
+    });
+
+    test("loads chat's inline HTML and transcripts with chat's markdown limits", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const markdownOptions = {
+        featuresOverride: chat.limited_pretty_text_features,
+        markdownItRules: chat.limited_pretty_text_markdown_rules,
+      };
+      const markdown = `press <kbd>Ctrl</kbd> to <mark>continue</mark> now
+
+[chat quote="hunter;29856;2025-03-20T07:13:04Z" channel="design gems" channelId=95]
+haha **ok**
+[/chat]
+`;
+
+      const [{ value }] = await setupRichEditor(assert, markdown, {
+        markdownOptions,
+      });
+
+      assert.dom(".ProseMirror kbd").hasText("Ctrl");
+      assert.dom(".ProseMirror mark").hasText("continue");
+      assert.dom(".ProseMirror .chat-transcript").exists();
+      assert.strictEqual(value, markdown);
     });
 
     test("escapes HTML in transcript usernames", async function (assert) {

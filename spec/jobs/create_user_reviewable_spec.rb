@@ -15,9 +15,11 @@ RSpec.describe Jobs::CreateUserReviewable do
     expect(reviewable.payload["email"]).to eq(user.email)
   end
 
-  it "does not raise an error when a reviewable already exists" do
+  it "reuses the reviewable when another execution creates it first" do
     SiteSetting.must_approve_users = true
     described_class.new.execute(user_id: user.id)
+    Reviewable.stubs(:where).with(target: user, type: "ReviewableUser").returns(Reviewable.none)
+
     described_class.new.execute(user_id: user.id)
 
     reviewable = Reviewable.find_by(target: user)

@@ -1,0 +1,71 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+
+allowed_href_schemes = ""
+max_chars = nil
+
+OptionParser
+  .new do |opts|
+    opts.on("--allowed-href-schemes=SCHEMES") { |value| allowed_href_schemes = value }
+    opts.on("--max-chars=COUNT", Integer) { |value| max_chars = value }
+  end
+  .parse!(ARGV)
+
+format, path = ARGV
+if format.nil? || path.nil? || ARGV.length != 2
+  warn "Usage: extract_document_text <format> <path> [--allowed-href-schemes=SCHEMES] [--max-chars=COUNT]"
+  exit 2
+end
+
+convert_opts = max_chars ? { max_chars: } : {}
+
+output =
+  case format
+  when "pdf"
+    require "json"
+    require "pdf/reader"
+
+    pages = PDF::Reader.open(path) { |reader| reader.pages.map(&:text) }
+    JSON.generate(pages)
+  when "rtf"
+    require_relative "document_extractors/rtf"
+
+    DiscourseAi::DocumentExtractors::Rtf.convert(path, **convert_opts)
+  when "docx"
+    require "rubygems"
+    require_relative "document_extractors/docx"
+
+    DiscourseAi::DocumentExtractors::Docx.convert(path, **convert_opts)
+  when "xlsx"
+    require "rubygems"
+    require_relative "document_extractors/xlsx"
+
+    DiscourseAi::DocumentExtractors::Xlsx.convert(path, **convert_opts)
+  when "odt"
+    require "rubygems"
+    require_relative "document_extractors/odt"
+
+    DiscourseAi::DocumentExtractors::Odt.convert(path, **convert_opts)
+  when "ods"
+    require "rubygems"
+    require_relative "document_extractors/ods"
+
+    DiscourseAi::DocumentExtractors::Ods.convert(path, **convert_opts)
+  when "html"
+    require "rubygems"
+    require_relative "document_extractors/html"
+
+    DiscourseAi::DocumentExtractors::Html.convert(
+      path,
+      allowed_href_schemes:,
+      **convert_opts,
+    )
+  else
+    warn "Unsupported document format: #{format}"
+    exit 2
+  end
+
+STDOUT.binmode
+STDOUT.write(output.to_s)

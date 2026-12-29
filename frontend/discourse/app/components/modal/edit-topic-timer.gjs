@@ -5,8 +5,8 @@ import { trackedObject } from "@ember/reactive/collections";
 import { next } from "@ember/runloop";
 import EditTopicTimerForm from "discourse/components/edit-topic-timer-form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { FORMAT } from "discourse/lib/time-shortcut";
 import TopicTimer from "discourse/models/topic-timer";
-import { FORMAT } from "discourse/select-kit/components/future-date-input-selector";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
@@ -102,11 +102,11 @@ export default class EditTopicTimer extends Component {
       });
     }
 
-    if (
-      (category && category.read_restricted) ||
-      isPrivateMessage ||
-      invisible
-    ) {
+    const canPublish = isPrivateMessage
+      ? this.args.model.topic.details.can_convert_topic
+      : (category && category.read_restricted) || invisible;
+
+    if (canPublish) {
       types.push({
         id: PUBLISH_TO_CATEGORY_STATUS_TYPE,
         name: i18n("topic.publish_to_category.title"),

@@ -90,13 +90,13 @@ describe("discourse-register-components", () => {
     expect(
       transform(
         `export default class A {}`,
-        "discourse/templates/components/legacy.hbs"
+        "discourse/templates/components/legacy.js"
       )
     ).toBe(null);
     expect(
       transform(
         `export default class A {}`,
-        "discourse/templates/foo/components/bar.hbs"
+        "discourse/templates/foo/components/bar.js"
       )
     ).toBe(null);
   });

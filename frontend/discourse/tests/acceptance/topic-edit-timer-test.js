@@ -2,6 +2,7 @@ import { click, fillIn, findAll, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import topicFixtures from "discourse/tests/fixtures/topic";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   fakeTime,
@@ -9,7 +10,14 @@ import {
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
+
+function stubPrivateMessage(details) {
+  const topic = cloneJSON(topicFixtures["/t/12/1.json"]);
+  Object.assign(topic.details, details);
+  pretender.get("/t/12.json", () => response(topic));
+}
 
 acceptance("Topic - Edit timer", function (needs) {
   needs.user();
@@ -132,6 +140,7 @@ acceptance("Topic - Edit timer", function (needs) {
 
   test("schedule publish to category - visible for a PM", async function (assert) {
     updateCurrentUser({ moderator: true });
+    stubPrivateMessage({ can_convert_topic: true });
 
     await visit("/t/pm-for-testing/12");
     await click(".toggle-admin-menu");
@@ -267,6 +276,17 @@ acceptance("Topic - Edit timer", function (needs) {
       .exists("it show last custom because the custom date and time was valid");
 
     assert.dom("#tap_tile_last_custom").matchesText(/Nov 24, 10:30 am/g);
+  });
+
+  test("schedule publish to category - does not show for a PM the user can't convert", async function (assert) {
+    updateCurrentUser({ moderator: false, admin: false, trust_level: 4 });
+    stubPrivateMessage({ can_convert_topic: false });
+
+    await visit("/t/pm-for-testing/12");
+    await click(".toggle-admin-menu");
+    await click(".admin-topic-timer-update button");
+
+    assert.dnativeselect(".timer-type").hasNoOption("publish_to_category");
   });
 
   test("schedule publish to category - does not show for a public topic", async function (assert) {
@@ -481,5 +501,58 @@ acceptance("Topic - Edit timer", function (needs) {
     await click(".topic-admin-open button");
 
     assert.dom(".topic-timer-heading").doesNotExist();
+  });
+});
+
+acceptance("Topic - Edit timer | new select controls", function (needs) {
+  needs.user();
+  needs.settings({ enable_new_select_controls: true });
+  needs.pretender((server, helper) => {
+    const topicResponse = cloneJSON(topicFixtures["/t/54077.json"]);
+    topicResponse.details.can_delete = false;
+    server.get("/t/54077.json", () => helper.response(topicResponse));
+  });
+
+  needs.hooks.beforeEach(function () {
+    this.timezone = loggedInUser().user_option.timezone;
+    this.clock = fakeTime("2100-06-15T08:00:00", this.timezone, true);
+  });
+
+  needs.hooks.afterEach(function () {
+    this.clock.restore();
+  });
+
+  test("picks the timer type from a named list without none", async function (assert) {
+    updateCurrentUser({ moderator: true });
+
+    await visit("/t/internationalization-localization");
+    await click(".toggle-admin-menu");
+    await click(".admin-topic-timer-update button");
+
+    const timerType = dSelect(".timer-type");
+    assert
+      .dom(timerType.combobox())
+      .hasAttribute("aria-label", i18n("topic.topic_status_update.timer_type"));
+
+    await timerType.open();
+
+    assert
+      .dSelect(".timer-type")
+      .hasOptions([
+        "close",
+        "close_after_last_post",
+        "delete",
+        "delete_after_last_post",
+        "bump",
+        "delete_replies",
+        "open",
+      ]);
+
+    await timerType.select("open");
+    await click("#tap_tile_start_of_next_business_week");
+
+    assert
+      .dom(".edit-topic-timer-modal .topic-timer-info")
+      .matchesText(/will automatically open in/g);
   });
 });

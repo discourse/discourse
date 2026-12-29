@@ -1,6 +1,6 @@
 import { LinkTo } from "@ember/routing";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import ChannelTitle from "discourse/plugins/chat/discourse/components/channel-title" with {
+import ChannelTitle from "discourse/plugins/chat/api/channel-title" with {
   discourseImport: "optional",
 };
 

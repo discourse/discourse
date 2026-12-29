@@ -72,6 +72,10 @@ class Cache
     redis.del(normalize_key(name))
   end
 
+  def delete_multi(names)
+    redis.del(*names.map { |name| normalize_key(name) }) if names.present?
+  end
+
   def fetch(name, expires_in: nil, force: nil, &blk)
     if !block_given?
       if force

@@ -115,6 +115,48 @@ module("Unit | Model | site", function (hooks) {
     );
   });
 
+  test("category lookups reuse one id map until the categories change", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const site = store.createRecord("site", {
+      categories: [
+        { id: 1, name: "One" },
+        { id: 2, name: "Two" },
+      ],
+    });
+
+    const first = site.categoriesById;
+    assert.strictEqual(
+      site.categoriesById,
+      first,
+      "repeated lookups read the same map"
+    );
+
+    site.updateCategory({ id: 3, name: "Three" });
+
+    assert.notStrictEqual(
+      site.categoriesById,
+      first,
+      "adding a category builds a new map"
+    );
+    assert.strictEqual(
+      site.categoriesById.get(3)?.name,
+      "Three",
+      "the new map includes the added category"
+    );
+  });
+
+  test("category lookups reject model instances in updateCategories", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const site = store.createRecord("site", { categories: [] });
+    const category = store.createRecord("category", { id: 5, name: "Five" });
+
+    assert.throws(
+      () => site.updateCategories([category]),
+      /pojo/,
+      "only plain objects are merged, as with updateCategory"
+    );
+  });
+
   test("sortedCategories returns categories sorted by topic counts and sorts child categories after parent", function (assert) {
     const store = getOwner(this).lookup("service:store");
     const site = store.createRecord("site", {
@@ -206,5 +248,24 @@ module("Unit | Model | site", function (hooks) {
     const site = store.createRecord("site", {});
 
     assert.deepEqual(site.categoryTopTags, []);
+  });
+
+  test("collectUserFields keeps 0 and replaces missing values with a dash", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const site = store.createRecord("site", {
+      user_fields: [
+        { id: 1, name: "Score" },
+        { id: 2, name: "Nickname" },
+      ],
+    });
+
+    const [score, nickname] = site.collectUserFields({ 1: 0, 2: null });
+
+    assert.strictEqual(score.value, 0, "keeps a number field's 0");
+    assert.strictEqual(
+      nickname.value.toString(),
+      "&mdash;",
+      "replaces a missing value with a dash"
+    );
   });
 });

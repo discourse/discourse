@@ -4,11 +4,15 @@ import {
   settled,
   triggerEvent,
   visit,
+  waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import discoveryFixtures from "discourse/tests/fixtures/discovery-fixtures";
 import topicFixtures from "discourse/tests/fixtures/topic";
+import pretender, {
+  response as pretenderResponse,
+} from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   publishToMessageBus,
@@ -304,6 +308,27 @@ acceptance("anon user", function (needs) {
 acceptance("logged in user", function (needs) {
   setupPostVoting(needs);
   needs.user();
+
+  test("disables a comment's vote button while the vote saves", async function (assert) {
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    pretender.post("/post_voting/vote/comment", async () => {
+      await held;
+      return pretenderResponse({});
+    });
+    const button = "#post_2 #post-voting-comment-2 .post-voting-button";
+
+    await visit("/t/280");
+    const voted = click(button);
+    await waitFor(`${button}:disabled`);
+
+    assert.dom(button).isDisabled();
+
+    release();
+    await voted;
+
+    assert.dom(button).isNotDisabled();
+  });
 
   test("Post Voting features do not leak into non-Post Voting topics", async function (assert) {
     await visit("/t/130");

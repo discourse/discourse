@@ -12,20 +12,62 @@ describe "JS Deprecation Handling" do
     JS
 
     warn_calls = nil
-    page.driver.with_playwright_page do |playwright_page|
-      warn_calls = playwright_page.evaluate <<~JS
+    page.driver.with_browser_page { |browser_page| warn_calls = browser_page.evaluate <<~JS }
         () => {
           const { deprecate } = require('@ember/debug');
           deprecate("Some message", false, { id: "fake.deprecation", for: "discourse", since: "3.4.0", until: "3.5.0" });
           return window.intercepted_warnings;
         }
       JS
-    end
 
     expect(warn_calls.size).to eq(1)
     call, backtrace = warn_calls[0]
 
     expect(call).to start_with("DEPRECATION: Some message [deprecation id: fake.deprecation]")
+  end
+
+  describe "raising on Discourse deprecations",
+           expected_js_deprecations: %w[discourse.test.raise-in-system-spec] do
+    def deprecation_raised?
+      visit("/latest")
+      expect(find("#main-outlet-wrapper")).to be_visible
+
+      page.evaluate_script(<<~JS)
+        (() => {
+          const deprecated = require("discourse/lib/deprecated").default;
+          try {
+            deprecated("Fake deprecation message", { id: "discourse.test.raise-in-system-spec" });
+            return false;
+          } catch {
+            return true;
+          }
+        })()
+      JS
+    end
+
+    it "raises in core specs" do
+      expect(deprecation_raised?).to eq(true)
+
+      fatal_log = ->(log) { log[:message].start_with?("fatal_deprecation:") }
+      try_until_success { expect($system_browser_logger.logs.any?(&fatal_log)).to eq(true) }
+
+      # The fatal log is what fails a spec that hits a deprecation, so this spec drops it once checked.
+      $system_browser_logger.logs.reject!(&fatal_log)
+    end
+
+    context "when EMBER_RAISE_ON_DEPRECATION is 0" do
+      around do |example|
+        original = ENV["EMBER_RAISE_ON_DEPRECATION"]
+        ENV["EMBER_RAISE_ON_DEPRECATION"] = "0"
+        example.run
+      ensure
+        ENV["EMBER_RAISE_ON_DEPRECATION"] = original
+      end
+
+      it "does not raise" do
+        expect(deprecation_raised?).to eq(false)
+      end
+    end
   end
 
   it "shows warnings to admins for critical deprecations" do
@@ -54,29 +96,6 @@ describe "JS Deprecation Handling" do
     expect(message).to have_text("One of your themes or plugins contains code which needs updating")
     expect(message).to have_text("fake.deprecation2")
     expect(message).to have_text(SiteSetting.warn_critical_js_deprecations_message)
-  end
-
-  it "emits ember-this-fallback deprecation for theme .hbs connectors using property fallback",
-     expected_js_deprecations: %w[ember-this-fallback.this-property-fallback] do
-    t = Fabricate(:theme, name: "Theme With Hbs Connector")
-    t.set_field(
-      target: :extra_js,
-      name: "discourse/connectors/below-footer/my-connector.hbs",
-      value: "{{someProperty}}",
-    )
-    t.save!
-    SiteSetting.default_theme_id = t.id
-
-    visit "/latest"
-    expect(find("#main-outlet-wrapper")).to be_visible
-
-    try_until_success do
-      expect(
-        $playwright_logger.logs.any? do |log|
-          log[:message].include?("ember-this-fallback.this-property-fallback")
-        end,
-      ).to eq(true)
-    end
   end
 
   it "can show warnings triggered during initial render" do

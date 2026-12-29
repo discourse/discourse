@@ -75,7 +75,9 @@ module PageObjects
       end
 
       def visit_direct_messages
-        visit_index
+        visit "/"
+        page.assert_selector("#main.ember-application", visible: :all)
+        PageObjects::Pages::Chat.new.open_from_header
         click_direct_messages
       end
 
@@ -199,6 +201,11 @@ module PageObjects
       def has_channel_settings?
         has_css?("html.has-drawer-chat")
         has_css?("#{VISIBLE_DRAWER} .c-channel-settings")
+      end
+
+      def has_channel_preferences?
+        has_css?("html.has-drawer-chat")
+        has_css?("#{VISIBLE_DRAWER} .c-channel-preferences")
       end
 
       def has_channel_members?

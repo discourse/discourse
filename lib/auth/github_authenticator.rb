@@ -25,7 +25,15 @@ class Auth::GithubAuthenticator < Auth::ManagedAuthenticator
 
   def after_authenticate(auth_token, existing_account: nil)
     result = super
-    return result if result.user
+
+    if user = result.user
+      if !user.active? && !user.staged? && verified_email?(auth_token, user.email)
+        result.email = user.email
+        result.email_valid = true
+      end
+      return result
+    end
+
     # If email domain restrictions are configured,
     # pick a secondary email which is allowed
     all_github_emails(auth_token).each do |candidate|
@@ -57,6 +65,12 @@ class Auth::GithubAuthenticator < Auth::ManagedAuthenticator
       emails.unshift(primary_email)
     end
     emails
+  end
+
+  def verified_email?(auth_token, email)
+    all_github_emails(auth_token).any? do |candidate|
+      candidate[:verified] && Email.downcase(candidate[:email]) == email
+    end
   end
 
   def register_middleware(omniauth)

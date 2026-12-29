@@ -5,10 +5,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ListUsers do
   fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   def column_value(row, result, column_name)
     row[result[:column_names].index(column_name)]
@@ -120,6 +117,12 @@ RSpec.describe DiscourseAi::Agents::Tools::ListUsers do
           { query: "group_seed", groups: ["seeders"], limit: 20 },
           bot_user: bot_user,
           llm: llm,
+          context:
+            DiscourseAi::Agents::BotContext.new(
+              messages: [],
+              user: included_user,
+              guardian: included_user.guardian,
+            ),
         ).invoke
 
       expect(usernames_from(result)).to contain_exactly(included_user.username)

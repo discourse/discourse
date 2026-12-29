@@ -20,6 +20,7 @@ import Application from "@ember/application";
 import { VERSION } from "@ember/version";
 import setupInspector from "@embroider/legacy-inspector-support/ember-source-4.12";
 import { importSync } from "@embroider/macros";
+import deprecated from "discourse/lib/deprecated";
 import { normalizeEmberEventHandling } from "discourse/lib/ember-events";
 import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { withPluginApi } from "discourse/lib/plugin-api";
@@ -53,11 +54,27 @@ const _pluginCallbacks = [];
 let _unhandledThemeErrors = [];
 
 window.moduleBroker = {
-  lookup(moduleName, optional = false) {
+  lookup(moduleName, optional = false, exportNames = []) {
     if (optional && !require.has(moduleName)) {
       return {};
     }
-    return require(moduleName);
+
+    const module = require(moduleName);
+
+    for (const name of exportNames) {
+      if (!(name in module)) {
+        // TODO (discourse.missing-module-export): throw instead, so the importing theme or plugin fails to load
+        deprecated(
+          `"${moduleName}" has no export named "${name}". In a future release, this import will stop the theme or plugin from loading.`,
+          {
+            id: "discourse.missing-module-export",
+            since: "2026.11.0-latest",
+          }
+        );
+      }
+    }
+
+    return module;
   },
 };
 
@@ -194,7 +211,7 @@ class Discourse extends Application {
     // between Glimmer and Classic components.
     normalizeEmberEventHandling(this);
 
-    if (Error.stackTraceLimit) {
+    if (Error.stackTraceLimit && !isTesting()) {
       // We need Errors to have full stack traces for `lib/source-identifier`
       Error.stackTraceLimit = Infinity;
     }

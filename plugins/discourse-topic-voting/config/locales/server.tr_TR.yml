@@ -9,7 +9,6 @@ tr_TR:
     ideas:
       name: "Fikirler"
       title: "fikirler"
-      description: "Üyelerin fikirlerini paylaşabileceği ve en çok istedikleri fikirler için oy verebileceği bir platform."
   site_settings:
     topic_voting_enabled: 'Kullanıcıların konularda oy kullanmasına izin verilsin mi?'
     topic_voting_enable_vote_limits: 'Güven düzeyine bağlı olarak kullanıcı başına oy sayısını sınırlayın.'

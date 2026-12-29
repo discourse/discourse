@@ -1,6 +1,9 @@
-import { click, findAll, visit } from "@ember/test-helpers";
+import { click, currentURL, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Cakeday", function (needs) {
@@ -250,5 +253,112 @@ acceptance("Cakeday", function (needs) {
       .hasAttribute("title", i18n("user.date_of_birth.title"));
     assert.strictEqual(emojiImages[0].children.length, 1);
     assert.strictEqual(emojiImages[1].children.length, 1);
+  });
+});
+
+acceptance("Cakeday | all month picker", function (needs) {
+  let accessibleName, requestedMonths;
+
+  needs.user();
+  needs.settings({
+    cakeday_enabled: true,
+    cakeday_birthday_enabled: true,
+  });
+
+  needs.hooks.beforeEach(async () => {
+    accessibleName = await loadAccessibleName();
+    requestedMonths = [];
+  });
+
+  needs.pretender((server, { response }) => {
+    server.get("/cakeday/birthdays", (request) => {
+      requestedMonths.push(request.queryParams.month);
+      return response({
+        birthdays: [],
+        total_rows_birthdays: 0,
+        load_more_birthdays: "/cakeday/birthdays?page=1",
+      });
+    });
+
+    server.get("/cakeday/anniversaries", (request) => {
+      requestedMonths.push(request.queryParams.month);
+      return response({
+        anniversaries: [],
+        total_rows_anniversaries: 0,
+        load_more_anniversaries: "/cakeday/anniversaries?page=1",
+      });
+    });
+  });
+
+  test("picking a month in all birthdays loads that month", async function (assert) {
+    await visit("/cakeday/birthdays/all?month=1");
+
+    const monthChooser = selectKit(".cakeday-months .select-kit");
+    await monthChooser.expand();
+    await monthChooser.selectRowByValue(3);
+
+    assert.true(
+      currentURL().includes("month=3"),
+      "the URL carries the picked month"
+    );
+    assert.strictEqual(
+      requestedMonths.at(-1),
+      "3",
+      "requests the birthdays of the picked month"
+    );
+  });
+
+  test("picking a month in all anniversaries loads that month", async function (assert) {
+    await visit("/cakeday/anniversaries/all?month=1");
+
+    const monthChooser = selectKit(".cakeday-months .select-kit");
+    await monthChooser.expand();
+    await monthChooser.selectRowByValue(3);
+
+    assert.true(
+      currentURL().includes("month=3"),
+      "the URL carries the picked month"
+    );
+    assert.strictEqual(
+      requestedMonths.at(-1),
+      "3",
+      "requests the anniversaries of the picked month"
+    );
+  });
+
+  test("picking a month in all birthdays with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/cakeday/birthdays/all?month=1");
+
+    assert.dom(".cakeday-months .select-kit").doesNotExist();
+    assert.dSelect(".cakeday-month").hasLabel("January");
+    assert.strictEqual(
+      accessibleName(document.querySelector(".cakeday-month [role=combobox]")),
+      i18n("birthdays.month.title"),
+      "the heading names the select"
+    );
+
+    await dSelect(".cakeday-month").select(3);
+
+    assert.true(currentURL().includes("month=3"));
+    assert.strictEqual(requestedMonths.at(-1), "3");
+  });
+
+  test("picking a month in all anniversaries with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/cakeday/anniversaries/all?month=1");
+
+    assert.dom(".cakeday-months .select-kit").doesNotExist();
+    assert.dSelect(".cakeday-month").hasLabel("January");
+    assert.strictEqual(
+      accessibleName(document.querySelector(".cakeday-month [role=combobox]")),
+      i18n("anniversaries.month.title"),
+      "the heading names the select"
+    );
+
+    await dSelect(".cakeday-month").select(3);
+
+    assert.true(currentURL().includes("month=3"));
+    assert.strictEqual(requestedMonths.at(-1), "3");
   });
 });

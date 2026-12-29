@@ -1,14 +1,10 @@
-import { fn, hash } from "@ember/helper";
+import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { classNames } from "@ember-decorators/component";
-import { buildCategoryPanel } from "discourse/admin/components/edit-category-panel";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
-@classNames("form-kit__section")
-export default class EditCategoryLocalizations extends buildCategoryPanel(
-  "localizations"
-) {
+export default class EditCategoryLocalizations extends Component {
   @service siteSettings;
   @service languageNameLookup;
 
@@ -17,13 +13,12 @@ export default class EditCategoryLocalizations extends buildCategoryPanel(
       this.siteSettings.available_content_localization_locales.map(
         (obj) => obj.value
       );
-    const committed = this.transientData.localizations.map((obj) => obj.locale);
+    const committed = this.args.transientData.localizations.map(
+      (obj) => obj.locale
+    );
     const allLocales = uniqueItemsFromArray([...supported, ...committed]);
 
-    return allLocales.map((value) => ({
-      name: this.languageNameLookup.getLanguageName(value),
-      value,
-    }));
+    return allLocales.map((value) => this.languageNameLookup.findLocale(value));
   }
 
   <template>
@@ -35,13 +30,11 @@ export default class EditCategoryLocalizations extends buildCategoryPanel(
         @type="select"
         as |field|
       >
-        <field.Control as |select|>
-          {{#each this.selectableLocales as |locale|}}
-            <select.Option
-              @value={{locale.value}}
-            >{{locale.name}}</select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @options={{this.selectableLocales}}
+          @recipe={{component DSelectLocale locales=this.selectableLocales}}
+          @valueField="value"
+        />
       </@form.Field>
     </@form.Section>
 
@@ -63,13 +56,14 @@ export default class EditCategoryLocalizations extends buildCategoryPanel(
               @validation="required"
               as |field|
             >
-              <field.Control as |select|>
-                {{#each this.selectableLocales as |locale|}}
-                  <select.Option
-                    @value={{locale.value}}
-                  >{{locale.name}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @options={{this.selectableLocales}}
+                @recipe={{component
+                  DSelectLocale
+                  locales=this.selectableLocales
+                }}
+                @valueField="value"
+              />
             </collection.Field>
           </row.Col>
 
@@ -116,7 +110,7 @@ export default class EditCategoryLocalizations extends buildCategoryPanel(
         @action={{fn
           @form.addItemToCollection
           "localizations"
-          (hash category_id=this.category.id locale="" name="" description="")
+          (hash category_id=@category.id locale="" name="" description="")
         }}
         @icon="plus"
         @label="category.localization.add"

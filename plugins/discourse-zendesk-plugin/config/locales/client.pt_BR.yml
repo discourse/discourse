@@ -15,6 +15,7 @@ pt_BR:
       create_zendesk_issue: "Criar tíquete da Zendesk"
       view_zendesk_issue: "Ver na Zendesk"
     zendesk:
+      ticket_created: "Ticket do Zendesk criado"
       credentials_not_setup: Você não configurou suas credenciais da Zendesk.
       url_not_set: Sua URL da Zendesk ainda não foi configurada.
       general_error: Algo deu errado.

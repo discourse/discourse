@@ -28,6 +28,11 @@ Discourse::Application.routes.draw do
         username: ::RouteFormat.username,
       },
       :as => "group_topics_assigned"
-  get "/g/:id/assigned" => "groups#index"
-  get "/g/:id/assigned/:route_type" => "groups#index"
+  get "/g/:name/assigned" => "groups#show", :constraints => { name: ::RouteFormat.username }
+  get "/g/:name/assigned/:route_type" => "groups#show",
+      :constraints => {
+        name: ::RouteFormat.username,
+        route_type: ::RouteFormat.username,
+      },
+      :format => false
 end

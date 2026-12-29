@@ -3,7 +3,7 @@ import EmberObject, { computed, set } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { next, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
-import { isHTMLSafe } from "@ember/template";
+import { isTrustedHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import { on } from "@ember-decorators/object";
 import { Promise } from "rsvp";
@@ -11,7 +11,6 @@ import type DialogService from "discourse/dialog-holder/services/dialog";
 import type { AjaxError } from "discourse/lib/ajax";
 import { extractError, throwAjaxError } from "discourse/lib/ajax-error";
 import { tinyAvatar } from "discourse/lib/avatar-utils";
-import deprecated from "discourse/lib/deprecated";
 import { QUOTE_REGEXP } from "discourse/lib/quote";
 import { serializeTags } from "discourse/lib/serialize-tags";
 import { prioritizeNameFallback } from "discourse/lib/settings";
@@ -20,6 +19,7 @@ import {
   applyValueTransformer,
 } from "discourse/lib/transformer";
 import { emailValid, escapeExpression } from "discourse/lib/utilities";
+import type Archetype from "discourse/models/archetype";
 import Category from "discourse/models/category";
 import Draft from "discourse/models/draft";
 import type Post from "discourse/models/post";
@@ -81,7 +81,6 @@ export interface ComposerFields {
   originalTags?: ComposerTags | null;
   featuredLink?: string | null;
   metaData?: ComposerMetaData | null;
-  adminOnboardingTopicOption?: string | null;
   typingTime?: number;
   composerTotalOpened?: number;
   composerOpened?: Date | null;
@@ -97,6 +96,8 @@ export interface ComposerFields {
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
   formTemplateId?: number;
+  /** JSON of the form template id and answers, sent when creating the post. */
+  formTemplateData?: string | null;
   composerHeight?: string | number;
   _hasTopicTemplates?: boolean;
 }
@@ -117,8 +118,6 @@ export interface ComposerOpenOptions {
   reply?: string | null;
   title?: string | null;
   recipients?: string;
-  /** Deprecated in favor of recipients. */
-  usernames?: string;
   composerTime?: number;
   typingTime?: number;
   whisper?: boolean;
@@ -138,21 +137,10 @@ export interface ComposerOpenOptions {
   original_text?: string | null;
   original_title?: string | null;
   original_tags?: ComposerTags | null;
-  adminOnboardingTopicOption?: string | null;
   reply_to_post_number?: number | null;
   reply_to_user?: ComposerReplyToUser | null;
   [key: string]: unknown;
 }
-
-/** TODO(typescript-pending): Archetype field forwarders omit id; remove when Archetype declares its fields. */
-type ComposerArchetype = NonNullable<Site["archetypes"]>[number] & {
-  id: string;
-};
-/** TODO(typescript-pending): TopicDetails field forwarders omit edit permissions; remove when TopicDetails declares them. */
-type ComposerTopicDetails = Topic["details"] & {
-  can_edit?: boolean;
-  can_edit_tags?: boolean;
-};
 
 type TextOptions = { block?: boolean; space?: boolean; new_line?: boolean };
 
@@ -190,6 +178,7 @@ const CLOSED = "closed",
   // When creating, these fields are moved into the post model from the composer model
   _create_serializer: Record<string, string> = {
     raw: "reply",
+    form_template_data: "formTemplateData",
     title: "title",
     unlist_topic: "unlistTopic",
     category: "categoryId",
@@ -232,7 +221,6 @@ const CLOSED = "closed",
     archetypeId: "archetypeId",
     whisper: "whisper",
     metaData: "metaData",
-    adminOnboardingTopicOption: "adminOnboardingTopicOption",
     composerTime: "composerTime",
     typingTime: "typingTime",
     postId: "post.id",
@@ -383,7 +371,7 @@ export default class Composer extends RestModel {
 
   @tracked _categoryId: number | null = null;
 
-  @tracked _archetypesOverride: ComposerArchetype[] | undefined;
+  @tracked _archetypesOverride: Archetype[] | undefined;
 
   @tracked _user!: User | null;
 
@@ -429,14 +417,14 @@ export default class Composer extends RestModel {
   }
 
   @computed("site.archetypes")
-  get archetypes(): ComposerArchetype[] | undefined {
+  get archetypes(): Archetype[] | undefined {
     if (this._archetypesOverride !== undefined) {
       return this._archetypesOverride;
     }
-    return this.site?.archetypes as ComposerArchetype[] | undefined;
+    return this.site?.archetypes;
   }
 
-  set archetypes(value: ComposerArchetype[] | undefined) {
+  set archetypes(value: Archetype[] | undefined) {
     this._archetypesOverride = value;
   }
 
@@ -473,7 +461,7 @@ export default class Composer extends RestModel {
       };
 
       if (this.site.lazy_load_categories) {
-        Category.asyncFindById(categoryId!).then(applyTemplate);
+        Category.asyncFindById(categoryId!).then(applyTemplate, () => {});
       } else {
         applyTemplate();
       }
@@ -607,10 +595,7 @@ export default class Composer extends RestModel {
 
   @computed("editingPost", "topic.details.can_edit")
   get disableTitleInput() {
-    return (
-      this.editingPost &&
-      !(this.topic?.details as ComposerTopicDetails | undefined)?.can_edit
-    );
+    return this.editingPost && !this.topic?.details?.can_edit;
   }
 
   @computed("privateMessage", "archetype.hasOptions")
@@ -714,7 +699,7 @@ export default class Composer extends RestModel {
   @computed("action", "post", "topic", "topic.title", "reply_to_user")
   get replyOptions() {
     const options: {
-      userLink: { href: string; anchor: string } | null;
+      userLink: { href: string; anchor: string | null | undefined } | null;
       topicLink: { href: string; anchor: string } | null;
       postLink: { href: string; anchor: string } | null;
       userAvatar: string | null;
@@ -865,7 +850,11 @@ export default class Composer extends RestModel {
       return this.targetRecipients && this.targetRecipientsArray.length === 0;
     } else {
       // has a category? (when needed)
-      return this.requiredCategoryMissing;
+      return (
+        this.topicFirstPost &&
+        !this.categoryId &&
+        !this.siteSettings.allow_uncategorized_topics
+      );
     }
   }
 
@@ -903,16 +892,23 @@ export default class Composer extends RestModel {
   }
 
   /** TODO(typescript-pending): numeric settings casts can go when SiteSettingsService types its factory result. */
-  @computed("privateMessage")
+  @computed("privateMessage", "categoryId")
   get minimumTitleLength() {
-    if (this.privateMessage) {
-      return this.siteSettings.min_personal_message_title_length as number;
-    } else {
-      return this.siteSettings.min_topic_title_length as number;
-    }
+    const length = this.privateMessage
+      ? (this.siteSettings.min_personal_message_title_length as number)
+      : (this.siteSettings.min_topic_title_length as number);
+
+    return applyValueTransformer("composer-minimum-title-length", length, {
+      composer: this,
+    });
   }
 
-  @computed("minimumPostLength", "replyLength", "canEditTopicFeaturedLink")
+  @computed(
+    "minimumPostLength",
+    "replyLength",
+    "canEditTopicFeaturedLink",
+    "featuredLink"
+  )
   get missingReplyCharacters() {
     if (
       this.get("post.post_type") === this.site.get("post_types.small_action") ||
@@ -923,11 +919,25 @@ export default class Composer extends RestModel {
     return this.minimumPostLength - this.replyLength;
   }
 
-  @computed("privateMessage", "topicFirstPost", "topic.pm_with_non_human_user")
+  @computed(
+    "privateMessage",
+    "topicFirstPost",
+    "topic.pm_with_non_human_user",
+    "whisper",
+    "replyingToTopic",
+    "editingPost",
+    "post.post_type",
+    "user.admin"
+  )
   get minimumPostLength() {
     let length;
+    const isWhisper =
+      this.whisper ||
+      (this.whisper !== false &&
+        (this.replyingToTopic || this.editingPost) &&
+        this.post?.post_type === this.site.post_types?.whisper);
 
-    if (this.topic?.pm_with_non_human_user) {
+    if (this.topic?.pm_with_non_human_user || isWhisper || this.user?.admin) {
       length = 1;
     } else if (this.privateMessage) {
       length = this.siteSettings.min_personal_message_post_length as number;
@@ -946,7 +956,7 @@ export default class Composer extends RestModel {
   @computed("title")
   get titleLength() {
     const title = this.title || "";
-    if (isHTMLSafe(title)) {
+    if (isTrustedHTML(title)) {
       return title.toString().length;
     }
     return title.replace(/\s+/gim, " ").trim().length;
@@ -1269,7 +1279,7 @@ export default class Composer extends RestModel {
     if (this.title && post.post_number === 1) {
       const topic = this.topic!;
 
-      if ((topic.details as ComposerTopicDetails).can_edit) {
+      if (topic.details.can_edit) {
         const topicProps = this.getProperties(
           Object.keys(_edit_topic_serializer)
         );
@@ -1296,7 +1306,7 @@ export default class Composer extends RestModel {
           topicProps.categoryId = topic.get("category.id");
         }
         promise = promise.then(() => Topic.update(topic, topicProps));
-      } else if ((topic.details as ComposerTopicDetails).can_edit_tags) {
+      } else if (topic.details.can_edit_tags) {
         promise = promise.then(() => topic.updateTags(this.tags));
       }
     }
@@ -1663,19 +1673,13 @@ export default class Composer extends RestModel {
       throw new Error("draft sequence is required");
     }
 
-    if (opts.usernames) {
-      deprecated("`usernames` is deprecated, use `recipients` instead.", {
-        id: "discourse.composer.usernames",
-      });
-    }
-
     this.setProperties({
       draftKey: opts.draftKey,
       draftSequence: opts.draftSequence,
       composeState: opts.composerState || OPEN,
       action: opts.action,
       topic: opts.topic,
-      targetRecipients: opts.usernames || opts.recipients,
+      targetRecipients: opts.recipients,
       composerTotalOpened: opts.composerTime,
       typingTime: opts.typingTime,
       whisper: opts.whisper,
@@ -1723,7 +1727,6 @@ export default class Composer extends RestModel {
     this.setProperties({
       archetypeId: opts.archetypeId || this.site.default_archetype,
       metaData: opts.metaData ? EmberObject.create(opts.metaData) : null,
-      adminOnboardingTopicOption: opts.adminOnboardingTopicOption ?? null,
       reply: opts.reply || this.reply || "",
     });
 
@@ -1828,6 +1831,15 @@ export default class Composer extends RestModel {
     // Ensure additional draft fields are set
     Object.keys(_add_draft_fields).forEach((f) => {
       this.set(_add_draft_fields[f], opts[f]);
+    });
+
+    promise = promise.then(async () => {
+      const { categoryId } = this;
+      if (!this.canCategorize || !categoryId) {
+        return;
+      }
+
+      await Category.asyncFindById(categoryId).catch(() => {});
     });
 
     return promise.finally(() => {

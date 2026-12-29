@@ -123,16 +123,52 @@ describe Chat::ChannelSerializer do
     expect(serializer.as_json[:unicode_title]).to eq("🐈 Cats")
   end
 
+  describe "#meta can_manage_pins" do
+    fab!(:pinning_group) { Fabricate(:group, users: [user]) }
+    fab!(:readonly_category) do
+      Fabricate(
+        :private_category,
+        group: pinning_group,
+        permission_type: CategoryGroup.permission_types[:readonly],
+      )
+    end
+    fab!(:chat_channel) { Fabricate(:category_channel, chatable: readonly_category) }
+
+    before do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      SiteSetting.chat_pinning_messages_allowed_groups = pinning_group.id.to_s
+    end
+
+    it "is false for a pinning group member who cannot post in the category" do
+      expect(serializer.as_json.dig(:meta, :can_manage_pins)).to eq(false)
+    end
+  end
+
   describe "#last_message" do
     fab!(:last_message) { Fabricate(:chat_message, chat_channel: chat_channel) }
 
     before { chat_channel.update!(last_message: last_message) }
 
-    context "when the user can preview the channel" do
+    context "when the user can join the channel" do
       let(:guardian_user) { admin }
 
       it "includes the last_message" do
         expect(serializer.as_json[:last_message]).to be_present
+        expect(serializer.as_json[:last_message][:id]).to eq(last_message.id)
+      end
+    end
+
+    context "when anonymous visitors can read the channel" do
+      let(:guardian_user) { nil }
+
+      before do
+        chat_channel.chatable.set_permissions(everyone: :readonly)
+        chat_channel.chatable.save!
+        SiteSetting.chat_allowed_groups =
+          "#{Group::AUTO_GROUPS[:everyone]}|#{Group::AUTO_GROUPS[:anonymous_users]}"
+      end
+
+      it "includes the last_message" do
         expect(serializer.as_json[:last_message][:id]).to eq(last_message.id)
       end
     end

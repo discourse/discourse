@@ -1,17 +1,15 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { array, fn, get } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
 import { service } from "@ember/service";
 import { classify, dasherize } from "@ember/string";
 import ScrubRejectedUserModal from "discourse/admin/components/modal/scrub-rejected-user";
-import DsaStatementClassification from "discourse/components/dsa-statement-classification";
-import DsaClassificationModal from "discourse/components/modal/dsa-classification";
 import RejectReasonReviewableModal from "discourse/components/modal/reject-reason-reviewable";
 import ReviseAndRejectPostReviewable from "discourse/components/modal/revise-and-reject-post-reviewable";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import ReviewableFlagReason from "discourse/components/reviewable/flag-reason";
 import ReviewableHelpResources from "discourse/components/reviewable/help-resources";
 import ReviewableInsights from "discourse/components/reviewable/insights";
@@ -25,6 +23,7 @@ import ReviewableFieldTags from "discourse/components/reviewable-field-tags";
 import ReviewableFieldText from "discourse/components/reviewable-field-text";
 import ReviewableFieldTextarea from "discourse/components/reviewable-field-textarea";
 import editableValue from "discourse/helpers/editable-value";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { newReviewableStatus } from "discourse/helpers/reviewable-status";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -35,6 +34,7 @@ import { showAlert } from "discourse/lib/post-action-feedback";
 import { survivingPenalty } from "discourse/lib/reviewable-penalty";
 import { resolveReviewableComponent } from "discourse/lib/reviewable-registry";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { clipboardCopy } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
@@ -49,6 +49,13 @@ import dDasherize from "discourse/ui-kit/helpers/d-dasherize";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+const ReviewableSummary = <template>
+  <PluginOutlet
+    @name="reviewable-item-summary"
+    @outletArgs={{lazyHash reviewable=@reviewable}}
+  />
+</template>;
 
 const PENALTY_TOAST_KEY = "reviewable-author-penalty";
 
@@ -101,8 +108,8 @@ export function registerReviewableTypeLabel(reviewableType, labelKey) {
 }
 
 export default class ReviewableItem extends Component {
-  @service dialog;
   @service capabilities;
+  @service dialog;
   @service modal;
   @service siteSettings;
   @service currentUser;
@@ -110,6 +117,7 @@ export default class ReviewableItem extends Component {
   @service store;
   @service toasts;
   @service messageBus;
+  @service reviewableDsa;
   @optionalService adminTools;
 
   @tracked disabled = false;
@@ -172,8 +180,7 @@ export default class ReviewableItem extends Component {
     return (
       (reviewable?.created_from_flag &&
         reviewable?.status === PENDING &&
-        (this.claimOptional ||
-          (this.claimRequired && reviewable?.claimed_by !== null))) ||
+        (!this.claimRequired || reviewable?.claimed_by !== null)) ||
       this.isAiReviewable
     );
   }
@@ -205,13 +212,6 @@ export default class ReviewableItem extends Component {
     );
   }
 
-  get claimOptional() {
-    return (
-      !this.claimEnabled ||
-      this.siteSettings?.reviewable_claiming === "optional"
-    );
-  }
-
   get claimRequired() {
     return (
       this.claimEnabled && this.siteSettings?.reviewable_claiming === "required"
@@ -236,8 +236,11 @@ export default class ReviewableItem extends Component {
   }
 
   get primaryBundles() {
-    return (this.args.reviewable?.bundled_actions ?? []).filter(
-      (bundle) => !bundle.secondary
+    const { reviewable } = this.args;
+    return applyValueTransformer(
+      "reviewable-primary-bundles",
+      (reviewable?.bundled_actions ?? []).filter((bundle) => !bundle.secondary),
+      { reviewable }
     );
   }
 
@@ -254,7 +257,9 @@ export default class ReviewableItem extends Component {
   }
 
   get scoreSummary() {
-    const scores = this.args.reviewable?.reviewable_scores ?? [];
+    const { reviewable } = this.args;
+    const scores =
+      reviewable?.scoresForDecision ?? reviewable?.reviewable_scores ?? [];
     const summaries = {};
 
     for (const { score_type } of scores) {
@@ -274,6 +279,10 @@ export default class ReviewableItem extends Component {
 
     if (reviewableTypeLabels[reviewable?.type]) {
       return reviewableTypeLabels[reviewable?.type];
+    }
+
+    if (reviewable?.type === "ReviewableFlaggedProfile") {
+      return "review.profile_flagged_as";
     }
 
     if (reviewable?.type === "ReviewableUser") {
@@ -308,16 +317,6 @@ export default class ReviewableItem extends Component {
   }
 
   @action
-  openClassification() {
-    this.modal.show(DsaClassificationModal, {
-      model: {
-        classificationOptions: this.args.classificationOptions,
-        reviewable: this.args.reviewable,
-      },
-    });
-  }
-
-  @action
   clientScrub() {
     this.modal.show(ScrubRejectedUserModal, {
       model: {
@@ -338,12 +337,22 @@ export default class ReviewableItem extends Component {
     }
   }
 
-  clientSuspend(reviewable, performAction) {
-    return this._penalize("showSuspendModal", reviewable, performAction);
+  clientSuspend(reviewable, performAction, dsaClassification) {
+    return this._penalize(
+      "showSuspendModal",
+      reviewable,
+      performAction,
+      dsaClassification
+    );
   }
 
-  clientSilence(reviewable, performAction) {
-    return this._penalize("showSilenceModal", reviewable, performAction);
+  clientSilence(reviewable, performAction, dsaClassification) {
+    return this._penalize(
+      "showSilenceModal",
+      reviewable,
+      performAction,
+      dsaClassification
+    );
   }
 
   async clientEdit(reviewable, performAction) {
@@ -416,7 +425,7 @@ export default class ReviewableItem extends Component {
   }
 
   @action
-  async perform(performableAction) {
+  async perform(performableAction, { actionParams } = {}) {
     if (this.updating) {
       return;
     }
@@ -427,11 +436,24 @@ export default class ReviewableItem extends Component {
       ? RejectReasonReviewableModal
       : actionModalClassMap[performableAction.server_action];
 
+    if (
+      this.reviewableDsa.handlesConfirmation({
+        action: performableAction,
+        options: this.args.classificationOptions,
+        modalClass: actionModalClass,
+      })
+    ) {
+      return this._performConfirmed(performableAction, actionParams, {
+        modalClass: actionModalClass,
+      });
+    }
+
     if (message) {
       if (await this.#claimReviewable()) {
         const confirmOptions = {
           message,
-          didConfirm: () => this._performConfirmed(performableAction),
+          didConfirm: () =>
+            this._performConfirmed(performableAction, actionParams),
           // Claiming happens before the prompt, so release it if nothing is performed.
           didCancel: () => this.#unclaimAutomaticReviewable(),
         };
@@ -447,13 +469,14 @@ export default class ReviewableItem extends Component {
         this.modal.show(actionModalClass, {
           model: {
             reviewable: this.args.reviewable,
-            performConfirmed: this._performConfirmed,
+            performConfirmed: (selected, data) =>
+              this._performConfirmed(selected, { ...actionParams, ...data }),
             action: performableAction,
           },
         });
       }
     } else {
-      return this._performConfirmed(performableAction);
+      return this._performConfirmed(performableAction, actionParams);
     }
   }
 
@@ -622,14 +645,31 @@ export default class ReviewableItem extends Component {
   _updateStatus(data) {
     const { reviewable } = this.args;
 
-    if (data.remove_reviewable_ids?.includes(reviewable.id)) {
-      delete data.remove_reviewable_ids;
-      this._performResult(data, {}, reviewable);
+    if (!data.remove_reviewable_ids?.includes(reviewable.id)) {
+      return;
+    }
+
+    if (
+      data.reviewable_id &&
+      data.reviewable_id !== reviewable.id &&
+      this.args.updateStatuses
+    ) {
+      this.args.updateStatuses(data.reviewable_updates ?? {}, [reviewable.id]);
+    } else {
+      this._performResult(
+        { ...data, remove_reviewable_ids: undefined },
+        {},
+        reviewable
+      );
     }
   }
 
   @bind
-  async _performConfirmed(performableAction, additionalData = {}) {
+  async _performConfirmed(
+    performableAction,
+    additionalData = {},
+    { modalClass } = {}
+  ) {
     let reviewable = this.args.reviewable;
 
     let performAction = async (actionData = {}) => {
@@ -672,22 +712,48 @@ export default class ReviewableItem extends Component {
         });
     };
 
-    try {
-      if (performableAction.client_action) {
-        let actionMethod =
-          this[`client${classify(performableAction.client_action)}`];
-        if (actionMethod) {
-          if (await this.#claimReviewable()) {
-            await actionMethod.call(this, reviewable, performAction);
-          }
-        } else {
-          // eslint-disable-next-line no-console
-          console.error(
-            `No handler for ${performableAction.client_action} found`
+    const classificationOptions = this.reviewableDsa.optionsFor({
+      action: performableAction,
+      options: this.args.classificationOptions,
+    });
+
+    const dispatch = async (perform) => {
+      if (!performableAction.client_action) {
+        return perform();
+      }
+
+      const actionMethod =
+        this[`client${classify(performableAction.client_action)}`];
+      if (actionMethod) {
+        if (await this.#claimReviewable()) {
+          return actionMethod.call(
+            this,
+            reviewable,
+            perform,
+            classificationOptions
           );
         }
       } else {
-        await performAction();
+        // eslint-disable-next-line no-console
+        console.error(
+          `No handler for ${performableAction.client_action} found`
+        );
+      }
+    };
+
+    try {
+      if (classificationOptions) {
+        await this.reviewableDsa.perform({
+          action: performableAction,
+          reviewable,
+          options: classificationOptions,
+          modalClass,
+          claim: () => this.#claimReviewable(),
+          dispatch,
+          performAction,
+        });
+      } else {
+        await dispatch(performAction);
       }
     } catch (error) {
       popupAjaxError(error);
@@ -717,24 +783,37 @@ export default class ReviewableItem extends Component {
       this.args.remove(result.remove_reviewable_ids);
     } else {
       if (this.args.updateStatuses && result.reviewable_updates) {
-        this.args.updateStatuses(result.reviewable_updates);
+        this.args.updateStatuses(
+          result.reviewable_updates,
+          result.remove_reviewable_ids?.filter((id) => id !== reviewable.id)
+        );
       }
 
       return this.store.find("reviewable", reviewable.id);
     }
   }
 
-  _penalize(adminToolMethod, reviewable, performAction) {
+  _penalize(adminToolMethod, reviewable, performAction, dsaClassification) {
     if (!this.adminTools) {
       return;
     }
 
-    return this.adminTools[adminToolMethod](reviewable.target_created_by, {
-      postId: reviewable.post_id,
-      postEdit: reviewable.raw ?? reviewable.payload?.raw,
-      reviewableId: reviewable.id,
-      perform: performAction,
-    });
+    return this.adminTools[adminToolMethod](
+      reviewable.target_created_by ?? reviewable.target_user,
+      {
+        postId: reviewable.post_id,
+        postEdit: reviewable.raw ?? reviewable.payload?.raw,
+        canRemoveProfileContent: reviewable.bundled_actions?.some((bundle) =>
+          bundle.actions.some(
+            (bundledAction) =>
+              bundledAction.server_action === "remove_profile_content"
+          )
+        ),
+        reviewableId: reviewable.id,
+        dsaClassification,
+        perform: performAction,
+      }
+    );
   }
 
   <template>
@@ -768,7 +847,12 @@ export default class ReviewableItem extends Component {
                 {{dIcon "link"}}
               </button>
 
-              {{newReviewableStatus @reviewable.status @reviewable.type}}
+              {{newReviewableStatus
+                @reviewable.status
+                @reviewable.type
+                @reviewable.approval_style
+                @reviewable.answersProblem
+              }}
 
               <span class="reviewable-created-date">
                 {{dFormatDate @reviewable.created_at format="tiny"}}
@@ -792,6 +876,9 @@ export default class ReviewableItem extends Component {
                 {{/each}}
               </div>
             {{else}}
+              {{#if this.capabilities.viewport.sm}}
+                <ReviewableSummary @reviewable={{@reviewable}} />
+              {{/if}}
               <DAsyncContent
                 @asyncData={{this.resolveReviewableComponent}}
                 @context={{@reviewable.type}}
@@ -810,21 +897,6 @@ export default class ReviewableItem extends Component {
               </DAsyncContent>
             {{/if}}
           </div>
-
-          {{#if
-            (and
-              (not this.capabilities.viewport.sm)
-              @reviewable.dsa_classification.statement_ids.length
-            )
-          }}
-            <DButton
-              class="review-item__classify --pending-notice"
-              @action={{this.openClassification}}
-              @icon="clock"
-              @label="dsa_statements.pending"
-              @suffixIcon="chevron-right"
-            />
-          {{/if}}
 
           <div class="review-item__insights">
             <div class="d-nav-submenu">
@@ -875,15 +947,13 @@ export default class ReviewableItem extends Component {
               />
             {{/if}}
           </div>
+
+          {{#unless (or this.editing this.capabilities.viewport.sm)}}
+            <ReviewableSummary @reviewable={{@reviewable}} />
+          {{/unless}}
         </div>
 
-        <div
-          class={{dConcatClass
-            "review-item__aside"
-            (if @reviewable.dsa_classification "--dsa-classification")
-          }}
-        >
-
+        <div class="review-item__aside">
           {{#unless @reviewable.last_performing_username}}
             {{#if this.canPerform}}
               <div class="review-item__moderator-actions">
@@ -914,6 +984,14 @@ export default class ReviewableItem extends Component {
                     @label="review.cancel"
                   />
                 {{else}}
+                  <PluginOutlet
+                    @name="reviewable-before-actions"
+                    @outletArgs={{lazyHash
+                      reviewable=@reviewable
+                      performAction=this.perform
+                      disabled=this.disabled
+                    }}
+                  />
                   {{#each this.primaryBundles as |bundle|}}
                     <ReviewableBundledAction
                       @authorPenalties={{@reviewable.author_penalties}}
@@ -946,6 +1024,11 @@ export default class ReviewableItem extends Component {
                   {{/if}}
                 {{/if}}
               </div>
+            {{else}}
+              <PluginOutlet
+                @name="reviewable-before-actions"
+                @outletArgs={{lazyHash reviewable=@reviewable disabled=true}}
+              />
             {{/if}}
           {{/unless}}
 
@@ -969,19 +1052,7 @@ export default class ReviewableItem extends Component {
             </div>
           {{/if}}
 
-          {{#if
-            (and
-              this.capabilities.viewport.sm
-              @reviewable.dsa_classification.statement_ids.length
-            )
-          }}
-            {{#each (array @reviewable) as |reviewable|}}
-              <DsaStatementClassification
-                @classificationOptions={{@classificationOptions}}
-                @reviewable={{reviewable}}
-              />
-            {{/each}}
-          {{else if (and @showHelp (not @reviewable.dsa_classification))}}
+          {{#if @showHelp}}
             <ReviewableHelpResources />
           {{/if}}
         </div>

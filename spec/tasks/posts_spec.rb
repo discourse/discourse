@@ -77,6 +77,43 @@ RSpec.describe "Post rake tasks" do
     end
   end
 
+  describe "recover_uploads_from_index" do
+    let(:uploads_url) { "/uploads/#{RailsMultisite::ConnectionManagement.current_db}" }
+    let(:index_path) { Rails.public_path.join("uploads/all_the_files") }
+
+    before { FileUtils.mkdir_p(index_path.dirname) }
+    after { FileUtils.rm_f(index_path) }
+
+    it "does not run shell commands embedded in an upload name" do
+      name = "`touch${IFS}injected`".ljust(40, "a")
+      Fabricate(:post, raw: "Broken image at #{uploads_url}/original/1X/#{name}.png")
+      File.write(index_path, "")
+
+      Dir.mktmpdir do |dir|
+        output =
+          Dir.chdir(dir) { capture_stdout { invoke_rake_task("posts:recover_uploads_from_index") } }
+
+        expect(Dir.children(dir)).to be_empty
+        expect(output).to include("invalid file name")
+      end
+    end
+
+    it "recovers an upload listed in the index" do
+      name = SecureRandom.hex(20)
+      indexed_file = Rails.public_path.join(Discourse.store.upload_path, "original/1X/#{name}.png")
+      FileUtils.mkdir_p(indexed_file.dirname)
+      FileUtils.cp(file_from_fixtures("logo.png").path, indexed_file)
+      File.write(index_path, "./#{indexed_file.relative_path_from(index_path.dirname)}\n")
+      post = Fabricate(:post, raw: "Broken image at #{uploads_url}/original/1X/#{name}.png")
+
+      invoke_rake_task("posts:recover_uploads_from_index")
+
+      expect(post.reload.raw).to eq("Broken image at #{Upload.last.url}")
+    ensure
+      FileUtils.rm_f(indexed_file)
+    end
+  end
+
   describe "posts:reorder_posts" do
     fab!(:topic)
 

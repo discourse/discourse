@@ -13,8 +13,25 @@ class User::Action::CreateFromVerifiedEmail < Service::ActionBase
     raise Discourse::SiteArchived if SiteSetting.site_archived
 
     user = User.where(staged: true).with_email(email).first
-    user&.unstage!
-    user ||= User.new
+    if user
+      user.with_lock do
+        if !user.staged? || !user.user_emails.where(email: email).exists?
+          user.errors.add(:base, I18n.t("login.something_already_taken"))
+          raise ActiveRecord::RecordInvalid.new(user)
+        end
+
+        create_user(user)
+      end
+    else
+      create_user(User.new)
+    end
+  end
+
+  private
+
+  def create_user(user)
+    user.active = false
+    user.unstage!
 
     user.attributes = {
       email: email,
@@ -38,19 +55,17 @@ class User::Action::CreateFromVerifiedEmail < Service::ActionBase
     user.tap(&:save)
   end
 
-  private
-
   def assign_user_fields(user)
     return if user_fields.blank?
 
     fields = user.custom_fields
     UserField
       .where(show_on_signup: true)
-      .pluck(:id)
-      .each do |field_id|
-        value = user_fields[field_id.to_s]
+      .includes(:user_field_options)
+      .each do |field|
+        value = UserCreator.clean_custom_field_values(field, user_fields[field.id.to_s])
         value = nil if value == "false"
-        fields["#{User::USER_FIELD_PREFIX}#{field_id}"] = value[
+        fields["#{User::USER_FIELD_PREFIX}#{field.id}"] = value[
           0...UserField.max_length
         ] if value.present?
       end

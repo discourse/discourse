@@ -39,7 +39,7 @@ RSpec.describe DiscourseAi::AiHelper::Assistant do
         "It is imperative that you write your answer in Korean (한국어), you are interacting with a Korean (한국어) speaking user. Leave tag names in English.",
       )
 
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       user.update!(locale: "he")
 
       expect(assistant.custom_locale_instructions(user, false)).to eq(
@@ -49,7 +49,7 @@ RSpec.describe DiscourseAi::AiHelper::Assistant do
 
     it "returns sytstem instructions using Site locale if force_default_locale is true" do
       SiteSetting.default_locale = "ko"
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       user.update!(locale: "he")
 
       expect(assistant.custom_locale_instructions(user, true)).to eq(
@@ -235,7 +235,7 @@ RSpec.describe DiscourseAi::AiHelper::Assistant do
   end
 
   describe("#attach_user_context") do
-    before { SiteSetting.allow_user_locale = true }
+    before { SiteSetting.allowed_user_locales = "all" }
 
     let(:context) { DiscourseAi::Agents::BotContext.new(user: user) }
 
@@ -435,6 +435,19 @@ RSpec.describe DiscourseAi::AiHelper::Assistant do
         response = streaming_assistant.generate_and_send_prompt(mode, english_text, user)
 
         expect(response[:suggestions]).to eq(["First paragraph.\n\nDo a 2-pass on every message."])
+      end
+
+      it "returns the suggestion without a diff when the diff exceeds the comparison budget" do
+        suggestion = "A completely different sentence."
+
+        response =
+          DiscourseAi::Completions::Llm.with_prepared_responses([suggestion]) do
+            stub_const(ONPDiff, :MAX_COMPARISON_BUDGET, 1) do
+              assistant.generate_and_send_prompt(mode, english_text, user)
+            end
+          end
+
+        expect(response).to eq(type: :diff, suggestions: [suggestion], diff: nil)
       end
     end
   end

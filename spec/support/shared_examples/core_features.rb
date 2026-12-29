@@ -8,235 +8,205 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
 
   let(:composer) { PageObjects::Components::Composer.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:topic_list) { PageObjects::Components::TopicList.new }
+  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
-  if skip_examples.exclude?(:login)
-    describe "Login" do
-      let(:login_form) { PageObjects::Pages::Login.new }
+  def return_home
+    logo = PageObjects::Components::Logo.new
+    logo.link_visible? ? logo.click : visit("/")
+  end
 
-      before { EmailToken.confirm(Fabricate(:email_token, user: active_user).token) }
+  read_topics = (skip_examples & %i[topics topics:read]).empty?
+  reply_to_topic = (skip_examples & %i[topics topics:reply]).empty?
+  create_topic = (skip_examples & %i[topics topics:create]).empty?
+  like_post = skip_examples.exclude?(:likes)
+  test_login = skip_examples.exclude?(:login)
+  test_profile = skip_examples.exclude?(:profile)
+  quick_search = (skip_examples & %i[search search:quick_search]).empty?
+  full_page_search = (skip_examples & %i[search search:full_page]).empty?
+  test_search = full_page_search || quick_search
+  topic_actions = read_topics || like_post || reply_to_topic
+  has_logged_in_steps = test_profile || topic_actions || create_topic || test_search
 
-      it "logs in" do
+  fab!(:profile_user, :user) if test_profile
+
+  let(:login_form) { PageObjects::Pages::Login.new } if test_login
+  let(:user_menu) { PageObjects::Components::UserMenu.new } if test_profile
+  let(:search_page) { PageObjects::Pages::Search.new } if test_search
+
+  def run_search(full_page:, quick:)
+    visit(full_page ? "/search" : "/")
+
+    if full_page
+      search_page.type_in_search(topics.first.title)
+      search_page.click_search_button
+      expect(search_page).to have_search_result
+    end
+
+    if quick
+      return_home if full_page
+      search_page.click_search_icon
+      search_page.type_in_search_menu(topics.first.title)
+      search_page.click_search_menu_link
+      expect(search_page).to have_topic_title_for_first_search_result(topics.first.title)
+    end
+  end
+
+  example_title =
+    if test_login || has_logged_in_steps
+      "supports core features as a guest and while logged in"
+    else
+      "loads the expected plugin scripts as a guest"
+    end
+
+  it example_title do
+    UserStat.where(user_id: profile_user.id).update_all(post_count: 1) if test_profile
+
+    enabled_plugins = Discourse.plugins.filter(&:enabled?)
+
+    visit("/")
+    expect(page).to have_css("div.discourse-root", visible: :all) # Themes might hide it
+    expect(page).to have_css("header .login-button", visible: true) if test_login
+
+    plugin_script_tags =
+      page
+        .all(
+          "script[data-plugin-name], link[rel=modulepreload][data-plugin-name]",
+          visible: :all,
+          minimum: 0,
+        )
+        .map { |tag| tag["data-plugin-name"] }
+
+    enabled_plugins.each do |plugin|
+      if plugin.js_asset_exists?
+        expect(plugin_script_tags).to include(plugin.name)
+      else
+        expect(plugin_script_tags).not_to include(plugin.name)
+      end
+    end
+
+    if read_topics
+      expect(topic_list).to have_topics(count: 4)
+      sidebar.find_section("categories").click_link(category.name)
+      expect(topic_list).to have_topics(count: 3)
+
+      return_home
+      expect(topic_list).to have_topics(count: 4)
+      click_on(topics.first.title)
+      expect(topic_page).to have_topic_title(topics.first.title)
+      expect(page).to have_content(topics.first.first_post.raw)
+    end
+
+    default_welcome_banner = false
+    if test_search
+      with_search_indexer_enabled { topics.each { SearchIndexer.index(it, force: true) } }
+      if quick_search
+        default_welcome_banner =
+          SiteSetting.theme_site_settings[Theme.find_default.id][:enable_welcome_banner]
+        if default_welcome_banner
+          Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: false)
+        end
+      end
+
+      run_search(full_page: full_page_search, quick: quick_search)
+
+      if quick_search && default_welcome_banner
+        Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: true)
+      end
+    end
+
+    if test_profile
+      visit("/u/#{profile_user.username}/summary")
+      expect(page).to have_content(profile_user.name)
+      expect(page).to have_content("Activity")
+    end
+
+    if test_login
+      active_user.activate
+      expect(page).to have_css("header .login-button", visible: true)
+      login_form.open_from_header
+      login_form.fill(username: active_user.username, password: "secure_password").click_login
+      expect(page).to have_css(".current-user", visible: true)
+    elsif has_logged_in_steps
+      sign_in(active_user)
+      if test_profile
+        visit("/u/#{profile_user.username}/summary")
+      elsif topic_actions || create_topic
         visit("/")
-        login_form.open
-        login_form.fill_username(active_user.username)
-        login_form.fill_password("secure_password")
-        login_form.click_login
-        expect(page).to have_css(".current-user", visible: true)
+      end
+    end
+
+    if test_profile
+      expect(page).to have_current_path("/u/#{profile_user.username}/summary")
+      expect(page).to have_content(profile_user.name)
+      expect(page).to have_css(
+        ".compose-pm[aria-label='#{I18n.t("js.user.private_message_user", username: profile_user.username)}']",
+      )
+
+      user_menu.open.click_profile_tab.click_summary
+      expect(page).to have_current_path("/u/#{active_user.username}/summary")
+      expect(page).to have_content(active_user.name)
+      expect(page).to have_content("Preferences")
+    end
+
+    if topic_actions
+      visit("/") if test_profile || read_topics || test_search
+
+      if read_topics
+        expect(topic_list).to have_topics(count: 4)
+        sidebar.find_section("categories").click_link(category.name)
+        expect(topic_list).to have_topics(count: 3)
+        return_home
+        expect(topic_list).to have_topics(count: 4)
       end
 
-      it "displays a login button in the header" do
+      click_on(topics.first.title)
+      expect(topic_page).to have_topic_title(topics.first.title) if read_topics
+      expect(page).to have_content(topics.first.first_post.raw) if read_topics || reply_to_topic
+
+      if like_post
+        first_post = topics.first.first_post
+        topic_page.click_like_reaction_for(first_post)
+        expect(topic_page).to have_like_count_for(first_post, 1)
+      end
+
+      if reply_to_topic
+        within(".actions") { click_button("Reply") }
+        composer.focus
+        send_keys("This is a long enough reply.")
+        expect(page).to have_css(".d-editor-preview p", visible: true)
+        within(".save-or-cancel") { click_button("Reply") }
+        expect(topic_page).to have_post_content(
+          post_number: 2,
+          content: "This is a long enough reply.",
+        )
+      end
+    end
+
+    if create_topic
+      if topic_actions
+        return_home
+      elsif test_profile || test_search
         visit("/")
-        expect(page).to have_css("header .login-button", visible: true)
       end
+
+      find("#create-topic", visible: true).click
+      composer.fill_title("This is a new topic")
+      composer.fill_content("This is a long enough sentence.")
+      expect(page).to have_css(".d-editor-preview p", visible: true)
+      within(".save-or-cancel") { click_button("Create Topic") }
+      expect(topic_page).to have_topic_title("This is a new topic")
+      expect(topic_page).to have_post_content(
+        post_number: 1,
+        content: "This is a long enough sentence.",
+      )
     end
-  end
 
-  if skip_examples.exclude?(:topics)
-    describe "Topics" do
-      if skip_examples.exclude?(:"topics:read")
-        context "with an anonymous user" do
-          before { visit "/" }
-
-          it "lists latest topics" do
-            expect(page).to have_css(".topic-list-item", count: 4)
-          end
-
-          it "lists topics for a category" do
-            within("#sidebar-section-content-categories") { click_on("General") }
-            expect(page).to have_css(".topic-list-item", count: 3)
-          end
-
-          it "displays a specific topic" do
-            click_on(topics.first.title)
-            expect(page).to have_content(topics.first.title)
-            expect(page).to have_content(topics.first.first_post.raw)
-          end
-        end
-      end
-
-      context "with a logged in user" do
-        before do
-          sign_in(active_user)
-          visit "/"
-        end
-
-        if skip_examples.exclude?(:"topics:read")
-          it "lists latest topics" do
-            expect(page).to have_css(".topic-list-item", count: 4)
-          end
-
-          it "lists topics for a category" do
-            within("#sidebar-section-content-categories") { click_on("General") }
-            expect(page).to have_css(".topic-list-item", count: 3)
-          end
-
-          it "displays a specific topic" do
-            click_on(topics.first.title)
-            expect(page).to have_content(topics.first.title)
-            expect(page).to have_content(topics.first.first_post.raw)
-          end
-        end
-
-        if skip_examples.exclude?(:"topics:reply")
-          it "replies in a topic" do
-            click_on(topics.first.title)
-            expect(page).to have_content(topics.first.first_post.raw)
-            within(".actions") { click_button("Reply") }
-            composer.focus
-            send_keys("This is a long enough reply.")
-            expect(page).to have_css(".d-editor-preview p", visible: true)
-            within(".save-or-cancel") { click_button("Reply") }
-            expect(page).to have_content("This is a long enough reply.")
-          end
-        end
-
-        if skip_examples.exclude?(:"topics:create")
-          it "creates a new topic" do
-            find("#create-topic", visible: true).click
-            composer.fill_title("This is a new topic")
-            composer.fill_content("This is a long enough sentence.")
-            expect(page).to have_css(".d-editor-preview p", visible: true)
-            within(".save-or-cancel") { click_button("Create Topic") }
-            expect(page).to have_content("This is a new topic")
-            expect(page).to have_content("This is a long enough sentence.")
-          end
-        end
-      end
-    end
-  end
-
-  if skip_examples.exclude?(:likes)
-    describe "Likes" do
-      before do
-        sign_in(active_user)
-        visit "/"
-      end
-
-      it "likes a post" do
-        click_on(topics.first.title)
-        topic_page.click_like_reaction_for(topics.first.posts.first)
-        expect(topic_page).to have_like_count_for(topics.first.posts.first, 1)
-      end
-    end
-  end
-
-  if skip_examples.exclude?(:profile)
-    describe "User profile" do
-      fab!(:user)
-
-      before { UserStat.update_all(post_count: 1) }
-
-      context "with an anonymous user" do
-        it "displays a user’s profile" do
-          visit("/u/#{user.username}/summary")
-          expect(page).to have_content(user.name)
-          expect(page).to have_content("Activity")
-        end
-      end
-
-      context "with a logged in user" do
-        before { sign_in(active_user) }
-
-        it "displays a user’s profile" do
-          visit("/u/#{user.username}/summary")
-          expect(page).to have_content(user.name)
-          expect(page).to have_content("Message")
-        end
-
-        it "displays the user’s own profile" do
-          visit("/u/#{active_user.username}/summary")
-          expect(page).to have_content(active_user.name)
-          expect(page).to have_content("Preferences")
-        end
-      end
-    end
-  end
-
-  if skip_examples.exclude?(:search)
-    describe "Search" do
-      let(:search_page) { PageObjects::Pages::Search.new }
-
-      before do
-        SearchIndexer.enable
-        topics.each { SearchIndexer.index(it, force: true) }
+    if test_search
+      if quick_search && default_welcome_banner
         Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: false)
       end
-
-      after { SearchIndexer.disable }
-
-      context "with an anonymous user" do
-        if skip_examples.exclude?(:"search:quick_search")
-          it "searches using the quick search" do
-            visit("/")
-            search_page.click_search_icon
-            search_page.type_in_search_menu(topics.first.title)
-            search_page.click_search_menu_link
-            expect(search_page).to have_topic_title_for_first_search_result(topics.first.title)
-          end
-        end
-
-        if skip_examples.exclude?(:"search:full_page")
-          it "searches using the full page search" do
-            visit("/search")
-
-            search_page.type_in_search(topics.first.title)
-            search_page.click_search_button
-
-            expect(search_page).to have_search_result
-          end
-        end
-      end
-
-      context "with a logged in user" do
-        before { sign_in(active_user) }
-
-        if skip_examples.exclude?(:"search:quick_search")
-          it "searches using the quick search" do
-            visit("/")
-            search_page.click_search_icon
-            search_page.type_in_search_menu(topics.first.title)
-            search_page.click_search_menu_link
-            expect(search_page).to have_topic_title_for_first_search_result(topics.first.title)
-          end
-        end
-
-        if skip_examples.exclude?(:"search:full_page")
-          it "searches using the full page search" do
-            visit("/search")
-
-            search_page.type_in_search(topics.first.title)
-            search_page.click_search_button
-
-            expect(search_page).to have_search_result
-          end
-        end
-      end
-    end
-  end
-
-  describe "plugin javascript assets" do
-    it "has expected javascript asset" do
-      enabled_plugins = Discourse.plugins.filter(&:enabled?)
-
-      visit "/"
-      expect(page).to have_css("div.discourse-root", visible: :all) # Themes might hide it
-
-      plugin_script_tags =
-        page
-          .all(
-            "script[data-plugin-name], link[rel=modulepreload][data-plugin-name]",
-            visible: :all,
-            minimum: 0,
-          )
-          .map { |tag| tag["data-plugin-name"] }
-
-      enabled_plugins.each do |plugin|
-        if plugin.js_asset_exists?
-          expect(plugin_script_tags).to include(plugin.name)
-        else
-          expect(plugin_script_tags).not_to include(plugin.name)
-        end
-      end
+      run_search(full_page: full_page_search, quick: quick_search)
     end
   end
 end

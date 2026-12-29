@@ -60,11 +60,12 @@ expectTypeOf(dashboard).toExtend<EmberObject>();
 expectTypeOf(dashboard).not.toExtend<RestModel>();
 expectTypeOf(dashboard).not.toExtend<LegacyArrayLikeObject<unknown>>();
 expectTypeOf(AdminDashboard.fetch()).resolves.toEqualTypeOf<AdminDashboard>();
-AdminDashboard.fetch({
-  startDate: new Date("2026-09-28"),
-  endDate: new Date("2026-10-28"),
-});
-AdminDashboard.fetch({ startDate: new Date("2026-09-28") });
+expectTypeOf(
+  AdminDashboard.fetchSection("traffic", {
+    startDate: new Date("2026-09-28"),
+    endDate: new Date("2026-10-28"),
+  })
+).resolves.toEqualTypeOf<{ id: string; data: unknown }>();
 expectTypeOf(
   AdminDashboard.fetchProblems()
 ).resolves.toEqualTypeOf<AdminDashboard>();
@@ -73,8 +74,10 @@ expectTypeOf(dashboard.loaded).toEqualTypeOf<boolean | undefined>();
 // The general tab and the version check in the index payload were removed with the old dashboard.
 expectTypeOf(AdminDashboard).not.toHaveProperty("fetchGeneral");
 expectTypeOf(dashboard).not.toHaveProperty("version_check");
-expectTypeOf(dashboard.sections).toEqualTypeOf<
-  { id: string; data?: unknown; error?: boolean }[] | undefined
+expectTypeOf(dashboard.sections).toEqualTypeOf<{ id: string }[] | undefined>();
+expectTypeOf(dashboard.layout).toEqualTypeOf<
+  | { highlights?: string[]; reports?: { rows: number; cols: number }[] }
+  | undefined
 >();
 expectTypeOf(dashboard.configuration).toEqualTypeOf<
   { sections: { id: string; visible: boolean }[] } | undefined
@@ -127,6 +130,7 @@ AdminPlugin.create({
   },
   enabled: false,
   enabled_setting: "discourse_adplugin_enabled",
+  use_horizontal_settings_form: true,
   has_settings: true,
   has_only_enabled_setting: false,
   humanized_name: "Ad Plugin",
@@ -181,6 +185,12 @@ expectTypeOf(plugin.adminRoute).toEqualTypeOf<
   | undefined
 >();
 expectTypeOf(plugin.useNewShowRoute).toEqualTypeOf<boolean | undefined>();
+expectTypeOf(plugin.useHorizontalSettingsForm).toEqualTypeOf<
+  boolean | undefined
+>();
+expectTypeOf<
+  AdminPluginPayload["use_horizontal_settings_form"]
+>().toEqualTypeOf<boolean>();
 expectTypeOf(plugin.snakeCaseName).toEqualTypeOf<string>();
 expectTypeOf(plugin.dasherizedName).toEqualTypeOf<string>();
 expectTypeOf(plugin.translatedCategoryName).toEqualTypeOf<string | undefined>();
@@ -209,6 +219,7 @@ const localDates = {
   },
   enabled: true,
   enabled_setting: "discourse_local_dates_enabled",
+  use_horizontal_settings_form: false,
   has_settings: true,
   has_only_enabled_setting: false,
   humanized_name: "Local dates",
@@ -232,6 +243,7 @@ const checklist = {
   url: "https://github.com/discourse/discourse/tree/main/plugins/checklist",
   enabled: true,
   enabled_setting: "checklist_enabled",
+  use_horizontal_settings_form: false,
   has_settings: true,
   has_only_enabled_setting: true,
   humanized_name: "Checklist",
@@ -253,6 +265,7 @@ const thirdParty = {
   about: null,
   version: null,
   enabled: true,
+  use_horizontal_settings_form: false,
   has_settings: false,
   has_only_enabled_setting: false,
   humanized_name: "My plugin",

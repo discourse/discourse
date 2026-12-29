@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -12,7 +11,7 @@ export default class FKErrorsSummary extends Component {
 
     const container = document.getElementById(href.slice(1));
     const focusable = container?.querySelector(
-      "input, select, textarea, button, [tabindex]:not([tabindex='-1'])"
+      "input:not([type='hidden'], [hidden]), select, textarea, button, [tabindex]:not([tabindex='-1'])"
     );
 
     if (focusable) {

@@ -1,34 +1,47 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
+import liveLog from "discourse/plugins/live/discourse/lib/live/logger";
 import BackgroundBlurManager from "../../lib/live/background-blur.js";
+import deferred from "../../lib/live/deferred.js";
 import {
   cameraConstraints,
   enumerateVideoDevices,
   SYSTEM_DEFAULT_DEVICE_ID,
 } from "../../lib/live/media-devices.js";
+import { activeLiveVideoProcessor } from "../../lib/live/media-processors.js";
+import SelectLiveDevice from "../live/select-live-device.gjs";
 
 export default class LiveVideoSettingsModal extends Component {
   @service liveWebrtc;
+  @service siteSettings;
 
   @tracked videoDevices = [];
   @tracked previewStream = null;
   @tracked previewError = false;
   @tracked busy = false;
-
+  @tracked cameraWithheld = false;
   #previewRawStream = null;
-  #previewBlur = null;
+
+  #previewProcessor = null;
+  #previewProcessorId = null;
   #previewEpoch = 0;
+
+  /** Settles at the first device listing, so a select asked before it waits instead of reading an empty list. */
+  #firstListing = deferred();
+
   #onDeviceChange = () => this.refreshDevices();
+  @tracked _devicesListed = false;
 
   constructor() {
     super(...arguments);
@@ -111,6 +124,13 @@ export default class LiveVideoSettingsModal extends Component {
       : this.previewStream;
   }
 
+  /** The cameras once listed, or a promise of them until the first listing. */
+  get cameraChoices() {
+    return this._devicesListed
+      ? this.videoDevices
+      : this.#firstListing.promise.then(() => this.videoDevices);
+  }
+
   async startPreview() {
     this.#stopPreview();
     const epoch = ++this.#previewEpoch;
@@ -128,6 +148,7 @@ export default class LiveVideoSettingsModal extends Component {
       if (!this.isDestroying) {
         this.previewError = true;
       }
+      await this.refreshDevices();
       return;
     }
 
@@ -142,10 +163,11 @@ export default class LiveVideoSettingsModal extends Component {
   }
 
   async refreshDevices() {
-    const inputs = await enumerateVideoDevices();
+    const { inputs, withheld } = await enumerateVideoDevices();
     if (this.isDestroying) {
       return;
     }
+    this.cameraWithheld = withheld;
 
     this.videoDevices = [
       {
@@ -154,6 +176,8 @@ export default class LiveVideoSettingsModal extends Component {
       },
       ...inputs,
     ];
+    this._devicesListed = true;
+    this.#firstListing.resolve();
   }
 
   @action
@@ -195,30 +219,76 @@ export default class LiveVideoSettingsModal extends Component {
   onAmountChange(event) {
     const value = parseInt(event.target.value, 10);
     this.liveWebrtc.setVideoBlurAmount(value);
-    this.#previewBlur?.setAmount(value);
+    if (this.#previewProcessorId === "background-blur") {
+      this.#previewProcessor?.setAmount?.(value);
+    }
+  }
+
+  @action
+  async refreshPreview() {
+    if (!this.usingLiveStream) {
+      await this.#applyPreviewEffect();
+    }
   }
 
   async #applyPreviewEffect(epoch = this.#previewEpoch) {
-    this.#previewBlur?.teardown();
-    this.#previewBlur = null;
+    this.#previewProcessor?.teardown();
+    this.#previewProcessor = null;
+    this.#previewProcessorId = null;
 
     if (!this.#previewRawStream) {
       return;
     }
 
+    const rawStream = this.#previewRawStream;
+    const external = activeLiveVideoProcessor();
+    if (external) {
+      let manager;
+      try {
+        manager = external.create();
+        const processed = await manager.setup(rawStream);
+        if (epoch !== this.#previewEpoch || this.isDestroying) {
+          manager.teardown();
+          return;
+        }
+        this.#previewProcessor = manager;
+        this.#previewProcessorId = external.id;
+        this.previewStream = processed;
+        return;
+      } catch (error) {
+        liveLog.warn(
+          `[live] failed to start preview for video processor "${external.id}"`,
+          error
+        );
+        try {
+          manager?.teardown?.();
+        } catch {
+          // ignore
+        }
+        if (epoch === this.#previewEpoch && !this.isDestroying) {
+          external.onFailure?.(error);
+        }
+      }
+
+      if (epoch !== this.#previewEpoch || this.isDestroying) {
+        return;
+      }
+    }
+
     if (this.blurEnabled && this.blurUsable) {
       const manager = new BackgroundBlurManager();
-      const rawStream = this.#previewRawStream;
       try {
         const processed = await manager.setup(rawStream, this.blurAmount);
         if (epoch !== this.#previewEpoch || this.isDestroying) {
           manager.teardown();
           return;
         }
-        this.#previewBlur = manager;
+        this.#previewProcessor = manager;
+        this.#previewProcessorId = "background-blur";
         this.previewStream = processed;
         return;
-      } catch {
+      } catch (error) {
+        liveLog.warn("[live] failed to start background blur preview", error);
         manager.teardown();
       }
 
@@ -232,8 +302,9 @@ export default class LiveVideoSettingsModal extends Component {
 
   #stopPreview() {
     this.#previewEpoch++;
-    this.#previewBlur?.teardown();
-    this.#previewBlur = null;
+    this.#previewProcessor?.teardown();
+    this.#previewProcessor = null;
+    this.#previewProcessorId = null;
 
     if (this.#previewRawStream) {
       this.#previewRawStream.getTracks().forEach((track) => track.stop());
@@ -247,6 +318,7 @@ export default class LiveVideoSettingsModal extends Component {
     <DModal
       class="live-video-settings-modal"
       @closeModal={{@closeModal}}
+      @inline={{@inline}}
       @title={{i18n "live.video_settings.title"}}
     >
       <:body>
@@ -271,30 +343,62 @@ export default class LiveVideoSettingsModal extends Component {
           </div>
 
           <div class="live-video-settings__field">
-            <label class="live-video-settings__label">
+            <label
+              class="live-video-settings__label"
+              id="live-video-settings-camera-label"
+            >
               {{i18n "live.video_settings.camera"}}
             </label>
-            <ComboBox
-              class="live-video-settings__camera-select"
-              @content={{this.videoDevices}}
-              @onChange={{this.onCameraChange}}
-              @options={{hash none=false}}
-              @value={{this.liveWebrtc.videoInputDeviceId}}
-            />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <SelectLiveDevice
+                class="live-video-settings__camera-select"
+                @ariaLabelledBy="live-video-settings-camera-label"
+                @devices={{this.cameraChoices}}
+                @kind="videoinput"
+                @onChange={{this.onCameraChange}}
+                @value={{this.liveWebrtc.videoInputDeviceId}}
+                @withheld={{this.cameraWithheld}}
+              />
+            {{else}}
+              <ComboBox
+                class="live-video-settings__camera-select"
+                @content={{this.videoDevices}}
+                @onChange={{this.onCameraChange}}
+                @options={{hash none=false}}
+                @value={{this.liveWebrtc.videoInputDeviceId}}
+              />
+            {{/if}}
           </div>
 
           {{#if this.showCameraQuality}}
             <div class="live-video-settings__field">
-              <label class="live-video-settings__label">
+              <label
+                class="live-video-settings__label"
+                id="live-video-settings-camera-quality-label"
+              >
                 {{i18n "live.video_settings.camera_quality"}}
               </label>
-              <ComboBox
-                class="live-video-settings__camera-quality-select"
-                @content={{this.cameraQualityOptions}}
-                @onChange={{this.onCameraQualityChange}}
-                @options={{hash none=false}}
-                @value={{this.liveWebrtc.cameraQuality}}
-              />
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="live-video-settings__camera-quality-select"
+                  @ariaLabelledBy="live-video-settings-camera-quality-label"
+                  @clearMode="never"
+                  @onChange={{this.onCameraQualityChange}}
+                  @options={{this.cameraQualityOptions}}
+                  @value={{this.liveWebrtc.cameraQuality}}
+                  @variant="static"
+                />
+              {{else}}
+                <ComboBox
+                  class="live-video-settings__camera-quality-select"
+                  @content={{this.cameraQualityOptions}}
+                  @onChange={{this.onCameraQualityChange}}
+                  @options={{hash none=false}}
+                  @value={{this.liveWebrtc.cameraQuality}}
+                />
+              {{/if}}
               <p class="live-video-settings__hint">
                 {{i18n "live.video_settings.camera_quality_hint"}}
               </p>
@@ -303,16 +407,32 @@ export default class LiveVideoSettingsModal extends Component {
 
           {{#if this.showScreenQuality}}
             <div class="live-video-settings__field">
-              <label class="live-video-settings__label">
+              <label
+                class="live-video-settings__label"
+                id="live-video-settings-screen-quality-label"
+              >
                 {{i18n "live.video_settings.screen_quality"}}
               </label>
-              <ComboBox
-                class="live-video-settings__screen-quality-select"
-                @content={{this.screenQualityOptions}}
-                @onChange={{this.liveWebrtc.setScreenQuality}}
-                @options={{hash none=false}}
-                @value={{this.liveWebrtc.screenQuality}}
-              />
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="live-video-settings__screen-quality-select"
+                  @ariaLabelledBy="live-video-settings-screen-quality-label"
+                  @clearMode="never"
+                  @onChange={{this.liveWebrtc.setScreenQuality}}
+                  @options={{this.screenQualityOptions}}
+                  @value={{this.liveWebrtc.screenQuality}}
+                  @variant="static"
+                />
+              {{else}}
+                <ComboBox
+                  class="live-video-settings__screen-quality-select"
+                  @content={{this.screenQualityOptions}}
+                  @onChange={{this.liveWebrtc.setScreenQuality}}
+                  @options={{hash none=false}}
+                  @value={{this.liveWebrtc.screenQuality}}
+                />
+              {{/if}}
               <p class="live-video-settings__hint">
                 {{i18n "live.video_settings.screen_quality_hint"}}
               </p>
@@ -320,16 +440,32 @@ export default class LiveVideoSettingsModal extends Component {
           {{/if}}
 
           <div class="live-video-settings__field">
-            <label class="live-video-settings__label">
+            <label
+              class="live-video-settings__label"
+              id="live-video-settings-screen-content-label"
+            >
               {{i18n "live.video_settings.screen_content"}}
             </label>
-            <ComboBox
-              class="live-video-settings__screen-content-select"
-              @content={{this.screenContentOptions}}
-              @onChange={{this.liveWebrtc.setScreenContent}}
-              @options={{hash none=false}}
-              @value={{this.liveWebrtc.screenContent}}
-            />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="live-video-settings__screen-content-select"
+                @ariaLabelledBy="live-video-settings-screen-content-label"
+                @clearMode="never"
+                @onChange={{this.liveWebrtc.setScreenContent}}
+                @options={{this.screenContentOptions}}
+                @value={{this.liveWebrtc.screenContent}}
+                @variant="static"
+              />
+            {{else}}
+              <ComboBox
+                class="live-video-settings__screen-content-select"
+                @content={{this.screenContentOptions}}
+                @onChange={{this.liveWebrtc.setScreenContent}}
+                @options={{hash none=false}}
+                @value={{this.liveWebrtc.screenContent}}
+              />
+            {{/if}}
             <p class="live-video-settings__hint">
               {{i18n "live.video_settings.screen_content_hint"}}
             </p>
@@ -370,6 +506,16 @@ export default class LiveVideoSettingsModal extends Component {
               </div>
             {{/if}}
           {{/if}}
+
+          <PluginOutlet
+            @name="live-video-settings-after-blur"
+            @outletArgs={{lazyHash
+              refreshPreview=this.refreshPreview
+              busy=this.busy
+              usingLiveStream=this.usingLiveStream
+              closeModal=@closeModal
+            }}
+          />
         </div>
       </:body>
     </DModal>

@@ -88,9 +88,6 @@ tr_TR:
         save: "Kanalı Kaydet"
         cancel: "İptal et"
         provider: "Sağlayıcı"
-        channel_validation:
-          ok: "Geçerli"
-          fail: "Geçersiz biçim"
       edit_rule_modal:
         edit_title: Kuralı düzenle
         create_title: Kural oluştur

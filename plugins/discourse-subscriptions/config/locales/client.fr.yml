@@ -404,6 +404,8 @@ fr:
         confirm_payment: Confirmer le paiement
         success: Retour
       admin:
+        unconfigured: "Stripe n'est pas configuré correctement. Veuillez consulter <a href='%{url}' target='_blank'>la documentation sur Discourse Meta</a> pour en savoir plus."
+        configure_stripe: Accéder aux paramètres
         dashboard:
           title: Tableau de bord
           table:

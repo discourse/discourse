@@ -4,61 +4,85 @@ module Chat
   module McpTools
     class ListChannels
       REQUIRED_SCOPES = %w[chat:read].freeze
+      INPUT_SCHEMA = DiscourseMcp::SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          channels: {
-            type: "array",
-            items:
-              DiscourseMcp::OutputSchema.object(
-                id: DiscourseMcp::OutputSchema::INTEGER,
-                title: DiscourseMcp::OutputSchema::STRING,
-                status: DiscourseMcp::OutputSchema::STRING,
-                direct_message: DiscourseMcp::OutputSchema::BOOLEAN,
-              ),
-          },
+        DiscourseMcp::SchemaDefinition.object(
+          channels:
+            DiscourseMcp::SchemaDefinition.array(
+              items:
+                DiscourseMcp::SchemaDefinition.object(
+                  id: DiscourseMcp::SchemaDefinition.integer,
+                  title: DiscourseMcp::SchemaDefinition.string,
+                  status: DiscourseMcp::SchemaDefinition.string,
+                  direct_message: DiscourseMcp::SchemaDefinition::BOOLEAN,
+                ),
+            ),
         )
 
       def self.call(arguments:, request_context:)
-        result = Chat::ListUserChannels.call(guardian: request_context.guardian)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          list!(user: request_context.user, guardian: request_context.guardian),
+        )
+      end
+
+      def self.list!(user:, guardian:)
+        raise DiscourseMcp::ToolError, "Unable to list chat channels" if !guardian.can_chat?
+        result = Chat::ListUserChannels.call(guardian:)
         raise DiscourseMcp::ToolError, "Unable to list chat channels" if result.failure?
         structured = result.structured
         channels =
           (structured[:public_channels] + structured[:direct_message_channels]).map do |channel|
             {
               id: channel.id,
-              title: channel.title(request_context.user),
+              title: channel.title(user),
               status: channel.status,
               direct_message: channel.direct_message_channel?,
             }
           end
-        DiscourseMcp::ToolHelpers.text_and_structured(channels: channels)
+        { channels: }
       end
     end
 
     class ListMessages
       REQUIRED_SCOPES = %w[chat:read].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          required: ["channel_id"],
+          channel_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          page_size: DiscourseMcp::SchemaDefinition.integer(minimum: 1, maximum: 50, default: 50),
+          target_message_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          direction: DiscourseMcp::SchemaDefinition.string(enum: %w[past future]),
+          target_date: DiscourseMcp::SchemaDefinition.string(format: "date-time"),
+        )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          channel_id: DiscourseMcp::OutputSchema::INTEGER,
-          messages: {
-            type: "array",
-            items:
-              DiscourseMcp::OutputSchema.object(
-                id: DiscourseMcp::OutputSchema::INTEGER,
-                channel_id: DiscourseMcp::OutputSchema::INTEGER,
-                user_id: DiscourseMcp::OutputSchema::INTEGER_OR_NULL,
-                username: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-                message: DiscourseMcp::OutputSchema::STRING,
-                created_at: DiscourseMcp::OutputSchema::STRING,
-                edited: DiscourseMcp::OutputSchema::BOOLEAN,
-                thread_id: DiscourseMcp::OutputSchema::INTEGER_OR_NULL,
-                in_reply_to_id: DiscourseMcp::OutputSchema::INTEGER_OR_NULL,
-              ),
-          },
-          meta: DiscourseMcp::OutputSchema::OBJECT,
+        DiscourseMcp::SchemaDefinition.object(
+          channel_id: DiscourseMcp::SchemaDefinition.integer,
+          messages:
+            DiscourseMcp::SchemaDefinition.array(
+              items:
+                DiscourseMcp::SchemaDefinition.object(
+                  id: DiscourseMcp::SchemaDefinition.integer,
+                  channel_id: DiscourseMcp::SchemaDefinition.integer,
+                  user_id: DiscourseMcp::SchemaDefinition.integer(nullable: true),
+                  username: DiscourseMcp::SchemaDefinition.string(nullable: true),
+                  message: DiscourseMcp::SchemaDefinition.string,
+                  created_at: DiscourseMcp::SchemaDefinition.string,
+                  edited: DiscourseMcp::SchemaDefinition::BOOLEAN,
+                  thread_id: DiscourseMcp::SchemaDefinition.integer(nullable: true),
+                  in_reply_to_id: DiscourseMcp::SchemaDefinition.integer(nullable: true),
+                ),
+            ),
+          meta: DiscourseMcp::SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian),
+        )
+      end
+
+      def self.list!(arguments, guardian:, track_view: true)
+        raise DiscourseMcp::ToolError, "Unable to list chat messages" if !guardian.can_chat?
         result =
           Chat::ListChannelMessages.call(
             params: {
@@ -68,7 +92,10 @@ module Chat
               direction: arguments["direction"],
               target_date: arguments["target_date"],
             },
-            guardian: request_context.guardian,
+            options: {
+              track_view:,
+            },
+            guardian:,
           )
         raise DiscourseMcp::ToolError, "Unable to list chat messages" if result.failure?
         messages =
@@ -86,7 +113,7 @@ module Chat
             }
           end
         metadata = result.metadata || {}
-        DiscourseMcp::ToolHelpers.text_and_structured(
+        {
           channel_id: arguments.fetch("channel_id"),
           messages:,
           meta: {
@@ -95,20 +122,31 @@ module Chat
             can_load_more_future: metadata[:can_load_more_future],
             target_message_id: metadata[:target_message_id] || arguments["target_message_id"],
           },
-        )
+        }
       end
     end
 
     class CreateMessage
       REQUIRED_SCOPES = %w[chat:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          required: %w[channel_id message],
+          channel_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          message: DiscourseMcp::SchemaDefinition.string(min_length: 1),
+          thread_id: DiscourseMcp::SchemaDefinition.integer,
+          reply_to_message_id: DiscourseMcp::SchemaDefinition.integer,
+        )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          id: DiscourseMcp::OutputSchema::INTEGER,
-          channel_id: DiscourseMcp::OutputSchema::INTEGER,
-          created_at: DiscourseMcp::OutputSchema::STRING,
+        DiscourseMcp::SchemaDefinition.object(
+          id: DiscourseMcp::SchemaDefinition.integer,
+          channel_id: DiscourseMcp::SchemaDefinition.integer,
+          created_at: DiscourseMcp::SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
+        if !request_context.guardian.can_chat?
+          raise DiscourseMcp::ToolError, "Unable to create chat message"
+        end
         result =
           Chat::CreateMessage.call(
             params: {

@@ -16,7 +16,7 @@ const CategoriesAndLatestTopics = <template>
       />
     </div>
 
-    <PluginOutlet @connectorTagName="div" @name="extra-categories-column" />
+    <PluginOutlet @name="extra-categories-column" />
   </div>
 </template>;
 

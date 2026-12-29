@@ -71,7 +71,6 @@ const GroupCard = <template>
 
         <span>
           <PluginOutlet
-            @connectorTagName="div"
             @name="group-index-box-after"
             @outletArgs={{lazyHash model=@group}}
           />

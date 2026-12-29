@@ -1,19 +1,18 @@
 import { service } from "@ember/service";
-import type { CapabilitiesService } from "discourse/services/capabilities";
+import type {
+  CapabilitiesService,
+  ViewportBreakpoint,
+} from "discourse/services/capabilities";
 import { BlockCondition } from "./condition.ts";
 import { blockCondition } from "./decorator.ts";
-
-/** A viewport breakpoint name, matching the breakpoints defined in
- *  `capabilities.viewport`. */
-type Breakpoint = "sm" | "md" | "lg" | "xl" | "2xl";
 
 /** Args accepted by the `viewport` condition. */
 interface ViewportConditionArgs {
   /** Minimum breakpoint required (passes at this size and larger). */
-  min?: Breakpoint;
+  min?: ViewportBreakpoint;
 
   /** Maximum breakpoint allowed (passes at this size and smaller). */
-  max?: Breakpoint;
+  max?: ViewportBreakpoint;
 
   /** If true, passes only on touch devices; if false, only on non-touch. */
   touch?: boolean;
@@ -23,7 +22,7 @@ interface ViewportConditionArgs {
  * Available viewport breakpoint names.
  * Values match the breakpoints defined in capabilities.viewport.
  */
-const BREAKPOINTS: readonly Breakpoint[] = Object.freeze([
+const BREAKPOINTS: readonly ViewportBreakpoint[] = Object.freeze([
   "sm",
   "md",
   "lg",
@@ -74,7 +73,7 @@ const BREAKPOINTS: readonly Breakpoint[] = Object.freeze([
   type: "viewport",
   args: {
     // `enum` widens to a mutable `unknown[]`; BREAKPOINTS stays a frozen,
-    // precisely-typed `readonly Breakpoint[]` for use elsewhere in this file.
+    // precisely-typed `readonly ViewportBreakpoint[]` for use elsewhere in this file.
     min: { type: "string", enum: BREAKPOINTS as unknown[] },
     max: { type: "string", enum: BREAKPOINTS as unknown[] },
     touch: { type: "boolean" },

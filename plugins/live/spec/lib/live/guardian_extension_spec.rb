@@ -91,21 +91,87 @@ RSpec.describe Live::GuardianExtension do
     end
   end
 
+  describe "#can_send_live_file?" do
+    before { SiteSetting.live_file_transfer_allowed_groups = Group::AUTO_GROUPS[:trust_level_2] }
+
+    it "requires sender membership, without an administrator bypass" do
+      expect(member.guardian.can_send_live_file?).to eq(true)
+      expect(low_trust_user.guardian.can_send_live_file?).to eq(false)
+      SiteSetting.live_file_transfer_allowed_groups = Fabricate(:group).id
+      expect(staff.guardian.can_send_live_file?).to eq(false)
+    end
+
+    it "requires authentication and live access" do
+      expect(anonymous_guardian.can_send_live_file?).to eq(false)
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:staff]
+      expect(member.guardian.can_send_live_file?).to eq(false)
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users]
+      SiteSetting.live_enabled = false
+      expect(member.guardian.can_send_live_file?).to eq(false)
+    end
+
+    it "disables sending when no groups are configured" do
+      SiteSetting.live_file_transfer_allowed_groups = ""
+      expect(member.guardian.can_send_live_file?).to eq(false)
+      expect(staff.guardian.can_send_live_file?).to eq(false)
+    end
+
+    it "follows custom group membership" do
+      group = Fabricate(:group)
+      SiteSetting.live_file_transfer_allowed_groups = group.id
+      group.add(member)
+      expect(User.find(member.id).guardian.can_send_live_file?).to eq(true)
+      group.remove(member)
+      expect(User.find(member.id).guardian.can_send_live_file?).to eq(false)
+    end
+  end
+
+  describe "#can_ring_live_user?" do
+    it "is false for a silenced user ringing a non-staff user, but not staff" do
+      member.update!(silenced_till: 1.year.from_now)
+
+      expect(member.guardian.can_ring_live_user?(outsider)).to eq(false)
+      expect(member.guardian.can_ring_live_user?(staff)).to eq(true)
+    end
+
+    it "is false when the target's preferences screen out the caller" do
+      MutedUser.create!(user_id: member.id, muted_user_id: outsider.id)
+      member.user_option.update!(allow_private_messages: false)
+
+      expect(outsider.guardian.can_ring_live_user?(member)).to eq(false)
+      expect(outsider.guardian.can_ring_live_user?(creator)).to eq(true)
+    end
+  end
+
+  describe "#can_start_live_call?" do
+    it "is true for staff by default" do
+      expect(staff.guardian.can_start_live_call?).to eq(true)
+    end
+
+    it "is false for non-staff users by default" do
+      expect(member.guardian.can_start_live_call?).to eq(false)
+    end
+
+    it "is false for anonymous visitors" do
+      expect(anonymous_guardian.can_start_live_call?).to eq(false)
+    end
+  end
+
   describe "#can_record_live_locally?" do
-    before do
-      SiteSetting.live_local_recording_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
-    end
-
-    it "is true for users in the local recording groups" do
+    it "is true for logged-in users by default" do
+      expect(low_trust_user.guardian.can_record_live_locally?).to eq(true)
       expect(member.guardian.can_record_live_locally?).to eq(true)
-    end
-
-    it "is false for users outside the local recording groups" do
-      expect(low_trust_user.guardian.can_record_live_locally?).to eq(false)
     end
 
     it "is false for anonymous visitors" do
       expect(anonymous_guardian.can_record_live_locally?).to eq(false)
+    end
+
+    it "restricts recording to configured groups" do
+      SiteSetting.live_local_recording_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
+
+      expect(member.guardian.can_record_live_locally?).to eq(true)
+      expect(low_trust_user.guardian.can_record_live_locally?).to eq(false)
     end
 
     it "is false when no group is allowed" do

@@ -30,7 +30,7 @@ describe "Composer - ProseMirror - Onebox Toolbar" do
   end
 
   context "with full onebox" do
-    it "shows toolbar when selecting a full onebox" do
+    it "offers toolbar actions and removes the full preview on request" do
       cdp.allow_clipboard
       open_composer
       cdp.copy_paste("https://example.com")
@@ -38,21 +38,11 @@ describe "Composer - ProseMirror - Onebox Toolbar" do
 
       expect(rich).to have_css("div.onebox-wrapper")
       rich.find("div.onebox-wrapper").click
-
       expect(onebox_toolbar).to have_toolbar
       expect(onebox_toolbar).to have_copy_button
       expect(onebox_toolbar).to have_remove_preview_button
       expect(onebox_toolbar).to have_visit_link
-    end
 
-    it "removes preview and converts to plain link" do
-      cdp.allow_clipboard
-      open_composer
-      cdp.copy_paste("https://example.com")
-      page.send_keys(:enter)
-
-      expect(rich).to have_css("div.onebox-wrapper")
-      rich.find("div.onebox-wrapper").click
       onebox_toolbar.click_remove_preview
 
       expect(rich).to have_no_css("div.onebox-wrapper")
@@ -82,38 +72,6 @@ describe "Composer - ProseMirror - Onebox Toolbar" do
     end
   end
 
-  context "with inline onebox" do
-    it "shows toolbar when selecting an inline onebox" do
-      cdp.allow_clipboard
-      open_composer
-      composer.type_content("Check ")
-      cdp.copy_paste("https://example.com/x")
-      composer.type_content(:space)
-
-      expect(rich).to have_css("a.inline-onebox")
-      rich.find("a.inline-onebox").click
-
-      expect(onebox_toolbar).to have_toolbar
-      expect(onebox_toolbar).to have_copy_button
-      expect(onebox_toolbar).to have_remove_preview_button
-    end
-
-    it "removes inline preview and converts to plain link" do
-      cdp.allow_clipboard
-      open_composer
-      composer.type_content("Check ")
-      cdp.copy_paste("https://example.com/x")
-      composer.type_content(:space)
-
-      expect(rich).to have_css("a.inline-onebox", text: "Example Site")
-      rich.find("a.inline-onebox").click
-      onebox_toolbar.click_remove_preview
-
-      expect(rich).to have_no_css("a.inline-onebox")
-      expect(rich).to have_css("a[href='https://example.com/x']", text: "https://example.com/x")
-    end
-  end
-
   context "with show preview on link toolbar" do
     it "re-oneboxes a full onebox when clicking show preview" do
       cdp.allow_clipboard
@@ -133,18 +91,23 @@ describe "Composer - ProseMirror - Onebox Toolbar" do
       expect(rich).to have_css("div.onebox-wrapper")
     end
 
-    it "re-oneboxes an inline onebox when clicking show preview" do
+    it "lets the user remove and restore an inline preview" do
       cdp.allow_clipboard
       open_composer
       composer.type_content("Check ")
       cdp.copy_paste("https://example.com/x")
       composer.type_content(:space)
 
-      expect(rich).to have_css("a.inline-onebox")
+      expect(rich).to have_css("a.inline-onebox", text: "Example Site")
       rich.find("a.inline-onebox").click
+      expect(onebox_toolbar).to have_toolbar
+      expect(onebox_toolbar).to have_copy_button
+      expect(onebox_toolbar).to have_remove_preview_button
+
       onebox_toolbar.click_remove_preview
 
       expect(rich).to have_no_css("a.inline-onebox")
+      expect(rich).to have_css("a[href='https://example.com/x']", text: "https://example.com/x")
       rich.find("a[href='https://example.com/x']").click
 
       expect(page).to have_css("button.composer-link-toolbar__show-preview")

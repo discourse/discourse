@@ -1,6 +1,91 @@
 # frozen_string_literal: true
 
 class PostAnalyzer
+  MEDIA_ONEBOX_ENGINES = [
+    Onebox::Engine::ImageOnebox,
+    Onebox::Engine::VideoOnebox,
+    Onebox::Engine::AudioOnebox,
+  ]
+
+  COSMETIC_MEDIA_ATTRIBUTES = %w[alt role title width height]
+
+  ONEBOX_CLASS = "nokogiri-builtin:css-class(@class, 'onebox')"
+  ONEBOX_LINKS = "descendant::*[local-name() = 'a' and #{ONEBOX_CLASS}]"
+  EXCLUDED_ELEMENTS =
+    "descendant::*[(local-name() = 'aside' and #{ONEBOX_CLASS}) or nokogiri-builtin:css-class(@class, 'elided')]"
+  RENDERED_MEDIA =
+    "descendant::*[local-name() = 'img' or local-name() = 'video' or local-name() = 'audio' or nokogiri-builtin:css-class(@class, 'video-placeholder-container')]"
+  private_constant :ONEBOX_CLASS, :ONEBOX_LINKS, :EXCLUDED_ELEMENTS, :RENDERED_MEDIA
+
+  def self.extract_embedded_media!(doc)
+    doc.xpath(EXCLUDED_ELEMENTS).remove
+
+    rendered =
+      doc
+        .xpath(RENDERED_MEDIA)
+        .reject { |node| node.classes.intersect?(Post.allowed_image_classes) }
+    pending =
+      doc
+        .xpath(ONEBOX_LINKS)
+        .select { |link| link.at_css("img").nil? && media_onebox?(link["href"]) }
+
+    rendered + pending
+  end
+  private_class_method :extract_embedded_media!
+
+  def self.embedded_media_count(fragment)
+    extract_embedded_media!(fragment.dup).size
+  end
+
+  def self.embedded_media_keys(fragment)
+    doc = fragment.dup
+    media = extract_embedded_media!(doc)
+    COSMETIC_MEDIA_ATTRIBUTES.each do |name|
+      doc.xpath("descendant::*[@*[local-name() = '#{name}']]").remove_attr(name)
+    end
+
+    containers = media.map { |node| node.parent.name == "picture" ? node.parent : node }.to_set
+    containers.merge(doc.xpath(ONEBOX_LINKS))
+
+    keys = {}
+    doc
+      .xpath("descendant::*")
+      .each do |container|
+        next if containers.exclude?(container) || keys.key?(container)
+
+        copy = container.dup
+        xml = copy.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+        key = Digest::SHA256.hexdigest("#{copy.to_html}\0#{xml}")
+        container.xpath("descendant-or-self::*").each { |node| keys[node] = key }
+      end
+
+    media.map { |node| keys[node] }
+  end
+
+  def self.media_onebox?(url)
+    return false if url.blank?
+
+    uri = URI(url)
+
+    if route = Discourse.route_for(uri)
+      extension = File.extname(uri.path)
+      return(
+        route[:controller] == "uploads" &&
+          (extension.match?(Oneboxer::VIDEO_REGEX) || extension.match?(Oneboxer::AUDIO_REGEX))
+      )
+    end
+
+    MEDIA_ONEBOX_ENGINES.any? { |engine| engine === uri }
+  rescue URI::Error
+    false
+  end
+
+  def self.unvalidated_media?(onebox, url)
+    return false if onebox.blank? || media_onebox?(url)
+
+    embedded_media_count(Nokogiri::HTML5.fragment(onebox)).positive?
+  end
+
   def initialize(raw, topic_id)
     @raw = raw
     @topic_id = topic_id
@@ -30,18 +115,20 @@ class PostAnalyzer
       cooked = PrettyText.cook(raw, opts)
     end
 
-    limit = SiteSetting.max_oneboxes_per_post
     result =
-      Oneboxer.apply(cooked, extra_paths: ".inline-onebox-loading") do |url, element|
+      Oneboxer.apply(
+        cooked,
+        extra_paths: ".#{Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS}",
+        limit: SiteSetting.max_oneboxes_per_post,
+      ) do |url, element|
         if opts[:invalidate_oneboxes]
           Oneboxer.invalidate(url)
           InlineOneboxer.invalidate(url)
         end
         next if element["class"] != Oneboxer::ONEBOX_CSS_CLASS
-        next if limit <= 0
-        limit -= 1
         @onebox_urls << url
         onebox = Oneboxer.cached_onebox(url)
+        onebox = nil if block_given? && !yield(url, onebox, element.ancestors.last)
         @found_oneboxes = true if onebox.present?
         onebox
       end
@@ -58,15 +145,15 @@ class PostAnalyzer
   def embedded_media_count
     return 0 if @raw.blank?
 
-    # TODO - do we need to look for tags other than img, video and audio?
-    cooked_stripped
-      .css("img", "video", "audio")
-      .reject do |t|
-        if dom_class = t["class"]
-          (Post.allowed_image_classes & dom_class.split).count > 0
-        end
-      end
-      .count
+    self.class.embedded_media_count(Nokogiri::HTML5.fragment(cooked))
+  end
+
+  def embedded_media_keys
+    return [] if @raw.blank?
+
+    self.class.embedded_media_keys(
+      Nokogiri::HTML5.fragment(cook(@raw, topic_id: @topic_id) { false }),
+    )
   end
 
   # How many attachments are present in the post
@@ -142,15 +229,14 @@ class PostAnalyzer
   end
 
   def cooked_stripped
-    @cooked_stripped ||=
-      begin
-        cooked = cook(@raw, topic_id: @topic_id)
-        fragment = Nokogiri::HTML5.fragment(cooked)
-        PostStripper.strip(fragment)
-      end
+    @cooked_stripped ||= PostStripper.strip(Nokogiri::HTML5.fragment(cooked))
   end
 
   private
+
+  def cooked
+    @cooked ||= cook(@raw, topic_id: @topic_id)
+  end
 
   def link_is_a_mention?(l)
     href = l["href"].to_s

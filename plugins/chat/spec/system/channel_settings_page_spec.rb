@@ -9,179 +9,122 @@ RSpec.describe "Channel - Info - Settings page" do
   let(:channel_settings_page) { PageObjects::Pages::ChatChannelSettings.new }
 
   before do
-    chat_system_bootstrap
+    chat_system_bootstrap(current_user)
     sign_in(current_user)
   end
 
-  context "when visiting from browse page" do
-    context "when clicking back button" do
-      it "redirects to browse page" do
-        chat_page.visit_browse
-        find(".c-navbar__back-button").click
+  it "handles navigation back buttons and access checks for non-members and restricted users" do
+    private_channel = Fabricate(:private_category_channel)
+    chat_page.visit_channel_settings(private_channel)
+    expect(page).to have_current_path("/chat/browse/open")
 
-        expect(page).to have_current_path("/chat/browse/open")
-      end
-    end
-  end
+    chat_page.visit_browse
+    find(".c-navbar__back-button").click
+    expect(page).to have_current_path("/chat/browse/open")
 
-  context "when visiting from channel page" do
-    context "when clicking back button" do
-      it "redirects to channel page" do
-        chat_page.visit_channel(channel_1)
-        find(".c-navbar__channel-title").click
-        find(".c-navbar__back-button").click
+    chat_page.visit_channel(channel_1)
+    find(".c-navbar__channel-title").click
+    find(".c-navbar__back-button").click
+    expect(page).to have_current_path(chat.channel_path(channel_1.slug, channel_1.id))
 
-        expect(page).to have_current_path(chat.channel_path(channel_1.slug, channel_1.id))
-      end
-    end
-  end
+    chat_page.visit_channel_settings(channel_1)
+    expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
 
-  context "as unauthorized user" do
-    before { SiteSetting.chat_allowed_groups = Fabricate(:group).id }
-
-    it "redirects to home page" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect(page).to have_current_path("/latest")
-    end
-  end
-
-  context "as not allowed to see the channel" do
-    fab!(:channel_1, :private_category_channel)
-
-    it "redirects to browse page" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect(page).to have_current_path("/chat/browse/open")
-    end
-  end
-
-  context "as not member of channel" do
-    it "shows settings page" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
-    end
+    SiteSetting.chat_allowed_groups = Fabricate(:group).id
+    chat_page.visit_channel_settings(channel_1)
+    expect(page).to have_current_path("/latest")
   end
 
   context "as regular user of channel" do
     before { channel_1.add(current_user) }
 
-    it "shows settings page" do
-      chat_page.visit_channel_settings(channel_1)
+    it "shows read-only info, escapes title, updates notification and mute preferences, and unfollows" do
+      membership = channel_1.membership_for(current_user)
 
+      chat_page.visit_channel_settings(channel_1)
       expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
-    end
-
-    it "shows channel info" do
-      chat_page.visit_channel_settings(channel_1)
-
       expect(page.find(".badge-category__name")).to have_content(channel_1.chatable.name)
       expect(page.find(".c-channel-settings__name")).to have_content(channel_1.title)
       expect(page.find(".c-channel-settings__slug")).to have_content(channel_1.slug)
-    end
+      expect(channel_settings_page.channel_form).to have_no_field_with_name("name")
+      expect(channel_settings_page.channel_form).to have_no_field_with_name(
+        "allow_channel_wide_mentions",
+      )
+      expect(page).to have_no_css(".c-channel-settings__channel-form button[type='submit']")
 
-    it "can’t edit name or slug" do
-      chat_page.visit_channel_settings(channel_1)
+      chat_page.visit_channel_preferences(channel_1)
+      form = channel_settings_page.notification_form
 
-      expect(page).to have_no_selector(".edit-name-slug-btn")
-    end
+      expect(form.field("notification_level")).to have_value("mention")
+      expect(form.field("mute")).to have_value("off")
+      expect {
+        form.field("notification_level").select("never")
+        expect(toasts).to have_success(I18n.t("js.saved"))
+      }.to change { membership.reload.notification_level }.from("mention").to("never")
 
-    it "can’t edit description" do
-      chat_page.visit_channel_settings(channel_1)
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
-      expect(page).to have_no_selector(".edit-description-btn")
-    end
+      expect(form.field("mute")).to have_value("off")
+      expect {
+        form.field("mute").select("8_hours")
+        expect(toasts).to have_success(I18n.t("js.saved"))
+        expect(form.field("mute")).to have_value("current")
+      }.to change { membership.reload.muted }.from(false).to(true)
+      expect(membership.muted_until).to be_within(1.minute).of(8.hours.from_now)
+      expect(membership.notification_level).to eq("never")
 
-    it "escapes channel title" do
+      page.refresh
+      form.field("mute").select("off")
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(membership.reload).to have_attributes(muted: false, muted_until: nil)
+
+      toasts.close_button.click
+      expect(toasts).to have_no_message
+
+      expect {
+        form.field("mute").select("until_unmuted")
+        expect(toasts).to have_success(I18n.t("js.saved"))
+      }.to change { membership.reload.muted }.from(false).to(true)
+      expect(membership.muted_until).to be_nil
+
       channel_1.update!(name: "<script>alert('hello')</script>")
       chat_page.visit_channel_settings(channel_1)
-
       expect(page.find(".c-channel-settings__name")["innerHTML"].strip).to eq(
         "&lt;script&gt;alert('hello')&lt;/script&gt;",
       )
       expect(page.find(".chat-channel-name__label")["innerHTML"].strip).to include(
         "&lt;script&gt;alert('hello')&lt;/script&gt;",
       )
-    end
 
-    it "is not showing admin section" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect(page).to have_no_css("[data-section='admin']")
-    end
-
-    it "can mute channel" do
-      chat_page.visit_channel_settings(channel_1)
-      membership = channel_1.membership_for(current_user)
-
-      expect {
-        PageObjects::Components::DToggleSwitch.new(".c-channel-settings__mute-switch").toggle
-
-        expect(toasts).to have_success(I18n.t("js.saved"))
-      }.to change { membership.reload.muted }.from(false).to(true)
-    end
-
-    it "can change notification level" do
-      chat_page.visit_channel_settings(channel_1)
-      membership = channel_1.membership_for(current_user)
-
-      expect {
-        select_kit =
-          PageObjects::Components::SelectKit.new(".c-channel-settings__notifications-selector")
-        select_kit.expand
-        select_kit.select_row_by_name("Never")
-
-        expect(toasts).to have_success(I18n.t("js.saved"))
-      }.to change { membership.reload.notification_level }.from("mention").to("never")
-    end
-
-    it "can unfollow channel" do
-      membership = channel_1.membership_for(current_user)
-
-      chat_page.visit_channel_settings(channel_1)
       click_button(I18n.t("js.chat.channel_settings.leave_channel"))
-
       expect(page).to have_current_path("/chat/browse/open")
       expect(membership.reload.following).to eq(false)
     end
 
-    context "when group channel" do
-      fab!(:channel_1) do
+    it "lets users leave group channels and toggle threading on direct message channels" do
+      group_channel =
         Fabricate(:direct_message_channel, group: true, users: [current_user, Fabricate(:user)])
-      end
+      group_channel.add(current_user)
+      group_membership = group_channel.membership_for(current_user)
 
-      before { channel_1.add(current_user) }
+      chat_page.visit_channel_settings(group_channel)
+      click_button(I18n.t("js.chat.channel_settings.leave_channel"))
+      expect(page).to have_current_path("/chat/browse/open")
+      expect(Chat::UserChatChannelMembership.exists?(group_membership.id)).to eq(false)
+      expect(
+        group_channel.chatable.direct_message_users.where(user_id: current_user.id).exists?,
+      ).to eq(false)
 
-      it "can leave channel" do
-        membership = channel_1.membership_for(current_user)
+      dm_channel = Fabricate(:direct_message_channel, users: [current_user, Fabricate(:user)])
+      dm_channel.add(current_user)
 
-        chat_page.visit_channel_settings(channel_1)
-        click_button(I18n.t("js.chat.channel_settings.leave_channel"))
-
-        expect(page).to have_current_path("/chat/browse/open")
-        expect(Chat::UserChatChannelMembership.exists?(membership.id)).to eq(false)
-        expect(
-          channel_1.chatable.direct_message_users.where(user_id: current_user.id).exists?,
-        ).to eq(false)
-      end
-    end
-
-    context "when direct message channel" do
-      fab!(:channel_1) do
-        Fabricate(:direct_message_channel, users: [current_user, Fabricate(:user)])
-      end
-
-      before { channel_1.add(current_user) }
-
-      it "can toggle threading" do
-        chat_page.visit_channel_settings(channel_1)
-
-        expect {
-          PageObjects::Components::DToggleSwitch.new(".c-channel-settings__threading-switch").toggle
-          expect(toasts).to have_success(I18n.t("js.saved"))
-        }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
-      end
+      chat_page.visit_channel_settings(dm_channel)
+      expect {
+        channel_settings_page.channel_form.field("threading_enabled").toggle
+        channel_settings_page.channel_form.submit
+        expect(toasts).to have_success(I18n.t("js.saved"))
+      }.to change { dm_channel.reload.threading_enabled }.from(false).to(true)
     end
   end
 
@@ -190,154 +133,104 @@ RSpec.describe "Channel - Info - Settings page" do
 
     before { channel_1.add(current_user) }
 
-    it "can edit name" do
+    it "edits channel metadata, slug, emoji, toggles, and closes the channel" do
       chat_page.visit_channel_settings(channel_1)
+      form = channel_settings_page.channel_form
 
-      edit_modal = channel_settings_page.open_edit_modal
+      expect(form.field("name")).to have_value(channel_1.title)
+      expect(form.field("slug")).to have_value(channel_1.slug)
+      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
 
-      expect(edit_modal).to have_name_input(channel_1.title)
+      form.field("name").fill_in("test channel")
+      form.field("description").fill_in("A new description")
+      form.field("slug").fill_in("gonzo-slug")
+      form.submit
 
-      name = "A new name"
-
-      edit_modal.fill_and_save_name(name)
-
-      expect(page).to have_content(name)
-    end
-
-    it "can edit description" do
-      chat_page.visit_channel_settings(channel_1)
-      find(".edit-description-btn").click
-
-      expect(page).to have_selector(
-        ".chat-modal-edit-channel-description__description-input",
-        text: channel_1.description,
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/chat/c/gonzo-slug/#{channel_1.id}/info/settings")
+      expect(channel_1.reload).to have_attributes(
+        name: "test channel",
+        description: "A new description",
       )
 
-      description = "A new description"
-      find(".chat-modal-edit-channel-description__description-input").fill_in(with: description)
-      find(".create").click
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
-      expect(page).to have_content(description)
-    end
+      channel_settings_page.select_emoji("wink")
+      form.submit
 
-    it "can edit slug" do
-      chat_page.visit_channel_settings(channel_1)
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
 
-      edit_modal = channel_settings_page.open_edit_modal
+      page.refresh
+      expect(page).to have_css(".chat-channel-title .emoji[title='wink']")
 
-      slug = "gonzo-slug"
+      channel_settings_page.reset_emoji
+      form.submit
 
-      expect(edit_modal).to have_slug_input(channel_1.slug)
-
-      edit_modal.fill_and_save_slug(slug)
-
-      expect(page).to have_current_path("/chat/c/gonzo-slug/#{channel_1.id}")
-    end
-
-    it "can clear the slug to use the autogenerated version based on the name" do
-      channel_1.update!(name: "test channel")
-      chat_page.visit_channel_settings(channel_1)
-      edit_modal = channel_settings_page.open_edit_modal
-
-      expect(edit_modal).to have_slug_input(channel_1.slug)
-
-      edit_modal.fill_in_slug_input("")
-      edit_modal.wait_for_auto_generated_slug
-      edit_modal.save_changes
-
-      expect(page).to have_current_path("/chat/c/test-channel/#{channel_1.id}")
-    end
-
-    it "can edit emoji" do
-      chat_page.visit_channel_settings(channel_1)
-
-      edit_modal = channel_settings_page.open_edit_modal
-
-      edit_modal.select_and_save_emoji("wink")
-
-      channel_emoji = page.find(".chat-channel-title .emoji")["title"]
-
-      expect(channel_emoji).to eq("wink")
-    end
-
-    it "can clear the emoji to restore the default chat icon" do
-      channel_1.update!(emoji: "smile")
-      chat_page.visit_channel_settings(channel_1)
-
-      expect(page.find(".chat-channel-title .emoji")["title"]).to eq("smile")
-
-      edit_modal = channel_settings_page.open_edit_modal
-      edit_modal.reset_emoji
-
+      expect(toasts).to have_success(I18n.t("js.saved"))
       expect(page).to have_no_selector(".chat-channel-title .emoji")
       expect(page).to have_selector(".chat-channel-title .d-icon-d-chat")
-    end
 
-    it "shows settings page" do
-      chat_page.visit_channel_settings(channel_1)
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
-      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
-    end
+      form.field("slug").fill_in("")
+      expect(page).to have_css(
+        ".c-channel-settings__channel-form [data-name='slug'] input[placeholder='test-channel']",
+      )
+      form.submit
 
-    it "can change auto join setting" do
-      chat_page.visit_channel_settings(channel_1)
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/chat/c/test-channel/#{channel_1.id}/info/settings")
+      expect(form.field("slug")).to have_value("test-channel")
+
+      toasts.close_button.click
+      expect(toasts).to have_no_message
+      wait_for_message_bus_catch_up
 
       expect {
-        PageObjects::Components::DToggleSwitch.new(".c-channel-settings__auto-join-switch").toggle
+        form.field("auto_join_users").toggle
+        form.submit
         find("#dialog-holder .btn-primary").click
-
         expect(toasts).to have_success(I18n.t("js.saved"))
       }.to change { channel_1.reload.auto_join_users }.from(false).to(true)
-    end
 
-    it "can change allow channel wide mentions" do
-      chat_page.visit_channel_settings(channel_1)
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
       expect {
-        PageObjects::Components::DToggleSwitch.new(
-          ".c-channel-settings__channel-wide-mentions",
-        ).toggle
-
+        form.field("allow_channel_wide_mentions").toggle
+        form.submit
         expect(toasts).to have_success(I18n.t("js.saved"))
       }.to change { channel_1.reload.allow_channel_wide_mentions }.from(true).to(false)
-    end
 
-    it "can close channel" do
-      chat_page.visit_channel_settings(channel_1)
+      toasts.close_button.click
+      expect(toasts).to have_no_message
+
+      expect {
+        form.field("threading_enabled").toggle
+        form.submit
+        expect(toasts).to have_success(I18n.t("js.saved"))
+      }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
 
       expect {
         click_button(I18n.t("js.chat.channel_settings.close_channel"))
         find("#chat-channel-toggle-btn").click
-
         expect(page).to have_content(I18n.t("js.chat.channel_status.closed_header"))
       }.to change { channel_1.reload.status }.from("open").to("closed")
-    end
-
-    it "can enable threading" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect {
-        PageObjects::Components::DToggleSwitch.new(".c-channel-settings__threading-switch").toggle
-
-        expect(toasts).to have_success(I18n.t("js.saved"))
-      }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
     end
 
     it "can delete channel" do
       chat_page.visit_channel_settings(channel_1)
 
       click_button(I18n.t("js.chat.channel_settings.delete_channel"))
+      fill_in("channel-delete-confirm-name", with: channel_1.title + "wrong")
+      expect(page).to have_button("chat-confirm-delete-channel", disabled: true)
+
       fill_in("channel-delete-confirm-name", with: channel_1.title)
       find_button("chat-confirm-delete-channel", disabled: false).click
       expect(page).to have_content(I18n.t("js.chat.channel_delete.process_started"))
-    end
-
-    it "doesn’t delete when confirmation is wrong" do
-      chat_page.visit_channel_settings(channel_1)
-      find(".delete-btn").click
-      fill_in("channel-delete-confirm-name", with: channel_1.title + "wrong")
-
-      expect(page).to have_button("chat-confirm-delete-channel", disabled: true)
     end
   end
 end

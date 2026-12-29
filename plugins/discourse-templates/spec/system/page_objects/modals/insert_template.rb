@@ -7,8 +7,13 @@ module PageObjects
 
       MODAL_SELECTOR = ".d-templates-modal"
 
-      def open_with_keyboard_shortcut
-        send_keys([PLATFORM_KEY_MODIFIER, :shift, "i"])
+      def open_from_composer_menu(composer)
+        composer.component.find(".chat-composer-dropdown__trigger-btn").click
+        find(".chat-composer-dropdown__action-btn.d-templates-chat-insert-template-btn").click
+      end
+
+      def open_with_keyboard_shortcut(composer)
+        composer.input.send_keys([PLATFORM_KEY_MODIFIER, :shift, "i"])
       end
 
       def open?

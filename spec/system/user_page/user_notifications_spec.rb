@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "User notifications" do
+  with_select_controls(false)
+
   fab!(:user) { Fabricate(:user, name: "Awesome Name") }
   let(:user_notifications_page) { PageObjects::Pages::UserNotifications.new }
   let(:user_page) { PageObjects::Pages::User.new }
@@ -54,14 +56,14 @@ describe "User notifications" do
 
   describe "infinite scrolling" do
     it "loads notifications progressively as user scrolls" do
-      Fabricate.times(70, :notification, user: user, read: true)
+      Fabricate.times(59, :notification, user: user, topic: read_notification.topic, read: true)
 
       user_notifications_page.visit(user)
 
       expect(user_notifications_page).to have_notification_count_of(60)
 
       page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
-      expect(user_notifications_page).to have_notification_count_of(72)
+      expect(user_notifications_page).to have_notification_count_of(61)
     end
   end
 

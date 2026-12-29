@@ -8,6 +8,12 @@ module JsonApiKitMatchers
 
     def initialize(names)
       @names = names.map(&:to_s)
+      @expect_writable = false
+    end
+
+    def writable
+      @expect_writable = true
+      self
     end
 
     def readable_by(guardian, record: nil)
@@ -23,15 +29,17 @@ module JsonApiKitMatchers
     end
 
     def satisfied?
-      undeclared.empty? && hidden.empty? && shown.empty? && broken_attribute.nil?
+      undeclared.empty? && not_writable.empty? && hidden.empty? && shown.empty? &&
+        broken_attribute.nil?
     end
 
     def description
-      ["expose #{names.join(", ")}", *readable_clause, *hidden_clause].join(", ")
+      ["expose #{names.join(", ")}", *writable_clause, *readable_clause, *hidden_clause].join(", ")
     end
 
     def failure_message
       return undeclared_message if undeclared.any?
+      return not_writable_message if not_writable.any?
       return broken_attribute_message if broken_attribute
       return hidden_message if hidden.any?
       shown_message
@@ -39,9 +47,13 @@ module JsonApiKitMatchers
 
     private
 
-    attr_reader :reader, :stranger, :broken_attribute
+    attr_reader :expect_writable, :reader, :stranger, :broken_attribute
 
     def undeclared = @undeclared ||= names - resource.attribute_names
+
+    def writable_names = @writable_names ||= resource.writable_attributes.map(&:name)
+
+    def not_writable = @not_writable ||= expect_writable ? names - writable_names : []
 
     def hidden = @hidden ||= reader ? names - names_for_reader : []
 
@@ -65,6 +77,8 @@ module JsonApiKitMatchers
         "#{broken_attribute} cannot be read from a #{resource.model}."
     end
 
+    def writable_clause = expect_writable ? ["writable"] : []
+
     def readable_clause = reader ? ["readable by #{name_of(reader)}"] : []
 
     def hidden_clause = stranger ? ["hidden from #{name_of(stranger)}"] : []
@@ -74,6 +88,11 @@ module JsonApiKitMatchers
     def undeclared_message
       "Expected #{resource} to expose #{undeclared.join(", ")}, " \
         "but it exposes #{in_words(resource.attribute_names)}."
+    end
+
+    def not_writable_message
+      "Expected #{resource} to expose #{not_writable.join(", ")} as writable, " \
+        "but it exposes #{in_words(writable_names)} as writable."
     end
 
     def hidden_message

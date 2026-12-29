@@ -15,10 +15,11 @@ module PrettyText
     "\u2068",
     "\u2069",
   ].freeze
-  DANGEROUS_BIDI_REGEXP = Regexp.new(DANGEROUS_BIDI_CHARACTERS.join("|")).freeze
+  DANGEROUS_BIDI_REGEXP = Regexp.new("(#{DANGEROUS_BIDI_CHARACTERS.join("|")})").freeze
 
   BLOCKED_HOTLINKED_SRC_ATTR = "data-blocked-hotlinked-src"
   BLOCKED_HOTLINKED_SRCSET_ATTR = "data-blocked-hotlinked-srcset"
+  NO_ONEBOX_LIMIT = "none"
 
   VIMEO_PLAYER_HOST = "player.vimeo.com"
   VIMEO_PLAYER_PATH = %r{\A/video/(?<id>\d+)/?\z}
@@ -103,14 +104,13 @@ module PrettyText
 
     Discourse.plugins.each do |plugin|
       Dir
-        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.{js,js.es6}")
+        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.js")
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").sub(
-              /\.js(\.es6)?\z/,
-              "",
-            )
+            f
+              .sub(%r{\A.+assets/javascripts/}) { "discourse/plugins/#{plugin.name}/" }
+              .delete_suffix(".js")
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end
     end
@@ -172,6 +172,15 @@ module PrettyText
     # TODO: use the same extensions on both client and server (in particular the template for mentions)
     text = text || ""
 
+    opt_input = markdown_options(opts)
+
+    protect do
+      DiscourseEvent.trigger(:markdown_context, v8)
+      v8.call("__PrettyText.cook", text, opt_input)
+    end
+  end
+
+  def self.markdown_options(opts = {})
     custom_emoji = {}
     Emoji.custom.map { |e| custom_emoji[e.name] = e.cdn_url }
 
@@ -183,6 +192,13 @@ module PrettyText
 
     opts[:hashtag_context] ||= "topic-composer"
 
+    watched_words_replace = WordWatcher.regexps_for_action(:replace)
+    if opts[:sanitize] == false && watched_words_replace.present?
+      # HTML replacements are raw HTML, so they can only be used when the
+      # cooked output is sanitized
+      watched_words_replace = watched_words_replace.transform_values { |attrs| attrs.except(:html) }
+    end
+
     # Any addition here must also be added to buildOptions in discourse-markdown-it.
     opt_input = {
       siteSettings: SiteSetting.client_settings_hash,
@@ -192,12 +208,13 @@ module PrettyText
       customEmojiTranslation: Plugin::CustomEmoji.translations,
       emojiDenyList: Emoji.denied,
       censoredRegexp: WordWatcher.serialized_regexps_for_action(:censor),
-      watchedWordsReplace: WordWatcher.regexps_for_action(:replace),
+      watchedWordsReplace: watched_words_replace,
       watchedWordsLink: WordWatcher.regexps_for_action(:link),
       additionalOptions: Site.markdown_additional_options,
       avatar_sizes: SiteSetting.avatar_sizes,
       hashtagTypesInPriorityOrder:
         HashtagAutocompleteService.ordered_types_for_context(opts[:hashtag_context]),
+      hashtagLookupLimit: HashtagAutocompleteService::HASHTAGS_PER_REQUEST,
       hashtagIcons: HashtagAutocompleteService.data_source_icon_map,
     }
 
@@ -208,14 +225,13 @@ module PrettyText
     opt_input[:topicId] = opts[:topic_id].to_i if opts[:topic_id]
     opt_input[:postId] = opts[:post_id].to_i if opts[:post_id]
     opt_input[:forceQuoteLink] = opts[:force_quote_link] if opts[:force_quote_link]
+    opt_input[:oneboxLimit] = opts[:onebox_limit] if opts[:onebox_limit]
     opt_input[:userId] = opts[:user_id].to_i if opts[:user_id]
-    # Be careful disabling sanitization. We allow for custom emails
+    opt_input[:hashtagUserIds] = opts[:hashtag_user_ids] if opts[:hashtag_user_ids].present?
+    # keeps any HTML from the input, so only for input that is already safe
     opt_input[:disableSanitizer] = true if opts[:sanitize] == false
 
-    protect do
-      DiscourseEvent.trigger(:markdown_context, v8)
-      v8.call("__PrettyText.cook", text, opt_input)
-    end
+    opt_input
   end
 
   def self.paths
@@ -250,6 +266,36 @@ module PrettyText
 
   def self.splice_hashtags(raw, replacements)
     protect { v8.call("__PrettyText.spliceHashtags", raw.to_s, replacements) }
+  end
+
+  def self.scan_bbcode_tags(raw, tag:)
+    protect { v8.call("__PrettyText.scanBBCodeTags", raw.to_s, tag.to_s) }
+  end
+
+  def self.mark_bbcode_tags(raw, tag:, attribute:, prefix:, candidate: nil)
+    protect do
+      v8.call(
+        "__PrettyText.markBBCodeTags",
+        raw.to_s,
+        tag.to_s,
+        attribute.to_s,
+        prefix.to_s,
+        candidate,
+      )
+    end
+  end
+
+  def self.rewrite_bbcode_tag(raw, tag:, candidate:, expected_opening:, changes:)
+    protect do
+      v8.call(
+        "__PrettyText.rewriteBBCodeTag",
+        raw.to_s,
+        tag.to_s,
+        candidate,
+        expected_opening,
+        changes.stringify_keys,
+      )
+    end
   end
 
   def self.unescape_emoji(title)
@@ -290,22 +336,42 @@ module PrettyText
   def self.strip_hidden_unicode_bidirectional_characters(doc)
     return if !DANGEROUS_BIDI_REGEXP.match?(doc.content)
 
+    title = I18n.t("post.hidden_bidi_character")
+
+    # Rewrites text nodes only, never serialized HTML, so attributes and escaped
+    # text can't be reparsed as markup
     doc
-      .css("code,pre")
-      .each do |code_tag|
-        next if !DANGEROUS_BIDI_REGEXP.match?(code_tag.content)
+      .xpath(".//text()[ancestor::code or ancestor::pre]")
+      .each do |text_node|
+        next if !DANGEROUS_BIDI_REGEXP.match?(text_node.content)
 
-        DANGEROUS_BIDI_CHARACTERS.each do |bidi|
-          next if !code_tag.content.include?(bidi)
+        fragment = doc.document.fragment
+        text_node
+          .content
+          .split(DANGEROUS_BIDI_REGEXP)
+          .each do |part|
+            next if part.empty?
 
-          formatted = "&lt;U+#{bidi.ord.to_s(16).upcase}&gt;"
-          code_tag.inner_html =
-            code_tag.inner_html.gsub(
-              bidi,
-              "<span class=\"bidi-warning\" title=\"#{I18n.t("post.hidden_bidi_character")}\">#{formatted}</span>",
-            )
-        end
+            fragment << if DANGEROUS_BIDI_CHARACTERS.include?(part)
+              doc.document.create_element(
+                "span",
+                "<U+#{part.ord.to_s(16).upcase}>",
+                class: "bidi-warning",
+                title:,
+              )
+            else
+              doc.document.create_text_node(part)
+            end
+          end
+
+        text_node.replace(fragment)
       end
+  end
+
+  # Only http(s), protocol-relative and site-relative values may be kept as the link of a
+  # blocked media placeholder, so a blocked value can never become a clickable script URL.
+  def self.safe_media_url?(url)
+    url.start_with?("/") || url.match?(%r{\Ahttps?://}i)
   end
 
   def self.sanitize_hotlinked_media(doc)
@@ -314,13 +380,17 @@ module PrettyText
     allowed_pattern = allowed_src_pattern
 
     doc
-      .css("img[src], source[src], source[srcset], track[src], div[data-video-src]")
+      .css("img[src], source[src], source[srcset], track[src], video[poster], div[data-video-src]")
       .each do |el|
         if el["src"] && !el["src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el.delete("src")
         end
         if el["data-video-src"] && !el["data-video-src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el["data-video-src"]
+        end
+        if el["poster"] && !el["poster"].match?(allowed_pattern)
+          poster = el.delete("poster").to_s
+          el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = poster if safe_media_url?(poster)
         end
 
         if el["srcset"]
@@ -336,7 +406,7 @@ module PrettyText
     allowlist = []
 
     domains = SiteSetting.exclude_rel_nofollow_domains
-    allowlist = domains.split("|") if domains.present?
+    allowlist = HostnameNormalizer.normalize_list(domains) if domains.present?
 
     site_uri = nil
     doc
@@ -349,10 +419,10 @@ module PrettyText
           uri = URI(UrlHelper.encode_component(href))
           site_uri ||= URI(Discourse.base_url)
 
+          host = HostnameNormalizer.normalize(uri.host)
           same_domain =
-            !uri.host.present? || uri.host == site_uri.host ||
-              uri.host.ends_with?(".#{site_uri.host}") ||
-              allowlist.any? { |u| uri.host == u || uri.host.ends_with?(".#{u}") }
+            !uri.host.present? || HostnameNormalizer.within?(host, site_uri.host) ||
+              allowlist.any? { |u| HostnameNormalizer.within?(host, u) }
 
           l["rel"] = "noopener nofollow ugc" if add_nofollow && !same_domain
         rescue URI::Error
@@ -420,36 +490,41 @@ module PrettyText
   end
 
   def self.add_video_placeholder_image(doc)
-    doc
-      .css(".video-placeholder-container")
-      .each do |video|
-        video_src = video["data-video-src"]
-        next if video_src == "/404" || video_src.nil?
-        video_sha1 = File.basename(video_src, File.extname(video_src))
-        thumbnail =
-          Upload.where("original_filename LIKE ?", "#{Upload.sanitize_sql_like(video_sha1)}.%").last
-        if thumbnail
-          video["data-thumbnail-src"] = UrlHelper.absolute(
-            GlobalPath.upload_cdn_path(thumbnail.url),
-          )
-          video[
-            "data-video-base62-sha1"
-          ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    videos =
+      doc
+        .css(".video-placeholder-container")
+        .filter_map do |video|
+          video_src = video["data-video-src"]
+          next if video_src == "/404" || video_src.nil?
+          [video, video_src, File.basename(video_src, File.extname(video_src))]
         end
-      end
+    return if videos.empty?
+
+    thumbnails = VideoThumbnail.by_video_sha1(videos.map(&:last).uniq)
+
+    videos.each do |video, video_src, video_sha1|
+      thumbnail = thumbnails[video_sha1]
+      next if thumbnail.nil?
+
+      video["data-thumbnail-src"] = UrlHelper.absolute(GlobalPath.upload_cdn_path(thumbnail.url))
+      video[
+        "data-video-base62-sha1"
+      ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    end
   end
 
-  def self.extract_hashtags(html)
+  def self.extract_hashtags(html, include_raw: false)
     return [] if html.blank?
 
+    selector = include_raw ? "a.hashtag-cooked, span.hashtag-raw" : "a.hashtag-cooked"
     Nokogiri::HTML5
       .fragment(html)
-      .css("a.hashtag-cooked")
-      .map do |anchor|
+      .css(selector)
+      .map do |node|
         {
-          type: anchor["data-type"],
-          id: anchor["data-id"],
-          ref: anchor["data-ref"] || anchor["data-slug"],
+          type: node["data-type"],
+          id: node["data-id"],
+          ref: node["data-ref"] || node["data-slug"] || node.text.strip.delete_prefix("#"),
         }
       end
   end
@@ -566,6 +641,8 @@ module PrettyText
     return nil if video_id.nil?
 
     ["https://vimeo.com", video_id, vimeo_unlisted_hash(uri.query)].compact.join("/")
+  rescue ArgumentError, URI::Error, Addressable::URI::InvalidURIError
+    nil
   end
 
   def self.vimeo_unlisted_hash(query)
@@ -684,7 +761,14 @@ module PrettyText
     rval = nil
     @mutex.synchronize do
       rval = yield
-      v8.low_memory_notification if GlobalSetting.mini_racer_single_threaded
+      collect = GlobalSetting.mini_racer_single_threaded
+      if collect && Rails.env.test?
+        # Amortize explicit collections in test runs; automatic GC still runs between notifications.
+        @v8_calls_since_gc ||= 0
+        collect = @v8_calls_since_gc.zero?
+        @v8_calls_since_gc = (@v8_calls_since_gc + 1) % 256
+      end
+      v8.low_memory_notification if collect
     end
     rval
   end
@@ -697,6 +781,7 @@ module PrettyText
     strip_hidden_unicode_bidirectional_characters(doc)
     sanitize_hotlinked_media(doc)
     add_video_placeholder_image(doc)
+    filter_hashtags_for_audience(doc, opts)
 
     add_mentions(doc, user_id: opts[:user_id]) if SiteSetting.enable_mentions
 
@@ -710,6 +795,34 @@ module PrettyText
   USER_TYPE = "user"
   GROUP_TYPE = "group"
   GROUP_MENTIONABLE_TYPE = "group-mentionable"
+
+  def self.filter_hashtags_for_audience(doc, opts)
+    anchors = doc.css("a.hashtag-cooked[data-type][data-id]")
+    return if anchors.empty?
+
+    audience = HashtagAudience.for_cook_options(opts)
+    return if audience.nil? || audience.unrestricted?
+
+    ids_by_type = Hash.new { |h, k| h[k] = [] }
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      ids_by_type[type] << id if type.present? && id > 0
+    end
+    ids_by_type.transform_values!(&:uniq)
+
+    visible_by_type = HashtagAutocompleteService.visible_ids_for_audience(ids_by_type:, audience:)
+
+    anchors.each do |anchor|
+      type = anchor["data-type"]
+      id = anchor["data-id"].to_i
+      next if visible_by_type[type]&.include?(id)
+
+      ref = anchor["data-ref"].presence || anchor["data-slug"]
+      span = doc.document.create_element("span", "##{ref}", class: "hashtag-raw")
+      anchor.replace(span)
+    end
+  end
 
   def self.add_mentions(doc, user_id: nil)
     elements = doc.css("span.mention")
@@ -792,6 +905,8 @@ module PrettyText
     allowed_src_prefixes = [
       Discourse.base_path,
       Discourse.base_url,
+      Discourse.store.absolute_base_url,
+      SiteSetting.Upload.s3_cdn_url.presence,
       GlobalSetting.s3_cdn_url,
       GlobalSetting.cdn_url,
       SiteSetting.external_emoji_url.presence,
@@ -800,10 +915,15 @@ module PrettyText
 
     patterns =
       allowed_src_prefixes.compact.map do |url|
-        pattern = Regexp.escape(url)
+        # If 'https://example.com' is allowed, so is the protocol-relative '//example.com'
+        pattern = Regexp.escape(url).sub(/\Ahttps?:/) { |scheme| "(?:#{scheme})?" }
 
         # If 'https://example.com' is allowed, ensure 'https://example.com.blah.com' is not
         pattern += '(?:/|\z)' if !pattern.ends_with?("\/")
+
+        # A site-relative base path stands for '/path' on this host. Ensure it does not also allow
+        # '//example.com/path', or the variations browsers treat the same way
+        pattern += '(?![\t\n\r]*[/\\\\])' if url.blank? || url == "/"
 
         pattern
       end

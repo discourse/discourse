@@ -5,9 +5,15 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          spoiler_alert: "Discourse Spoiler Alert"
   js:
     spoiler:
+      title: Markera som spoiler
       label:
         show: "Visa dolt innehåll"
     composer:
-      spoiler_text: "Denna text kommer att blurras"
+      spoiler_text: "Texten ser suddig ut"

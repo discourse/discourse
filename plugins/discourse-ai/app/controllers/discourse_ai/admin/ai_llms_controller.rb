@@ -5,6 +5,12 @@ module DiscourseAi
     class AiLlmsController < ::Admin::AdminController
       requires_plugin PLUGIN_NAME
 
+      before_action :find_deletable_model, only: %i[deletion destroy]
+
+      rescue_from LlmDeletion::Blocked do |error|
+        render_json_error(error.message, status: :conflict, skip_error_prefix: true)
+      end
+
       def index
         llms = LlmModel.all.includes(:llm_quotas, :vision_llm_model).order(:display_name)
 
@@ -108,72 +114,53 @@ module DiscourseAi
         render_json_error e.record
       end
 
+      def deletion
+        render json: LlmDeletion.new(@llm_model).preview
+      end
+
       def destroy
-        llm_model = LlmModel.find(params[:id])
-
-        if llm_model.seeded?
-          return render_json_error(I18n.t("discourse_ai.llm.cannot_delete_builtin"), status: 403)
-        end
-
-        in_use_by = DiscourseAi::Configuration::LlmValidator.new.is_using(llm_model)
-
-        if !in_use_by.empty?
-          return(
-            render_json_error(
-              I18n.t(
-                "discourse_ai.llm.delete_failed",
-                settings: in_use_by.join(", "),
-                count: in_use_by.length,
-              ),
-              status: 409,
-            )
+        deletion_params = params.permit(:reassign_agents, :clear_site_default)
+        reassignment =
+          LlmDeletion.new(@llm_model).destroy!(
+            reassign_agents: deletion_params[:reassign_agents].to_s == "true",
+            clear_site_default: deletion_params[:clear_site_default].to_s == "true",
+            actor: current_user,
           )
-        end
-
-        # Capture model details for logging before destruction
-        model_details = {
-          model_id: llm_model.id,
-          display_name: llm_model.display_name,
-          name: llm_model.name,
-          provider: llm_model.provider,
-        }
-
-        if llm_model.destroy
-          log_llm_model_deletion(model_details)
-          head :no_content
-        else
-          render_json_error llm_model
-        end
+        log_llm_model_deletion(@llm_model, reassignment)
+        head :no_content
+      rescue ActiveRecord::RecordNotDestroyed => error
+        render_json_error(error.record)
       end
 
       def test
         RateLimiter.new(current_user, "llm_test_#{current_user.id}", 6, 1.minute).performed!
 
-        validator = DiscourseAi::Configuration::LlmValidator.new
-
-        # For seeded models, test the existing model directly since provider/url/api_key are hidden
-        if params.dig(:ai_llm, :id).present?
-          existing_model = LlmModel.find_by(id: params[:ai_llm][:id])
-          if existing_model&.seeded?
-            validator.run_test(existing_model)
-            return render json: { success: true }
+        # Seeded models hide their provider credentials from the form.
+        model = LlmModel.find_by(id: params[:ai_llm][:id]) if params.dig(:ai_llm, :id).present?
+        unless model&.seeded?
+          model = LlmModel.new(ai_llm_params.merge(display_name: "LLM test"))
+          unless model.valid?
+            return render json: { success: false, validation_errors: model.errors.full_messages }
           end
         end
 
-        # We don't care about the display_name attr for testing.
-        llm_model = LlmModel.new(ai_llm_params.merge(display_name: "LLM test"))
-
-        if llm_model.valid?
-          validator.run_test(llm_model)
+        hijack do
+          validator = DiscourseAi::Configuration::LlmValidator.new
+          validator.run_test(model)
           render json: { success: true }
-        else
-          render json: { success: false, validation_errors: llm_model.errors.full_messages }
+        rescue DiscourseAi::Completions::Endpoints::Base::CompletionFailed => e
+          render json: { success: false, error: e.message, failed_mode: validator.last_failed_mode }
         end
-      rescue DiscourseAi::Completions::Endpoints::Base::CompletionFailed => e
-        render json: { success: false, error: e.message, failed_mode: validator&.last_failed_mode }
       end
 
       private
+
+      def find_deletable_model
+        @llm_model = LlmModel.find(params[:id])
+        if @llm_model.seeded?
+          render_json_error(I18n.t("discourse_ai.llm.cannot_delete_builtin"), status: :forbidden)
+        end
+      end
 
       def quota_params
         if params[:ai_llm][:llm_quotas].present?
@@ -444,9 +431,16 @@ module DiscourseAi
         value.is_a?(BigDecimal) ? value.to_s("F") : value
       end
 
-      def log_llm_model_deletion(model_details)
+      def log_llm_model_deletion(llm_model, reassignment)
         logger = DiscourseAi::Utils::AiStaffActionLogger.new(current_user)
-        model_details[:subject] = model_details[:display_name]
+        model_details = {
+          model_id: llm_model.id,
+          display_name: llm_model.display_name,
+          name: llm_model.name,
+          provider: llm_model.provider,
+          subject: llm_model.display_name,
+          **reassignment,
+        }
         logger.log_deletion("llm_model", model_details)
       end
 

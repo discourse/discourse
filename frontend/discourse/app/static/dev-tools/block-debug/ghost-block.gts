@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array, hash } from "@ember/helper";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { FAILURE_TYPE } from "discourse/lib/blocks/-internals/patterns";
 import type {

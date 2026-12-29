@@ -39,7 +39,7 @@ describe PostLocalizationDestroyer do
   end
 
   context "with author localization" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author) }
     fab!(:other_post, :post)
     fab!(:post_localization) { Fabricate(:post_localization, post: author_post, locale:) }

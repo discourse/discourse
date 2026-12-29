@@ -41,6 +41,20 @@ module PageObjects
         self
       end
 
+      def remove_list_value(setting_name, value)
+        selector = "#{setting_row_selector(setting_name)} .select-kit"
+        PageObjects::Components::SelectKit.new(selector).expand
+        find("#{selector} .selected-choice[data-value='#{value}']").click
+        PageObjects::Components::SelectKit.new(selector).collapse
+        self
+      end
+
+      def has_list_values?(setting_name, values)
+        has_css?(
+          "#{setting_row_selector(setting_name)} .select-kit-header[data-value='#{values.join(",")}']",
+        )
+      end
+
       def select_enum_value(setting_name, value)
         enum_setting(setting_name).select(value)
         self
@@ -121,7 +135,7 @@ module PageObjects
 
       def save_setting(setting)
         setting = find_setting(setting) if setting.is_a?(String)
-        setting.find(".setting-controls button.ok").click
+        setting.find(".setting-controls .btn-success").click
         self
       end
 
@@ -133,8 +147,12 @@ module PageObjects
 
       def has_overridden_topic_setting?(setting_name, value: nil)
         setting_field = find_setting(setting_name, overridden: true)
-        return setting_field.find(".selected-name")["data-value"] == value.to_s if value
-        true
+        return true if !value
+        # TODO (select-kit-replacement-cleanup): Keep only the new control once rollout completes.
+        if setting_field.has_css?(".d-select", wait: 0)
+          return setting_field.has_css?(".d-select[data-value='#{value}']")
+        end
+        setting_field.find(".selected-name")["data-value"] == value.to_s
       end
 
       def has_no_overridden_setting?(setting_name)
@@ -156,7 +174,7 @@ module PageObjects
       end
 
       def clear_search
-        find("#setting-filter").click
+        find("#clear-filter").click
         self
       end
 
@@ -246,21 +264,37 @@ module PageObjects
       end
 
       def category_setting(setting_name)
-        PageObjects::Components::SelectKit.new(
-          "#{setting_row_selector(setting_name)} .category-chooser",
-        )
+        row = setting_row_selector(setting_name)
+        if find("#{row} :is(.category-chooser, .d-select-category)").matches_css?(
+             ".d-select",
+             wait: 0,
+           )
+          PageObjects::Components::UiKit::DSelect.at("#{row} .d-select-category")
+        else
+          PageObjects::Components::SelectKit.new("#{row} .category-chooser")
+        end
       end
 
       def group_setting(setting_name)
         PageObjects::Components::SelectKit.new("#{setting_row_selector(setting_name)} .combo-box")
       end
 
+      # A DSelect driver under the new select controls, a select-kit one otherwise.
       def tag_list_setting(setting_name)
-        PageObjects::Components::SelectKit.new("#{setting_row_selector(setting_name)} .tag-chooser")
+        row = setting_row_selector(setting_name)
+        if find("#{row} :is(.tag-chooser, .d-select-tag)").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at("#{row} .d-select-tag")
+        else
+          PageObjects::Components::SelectKit.new("#{row} .tag-chooser")
+        end
       end
 
       def has_tags_in_setting?(setting_name, tags)
         tag_chooser = tag_list_setting(setting_name)
+        if tag_chooser.is_a?(PageObjects::Components::UiKit::DSelect)
+          return tag_chooser.has_name?(*tags.map(&:name))
+        end
+
         tag_names = tags.map(&:name).sort
         selected_names = tag_chooser.value&.split(",")&.sort || []
         tag_names == selected_names

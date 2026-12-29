@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { find, render, setupOnerror } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";

@@ -6,12 +6,7 @@ describe Jobs::DiscourseAutomation::CallZapierWebhook do
     freeze_time
     Jobs.run_immediately!
 
-    stub_request(:post, "https://foo.com/").with(
-      body: "null",
-      headers: {
-        "Host" => "foo.com",
-      },
-    ).to_return(status: 200, body: "", headers: {})
+    stub_request(:post, "https://foo.com/").with(body: "null").to_return(status: 200)
   end
 
   it "is rate limited" do

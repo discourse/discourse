@@ -4,27 +4,16 @@
     background: none;
 
     .chat-replying-indicator {
-      padding-left: calc(1rem + (2 * 5px) + 0.2rem + (2 * 0.65rem) + 1px);
+      padding-left: calc(var(--space-2) + 0.65rem);
     }
   }
 
   &__outer-container {
-    padding: 0;
-    align-items: flex-end;
+    padding-inline: var(--space-2);
 
     .chat-composer.is-disabled {
       opacity: 0.5;
     }
-  }
-
-  &__inner-container {
-    align-self: stretch;
-    min-height: unset;
-  }
-
-  &__input-container {
-    padding: 0.15em 0.5em;
-    background: var(--primary-very-low);
   }
 
   &__input {
@@ -33,26 +22,61 @@
     }
   }
 
-  &-button__wrapper {
-    margin-bottom: 0.3em;
-  }
-
+  // the fill is clipped to the content box so the tap target stays full size
   &-button.-send {
-    height: auto;
-    width: auto;
-    margin-inline: 0.7rem;
-    padding: 0.5rem;
+    padding: var(--space-2);
     border-radius: 100%;
-    line-height: 0;
+    background-clip: content-box;
 
     .is-send-enabled.is-focused &,
     .is-send-enabled & {
       background-color: var(--tertiary-high);
-      color: var(--secondary);
 
       .d-icon {
-        color: inherit;
+        color: var(--secondary);
       }
     }
+  }
+}
+
+.chat-composer__wrapper.--buttons-beside-input {
+  .chat-replying-indicator {
+    padding-left: calc(1rem + (2 * 5px) + 0.2rem + (2 * 0.65rem) + 1px);
+  }
+
+  .chat-composer__outer-container {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .chat-composer__inner-container {
+    align-self: stretch;
+  }
+
+  .chat-composer__input-row {
+    flex: 1;
+    min-height: unset;
+  }
+
+  .chat-composer__input-container {
+    padding: 0.15em 0.5em;
+    background: var(--primary-very-low);
+  }
+
+  .chat-composer-button__wrapper {
+    margin-bottom: 0.3em;
+  }
+
+  .chat-composer-dropdown__trigger-btn {
+    height: auto;
+  }
+
+  .chat-composer-button.-send {
+    height: auto;
+    width: auto;
+    margin-inline: 0.7rem;
+    padding: 0.5rem;
+    line-height: 0;
+    background-clip: border-box;
   }
 }

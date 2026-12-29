@@ -10,6 +10,8 @@ class UserMerger
   end
 
   def merge!
+    raise Discourse::InvalidParameters.new(:target_user) if @source_user.id == @target_user.id
+
     update_username
     move_posts
     update_user_ids
@@ -151,13 +153,9 @@ class UserMerger
                            user_ids: [@acting_user.id]
     end
 
-    SiteSetting
-      .all_settings(include_hidden: true)
-      .each do |setting|
-        if setting[:type] == "username" && setting[:value] == @source_user.username
-          SiteSetting.set_and_log(setting[:setting], @target_user.username)
-        end
-      end
+    User
+      .username_site_setting_names(@source_user.username)
+      .each { |name| SiteSetting.set_and_log(name, @target_user.username) }
   end
 
   def update_user_stats

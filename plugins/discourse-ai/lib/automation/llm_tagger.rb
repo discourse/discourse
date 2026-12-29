@@ -146,6 +146,15 @@ module DiscourseAi
                 end
               end
             valid_tags = suggested_tags.select { |tag| all_site_tags.include?(tag) }
+
+            if !allow_restricted_tags
+              # Tags are applied as the system user, which bypasses tag permissions, so drop
+              # tags the author could see but is not allowed to use.
+              author_guardian = Guardian.new(post.user)
+              valid_tags -=
+                DiscourseTagging.readonly_tag_names(author_guardian) -
+                  DiscourseTagging.permitted_tag_names(author_guardian)
+            end
           end
           valid_tags = valid_tags.first(max_tags)
 

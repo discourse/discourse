@@ -21,3 +21,6 @@ lv:
           edit: "Labot"
           tabs:
             settings: "Iestatījumi"
+        dfp_settings:
+          category: "Sadaļa"
+          save: "Saglabāt"

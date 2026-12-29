@@ -15,6 +15,7 @@ const toEngine = (engine) => (ENGINES.includes(engine) ? engine : "dot");
 
 /** @type {import("discourse/lib/composer/rich-editor-extensions").RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["graphviz"],
   nodeSpec: {
     graphviz: {
       attrs: { engine: { default: "dot" } },

@@ -54,6 +54,32 @@ RSpec.describe Admin::WatchedWordsController do
           WordWatcher.serialized_regexps_for_action(:block).first.deep_stringify_keys,
         )
       end
+
+      it "returns bounded wildcard patterns for replace while leaving block unbounded" do
+        replace_word =
+          Fabricate(
+            :watched_word,
+            action: WatchedWord.actions[:replace],
+            word: "alpha*omega",
+            replacement: "fixed",
+          )
+        block_word =
+          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "beta*gamma")
+
+        get "/admin/customize/watched_words.json"
+
+        expect(response.status).to eq(200)
+        words = response.parsed_body["words"]
+        serialized_replace = words.find { |entry| entry["id"] == replace_word.id }
+        serialized_block = words.find { |entry| entry["id"] == block_word.id }
+
+        replace_regex = Regexp.new(serialized_replace["regexp"])
+        block_regex = Regexp.new(serialized_block["regexp"])
+
+        expect(replace_regex.match?("alpha#{"x" * 20}omega")).to eq(true)
+        expect(replace_regex.match?("alpha#{"x" * 21}omega")).to eq(false)
+        expect(block_regex.match?("beta#{"x" * 40}gamma")).to eq(true)
+      end
     end
   end
 

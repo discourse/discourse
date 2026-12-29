@@ -30,11 +30,11 @@ module DiscourseAi
         attributes = provider_attributes(provider, body)
         new(
           provider: provider,
-          http_status: response.status,
+          http_status: response.code.to_i,
           provider_error_type: attributes[:type],
           provider_error_code: attributes[:code],
-          category: classify(provider, response.status.to_i, attributes),
-          retry_after: retry_after(response.headers["retry-after"]),
+          category: classify(provider, response.code.to_i, attributes),
+          retry_after: retry_after(response["retry-after"]),
           message: attributes[:message],
         )
       end

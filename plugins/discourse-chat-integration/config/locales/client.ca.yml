@@ -47,9 +47,6 @@ ca:
         save: "Desa el canal"
         cancel: "Cancel·la"
         provider: "Proveïdor"
-        channel_validation:
-          ok: "Vàlid"
-          fail: "Format no vàlid"
       edit_rule_modal:
         cancel: Cancel·la
         provider: Proveïdor

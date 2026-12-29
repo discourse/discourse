@@ -1,6 +1,5 @@
 import { Input } from "@ember/component";
-import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { next } from "@ember/runloop";

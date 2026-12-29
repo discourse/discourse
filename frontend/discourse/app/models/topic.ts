@@ -9,7 +9,6 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValuesFromArray } from "discourse/lib/array-tools";
 import { TOPIC_VISIBILITY_REASONS } from "discourse/lib/constants";
-import deprecated from "discourse/lib/deprecated";
 import { longDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import {
@@ -81,6 +80,23 @@ export interface TopicPendingPost {
   id: number;
   created_at: string;
   raw?: string;
+}
+
+/** A group permitted to reply while slow mode is active. */
+export interface TopicSlowModeGroup {
+  id: number;
+  name: string;
+}
+
+/** Response returned by `PUT /t/:topic_id/slow_mode`. */
+export interface TopicSlowModeResponse {
+  slow_mode_seconds: number;
+  slow_mode_enabled_until: string | null;
+  slow_mode_allowed_groups: TopicSlowModeGroup[];
+  slow_mode_notice: string | null;
+  slow_mode_notice_raw: string | null;
+  slow_mode_restricted: boolean;
+  can_create_post: boolean;
 }
 
 /** Publication settings for a topic; id identifies the topic. */
@@ -158,7 +174,7 @@ export interface TopicFields {
   has_activity_log?: boolean;
   has_deleted?: boolean;
   has_localized_content?: boolean;
-  has_new_replies?: true;
+  has_new_replies?: boolean;
   has_summary?: boolean;
   highest_post_number?: number | null;
   image_url?: string | null;
@@ -193,10 +209,7 @@ export interface TopicFields {
   pm_with_non_human_user?: boolean;
   post_stream?: object;
   posted?: boolean;
-  posters?: TopicPoster[] & {
-    /** Present on legacy array wrappers; plain arrays do not supply this property. */
-    firstObject?: TopicPoster;
-  };
+  posters?: TopicPoster[];
   posts_count?: number;
   published_page?: TopicPublishedPage;
   queued_posts_count?: number;
@@ -204,7 +217,11 @@ export interface TopicFields {
   reply_count?: number;
   requested_group_name?: string | null;
   show_read_indicator?: boolean;
+  slow_mode_allowed_groups?: TopicSlowModeGroup[];
   slow_mode_enabled_until?: string | null;
+  slow_mode_notice?: string | null;
+  slow_mode_notice_raw?: string | null;
+  slow_mode_restricted?: boolean;
   slow_mode_seconds?: number;
   slug?: string;
   suggested_group_name?: string | null;
@@ -221,7 +238,23 @@ export interface TopicFields {
   unread_by_group_member?: boolean;
   unread_posts?: number;
   unseen?: boolean;
-  user_badges?: object | null;
+  /** Sent only when a theme asks for post user badges. */
+  user_badges?: {
+    users: Record<string, { id: number; badge_ids: number[] }>;
+    badges: Record<
+      string,
+      {
+        id: number;
+        name: string;
+        slug: string;
+        description: string;
+        icon: string | null;
+        image_url: string | null;
+        badge_grouping_id: number;
+        badge_type_id: number;
+      }
+    >;
+  } | null;
   user_id?: number | null;
   user_last_posted_at?: string | null;
   views?: number;
@@ -310,11 +343,22 @@ type TopicBulkOptions = {
 };
 
 /** Payloads may contain response-only keys that do not become declared fields. */
-type TopicResponse = Partial<TopicFields> &
+export type TopicResponse = Partial<TopicFields> &
   RestPayload & {
     categories?: RestModelAttrs<Category>[];
     details?: object;
   };
+
+export function isNestedTopicResponse(
+  json: RestPayload | null | undefined
+): boolean {
+  return Boolean(
+    json &&
+    !json.post_stream &&
+    json.topic &&
+    ("roots" in json || "target_post" in json)
+  );
+}
 
 /** The ajax promise as the change-owner and change-timestamp bodies treat it. */
 // TODO(typescript-pending): those bodies assume a reject method absent from ajax's native Promise; remove this internal cast when they are corrected.
@@ -346,6 +390,11 @@ export function loadTopicView(
   return PreloadStore.getAndRemove(`topic_${topic.id}`, () =>
     ajax(jsonUrl, { data })
   ).then(async (json: TopicResponse) => {
+    if (isNestedTopicResponse(json)) {
+      topic.set("is_nested_view", true);
+      return json;
+    }
+
     json.categories?.forEach((c) => topic.site.updateCategory(c));
     topic.updateFromJson(json);
     await Topic.applyTransformations([topic]);
@@ -354,6 +403,10 @@ export function loadTopicView(
 }
 
 export const ID_CONSTRAINT = /^\d+$/;
+
+/** The most ids one `/topics/lookup` request may carry, as the server allows. */
+const LOOKUP_BATCH_SIZE = 50;
+
 const _customLastUnreadUrlCallbacks: ((
   topic: Topic
 ) => string | null | undefined)[] = [];
@@ -685,17 +738,58 @@ export default class Topic extends RestModel {
     return ajax(`/t/id_for/${slug}`);
   }
 
+  /**
+   * Loads the topics behind the given ids that the current user can see,
+   * including muted ones, in the shape of a search result. Missing and hidden
+   * topics are left out.
+   */
+  static async findByIds(ids: number[]): globalThis.Promise<Topic[]> {
+    const batches: number[][] = [];
+    for (let index = 0; index < ids.length; index += LOOKUP_BATCH_SIZE) {
+      batches.push(ids.slice(index, index + LOOKUP_BATCH_SIZE));
+    }
+
+    const responses = await globalThis.Promise.all(
+      batches.map((topic_ids) =>
+        ajax<{ topics: Partial<TopicFields>[] }>("/topics/lookup.json", {
+          data: { topic_ids },
+        })
+      )
+    );
+
+    return responses.flatMap((response) =>
+      response.topics.map((topic) => Topic.create(topic))
+    );
+  }
+
   static setSlowMode(
     topicId: number,
     seconds: number,
-    enabledUntil?: string | null
-  ): globalThis.Promise<unknown> {
-    const data: { seconds: number; enabled_until?: string | null } = {
+    enabledUntil?: string | null,
+    opts?: { allowedGroupIds?: number[]; notice?: string | null }
+  ): globalThis.Promise<TopicSlowModeResponse> {
+    const data: {
+      seconds: number;
+      enabled_until?: string | null;
+      allowed_group_ids?: number[];
+      notice?: string | null;
+    } = {
       seconds,
     };
     data.enabled_until = enabledUntil;
 
-    return ajax(`/t/${topicId}/slow_mode`, { type: "PUT", data });
+    if (opts?.allowedGroupIds !== undefined) {
+      data.allowed_group_ids = opts.allowedGroupIds;
+    }
+
+    if (opts?.notice !== undefined) {
+      data.notice = opts.notice;
+    }
+
+    return ajax<TopicSlowModeResponse>(`/t/${topicId}/slow_mode`, {
+      type: "PUT",
+      data,
+    });
   }
 
   static async applyTransformations(topics: Topic[]): globalThis.Promise<void> {
@@ -727,12 +821,11 @@ export default class Topic extends RestModel {
   declare appEvents: AppEventsService;
 
   /** Backing instance for details. */
-  // TODO(typescript-pending): store has no topicDetails registry entry; remove when TopicDetails is typed.
   @tracked
   _details = this.store.createRecord("topicDetails", {
     id: this.id,
     topic: this,
-  }) as unknown as TopicDetails;
+  });
 
   @computed("lastPoster.user")
   get lastPosterUser(): TopicBasicUser | undefined {
@@ -753,13 +846,11 @@ export default class Topic extends RestModel {
   }
 
   @computed("details.allowed_groups")
-  get allowedGroups(): object[] | undefined {
-    // TODO(typescript-pending): TopicDetails forwarders are undeclared; remove when TopicDetails is typed.
-    return (this.details as TopicDetails & { allowed_groups?: object[] })
-      ?.allowed_groups;
+  get allowedGroups(): TopicDetails["allowed_groups"] {
+    return this.details?.allowed_groups;
   }
 
-  set allowedGroups(value: object[] | undefined) {
+  set allowedGroups(value: TopicDetails["allowed_groups"]) {
     set(this, "details.allowed_groups", value);
   }
 
@@ -783,11 +874,7 @@ export default class Topic extends RestModel {
     }
 
     // we need to ensure that details is an instance of TopicDetails
-    // TODO(typescript-pending): store has no topicDetails registry entry; remove when TopicDetails is typed.
-    this._details = this.store.createRecord(
-      "topicDetails",
-      value as RestPayload
-    ) as unknown as TopicDetails;
+    this._details = this.store.createRecord("topicDetails", value);
   }
 
   @computed("category_id", "site.categoriesById.[]")
@@ -841,12 +928,7 @@ export default class Topic extends RestModel {
 
   @computed("details.can_edit", "details.can_edit_tags")
   get canEditTags(): boolean | undefined {
-    // TODO(typescript-pending): TopicDetails forwarders are undeclared; remove when TopicDetails is typed.
-    return (
-      (this.details as TopicDetails & { can_edit?: boolean })?.can_edit ||
-      (this.details as TopicDetails & { can_edit_tags?: boolean })
-        ?.can_edit_tags
-    );
+    return this.details?.can_edit || this.details?.can_edit_tags;
   }
 
   @computed("last_read_post_number", "highest_post_number")
@@ -855,9 +937,9 @@ export default class Topic extends RestModel {
     return this.last_read_post_number! >= this.highest_post_number!;
   }
 
-  @computed("posters.firstObject")
+  @computed("posters.[]")
   get creator(): TopicBasicUser | undefined {
-    return this.posters?.firstObject && this.posters?.firstObject?.user;
+    return this.posters?.[0]?.user;
   }
 
   @computed("posters.[]")
@@ -866,7 +948,7 @@ export default class Topic extends RestModel {
       const latest = this.posters?.filter((p) =>
         p.extras?.includes("latest")
       )[0];
-      return latest || this.posters?.firstObject;
+      return latest || this.posters[0];
     }
   }
 
@@ -1055,23 +1137,6 @@ export default class Topic extends RestModel {
     return `${getURL("/t/")}${slug}/${this.id}`;
   }
 
-  @computed("unread_posts", "new_posts")
-  get totalUnread() {
-    deprecated("The totalUnread property of the topic model is deprecated", {
-      id: "discourse.topic.totalUnread",
-    });
-    return this.unread_posts || this.new_posts;
-  }
-
-  @computed("unread_posts", "new_posts")
-  get displayNewPosts() {
-    deprecated(
-      "The displayNewPosts property of the topic model is deprecated",
-      { id: "discourse.topic.totalUnread" }
-    );
-    return this.unread_posts || this.new_posts;
-  }
-
   @computed("last_read_post_number", "url", "is_nested_view")
   get lastReadUrl() {
     if (this.is_nested_view) {
@@ -1159,14 +1224,13 @@ export default class Topic extends RestModel {
 
   @computed("archetype")
   get archetypeObject(): Archetype | undefined {
-    // TODO(typescript-pending): Archetype omits its id field; remove when Archetype is typed.
     return Site.currentProp("archetypes")!.find(
-      (item) => (item as Archetype & { id: string }).id === this.archetype
+      (item) => item.id === this.archetype
     );
   }
 
   @computed("excerpt")
-  get escapedExcerpt(): string {
+  get escapedExcerpt(): string | null | undefined {
     return applyValueTransformer(
       "topic-escaped-excerpt",
       emojiUnescape(this.excerpt),
@@ -1267,11 +1331,7 @@ export default class Topic extends RestModel {
     this.set(
       "bookmarks",
       this.bookmarks.filter((bookmark) => {
-        // TODO(typescript-pending): Bookmark forwarders omit payload fields; remove when Bookmark is typed.
-        if (
-          (bookmark as TopicBookmarkData).id === id &&
-          (bookmark as TopicBookmarkData).bookmarkable_type === "Topic"
-        ) {
+        if (bookmark.id === id && bookmark.bookmarkable_type === "Topic") {
           this.appEvents.trigger(
             "bookmarks:changed",
             null,
@@ -1279,7 +1339,7 @@ export default class Topic extends RestModel {
           );
         }
 
-        return (bookmark as TopicBookmarkData).id !== id;
+        return bookmark.id !== id;
       })
     );
     this.set("bookmarked", this.bookmarks.length > 0);
@@ -1289,13 +1349,9 @@ export default class Topic extends RestModel {
   clearBookmarks(): number[] {
     this.toggleProperty("bookmarked");
 
-    // TODO(typescript-pending): Bookmark forwarders omit payload fields; remove when Bookmark is typed.
     const postIds = this.bookmarks
-      .filter(
-        (bookmark) =>
-          (bookmark as TopicBookmarkData).bookmarkable_type === "Post"
-      )
-      .map((bookmark) => (bookmark as TopicBookmarkData).bookmarkable_id);
+      .filter((bookmark) => bookmark.bookmarkable_type === "Post")
+      .map((bookmark) => bookmark.bookmarkable_id!);
     postIds.forEach((postId) => {
       const loadedPost = this.postStream.findLoadedPost(postId);
       if (loadedPost) {
@@ -1398,7 +1454,13 @@ export default class Topic extends RestModel {
       () => {
         const keys = Object.keys(json);
         if (!json.view_hidden) {
-          this.details.updateFromJson(json.details);
+          // The serializer omits `can_create_post` when false; without this a
+          // live reload keeps a stale `true` and reply buttons stay visible.
+          this.details.updateFromJson(
+            json.details
+              ? { can_create_post: false, ...json.details }
+              : json.details
+          );
 
           removeValuesFromArray(keys, ["details", "post_stream"]);
 
@@ -1413,6 +1475,29 @@ export default class Topic extends RestModel {
           }
         }
         keys.forEach((key) => this.set(key, json[key]));
+
+        // TopicViewSerializer omits slow mode detail keys when slow mode is off,
+        // so clear stale fields left over from an earlier enabled state.
+        if (json.slow_mode_seconds === 0) {
+          if (!("slow_mode_enabled_until" in json)) {
+            this.set("slow_mode_enabled_until", null);
+          }
+          if (!("slow_mode_allowed_groups" in json)) {
+            this.set("slow_mode_allowed_groups", []);
+          }
+          if (!("slow_mode_notice" in json)) {
+            this.set("slow_mode_notice", null);
+          }
+          if (!("slow_mode_notice_raw" in json)) {
+            this.set("slow_mode_notice_raw", null);
+          }
+          if (!("slow_mode_restricted" in json)) {
+            this.set("slow_mode_restricted", false);
+          }
+          if (!("user_last_posted_at" in json)) {
+            this.set("user_last_posted_at", null);
+          }
+        }
 
         if (this.bookmarks.length) {
           this.set(
@@ -1552,7 +1637,7 @@ export default class Topic extends RestModel {
   ): globalThis.Promise<{ tags?: TopicTag[] } | null> {
     return ajax(`/t/${this.id}/tags`, {
       type: "PUT",
-      data: { tags: tags || [] },
+      data: { tags: serializeTags(tags || []) },
     }).then((result: { tags?: TopicTag[] } | null) => {
       if (result?.tags) {
         this.set("tags", result.tags);

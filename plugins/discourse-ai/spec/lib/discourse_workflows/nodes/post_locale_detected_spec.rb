@@ -2,6 +2,8 @@
 
 RSpec.describe DiscourseWorkflows::Nodes::PostLocaleDetected::V1, discourse_workflows: true do
   before do
+    # Cached triggers can outlive the database rollback of a previous example.
+    DiscourseWorkflows::WorkflowDependency.clear_cache!
     enable_current_plugin
     graph = build_workflow_graph { |builder| builder.node "detected", described_class.identifier }
     Fabricate(

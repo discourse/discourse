@@ -15,23 +15,99 @@ pt_BR:
           kpi:
             accepted_solutions:
               label: "Soluções aceitas"
+              tooltip: "A quantidade de tópicos que tiveram uma postagem marcada como solução."
         sections:
           support:
             title: "Apoio"
+            fetch_error: "Não foi possível carregar os dados de suporte."
+            save_error: "Não foi possível salvar sua seleção para a próxima vez."
+            headline:
+              titles:
+                insufficient_activity: "Ainda não há atividade de suporte suficiente"
+                resolution_rate_and_first_reply_time_improved: "A taxa de resolução e o tempo até a primeira resposta melhoraram no período selecionado"
+                resolution_rate_improved: "A taxa de resolução melhorou no período selecionado"
+                first_reply_time_decreased: "O tempo até a primeira resposta diminuiu no período selecionado"
+                resolution_rate_and_first_reply_time_declined: "A taxa de resolução e o tempo até a primeira resposta pioraram no período selecionado"
+                resolution_rate_decreased: "A taxa de resolução diminuiu no período selecionado"
+                first_reply_time_increased: "O tempo até a primeira resposta aumentou no período selecionado"
+                support_steady: "O suporte está estável no período selecionado"
+              summaries:
+                insufficient_activity: "Ainda não há atividade de suporte neste período. Assim que os tópicos chegarem, você verá como sua comunidade está lidando com eles."
+                more_answers_and_faster_replies: "Mais perguntas estão sendo respondidas, e cada vez mais rápido."
+                more_answers_but_slower_replies: "Mais perguntas estão sendo respondidas, mas o tempo até a primeira resposta aumentou."
+                more_answers_first_reply_time_flat: "Mais perguntas estão sendo respondidas, mas o tempo até a primeira resposta não mudou."
+                faster_replies_but_lower_resolution_rate: "Os membros estão recebendo respostas mais rápidas, mas a taxa de resolução diminuiu."
+                faster_replies_resolution_rate_steady: "Os membros estão recebendo respostas mais rápidas, mas a taxa de resolução não mudou."
+                fewer_answers_and_slower_replies: "Os membros estão recebendo menos soluções e esperando mais pela primeira resposta."
+                fewer_answers_first_reply_time_steady: "Os membros estão recebendo menos soluções, mas o tempo até a primeira resposta se mantém estável."
+                slower_replies_resolution_rate_steady: "Os membros estão esperando mais pela primeira resposta, mas a taxa de resolução se mantém estável."
+                resolution_rate_and_first_reply_time_steady: "Nenhuma mudança significativa na taxa de resolução ou no tempo até a primeira resposta."
+                more_answers: "Mais perguntas estão sendo respondidas."
+                fewer_answers: "Os membros estão recebendo menos soluções."
+                resolution_rate_steady: "Nenhuma mudança significativa na taxa de resolução."
+                faster_replies: "Os membros estão recebendo respostas mais rápidas."
+                slower_replies: "Os membros estão esperando mais pela primeira resposta."
+                first_reply_time_steady: "Nenhuma mudança significativa no tempo até a primeira resposta."
+              cta:
+                unanswered: "Confira os tópicos sem resposta para ver quais você pode resolver."
+                in_progress: "Dê uma olhada nos tópicos em andamento para ver se há respostas que deveriam ser marcadas como solução."
+                in_progress_and_unanswered: "Analise os tópicos em andamento e sem resposta para garantir que os membros estejam recebendo respostas em tempo hábil."
+            kpi:
+              resolution_rate:
+                label: "Taxa de resolução"
+                tooltip: "A porcentagem de tópicos de suporte abertos que foram resolvidos."
+              staff_involvement:
+                label: "Participação da equipe"
+                tooltip: "A porcentagem de tópicos de suporte abertos em que um membro da equipe deu a primeira resposta."
+              avg_first_reply:
+                label: "Média da primeira resposta"
+                tooltip: "O tempo médio entre a publicação de um tópico de suporte e o recebimento da primeira resposta."
+            outcomes:
+              title: "Resultados dos tópicos"
+              resolved:
+                label: "Resolvidos"
+                tooltip: "A quantidade de tópicos que foram marcados como resolvidos."
+              in_progress:
+                label: "Em andamento"
+                tooltip: "A quantidade de tópicos com pelo menos uma resposta."
+              unanswered:
+                label: "Sem resposta"
+                tooltip: "O número de tópicos sem respostas."
             answerers:
+              title: "Quem está respondendo?"
+              empty: "Nenhuma resposta neste período."
               staff: "Equipe"
+              leader: "Líderes"
+              regular: "Regulares"
               member: "Membros"
               basic: "Básico"
             response_time:
+              title: "Distribuição do tempo de resposta"
               buckets:
                 lt_1h: "< 1 hora"
+                "1_4h": "1–4 h"
+                "4_24h": "4–24 h"
                 gt_24h: "> 24 horas"
+              trend:
+                faster: "%{duration} mais rápido"
+                slower: "%{duration} mais lento"
+                tooltip: "A tendência do tempo médio de resposta."
   js:
     discourse_workflows:
+      node_unavailable:
+        requires_solved: "Requer que o plugin Solved esteja ativado"
+      nodes:
+        "trigger:solution_changed": "Solução alterada"
+      node_descriptions:
+        "trigger:solution_changed": "É acionado quando uma resposta é aceita como solução ou quando a aceitação é removida"
       solution_changed:
         changes: "Alterações"
+        changes_description: "Deixe em branco para corresponder a qualquer alteração."
+        changes_accepted: "Aceita"
         changes_removed: "Removido(a)"
+        changes_placeholder: "Qualquer alteração"
         tag_names: "Tags"
+        tag_names_description: "Acionar somente para tópicos que tenham pelo menos uma destas tags"
     notifications:
       alt:
         solved:
@@ -40,8 +116,11 @@ pt_BR:
     solutions: "Soluções"
     solved:
       title: "Resolvido"
+      notify_on_solved: "Notificar quando um tópico que estou Monitorando ou Acompanhando for resolvido. Aplica-se somente a tópicos em categorias que permitem soluções."
       allow_accepted_answers: "Permitir que o(a) proprietário(a) do tópico e a equipe marquem uma resposta como a solução"
       solved_topics_auto_close_hours: "Fechar tópico automaticamente (n) horas após a última resposta quando o tópico tiver sido marcado como resolvido."
+      notify_on_staff_accept_solved: "Notificar quem criou o tópico quando a equipe marcar uma solução"
+      empty_box_on_unsolved: "Exibir o estado de tópico não resolvido na lista de tópicos para temas compatíveis"
       accept_answer: "Selecione se esta resposta resolve o problema"
       accepted_description: "Esta é a solução aceita para este tópico"
       has_no_accepted_answer: "Este tópico não tem solução"
@@ -51,6 +130,7 @@ pt_BR:
       solution_summary:
         one: "solução"
         other: "soluções"
+      accepted_answer_solver_info: "por %{user} na %{post}"
       accepted_answer_post_number: "postagem %{post_number}"
       accepted_notification: "<p><span>%{username}</span> %{description}</p>"
       topic_status_filter:
@@ -60,6 +140,7 @@ pt_BR:
       no_solved_topics_title: "Você ainda não solucionou nenhum tópico"
       no_solved_topics_title_others: "%{username} ainda não respondeu a nenhum tópico"
       no_solved_topics_body: "Quando você fornecer uma resposta útil a um tópico, ela poderá ser selecionada como uma solução pelo(a) proprietário(a) ou equipe do tópico."
+      marked_solved_by: "aceita por %{user}"
       confirm_move_solution_title: "Mover postagem da solução"
       confirm_move_solution:
         one: "A postagem que você selecionou está marcada como solução para este tópico. Se você a mover, o tópico mudará para o estado \"não resolvido\"."
@@ -73,14 +154,29 @@ pt_BR:
       confirm_solved_removal: "Esta alteração desativará as soluções para este tópico e removerá a solução aceita."
       confirm_solved_removal_confirm: "Confirmar"
       confirm_solved_removal_cancel: "Cancelar"
+      confirm_bulk_solved_removal_title: "As soluções serão removidas"
+      confirm_bulk_solved_removal:
+        one: "%{count} dos tópicos selecionados tem uma solução aceita. Movê-lo para esta categoria desativará as soluções nele e removerá a solução aceita."
+        other: "%{count} dos tópicos selecionados têm soluções aceitas. Movê-los para esta categoria desativará as soluções neles e removerá as soluções aceitas."
       shared_issue:
+        label: "Eu também"
         label_with_count: "%{label} (%{count})"
+        title: "Também estou com este problema"
+        author_title: "Você iniciou este tópico"
+        closed_title: "Este tópico está fechado"
+        archived_title: "Este tópico está arquivado"
       no_answer:
         title: Sua pergunta foi respondida?
         description: "Destaque a resposta e ajude as outras pessoas ao usar o botão de solução abaixo para responder corretamente."
       topic_solved_notification: "<p><span>%{username}</span> %{description}</p>"
       notification:
         title: "sua postagem foi marcada como uma solução"
+        topic_solved_title: "Tópico resolvido"
+      topic_notifications:
+        tracking:
+          description: "Você será notificado se alguém mencionar seu @nome, responder a você ou quando o tópico for resolvido. Uma contagem de novas respostas será exibida para este tópico."
+        watching:
+          description: "Você será notificado sobre cada resposta nova neste tópico e quando o tópico for resolvido. Uma contagem de novas respostas será exibida para este tópico."
       category_type_support:
         title: "Apoio"
     topic_statuses:
@@ -94,9 +190,15 @@ pt_BR:
     admin:
       reports:
         related_items:
+          solved_topics:
+            title: "Tópicos resolvidos"
+            description: "Tópicos marcados como resolvidos entre %{startDate} e %{endDate}, mais recentes primeiro."
           labels:
             topic: "Tópico"
+            solved_by: "Resolvido por"
             category: "Categoria"
+          table_summary:
+            solved_topics_title: "Tópicos resolvidos em %{date}"
       web_hooks:
         solved_event:
           group_name: "Evento solucionado"

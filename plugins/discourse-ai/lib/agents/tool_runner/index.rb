@@ -4,13 +4,12 @@ module DiscourseAi
   module Agents
     class ToolRunner
       module Index
-        def attach_index(mini_racer_context)
-          mini_racer_context.attach(
+        def attach_index(host_functions)
+          host_functions.attach(
             "_index_search",
             ->(*params) do
               in_attached_function do
                 query, options = params
-                self.running_attached_function = true
                 options ||= {}
                 options = options.symbolize_keys
                 rag_search(query, **options)
@@ -18,7 +17,7 @@ module DiscourseAi
             end,
           )
 
-          mini_racer_context.attach(
+          host_functions.attach(
             "_index_get_file",
             ->(filename) { in_attached_function { rag_get_file(filename) } },
           )

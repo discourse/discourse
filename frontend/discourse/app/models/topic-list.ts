@@ -6,8 +6,6 @@ import { isEmpty } from "@ember/utils";
 import { Promise } from "rsvp";
 import { ajax } from "discourse/lib/ajax";
 import { removeValuesFromArray } from "discourse/lib/array-tools";
-import deprecated from "discourse/lib/deprecated";
-import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import type {
@@ -16,7 +14,7 @@ import type {
 } from "discourse/models/category";
 import RestModel, { type RestPayload } from "discourse/models/rest";
 import type SessionService from "discourse/models/session";
-import Site from "discourse/models/site";
+import Site, { type SiteTopTag } from "discourse/models/site";
 import type {
   TopicBasicUser,
   TopicCreateAttrs,
@@ -58,9 +56,24 @@ export interface TopicListTag extends TopicTag {
 export interface TopicListFilterOption {
   name: string;
   description: string;
+  icon?: string;
   type?: string;
   priority?: number;
   alias?: string;
+  /** Defines how repeated conditions combine in the topic filter picker. */
+  chip_merge?: {
+    /** Included values match all (+), match any (,), replace a bound, or share a user/group kind. */
+    mode: "all" | "any" | "replace" | "same_type";
+    /** Limits merging to these values when one filter supports several kinds of conditions. */
+    only?: string[];
+    /** Values whose meaning requires a separate chip. */
+    standalone?: string[];
+    /** A value that already matches every alternative. */
+    wildcard?: string;
+    /** Commas and plus signs inside quoted names are literal. */
+    quoted?: boolean;
+  };
+  extra_entries?: { name: string; description: string }[];
   prefixes?: { name: string; description: string }[];
   delimiters?: { name: string; description: string }[];
 }
@@ -79,7 +92,7 @@ export interface TopicListData {
   for_period?: string;
   shared_drafts?: TopicListItem[];
   categories?: CategoryFields[];
-  top_tags?: TopicTag[];
+  top_tags?: SiteTopTag[];
   tags?: TopicListTag[];
   filter_option_info?: TopicListFilterOption[];
   filter_new_topic_ids?: number[];
@@ -246,26 +259,6 @@ export default class TopicList extends RestModel {
     }
 
     return json;
-  }
-
-  static find(
-    filter: string,
-    params: TopicListParams
-  ): globalThis.Promise<TopicList> {
-    deprecated(
-      `TopicList.find is deprecated. Use \`findFiltered("topicList")\` on the \`store\` service instead.`,
-      {
-        id: "discourse.topic-list-find",
-        since: "3.1.0.beta5",
-      }
-    );
-
-    // TODO(typescript-pending): remove this lookup assertion when getOwnerWithFallback publishes typed service lookups.
-    const store = getOwnerWithFallback(this).lookup("service:store");
-    return (store as StoreService).findFiltered("topicList", {
-      filter,
-      params,
-    });
   }
 
   /** Hide the category when it has no children. */

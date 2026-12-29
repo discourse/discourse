@@ -34,9 +34,30 @@ es:
         cant_remove: "Ya no puedes eliminar tu me gusta"
         unauthenticated: "Regístrate o inicia sesión para darle me gusta a esta publicación"
     discourse_workflows:
+      node_unavailable:
+        requires_reactions: "Requiere que el plugin «Reactions» esté activado"
+      nodes:
+        "action:post_reaction": "Reaccionar a la publicación"
+        "trigger:post_reaction_changed": "Reacción a la publicación cambiada"
+      node_descriptions:
+        "action:post_reaction": "Añadir o eliminar una reacción en una publicación"
+        "trigger:post_reaction_changed": "Se activa cuando se añade, reemplaza o elimina una reacción en una publicación. El usuario es el autor; el actor es quien reaccionó."
+        "trigger:post_reaction_changed_v1": "Se activa cuando se añade, reemplaza o elimina una reacción en una publicación. El usuario es quien reaccionó, no el autor."
+      post_reaction:
+        operations:
+          add: "Añadir reacción"
+          remove: "Eliminar reacción"
+        reaction: "Reacción"
+        if_exists: "Si el usuario ya ha reaccionado"
+        if_exists_description: "Los usuarios solo pueden tener una reacción por publicación"
+        if_exists_keep: "Mantener su reacción"
+        if_exists_replace: "Reemplazar su reacción"
       post_reaction_changed:
         changes_added: "Añadida"
+        changes_replaced: "Reemplazada"
         changes_removed: "Eliminado"
+        reaction: "Reacción"
+        reaction_description: "Activar solo cuando se añada, reemplace o elimine esta reacción. Deja en blanco para que coincida con cualquier reacción."
     notifications:
       reaction_1_user_multiple_posts:
         one: "reaccionó a %{count} de tu publicación"

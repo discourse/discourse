@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 describe "Content localization language switcher" do
-  let(:switcher_selector) { "button[data-identifier='language-switcher']" }
+  let(:switcher_selector) { PageObjects::Components::LanguageSwitcher.selector }
 
   let(:topic_list) { PageObjects::Components::TopicList.new }
-  let(:switcher) { PageObjects::Components::DMenu.new(switcher_selector) }
   let(:language_switcher) { PageObjects::Components::LanguageSwitcher.new }
 
   fab!(:japanese_user) { Fabricate(:user, locale: "ja") }
@@ -31,16 +30,24 @@ describe "Content localization language switcher" do
     SiteSetting.default_locale = "en"
     SiteSetting.content_localization_supported_locales = "es|ja"
     SiteSetting.content_localization_enabled = true
-    SiteSetting.allow_user_locale = true
+    SiteSetting.allowed_user_locales = "all"
+  end
 
+  fab!(:topic_ja_localization) do
     Fabricate(:topic_localization, topic:, locale: "ja", fancy_title: "孫子兵法からの人生戦略")
+  end
+  fab!(:topic_es_localization) do
     Fabricate(
       :topic_localization,
       topic:,
       locale: "es",
       fancy_title: "Estrategias de vida de El arte de la guerra",
     )
+  end
+  fab!(:post_ja_localization) do
     Fabricate(:post_localization, post: post_1, locale: "ja", cooked: "傑作は単なる軍事戦略についてではありません")
+  end
+  fab!(:post_es_localization) do
     Fabricate(
       :post_localization,
       post: post_1,
@@ -59,16 +66,17 @@ describe "Content localization language switcher" do
     SiteSetting.content_localization_enabled = true
 
     page.refresh
-    switcher.expand
-    expect(switcher).to have_content("English")
-    expect(switcher).to have_content("Japanese (日本語)")
-    expect(switcher).to have_content("Spanish (Español)")
+    language_switcher.open
+    expect(language_switcher).to have_language("en")
+    expect(language_switcher).to have_language("ja")
+    expect(language_switcher).to have_language("es")
 
     SiteSetting.content_localization_supported_locales = "ja"
     visit("/")
 
-    switcher.expand
-    expect(switcher).not_to have_content("Español")
+    language_switcher.open
+    expect(language_switcher).to have_language("ja")
+    expect(language_switcher).to have_no_language("es")
   end
 
   it "only shows the language switcher if turned on for various types of users (anon, logged in)" do
@@ -109,14 +117,22 @@ describe "Content localization language switcher" do
     expect(topic_list).to have_content("Estrategias de vida de El arte de la guerra")
   end
 
-  it "displays the current language code on the trigger button" do
+  it "shows the current language code on the trigger and selects that language in the dropdown" do
     SiteSetting.content_localization_language_switcher = "all"
 
     visit("/")
     expect(page.find(switcher_selector)).to have_content("EN")
 
+    language_switcher.open
+    expect(language_switcher).to have_current_language("en")
+    language_switcher.close
+
     language_switcher.select_language("ja")
     expect(page.find(switcher_selector)).to have_content("JA")
+
+    language_switcher.open
+    expect(language_switcher).to have_current_language("ja")
+    language_switcher.close
 
     language_switcher.select_language("es")
     expect(page.find(switcher_selector)).to have_content("ES")
@@ -149,24 +165,5 @@ describe "Content localization language switcher" do
     I18n.with_locale("es") do
       expect(page.find("#navigation-bar")).to have_content(I18n.t("js.filters.latest.title"))
     end
-  end
-
-  it "marks the current language as selected in the dropdown" do
-    SiteSetting.content_localization_language_switcher = "all"
-
-    visit("/")
-    switcher.expand
-
-    expect(page).to have_css("[data-menu-option-id='en'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='ja'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
-
-    switcher.collapse
-    language_switcher.select_language("ja")
-    switcher.expand
-
-    expect(page).to have_css("[data-menu-option-id='ja'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='en'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
   end
 end

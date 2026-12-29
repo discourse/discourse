@@ -96,6 +96,18 @@ RSpec.describe DiscourseAi::Completions::OdsToText do
     end
   end
 
+  it "caps repeated space counts to the extracted text budget" do
+    with_zipped_document("ods", "content.xml" => ods_content(<<~XML)) do |path|
+          <table:table table:name="Spaces">
+            <table:table-row>
+              <table:table-cell><text:p>A<text:s text:c="2147483647"/>B</text:p></table:table-cell>
+            </table:table-row>
+          </table:table>
+        XML
+      expect(described_class.convert(path)).to eq("Sheet: Spaces\n\nA B")
+    end
+  end
+
   it "returns blank text when content.xml is missing" do
     with_zipped_document("ods", "META-INF/manifest.xml" => "<manifest/>") do |path|
       expect(described_class.convert(path)).to eq("")

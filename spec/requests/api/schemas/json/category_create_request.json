@@ -15,6 +15,16 @@
     "style_type": {
       "type": "string"
     },
+    "description_mode": {
+      "type": "string",
+      "enum": ["topic", "simple"],
+      "default": "topic"
+    },
+    "simple_description": {
+      "type": ["string", "null"],
+      "maxLength": 1000,
+      "description": "Markdown source for the category description in Simple mode."
+    },
     "emoji": {
       "type": "string"
     },

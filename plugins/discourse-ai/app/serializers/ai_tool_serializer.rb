@@ -1,10 +1,18 @@
 # frozen_string_literal: true
 
 class AiToolSerializer < ApplicationSerializer
-  attributes :options, :id, :name, :help, :token_count
+  attributes :options, :id, :name, :help, :token_count, :deferable, :unavailable
 
   def include_options?
     object.accepted_options.present?
+  end
+
+  def unavailable
+    true
+  end
+
+  def include_unavailable?
+    !object.available_on_site?
   end
 
   def id
@@ -12,7 +20,10 @@ class AiToolSerializer < ApplicationSerializer
   end
 
   def name
-    object.name.humanize.titleize
+    I18n.t(
+      "discourse_ai.tools.catalog_names.#{id.underscore}",
+      default: object.name.humanize.titleize,
+    )
   end
 
   def help
@@ -21,6 +32,10 @@ class AiToolSerializer < ApplicationSerializer
 
   def token_count
     DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(object.signature.to_json)
+  end
+
+  def deferable
+    !object.upfront?
   end
 
   def options

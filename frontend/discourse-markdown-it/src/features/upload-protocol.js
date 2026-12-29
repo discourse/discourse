@@ -68,7 +68,7 @@ function processToken(uploads, token) {
     findUploadsInHtml(uploads, token);
   }
 
-  if (token.children) {
+  if (token.children && token.type !== "image") {
     for (let j = 0; j < token.children.length; j++) {
       const childToken = token.children[j];
       processToken(uploads, childToken);
@@ -86,7 +86,7 @@ function rule(state) {
   }
 
   if (uploads.length > 0) {
-    let srcList = uploads.map((u) => u.origSrc);
+    let srcList = [...new Set(uploads.map((u) => u.origSrc))];
 
     // In client-side cooking, this lookup returns nothing
     // This means we set data-orig-src, and let decorateCooked
@@ -116,7 +116,7 @@ function rule(state) {
           );
         }
 
-        token.content = token.content.replace(locator, attrs.join(" "));
+        token.content = token.content.replace(locator, () => attrs.join(" "));
       } else if (token.tag === "img") {
         if (mapped) {
           token.attrs[srcIndex][1] = mapped.url;

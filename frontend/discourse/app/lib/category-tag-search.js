@@ -51,7 +51,7 @@ function searchFunc(q, limit, cats, resultFunc) {
     });
 }
 
-function searchTags(term, categories, limit) {
+function searchTags(term, categories, limit, cacheKey) {
   return new Promise((resolve) => {
     let clearPromise = isTesting()
       ? null
@@ -67,14 +67,17 @@ function searchTags(term, categories, limit) {
       categories,
       (result) => {
         cancel(clearPromise);
-        resolve(updateCache(term, result));
+        resolve(updateCache(cacheKey, result));
       },
       300
     );
   });
 }
 
-export function search(term, siteSettings) {
+/** @param {{ selectCategoryIds?: number[] }} opts */
+export function search(term, siteSettings, opts = {}) {
+  const { selectCategoryIds } = opts;
+  const cacheKey = JSON.stringify([term, selectCategoryIds ?? null]);
   if (oldSearch) {
     oldSearch.abort();
     oldSearch = null;
@@ -83,13 +86,13 @@ export function search(term, siteSettings) {
   if (new Date() - cacheTime > 30000) {
     cache = {};
   }
-  const cached = cache[term];
+  const cached = cache[cacheKey];
   if (cached) {
     return cached;
   }
 
   const limit = 5;
-  let categories = Category.search(term, { limit });
+  let categories = Category.search(term, { limit, selectCategoryIds });
   let numOfCategories = categories.length;
 
   categories = categories.map((category) => {
@@ -97,8 +100,8 @@ export function search(term, siteSettings) {
   });
 
   if (numOfCategories !== limit && siteSettings.tagging_enabled) {
-    return searchTags(term, categories, limit - numOfCategories);
+    return searchTags(term, categories, limit - numOfCategories, cacheKey);
   } else {
-    return updateCache(term, categories);
+    return updateCache(cacheKey, categories);
   }
 }

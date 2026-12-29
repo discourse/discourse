@@ -1,10 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { escapeExpression } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -117,7 +117,6 @@ class UserMcpAuthorizationRow extends Component {
 
 export default class UserMcpAuthorizations extends Component {
   @service a11y;
-  @service currentUser;
   @service dialog;
   @service toasts;
 
@@ -135,8 +134,7 @@ export default class UserMcpAuthorizations extends Component {
 
   get shouldRender() {
     return (
-      this.args.model?.id === this.currentUser?.id &&
-      this.args.model?.show_mcp_authorizations
+      this.args.model?.isCurrent && this.args.model?.show_mcp_authorizations
     );
   }
 
@@ -156,7 +154,7 @@ export default class UserMcpAuthorizations extends Component {
   revoke(authorization) {
     this.dialog.confirm({
       message: i18n("user.mcp_authorizations.revoke_confirm", {
-        name: authorization.client_name,
+        name: escapeExpression(authorization.client_name),
       }),
       didConfirm: async () => {
         try {

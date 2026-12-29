@@ -49,6 +49,28 @@ RSpec.describe EmailLoginCode::Request do
       end
     end
 
+    context "when signing up with an email from a disallowed domain" do
+      let(:params) { { email:, signup: "true" } }
+
+      before { SiteSetting.allowed_email_domains = "allowed.com" }
+
+      context "with an unknown email" do
+        let(:email) { "newuser@example.com" }
+
+        it { is_expected.to fail_a_policy(:email_domain_allowed) }
+      end
+
+      context "with an existing account's email" do
+        it { is_expected.to fail_a_policy(:email_domain_allowed) }
+
+        it "does not generate or enqueue a login code" do
+          expect_not_enqueued_with(job: :send_email_login_code) { result }
+
+          expect(EmailLoginCode.count).to eq(0)
+        end
+      end
+    end
+
     context "when a login IP has reached the account limit" do
       let(:ip_address) { "192.0.2.1" }
       let(:dependencies) { { ip_address: } }

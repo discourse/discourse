@@ -71,7 +71,7 @@ RSpec.describe AiTool do
     expect(tool.missing_secret_aliases).to eq([])
   end
 
-  it "can timeout slow JS" do
+  it "stops slow JS when it runs out of fuel" do
     script = <<~JS
       function invoke(params) {
         while (true) {}
@@ -81,10 +81,9 @@ RSpec.describe AiTool do
     tool = create_tool(script: script)
     runner = tool.runner({ "query" => "test" }, llm: nil, bot_user: nil)
 
-    runner.timeout = 5
-
-    result = runner.invoke
-    expect(result[:error]).to eq("Script terminated due to timeout")
+    stub_const(DiscourseAi::Agents::ToolRunner, :FUEL, 100_000_000) do
+      expect(runner.invoke[:error]).to eq("all fuel consumed by JavaScript")
+    end
   end
 
   it "can use sleep function with limits" do
@@ -189,6 +188,25 @@ RSpec.describe AiTool do
           JS
 
       expect(tool.is_image_generation_tool).to eq(false)
+    end
+  end
+
+  describe ".presets" do
+    it "offers FLUX 2 Pro directly through Black Forest Labs instead of Together.ai" do
+      image_presets = described_class.image_generation_presets
+      expect(image_presets.pluck(:provider)).not_to include("Together.ai")
+      expect(image_presets).to include(
+        a_hash_including(
+          preset_id: "image_generation_flux2",
+          provider: "Black Forest Labs",
+          secret_contracts: [{ alias: "bfl_api_key" }],
+        ),
+      )
+    end
+
+    it "matches the English tool preset keys" do
+      keys = I18n.t("discourse_ai.tools.presets", locale: :en).keys.map(&:to_s)
+      expect(keys).to match_array(described_class.presets.pluck(:preset_id))
     end
   end
 end

@@ -63,7 +63,7 @@ module DiscourseAi
           topic = Topic.find_by(id: parameters[:topic_id])
           return error_response(I18n.t("discourse_ai.ai_bot.assign.errors.not_found")) if !topic
 
-          if !guardian.can_assign?
+          if !guardian.can_see?(topic) || !guardian.can_assign?(topic)
             return error_response(I18n.t("discourse_ai.ai_bot.assign.errors.not_allowed"))
           end
 
@@ -78,7 +78,7 @@ module DiscourseAi
             return { status: "success", message: I18n.t("discourse_ai.ai_bot.assign.success") }
           end
 
-          assign_to = find_assign_to
+          assign_to = find_assign_to(topic)
           if !assign_to
             return error_response(I18n.t("discourse_ai.ai_bot.assign.errors.assignee_not_found"))
           end
@@ -100,12 +100,22 @@ module DiscourseAi
 
         private
 
-        def find_assign_to
+        def find_assign_to(topic)
           if parameters[:username].present?
             User.find_by(username: parameters[:username])
           elsif parameters[:group_name].present?
-            Group.find_by(name: parameters[:group_name])
+            group = Group.find_by(name: parameters[:group_name])
+            group if group && can_assign_to_group?(topic, group)
           end
+        end
+
+        # Assigner checks group assignability as acting_user (the bot)
+        def can_assign_to_group?(topic, group)
+          guardian.can_see_group?(group) &&
+            DiscourseAssign::AssignmentPermissions.assignable_groups(
+              topic,
+              assigner: guardian.user,
+            ).exists?(id: group.id)
         end
       end
     end

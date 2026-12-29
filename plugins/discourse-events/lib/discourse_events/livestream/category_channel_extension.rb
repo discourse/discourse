@@ -1,0 +1,61 @@
+# frozen_string_literal: true
+
+module DiscourseEvents
+  module Livestream
+    # A private event's channel carries the event's audience for anything that
+    # addresses the channel as a whole, such as the MessageBus publish audience.
+    # A channel whose event was removed is addressed to staff only.
+    module CategoryChannelExtension
+      def read_restricted?
+        !livestream_invited_group_names.nil? || super
+      end
+
+      # Staff moderate the channel; an invited group only reaches it when it can
+      # also reach the channel's category.
+      def allowed_group_ids
+        return super if livestream_invited_group_names.nil?
+
+        @livestream_allowed_group_ids ||=
+          Chat::CategoryChannel::STAFF_GROUP_IDS |
+            DiscourseEvents::Livestream::TopicChatChannel.audience_group_ids(
+              livestream_invited_group_names,
+              category,
+            )
+      end
+
+      # MessageBus ORs group ids and user ids, so invitees whose category access
+      # comes from a group the event does not invite are addressed by id.
+      def allowed_user_ids
+        return super if livestream_invited_group_names.nil?
+
+        @livestream_allowed_user_ids ||=
+          DiscourseEvents::Livestream::TopicChatChannel.audience_user_ids(
+            livestream_invited_group_names,
+            category,
+            covered_group_ids: allowed_group_ids,
+          )
+      end
+
+      def reload(*)
+        %i[
+          @livestream_invited_group_names
+          @livestream_allowed_group_ids
+          @livestream_allowed_user_ids
+        ].each { |name| remove_instance_variable(name) if instance_variable_defined?(name) }
+
+        super
+      end
+
+      private
+
+      # Publishing a message asks for the audience several times, so it is
+      # resolved once per channel instance.
+      def livestream_invited_group_names
+        return @livestream_invited_group_names if defined?(@livestream_invited_group_names)
+
+        @livestream_invited_group_names =
+          DiscourseEvents::Livestream::TopicChatChannel.restricted_audience_for(id)
+      end
+    end
+  end
+end

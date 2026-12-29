@@ -24,6 +24,7 @@ module DiscourseAutomation
     validates :script, presence: true
     validate :validate_trigger_fields
     validate :required_fields_complete, if: :perform_required_fields_validation?
+    validate :no_unresolved_bindings, if: :enabled?
 
     after_destroy do |automation|
       UserCustomField.where(name: automation.new_user_custom_field_name).destroy_all
@@ -85,7 +86,7 @@ module DiscourseAutomation
 
     def trigger_field(name)
       field = fields.find_by(target: "trigger", name: name)
-      field ? field.metadata : {}
+      field ? field.resolved_metadata : {}
     end
 
     def has_trigger_field?(name)
@@ -94,7 +95,7 @@ module DiscourseAutomation
 
     def script_field(name)
       field = fields.find_by(target: "script", name: name)
-      field ? field.metadata : {}
+      field ? field.resolved_metadata : {}
     end
 
     def upsert_field!(name, component, metadata, target: "script")
@@ -153,14 +154,21 @@ module DiscourseAutomation
 
       return if DiscourseAutomation.recursion_depth >= DiscourseAutomation.max_recursion_depth
 
+      # The unresolved check and the fields handed to the trigger and the script
+      # have to come from the same snapshot. Reading them separately lets a
+      # deletion commit in between, so the script would run with a cleared
+      # binding (and, for a scalar actor, fall back to the system account).
+      snapshot = fields_snapshot
+      return if unresolved_binding?(snapshot)
+
       begin
         DiscourseAutomation.increment_recursion_depth
         if scriptable.background && !running_in_background
           trigger_in_background!(context)
         else
           Stat.log(id) do
-            triggerable&.on_call&.call(self, serialized_fields)
-            scriptable.script.call(context, serialized_fields, self)
+            triggerable&.on_call&.call(self, snapshot)
+            scriptable.script.call(context, snapshot, self)
           end
         end
       ensure
@@ -169,21 +177,46 @@ module DiscourseAutomation
     end
 
     def triggerable
-      trigger && @triggerable ||= DiscourseAutomation::Triggerable.new(trigger, self)
+      return @triggerable if @triggerable.present?
+      return nil if trigger.blank? || @loading_triggerable
+
+      @loading_triggerable = true
+      begin
+        @triggerable = DiscourseAutomation::Triggerable.new(trigger, self)
+      ensure
+        @loading_triggerable = false
+      end
+      @triggerable
     end
 
     def scriptable
-      script && @scriptable ||= DiscourseAutomation::Scriptable.new(script, self)
+      return @scriptable if @scriptable.present?
+      return nil if script.blank? || @loading_scriptable
+
+      @loading_scriptable = true
+      begin
+        @scriptable = DiscourseAutomation::Scriptable.new(script, self)
+      ensure
+        @loading_scriptable = false
+      end
+      @scriptable
     end
 
     def serialized_fields
-      fields
-        &.pluck(:name, :metadata)
-        &.reduce({}) do |acc, hash|
-          name, field = hash
-          acc[name] = field
-          acc
-        end || {}
+      fields_snapshot
+    end
+
+    # A single persisted snapshot for one execution. The unresolved check and the
+    # fields handed to the trigger and the script have to come from the same read.
+    # Identity fields keep their stable account ids and resolve usernames for
+    # display only; scripts resolve users by id so a rename cannot redirect them.
+    def fields_snapshot
+      DiscourseAutomation::Field
+        .where(automation_id: id)
+        .each_with_object({}) do |field, acc|
+          field.association(:automation).target = self
+          acc[field.name] = field.resolved_metadata
+        end
     end
 
     def reset!
@@ -195,10 +228,38 @@ module DiscourseAutomation
       "automation_#{id}_new_user"
     end
 
+    def unresolved_binding?(snapshot)
+      snapshot.any? { |_name, metadata| DiscourseAutomation::Field.unresolved_metadata?(metadata) }
+    end
+
     private
 
     def validate_trigger_fields
       !triggerable || triggerable.valid?(self)
+    end
+
+    # A binding whose configured account was deleted cannot run: a blank actor
+    # would fall back to the system account, a blank restriction would widen
+    # the automation, and a required recipient list emptied by unresolved
+    # accounts would silently deliver nothing. It stays disabled until an admin
+    # selects a replacement.
+    def no_unresolved_bindings
+      unresolved =
+        DiscourseAutomation::Field
+          .where(automation_id: id)
+          .filter_map do |field|
+            field.association(:automation).target = self
+            field.name if DiscourseAutomation::Field.unresolved_metadata?(field.resolved_metadata)
+          end
+      return if unresolved.empty?
+
+      errors.add(
+        :base,
+        I18n.t(
+          "discourse_automation.models.automations.validations.unresolved_bindings",
+          fields: unresolved.join(", "),
+        ),
+      )
     end
 
     def change_automation_ids_custom_field_in_mutex(target, key)

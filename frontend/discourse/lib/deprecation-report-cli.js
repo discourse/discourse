@@ -24,7 +24,10 @@ function writeReport(report) {
     fs.appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
       `${renderReportSummary(report, {
-        reportLocation: "the `js-deprecation-report` artifact",
+        reportLocation:
+          process.env.PUBLISH_JS_DEPRECATION_REPORT === "1"
+            ? "the `js-deprecation-report` artifact"
+            : undefined,
       })}\n`
     );
   }

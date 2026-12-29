@@ -83,6 +83,14 @@ module PageObjects
         find(".user-content .invite-button")
       end
 
+      def has_resend_all_button?
+        has_css?(".user-content .user-invite-buttons .reinvite-all")
+      end
+
+      def has_no_resend_all_button?
+        has_no_css?(".user-content .user-invite-buttons .reinvite-all")
+      end
+
       def has_invite_count?(count)
         has_css?(".user-content .user-invite-list tbody tr", count: count)
       end

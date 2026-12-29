@@ -12,6 +12,16 @@ module DiscourseAi
       "#{TRIAGE_AUTOMATION_SCORE_CONTEXT_PREFIX}#{automation_id}" if automation_id.present?
     end
 
+    def self.triage_scores(automation_id = nil)
+      scores = ReviewableScore.where(user_id: Discourse::SYSTEM_USER_ID)
+      return scores.where(context: triage_automation_score_context(automation_id)) if automation_id
+
+      scores.where(
+        "context LIKE ?",
+        "#{ReviewableScore.sanitize_sql_like(TRIAGE_AUTOMATION_SCORE_CONTEXT_PREFIX)}%",
+      )
+    end
+
     def self.flag_post_reason(
       reason:,
       llm_response: nil,
@@ -127,7 +137,7 @@ module DiscourseAi
     end
 
     def self.available_agent_choices(require_user: true, require_default_llm: true)
-      relation = AiAgent.includes(:user)
+      relation = AiAgent.with_llm_replies.includes(:user)
       relation = relation.where.not(user_id: nil) if require_user
       relation = relation.where.not(default_llm: nil) if require_default_llm
       relation.map do |agent|

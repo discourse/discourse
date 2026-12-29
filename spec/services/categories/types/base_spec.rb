@@ -110,10 +110,31 @@ RSpec.describe Categories::Types::Base do
       expect(described_class.metadata).to include(
         id: :base,
         icon: "memo",
+        svg_icon: nil,
         available: true,
         configuration_schema: {
         },
       )
+    end
+  end
+
+  describe ".summary" do
+    it "returns the metadata without configuration_schema" do
+      test_type =
+        build_test_type(
+          :test_summary,
+          configuration_schema: {
+            site_settings: {
+              title: "My Forum",
+            },
+          },
+          additional_metadata: {
+            feature_flags: %w[a b],
+          },
+        )
+
+      expect(test_type.summary).to eq(test_type.metadata.except(:configuration_schema))
+      expect(test_type.summary).to include(id: :test_summary, feature_flags: %w[a b])
     end
   end
 
@@ -495,7 +516,7 @@ RSpec.describe Categories::Types::Base do
         schema[:site_settings].find { |e| e[:key] == "set_locale_from_accept_language_header" }
 
       expect(title_entry).not_to have_key(:depends_on)
-      expect(dependent_entry[:depends_on]).to eq("allow_user_locale")
+      expect(dependent_entry[:depends_on]).to eq("allowed_user_locales")
     end
 
     it "resolves depends_on for category custom fields" do

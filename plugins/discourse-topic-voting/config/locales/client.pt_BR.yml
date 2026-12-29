@@ -5,6 +5,11 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_topic_voting: "Votação em tópicos do Discourse"
   js:
     category:
       sort_options:
@@ -12,15 +17,20 @@ pt_BR:
     topic_voting:
       notification_label:
         vote_released: "Voto devolvido"
+        voting_closed: "Votação encerrada"
+      hot_nav_help: "principais tópicos recentes, incluindo aqueles com votos recentes"
       voted: "Você votou neste tópico"
       vote_title: "Votar"
       vote_title_plural: "Votos"
+      voting_closed_description: "A votação está encerrada para este tópico"
       see_votes: "Você tem %{count}/%{max} votos restantes"
       locked_description: "Aumente seu nível de confiança para votar."
       votes:
         one: "%{count} voto"
         other: "%{count} votos"
       remove_vote: "Remover voto"
+      watch_topic: "Notificar-me sobre novas postagens"
+      no_votes_yet: "Ninguém votou neste tópico ainda"
       and_more_voters: "e mais %{count}..."
       show_voters: "Exibir quem votou"
       vote_count_thousands: "%{count}k"
@@ -29,6 +39,7 @@ pt_BR:
     filters:
       votes:
         title: "Votos"
+        help: "tópicos com mais votos de todos os tempos"
       my_votes:
         title: "Meus votos"
         help: "tópicos em que você votou"
@@ -41,5 +52,13 @@ pt_BR:
           topic_upvote: "Quando um(a) usuário(a) votar em um tópico"
           topic_unvote: "Quando um(a) usuário(a) cancelar o voto em um tópico"
     discourse_workflows:
+      node_unavailable:
+        requires_topic_voting: "Requer que a votação em tópicos esteja ativada"
+      nodes:
+        "trigger:topic_received_vote": "Tópico recebeu voto"
+      node_descriptions:
+        "trigger:topic_received_vote": "É acionado quando uma pessoa vota em um tópico"
       topic_received_vote:
+        category_ids_description: "Acionar apenas para tópicos nestas categorias. Deixe em branco para corresponder a todas as categorias."
         tag_names: "Tags"
+        tag_names_description: "Acionar apenas para tópicos que tenham pelo menos uma destas tags"

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -44,7 +43,6 @@ export default class ChatChannelPreviewCard extends Component {
       {{#if this.showJoinButton}}
         <div class="chat-channel-preview-card --logged-in">
           <PluginOutlet
-            @defaultGlimmer={{true}}
             @name="chat-channel-preview-card-content"
             @outletArgs={{lazyHash channel=@channel context=@context}}
           >

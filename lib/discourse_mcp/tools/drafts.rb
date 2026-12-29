@@ -4,18 +4,33 @@ module DiscourseMcp
   module Tools
     class GetDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[draft_key],
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          sequence: SchemaDefinition.integer(minimum: 0),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[sequence data],
-          draft_key: OutputSchema::STRING,
-          sequence: OutputSchema::INTEGER,
-          found: OutputSchema::BOOLEAN,
-          data: OutputSchema::OBJECT,
+          draft_key: SchemaDefinition.string,
+          sequence: SchemaDefinition.integer,
+          found: SchemaDefinition::BOOLEAN,
+          data: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
+        ToolHelpers.text_and_structured(
+          read!(arguments, user:) { request_context.ensure_scopes!(Scopes::PRIVATE_MESSAGES_READ) },
+        )
+      end
+
+      # The block runs before a private message draft is returned. It raises to refuse it.
+      def self.read!(arguments, user:)
         draft_key = arguments.fetch("draft_key")
+        yield if ToolHelpers.private_message_draft?(draft_key)
+
         sequence =
           if arguments.key?("sequence")
             arguments.fetch("sequence")
@@ -24,21 +39,19 @@ module DiscourseMcp
           end
         draft = Draft.get(user, draft_key, sequence)
 
-        return ToolHelpers.text_and_structured(draft_key:, found: false) if draft.blank?
-
-        topic_id = draft_key.match(/\Atopic_(\d+)\z/)&.captures&.first
-        if draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE) ||
-             (
-               topic_id &&
-                 Topic.with_deleted.exists?(id: topic_id.to_i, archetype: Archetype.private_message)
-             )
-          request_context.ensure_scopes!(Scopes::PRIVATE_MESSAGES_READ)
-        end
-        ToolHelpers.ensure_private_message_draft_scope!(draft_key, request_context, access: :read)
+        return { draft_key:, found: false } if draft.blank?
 
         parsed = JSON.parse(draft)
         parsed = {} if !parsed.is_a?(Hash)
-        ToolHelpers.text_and_structured(
+        if ToolHelpers.private_message_draft?(
+             draft_key,
+             action: parsed["action"],
+             archetype: parsed["archetypeId"],
+           )
+          yield
+        end
+
+        {
           draft_key:,
           sequence:,
           found: true,
@@ -49,11 +62,11 @@ module DiscourseMcp
             tags: parsed["tags"].is_a?(Array) ? parsed["tags"] : [],
             action: parsed["action"],
           },
-        )
+        }
       rescue Draft::OutOfSequence
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.draft_sequence_conflict")
       rescue JSON::ParserError
-        ToolHelpers.text_and_structured(
+        {
           draft_key:,
           sequence:,
           found: true,
@@ -64,23 +77,49 @@ module DiscourseMcp
             tags: [],
             action: nil,
           },
-        )
+        }
       end
     end
 
     class SaveDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[draft_key reply],
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          reply: SchemaDefinition.string(min_length: 1, max_length: 50_000),
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          category_id: SchemaDefinition.integer(minimum: 1),
+          tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
+          sequence: SchemaDefinition.integer(minimum: 0, default: 0),
+          action: SchemaDefinition.string(enum: %w[createTopic reply edit privateMessage]),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          draft_key: OutputSchema::STRING,
-          sequence: OutputSchema::INTEGER,
-          saved: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition.string,
+          sequence: SchemaDefinition.integer,
+          saved: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
         draft_key = arguments.fetch("draft_key")
-        ToolHelpers.ensure_private_message_draft_scope!(draft_key, request_context, access: :write)
+        action = arguments["action"] || default_action(draft_key)
+        ToolHelpers.ensure_private_message_draft_scope!(
+          draft_key,
+          request_context,
+          access: :write,
+          action:,
+        )
+        ToolHelpers.ensure_private_message_stored_draft_scope!(
+          Draft.find_by(user_id: user.id, draft_key:),
+          request_context,
+          access: :write,
+        )
 
         if !Draft.exists?(user_id: user.id, draft_key:) &&
              Draft.where(user_id: user.id).count >= SiteSetting.max_drafts_per_user
@@ -88,7 +127,6 @@ module DiscourseMcp
         end
 
         data = { reply: arguments.fetch("reply") }
-        action = arguments["action"] || default_action(draft_key)
         data[:action] = action if action.present?
         data[:title] = arguments["title"] if arguments.key?("title")
         data[:categoryId] = arguments["category_id"] if arguments.key?("category_id")
@@ -119,13 +157,26 @@ module DiscourseMcp
 
     class DeleteDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          sequence: SchemaDefinition.integer(minimum: 0),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(draft_key: OutputSchema::STRING, deleted: OutputSchema::BOOLEAN)
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition.string,
+          deleted: SchemaDefinition::BOOLEAN,
+        )
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
         draft_key = arguments.fetch("draft_key")
         ToolHelpers.ensure_private_message_draft_scope!(draft_key, request_context, access: :write)
+        ToolHelpers.ensure_private_message_stored_draft_scope!(
+          Draft.find_by(user_id: user.id, draft_key:),
+          request_context,
+          access: :write,
+        )
         Draft.clear(user, draft_key, arguments.fetch("sequence"))
         ToolHelpers.text_and_structured(draft_key:, deleted: true)
       rescue Draft::OutOfSequence

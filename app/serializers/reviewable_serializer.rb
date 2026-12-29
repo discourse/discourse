@@ -25,6 +25,11 @@ class ReviewableSerializer < ApplicationSerializer
   )
 
   attribute :status_for_database, key: :status
+  attribute :approval_style
+
+  def approval_style
+    object.class.approval_style?
+  end
 
   attribute :dsa_classification
 
@@ -64,9 +69,12 @@ class ReviewableSerializer < ApplicationSerializer
   end
 
   def bundled_actions
-    args = {}
-    args[:claimed_by] = claimed_by if @options[:claimed_topics]
-    object.actions_for(scope, args).bundles
+    @bundled_actions ||=
+      begin
+        args = {}
+        args[:claimed_by] = claimed_by if @options[:claimed_topics]
+        object.actions_for(scope, args).bundles
+      end
   end
 
   def editable_fields
@@ -133,11 +141,11 @@ class ReviewableSerializer < ApplicationSerializer
   end
 
   def topic_tags
-    object.topic.tags.map { |t| { id: t.id, name: t.name, slug: t.slug } }
+    object.topic.visible_tags(scope).map { |t| { id: t.id, name: t.name, slug: t.slug } }
   end
 
   def include_topic_tags?
-    object.topic.present? && SiteSetting.tagging_enabled?
+    scope&.can_see_tags?(object.topic)
   end
 
   def target_created_at

@@ -76,7 +76,6 @@ export default <template>
       </DNavigationItem>
 
       <PluginOutlet
-        @connectorTagName="li"
         @name="user-notifications-bottom"
         @outletArgs={{lazyHash model=@controller.model}}
       />

@@ -27,12 +27,20 @@ module DiscourseAi
       #
       # @returns { AiSummary } - Resulting summary.
       def summarize(user, &on_partial_blk)
+        source_sha = AiSummary.build_source_sha(strategy, content_to_summarize)
         truncated_content = content_to_summarize.map { |cts| truncate(cts) }
 
         summary = fold(truncated_content, user, &on_partial_blk)
 
         if persist_summaries
-          AiSummary.store!(strategy, llm_model, summary, truncated_content, human: user&.human?)
+          AiSummary.store!(
+            strategy,
+            llm_model,
+            summary,
+            truncated_content,
+            human: user&.human?,
+            source_sha:,
+          )
         else
           AiSummary.new(summarized_text: summary)
         end
@@ -155,7 +163,7 @@ module DiscourseAi
         content_in_window = []
 
         items.each do |item|
-          as_text = "(#{item[:id]} #{item[:poster]} said: #{item[:text]} "
+          as_text = strategy.format_item(item)
 
           if tokenizer.below_limit?(
                as_text,
@@ -219,7 +227,7 @@ module DiscourseAi
           user:,
           skip_show_thinking: true,
           feature_name: strategy.feature,
-          resource_url: "#{Discourse.base_path}/t/-/#{strategy.target.id}",
+          resource_url: strategy.resource_url,
           messages: strategy.as_llm_messages(items),
           bypass_response_format: strategy.output_tool.present?,
         )

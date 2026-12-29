@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array } from "@ember/helper";
 import AdminSectionLandingItem from "discourse/admin/components/admin-section-landing-item";
 import AdminSectionLandingWrapper from "discourse/admin/components/admin-section-landing-wrapper";
 import { ajax } from "discourse/lib/ajax";
@@ -162,6 +161,7 @@ export default class AdminReports extends Component {
           @array={{reports}}
           @dropdownFilterQueryParam="group"
           @dropdownOptions={{this.groupDropdownOptions reports}}
+          @dropdownVariant="typeahead"
           @inputPlaceholder={{i18n "admin.filter_reports"}}
           @noResultsMessage={{i18n "admin.filter_reports_no_results"}}
           @searchableProps={{array "title" "description"}}

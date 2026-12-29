@@ -9,3 +9,6 @@ bg:
     accepted_solutions:
       xaxis: "Ден"
       yaxis: "Общо"
+  badges:
+    solved_1:
+      name: "Решено!"

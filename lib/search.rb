@@ -3,6 +3,8 @@
 class Search
   DIACRITICS = /([\u0300-\u036f]|[\u1AB0-\u1AFF]|[\u1DC0-\u1DFF]|[\u20D0-\u20FF])/
   HIGHLIGHT_CSS_CLASS = "search-highlight"
+  MAX_SEARCH_TERM_LENGTH = 500
+  MAX_SEARCH_TERM_WORDS = 50
 
   cattr_accessor :preloaded_topic_custom_fields
   self.preloaded_topic_custom_fields = Set.new
@@ -163,18 +165,20 @@ class Search
       end
     end
 
-    data.gsub!(/\S+/) do |str|
-      if str =~ %r{\A["]?((https?://)[\S]+)["]?\z}
-        begin
-          uri = URI.parse(Regexp.last_match[1])
-          uri.query = nil
-          str = uri.to_s
-        rescue URI::Error
-          # don't fail if uri does not parse
+    if data.include?("http://") || data.include?("https://")
+      data.gsub!(URL_TOKEN_REGEXP) do |str|
+        if str =~ %r{\A["]?((https?://)[\S]+)["]?\z}
+          begin
+            uri = URI.parse(Regexp.last_match[1])
+            uri.query = nil
+            str = uri.to_s
+          rescue URI::Error
+            # don't fail if uri does not parse
+          end
         end
-      end
 
-      str
+        str
+      end
     end
 
     data
@@ -238,8 +242,14 @@ class Search
       end
   end
 
+  DIGITS_ONLY_REGEXP = /\A\d+\z/
+  NON_URI_CHARACTER_REGEXP = /[^\x00-\x7F]|\A[^?]*[^!-~]/
+  URL_TOKEN_REGEXP = %r{(?<=\A|\s)"?https?://\S+}
+  private_constant :DIGITS_ONLY_REGEXP, :NON_URI_CHARACTER_REGEXP, :URL_TOKEN_REGEXP
+
   def self.need_segmenting?(data)
-    return false if data.match?(/\A\d+\z/)
+    return false if DIGITS_ONLY_REGEXP.match?(data)
+    return true if NON_URI_CHARACTER_REGEXP.match?(data)
     !URI.parse(data).path.to_s.start_with?("/")
   rescue URI::InvalidURIError
     true
@@ -366,7 +376,7 @@ class Search
       end
     end
 
-    find_grouped_results if @results.posts.blank?
+    find_grouped_results if @results.posts.blank? && validate_grouped_search_term!
 
     if preloaded_topic_custom_fields.present? && @results.posts.present?
       topics = @results.posts.map(&:topic)
@@ -428,9 +438,7 @@ class Search
 
   advanced_filter(/\Ain:all-pms\z/i) { |posts| posts.private_posts if @guardian.is_admin? }
 
-  advanced_filter(/\Ain:tagged\z/i) do |posts|
-    posts.where("EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = posts.topic_id)")
-  end
+  advanced_filter(/\Ain:tagged\z/i) { |posts| posts.where(visible_topic_tags.arel.exists) }
 
   advanced_filter(/\Ain:bots?\z/i) { |posts| posts.where("posts.user_id < 0") }
   advanced_filter(/\Ain:humans?\z/i) { |posts| posts.where("posts.user_id >= 0") }
@@ -445,12 +453,7 @@ class Search
 
   advanced_filter(/\Ain:regular\z/i) { |posts| posts.where(post_type: Post.types[:regular]) }
 
-  advanced_filter(/\Ain:untagged\z/i) do |posts|
-    posts.joins(
-      "LEFT JOIN topic_tags ON
-        topic_tags.topic_id = posts.topic_id",
-    ).where("topic_tags.id IS NULL")
-  end
+  advanced_filter(/\Ain:untagged\z/i) { |posts| posts.where.not(visible_topic_tags.arel.exists) }
 
   advanced_filter(/\Astatus:open\z/i) do |posts|
     posts.where("NOT topics.closed AND NOT topics.archived")
@@ -679,8 +682,7 @@ class Search
       posts.where("topics.category_id IN (?)", category_ids)
     else
       # try a possible tag match
-      tag_id, target_tag_id = Tag.where_name(category_slug).pick(:id, :target_tag_id)
-      tag_id = target_tag_id || tag_id
+      tag_id = DiscourseTagging.visible_tag_ids_resolving_synonyms([category_slug], @guardian).first
       if tag_id
         posts.where(<<~SQL, tag_id)
           topics.id IN (
@@ -690,7 +692,7 @@ class Search
           )
         SQL
       else
-        if tag_group_id = TagGroup.find_id_by_slug(category_slug)
+        if tag_group_id = TagGroup.visible(@guardian).find_id_by_slug(category_slug)
           posts.where(<<~SQL, tag_group_id)
             topics.id IN (
               SELECT DISTINCT(tt.topic_id)
@@ -700,6 +702,7 @@ class Search
                 FROM tag_group_memberships
                 WHERE tag_group_id = ?
               )
+              AND tt.tag_id IN (#{visible_tags.select(:id).to_sql})
             )
           SQL
 
@@ -942,21 +945,33 @@ class Search
     modifier = positive ? "" : "NOT"
 
     if match.include?("+")
-      tags = resolve_tag_synonyms(match.split("+"))
+      tag_groups = resolve_all_tag_groups(match.split("+"))
+      return positive ? posts.none : posts if tag_groups.nil?
+
+      matched_tag_ids = []
+      matched_group_indices = []
+      tag_groups.each_with_index do |group_ids, group_index|
+        group_ids.each do |tag_id|
+          matched_tag_ids << tag_id
+          matched_group_indices << group_index
+        end
+      end
 
       posts.where(
         "topics.id #{modifier} IN (
         SELECT tt.topic_id
-        FROM topic_tags tt, tags
-        WHERE tt.tag_id = tags.id
+        FROM topic_tags tt
+        JOIN unnest(ARRAY[?]::int[], ARRAY[?]::int[]) AS matched(tag_id, group_index)
+          ON matched.tag_id = tt.tag_id
         GROUP BY tt.topic_id
-        HAVING to_tsvector(#{default_ts_config}, #{Search.wrap_unaccent("array_to_string(array_agg(lower(tags.name)), ' ')")}) @@ to_tsquery(#{default_ts_config}, ?)
+        HAVING COUNT(DISTINCT matched.group_index) = ?
       )",
-        Search.unaccent(tags.join("&")),
+        matched_tag_ids,
+        matched_group_indices,
+        tag_groups.length,
       )
     else
-      tags = resolve_tag_synonyms(match.split(","))
-      tag_ids = Tag.where_name(tags).pluck(:id)
+      tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(match.split(","), @guardian)
       return positive ? posts.none : posts if tag_ids.empty?
 
       posts.where(
@@ -969,9 +984,17 @@ class Search
     end
   end
 
+  def visible_topic_tags
+    DiscourseTagging.visible_topic_tags(@guardian).where("topic_tags.topic_id = posts.topic_id")
+  end
+
+  def visible_tags
+    @visible_tags ||= DiscourseTagging.visible_tags(@guardian)
+  end
+
   def resolve_tag_synonyms(tag_names)
     synonym_map =
-      Tag
+      visible_tags
         .where_name(tag_names)
         .where.not(target_tag_id: nil)
         .includes(:target_tag)
@@ -980,6 +1003,50 @@ class Search
     return tag_names if synonym_map.empty?
 
     tag_names.map { |name| synonym_map[name] || name }
+  end
+
+  def resolve_all_tag_groups(raw_names)
+    requested_names = raw_names.reject(&:blank?).uniq
+    return if requested_names.empty?
+
+    name_sql = Search.wrap_unaccent("lower(tags.name)")
+    normalized_names =
+      if SiteSetting.search_ignore_accents
+        DB.query_single(
+          "SELECT unaccent(lower(name)) FROM unnest(ARRAY[:names]::text[]) AS name",
+          names: requested_names,
+        ).uniq
+      else
+        requested_names
+      end
+
+    rows =
+      visible_tags.where("#{name_sql} IN (?)", normalized_names).pluck(
+        :id,
+        Arel.sql(name_sql),
+        :target_tag_id,
+      )
+    return if rows.empty?
+
+    has_synonyms = rows.any? { |_, _, target_tag_id| target_tag_id.present? }
+    allowed_ids =
+      if has_synonyms
+        canonical_ids = rows.map { |id, _, target_tag_id| target_tag_id || id }.uniq
+        visible_tags.where(id: canonical_ids).pluck(:id).to_set
+      else
+        rows.map(&:first).to_set
+      end
+
+    ids_by_name = Hash.new { |hash, key| hash[key] = [] }
+    rows.each do |id, normalized_name, target_tag_id|
+      canonical_id = target_tag_id || id
+      ids_by_name[normalized_name] << canonical_id if allowed_ids.include?(canonical_id)
+    end
+
+    groups = normalized_names.map { |name| ids_by_name[name].uniq.sort }
+    return nil if groups.any?(&:empty?)
+
+    groups.uniq
   end
 
   def process_advanced_search!(term)
@@ -1065,20 +1132,22 @@ class Search
   end
 
   def find_grouped_results
-    if @results.type_filter.present?
-      if Search.facets.exclude?(@results.type_filter)
-        raise Discourse::InvalidAccess.new("invalid type filter")
+    Topic::KeywordSearch.with_statement_timeout do
+      if @results.type_filter.present?
+        if Search.facets.exclude?(@results.type_filter)
+          raise Discourse::InvalidAccess.new("invalid type filter")
+        end
+        # calling protected methods
+        send("#{@results.type_filter}_search")
+      else
+        if @term.present? && !@search_context
+          user_search
+          category_search
+          tags_search
+          groups_search
+        end
+        topic_search
       end
-      # calling protected methods
-      send("#{@results.type_filter}_search")
-    else
-      if @term.present? && !@search_context
-        user_search
-        category_search
-        tags_search
-        groups_search
-      end
-      topic_search
     end
 
     @results
@@ -1129,19 +1198,34 @@ class Search
     secure_category_ids
 
     categories =
-      Category
-        .includes(:category_search_data)
-        .where("category_search_data.search_data @@ #{ts_query}")
-        .references(:category_search_data)
-        .order("topics_month DESC")
-        .secured(@guardian)
-        .limit(limit)
+      Category.includes(:category_search_data).references(:category_search_data).secured(@guardian)
+    matching_categories = categories.where("category_search_data.search_data @@ #{ts_query}")
 
-    categories.each { |category| @results.add(category) }
+    if SiteSetting.content_localization_enabled
+      localizations = CategoryLocalization.matching_locale(I18n.locale)
+      if SiteSetting.content_localization_use_default_locale_when_unsupported
+        localizations =
+          localizations.or(CategoryLocalization.matching_locale(SiteSetting.default_locale))
+      end
+      localized_category_ids =
+        localizations.where(
+          "to_tsvector(#{default_ts_config}, #{Search.wrap_unaccent("category_localizations.name")}) @@ #{ts_query}",
+        ).select(:category_id)
+      matching_categories = matching_categories.or(categories.where(id: localized_category_ids))
+    end
+
+    matching_categories
+      .order("topics_month DESC")
+      .limit(limit)
+      .each { |category| @results.add(category) }
+  end
+
+  def can_search_users?
+    !(SiteSetting.hide_user_profiles_from_public && !@guardian.user)
   end
 
   def user_search
-    return if SiteSetting.hide_user_profiles_from_public && !@guardian.user
+    return unless can_search_users?
 
     # Exclude B weight from search which is the weight `User#name` is indexed with in `SearchIndexer.update_users_index`
     query = ts_query("simple", weight_filter: SiteSetting.enable_names ? nil : "AC")
@@ -1154,7 +1238,11 @@ class Search
         .where(staged: false)
         .where("user_search_data.search_data @@ #{query}")
         .order("CASE WHEN username_lower = '#{@original_term.downcase}' THEN 0 ELSE 1 END")
-        .order("last_posted_at DESC")
+        .order(
+          Arel.sql(
+            "CASE WHEN #{@guardian.can_see_profile_sql} THEN users.last_posted_at END DESC NULLS LAST, users.id ASC",
+          ),
+        )
         .limit(limit)
 
     if !SiteSetting.enable_listing_suspended_users_on_search && !@guardian.user&.admin
@@ -1202,14 +1290,23 @@ class Search
   def tags_search
     return unless SiteSetting.tagging_enabled
 
-    Tag
-      .browsable(@guardian)
-      .includes(:tag_search_data)
-      .where("tag_search_data.search_data @@ #{ts_query}")
-      .references(:tag_search_data)
-      .order("name asc")
-      .limit(limit)
-      .each { |tag| @results.add(tag) }
+    tags = Tag.browsable(@guardian).includes(:tag_search_data).references(:tag_search_data)
+    matching_tags = tags.where("tag_search_data.search_data @@ #{ts_query}")
+
+    if SiteSetting.content_localization_enabled
+      localizations = TagLocalization.matching_locale(I18n.locale)
+      if SiteSetting.content_localization_use_default_locale_when_unsupported
+        localizations =
+          localizations.or(TagLocalization.matching_locale(SiteSetting.default_locale))
+      end
+      localized_tag_ids =
+        localizations.where(
+          "to_tsvector(#{default_ts_config}, #{Search.wrap_unaccent("tag_localizations.name")}) @@ #{ts_query}",
+        ).select(:tag_id)
+      matching_tags = matching_tags.or(tags.where(id: localized_tag_ids))
+    end
+
+    matching_tags.order("name asc").limit(limit).each { |tag| @results.add(tag) }
   end
 
   def exclude_topics_search
@@ -1332,13 +1429,13 @@ class Search
       posts =
         if secure_category_ids.present?
           posts.where(
-            "(categories.id IS NULL) OR (NOT categories.read_restricted) OR (categories.id IN (?))",
+            "(topics.category_id IS NULL) OR (NOT categories.read_restricted) OR (categories.id IN (?))",
             secure_category_ids,
           ).references(:categories)
         else
-          posts.where("(categories.id IS NULL) OR (NOT categories.read_restricted)").references(
-            :categories,
-          )
+          posts.where(
+            "(topics.category_id IS NULL) OR (NOT categories.read_restricted)",
+          ).references(:categories)
         end
     end
 
@@ -1449,6 +1546,45 @@ class Search
       SQL
   end
 
+  def validate_grouped_search_term!
+    if @results.type_filter.present?
+      return true if Search.facets.exclude?(@results.type_filter)
+      validate_search_term! if @results.type_filter != "user"
+      if can_search_users? &&
+           (@results.type_filter == "user" || @results.type_filter == "exclude_topics")
+        validate_search_term!(ts_config: "simple")
+      end
+    else
+      validate_search_term!
+      validate_search_term!(ts_config: "simple") if !@search_context && can_search_users?
+    end
+
+    true
+  rescue ActiveRecord::StatementInvalid
+    # In the event of a PG:Error return nothing, it is likely they used a foreign language whose
+    # locale is not supported by postgres
+    false
+  end
+
+  def validate_search_term!(ts_config: nil)
+    return if @term.blank?
+
+    config_key = ts_config || Search.ts_config
+    cache_key = [config_key, @term]
+    @validated_ts_configs ||= Set.new
+    return if @validated_ts_configs.include?(cache_key)
+
+    ts_query(ts_config)
+    @validated_ts_configs << cache_key
+  end
+
+  def unaccented_term
+    return @term if @term.blank?
+
+    @unaccented_term_cache ||= {}
+    @unaccented_term_cache[@term] ||= Search.send(:normalize_tsquery_term!, @term)
+  end
+
   def categories_ignored(posts)
     posts.where(<<~SQL, Searchable::PRIORITIES[:ignore])
     (categories.search_priority IS NULL OR categories.search_priority IS NOT NULL AND categories.search_priority <> ?)
@@ -1463,16 +1599,101 @@ class Search
     self.class.default_ts_config
   end
 
-  def self.ts_query(term:, ts_config: nil, joiner: nil, weight_filter: nil, prefix_match: true)
-    to_tsquery(
-      ts_config: ts_config,
-      term: set_tsquery_weight_filter(term, weight_filter, prefix_match: prefix_match),
+  def self.ts_query(
+    term:,
+    ts_config: nil,
+    joiner: nil,
+    weight_filter: nil,
+    prefix_match: true,
+    extra_term: nil,
+    extra_weight_filter: nil
+  )
+    normalized = normalize_tsquery_term!(term)
+    build_validated_tsquery(
+      normalized,
+      ts_config:,
+      joiner:,
+      weight_filter:,
+      prefix_match:,
+      extra_term:,
+      extra_weight_filter:,
     )
   end
 
   def self.to_tsquery(ts_config: nil, term:, joiner: nil)
+    build_tsquery_sql(unaccent(term).to_s.gsub("?", " "), ts_config:, joiner:)
+  end
+
+  def self.set_tsquery_weight_filter(term, weight_filter, prefix_match: true)
+    format_weighted_tsquery_term(normalize_tsquery_term!(term), weight_filter, prefix_match:)
+  end
+
+  def self.bound_tsquery_term(term)
+    term.to_s.gsub("?", " ")[0, MAX_SEARCH_TERM_LENGTH]
+  end
+
+  def self.ensure_bounded_tsquery!(term)
+    if term.to_s.length > MAX_SEARCH_TERM_LENGTH
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
+    end
+
+    term
+  end
+
+  SIMPLE_RAW_TSQUERY_REGEX = /\A[A-Za-z0-9]+(?:\s*\|\s*[A-Za-z0-9]+)*\z/
+
+  def self.validate_plainto_tsquery!(term)
+    return if term.blank?
+
+    ensure_bounded_tsquery!(term)
+    upper_bound = max_ascii_tsquery_operands(term)
+    return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
+
+    sql =
+      ActiveRecord::Base.sanitize_sql_array(
+        ["SELECT NUMNODE(PLAINTO_TSQUERY(:ts_config, :term))", { ts_config:, term: }],
+      )
+    nodes = ActiveRecord::Base.connection.select_value(sql).to_i
+    if (nodes + 1) / 2 > MAX_SEARCH_TERM_WORDS
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
+    end
+  end
+
+  def self.validate_raw_tsquery!(ts_query)
+    ensure_bounded_tsquery!(ts_query)
+    if ts_query.ascii_only? && SIMPLE_RAW_TSQUERY_REGEX.match?(ts_query) &&
+         ts_query.count("|") + 1 <= MAX_SEARCH_TERM_WORDS
+      return ts_query
+    end
+
+    sql =
+      ActiveRecord::Base.sanitize_sql_array(
+        [
+          "SELECT NUMNODE(q), (SELECT COUNT(*) FROM regexp_matches(q::text, '''([^'']|'''')*''', 'g')) FROM to_tsquery(:ts_config, :ts_query) AS q",
+          { ts_config:, ts_query: },
+        ],
+      )
+    nodes, operands = ActiveRecord::Base.connection.select_rows(sql).first.map(&:to_i)
+    if operands > MAX_SEARCH_TERM_WORDS || nodes > MAX_SEARCH_TERM_WORDS * 4
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
+    end
+
+    ts_query
+  end
+
+  def self.normalize_tsquery_term!(term)
+    unaccent(ensure_bounded_tsquery!(term)).to_s.gsub("?", " ")
+  end
+  private_class_method :normalize_tsquery_term!
+
+  def self.format_weighted_tsquery_term(normalized, weight_filter, prefix_match: true)
+    "'#{escape_string(normalized)}':#{prefix_match ? "*" : ""}#{weight_filter}"
+  end
+  private_class_method :format_weighted_tsquery_term
+
+  def self.build_tsquery_sql(term, ts_config: nil, joiner: nil)
     ts_config = ActiveRecord::Base.connection.quote(ts_config) if ts_config
-    escaped_term = "'#{escape_string(unaccent(term))}'"
+    escaped_term = "'#{escape_string(term)}'"
     tsquery = "TO_TSQUERY(#{ts_config || default_ts_config}, #{escaped_term})"
     # PG 14 and up default to using the followed by operator
     # this restores the old behavior
@@ -1480,25 +1701,154 @@ class Search
     tsquery = "REPLACE(#{tsquery}::text, '&', '#{escape_string(joiner)}')::tsquery" if joiner
     tsquery
   end
+  private_class_method :build_tsquery_sql
 
-  def self.set_tsquery_weight_filter(term, weight_filter, prefix_match: true)
-    "'#{escape_string(term)}':#{prefix_match ? "*" : ""}#{weight_filter}"
+  def self.build_validated_tsquery(
+    normalized,
+    ts_config: nil,
+    joiner: nil,
+    weight_filter: nil,
+    prefix_match: true,
+    extra_term: nil,
+    extra_weight_filter: nil,
+    validated: false
+  )
+    weighted = format_weighted_tsquery_term(normalized, weight_filter, prefix_match:)
+    tsquery = build_tsquery_sql(weighted, ts_config:, joiner:)
+    validate_tsquery_operands!(tsquery, normalized) if !validated && normalized.present?
+
+    if extra_term.present?
+      tsquery =
+        append_bounded_tsquery_term(
+          base_tsquery: tsquery,
+          base_weighted: weighted,
+          base_term: normalized,
+          term: extra_term,
+          weight_filter: extra_weight_filter,
+          ts_config:,
+          joiner:,
+          prefix_match:,
+        )
+    end
+
+    tsquery
   end
+  private_class_method :build_validated_tsquery
+
+  def self.validate_tsquery_operands!(tsquery, normalized)
+    upper_bound = max_ascii_tsquery_operands(normalized)
+    return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
+
+    if ts_query_operand_count(tsquery) > MAX_SEARCH_TERM_WORDS
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
+    end
+  end
+  private_class_method :validate_tsquery_operands!
+
+  def self.append_bounded_tsquery_term(
+    base_tsquery:,
+    base_weighted:,
+    base_term:,
+    term:,
+    weight_filter:,
+    ts_config: nil,
+    joiner: nil,
+    prefix_match: true
+  )
+    bounded = bound_tsquery_term(unaccent(bound_tsquery_term(term)))
+    return base_tsquery if bounded.blank?
+
+    base_bound = max_ascii_tsquery_operands(base_term)
+    term_bound = max_ascii_tsquery_operands(bounded)
+
+    if base_bound && term_bound
+      remaining_budget = MAX_SEARCH_TERM_WORDS - base_bound
+      if remaining_budget >= term_bound
+        combined =
+          "#{base_weighted} & #{format_weighted_tsquery_term(bounded, weight_filter, prefix_match:)}"
+        return build_tsquery_sql(combined, ts_config:, joiner:)
+      elsif remaining_budget > 0
+        kept = take_ascii_words_within_budget(bounded, remaining_budget)
+        if kept.present?
+          combined =
+            "#{base_weighted} & #{format_weighted_tsquery_term(kept, weight_filter, prefix_match:)}"
+          return build_tsquery_sql(combined, ts_config:, joiner:)
+        end
+      end
+    end
+
+    candidate =
+      "#{base_weighted} & #{format_weighted_tsquery_term(bounded, weight_filter, prefix_match:)}"
+    candidate_sql = build_tsquery_sql(candidate, ts_config:, joiner:)
+    combined_operands = ts_query_operand_count(candidate_sql)
+    return candidate_sql if combined_operands <= MAX_SEARCH_TERM_WORDS
+
+    words = bounded.split
+    remaining = words.length - (combined_operands - MAX_SEARCH_TERM_WORDS)
+    return base_tsquery if remaining <= 0
+
+    trimmed =
+      "#{base_weighted} & #{format_weighted_tsquery_term(words.first(remaining).join(" "), weight_filter, prefix_match:)}"
+    trimmed_sql = build_tsquery_sql(trimmed, ts_config:, joiner:)
+    ts_query_operand_count(trimmed_sql) <= MAX_SEARCH_TERM_WORDS ? trimmed_sql : base_tsquery
+  end
+  private_class_method :append_bounded_tsquery_term
+
+  def self.take_ascii_words_within_budget(term, budget)
+    used = 0
+    kept = []
+
+    term.split.each do |word|
+      word_bound = max_ascii_tsquery_operands(word)
+      break if used + word_bound > budget
+
+      used += word_bound
+      kept << word
+    end
+
+    kept.join(" ")
+  end
+  private_class_method :take_ascii_words_within_budget
+
+  def self.max_ascii_tsquery_operands(term)
+    str = term.to_s
+    return 0 if str.empty?
+    return nil if !str.ascii_only?
+
+    str.scan(/[A-Za-z0-9]+/).size + str.count("-")
+  end
+  private_class_method :max_ascii_tsquery_operands
+
+  def self.ts_query_operand_count(tsquery)
+    nodes = ActiveRecord::Base.connection.select_value("SELECT NUMNODE(#{tsquery})").to_i
+    (nodes + 1) / 2
+  end
+  private_class_method :ts_query_operand_count
 
   def self.escape_string(term)
     PG::Connection.escape_string(term).gsub('\\', '\\\\\\')
   end
 
   def ts_query(ts_config = nil, weight_filter: nil, prefix_match: true)
+    config_key = ts_config || Search.ts_config
+    cache_key = [config_key, @term]
+    @validated_ts_configs ||= Set.new
     @ts_query_cache ||= {}
     @ts_query_cache[
       "#{ts_config || default_ts_config} #{@term} #{weight_filter} #{prefix_match}"
-    ] ||= Search.ts_query(
-      term: @term,
-      ts_config: ts_config,
-      weight_filter: weight_filter,
-      prefix_match: prefix_match,
-    )
+    ] ||= begin
+      sql =
+        Search.send(
+          :build_validated_tsquery,
+          unaccented_term.to_s,
+          ts_config: ts_config,
+          weight_filter: weight_filter,
+          prefix_match: prefix_match,
+          validated: @validated_ts_configs.include?(cache_key),
+        )
+      @validated_ts_configs << cache_key
+      sql
+    end
   end
 
   def wrap_rows(query)
@@ -1617,7 +1967,12 @@ class Search
 
   def posts_scope(default_scope = Post.all)
     if SiteSetting.use_pg_headlines_for_excerpt
-      search_term = @term.present? ? Search.escape_string(@term) : nil
+      search_term =
+        if @term.present?
+          bounded_term = Search.bound_tsquery_term(@term)
+          Search.validate_plainto_tsquery!(bounded_term)
+          Search.escape_string(bounded_term)
+        end
       ts_config = default_ts_config
 
       default_scope
@@ -1672,7 +2027,7 @@ class Search
 
     min_length = min_search_term_length
     # Split on spaces but respect quoted phrases
-    terms = term_string.split(/\s(?=(?:[^"]|"[^"]*")*$)/)
+    terms = term_string.reverse.scan(/(?:"[^"]*(?:"|\z)|\S)+/).reverse.map(&:reverse)
 
     # Keep quoted phrases regardless of length, filter others by min_length
     valid_terms = terms.select { |t| t.start_with?('"') || t.length >= min_length }

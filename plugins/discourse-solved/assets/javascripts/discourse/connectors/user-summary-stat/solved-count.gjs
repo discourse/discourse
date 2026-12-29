@@ -8,7 +8,11 @@ export default class SolvedCount extends Component {
 
   <template>
     {{#if
-      (and this.siteSettings.solved_enabled @outletArgs.model.solved_count)
+      (and
+        this.siteSettings.solved_enabled
+        (not this.siteSettings.user_profile_redesign)
+        @outletArgs.model.solved_count
+      )
     }}
       <li class="user-summary-stat-outlet solved-count linked-stat">
         <LinkTo @route="userActivity.solved">

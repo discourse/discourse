@@ -143,7 +143,6 @@ export default class UpsertCategoryPermissionRow extends Component {
         <DButton class="btn-flat see" @disabled={{true}} @icon="square-check" />
 
         <PluginOutlet
-          @defaultGlimmer={{true}}
           @name="category-security-permissions-row-actions"
           @outletArgs={{lazyHash
             groupName=@groupName

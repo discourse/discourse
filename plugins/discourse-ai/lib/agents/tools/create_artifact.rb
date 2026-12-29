@@ -356,7 +356,7 @@ module DiscourseAi
             [/details]
 
             ### Preview
-            [ai-artifact id="#{artifact.id}"]
+            #{artifact.shortcode}
           MD
 
           self.custom_raw = html_preview

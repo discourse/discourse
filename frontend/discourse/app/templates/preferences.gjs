@@ -104,12 +104,10 @@ export default <template>
       </DNavigationItem>
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="user-preferences-nav-under-interface"
         @outletArgs={{lazyHash model=@controller.model}}
       />
       <PluginOutlet
-        @connectorTagName="li"
         @name="user-preferences-nav"
         @outletArgs={{lazyHash model=@controller.model}}
       />
@@ -119,7 +117,6 @@ export default <template>
   <section class="user-content user-preferences" id="user-content">
     <span>
       <PluginOutlet
-        @connectorTagName="div"
         @name="above-user-preferences"
         @outletArgs={{lazyHash model=@controller.model}}
       />

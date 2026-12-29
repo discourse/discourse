@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import BulkGroupMemberDropdown from "discourse/components/bulk-group-member-dropdown";
 import GroupMemberDropdown from "discourse/components/group-member-dropdown";
 import PluginOutlet from "discourse/components/plugin-outlet";

@@ -2,6 +2,7 @@
 
 class AdminDetailedUserSerializer < AdminUserSerializer
   attributes :moderator,
+             :bot_roles,
              :can_grant_admin,
              :can_revoke_admin,
              :can_grant_moderation,
@@ -57,6 +58,14 @@ class AdminDetailedUserSerializer < AdminUserSerializer
 
   def can_disable_second_factor
     scope.is_admin? && (object&.id != scope.user.id)
+  end
+
+  def include_bot_roles?
+    scope.can_view_bot_roles?(object)
+  end
+
+  def bot_roles
+    BotRoleStateSerializer.new(object, root: false, scope:).as_json
   end
 
   def can_revoke_admin

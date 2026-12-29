@@ -1,0 +1,115 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sv:
+  theme_metadata:
+    description: "Ersätter sidofältet med en gemensam kanallista med kategorier, chattkanaler och röstkanaler."
+    settings:
+      include_tags: "Visa taggarna från användarens sidofält som kanaler. Funktionen är tills vidare avstängd som standard."
+      include_chat_channels: "Visa chattkanaler som textkanaler: alla öppna kanaler som användaren kan se, även om användaren inte har gått med i dem (kräver chattfunktionen)."
+      show_logo: "Visa webbplatsens logotyp i stället för webbplatsnamnet högst upp i kanallistan. Om ingen logotyp har angetts visas namnet ändå."
+      home_link: "Lägg till en länk till startsidan högst upp i menyn för webbplatsnamnet."
+      ai_conversations_link: "Visar en länk till användarens AI-botsamtal bredvid webbplatsnamnet, om hen får starta sådana (kräver Discourse AI)."
+      remember_last_channel: "Öppna den senast besökta kanalen när användaren går till webbplatsens webbadress. Länkar till andra sidor och länken till startsidan påverkas inte. Gäller bara inloggade användare."
+      sidebar_sections:
+        description: "Avsnitt med rubriker delar upp kanallistan och innehåller kanaler. Dialogrutan Skapa kanal lägger till kanaler i avsnitten. Kanaler som inte tillhör något avsnitt visas högst upp utan rubrik."
+        schema:
+          properties:
+            name:
+              label: "Namn"
+            channels:
+              label: "Kanaler"
+              schema:
+                properties:
+                  type:
+                    label: "Typ"
+                  id:
+                    label: "ID"
+                    description: "Kategori-ID för forum, chattkanal-ID för text, rums-ID för voice och tagg-ID för tag."
+      member_list_roles: "Grupper som visas som roller i medlemslistan, i den här ordningen. Medlemmar som är online i varje grupp får ett eget avsnitt ovanför alla andra."
+      chat_container_category: "URL-del för samlingskategorin där kategorierna för chattkanaler som skapas i dialogrutan Skapa kanal placeras. Den skapas om den saknas och döljs i kanallistan."
+  create_channel:
+    action: "Skapa kanal"
+    title: "Skapa kanal"
+    type: "Kanaltyp"
+    types:
+      text:
+        title: "Text"
+        description: "Skicka meddelanden, bilder, GIF-bilder, emojier och åsikter"
+      voice:
+        title: "Röst"
+        description: "Umgås med röst, video och skärmdelning"
+      forum:
+        title: "Forum"
+        description: "Skapa en plats för strukturerade diskussioner"
+    section: "Avsnitt"
+    no_section: "Inget avsnitt"
+    section_description: "Välj ett avsnitt för kanalen eller skriv ett nytt namn för att skapa ett."
+    name: "Kanalnamn"
+    name_placeholder: "ny-kanal"
+    private: "Privat kanal"
+    private_description: "Endast de valda grupperna kan se den här kanalen."
+    groups: "Grupper med åtkomst till kanalen"
+    groups_required: "Välj minst en grupp för en privat kanal."
+    voice_groups_note: "Nuvarande medlemmar i de här grupperna läggs till i röstkanalen. Personer som går med i en grupp senare får inte automatiskt åtkomst."
+    voice_members_capped: "Endast de första %{count} medlemmarna lades till i röstkanalen."
+    container_name: "Chattkanaler"
+    submit: "Skapa kanal"
+  channel_menu:
+    title: "Kanalalternativ"
+    section_title: "Avsnittsalternativ"
+    name: "Namn"
+    rename: "Byt namn"
+    rename_section: "Byt namn på avsnitt"
+    move_up: "Flytta upp"
+    move_down: "Flytta ner"
+    delete: "Radera"
+    delete_section: "Ta bort avsnitt"
+    delete_section_confirm: "Ta bort avsnittet %{name}? Kanalerna blir kvar, men flyttas högst upp i listan."
+    delete_confirm: "Ta bort %{name}? Det går inte att ångra."
+    mark_read: "Markera som läst"
+    notifications: "Aviseringar"
+    all_posts: "Alla inlägg"
+    default: "Standard"
+    all_messages: "Alla meddelanden"
+    mentions_only: "Endast omnämnanden"
+    nothing: "Inga aviseringar"
+    mute: "Tysta"
+    copy_link: "Kopiera länk"
+    link_copied: "Länken har kopierats"
+    move_to_section: "Flytta till avsnitt"
+    no_section: "Inget avsnitt"
+    close_dm: "Stäng konversation"
+    privacy: "Sekretess"
+    new_section: "Nytt avsnitt…"
+    create_section: "Skapa avsnitt"
+  channel_privacy:
+    title: "Sekretess för %{name}"
+    shared: "Vilka som får se den här kanalen styrs av kategorin %{category}, som forumkanalen också använder. Ändra åtkomsten i kategorins säkerhetsinställningar."
+    open_category: "Öppna kategorins säkerhetsinställningar"
+    voice_groups: "Lägg till medlemmar i de här grupperna"
+    required_groups: "Måste alltid ingå eftersom underkategorierna använder dem: %{groups}"
+    public_subcategory: "Kan inte vara privat när underkategorin %{name} är öppen för alla."
+    private_parent: "Förblir privat eftersom den överordnade kategorin %{name} är privat."
+    parent_groups: "Endast grupper som kan se %{name} kan läggas till: %{groups}."
+    voice_note: "Nuvarande medlemmar i grupperna läggs till. Personer som går med senare får inte automatiskt åtkomst; ta bort dem via röstkanalens medlemslista."
+  ai_conversations: "AI-samtal"
+  back_to_channels: "Tillbaka till alla kanaler"
+  direct_messages:
+    title: "Direktmeddelanden"
+    new: "Nytt direktmeddelande eller gruppchatt"
+  channel_header:
+    back: "Tillbaka till %{name}"
+    more: "Mer"
+    threads: "Trådar"
+    pins: "Fästa meddelanden"
+    member_list: "Medlemslista"
+    settings: "Kanalinställningar"
+    exit_admin: "Lämna administrationsläget"
+  member_list:
+    title: "Medlemmar"
+    online: "Anslutna"
+    offline: "Inte anslutna"

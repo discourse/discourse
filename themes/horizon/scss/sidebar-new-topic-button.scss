@@ -11,8 +11,7 @@
 
   &__wrapper {
     box-sizing: border-box;
-    display: flex;
-    margin: var(--space-2) var(--space-6) 0 var(--space-2);
+    margin: var(--space-1) var(--space-1) 0 var(--space-1);
     position: relative;
 
     @include viewport.from(lg) {
@@ -33,75 +32,8 @@
       }
     }
 
-    &:focus-visible,
-    &:hover {
-      .discourse-no-touch & {
-        background-color: var(--button-box-shadow);
-        box-shadow: 0 0 0 4px var(--button-box-shadow);
-        color: var(--accent-text-color);
-
-        .d-icon {
-          color: var(--accent-text-color);
-        }
-      }
-    }
-
-    .mobile-view & {
-      margin: 0 0 1rem;
-    }
-
-    &:has(.topic-drafts-menu-trigger) {
-      .sidebar-new-topic-button {
-        &:focus-visible,
-        &:hover {
-          .discourse-no-touch & {
-            box-shadow: none;
-            background: light-dark(
-              oklch(from var(--accent-color) 40% c h),
-              oklch(from var(--accent-color) 50% c h)
-            );
-          }
-        }
-      }
-    }
-
-    .fk-d-button-tooltip {
-      flex: 1 1 auto;
-    }
-
-    .topic-drafts-menu-trigger {
-      flex: 0 1 auto;
-      margin: 0;
-      border-radius: 0 var(--d-button-border-radius)
-        var(--d-button-border-radius) 0;
-
-      &:focus-visible,
-      &:hover {
-        .discourse-no-touch & {
-          box-shadow: none;
-          background: light-dark(
-            oklch(from var(--accent-color) 40% c h),
-            oklch(from var(--accent-color) 50% c h)
-          );
-        }
-      }
-    }
-
-    .fk-d-button-tooltip:has(button[disabled]) {
-      + .topic-drafts-menu-trigger {
-        display: none;
-      }
-
-      .fk-d-tooltip__trigger {
-        background: var(--accent-color);
-        border-radius: 0 var(--d-button-border-radius)
-          var(--d-button-border-radius) 0;
-        padding-right: 0.65em;
-
-        .d-icon {
-          color: var(--secondary);
-        }
-      }
+    .d-combo-button-menu {
+      --d-combo-button-divider-color: var(--background-color);
     }
   }
 }

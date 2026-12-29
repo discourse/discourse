@@ -31,6 +31,18 @@
   &.users-directory {
     .directory-group-selector {
       vertical-align: top;
+      max-width: 50%; // a long group name leaves room for the username filter
+
+      &.d-select {
+        width: auto;
+      }
+
+      .select-kit-header .select-kit-selected-name .name {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     @include viewport.until(sm) {
@@ -50,24 +62,42 @@
 
   .directory-controls {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-
-    @include viewport.until(sm) {
-      display: block;
-    }
+    column-gap: 0.5em;
 
     .total-rows {
-      color: var(--primary-medium);
+      color: var(--token-color-text-subtle);
       font-weight: normal;
+    }
 
-      @include viewport.until(sm) {
-        display: block;
+    > .total-rows {
+      margin: 0 0 0.5em;
+    }
+
+    // The period takes the spare room while they share a line, so the filters only fill the
+    // line once they wrap onto their own.
+    .period-controls {
+      flex-grow: 9999;
+    }
+
+    .inline-form {
+      flex-grow: 1;
+      min-width: 0;
+    }
+
+    .filter-name {
+      max-width: 16em;
+
+      + * {
+        margin-inline-start: auto;
       }
     }
   }
 
   .directory-last-updated {
-    color: var(--primary-medium);
+    color: var(--token-color-text-subtle);
     font-size: var(--font-down-1);
     margin-bottom: var(--space-2);
 
@@ -132,7 +162,7 @@
 
         &,
         &--user-field {
-          color: var(--primary-medium);
+          color: var(--token-color-text-subtle);
         }
       }
     }
@@ -155,13 +185,9 @@
   width: 100%;
   margin-top: var(--space-1);
 
-  .me {
-    .directory-table__cell {
-      &,
-      &--user-field {
-        background-color: var(--highlight-low-or-medium);
-      }
-    }
+  &__row.me {
+    background-color: color-mix(in srgb, var(--tertiary) 10%, var(--secondary));
+    box-shadow: inset 3px 0 0 var(--tertiary);
   }
 
   &__header,
@@ -188,7 +214,7 @@
     align-items: center;
     justify-content: center;
     white-space: nowrap;
-    color: var(--primary-medium);
+    color: var(--token-color-text-subtle);
     padding: var(--space-2);
 
     .d-icon {
@@ -273,13 +299,9 @@
     display: flex;
     flex-direction: column;
 
-    .me {
-      background-color: var(--highlight-low-or-medium);
-    }
-
     &__label {
       display: inline-flex;
-      color: var(--primary-medium);
+      color: var(--token-color-text-subtle);
       padding-right: var(--space-2);
       align-items: baseline;
       align-self: start;

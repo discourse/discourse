@@ -1,7 +1,10 @@
 import { getOwner } from "@ember/owner";
-import { render } from "@ember/test-helpers";
+import { click, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { centerOf } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
 import BoardsCard from "discourse/plugins/boards/discourse/components/boards-card";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";
 
@@ -228,3 +231,104 @@ module(
     });
   }
 );
+
+module("Integration | Component | BoardsCard | actions", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    const fabricators = new BoardsFabricators(getOwner(this));
+    this.board = fabricators.board();
+    this.card = fabricators.card({ board_id: this.board.id });
+  });
+
+  hooks.afterEach(function () {
+    sinon.restore();
+  });
+
+  function setTouchFirst(owner, value) {
+    sinon
+      .stub(owner.lookup("service:capabilities"), "touchFirst")
+      .get(() => value);
+  }
+
+  test("opens on right-click when the pointer can right-click", async function (assert) {
+    setTouchFirst(this.owner, false);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+        <DMenus />
+      </template>
+    );
+
+    assert
+      .dom(".discourse-boards-card__actions-trigger")
+      .doesNotExist("there is no actions button");
+
+    await triggerEvent(".discourse-boards-card", "contextmenu", {
+      ...centerOf(".discourse-boards-card"),
+    });
+
+    assert
+      .dom("[data-content][data-identifier='boards-card-actions']")
+      .exists("right-clicking the card opens its actions");
+  });
+
+  test("leaves right-click alone on links inside the card", async function (assert) {
+    setTouchFirst(this.owner, false);
+    this.card.title = "https://example.com/spec";
+    this.card.inline_onebox_data = { url: this.card.title, title: "The spec" };
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+        <DMenus />
+      </template>
+    );
+    await triggerEvent(".discourse-boards-card__title a", "contextmenu");
+
+    assert
+      .dom("[data-content][data-identifier='boards-card-actions']")
+      .doesNotExist("the browser's link menu is kept");
+  });
+
+  test("shows an actions button on touch-first devices", async function (assert) {
+    setTouchFirst(this.owner, true);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+        <DMenus />
+      </template>
+    );
+    await click(".discourse-boards-card__actions-trigger");
+
+    assert
+      .dom("[data-content][data-identifier='boards-card-actions']")
+      .exists("tapping the button opens the card's actions");
+  });
+
+  test("offers no actions on a read-only board", async function (assert) {
+    setTouchFirst(this.owner, true);
+    this.board.can_write = false;
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+        <DMenus />
+      </template>
+    );
+
+    assert
+      .dom(".discourse-boards-card__actions-trigger")
+      .doesNotExist("there is no actions button");
+
+    await triggerEvent(".discourse-boards-card", "contextmenu", {
+      ...centerOf(".discourse-boards-card"),
+    });
+
+    assert
+      .dom("[data-content][data-identifier='boards-card-actions']")
+      .doesNotExist("right-clicking opens nothing");
+  });
+});

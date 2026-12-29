@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { clipboardCopy } from "discourse/lib/utilities";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

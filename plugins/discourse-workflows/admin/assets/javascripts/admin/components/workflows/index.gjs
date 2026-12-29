@@ -1,12 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
-import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
@@ -205,26 +202,10 @@ export default class WorkflowsIndex extends Component {
   }
 
   @action
-  async createWorkflow() {
-    try {
-      const result = await ajax(
-        "/admin/plugins/discourse-workflows/workflows.json",
-        {
-          type: "POST",
-          data: {
-            workflow: {
-              name: i18n("discourse_workflows.default_workflow_name"),
-            },
-          },
-        }
-      );
-      this.router.transitionTo(
-        "adminPlugins.show.discourse-workflows.show",
-        result.workflow.id
-      );
-    } catch (e) {
-      popupAjaxError(e);
-    }
+  createWorkflow() {
+    this.router.transitionTo(
+      "adminPlugins.show.discourse-workflows.workflow-new"
+    );
   }
 
   @action

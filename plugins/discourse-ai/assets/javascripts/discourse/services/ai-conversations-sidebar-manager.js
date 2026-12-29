@@ -8,6 +8,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { autoUpdatingRelativeAge } from "discourse/lib/formatter";
 import { discoveryHomepageRoute } from "discourse/lib/homepage-router-overrides";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import { defaultHomepage } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
@@ -28,7 +29,6 @@ export default class AiConversationsSidebarManager extends Service {
   @service routeHistory;
   @service router;
   @service menu;
-  @service capabilities;
 
   @tracked topics = [];
   @tracked sections = trackedArray();
@@ -40,7 +40,6 @@ export default class AiConversationsSidebarManager extends Service {
   page = 0;
   hasMore = true;
   _registered = new Set();
-  _hasScrollListener = false;
   _scrollElement = null;
   _didInit = false;
 
@@ -78,7 +77,7 @@ export default class AiConversationsSidebarManager extends Service {
     this.appEvents.on(
       "discourse-ai:conversations-sidebar-updated",
       this,
-      this._attachScrollListener
+      this.#attachScrollListener
     );
 
     if (this.currentUser) {
@@ -88,6 +87,7 @@ export default class AiConversationsSidebarManager extends Service {
 
   willDestroy() {
     super.willDestroy(...arguments);
+    this.#removeScrollListener();
     this.appEvents.off(
       "discourse-ai:bot-pm-created",
       this,
@@ -96,7 +96,7 @@ export default class AiConversationsSidebarManager extends Service {
     this.appEvents.off(
       "discourse-ai:conversations-sidebar-updated",
       this,
-      this._attachScrollListener
+      this.#attachScrollListener
     );
 
     this.messageBus.unsubscribe(TITLE_CHANNEL);
@@ -170,7 +170,7 @@ export default class AiConversationsSidebarManager extends Service {
       this.appEvents.trigger("discourse-ai:stop-forcing-conversations-sidebar");
     }
 
-    this._removeScrollListener();
+    this.#removeScrollListener();
   }
 
   async fetchMessages() {
@@ -248,30 +248,26 @@ export default class AiConversationsSidebarManager extends Service {
     }
   }
 
-  _attachScrollListener() {
+  #attachScrollListener() {
     const sections = document.querySelector(
       ".sidebar-sections.ai-conversations-panel"
     );
-    this._scrollElement = sections;
 
-    if (this._hasScrollListener || !this._scrollElement) {
+    if (sections === this._scrollElement) {
       return;
     }
 
-    sections.addEventListener("scroll", this._debouncedScrollHandler);
-
-    this._hasScrollListener = true;
+    this.#removeScrollListener();
+    this._scrollElement = sections;
+    sections?.addEventListener("scroll", this._debouncedScrollHandler);
   }
 
-  _removeScrollListener() {
-    if (this._hasScrollListener) {
-      this._scrollElement.removeEventListener(
-        "scroll",
-        this._debouncedScrollHandler
-      );
-      this._hasScrollListener = false;
-      this._scrollElement = null;
-    }
+  #removeScrollListener() {
+    this._scrollElement?.removeEventListener(
+      "scroll",
+      this._debouncedScrollHandler
+    );
+    this._scrollElement = null;
   }
 
   _captureLastKnownAppURL() {
@@ -494,7 +490,9 @@ export default class AiConversationsSidebarManager extends Service {
 
   _conversationLink(topic) {
     const isStarred = !!topic.ai_conversation_starred;
-    const canShowConversationMenu = !this.capabilities.isIpadOS;
+    const hoverTitle = i18n(
+      "discourse_ai.ai_bot.conversations.open_conversation_menu"
+    );
 
     return {
       key: topic.id,
@@ -510,25 +508,19 @@ export default class AiConversationsSidebarManager extends Service {
       suffixType: null,
       suffixValue: null,
       suffixCSSClass: null,
-      hoverType: canShowConversationMenu ? "icon" : null,
-      hoverValue: canShowConversationMenu ? "ellipsis-vertical" : null,
-      hoverTitle: canShowConversationMenu
-        ? i18n("discourse_ai.ai_bot.conversations.open_conversation_menu")
-        : null,
-      hoverAction: canShowConversationMenu
-        ? (event, onMenuClose) => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            this.menu.show(event.target, {
-              identifier: "ai-conversation-menu",
-              component: AiConversationSidebarContextMenu,
-              placement: "right",
-              data: { topic, manager: this },
-              onClose: onMenuClose,
-            });
-          }
-        : null,
+      hoverType: "menu",
+      hoverValue: "ellipsis-vertical",
+      hoverTitle,
+      hoverAction: (event, onClose) =>
+        showSidebarLinkMenu(this.menu, event, {
+          identifier: "ai-conversation-menu",
+          ariaLabel: hoverTitle,
+          modalForMobile: true,
+          component: AiConversationSidebarContextMenu,
+          placement: "right",
+          data: { topic, manager: this },
+          onClose,
+        }),
     };
   }
 

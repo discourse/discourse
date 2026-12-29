@@ -7,6 +7,24 @@
 es:
   js:
     discourse_captcha:
+      title: "Captcha"
       configuration_test:
         tab_title: "Probar"
+        title: "Prueba de configuración"
+        description: "Prueba las claves de CAPTCHA que has guardado."
+        start: "Probar configuración"
+        retry: "Volver a probar"
+        complete_challenge: "Completa el desafío para verificar las claves que has guardado."
+        verifying: "Verificando con tu proveedor de CAPTCHA…"
+        not_configured: "Selecciona un proveedor de CAPTCHA y guarda tanto la clave del sitio como la clave secreta en los ajustes antes de hacer la prueba."
+        challenge_failed: "Error al cargar el CAPTCHA. Comprueba tus claves y los ajustes del proveedor."
+        expired: "El desafío ha caducado. Inicia una nueva prueba y vuelve a completarlo."
+      missing_token: "Completa el desafío captcha."
+      verification_failed: "Error al verificar el captcha. Inténtalo de nuevo."
       placeholder: marcador de posición
+      contact_system_administrator: "Se ha producido un problema con tu proveedor de captcha. Si el problema persiste, ponte en contacto con un administrador del sistema"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_captcha: "Captcha de Discourse"

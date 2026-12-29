@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 describe "Category Localizations" do
-  let(:switcher_selector) { "button[data-identifier='language-switcher']" }
+  with_select_controls(false)
 
   fab!(:admin)
   fab!(:category) do
@@ -17,12 +17,12 @@ describe "Category Localizations" do
   end
   let(:category_page) { PageObjects::Pages::Category.new }
   let(:form) { PageObjects::Components::FormKit.new("form") }
-  let(:switcher) { PageObjects::Components::DMenu.new(switcher_selector) }
+  let(:switcher) { PageObjects::Components::LanguageSwitcher.new }
 
   before do
     SiteSetting.content_localization_supported_locales = "es|ja|fr"
     SiteSetting.content_localization_enabled = true
-    SiteSetting.allow_user_locale = true
+    SiteSetting.allowed_user_locales = "all"
     SiteSetting.set_locale_from_cookie = true
     SiteSetting.desktop_category_page_style = "categories_boxes"
   end
@@ -73,24 +73,11 @@ describe "Category Localizations" do
         expect(category_page).to have_setting_tab("localizations")
       end
 
-      it "shows no language when category has no locale" do
+      it "shows an unset locale and persists setting and clearing the category locale" do
         category_without_locale = Fabricate(:category, locale: nil)
         category_page.visit_edit_localizations(category_without_locale)
 
-        expect(form.field("locale")).to have_value(
-          PageObjects::Components::DNativeSelect::NO_VALUE_OPTION,
-        )
-      end
-
-      it "loads the saved locale correctly" do
-        category_page.visit_edit_localizations(category)
-
-        expect(form.field("locale")).to have_value("en")
-      end
-
-      it "allows setting and persisting the category locale" do
-        category_without_locale = Fabricate(:category, locale: nil)
-        category_page.visit_edit_localizations(category_without_locale)
+        expect(form.field("locale")).to have_no_value
 
         form.field("locale").select("ja")
         category_page.save_settings
@@ -101,21 +88,16 @@ describe "Category Localizations" do
         form.field("locale").select_none
         category_page.save_settings
         page.refresh
-        expect(form.field("locale")).to have_value(
-          PageObjects::Components::DNativeSelect::NO_VALUE_OPTION,
-        )
+        expect(form.field("locale")).to have_no_value
       end
 
       describe "when editing a category with no category localizations" do
         fab!(:mono_category, :category)
 
-        it "shows a hint to add new localizations" do
+        it "offers a hint before the user adds and saves localizations" do
           category_page.visit_edit_localizations(mono_category)
           expect(form).to have_an_alert(I18n.t("js.category.localization.hint"))
-        end
 
-        it "allows adding new localizations" do
-          category_page.visit_edit_localizations(mono_category)
           category_page.find(".edit-category-tab-localizations .add-localization").click
           form.field("localizations.0.locale").select("es")
           form.field("localizations.0.name").fill_in("Solicitud de función")
@@ -160,19 +142,18 @@ describe "Category Localizations" do
       end
 
       describe "when editing a category with localizations" do
-        it "allows you to delete localizations" do
+        it "loads the saved locale and lets the user delete a localization" do
           expect(CategoryLocalization.where(category_id: category.id).count).to eq(2)
           category_page.visit_edit_localizations(category)
 
+          expect(form.field("locale")).to have_value("en")
           expect(category_page).to have_selector(
             ".edit-category-tab-localizations .form-kit__collection .form-kit__row",
             count: 2,
           )
           expect(
-            page.all(".form-kit__collection .form-kit__control-select option.--selected").map(
-              &:text
-            ),
-          ).to contain_exactly("Spanish (Español)", "Japanese (日本語)")
+            2.times.map { |index| form.field("localizations.#{index}.locale").value },
+          ).to contain_exactly("es", "ja")
 
           page.find(".edit-category-tab-localizations .remove-localization", match: :first).click
           category_page.save_settings
@@ -217,8 +198,7 @@ describe "Category Localizations" do
       shared_examples_for "navigating the site via various category links" do
         it "keeps the translated category name when navigating sidebar" do
           visit("/")
-          switcher.expand
-          switcher.option("[data-menu-option-id='es']").click
+          switcher.select_language("es")
 
           expect(sidebar).to have_section_link("Solicitudes")
           sidebar.click_section_link("Solicitudes")
@@ -240,8 +220,7 @@ describe "Category Localizations" do
 
         it "keeps the translated category name when navigating topic filters" do
           visit("/categories")
-          switcher.expand
-          switcher.option("[data-menu-option-id='es']").click
+          switcher.select_language("es")
 
           expect(category_list.category_box(category)).to have_text("Solicitudes")
 
@@ -259,8 +238,7 @@ describe "Category Localizations" do
 
         it "keeps the translated category name when navigating category dropdown" do
           visit("/latest")
-          switcher.expand
-          switcher.option("[data-menu-option-id='es']").click
+          switcher.select_language("es")
 
           category_dropdown = get_category_dropdown(1)
 
@@ -285,8 +263,7 @@ describe "Category Localizations" do
             sign_in(admin)
             visit("/")
 
-            switcher.expand
-            switcher.option("[data-menu-option-id='es']").click
+            switcher.select_language("es")
             expect(sidebar).to have_section_link("Solicitudes")
 
             category_page.visit(category)

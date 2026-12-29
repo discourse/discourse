@@ -8,14 +8,16 @@ RSpec.describe "Chat sidebar channel list options" do
 
   let(:chat_sidebar) { PageObjects::Pages::ChatSidebar.new }
 
+  fab!(:read_message) do
+    Fabricate(
+      :chat_message,
+      chat_channel: read_channel,
+      user: message_author,
+      created_at: 2.days.ago,
+    )
+  end
+
   before do
-    read_message =
-      Fabricate(
-        :chat_message,
-        chat_channel: read_channel,
-        user: message_author,
-        created_at: 2.days.ago,
-      )
     read_channel.update!(last_message: read_message, messages_count: 1)
 
     chat_system_bootstrap(current_user, [read_channel, unread_channel])
@@ -86,6 +88,22 @@ RSpec.describe "Chat sidebar channel list options" do
     page.refresh
     expect(chat_sidebar).to have_no_channel(read_channel)
     expect(chat_sidebar).to have_no_channel(unread_channel)
+  end
+
+  it "filters channels from the section heading in the narrow desktop hamburger" do
+    SiteSetting.chat_separate_sidebar_mode = "never"
+    post = Fabricate(:post)
+    page.current_window.resize_to(700, 800)
+    visit(post.topic.url)
+    find(".btn-sidebar-toggle").click
+
+    chat_sidebar.channels_section.find(".sidebar-section-header-wrapper").right_click
+    find('[data-menu-option-id="filterChannels"]').click
+    find('[data-menu-option-id="unread"]').click
+
+    expect(chat_sidebar.channels_section).to have_css(".channel-#{unread_channel.id}")
+    expect(chat_sidebar.channels_section).to have_no_css(".channel-#{read_channel.id}")
+    expect(page).to have_current_path(post.topic.relative_url)
   end
 
   it "opens the new channel modal for staff from the channels options menu" do

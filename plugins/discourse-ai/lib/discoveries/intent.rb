@@ -29,9 +29,6 @@ module DiscourseAi
       }.freeze
       # below this the model is no surer than the rules it would replace
       CONFIDENT_PROBABILITY = 0.7
-      # The menu waits a second on the verdict before choosing a tab. This applies
-      # to each of connecting, sending and reading, not to the call as a whole.
-      TIMEOUT_SECONDS = 1
 
       # What the model chose for a search, each verdict with its probability.
       # Either verdict can be missing when the model refused it.
@@ -78,12 +75,7 @@ module DiscourseAi
         questions = [QUESTION]
         questions << SCOPE_QUESTION if place
 
-        client =
-          DiscourseAi::Decisions::Client.new(
-            @decision_model,
-            timeout: TIMEOUT_SECONDS,
-            max_attempts: 1,
-          )
+        client = DiscourseAi::Decisions::Client.new(@decision_model, timeout: 1, max_attempts: 1)
         result = client.decide(state, questions:, feature_name: FEATURE_NAME, user: @user)
 
         verdicts = {}

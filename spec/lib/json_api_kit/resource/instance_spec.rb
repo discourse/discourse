@@ -40,7 +40,10 @@ RSpec.describe JsonApiKit::Resource do
     end
 
     context "when a filter is declared before the next request" do
-      subject(:kept_ids) { next_resource.apply_filters(Topic.all, filtering).map(&:id) }
+      subject(:kept_ids) do
+        topics = Topic.where(id: [kept_topic.id, dropped_topic.id])
+        next_resource.apply_filters(topics, filtering).map(&:id)
+      end
 
       let(:next_resource) { resource_class.new(guardian:, edition:) }
       let(:filtering) { { "closed" => false } }

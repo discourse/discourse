@@ -38,6 +38,8 @@ import { headerOffset } from "discourse/lib/offset-calculator";
  */
 export interface PositioningOptions {
   placement?: FloatUiPlacement | "center";
+  /** Keep the first resolved placement for this rendered float, disabling subsequent flips. */
+  preservePlacement?: boolean;
   strategy?: Strategy;
   autoUpdate?: boolean | AutoUpdateOptions;
   offset?: number;
@@ -79,6 +81,15 @@ type SizeApplyState = MiddlewareState & {
   availableHeight: number;
 };
 
+const preservedPlacements = new WeakMap<HTMLElement, Placement>();
+
+/**
+ * How far a trigger's measured width may drift, in pixels, before a float matching it is resized.
+ * It sits well above the measuring noise and below the smallest layout step browsers use (1/64px
+ * or 1/60px).
+ */
+const MATCHED_WIDTH_TOLERANCE = 0.01;
+
 const centerOffset = offset(({ rects }) => {
   return -rects.reference.height / 2 - rects.floating.height / 2;
 });
@@ -88,6 +99,18 @@ export async function updatePosition(
   content: HTMLElement,
   options: PositioningOptions
 ): Promise<void> {
+  const preservedPlacement = options.preservePlacement
+    ? preservedPlacements.get(content)
+    : undefined;
+  if (preservedPlacement) {
+    options = {
+      ...options,
+      placement: preservedPlacement,
+      visibilityOptimizer: VISIBILITY_OPTIMIZERS.NONE,
+    };
+  } else if (!options.preservePlacement) {
+    preservedPlacements.delete(content);
+  }
   const padding = getPadding(options);
   const detectOverflowOptions = buildDetectOverflowOptions(options, padding);
   const centered = isCenteredPlacement(options);
@@ -107,6 +130,14 @@ export async function updatePosition(
     strategy: options.strategy || "absolute",
     middleware,
   });
+
+  if (
+    options.preservePlacement &&
+    !centered &&
+    !preservedPlacements.has(content)
+  ) {
+    preservedPlacements.set(content, result.placement);
+  }
 
   if (options.computePosition) {
     options.computePosition(content, {
@@ -306,23 +337,43 @@ function buildMatchSizeMiddleware(options: PositioningOptions) {
   if (options.matchTriggerWidth || options.matchTriggerMinWidth) {
     return size({
       apply({ rects, elements }: SizeApplyState) {
-        const styleProps: Record<string, string> = {};
-        const widthValue = `${rects.reference.width}px`;
+        const { style } = elements.floating;
 
         if (options.matchTriggerWidth) {
-          styleProps.width = widthValue;
+          matchWidth(style, "width", rects.reference.width);
         }
 
         if (options.matchTriggerMinWidth) {
-          styleProps.minWidth = widthValue;
+          matchWidth(style, "minWidth", rects.reference.width);
         }
-
-        Object.assign(elements.floating.style, styleProps);
       },
     });
   }
 
   return null;
+}
+
+/**
+ * Sets a float's width to its trigger's, unless it is already that many pixels, within
+ * {@link MATCHED_WIDTH_TOLERANCE}. A trigger measured through a transform comes back slightly off,
+ * by a different amount each time the transform changes, as it does while a modal animates in.
+ * Writing that noise can round the float's layout width differently each time. The float then
+ * resizes while its resize observer is delivering, and the browser reports a resize loop.
+ */
+function matchWidth(
+  style: CSSStyleDeclaration,
+  property: "width" | "minWidth",
+  width: number
+) {
+  const current = style[property];
+  if (
+    current.endsWith("px") &&
+    Math.abs(parseFloat(current) - width) < MATCHED_WIDTH_TOLERANCE
+  ) {
+    return;
+  }
+
+  style[property] = `${width}px`;
 }
 
 function buildConstrainHeightMiddleware(

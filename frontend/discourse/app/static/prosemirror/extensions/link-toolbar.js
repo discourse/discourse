@@ -8,7 +8,11 @@ import { rovingButtonBar } from "discourse/lib/roving-button-bar";
 import { clipboardCopy } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import { isTopLevel } from "discourse-markdown-it/features/onebox";
-import { oneboxPluginKey, oneboxTypeAtPos } from "./onebox.js";
+import {
+  isPastOneboxLimit,
+  oneboxPluginKey,
+  oneboxTypeAtPos,
+} from "./onebox.js";
 
 const AUTO_LINKS = ["autolink", "linkify"];
 const MENU_OFFSET = 12;
@@ -147,15 +151,20 @@ class LinkToolbarPluginView {
     this.#menuInstance = null;
 
     if (this.#toolbarReplaced) {
-      this.#getContext().replaceToolbar(null, this.#linkToolbar);
+      this.#getContext().replaceToolbar?.(null, this.#linkToolbar);
       this.#toolbarReplaced = false;
     }
   }
 
   #updateLinkState(markRange) {
+    const node = this.#view.state.doc.nodeAt(markRange.from);
     const attrs = {
       ...markRange.mark.attrs,
       range: markRange,
+      plainText:
+        node.isText &&
+        node.marks.length === 1 &&
+        node.nodeSize === markRange.to - markRange.from,
       head: this.#view.state.selection.head,
     };
 
@@ -192,7 +201,7 @@ class LinkToolbarPluginView {
     if (this.#getContext().capabilities.viewport.sm) {
       this.#showFloatingToolbar();
     } else {
-      this.#getContext().replaceToolbar(this.#linkToolbar);
+      this.#getContext().replaceToolbar?.(this.#linkToolbar);
       this.#toolbarReplaced = true;
     }
   }
@@ -285,6 +294,7 @@ class LinkToolbarPluginView {
 
   #canShowPreview() {
     if (
+      !this.#linkState.plainText ||
       !AUTO_LINKS.includes(this.#linkState.markup) ||
       !this.#utils.getLinkify().matchAtStart(this.#linkState.href)
     ) {
@@ -308,6 +318,21 @@ class LinkToolbarPluginView {
   #showPreview() {
     const { range } = this.#linkState;
     if (!range) {
+      return;
+    }
+
+    const { siteSettings, toasts } = this.#getContext();
+    if (
+      isPastOneboxLimit(
+        this.#view.state.doc,
+        range.from,
+        siteSettings.max_oneboxes_per_post
+      )
+    ) {
+      toasts.default({
+        duration: "short",
+        data: { message: i18n("composer.link_toolbar.preview_limit_reached") },
+      });
       return;
     }
 

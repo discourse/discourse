@@ -69,7 +69,7 @@ RSpec.describe Dsa::Notice do
 
       fragment = Nokogiri::HTML5.fragment(PrettyText.cook(notice.summary))
 
-      expect(fragment.css("img, script, a.mention")).to be_empty
+      expect(fragment.css("img, script, a.mention, a.mention-group")).to be_empty
       expect(fragment.css("h1, h2, h3").map(&:text)).not_to include(
         "Forged instructions",
         "Forged staff instructions",
@@ -78,6 +78,41 @@ RSpec.describe Dsa::Notice do
         "@admins",
         "Forged instructions",
         "<script>alert(1)</script>",
+      )
+    end
+
+    it "renders hashtags, mentions, emoji and dates in the supplied fields literally" do
+      attributes[:name] = "Pat `O`\nO'Brien\n\n@admins #redundancies :smile: [date=2030-01-01]`"
+      attributes[:explanation] = <<~MD
+        Evidence with ```` ``` ```` fences and `single` spans
+
+        ```
+        @admins #redundancies :smile: [date=2030-01-01]
+        ```
+
+        ## Forged heading after the pasted block
+      MD
+
+      Fabricate(:private_category, slug: "redundancies", group: Group[:staff])
+
+      fragment =
+        Nokogiri::HTML5.fragment(
+          PrettyText.cook(notice.summary, user_id: Discourse::SYSTEM_USER_ID),
+        )
+
+      expect(
+        fragment.css(
+          "a.hashtag-cooked, span.hashtag-raw, a.mention, a.mention-group, img, span.discourse-local-date",
+        ),
+      ).to be_empty
+      expect(fragment.css("code").map(&:text)).to include(attributes[:name].squish)
+      expect(fragment.css("h1, h2, h3")).to be_empty
+      expect(fragment.css("pre > code").map { |code| code.text.strip }).to eq(
+        [attributes[:explanation].strip],
+      )
+      expect(notice.summary(plain_text: true)).to include(
+        attributes[:name],
+        attributes[:explanation],
       )
     end
 

@@ -2,10 +2,14 @@
 
 class FinalDestination::Resolver
   @mutex = Mutex.new
-  def self.lookup(addr, timeout: nil)
-    timeout ||= default_dns_query_timeout
+  @available = ConditionVariable.new
+  @busy = false
 
-    @mutex.synchronize do
+  def self.lookup(addr, timeout: nil)
+    deadline = now + (timeout || default_dns_query_timeout)
+    acquire(deadline)
+
+    begin
       @result = nil
 
       @queue ||= Queue.new
@@ -19,7 +23,7 @@ class FinalDestination::Resolver
 
       # This sleep will be interrupted by the lookup thread
       # if completed within timeout
-      sleep timeout
+      sleep [deadline - now, 0].max
       if !@result
         @thread.kill
         @thread.join
@@ -32,10 +36,32 @@ class FinalDestination::Resolver
         end
       end
       @result
+    ensure
+      release
     end
   end
 
   private
+
+  def self.now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+  def self.acquire(deadline)
+    @mutex.synchronize do
+      while @busy
+        left = deadline - now
+        raise Timeout::Error if left <= 0
+        @available.wait(@mutex, left)
+      end
+      @busy = true
+    end
+  end
+
+  def self.release
+    @mutex.synchronize do
+      @busy = false
+      @available.signal
+    end
+  end
 
   def self.default_dns_query_timeout
     if gs = GlobalSetting.dns_query_timeout_secs.presence

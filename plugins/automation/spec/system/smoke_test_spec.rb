@@ -30,15 +30,13 @@ describe "DiscourseAutomation | smoke test" do
       find(".admin-section-landing__header-filter").set("test")
       find(".admin-section-landing-item__content", match: :first).click
       fill_in("automation-name", with: "aaaaa")
-      select_kit = PageObjects::Components::SelectKit.new(".triggerables")
-      select_kit.expand
-      select_kit.select_row_by_value("post_created_edited")
+      automation_page.set_triggerables("post_created_edited")
 
       expect(find(".field input[name=test]").value).to eq("test-default-value")
 
       automation = Fabricate(:automation, name: "automation-test")
 
-      visit("/admin/plugins/automation")
+      automation_page.back_to_list
       # find the row of "automation test" then click on trash icon
       find(".automations__name", text: "automation-test")
         .find(:xpath, "..")
@@ -61,15 +59,9 @@ describe "DiscourseAutomation | smoke test" do
     find(".admin-section-landing__header-filter").set("user group membership through badge")
     find(".admin-section-landing-item__content", match: :first).click
     fill_in("automation-name", with: "aaaaa")
-    select_kit = PageObjects::Components::SelectKit.new(".triggerables")
-    select_kit.expand
-    select_kit.select_row_by_value("user_first_logged_in")
-    select_kit = PageObjects::Components::SelectKit.new(".fields-section .combo-box")
-    select_kit.expand
-    select_kit.select_row_by_name("badge")
-    select_kit = PageObjects::Components::SelectKit.new(".group-chooser")
-    select_kit.expand
-    select_kit.select_row_by_name("test")
+    automation_page.set_triggerables("user_first_logged_in")
+    automation_page.set_badge(badge)
+    automation_page.set_group(group)
     automation_page.enabled_toggle.toggle
     find(".update-automation").click
 

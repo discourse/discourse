@@ -11,6 +11,7 @@ module DiscourseAi
 
         locale = LocaleNormalizer.normalize_to_i18n(detected_locale)
         topic.update_column(:locale, locale)
+        topic.destroy_same_language_localizations
         locale
       end
     end

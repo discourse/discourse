@@ -54,7 +54,10 @@ class DiscourseConnectProvider < DiscourseConnectBase
   def self.lookup_return_sso_url(parsed_payload)
     decoded = Base64.decode64(parsed_payload["sso"])
     decoded_hash = Rack::Utils.parse_query(decoded)
-    decoded_hash["return_sso_url"]
+    return_sso_url = decoded_hash["return_sso_url"]
+    return_sso_url if URI.parse(return_sso_url.to_s).host.present?
+  rescue URI::Error
+    nil
   end
 
   def self.lookup_sso_secret(return_sso_url, parsed_payload)

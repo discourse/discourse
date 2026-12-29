@@ -1,6 +1,5 @@
 import { Input } from "@ember/component";
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import FilterComponent from "discourse/admin/components/report-filters/filter";
 import { resettableTracked } from "discourse/lib/tracked-tools";

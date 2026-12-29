@@ -11,6 +11,13 @@ enabled_site_setting :discourse_subscriptions_enabled
 
 require "stripe"
 
+# Stripe::Railtie registers Stripe in eager_load_namespaces, which eager loads
+# every resource, service, and param class at boot. Warm only the v1 resource
+# registry before fork so workers do not lazy load v1 resources on the first
+# Stripe response or webhook.
+Stripe::Railtie.config.eager_load_namespaces.delete(Stripe) if defined?(Stripe::Railtie)
+Rails.application.config.before_eager_load { Stripe::Util.object_classes }
+
 register_asset "stylesheets/common/main.scss"
 register_asset "stylesheets/common/layout.scss"
 register_asset "stylesheets/common/subscribe.scss"

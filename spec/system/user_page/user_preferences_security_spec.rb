@@ -69,6 +69,9 @@ describe "User preferences | Security" do
     before { SiteSetting.enable_passkeys = true }
 
     it "adds a passkey, removes user password, logs in with passkey" do
+      # A password can only be removed once it is older than a login token
+      user.user_password.update_columns(created_at: 1.hour.ago)
+
       with_virtual_authenticator(
         hasUserVerification: true,
         hasResidentKey: true,
@@ -131,18 +134,18 @@ describe "User preferences | Security" do
 
       visit("/")
 
+      expect(page).to have_current_path("/u/#{user.username}/preferences/second-factor")
       expect(page).to have_selector(
         ".alert-error",
-        text: "You are required to enable two-factor authentication before accessing this site.",
+        text: I18n.t("js.user.second_factor.enforced_notice"),
       )
+      expect(page).to have_no_css(".new-totp")
 
-      expect(page).to have_css(".user-preferences .totp")
+      click_button I18n.t("js.user.confirm_access.title")
+      PageObjects::Modals::ConfirmSession.new.submit_password(password)
+
       expect(page).to have_css(".user-preferences .security-key")
-
-      find(".user-preferences .totp .btn.new-totp").click
-
-      find(".dialog-body input#password").fill_in(with: password)
-      find(".confirm-session .btn-primary").click
+      find(".user-preferences .totp .new-totp").click
 
       expect(page).to have_css(".qr-code")
     end
@@ -153,8 +156,23 @@ describe "User preferences | Security" do
     include_examples "passkeys"
     include_examples "enforced second factor"
 
-    it "shows backup codes button after adding first TOTP" do
-      user_preferences_security_page.visit(user).visit_second_factor(user, password)
+    it "skips the confirm session modal when recently logged in and shows backup codes after adding first TOTP" do
+      visit("/")
+      user_menu.sign_out
+
+      find(".d-header .login-button").click
+      find("input#login-account-name").fill_in(with: user.username)
+      find("input#login-account-password").fill_in(with: password)
+      find("#login-button.btn-primary").click
+
+      expect(page).to have_css(".header-dropdown-toggle.current-user")
+
+      user_preferences_security_page.visit(user)
+      click_button "Manage Two-Factor Authentication"
+
+      expect(page).to have_current_path("/u/#{user.username}/preferences/second-factor")
+      expect(page).to have_no_css(".confirm-session")
+      expect(page).to have_css(".totp .new-totp")
 
       expect(page).to have_text(I18n.t("js.user.second_factor_backup.enable_prerequisites"))
       expect(page).to have_no_css(".new-second-factor-backup")
@@ -169,6 +187,62 @@ describe "User preferences | Security" do
       expect(page).to have_css(".new-second-factor-backup")
       expect(page).to have_no_text(I18n.t("js.user.second_factor_backup.enable_prerequisites"))
     end
+
+    it "allows passwordless users to confirm their session with an email code with and without 2FA" do
+      Jobs.run_immediately!
+      SiteSetting.enable_local_logins_via_email = true
+      passwordless_user = Fabricate(:user, password: nil, email: "passwordless@user.com")
+      passwordless_user.activate
+      sign_in(passwordless_user)
+
+      confirm_session_modal =
+        user_preferences_security_page.visit(passwordless_user).click_manage_2fa_authentication
+
+      expect(page).to have_no_css(".confirm-session input#password")
+
+      confirm_session_modal.click_email_code
+      expect(page).to have_css(".confirm-session .d-otp-input")
+
+      mail = ActionMailer::Base.deliveries.last
+      expect(mail.to).to contain_exactly(passwordless_user.email)
+      code = mail.subject[/(\d{6})/, 1]
+
+      confirm_session_modal.submit_email_code(code)
+
+      expect(page).to have_current_path(
+        "/u/#{passwordless_user.username}/preferences/second-factor",
+      )
+      expect(page).to have_css(".totp .new-totp")
+
+      passwordless_2fa_user = Fabricate(:user, password: nil, email: "passwordless-2fa@user.com")
+      passwordless_2fa_user.activate
+      second_factor = Fabricate(:user_second_factor_totp, user: passwordless_2fa_user)
+      sign_in(passwordless_2fa_user)
+
+      confirm_session_modal =
+        user_preferences_security_page.visit(passwordless_2fa_user).click_manage_2fa_authentication
+
+      confirm_session_modal.click_email_code
+      expect(page).to have_css(".confirm-session .d-otp-input")
+
+      mail = ActionMailer::Base.deliveries.last
+      expect(mail.to).to contain_exactly(passwordless_2fa_user.email)
+      code = mail.subject[/(\d{6})/, 1]
+
+      confirm_session_modal.submit_email_code(code)
+
+      expect(page).to have_current_path("/session/2fa", ignore_query: true)
+      expect(page).to have_text(I18n.t("second_factor_auth.actions.confirm_session.description"))
+
+      find(".second-factor-token-input").fill_in(with: second_factor.totp_object.now)
+      find("button[type=submit]").click
+
+      expect(page).to have_current_path(
+        "/u/#{passwordless_2fa_user.username}/preferences/second-factor",
+      )
+      expect(page).to have_css(".totp .second-factor-item")
+      expect(page).to have_css(".totp .new-totp")
+    end
   end
 
   context "when mobile", mobile: true do
@@ -180,26 +254,43 @@ describe "User preferences | Security" do
   context "when viewing a user's page as an admin" do
     before { sign_in(admin) }
 
-    describe "password reset" do
-      it "disables the password reset button for staged users" do
-        visit("/u/#{staged_user.username}/preferences/security")
+    it "manages password reset availability and logs user devices out without logging admin out" do
+      UserAuthToken.generate!(user_id: user.id, user_agent: "Firefox", client_ip: "1.1.1.1")
 
-        expect(page.find("#change-password-button")).to be_disabled
-        expect(page).to have_css(
-          ".instructions",
-          text: I18n.t("js.user.change_password.staged_user"),
-        )
-      end
+      visit("/u/#{staged_user.username}/preferences/security")
 
-      it "does not disable password reset for non-staged users" do
-        visit("/u/#{user.username}/preferences/security")
+      expect(page.find("#change-password-button")).to be_disabled
+      expect(page).to have_css(".instructions", text: I18n.t("js.user.change_password.staged_user"))
 
-        expect(page.find("#change-password-button")).not_to be_disabled
-        expect(page).to have_no_css(
-          ".instructions",
-          text: I18n.t("js.user.change_password.staged_user"),
-        )
-      end
+      user_preferences_security_page.visit(user)
+
+      expect(page.find("#change-password-button")).not_to be_disabled
+      expect(page).to have_no_css(
+        ".instructions",
+        text: I18n.t("js.user.change_password.staged_user"),
+      )
+
+      expect(user_preferences_security_page).to have_auth_token("Firefox")
+
+      dropdown = user_preferences_security_page.auth_token_dropdown
+      dropdown.expand
+
+      expect(dropdown).to have_no_option_value("notYou")
+
+      dropdown.select_row_by_value("logOut")
+
+      expect(user_preferences_security_page).to have_no_auth_token("Firefox")
+      expect(user_preferences_security_page).to have_auth_token
+
+      user_preferences_security_page.log_out_all_devices
+
+      expect(user_preferences_security_page).to have_no_auth_token
+
+      page.refresh
+
+      expect(page).to have_current_path("/u/#{user.username}/preferences/security")
+      expect(user_preferences_security_page).to have_auth_tokens_section
+      expect(user_preferences_security_page).to have_no_auth_token
     end
   end
 end

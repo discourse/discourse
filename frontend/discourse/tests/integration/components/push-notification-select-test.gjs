@@ -6,6 +6,8 @@ import { module, test } from "qunit";
 import PushNotificationSelect from "discourse/components/push-notification-select";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 
 class StubDesktopNotifications extends Service {
   @tracked isNotSupported = false;
@@ -34,6 +36,7 @@ module("Integration | Component | push-notification-select", function (hooks) {
     );
     this.siteSettings.chat_enabled = true;
     this.model = EmberObject.create({
+      isCurrent: true,
       savedFields: null,
       user_option: EmberObject.create({
         push_notification_level: "all",
@@ -145,6 +148,57 @@ module("Integration | Component | push-notification-select", function (hooks) {
     );
   });
 
+  test("stores another user's level without touching the device subscription", async function (assert) {
+    this.model.set("isCurrent", false);
+    this.model.user_option.set("push_notification_level", "none");
+    this.desktopNotifications.isNotSupported = true;
+    this.desktopNotifications.isDeniedPermission = true;
+
+    await render(
+      <template><PushNotificationSelect @model={{this.model}} /></template>
+    );
+
+    await selectKit(".push-notification-select").expand();
+    await selectKit(".push-notification-select").selectRowByValue("all");
+
+    assert.false(
+      this.desktopNotifications.isSubscribed,
+      "the viewer's device is not subscribed"
+    );
+    assert.strictEqual(
+      this.model.user_option.push_notification_level,
+      "all",
+      "the level is stored for the other user"
+    );
+    assert.strictEqual(
+      selectKit(".push-notification-select").header().value(),
+      "all",
+      "the header reflects the other user's level"
+    );
+  });
+
+  test("stores 'none' for another user without unsubscribing the viewer's device", async function (assert) {
+    this.model.set("isCurrent", false);
+    this.desktopNotifications.isSubscribed = true;
+
+    await render(
+      <template><PushNotificationSelect @model={{this.model}} /></template>
+    );
+
+    await selectKit(".push-notification-select").expand();
+    await selectKit(".push-notification-select").selectRowByValue("none");
+
+    assert.true(
+      this.desktopNotifications.isSubscribed,
+      "the viewer's device stays subscribed"
+    );
+    assert.strictEqual(
+      this.model.user_option.push_notification_level,
+      "none",
+      "the level is stored for the other user"
+    );
+  });
+
   test("reverts to 'none' when the device can't subscribe", async function (assert) {
     // enable() resolves without actually subscribing (e.g. push service error)
     this.desktopNotifications.enable = () => {};
@@ -168,3 +222,68 @@ module("Integration | Component | push-notification-select", function (hooks) {
     );
   });
 });
+
+module(
+  "Integration | Component | push-notification-select | new select controls",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.owner.register(
+        "service:desktop-notifications",
+        StubDesktopNotifications
+      );
+      this.desktopNotifications = this.owner.lookup(
+        "service:desktop-notifications"
+      );
+      this.siteSettings.chat_enabled = true;
+      this.siteSettings.enable_new_select_controls = true;
+      this.model = EmberObject.create({
+        isCurrent: true,
+        user_option: EmberObject.create({
+          push_notification_level: "all",
+          chat_enabled: true,
+        }),
+        save() {
+          return Promise.resolve();
+        },
+      });
+    });
+
+    test("is named by its hidden caption and shows 'none' while unsubscribed", async function (assert) {
+      await render(
+        <template><PushNotificationSelect @model={{this.model}} /></template>
+      );
+
+      assert
+        .dom(".push-notification-select")
+        .hasAttribute("role", "combobox")
+        .hasAria("labelledby", "user-push-notification-level-label");
+      assert
+        .dom("#user-push-notification-level-label")
+        .hasText(i18n("user.desktop_notifications.push_level.title"));
+      assert.dSelect(".push-notification-select").hasValue("none");
+    });
+
+    test("picking a level subscribes and stores it, and Nothing unsubscribes", async function (assert) {
+      await render(
+        <template><PushNotificationSelect @model={{this.model}} /></template>
+      );
+      await dSelect(".push-notification-select").select("chat_only");
+
+      assert.true(this.desktopNotifications.isSubscribed);
+      assert.strictEqual(
+        this.model.user_option.push_notification_level,
+        "chat_only"
+      );
+
+      await dSelect(".push-notification-select").select("none");
+
+      assert.false(this.desktopNotifications.isSubscribed);
+      assert.strictEqual(
+        this.model.user_option.push_notification_level,
+        "none"
+      );
+    });
+  }
+);

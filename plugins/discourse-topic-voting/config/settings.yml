@@ -47,12 +47,3 @@ discourse_topic_voting:
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
-  enable_ideas_category_type_setup:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,staff"
-      learn_more_url: "https://meta.discourse.org/t/-/399365"
-      requires_plugin_enabled: false

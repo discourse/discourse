@@ -88,9 +88,6 @@ fr:
         save: "Enregistrer le canal"
         cancel: "Annuler"
         provider: "Fournisseur"
-        channel_validation:
-          ok: "Valide"
-          fail: "Format invalide"
       edit_rule_modal:
         edit_title: Modifier la règle
         create_title: Créer une règle

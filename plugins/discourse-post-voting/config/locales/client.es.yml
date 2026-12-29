@@ -5,6 +5,11 @@
 # https://translate.discourse.org/
 
 es:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_post_voting: "Discourse Votación de publicaciones"
   post_voting:
     reviewables:
       comment_already_handled: "Gracias, pero ya hemos revisado este comentario y hemos determinado que no es necesario denunciarlo de nuevo."
@@ -35,7 +40,14 @@ es:
       already_voted: "Solo puedes votar una vez por pregunta."
       user_over_limit: "No puedes superar el número de votos para tu nivel de confianza."
       one_vote_per_post: "Solo puedes votar una vez por cada publicación."
+      button:
+        upvote: "Votar a favor"
+        remove_upvote: "Eliminar voto a favor"
+        downvote: "Votar en contra"
+        remove_downvote: "Eliminar voto en contra"
       toggle_voters: "Mostrar quién votó"
+      upvotes: "Votos a favor"
+      downvotes: "Votos en contra"
     last_answer_lowercase: última respuesta
     answer_lowercase:
       one: respuesta
@@ -58,7 +70,9 @@ es:
           cancel: "cancelar"
           add: "Añadir un comentario"
           actions:
+            edit: "Editar comentario"
             delete: "Eliminar comentario"
+            flag: "Denunciar comentario"
           show:
             one: Mostrar %{count} comentario más
             other: Mostrar %{count} comentarios más

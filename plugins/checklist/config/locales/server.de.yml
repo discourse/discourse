@@ -7,3 +7,7 @@
 de:
   site_settings:
     checklist_enabled: "Checklisten-Plug-in aktivieren?"
+  checklist:
+    checkboxes_changed: "Dieser Beitrag wurde geändert, seit er geladen wurde. Aktualisiere die Seite und versuche es erneut."
+    checkbox_locked: "Dieser Checklistenpunkt kann nicht geändert werden."
+    revision_failed: "Das Kontrollkästchen konnte nicht aktualisiert werden."

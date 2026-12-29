@@ -1,7 +1,7 @@
 /* eslint-disable ember/no-side-effects */
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat, fn, get } from "@ember/helper";
+import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -135,6 +135,10 @@ export default class AiEmbeddingEditor extends Component {
     return this.args.model.id < 0;
   }
 
+  get isBedrock() {
+    return this.currentProvider === "aws_bedrock";
+  }
+
   get providerParams() {
     const normalizeParam = (value) => {
       if (!value) {
@@ -149,6 +153,7 @@ export default class AiEmbeddingEditor extends Component {
         type: value.type || "text",
         values: (value.values || []).map((v) => ({ id: v, name: v })),
         default: value.default,
+        optional: value.optional ?? false,
       };
     };
 
@@ -167,6 +172,8 @@ export default class AiEmbeddingEditor extends Component {
         return "select";
       case "checkbox":
         return "checkbox";
+      case "secret":
+        return "custom";
       default:
         return `input-${type}`;
     }
@@ -305,7 +312,7 @@ export default class AiEmbeddingEditor extends Component {
         return this.args.model
           .destroyRecord()
           .then(() => {
-            removeValueFromArray(this.args.embeddings, this.args.model);
+            removeValueFromArray(this.args.embeddings.content, this.args.model);
             this.router.transitionTo(
               "adminPlugins.show.discourse-ai-models.index"
             );
@@ -393,30 +400,33 @@ export default class AiEmbeddingEditor extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.selectedProviders as |provider|}}
-              <select.Option
-                @value={{provider.id}}
-              >{{provider.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @options={{this.selectedProviders}}
+            @variant="static"
+          />
         </form.Field>
 
-        <form.Field
-          class="ai-embedding-editor__url"
-          @format="large"
-          @name="url"
-          @title={{i18n "discourse_ai.embeddings.url"}}
-          @type="input"
-          @validation="required"
-          as |field|
-        >
-          <field.Control />
-        </form.Field>
+        {{#unless this.isBedrock}}
+          <form.Field
+            class="ai-embedding-editor__url"
+            @format="large"
+            @name="url"
+            @title={{i18n "discourse_ai.embeddings.url"}}
+            @type="input"
+            @validation="required"
+            as |field|
+          >
+            <field.Control />
+          </form.Field>
+        {{/unless}}
 
         <form.Field
           class="ai-embedding-editor__api-key"
           @format="large"
+          @helpText={{if
+            this.isBedrock
+            (i18n "discourse_ai.embeddings.hints.bedrock_api_key")
+          }}
           @name="ai_secret_id"
           @title={{i18n "discourse_ai.embeddings.api_key"}}
           @type="custom"
@@ -424,6 +434,7 @@ export default class AiEmbeddingEditor extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{this.availableSecrets}}
               @value={{data.ai_secret_id}}
@@ -440,13 +451,10 @@ export default class AiEmbeddingEditor extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each @embeddings.resultSetMeta.tokenizers as |tokenizer|}}
-              <select.Option
-                @value={{tokenizer.id}}
-              >{{tokenizer.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @options={{@embeddings.resultSetMeta.tokenizers}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -531,11 +539,11 @@ export default class AiEmbeddingEditor extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.distanceFunctions as |df|}}
-              <select.Option @value={{df.id}}>{{df.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.distanceFunctions}}
+            @variant="static"
+          />
         </form.Field>
 
         {{! provider-specific content }}
@@ -552,19 +560,26 @@ export default class AiEmbeddingEditor extends Component {
                       (concat "discourse_ai.embeddings.provider_fields." name)
                     }}
                     @type={{this.fieldTypeForProviderParam params.type}}
-                    @validation="required"
+                    @validation={{unless params.optional "required"}}
                     as |field|
                   >
                     {{#if (eq params.type "enum")}}
-                      <field.Control @includeNone={{false}} as |select|>
-                        {{#each params.values as |option|}}
-                          <select.Option
-                            @value={{option.id}}
-                          >{{option.name}}</select.Option>
-                        {{/each}}
-                      </field.Control>
+                      <field.Control
+                        @includeNone={{false}}
+                        @options={{params.values}}
+                        @variant="static"
+                      />
                     {{else if (eq params.type "checkbox")}}
                       <field.Control />
+                    {{else if (eq params.type "secret")}}
+                      <field.Control>
+                        <AiSecretSelector
+                          @field={{field}}
+                          @onChange={{field.set}}
+                          @secrets={{this.availableSecrets}}
+                          @value={{field.value}}
+                        />
+                      </field.Control>
                     {{else}}
                       <field.Control />
                     {{/if}}

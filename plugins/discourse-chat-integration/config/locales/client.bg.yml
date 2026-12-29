@@ -11,11 +11,13 @@ bg:
       more_providers: "Повече"
       channels_title: "Канали"
       all_categories: "(Всички категории)"
+      all_tags: "(Всички етикети)"
       delete_channel: "Изтрий"
       edit_channel: "Редактирай"
       test_modal:
         topic: "Тема"
         close: "Затвори"
+        success: "Съобщението е изпратено успешно"
       type:
         normal: Нормален
       filter:
@@ -39,20 +41,20 @@ bg:
         telegram:
           param:
             name:
-              title: "Име "
+              title: "Име"
         discord:
           title: "Discord"
           param:
             name:
-              title: "Име "
+              title: "Име"
         guilded:
           param:
             name:
-              title: "Име "
+              title: "Име"
         matrix:
           param:
             name:
-              title: "Име "
+              title: "Име"
         zulip:
           param:
             subject:
@@ -60,23 +62,23 @@ bg:
         gitter:
           param:
             name:
-              title: "Име "
+              title: "Име"
         teams:
           param:
             name:
-              title: "Име "
+              title: "Име"
         powerautomate:
           param:
             name:
-              title: "Име "
+              title: "Име"
         webex:
           param:
             name:
-              title: "Име "
+              title: "Име"
         google:
           param:
             name:
-              title: "Име "
+              title: "Име"
     discourse_automation:
       scriptables:
         send_slack_message:

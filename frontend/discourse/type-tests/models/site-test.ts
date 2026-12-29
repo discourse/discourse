@@ -73,9 +73,14 @@ interface ExpectedTopTag {
   id: number;
   name: string;
   slug: string;
+  description?: string;
+  count?: number;
 }
 
-interface ExpectedSidebarTag extends ExpectedTopTag {
+interface ExpectedSidebarTag extends Omit<
+  ExpectedTopTag,
+  "description" | "count"
+> {
   description: string | null;
   pm_only: boolean;
 }
@@ -146,16 +151,16 @@ interface ExpectedAclEntry {
   permission: string;
 }
 
-/** Categories::Types::Base#metadata and #resolved_configuration_schema. */
+/** Categories::Types::Base#summary. */
 interface ExpectedCategoryType {
   id: string;
   name: string;
   title: string;
   description: string;
   icon: string | null;
+  svg_icon: string | null;
   available: boolean;
   visible: boolean;
-  configuration_schema: Record<string, Record<string, unknown>[]>;
   [key: string]: unknown;
 }
 
@@ -190,6 +195,7 @@ interface ExpectedSiteFields {
   top_menu_items?: string[];
   anonymous_top_menu_items?: string[];
   uncategorized_category_id?: number;
+  uncategorized_category_default_name?: string;
   user_field_max_length?: number;
   post_action_types?: PostActionType[];
   topic_flag_types?: PostActionType[];
@@ -294,7 +300,6 @@ expectTypeOf(site.topicCountDesc).toEqualTypeOf<string[]>();
 expectTypeOf(site.isReadOnly).toEqualTypeOf<boolean | undefined>();
 expectTypeOf(site.desktopView).toEqualTypeOf<boolean>();
 expectTypeOf(site.mobileView).toEqualTypeOf<boolean>();
-expectTypeOf(site.isMobileDevice).toEqualTypeOf<boolean>();
 expectTypeOf(site.categoriesByCount).toEqualTypeOf<Category[]>();
 expectTypeOf(site.categoriesById).toEqualTypeOf<Map<number, Category>>();
 expectTypeOf(site.categoriesByParentId).toEqualTypeOf<
@@ -351,10 +356,10 @@ expectTypeOf(
 expectTypeOf(site.removeCategory(1)).toEqualTypeOf<void>();
 expectTypeOf(site.removeCategory("1")).toEqualTypeOf<void>();
 
-// User#user_fields includes boolean confirmations and multiselect arrays.
+// User#user_fields includes boolean confirmations, multiselect arrays and numbers.
 // collectUserFields replaces false/null/missing values with a TrustedHTML dash.
 expectTypeOf(site.collectUserFields).returns.toEqualTypeOf<
-  { name: string; value: string | string[] | true | TrustedHTML }[]
+  { name: string; value: string | string[] | number | true | TrustedHTML }[]
 >();
 site.collectUserFields({
   "1": "Text",
@@ -362,6 +367,7 @@ site.collectUserFields({
   "3": true,
   "4": false,
   "5": null,
+  "6": 0,
 });
 site.collectUserFields(null);
 site.collectUserFields(undefined);

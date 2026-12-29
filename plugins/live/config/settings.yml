@@ -4,13 +4,29 @@ plugins:
     client: true
     hidden: true
     upcoming_change:
-      status: "experimental"
+      status: "alpha"
       impact: "feature,all_members"
-      allow_enabled_for:
-        - "everyone"
+      group_setting: live_allowed_groups
       learn_more_url: "https://meta.discourse.org/t/-/411337"
       requires_plugin_enabled: false
       permanent_warning: false
+  live_file_transfer_max_size_mb:
+    type: integer
+    default: 100
+    min: 1
+    max: 102400
+    client: true
+    depends_on:
+      - live_enabled
+  live_file_transfer_allowed_groups:
+    type: group_list
+    list_type: compact
+    default: ""
+    allow_any: false
+    refresh: true
+    disallowed_groups: "0|4"
+    depends_on:
+      - live_enabled
   live_verbose_logging:
     default: false
     client: true
@@ -36,7 +52,7 @@ plugins:
   live_direct_calls_allowed_groups:
     type: group_list
     list_type: compact
-    default: ""
+    default: "3" # auto group staff
     allow_any: false
     refresh: true
     disallowed_groups: "0|4"
@@ -148,7 +164,7 @@ plugins:
   live_local_recording_allowed_groups:
     type: group_list
     list_type: compact
-    default: ""
+    default: "5" # auto group logged_in_users
     allow_any: false
     refresh: true
     disallowed_groups: "0|4"
@@ -163,7 +179,7 @@ plugins:
     default: true
     client: true
   live_subtitles_enabled:
-    default: false
+    default: true
     client: true
   live_stt_model_base_url:
     default: ""

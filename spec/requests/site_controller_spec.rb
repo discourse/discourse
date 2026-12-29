@@ -78,7 +78,7 @@ RSpec.describe SiteController do
     end
 
     it "localizes extensionless requests from clients classified as crawlers" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_param = true
       SiteSetting.set_locale_from_accept_language_header = true
       SiteSetting.content_localization_enabled = true
@@ -170,6 +170,16 @@ RSpec.describe SiteController do
       expect(response.status).to eq(200)
       json = response.parsed_body
       expect(json).to eq({})
+    end
+
+    it "does not expose banner content from a topic whose category was deleted" do
+      topic = Fabricate(:topic, category: private_category, archetype: Archetype.banner)
+      Fabricate(:post, topic: topic)
+      private_category.destroy!
+
+      get "/site/banner.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq({})
     end
   end
 

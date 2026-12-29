@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import BasicTopicList from "discourse/components/basic-topic-list";
 import TopicDismissButtons from "discourse/components/topic-dismiss-buttons";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";

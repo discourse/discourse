@@ -1,0 +1,25 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fi:
+  blog:
+    home: Aloitus
+    posted_by: Kirjoittaja
+    permalink: Pysyvä linkki
+    time_ago: "%{time} sitten"
+    archive: Arkistoi
+    about: Tietoja
+    community: Yhteisö
+    preview: Esikatselu
+    tags: tunnisteet
+    author: Käyttäjä
+    search: Haku
+    search_placeholder: "Hae…"
+    replies:
+      one: "%{count} vastaus"
+      other: "%{count} vastausta"
+    themes:
+      default: Oletus

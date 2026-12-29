@@ -1,6 +1,7 @@
 import {
   click,
   fillIn,
+  settled,
   triggerEvent,
   triggerKeyEvent,
   visit,
@@ -31,6 +32,28 @@ acceptance("Composer - Messages", function (needs) {
         time_ago: "1 year ago",
       });
     });
+  });
+
+  test("shows messages sent through app events and closes them on Escape", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    const appEvents = this.container.lookup("service:app-events");
+
+    appEvents.trigger("composer-messages:create", {
+      extraClass: "custom-body",
+      templateName: "education",
+      body: "Mind the gap",
+    });
+    await settled();
+    assert
+      .dom(".composer-popup.custom-body")
+      .includesText("Mind the gap", "shows the created message");
+
+    await triggerKeyEvent("#reply-title", "keydown", "Escape");
+    assert
+      .dom(".composer-popup.custom-body")
+      .doesNotExist("Escape closes the top message");
+    assert.dom("#reply-control.open").exists("keeps the composer open");
   });
 
   test("Shows warning in composer if user hasn't been seen in a long time.", async function (assert) {
@@ -172,43 +195,6 @@ acceptance("Composer - Messages - Duplicate links", function (needs) {
     assert
       .dom(".composer-popup.duplicate-link-message")
       .exists("shows composer warning message");
-  });
-});
-
-acceptance("Composer - Messages - Education", function (needs) {
-  needs.user();
-
-  test("shows wait_for_typing message only once", async function (assert) {
-    pretender.get("/composer_messages", () =>
-      response({
-        composer_messages: [
-          {
-            id: "education",
-            templateName: "education",
-            wait_for_typing: true,
-            body: "Education message",
-          },
-        ],
-      })
-    );
-
-    await visit("/t/internationalization-localization/280");
-    await click("button.create");
-
-    await triggerEvent("#reply-control", "transitionend", {
-      propertyName: "height",
-    });
-
-    await triggerKeyEvent(".d-editor-input", "keyup", "Space");
-    assert.dom(".composer-popup").exists("shows composer warning message");
-
-    await click(".composer-popup .close");
-    assert.dom(".composer-popup").doesNotExist("composer warning is closed");
-
-    await triggerKeyEvent(".d-editor-input", "keyup", "Space");
-    assert
-      .dom(".composer-popup")
-      .doesNotExist("composer warning does not show again");
   });
 });
 

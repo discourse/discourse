@@ -391,7 +391,7 @@ module(
       assert
         .dom(".d-reorderable-list__move-item")
         .exists(
-          { count: 4 },
+          { count: 3 },
           "desktop keeps a pointer path to reorder, not only the drag"
         );
     });

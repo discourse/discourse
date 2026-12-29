@@ -5,6 +5,25 @@
 # https://translate.discourse.org/
 
 pl_PL:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Oflagowany komentarz został usunięty przez personel"
+      subject_template: "Oflagowany komentarz został usunięty przez personel"
+      comment_reference: "twój komentarz"
+      text_body_template: |
+        Witaj,
+
+        To automatyczna wiadomość od %{site_name} informująca, że komentarz %{comment_reference} został usunięty.
+
+        %{flag_reason}
+
+        Ten komentarz został oznaczony przez społeczność, a członek personelu zdecydował się go usunąć.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Zapoznaj się z naszymi [wytycznymi społeczności](%{base_url}/guidelines) w celu uzyskania szczegółowych informacji.
   post:
     post_voting:
       errors:
@@ -89,6 +108,7 @@ pl_PL:
     comment:
       errors:
         post_voting_not_enabled: "Komentowanie wpisów, które nie są częścią tematu głosowania na wpisy, jest niedozwolone."
+        requires_approval: "Ten komentarz wymaga zatwierdzenia przez moderatora i nie został wysłany."
         not_permitted: "Komentarze do powiązanych wpisów są niedozwolone."
         limit_exceeded: "Osiągnięto limit %{limit} komentarzy na wpis."
         perform: "Dodaj głosujący komentarz, który został oznaczony na tyle wysoko, że uciszył użytkownika."

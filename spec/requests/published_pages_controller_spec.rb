@@ -79,9 +79,14 @@ RSpec.describe PublishedPagesController do
             Fabricate(:published_page, public: true, slug: "a-public-page")
           end
 
+          before { public_published_page.topic.update!(category: private_category) }
+
           it "returns 200 for a topic you can't see" do
             get public_published_page.path
             expect(response.status).to eq(200)
+            expect(response.body).to include(
+              %(<link rel="canonical" href="#{public_published_page.url}" />),
+            )
           end
         end
 
@@ -92,6 +97,81 @@ RSpec.describe PublishedPagesController do
             get published_page.path
             expect(response.status).to eq(200)
           end
+        end
+      end
+
+      context "when the first post is hidden" do
+        let(:hidden_body) { "the flagged post body must not be served" }
+
+        fab!(:hidden_topic) { Fabricate(:topic, user: user) }
+        fab!(:hidden_first_post) do
+          Fabricate(
+            :post,
+            topic: hidden_topic,
+            user: user,
+            post_number: 1,
+            raw: "the flagged post body must not be served",
+            cooked: "<p>the flagged post body must not be served</p>",
+          )
+        end
+        fab!(:hidden_published_page) { Fabricate(:published_page, topic: hidden_topic) }
+
+        it "serves the first post body while it is not hidden" do
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(hidden_body)
+        end
+
+        it "does not serve the hidden first post body to anonymous visitors" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          expect(hidden_topic.reload.visible).to eq(false)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).not_to include(hidden_body)
+          expect(response.body).to include(I18n.t("flagging.user_must_edit"))
+        end
+
+        it "does not serve the hidden first post body for a public page" do
+          hidden_published_page.update!(public: true)
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).not_to include(hidden_body)
+        end
+
+        it "still serves the hidden first post body to staff" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          sign_in(admin)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(hidden_body)
+        end
+
+        it "still serves the hidden first post body to its author" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          sign_in(user)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(hidden_body)
+        end
+
+        it "does not serve the hidden first post body to another logged in user" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          sign_in(user2)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).not_to include(hidden_body)
         end
       end
 
@@ -116,6 +196,9 @@ RSpec.describe PublishedPagesController do
         it "returns 200" do
           get published_page.path
           expect(response.status).to eq(200)
+          expect(response.body).to include(
+            %(<link rel="canonical" href="#{published_page.topic.url}" />),
+          )
         end
 
         it "works even if image logos are not available" do
@@ -180,6 +263,9 @@ RSpec.describe PublishedPagesController do
               it "returns 200" do
                 get published_page.path
                 expect(response.status).to eq(200)
+                expect(response.body).to include(
+                  %(<link rel="canonical" href="#{published_page.url}" />),
+                )
               end
             end
           end

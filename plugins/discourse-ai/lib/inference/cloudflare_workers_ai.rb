@@ -11,7 +11,7 @@ module DiscourseAi
 
       attr_reader :endpoint, :api_token, :referer
 
-      def perform!(content)
+      def perform!(content, task: nil)
         headers = {
           "Referer" => Discourse.base_url,
           "Content-Type" => "application/json",
@@ -20,10 +20,14 @@ module DiscourseAi
 
         payload = { text: [content] }
 
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
-        response = conn.post(endpoint, payload.to_json, headers)
+        response =
+          FinalDestination::HTTP.post(
+            URI(endpoint),
+            JSON.generate(payload),
+            headers.merge({ "Content-Type" => "application/json" }),
+          )
 
-        if response.status == 200
+        if response.code.to_i == 200
           JSON.parse(response.body, symbolize_names: true).dig(:result, :data).first
         else
           raise EmbeddingInferenceError.from_response(

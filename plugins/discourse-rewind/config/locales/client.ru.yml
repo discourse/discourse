@@ -13,6 +13,7 @@ ru:
   js:
     discourse_rewind:
       title: Rewind
+      loading: "Ретикуляция сплайнов…"
       viewing_other_user: "Вы просматриваете отчет <strong>%{username}'s</strong> Discourse Rewind."
       cannot_view_rewind: >
         Вы не можете просмотреть этот отчет Discourse Rewind. Возможно, владелец не опубликовал его публично?<br><br> $> _<br><br>
@@ -37,6 +38,16 @@ ru:
           cell_title:
             visited_no_posts: "Вы посетили и наблюдали за %{date}, но не оставили никаких сообщений."
             visited_no_posts_others: "%{username} посетил и просматривал %{date}, но не оставил никаких сообщений."
+            visited_with_posts:
+              one: "Вы сделали пост %{count} на %{date}."
+              few: "%{date} вы создали %{count} сообщения."
+              many: "%{date} вы создали %{count} сообщений."
+              other: "%{date} вы создали %{count} сообщения."
+            visited_with_posts_others:
+              one: "Пользователь %{username} опубликовал %{count} сообщение %{date}."
+              few: "Пользователь %{username} опубликовал %{count} сообщения %{date}."
+              many: "Пользователь %{username} опубликовал %{count} сообщений %{date}."
+              other: "Пользователь %{username} опубликовал %{count} сообщения %{date}."
             no_activity: "Вас не было рядом в %{date}."
             no_activity_others: "%{username} не было рядом в %{date}."
         top_words:
@@ -53,34 +64,187 @@ ru:
         fbff:
           title: Ваш FBFF (Лучший друг на форуме навсегда)
           title_others: "%{username}'s FBFF (Forum Best Friend Forever)"
+        most_viewed_categories:
+          title:
+            one: Ваша самая просматриваемая категория
+            few: '%{count} самые просматриваемые категории'
+            many: '%{count} самых просматриваемых категорий'
+            other: '%{count} самой просматриваемой категории'
+          title_others:
+            one: "Самая просматриваемая категория пользователя %{username}"
+            few: "%{count} самые просматриваемые категории пользователя %{username}"
+            many: "%{count} самых просматриваемых категорий пользователя %{username}"
+            other: "%{count} самой просматриваемой категории пользователя %{username}"
+        most_viewed_tags:
+          title:
+            one: Ваш самый просматриваемый тег
+            few: '%{count} самых просматриваемых тега'
+            many: '%{count} самых просматриваемых тегов'
+            other: '%{count} самого просматриваемого тега'
+          title_others:
+            one: "Самый просматриваемый тег пользователя %{username}"
+            few: "%{count} самых просматриваемых тега пользователя %{username}"
+            many: "%{count} самых просматриваемых тегов пользователя %{username}"
+            other: "%{count} самого просматриваемого тега пользователя %{username}"
         best_topics:
           view_topic: Просмотреть тему
+          title:
+            one: Ваша лучшая тема
+            few: '%{count} лучшие темы'
+            many: '%{count} лучших тем'
+            other: '%{count} лучшей темы'
+          title_others:
+            one: "Лучшая тема пользователя %{username}"
+            few: "%{count} лучшие темы пользователя %{username}"
+            many: "%{count} лучших тем пользователя %{username}"
+            other: "%{count} лучшей темы пользователя %{username}"
         best_posts:
           view_post: Посмотреть пост
+          title:
+            one: Лучшее сообщение
+            few: '%{count} лучших сообщения'
+            many: '%{count} лучших сообщений'
+            other: '%{count} лучшего сообщения'
+          title_others:
+            one: "Лучшее сообщение пользователя %{username}"
+            few: "%{count} лучших сообщения пользователя %{username}"
+            many: "%{count} лучших сообщений пользователя %{username}"
+            other: "%{count} лучшего сообщения пользователя %{username}"
         ai_usage:
           total_requests: Всего запросов
           total_tokens: Всего токенов
           success_rate: Процент успеха
           wake_up: "Проснись, %{username}..."
           system_title: "ОБНАРУЖЕНО ИСПОЛЬЗОВАНИЕ ИИ"
+          section_features: "ТОП ФУНКЦИЙ"
+          section_models: "ТОП МОДЕЛЕЙ"
         assignments:
           total_assigned: Назначен мне
           total_assigned_others: "Назначен(а) группе %{username}"
           completed: Задания выполнены
           pending: Задания в процессе выполнения
           assigned_by_user: Выданные задания
+          completion_rate: Процент выполнения
         chat_usage:
           title: Активность в чате
+          bot_name: XxRewindBotxX
           author: Вы
           author_others: "%{username}"
+          channel_title: "#активность-в-чате"
           status_online: "● онлайн"
+          message_1:
+            one: "В этом году вы отправили <strong>%{count}</strong> сообщение!"
+            few: "В этом году вы отправили <strong>%{count}</strong> сообщения!"
+            many: "В этом году вы отправили <strong>%{count}</strong> сообщений!"
+            other: "В этом году вы отправили <strong>%{count}</strong> сообщения!"
+          reply_1: "лол зачёт B-)"
+          message_2_MF: |
+            Вы провели { dm_count, plural,
+                one {<strong>#</strong> разговор}
+                few {<strong>#</strong> разговора}
+                many {<strong>#</strong> разговоров}
+              other {<strong>#</strong> разговора}
+            } в личных сообщениях с { channel_count, plural,
+                one {<strong>#</strong> собеседником или группой}
+                few {<strong>#</strong> разными собеседниками или группами}
+                many {<strong>#</strong> разными собеседниками или группами}
+              other {<strong>#</strong> собеседника или группы}
+            }.
+          reply_2: "кРуТо0о :D"
+          message_3:
+            one: "Ваши сообщения всем пришлись по душе! Вы получили <strong>%{count}</strong> реакцию ❤️"
+            few: "Ваши сообщения всем пришлись по душе! Вы получили <strong>%{count}</strong> реакции ❤️"
+            many: "Ваши сообщения всем пришлись по душе! Вы получили <strong>%{count}</strong> реакций ❤️"
+            other: "Ваши сообщения всем пришлись по душе! Вы получили <strong>%{count}</strong> реакции ❤️"
+          reply_3: "ржунимагу рРр 8-)"
+          message_4: "Средняя длина ваших сообщений составила <strong>%{length}</strong> символа"
+          message_5: "Любимые каналы:"
+          dancing_baby_alt: "Танцующий малыш"
         live_usage:
+          title: Телефонный счёт
+          subtitle: Выписка по голосовым звонкам
+          subtitle_others: "Выписка по голосовым звонкам пользователя %{username}"
+          total_airtime: Общее время разговоров
+          call_count:
+            one: "за %{count} звонок"
+            few: "за %{count} звонка"
+            many: "за %{count} звонков"
+            other: "за %{count} звонка"
+          top_contacts: Самые частые собеседники
+          top_rooms: Любимые комнаты
+          hours:
+            one: "%{count} ч"
+            few: "%{count} ч"
+            many: "%{count} ч"
+            other: "%{count} ч"
           minutes:
             one: "%{count} мин"
             few: "%{count} мин"
             many: "%{count} мин"
             other: "%{count} мин"
+          amount_due: "К оплате: ничего — звонки за счёт заведения"
         invites:
+          guest_book_title: Гостевая книга
+          guest_book_subtitle: Приглашения в сообщество
+          guest_book_subtitle_others: "Приглашения в сообщество от пользователя %{username}"
           label_invitations_sent: "Приглашений отправлены:"
+          label_guests_joined: "Принято приглашений:"
+          label_acceptance_rate: "Доля принятых:"
+          section_contributions: Вклад приглашённых
+          label_posts_written: "Написано сообщений:"
+          label_topics_started: "Создано тем:"
+          label_likes_given: "Поставлено лайков:"
+          section_most_active: Самый активный гость
+        new_user_interactions:
+          new_member:
+            one: "%{count} новому участнику"
+            few: "%{count} новым участникам"
+            many: "%{count} новым участникам"
+            other: "%{count} нового участника"
+          contributions_helped: ваш вклад помог
+          contributions_helped_others: "вклад пользователя %{username} помог"
+        time_of_day_activity:
+          title: Суточный ритм активности
+          play_button: Воспроизвести активность в виде звука
+          play_button_others: "Прослушать активность пользователя %{username} в виде звука"
+          stop_button: Остановить воспроизведение
         writing_analysis:
+          title: Анализ текстов
+          menu_file: Файл
           menu_other: Разное
+          menu_additional: Дополнительно
+          menu_opening: ГЛАВНОЕ МЕНЮ
+          help_text: Нажмите F1 для вызова справки
+          app_name: DiscoStar Professional
+          release_info: Версия %{rewindYear} от CDCK
+          total_words: Всего слов
+          total_posts: Всего сообщений
+          avg_post_length: Ср. длина сообщения
+          readability_score_label: Индекс удобочитаемости
+          readability_level: Уровень удобочитаемости
+          readability_score:
+            over_80:
+              1: "Эрнест Хемингуэй"
+              2: "Реймонд Карвер"
+              3: "Майкл Крайтон"
+              4: "Роальд Даль"
+            over_60:
+              1: "К. С. Льюис"
+              2: "Стивен Кинг"
+              3: "Агата Кристи"
+              4: "Джордж Р. Р. Мартин"
+            over_40:
+              1: "Джордж Оруэлл"
+              2: "Фрэнсис Скотт Фицджеральд"
+              3: "Олдос Хаксли"
+              4: "Джоан Дидион"
+            over_20:
+              1: "Кормак Маккарти"
+              2: "Уильям Фолкнер"
+              3: "Вирджиния Вулф"
+              4: "Габриэль Гарсиа Маркес"
+            over_0:
+              1: "Джеймс Джойс"
+              2: "Томас Пинчон"
+              3: "Дэвид Фостер Уоллес"
+              4: "Фёдор Достоевский"

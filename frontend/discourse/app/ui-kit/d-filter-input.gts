@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { modifier } from "ember-modifier";
 import noop from "discourse/helpers/noop";
@@ -106,7 +105,7 @@ export default class DFilterInput extends Component<DFilterInputSignature> {
           class="btn-small btn-transparent filter-input-clear-btn"
           @action={{this.onClearInput}}
           @icon="xmark"
-          @title={{i18n "filter_input.clear"}}
+          @title="filter_input.clear"
         />
       {{/if}}
 

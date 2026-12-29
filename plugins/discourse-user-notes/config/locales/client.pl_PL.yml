@@ -12,6 +12,12 @@ pl_PL:
       attach_note_description: "dodaj notatkę o tym użytkowniku, którą może zobaczyć tylko personel"
       remove: "Usuń uwagę o użytkowniku"
       show: "Uwagi o użytkowniku (%{count})"
+      title_for_user: "Uwagi o użytkowniku %{username}"
+      show_for_user:
+        one: "%{count} uwaga o użytkowniku %{username}"
+        few: "%{count} uwagi o użytkowniku %{username}"
+        many: "%{count} uwag o użytkowniku %{username}"
+        other: "%{count} uwag o użytkowniku %{username}"
       delete_confirm: "Czy na pewno chcesz usunąć tę uwagę o użytkowniku?"
       show_post: "Pokaż wpis"
       show_flag: "Pokaż flagę"

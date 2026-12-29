@@ -1,4 +1,24 @@
 en:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Flagged comment removed by staff"
+      subject_template: "Flagged comment removed by staff"
+      comment_reference: "your comment"
+      text_body_template: |
+        Hello,
+
+        This is an automated message from %{site_name} to let you know that %{comment_reference} was removed.
+
+        %{flag_reason}
+
+        This comment was flagged by the community and a staff member opted to remove it.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Please review our [community guidelines](%{base_url}/guidelines) for details.
+
   post:
     post_voting:
       errors:
@@ -84,6 +104,7 @@ en:
     comment:
       errors:
         post_voting_not_enabled: "Commenting on a post that is not in a Post Voting topic is not permitted."
+        requires_approval: "This comment requires moderator approval and wasn’t submitted."
         not_permitted: "Commenting on associated post is not permitted."
         limit_exceeded: "Limit of %{limit} comments per post has been reached."
         perform: "Post Voting Comment flagged with score high enough to silence user."

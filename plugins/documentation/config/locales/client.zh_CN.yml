@@ -1,0 +1,48 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+zh_CN:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "类别"
+  js:
+    documentation:
+      move_selection:
+        destination: "目标"
+        position: "位置"
+      simple_mode:
+        updated: "更新时间"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "保留"
+          mode_none: "已禁用"
+          mode_direct: "编辑者"
+          add_menu:
+            label: "添加…"
+            topic: "话题"
+            link: "链接"
+          section_title_placeholder: "版块标题"
+          include_subcategories: "包括子类别"
+          edit_link_title: "编辑 %{title}"
+          all_topics_section: "所有话题"
+          save: "保存"
+          batch_edit: "批量选择"
+          batch_select_all: "全选"
+          batch_delete: "删除所选项"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "搜索"
+            shown: "%{shown}/%{total}"
+            selected:
+              other: "已选择 %{count} 个"
+            clear: "清除"
+            load_more: "加载更多"
+            retry: "重试"
+            dismiss: "关闭"

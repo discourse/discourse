@@ -31,7 +31,12 @@ module JsonApiKit
       end
 
       delegate :scope_definition, to: :class
-      delegate :scope_for, :record_for, :related_scope, :related_records, to: :adapter
+      delegate :scope_for,
+               :record_for,
+               :related_scope,
+               :related_records,
+               :association_for,
+               to: :adapter
       delegate :default_sorts, to: :edition, private: true
 
       def current_values(id) = CurrentValues.new(self, id:)

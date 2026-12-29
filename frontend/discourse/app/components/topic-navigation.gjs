@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { isDestroying, registerDestructor } from "@ember/destroyable";
-import { array } from "@ember/helper";
 import { service } from "@ember/service";
 import { modifier as modifierFn } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
@@ -28,14 +27,27 @@ class TopicNavigationInfo {
   @tracked topicProgressExpanded = false;
 
   /** @type {{ postIndex: number | null, percent: number } | null} */
-  @tracked prevEvent = null;
-
+  #prevEvent = null;
   #postCountFetcher;
   #renderTimelineFetcher;
 
   constructor(postCountFetcher, renderTimelineFetcher) {
     this.#postCountFetcher = postCountFetcher;
     this.#renderTimelineFetcher = renderTimelineFetcher;
+  }
+
+  /**
+   * The latest scroll event, read by the timeline or progress bar as it mounts.
+   * Untracked, so scrolling invalidates nothing. Consuming `renderTimeline`
+   * refreshes the value when the two swap.
+   */
+  get prevEvent() {
+    void this.renderTimeline;
+    return this.#prevEvent;
+  }
+
+  set prevEvent(event) {
+    this.#prevEvent = event;
   }
 
   get renderTimeline() {
@@ -50,6 +62,7 @@ class TopicNavigationInfo {
 export default class TopicNavigation extends Component {
   @service appEvents;
   @service composer;
+  @service mobileTabBar;
   @service modal;
   @service site;
 
@@ -108,6 +121,15 @@ export default class TopicNavigation extends Component {
       this.#fitsTimeline,
       { topic: this.args.topic }
     );
+  }
+
+  get footerProgressSlot() {
+    const { viewsSlot } = this.mobileTabBar;
+    return viewsSlot &&
+      this.info.withTopicProgress &&
+      !this.mobileTabBar.barTabs.length
+      ? viewsSlot
+      : null;
   }
 
   get #fitsTimeline() {
@@ -309,7 +331,7 @@ export default class TopicNavigation extends Component {
     >
       {{! Fully rerender when topic changes (see 4f328089d6f). }}
       {{#each (array @topic) key="id"}}
-        {{yield this.info this.toggleProgressExpansion}}
+        {{yield this.info this.toggleProgressExpansion this.footerProgressSlot}}
       {{/each}}
     </div>
   </template>

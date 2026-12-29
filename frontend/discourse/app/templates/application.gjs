@@ -14,6 +14,7 @@ import FooterNav from "discourse/components/footer-nav";
 import GlimmerSiteHeader from "discourse/components/glimmer-site-header";
 import GlobalNotice from "discourse/components/global-notice";
 import LoadingSliderFallbackSpinner from "discourse/components/loading-slider-fallback-spinner";
+import MobileTabBar from "discourse/components/mobile-tab-bar";
 import ModalContainer from "discourse/components/modal-container";
 import NotificationConsentBanner from "discourse/components/notification-consent-banner";
 import OfflineIndicator from "discourse/components/offline-indicator";
@@ -46,7 +47,6 @@ export default <template>
     <DDocument />
     <PageLoadingSlider />
     <PluginOutlet
-      @connectorTagName="div"
       @name="above-site-header"
       @outletArgs={{lazyHash
         currentPath=@controller.router._router.currentPath
@@ -73,7 +73,6 @@ export default <template>
     <WelcomeBanner @location="below_site_header" />
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="below-site-header"
       @outletArgs={{lazyHash
         currentPath=@controller.router._router.currentPath
@@ -98,7 +97,7 @@ export default <template>
 
       <div id="main-outlet">
         {{#unless @controller.shouldHideScrollableContentAbove}}
-          <PluginOutlet @connectorTagName="div" @name="above-main-container" />
+          <PluginOutlet @name="above-main-container" />
           {{#unless @controller.isCurrentAdminRoute}}
             <BlockOutlet @name="main-outlet-blocks" />
           {{/unless}}
@@ -117,7 +116,6 @@ export default <template>
             <PwaInstallBanner />
             <GlobalNotice />
             <PluginOutlet
-              @connectorTagName="div"
               @name="top-notices"
               @outletArgs={{lazyHash
                 currentPath=@controller.router._router.currentPath
@@ -154,7 +152,6 @@ export default <template>
     </div>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="above-footer"
       @outletArgs={{lazyHash showFooter=@controller.showFooter}}
     />
@@ -166,7 +163,6 @@ export default <template>
       />
     {{/if}}
     <PluginOutlet
-      @connectorTagName="div"
       @name="below-footer"
       @outletArgs={{lazyHash showFooter=@controller.showFooter}}
     />
@@ -183,6 +179,8 @@ export default <template>
       <PluginOutlet @name="footer-nav">
         <FooterNav />
       </PluginOutlet>
+    {{else}}
+      <MobileTabBar />
     {{/if}}
   </DiscourseRoot>
 

@@ -1,0 +1,46 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+vi:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Danh mục"
+  js:
+    documentation:
+      move_selection:
+        destination: "Điểm đến"
+        position: "Vị trí"
+      simple_mode:
+        updated: "Cập nhật"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Ở lại"
+          mode_none: "Vô hiệu hóa"
+          mode_direct: "Lần Đầu Sửa Tút"
+          add_menu:
+            label: "Thêm…"
+            topic: "Chủ đề"
+            link: "Link"
+          section_title_placeholder: "Tên phần"
+          edit_link_title: "Chỉnh sửa %{title}"
+          all_topics_section: "Tất cả chủ đề"
+          save: "Lưu lại"
+          batch_edit: "Chọn hàng loạt"
+          batch_select_all: "chọn tất cả"
+          batch_delete: "xóa lựa chọn"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Tìm"
+            shown: "%{shown} trên %{total}"
+            selected:
+              other: "%{count} được chọn"
+            clear: "Xóa"
+            retry: "Thử lại"
+            dismiss: "Bỏ qua"

@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import PostList from "discourse/components/post-list/index";
 import DButton from "discourse/ui-kit/d-button";
 

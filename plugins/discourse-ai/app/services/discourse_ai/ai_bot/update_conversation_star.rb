@@ -43,8 +43,7 @@ module DiscourseAi
       end
 
       def can_access_conversation(topic:, guardian:)
-        guardian.can_see?(topic) && topic.private_message? && topic.user_id == guardian.user.id &&
-          topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_BOT_PM_FIELD] == "t"
+        guardian.can_see?(topic)
       end
 
       def star_conversation_requested(params:)

@@ -48,7 +48,6 @@ da:
         help: "Tildel emne til dig selv"
       assign_mailer:
         never: "Aldrig"
-        different_users: "Kun hvis tildeler og modtager er forskellige brugere"
         always: "Altid"
       reminders_frequency:
         description: "Frekvens for modtagelse af påmindelser om tildelte emner"

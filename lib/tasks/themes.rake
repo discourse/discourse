@@ -292,6 +292,12 @@ def update_themes(version_cache: Concurrent::Map.new)
         remote_theme = theme.remote_theme
         next if remote_theme.blank? || remote_theme.remote_url.blank?
         prefix = "[db:#{RailsMultisite::ConnectionManagement.current_db}] '#{theme.name}' - "
+
+        if remote_theme.placeholder?
+          puts "#{prefix} skipping, installation not finished"
+          next
+        end
+
         puts "#{prefix} checking..."
 
         cache_key =
@@ -451,22 +457,27 @@ desc "Clones all official themes"
 task "themes:clone_all_official" do |task, args|
   require "theme_metadata"
   FileUtils.rm_rf("tmp/themes")
+  FileUtils.mkdir_p("tmp/themes")
 
-  ThemeMetadata::OFFICIAL_THEMES.each do |theme_name|
-    repo = "https://github.com/discourse/#{theme_name}"
-    path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+  promises =
+    ThemeMetadata::OFFICIAL_THEMES.map do |theme_name|
+      Concurrent::Promise.execute do
+        repo = "https://github.com/discourse/#{theme_name}"
+        path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+        attempts = 0
 
-    attempts = 0
-
-    begin
-      attempts += 1
-      system("git clone #{repo} #{path}", exception: true)
-    rescue StandardError
-      abort("Failed to clone #{repo}") if attempts >= 3
-      STDERR.puts "Failed to clone #{repo}... trying again..."
-      retry
+        begin
+          attempts += 1
+          system("git clone --depth 1 --no-single-branch --quiet #{repo} #{path}", exception: true)
+        rescue StandardError
+          abort("Failed to clone #{repo}") if attempts >= 3
+          STDERR.puts "Failed to clone #{repo}... trying again..."
+          retry
+        end
+      end
     end
-  end
+
+  Concurrent::Promise.zip(*promises).value!
 end
 
 desc "pull compatible theme versions for all themes"
@@ -525,9 +536,13 @@ task "themes:qunit_all_official" => :environment do |task, args|
     end
   end
 
-  Rake::Task["themes:qunit"].reenable
-  Rake::Task["themes:qunit"].invoke("ids", official_theme_ids_with_qunit_tests.join("|"))
+  if official_theme_ids_with_qunit_tests.empty?
+    raise "No official theme QUnit tests found. Run `bin/rake themes:clone_all_official` first."
+  end
 
-  ENV["EMBER_RAISE_ON_DEPRECATION"] = "1"
-  Rake::Task["themes:qunit"].invoke("ids", core_theme_ids_with_qunit_tests.join("|"))
+  raise "No core theme QUnit tests found." if core_theme_ids_with_qunit_tests.empty?
+
+  all_theme_ids = official_theme_ids_with_qunit_tests + core_theme_ids_with_qunit_tests
+  Rake::Task["themes:qunit"].reenable
+  Rake::Task["themes:qunit"].invoke("ids", all_theme_ids.join("|"))
 end

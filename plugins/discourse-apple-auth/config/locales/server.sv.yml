@@ -5,3 +5,9 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    sign_in_with_apple_enabled: 'Ska funktionen ”Logga in med Apple” aktiveras?'
+    apple_client_id: "(Logga in med Apple) Apples ”Service Identifier” från utvecklarkonsolen. Det är vanligtvis en sträng med omvänd domännamnsstruktur (t.ex. com.example.auth)"
+    apple_team_id: '(Logga in med Apple) Apple Team ID (10 tecken)'
+    apple_key_id: '(Logga in med Apple) Apple Key ID (10 tecken)'
+    apple_pem: '(Logga in med Apple) Innehållet i Apples PEM-fil. Ta med raderna BEGIN och END'

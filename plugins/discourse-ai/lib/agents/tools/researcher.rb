@@ -128,7 +128,7 @@ module DiscourseAi
           if @dry_run
             { dry_run: true, goals: @goals, filter: @filter, number_of_posts: @result_count }
           else
-            process_filter(filter, @goals, post, &blk)
+            process_filter(filter, @goals, post, guardian: guardian, &blk)
           end
         rescue StandardError => e
           { error: "Error processing research: #{e.message}" }
@@ -159,7 +159,7 @@ module DiscourseAi
         MIN_TOKENS_FOR_RESEARCH = 8000
         MIN_TOKENS_FOR_POST = 50
 
-        def process_filter(filter, goals, post, &blk)
+        def process_filter(filter, goals, post, guardian:, &blk)
           if researcher_llm.max_prompt_tokens < MIN_TOKENS_FOR_RESEARCH
             raise ArgumentError,
                   "LLM max tokens too low for research. Minimum is #{MIN_TOKENS_FOR_RESEARCH}."
@@ -183,6 +183,7 @@ module DiscourseAi
               max_tokens_per_batch: max_tokens_per_batch,
               tokenizer: researcher_llm.tokenizer,
               max_tokens_per_post: max_tokens_per_post,
+              guardian: guardian,
             )
 
           results = []
@@ -220,14 +221,14 @@ module DiscourseAi
             DiscourseAi::Completions::Prompt.new(
               system_prompt,
               messages: [{ type: :user, content: user_prompt }],
-              post_id: post.id,
-              topic_id: post.topic_id,
+              post_id: post&.id,
+              topic_id: post&.topic_id,
             )
 
           results = []
           researcher_llm.generate(
             prompt,
-            user: post.user,
+            user: post&.user || context.user,
             feature_name: context.feature_name,
             cancel_manager: context.cancel_manager,
             execution_context: context.execution_context,

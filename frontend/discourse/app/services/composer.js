@@ -1,7 +1,9 @@
 /* eslint-disable ember/no-observers */
 import { tracked } from "@glimmer/tracking";
 import EmberObject, { action, computed } from "@ember/object";
+import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
+import { trackedSet } from "@ember/reactive/collections";
 import { cancel, next, scheduleOnce } from "@ember/runloop";
 import Service, { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
@@ -13,23 +15,26 @@ import PostEnqueuedModal from "discourse/components/modal/post-enqueued";
 import TopicReplyChoiceDialog from "discourse/components/topic-reply-choice-dialog";
 import WrapAttributesModal from "discourse/components/wrap-attributes-modal";
 import {
-  cannotPostAgain,
-  durationTextFromSeconds,
+  canPostAgainAt,
+  formatCooldownTime,
+  isRestrictedBySlowMode,
+  remainingCooldownSeconds,
 } from "discourse/helpers/slow-mode";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
+import { buildToolbarEvent } from "discourse/lib/composer/toolbar";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
-import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
-import deprecated from "discourse/lib/deprecated";
 import { isRailsTesting } from "discourse/lib/environment";
-import prepareFormTemplateData, {
+import renderFormTemplate, {
   getFormTemplateObject,
 } from "discourse/lib/form-template-validation";
 import { shortDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
+import discourseLater from "discourse/lib/later";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -106,6 +111,7 @@ export function addComposerSaveErrorCallback(callback) {
 @disableImplicitInjections
 export default class ComposerService extends Service {
   @service appEvents;
+
   @service capabilities;
   @service composerActionState;
   @service currentUser;
@@ -125,6 +131,7 @@ export default class ComposerService extends Service {
 
   /** @type {number | null} */
   messageCount = null;
+
   showEditReason = false;
 
   /** @type {string | null} */
@@ -141,6 +148,7 @@ export default class ComposerService extends Service {
 
   /** @type {number | null} */
   lastValidatedAt = null;
+
   isUploading = false;
   isProcessingUpload = false;
   isCancellable;
@@ -152,7 +160,11 @@ export default class ComposerService extends Service {
   /** @type {import("discourse/lib/link-lookup").default | null} */
   linkLookup = null;
 
+  #formTemplateUploads = trackedSet();
+  #renderingForm = false;
+
   #onSaved = null;
+  #textManipulation = null;
 
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
@@ -210,9 +222,7 @@ export default class ComposerService extends Service {
   }
 
   set allowPreview(value) {
-    // the editor confirms the prediction during render; skipping the no-op
-    // write avoids dirtying an already-consumed tag
-    if (this.allowPreview === value) {
+    if (this._allowPreview === value) {
       return;
     }
 
@@ -223,6 +233,7 @@ export default class ComposerService extends Service {
     "model.loading",
     "isUploading",
     "isProcessingUpload",
+    "hasPendingFormTemplateUploads",
     "_disableSubmit"
   )
   get disableSubmit() {
@@ -230,6 +241,7 @@ export default class ComposerService extends Service {
       this.model?.loading ||
       this.isUploading ||
       this.isProcessingUpload ||
+      this.hasPendingFormTemplateUploads ||
       this._disableSubmit
     );
   }
@@ -351,6 +363,16 @@ export default class ComposerService extends Service {
       !this.get("model.replyingToTopic") &&
       !this.get("model.editingPost")
     );
+  }
+
+  @dependentKeyCompat
+  get hasPendingFormTemplateUploads() {
+    for (const upload of this.#formTemplateUploads) {
+      if (upload.uploading || upload.processing) {
+        return true;
+      }
+    }
+    return false;
   }
 
   get replyingToUserId() {
@@ -520,7 +542,8 @@ export default class ComposerService extends Service {
     "model.creatingTopic",
     "model.post",
     "model.action",
-    "model.reply_to_post_number"
+    "model.reply_to_post_number",
+    "siteSettings.enable_ai_content_labelling_in_composer"
   )
   get popupMenuOptions() {
     if (
@@ -558,12 +581,60 @@ export default class ComposerService extends Service {
         })
       );
 
+      if (this.siteSettings.enable_ai_content_labelling_in_composer) {
+        options.push(
+          this._setupPopupMenuOption({
+            name: "ai-content",
+            icon: "discourse-sparkles",
+            label: "composer.ai_content.menu",
+            submenu: [
+              {
+                name: "ai-content-code",
+                action: ({ insertBlock, selected }) => {
+                  const content = selected.plainText ?? selected.value;
+                  if (!content) {
+                    insertBlock("``` ai\n\n```", { moveCursorInside: true });
+                    return;
+                  }
+
+                  const fenceLength = (content.match(/`+/g) ?? []).reduce(
+                    (length, run) => Math.max(length, run.length + 1),
+                    3
+                  );
+                  const fence = "`".repeat(fenceLength);
+                  insertBlock(`${fence} ai\n${content}\n${fence}`);
+                },
+                icon: "code",
+                label: "composer.ai_content.code",
+              },
+              {
+                name: "ai-content-quote",
+                action: ({ insertBlock, selected }) => {
+                  const content =
+                    selected.value || i18n("composer.ai_content.placeholder");
+                  const quote = content
+                    .split("\n")
+                    .map((line) => (line ? `> ${line}` : ">"))
+                    .join("\n");
+                  insertBlock(`> [!AI]\n${quote}`);
+                },
+                icon: "quote-right",
+                label: "composer.ai_content.quote",
+              },
+              ...customPopupMenuOptions.filter(
+                (option) => option.menu === "ai-content"
+              ),
+            ].map((option) => this._setupPopupMenuOption({ ...option })),
+          })
+        );
+      }
+
       if (this.canOpenReplyToModal) {
         options.push(
           this._setupPopupMenuOption({
             name: "change-reply-to",
             action: this.openChangeReplyToModal,
-            icon: "share",
+            icon: "reply",
             label: "composer.change_reply_to.open_from_menu",
           })
         );
@@ -584,8 +655,7 @@ export default class ComposerService extends Service {
         ...options,
         ...customPopupMenuOptions
           .filter((option) => !option.menu)
-          .map((option) => this._setupPopupMenuOption({ ...option }))
-          .filter(Boolean),
+          .map((option) => this._setupPopupMenuOption({ ...option })),
         ...secondaryOptions,
       ];
     }
@@ -750,8 +820,14 @@ export default class ComposerService extends Service {
   }
 
   @action
-  onSelectFormTemplate(formTemplate) {
+  onSelectFormTemplate(formTemplate, id) {
     this.selectedFormTemplate = formTemplate;
+    this.model.set("formTemplateId", id);
+  }
+
+  registerFormTemplateUpload(upload) {
+    this.#formTemplateUploads.add(upload);
+    return () => this.#formTemplateUploads.delete(upload);
   }
 
   @observes("showPreview")
@@ -1094,9 +1170,10 @@ export default class ComposerService extends Service {
     const postStream = this.get("topic.postStream");
     let postId = this.get("model.post.id");
 
-    // If there is no current post, use the first post id from the stream
     if (!postId && postStream) {
-      postId = postStream.firstPostId;
+      postId =
+        postStream.findPostIdForPostNumber(1) ??
+        (await this.get("topic").firstPost()).id;
     }
 
     // If we're editing a post, fetch the reply when importing a quote
@@ -1175,6 +1252,7 @@ export default class ComposerService extends Service {
 
     maxMentions = parseInt(maxMentions, 10);
     userCount = parseInt(userCount, 10);
+    name = escapeExpression(name);
 
     let body;
     const groupLink = getURL(`/g/${name}/members`);
@@ -1210,6 +1288,8 @@ export default class ComposerService extends Service {
   @action
   cannotSeeMention({ name, reason, notifiedCount, isGroup }) {
     notifiedCount = parseInt(notifiedCount, 10);
+    name = escapeExpression(name);
+    reason = escapeExpression(reason);
 
     let body;
     if (isGroup) {
@@ -1247,8 +1327,8 @@ export default class ComposerService extends Service {
     this.toolbarEvent.formatCode();
   }
 
-  save(force, options = {}) {
-    if (this.disableSubmit) {
+  async save(force, options = {}) {
+    if (this.disableSubmit || this.#renderingForm) {
       return;
     }
 
@@ -1265,15 +1345,42 @@ export default class ComposerService extends Service {
       this.set("showPreview", false);
     }
 
+    this.model.set("formTemplateData", null);
     if (this.hasFormTemplate) {
-      const formTemplateData = prepareFormTemplateData(
-        document.querySelector("#form-template-form"),
-        this.selectedFormTemplate
-      );
-      if (formTemplateData) {
-        this.model.set("reply", formTemplateData);
-      } else {
+      const model = this.model;
+      const categoryId = model.categoryId;
+      const templateId = model.formTemplateId;
+      this.#renderingForm = true;
+      try {
+        const result = await renderFormTemplate(
+          document.querySelector("#form-template-form"),
+          this.selectedFormTemplate,
+          templateId,
+          categoryId
+        );
+        if (
+          model !== this.model ||
+          categoryId !== model.categoryId ||
+          templateId !== model.formTemplateId
+        ) {
+          return;
+        }
+        if (!result) {
+          this.set("lastValidatedAt", Date.now());
+          this.appEvents.trigger("composer-service:last-validated-at-updated", {
+            model,
+          });
+          return;
+        }
+        model.setProperties({
+          reply: result.raw,
+          formTemplateData: result.payload,
+        });
+      } catch (error) {
+        popupAjaxError(error);
         return;
+      } finally {
+        this.#renderingForm = false;
       }
     }
 
@@ -1297,33 +1404,26 @@ export default class ComposerService extends Service {
     }
 
     const topic = composer.topic;
-    const slowModePost =
-      topic && topic.slow_mode_seconds && topic.user_last_posted_at;
-    const notEditing = this.get("model.action") !== "edit";
+    const isReplyingToTopic = composer.replyingToTopic;
 
-    // Editing a topic in slow mode is directly handled by the backend.
-    if (slowModePost && notEditing) {
+    // Editing a post in slow mode is handled by the backend.
+    if (
+      topic &&
+      isReplyingToTopic &&
+      topic.slow_mode_seconds > 0 &&
+      !topic.closed &&
+      this.currentUser &&
+      !this.currentUser.staff
+    ) {
       if (
-        cannotPostAgain(
+        isRestrictedBySlowMode(topic, this.currentUser) ||
+        remainingCooldownSeconds(
           this.currentUser,
           topic.slow_mode_seconds,
           topic.user_last_posted_at
-        )
+        ) > 0
       ) {
-        const canPostAt = new moment(topic.user_last_posted_at).add(
-          topic.slow_mode_seconds,
-          "seconds"
-        );
-        const timeLeft = moment().diff(canPostAt, "seconds");
-        const message = i18n("composer.slow_mode.error", {
-          timeLeft: durationTextFromSeconds(timeLeft),
-        });
-
-        this.dialog.alert(message);
         return;
-      } else {
-        // Edge case where the user tries to post again immediately.
-        topic.set("user_last_posted_at", new Date().toISOString());
       }
     }
 
@@ -1433,6 +1533,35 @@ export default class ComposerService extends Service {
             result.payload.post_number,
             options
           );
+
+          const savedTopic = composer.topic;
+          if (
+            isReplyingToTopic &&
+            savedTopic?.slow_mode_seconds > 0 &&
+            this.currentUser &&
+            !this.currentUser.staff
+          ) {
+            const postedAt =
+              result.responseJson.post?.created_at || new Date().toISOString();
+            savedTopic.set("user_last_posted_at", postedAt);
+
+            const nextPostAt = canPostAgainAt(
+              postedAt,
+              savedTopic.slow_mode_seconds
+            );
+            this.toasts.success({
+              duration: "long",
+              data: {
+                icon: "hourglass-start",
+                title: i18n("composer.slow_mode.posted_toast_title"),
+                message: i18n("composer.slow_mode.posted_toast_message", {
+                  time: formatCooldownTime(nextPostAt, {
+                    timezone: this.currentUser?.user_option?.timezone,
+                  }),
+                }),
+              },
+            });
+          }
         }
 
         if (result.responseJson.route_to) {
@@ -1515,7 +1644,10 @@ export default class ComposerService extends Service {
         this.model.reply
       );
 
-      if (this.model.post.firstPost) {
+      if (
+        this.model.post.firstPost &&
+        !isSameLocale(this.selectedTranslationLocale, this.model.topic?.locale)
+      ) {
         await TopicLocalization.createOrUpdate(
           this.model.post.topic_id,
           this.selectedTranslationLocale,
@@ -1533,6 +1665,7 @@ export default class ComposerService extends Service {
       });
       this.selectedTranslationLocale = null;
     } catch (e) {
+      this.set("model.loading", false);
       popupAjaxError(e);
     }
   }
@@ -1692,14 +1825,7 @@ export default class ComposerService extends Service {
   }
 
   @action
-  async openNewTopic({
-    title,
-    body,
-    category,
-    tags,
-    formTemplate,
-    adminOnboardingTopicOption,
-  } = {}) {
+  async openNewTopic({ title, body, category, tags, formTemplate } = {}) {
     const sharedDraftsCategoryId = this.site.shared_drafts_category_id;
     const isSharedDraftCategory =
       !!sharedDraftsCategoryId && category?.id === sharedDraftsCategoryId;
@@ -1715,7 +1841,6 @@ export default class ComposerService extends Service {
       prioritizedCategoryId: categoryId,
       topicCategoryId: categoryId,
       formTemplateId: formTemplate?.id,
-      adminOnboardingTopicOption,
       topicTitle: title,
       topicBody: body,
       topicTags: tags,
@@ -1869,6 +1994,27 @@ export default class ComposerService extends Service {
     }
   }
 
+  registerEditor(textManipulation) {
+    this.#textManipulation = textManipulation;
+  }
+
+  unregisterEditor(textManipulation) {
+    if (this.#textManipulation === textManipulation) {
+      this.#textManipulation = null;
+    }
+  }
+
+  createToolbarEvent(trimLeading = false) {
+    if (!this.#textManipulation) {
+      return null;
+    }
+
+    return buildToolbarEvent(this.#textManipulation, {
+      trimLeading,
+      getText: () => this.model?.reply ?? "",
+    });
+  }
+
   close() {
     const elem = document.documentElement;
 
@@ -1919,16 +2065,6 @@ export default class ComposerService extends Service {
   }
 
   _setupPopupMenuOption(option) {
-    // Backwards compatibility support for when we used to accept a function.
-    // This can be dropped when `addToolbarPopupMenuOptionsCallback` is removed from `plugin-api.js`.
-    if (typeof option === "function") {
-      option = option(this);
-    }
-
-    if (typeof option === "undefined") {
-      return null;
-    }
-
     const conditionType = typeof option.condition;
 
     if (conditionType === "undefined") {
@@ -2010,15 +2146,8 @@ export default class ComposerService extends Service {
       locale: this._initialLocale(opts),
     });
 
-    if (!this.model.targetRecipients) {
-      if (opts.usernames) {
-        deprecated("`usernames` is deprecated, use `recipients` instead.", {
-          id: "discourse.composer.usernames",
-        });
-        this.model.set("targetRecipients", opts.usernames);
-      } else if (opts.recipients) {
-        this.model.set("targetRecipients", opts.recipients);
-      }
+    if (!this.model.targetRecipients && opts.recipients) {
+      this.model.set("targetRecipients", opts.recipients);
     }
 
     if (
@@ -2094,7 +2223,7 @@ export default class ComposerService extends Service {
     }
 
     if (this.model.draftSaving) {
-      this._saveDraftDebounce = discourseDebounce(this, this._saveDraft, 2000);
+      this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
     } else {
       // This is a temporary solution to avoid losing the current form template state
       // until we have a proper draft system for these forms
@@ -2144,10 +2273,14 @@ export default class ComposerService extends Service {
       ) {
         this._saveDraft();
       } else {
-        this._saveDraftDebounce = discourseDebounce(
+        // Preserve the window for explicit save, discard, and beforeunload.
+        cancel(this._saveDraftDebounce);
+        this._saveDraftDebounce = discourseLater(
           this,
           this._saveDraft,
-          2000
+          isRailsTesting() && globalThis.__discourseSystemTestFastDraftAutosave
+            ? 100
+            : 2000
         );
       }
     }

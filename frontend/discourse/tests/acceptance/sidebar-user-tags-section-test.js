@@ -1,4 +1,10 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  focus,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import { cloneJSON } from "discourse/lib/object";
@@ -8,6 +14,7 @@ import {
   publishToMessageBus,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Sidebar - Logged on user - Tags section", function (needs) {
@@ -53,6 +60,12 @@ acceptance("Sidebar - Logged on user - Tags section", function (needs) {
         },
       });
     });
+
+    server.get("/tags/c/faq/4/tag1/1/l/latest.json", () =>
+      helper.response(
+        cloneJSON(discoveryFixture["/tag/important/l/latest.json"])
+      )
+    );
 
     ["latest", "top", "new", "unread", "hot"].forEach((type) => {
       server.get(`/tag/:tagId/l/${type}.json`, (request) => {
@@ -124,6 +137,14 @@ acceptance("Sidebar - Logged on user - Tags section", function (needs) {
     assert
       .dom(`.sidebar-section-link-wrapper[data-tag-name=tag2] a.active`)
       .exists("the tag2 section link is marked as active");
+  });
+
+  test("all tags is active only on the tag directory", async function (assert) {
+    const allTags = '[data-link-name="all-tags"]';
+    await visit("/tags");
+    assert.dom(allTags).hasClass("active");
+    await visit("/tags/c/faq/4/tag1/1");
+    assert.dom(allTags).doesNotHaveClass("active");
   });
 
   test("clicking tag section links - sidebar_link_to_filtered_list set to true and no unread or new topics", async function (assert) {
@@ -840,6 +861,79 @@ acceptance(
           "/tag/tag3/3",
           "tag3 links to the latest topics list for the tag"
         );
+    });
+  }
+);
+
+acceptance(
+  "Sidebar - Logged on user - Tags section - Editing with the new select controls",
+  function (needs) {
+    const FILTER = ".sidebar__edit-navigation-menu__filter-dropdown";
+    let tagRequests;
+
+    needs.settings({
+      enable_new_select_controls: true,
+      navigation_menu: "sidebar",
+      tagging_enabled: true,
+    });
+    needs.user({
+      display_sidebar_tags: true,
+      sidebar_tags: [
+        { id: 1, name: "tag1", slug: "tag1", pm_only: false },
+        { id: 2, name: "tag2", slug: "tag2", pm_only: false },
+      ],
+    });
+    needs.hooks.beforeEach(() => (tagRequests = []));
+    needs.pretender((server, helper) => {
+      server.get("/tags/list", (request) => {
+        tagRequests.push(request.queryParams);
+        return helper.response({
+          list_tags: [
+            { id: 1, name: "tag1" },
+            { id: 2, name: "tag2" },
+            { id: 3, name: "tag3" },
+          ],
+        });
+      });
+    });
+
+    async function openTagsModal() {
+      await visit("/");
+      await click(
+        ".sidebar-section[data-section-name='tags'] .sidebar-section-header-button"
+      );
+    }
+
+    test("filters the list by the tags that are selected or not, and keeps the filter on Backspace", async function (assert) {
+      await openTagsModal();
+
+      assert
+        .dom(dSelect(FILTER).root())
+        .hasAria(
+          "label",
+          i18n("sidebar.edit_navigation_modal_form.filter_dropdown.label")
+        );
+      assert.dSelect(FILTER).hasValue("all");
+
+      await dSelect(FILTER).open();
+
+      assert.dSelect(FILTER).hasOptions(["all", "selected", "unselected"]);
+
+      await dSelect(FILTER).select("selected");
+
+      assert.strictEqual(tagRequests.at(-1).only_tags, "tag1,tag2");
+
+      await focus(dSelect(FILTER).root());
+      await triggerKeyEvent(dSelect(FILTER).root(), "keydown", "Backspace");
+      assert.dSelect(FILTER).hasValue("selected", "Backspace keeps the filter");
+
+      await dSelect(FILTER).select("unselected");
+
+      assert.strictEqual(tagRequests.at(-1).exclude_tags, "tag1,tag2");
+
+      await dSelect(FILTER).select("all");
+
+      assert.deepEqual(tagRequests.at(-1), {}, "every tag is listed again");
     });
   }
 );

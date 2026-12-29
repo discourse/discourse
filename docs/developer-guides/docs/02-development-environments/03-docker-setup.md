@@ -132,9 +132,13 @@ d/shutdown_dev; d/boot_dev
 
 ## Running Tests
 
+To check that your test setup works, run one spec file:
+
 ```sh
-d/rake autospec
+d/rspec spec/models/user_field_spec.rb
 ```
+
+The full suite takes a long time, so run only the spec files you are working on.
 
 To run specific plugin tests, you can also do something like this:
 

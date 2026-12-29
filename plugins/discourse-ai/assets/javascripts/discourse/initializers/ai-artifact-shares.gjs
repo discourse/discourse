@@ -4,15 +4,12 @@ import AiSharingActivityTabs from "../components/ai-sharing-activity-tabs.gjs";
 export default apiInitializer((api) => {
   api.renderInOutlet("user-activity-bottom", AiSharingActivityTabs);
 
-  const displayed = ({ siteSettings, currentUser, user }) =>
+  const displayed = ({ siteSettings, currentUser }) =>
     siteSettings.discourse_ai_enabled &&
-    currentUser &&
-    user &&
-    Number.isInteger(user.id) &&
-    user.id > 0 &&
-    (currentUser.admin || currentUser.id === user.id);
+    Number.isInteger(currentUser.id) &&
+    currentUser.id > 0;
 
-  api.addUserNavSidebarLink("activity", {
+  api.registerCommandCenterUserLink("activity", {
     name: "activity-shared-ai-artifacts",
     route: "userActivity.sharedAiArtifacts",
     label: "discourse_ai.ai_artifact.shared_artifacts",
@@ -20,7 +17,7 @@ export default apiInitializer((api) => {
     displayed,
   });
 
-  api.addUserNavSidebarLink("activity", {
+  api.registerCommandCenterUserLink("activity", {
     name: "activity-shared-ai-conversations",
     route: "userActivity.sharedAiConversations",
     label: "discourse_ai.shared_ai_conversations.title",

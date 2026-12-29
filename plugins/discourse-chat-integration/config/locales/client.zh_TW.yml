@@ -88,9 +88,6 @@ zh_TW:
         save: "儲存頻道"
         cancel: "取消"
         provider: "服務提供者"
-        channel_validation:
-          ok: "有效"
-          fail: "格式無效"
       edit_rule_modal:
         edit_title: 編輯規則
         create_title: 建立規則

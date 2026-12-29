@@ -26,6 +26,20 @@ RSpec.describe SimilarTopicsController do
       expect(response.status).to eq(400)
     end
 
+    it "returns 400 when the title exceeds search term limits" do
+      SiteSetting.minimum_topics_similar = 0
+      post
+
+      too_many_words =
+        (1..Search::MAX_SEARCH_TERM_WORDS + 1).map { |index| "similarterm#{index}" }.join(" ")
+
+      get "/topics/similar_to.json", params: { title: too_many_words, raw: raw }
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("invalid_params", message: I18n.t("search.term_too_long")),
+      )
+    end
+
     it "returns no results if the title length is below the minimum" do
       SiteSetting.minimum_topics_similar = 0
       SiteSetting.min_title_similar_length = 100
@@ -36,6 +50,25 @@ RSpec.describe SimilarTopicsController do
       expect(response.status).to eq(200)
       json = response.parsed_body
       expect(json["similar_topics"].size).to eq(0)
+    end
+
+    it "omits the blurb of a relisted topic whose first post is hidden" do
+      SiteSetting.minimum_topics_similar = 0
+      post.hide!(PostActionType.types[:off_topic])
+      topic.update_status(
+        "visible",
+        true,
+        Discourse.system_user,
+        visibility_reason_id: Topic.visibility_reasons[:manually_relisted],
+      )
+      reindex_posts
+
+      get "/topics/similar_to.json", params: { title: title, raw: raw }
+
+      expect(response.status).to eq(200)
+      similar_topic = response.parsed_body["similar_topics"].first
+      expect(similar_topic["topic_id"]).to eq(topic.id)
+      expect(similar_topic["blurb"]).to be_blank
     end
 
     describe "minimum_topics_similar" do

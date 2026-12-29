@@ -8,6 +8,15 @@ module Roleable
     scope :active_admins, -> { real.admins.where(active: true) }
     scope :moderators, -> { where(moderator: true) }
     scope :staff, -> { where("moderator or admin ") }
+    scope :whisperers,
+          -> do
+            group_ids = SiteSetting.whispers_allowed_groups_map
+            next none if group_ids.empty?
+
+            members = GroupUser.where(group_id: group_ids).select(:user_id)
+            # A UNION keeps each side on its own index; an OR scans the users table.
+            where("users.id IN (#{admins.select(:id).to_sql} UNION #{members.to_sql})")
+          end
   end
 
   # any user that is either a moderator or an admin
@@ -36,8 +45,10 @@ module Roleable
     return if moderator
     set_permission("moderator", true)
     auto_approve_user
-    enqueue_staff_welcome_message(:moderator)
-    set_default_notification_levels(:moderators)
+    if human?
+      enqueue_staff_welcome_message(:moderator)
+      set_default_notification_levels(:moderators)
+    end
   end
 
   def revoke_moderation!
@@ -48,8 +59,10 @@ module Roleable
     return if admin
     set_permission("admin", true)
     auto_approve_user
-    enqueue_staff_welcome_message(:admin)
-    set_default_notification_levels(:admins)
+    if human?
+      enqueue_staff_welcome_message(:admin)
+      set_default_notification_levels(:admins)
+    end
   end
 
   def revoke_admin!

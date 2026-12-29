@@ -40,11 +40,11 @@ export default <template>
           @label="admin.backups.menu.logs"
           @route="admin.backups.logs"
         />
-        <PluginOutlet @connectorTagName="div" @name="downloader" />
+        <PluginOutlet @name="downloader" />
       </:tabs>
     </DPageHeader>
 
-    <PluginOutlet @connectorTagName="div" @name="before-backup-list" />
+    <PluginOutlet @name="before-backup-list" />
 
     <div class="admin-container admin-config-page__main-area">
       {{outlet}}

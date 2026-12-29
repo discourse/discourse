@@ -37,6 +37,41 @@ export function hasDefaultSidebarTags(siteSettings) {
   return siteSettings.default_navigation_menu_tags.length > 0;
 }
 
+export function showSidebarLinkMenu(menu, event, options) {
+  if (event.type === "click") {
+    event.preventDefault();
+    event.stopPropagation();
+    return menu.show(event.currentTarget, options);
+  }
+
+  const link = event.target.closest(".sidebar-section-link") || event.target;
+  // A real trigger traps pointerdown, but pressing the link should dismiss the menu.
+  return menu.show(
+    {
+      contextElement: link,
+      getBoundingClientRect: () => link.getBoundingClientRect(),
+    },
+    {
+      autofocus: event.type === "contextmenu",
+      ...options,
+      focusTarget: () => link,
+    }
+  );
+}
+
+export function openSidebarContextMenu(event) {
+  const trigger = event.currentTarget.querySelector(
+    "button[data-sidebar-context-menu]:enabled"
+  );
+  if (!trigger || event.defaultPrevented) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+  trigger.click();
+}
+
 export function getSidebarSectionContentId(name) {
   return `sidebar-section-content-${name}`;
 }

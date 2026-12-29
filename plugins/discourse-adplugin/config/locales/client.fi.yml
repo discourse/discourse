@@ -56,3 +56,7 @@ fi:
           topic_list_between:
             title: "Ketjujen välissä"
             description: "Mainokset, jotka näytetään viestien välissä joka N. ketjun välein."
+        dfp_settings:
+          category: "Luokka"
+          not_set: "Ei asetettu"
+          save: "Tallenna"

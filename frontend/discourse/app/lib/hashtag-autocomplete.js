@@ -68,15 +68,9 @@ export function hashtagAutocompleteOptions(
   };
 }
 
-let searchCache = {};
+const searchCaches = new Map();
 let searchCacheTime;
 let currentSearch;
-
-function _updateSearchCache(term, results) {
-  searchCache[term] = results;
-  searchCacheTime = new Date();
-  return results;
-}
 
 // Note that the search term is _not_ required here, and we follow special
 // logic similar to @mentions when there is no search term, to show some
@@ -87,9 +81,10 @@ function _searchGeneric(term, contextualHashtagConfiguration) {
     currentSearch = null;
   }
   if (new Date() - searchCacheTime > 30000) {
-    searchCache = {};
+    searchCaches.clear();
   }
-  const cached = searchCache[term];
+  const cache = getHashtagAutocompleteCache(contextualHashtagConfiguration);
+  const cached = cache.get(term);
   if (cached) {
     return cached;
   }
@@ -107,7 +102,9 @@ function _searchGeneric(term, contextualHashtagConfiguration) {
 
     debouncedSearch(term, contextualHashtagConfiguration, (result) => {
       cancel(timeoutPromise);
-      resolve(_updateSearchCache(term, result));
+      cache.set(term, result);
+      searchCacheTime = new Date();
+      resolve(result);
     });
   });
 }
@@ -160,6 +157,10 @@ function _searchRequest(term, contextualHashtagConfiguration, resultFunc) {
   return currentSearch;
 }
 
-export function getHashtagAutocompleteCache() {
-  return searchCache;
+export function getHashtagAutocompleteCache(order) {
+  const key = JSON.stringify(order);
+  if (!searchCaches.has(key)) {
+    searchCaches.set(key, new Map());
+  }
+  return searchCaches.get(key);
 }

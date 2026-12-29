@@ -1,0 +1,15 @@
+@mixin sidebar-section-label {
+  @include ellipsis;
+
+  @media (forced-colors: none) {
+    @include horizontal-scroll-strip;
+
+    --fade-width: 22px;
+    text-overflow: clip;
+
+    .sidebar-section-label__text {
+      display: block;
+      width: max-content;
+    }
+  }
+}

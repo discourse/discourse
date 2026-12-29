@@ -7,6 +7,7 @@
 ru:
   site_settings:
     discourse_automation_enabled: "Включить плагин «discourse-automation»"
+    discourse_automation_max_recursion_depth: "Максимальная глубина рекурсии автоматизации"
   discourse_automation:
     staff_action_logs:
       empty_value: "(пустой)"
@@ -17,6 +18,7 @@ ru:
           trigger_blank: "Триггер не может быть пустым"
           script_missing_required_fields: "В скрипте отсутствуют обязательные поля: %{fields}"
           trigger_missing_required_fields: "В триггере отсутствуют обязательные поля: %{fields}"
+          unresolved_bindings: "Эта автоматизация привязана к аккаунту, который больше нельзя использовать. Её нельзя включить, пока не выбрана замена для: %{fields}"
       fields:
         required_field: 'Поле `%{name}` должно быть заполнено: `%{target}:%{target_name}`.'
         invalid_field: Компонент поля `%{component}` не может использоваться для `%{target}:%{target_name}`.
@@ -45,6 +47,7 @@ ru:
         description: Автоматизация будет запущена при создании или изменении категории
       recurring:
         title: Повторение
+        invalid_interval: Интервал должен быть положительным числом.
       point_in_time:
         title: Момент времени
         description: Автоматизация будет запущена по достижении указанной даты

@@ -13,6 +13,8 @@ import ChatChannelListSidebarMenu from "./chat-channel-list-sidebar-menu.gjs";
  */
 export default class ChatChannelListOptionsButton extends Component {
   @service menu;
+  @service mobileTabBar;
+  @service siteSettings;
 
   get section() {
     return this.args.section ?? "channels";
@@ -22,13 +24,18 @@ export default class ChatChannelListOptionsButton extends Component {
   openMenu(_actionParam, event) {
     this.menu.show(event.target.closest("button"), {
       component: ChatChannelListSidebarMenu,
-      contentRole: "menu",
+      // A menu can't hold the select controls its rows are.
+      contentRole: this.siteSettings.enable_new_select_controls
+        ? "dialog"
+        : "menu",
       identifier: "chat-channel-list-options-menu",
       modalForMobile: true,
       placement: "right-start",
       data: {
         section: this.section,
         ...CHANNEL_LIST_SECTION_OPTIONS[this.section],
+        // The tab bar's create button already starts new chats
+        ...(this.mobileTabBar.enabled && { showNewMessage: false }),
       },
     });
   }

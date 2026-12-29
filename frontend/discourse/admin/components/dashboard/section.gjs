@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 
 const LAYOUTS = ["column", "row", "grid"];

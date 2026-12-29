@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
+import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 import AiSecretSelector from "./ai-secret-selector.gjs";
 
@@ -287,7 +287,8 @@ export default class AiMcpServerEditorForm extends Component {
 
     try {
       await this.persist(data, { transition: false, toast: false });
-      window.location.assign(this.args.model.oauthStartPath);
+      const response = await this.args.model.startOAuth();
+      DiscourseURL.redirectAbsolute(response.authorization_url);
     } catch (e) {
       this.handleError(e);
       this.isConnecting = false;
@@ -379,13 +380,11 @@ export default class AiMcpServerEditorForm extends Component {
         @type="select"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          {{#each this.authTypes as |authType|}}
-            <select.Option @value={{authType.id}}>
-              {{authType.name}}
-            </select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.authTypes}}
+          @variant="static"
+        />
       </form.Field>
 
       {{#if (eq data.auth_type "header_secret")}}
@@ -398,6 +397,7 @@ export default class AiMcpServerEditorForm extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{@secrets}}
               @value={{field.value}}
@@ -436,13 +436,11 @@ export default class AiMcpServerEditorForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.oauthClientRegistrations as |registration|}}
-              <select.Option @value={{registration.id}}>
-                {{registration.name}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.oauthClientRegistrations}}
+            @variant="static"
+          />
         </form.Field>
 
         {{#if (eq data.oauth_client_registration "manual")}}
@@ -466,6 +464,7 @@ export default class AiMcpServerEditorForm extends Component {
           >
             <field.Control>
               <AiSecretSelector
+                @field={{field}}
                 @onChange={{field.set}}
                 @secrets={{@secrets}}
                 @value={{field.value}}

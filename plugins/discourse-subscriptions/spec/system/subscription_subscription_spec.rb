@@ -64,11 +64,11 @@ describe "Subscription products" do
   it "shows active and canceled subscriptions for admins" do
     sign_in(admin)
 
-    active_subscription_row =
-      admin_subscriptions_page.visit_subscriptions.subscription_row("sub_10z")
+    admin_subscriptions_page.visit_subscriptions
+
+    active_subscription_row = admin_subscriptions_page.subscription_row("sub_10z")
     expect(active_subscription_row).to have_text("active")
-    canceled_subscription_row =
-      admin_subscriptions_page.visit_subscriptions.subscription_row("sub_32b")
+    canceled_subscription_row = admin_subscriptions_page.subscription_row("sub_32b")
     expect(canceled_subscription_row).to have_text("canceled")
   end
 
@@ -76,7 +76,7 @@ describe "Subscription products" do
     sign_in(user)
 
     user_billing_subscriptions_page.visit_subscriptions
-    user_billing_subscriptions_page.has_number_of_subscriptions?(2)
+    expect(user_billing_subscriptions_page).to have_number_of_subscriptions(2)
 
     active_subscription_row = user_billing_subscriptions_page.subscription_row("sub_10z")
     expect(active_subscription_row).to have_text("active")

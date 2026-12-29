@@ -88,9 +88,6 @@ zh_CN:
         save: "保存频道"
         cancel: "取消"
         provider: "提供程序"
-        channel_validation:
-          ok: "有效"
-          fail: "格式无效"
       edit_rule_modal:
         edit_title: 编辑规则
         create_title: 创建规则

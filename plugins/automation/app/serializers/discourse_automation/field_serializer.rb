@@ -5,7 +5,7 @@ module DiscourseAutomation
     attributes :id, :component, :name, :metadata, :is_required
 
     def metadata
-      object.metadata || {}
+      object.resolved_metadata || {}
     end
 
     def is_required

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -24,6 +23,7 @@ class InlineFootnote extends Component {
           class="expand-footnote"
           data-footnote-content={{@data.footnoteContent}}
           data-footnote-id={{@data.footnoteId}}
+          data-footnote-number={{@data.footnoteNumber}}
           href
           role="button"
           {{on "click" this.preventDefault}}
@@ -53,6 +53,7 @@ export default apiInitializer((api) => {
       }
 
       const footnoteId = refLink.getAttribute("href");
+      const footnoteNumber = footnoteId.match(/(\d+)$/)?.[1];
       const footnoteElement = elem.querySelector(footnoteId)?.cloneNode(true);
 
       footnoteElement
@@ -67,6 +68,7 @@ export default apiInitializer((api) => {
 
       helper.renderGlimmer(expandableFootnote, InlineFootnote, {
         footnoteId,
+        footnoteNumber,
         footnoteContent,
       });
     });

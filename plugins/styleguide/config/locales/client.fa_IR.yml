@@ -36,6 +36,9 @@ fa_IR:
           title: "سیستم فونت"
         colors:
           title: "رنگ‌ها"
+        design_variables:
+          type: "نوع"
+          default: "پیش‌فرض"
         icons:
           title: "آیکون‌ها"
           full_list: "نمایش کامل لیست آیکون‌های فونت‌های بسیار جذاب"
@@ -107,6 +110,11 @@ fa_IR:
           title: "نمادهای سربرگ"
         spinners:
           title: "اسپینرها"
+        pill:
+          neutral: "فردا"
+          success: "تحویل داده شد"
+          locked: "فقط خواندنی"
+          category_name: "همکاران"
         empty_state:
           title: "حالت خالی"
         tooltips:

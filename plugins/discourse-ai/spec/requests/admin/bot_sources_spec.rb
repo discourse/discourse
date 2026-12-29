@@ -44,6 +44,32 @@ RSpec.describe Admin::UsersController do
     expect(listed_user(unattributed_bot)["sources"]).to eq([])
   end
 
+  it "links an external agent directly from the bot's admin user page" do
+    external_bot = Fabricate(:bot, interactive_bot: true)
+    external_agent = Fabricate(:ai_agent, external_bot: true, user: external_bot)
+
+    get "/admin/users/#{external_bot.id}.json"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body["sources"]).to eq(
+      [
+        {
+          "label" => external_agent.name,
+          "url" => "/admin/plugins/discourse-ai/ai-agents/#{external_agent.id}/external",
+        },
+      ],
+    )
+  end
+
+  it "keeps the detailed bot source attribution private to admins" do
+    sign_in(moderator)
+
+    get "/admin/users/#{bot.id}.json"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).not_to have_key("sources")
+  end
+
   it "retains historical attribution without a configuration link or duplicate source" do
     [bot, other_bot].each do |user|
       Fabricate(

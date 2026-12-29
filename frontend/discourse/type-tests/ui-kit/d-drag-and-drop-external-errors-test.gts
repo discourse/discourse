@@ -1,5 +1,3 @@
-// Every invocation below MUST fail to compile. Negatives are quarantined here
-// so a `@glint-expect-error` cannot mask a broken positive declaration.
 import dDragAndDropAutoScroll from "discourse/ui-kit/modifiers/d-drag-and-drop-auto-scroll";
 import dDragAndDropExternalTarget, {
   ExternalDropTargetEvent,

@@ -15,7 +15,25 @@ class ColorScheme < ActiveRecord::Base
     "Dracula" => -11,
     "Solarized Light" => -12,
     "Solarized Dark" => -13,
+    "Neutral Dark" => -14,
+    "Grey Amber Light" => -15,
+    "Shades of Blue Dark" => -16,
+    "Latte Light" => -17,
+    "Summer Dark" => -18,
+    "Rose" => -19,
+    "Dracula Light" => -20,
   }
+
+  # color name => [old default, refreshed default]
+  REFRESHED_STATE_COLORS = {
+    light: {
+      "success" => %w[009900 0a7b30],
+    },
+    dark: {
+      "success" => %w[1ca551 2cba56],
+      "danger" => %w[e45735 fc6050],
+    },
+  }.freeze
 
   BUILT_IN_SCHEMES = {
     Dark: {
@@ -47,6 +65,20 @@ class ColorScheme < ActiveRecord::Base
       "success" => "518751",
       "love" => "fa6c8d",
     },
+    "Neutral Dark": {
+      "primary" => "ededed",
+      "secondary" => "191919",
+      "tertiary" => "82afc4",
+      "quaternary" => "cf7f68",
+      "header_background" => "111111",
+      "header_primary" => "ededed",
+      "highlight" => "6e6e2e",
+      "selected" => "2e2e2e",
+      "hover" => "262626",
+      "danger" => "d6775f",
+      "success" => "6fa86f",
+      "love" => "fa6c8d",
+    },
     # By @Flower_Child
     "Grey Amber": {
       "primary" => "d9d9d9",
@@ -62,6 +94,25 @@ class ColorScheme < ActiveRecord::Base
       "success" => "fdd459",
       "love" => "fdd459",
     },
+    "Grey Amber Light": {
+      "primary_very_low" => "e8eaed",
+      "primary_low" => "d0d4d9",
+      "primary" => "1c1e22",
+      "primary-50" => "e8eaed",
+      "primary-100" => "dde0e4",
+      "primary-200" => "d0d4d9",
+      "secondary" => "f3f4f6",
+      "tertiary" => "b8850f",
+      "quaternary" => "b8850f",
+      "header_background" => "36393e",
+      "header_primary" => "d9d9d9",
+      "highlight" => "fdd459",
+      "selected" => "dde0e4",
+      "hover" => "e8eaed",
+      "danger" => "e45735",
+      "success" => "b8850f",
+      "love" => "b8850f",
+    },
     # By @rafafotes
     "Shades of Blue": {
       "primary" => "203243",
@@ -74,6 +125,20 @@ class ColorScheme < ActiveRecord::Base
       "selected" => "bee0f2",
       "hover" => "d2efff",
       "danger" => "bf3c3c",
+      "success" => "70db82",
+      "love" => "fc94cb",
+    },
+    "Shades of Blue Dark": {
+      "primary" => "e3eef5",
+      "secondary" => "121e29",
+      "tertiary" => "86bddb",
+      "quaternary" => "5e99b9",
+      "header_background" => "203243",
+      "header_primary" => "a6d4ef",
+      "highlight" => "416376",
+      "selected" => "1e3042",
+      "hover" => "182836",
+      "danger" => "e05a5a",
       "success" => "70db82",
       "love" => "fc94cb",
     },
@@ -92,6 +157,25 @@ class ColorScheme < ActiveRecord::Base
       "success" => "78be78",
       "love" => "8f6201",
     },
+    "Latte Light": {
+      "primary_very_low" => "f5f0e8",
+      "primary_low" => "e4d9c8",
+      "primary" => "302420",
+      "primary-50" => "f5f0e8",
+      "primary-100" => "ede5d9",
+      "primary-200" => "e4d9c8",
+      "secondary" => "fdfaf5",
+      "tertiary" => "8f6201",
+      "quaternary" => "b8975f",
+      "header_background" => "ebe2cc",
+      "header_primary" => "302420",
+      "highlight" => "d7c9aa",
+      "selected" => "e9dcc6",
+      "hover" => "f4ece0",
+      "danger" => "c25e45",
+      "success" => "4f8f4f",
+      "love" => "8f6201",
+    },
     # By @Flower_Child
     Summer: {
       "primary" => "874342",
@@ -104,6 +188,20 @@ class ColorScheme < ActiveRecord::Base
       "selected" => "f5eaea",
       "hover" => "f9f3f3",
       "danger" => "cfebdc",
+      "success" => "fcb4b5",
+      "love" => "f3c07f",
+    },
+    "Summer Dark": {
+      "primary" => "efeae8",
+      "secondary" => "231616",
+      "tertiary" => "fe9896",
+      "quaternary" => "fcc9d0",
+      "header_background" => "25524a",
+      "header_primary" => "efeae8",
+      "highlight" => "7a5a2e",
+      "selected" => "3a2626",
+      "hover" => "2f1f1f",
+      "danger" => "9fd9c6",
       "success" => "fcb4b5",
       "love" => "f3c07f",
     },
@@ -121,6 +219,25 @@ class ColorScheme < ActiveRecord::Base
       "danger" => "6c3e63",
       "success" => "d9b2bb",
       "love" => "d9b2bb",
+    },
+    Rose: {
+      "primary_very_low" => "f5ecf0",
+      "primary_low" => "e2cad6",
+      "primary" => "3a2a37",
+      "primary-50" => "f5ecf0",
+      "primary-100" => "ebdbe3",
+      "primary-200" => "e2cad6",
+      "secondary" => "fdf8fa",
+      "tertiary" => "9c5f7f",
+      "quaternary" => "7e566a",
+      "header_background" => "e9d3dd",
+      "header_primary" => "3a2a37",
+      "highlight" => "fdd459",
+      "selected" => "efdfe7",
+      "hover" => "f7eef2",
+      "danger" => "a3395c",
+      "success" => "9c5f7f",
+      "love" => "bd36a3",
     },
     WCAG: {
       "primary" => "000000",
@@ -200,6 +317,51 @@ class ColorScheme < ActiveRecord::Base
       "success" => "50fa7b",
       "love_low" => "6C4667",
       "love" => "ff79c6",
+    },
+    # Alucard, by @zenorocha
+    "Dracula Light": {
+      "primary_very_low" => "f7f3e3",
+      "primary_low" => "e6e1cc",
+      "primary_low_mid" => "a39d82",
+      "primary_medium" => "6c664b",
+      "primary_high" => "474336",
+      "primary" => "1f1f1f",
+      "primary-50" => "f7f3e3",
+      "primary-100" => "efebd9",
+      "primary-200" => "e6e1cc",
+      "primary-300" => "c9c4ad",
+      "primary-400" => "a39d82",
+      "primary-500" => "6c664b",
+      "primary-600" => "5a5540",
+      "primary-700" => "474336",
+      "primary-800" => "33312a",
+      "primary-900" => "262522",
+      "secondary_low" => "4d4a3a",
+      "secondary_medium" => "7d7961",
+      "secondary_high" => "b0ab8d",
+      "secondary_very_high" => "f1ecd6",
+      "secondary" => "fffbeb",
+      "tertiary_low" => "e3ddf5",
+      "tertiary_medium" => "a898e0",
+      "tertiary" => "644ac9",
+      "tertiary_high" => "7d66d3",
+      "quaternary_low" => "a9cfe0",
+      "quaternary" => "036a96",
+      "header_background" => "f3eed9",
+      "header_primary" => "1f1f1f",
+      "highlight_low" => "f9fbdc",
+      "highlight_medium" => "e8ef9f",
+      "highlight" => "f1fa8c",
+      "highlight_high" => "846e15",
+      "selected" => "cfcfde",
+      "hover" => "e9e8f0",
+      "danger_low" => "f3cfca",
+      "danger" => "cb3a2a",
+      "success_low" => "cfe8cb",
+      "success_medium" => "4a9a42",
+      "success" => "14710a",
+      "love_low" => "f0c9d9",
+      "love" => "a3144d",
     },
     # By @altercation
     "Solarized Light": {
@@ -369,6 +531,18 @@ class ColorScheme < ActiveRecord::Base
 
   @mutex = Mutex.new
 
+  # Replaces the old default state colors, leaving any that were customized.
+  def self.refresh_state_colors(colors)
+    dark = ColorMath.brightness(colors["primary"]) > ColorMath.brightness(colors["secondary"])
+    replacements = REFRESHED_STATE_COLORS[dark ? :dark : :light]
+
+    colors.to_h do |name, hex|
+      old_hex, new_hex = replacements[name]
+      full_hex = hex.to_s.length == 3 ? hex.gsub(/./) { |char| char * 2 } : hex.to_s
+      [name, full_hex.casecmp?(old_hex.to_s) ? new_hex : hex]
+    end
+  end
+
   def self.base_colors
     return @base_colors if @base_colors
     @mutex.synchronize do
@@ -405,11 +579,12 @@ class ColorScheme < ActiveRecord::Base
     base_color_scheme_colors.map do |hash|
       scheme =
         new(
-          id: hash[:id],
           name: I18n.t("color_schemes.#{hash[:name].downcase.gsub(" ", "_")}"),
           base_scheme_id: hash[:id],
         )
       scheme.colors = hash[:colors].map { |k| { name: k[:name], hex: k[:hex] } }
+      # Adding colors to a scheme that already has an id queries for existing ones.
+      scheme.id = hash[:id]
       scheme.is_base = true
       scheme.is_builtin_default = hash[:id] == NAMES_TO_ID_MAP[LIGHT_PALETTE_NAME]
       scheme
@@ -552,7 +727,7 @@ class ColorScheme < ActiveRecord::Base
 
       Theme.notify_theme_change(
         theme_ids,
-        with_scheme: true,
+        with_scheme: theme_ids.include?(SiteSetting.default_theme_id),
         clear_manager_cache: false,
         all_themes: true,
       )

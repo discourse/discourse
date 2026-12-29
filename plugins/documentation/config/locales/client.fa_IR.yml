@@ -1,0 +1,46 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fa_IR:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "دسته‌بندی"
+  js:
+    documentation:
+      move_selection:
+        destination: "مقصد"
+        position: "موقعیت"
+      simple_mode:
+        updated: "به روز شده"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "ماندن"
+          mode_none: "ازکاراندازی"
+          mode_direct: "ویرایشگر"
+          add_menu:
+            label: "افزودن…"
+            topic: "موضوع"
+            link: "پیوند"
+          section_title_placeholder: "عنوان بخش"
+          edit_link_title: "ویرایش %{title}"
+          all_topics_section: "همه موضوعات"
+          save: "ذخیره"
+          batch_select_all: "انتخاب همه"
+          batch_delete: "حذف انتخاب شده ها"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "جستجو"
+            search_placeholder: "فیلتر بر اساس عنوان"
+            shown: "%{shown} از %{total}"
+            selected:
+              one: "%{count} تا انتخاب شده است"
+              other: "%{count} تا انتخاب شده است"
+            clear: "واضح"
+            dismiss: "رد کردن"

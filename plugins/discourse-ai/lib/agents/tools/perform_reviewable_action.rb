@@ -8,7 +8,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Performs an action on a review queue item. Use list_reviewables first to discover available actions for each item. Common actions include: agree_and_keep, agree_and_hide, disagree, ignore_and_do_nothing, delete_and_agree, approve_post, reject_post, approve_user, delete_user.",
+              "Performs an action on a review queue item. Use discourse_list_reviewables first to discover available actions for each item. Common actions include: agree_and_keep, agree_and_hide, disagree, ignore_and_do_nothing, delete_and_agree, approve_post, reject_post, approve_user, delete_user.",
             parameters: [
               {
                 name: "reviewable_id",
@@ -58,7 +58,12 @@ module DiscourseAi
             )
           end
 
-          reviewable = Reviewable.viewable_by(guardian.user).find_by(id: parameters[:reviewable_id])
+          # AI tool approvals require a person's decision, not another agent tool call.
+          reviewable =
+            Reviewable
+              .viewable_by(guardian.user)
+              .where.not(type: ReviewableAiToolAction.sti_name)
+              .find_by(id: parameters[:reviewable_id])
           if !reviewable
             return(
               error_response(

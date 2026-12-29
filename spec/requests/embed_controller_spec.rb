@@ -227,6 +227,87 @@ RSpec.describe EmbedController do
         expect(response.status).to eq(200)
       end
 
+      it "links to a parent post that the viewer can see" do
+        Fabricate(:post, topic: topic)
+        parent = Fabricate(:post, topic: topic, user: Fabricate(:user, username: "visibleparent"))
+        reply = Fabricate(:post, topic: topic, reply_to_post_number: parent.post_number)
+
+        get "/embed/comments",
+            params: {
+              topic_id: topic.id,
+            },
+            headers: {
+              "REFERER" => "http://eviltrout.com/some-page",
+            }
+
+        link = Nokogiri.HTML5(response.body).at_css("article#post-#{reply.id} a.in-reply-to")
+
+        expect(link["href"]).to eq(parent.full_url)
+      end
+
+      it "does not link to a hidden parent post" do
+        Fabricate(:post, topic: topic)
+        hidden_parent =
+          Fabricate(
+            :post,
+            topic: topic,
+            hidden: true,
+            user: Fabricate(:user, username: "hiddenparent"),
+          )
+        reply = Fabricate(:post, topic: topic, reply_to_post_number: hidden_parent.post_number)
+
+        get "/embed/comments",
+            params: {
+              topic_id: topic.id,
+            },
+            headers: {
+              "REFERER" => "http://eviltrout.com/some-page",
+            }
+
+        article = Nokogiri.HTML5(response.body).at_css("article#post-#{reply.id}")
+
+        aggregate_failures do
+          expect(response.status).to eq(200)
+          expect(article).to be_present
+          expect(article.at_css("a.in-reply-to")).to be_nil
+          expect(article.text).not_to include(hidden_parent.username)
+        end
+      end
+
+      it "does not link to a whisper parent post" do
+        SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+        Fabricate(:post, topic: topic)
+        moderator = Fabricate(:moderator)
+        whisper_parent =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: Fabricate(:user, username: "whisperparent"),
+            raw: "whisper parent contents",
+          )
+        reply = Fabricate(:post, topic: topic, reply_to_post_number: whisper_parent.post_number)
+
+        whisper_parent.revise(moderator, post_type: Post.types[:whisper])
+        expect(whisper_parent.reload).to be_whisper
+
+        get "/embed/comments",
+            params: {
+              topic_id: topic.id,
+            },
+            headers: {
+              "REFERER" => "http://eviltrout.com/some-page",
+            }
+
+        article = Nokogiri.HTML5(response.body).at_css("article#post-#{reply.id}")
+
+        aggregate_failures do
+          expect(response.status).to eq(200)
+          expect(article).to be_present
+          expect(article.at_css("a.in-reply-to")).to be_nil
+          expect(article.text).not_to include(whisper_parent.username)
+        end
+      end
+
       it "does not share an anonymous cached response between referers" do
         global_setting :anon_cache_store_threshold, 1
         Middleware::AnonymousCache.enable_anon_cache
@@ -593,6 +674,55 @@ RSpec.describe EmbedController do
 
       context "with success" do
         before { Jobs.run_immediately! }
+
+        it "does not import the topic on behalf of a non-staff account holding a stale site_contact_username" do
+          non_staff = Fabricate(:trust_level_2, username: "helpdesk")
+          SiteSetting.site_contact_username = non_staff.username
+          stub_request(:get, embed_url).to_return(
+            body:
+              "<html><head><title>Embedded article</title></head><body><p>Article content</p></body></html>",
+          )
+
+          get "/embed/comments",
+              params: {
+                embed_url: embed_url,
+              },
+              headers: {
+                "REFERER" => embed_url,
+              }
+
+          imported_post = TopicEmbed.find_by(embed_url: embed_url)&.post
+          expect(imported_post).to be_present
+          expect(imported_post.user).to be_staff
+          expect(imported_post.user).not_to eq(non_staff)
+
+          sign_in(non_staff)
+          put "/posts/#{imported_post.id}.json", params: { post: { raw: "<b>injected</b>" } }
+
+          expect(response).to have_http_status(:forbidden)
+          expect(imported_post.reload.raw).not_to include("injected")
+        end
+
+        it "still imports the topic on behalf of an explicitly configured embed_by_username" do
+          embed_user = Fabricate(:user, username: "embedder")
+          SiteSetting.embed_by_username = embed_user.username
+          stub_request(:get, embed_url).to_return(
+            body:
+              "<html><head><title>Embedded article</title></head><body><p>Article content</p></body></html>",
+          )
+
+          get "/embed/comments",
+              params: {
+                embed_url: embed_url,
+              },
+              headers: {
+                "REFERER" => embed_url,
+              }
+
+          imported_post = TopicEmbed.find_by(embed_url: embed_url)&.post
+          expect(imported_post).to be_present
+          expect(imported_post.user).to eq(embed_user)
+        end
 
         it "tells the topic retriever to work when no previous embed is found" do
           TopicRetriever.any_instance.expects(:retrieve)

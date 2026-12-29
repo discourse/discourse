@@ -1,6 +1,12 @@
 {
   "additionalProperties": false,
   "properties": {
+    "tos_url": {
+      "type": "string"
+    },
+    "privacy_policy_url": {
+      "type": "string"
+    },
     "default_archetype": {
       "type": "string"
     },
@@ -377,6 +383,9 @@
     "uncategorized_category_id": {
       "type": "integer"
     },
+    "uncategorized_category_default_name": {
+      "type": "string"
+    },
     "user_field_max_length": {
       "type": "integer"
     },
@@ -746,6 +755,10 @@
               "null"
             ]
           },
+          "description_mode": {
+            "type": "string",
+            "enum": ["topic", "simple"]
+          },
           "description_excerpt": {
             "type": [
               "string",
@@ -753,7 +766,7 @@
             ]
           },
           "topic_url": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "read_restricted": {
             "type": "boolean"
@@ -903,6 +916,7 @@
           "topic_count",
           "post_count",
           "position",
+          "description_mode",
           "topic_url",
           "read_restricted",
           "permission",
@@ -1030,15 +1044,17 @@
           "icon": {
             "type": "string"
           },
+          "svg_icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "available": {
             "type": "boolean"
           },
           "visible": {
             "type": "boolean"
-          },
-          "configuration_schema": {
-            "type": "object",
-            "additionalProperties": true
           }
         },
         "required": [
@@ -1047,9 +1063,9 @@
           "title",
           "description",
           "icon",
+          "svg_icon",
           "available",
-          "visible",
-          "configuration_schema"
+          "visible"
         ]
       }
     }
@@ -1068,6 +1084,7 @@
     "top_menu_items",
     "anonymous_top_menu_items",
     "uncategorized_category_id",
+    "uncategorized_category_default_name",
     "user_field_max_length",
     "post_action_types",
     "topic_flag_types",

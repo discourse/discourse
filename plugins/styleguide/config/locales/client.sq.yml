@@ -24,6 +24,9 @@ sq:
           cross_list_primary: "Kryesor"
         colors:
           title: "Ngjyrat"
+        design_variables:
+          type: "Lloji"
+          default: "Paracaktuar"
         dropdowns:
           title: "Lista e hapësirave"
         categories:
@@ -66,6 +69,9 @@ sq:
           title: "Modalitet"
         user_about:
           title: "Përdoruesi Rreth Hapësirës"
+        pill:
+          neutral: "Nesër"
+          category_name: "Stafi"
         tooltips:
           description: "Përshkrimi"
           header: "Ballina"

@@ -88,9 +88,6 @@ de:
         save: "Kanal speichern"
         cancel: "Abbrechen"
         provider: "Anbieter"
-        channel_validation:
-          ok: "Gültig"
-          fail: "Ungültiges Format"
       edit_rule_modal:
         edit_title: Regel bearbeiten
         create_title: Regel erstellen

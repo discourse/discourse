@@ -23,7 +23,7 @@ class AiArtifactShare < ActiveRecord::Base
   end
 
   def publicly_visible?
-    return false if !SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
+    return false if !AiArtifact.enabled?
     return false if !self.class.publicly_viewable_by?(User.find_by(id: user_id))
 
     post = ai_artifact&.post

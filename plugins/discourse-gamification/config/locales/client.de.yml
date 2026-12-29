@@ -7,6 +7,13 @@
 de:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            gamification:
+              read_score_events: "Gamification-Punkteereignisse lesen."
+              create_score_events: "Gamification-Punkteereignisse erstellen, um Punkte zu vergeben oder abzuziehen."
+              update_score_events: "Bestehende Gamification-Punkteereignisse aktualisieren."
       site_settings:
         categories:
           discourse_gamification: "Discourse Gamifizierung"
@@ -14,6 +21,7 @@ de:
     gamification_score: "Beifall"
     gamification:
       score: "Beifall"
+      profile_rank: "Platz %{position} insgesamt"
       you: "Du"
       leaderboard:
         title: "Ranglisten"
@@ -26,6 +34,8 @@ de:
         name: "Name"
         name_placeholder: "Name …"
         new: "Neue Rangliste"
+        edit: "Rangliste bearbeiten"
+        view: "Rangliste anzeigen"
         create_success: "Rangliste erstellt"
         delete_success: "Rangliste gelöscht"
         save_success: "Rangliste gespeichert"
@@ -54,6 +64,7 @@ de:
         scoring_configuration: "Scoring-Konfiguration"
         scoring_configuration_description: "Überschreibe die allgemeinen Scoring-Regeln für diese Rangliste. Lass die Felder leer, um die allgemeinen Standardeinstellungen zu verwenden."
         scorable_categories: "Kategorien im Scoring"
+        scorable_categories_help: "Wähle Kategorien aus, um nur kategoriebezogene Aktivität zu zählen. Besuche, Lesen, Einladungen, Meldungen und Chat werden ausgeschlossen, und manuelle Punkteanpassungen zählen nur, wenn sie einer dieser Kategorien zugewiesen sind. Lass das Feld leer, um die globalen Punkteeinstellungen zu verwenden."
         score_overrides: "Gewichtung der Scores"
         score_overrides_help: "Überschreibe die Punktwerte für jede Aktion. Lass das Feld leer, um die globale Standardeinstellung zu verwenden. Setze den Wert auf 0, um die Funktion zu deaktivieren."
         weight:
@@ -85,6 +96,7 @@ de:
       close: "Schließen"
       delete: "Löschen"
       edit: "Bearbeiten"
+      back_to_leaderboards: "Zurück zu den Ranglisten"
       save: "Speichern"
       recalculate: "Scores neu berechnen"
       recalculating: "Scores werden neu berechnet …"
@@ -107,8 +119,19 @@ de:
         created_by: "Erstellt von"
         period: "Zeitraum"
     discourse_workflows:
+      node_unavailable:
+        requires_gamification: "Erfordert die Aktivierung des Gamification-Plug-ins"
+      nodes:
+        "action:gamification_score": "Punkte vergeben"
+      node_descriptions:
+        "action:gamification_score": "Gamification-Punkte für einen Benutzer hinzufügen oder abziehen"
       gamification_score:
         username: "Nutzer"
+        points: "Punkte"
+        points_description: "Anzahl der zu vergebenden Punkte. Mit einem negativen Wert werden Punkte abgezogen."
         date: "Datum"
+        date_description: "Datum, für das die Punkte gelten (YYYY-MM-DD). Standardmäßig das heutige Datum."
         description: "Beschreibung"
+        description_description: "Optionale Notiz, die zusammen mit dem Punkteereignis angezeigt wird."
         category_id: "Kategorie"
+        category_id_description: "Optional. Punkte, die einer Kategorie zugewiesen werden, zählen auch in Bestenlisten, die auf diese Kategorie beschränkt sind."

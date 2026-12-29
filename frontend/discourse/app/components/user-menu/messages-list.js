@@ -2,6 +2,7 @@ import { service } from "@ember/service";
 import UserMenuMessagesListEmptyState from "discourse/components/user-menu/messages-list-empty-state";
 import UserMenuNotificationsList from "discourse/components/user-menu/notifications-list";
 import { ajax } from "discourse/lib/ajax";
+import { cappedCountText } from "discourse/lib/capped-count";
 import UserMenuMessageItem from "discourse/lib/user-menu/message-item";
 import UserMenuNotificationItem from "discourse/lib/user-menu/notification-item";
 import { mergeSortedLists } from "discourse/lib/utilities";
@@ -50,9 +51,10 @@ export default class UserMenuMessagesList extends UserMenuNotificationsList {
   }
 
   get dismissConfirmationText() {
-    return i18n("notifications.dismiss_confirmation.body.messages", {
-      count: this.#unreadMessagesNotifications,
-    });
+    return cappedCountText(
+      "notifications.dismiss_confirmation.body.messages",
+      this.#unreadMessagesNotifications
+    );
   }
 
   async fetchItems() {

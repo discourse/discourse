@@ -49,9 +49,6 @@ el:
         save: "Αποθήκευση Καναλιού"
         cancel: "Άκυρο"
         provider: "Πάροχος"
-        channel_validation:
-          ok: "Έγκυρο"
-          fail: "Μη έγκυρη μορφή"
       edit_rule_modal:
         cancel: Άκυρο
         provider: Πάροχος

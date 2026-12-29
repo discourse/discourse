@@ -8,6 +8,10 @@ module PageObjects
         has_css?(".c-user-thread", count: count, visible: :all)
       end
 
+      def scroll_to_last_thread
+        scroll_to(find(".c-user-threads > .c-user-thread:last-child"))
+      end
+
       def open_thread(thread)
         find(".c-user-thread[data-id='#{thread.id}'] .chat__thread-title__name").click
       end

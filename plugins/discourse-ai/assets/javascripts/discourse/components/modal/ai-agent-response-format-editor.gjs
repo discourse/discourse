@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import ModalJsonSchemaEditor from "discourse/components/modal/json-schema-editor";
 import { prettyJSON } from "discourse/lib/formatter";

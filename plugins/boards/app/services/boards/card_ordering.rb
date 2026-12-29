@@ -4,6 +4,21 @@ module Boards
   class CardOrdering
     GAP_SIZE = 65_536
 
+    # The caller holds the board lock so sync and manual placements see the same card.
+    def self.place_topic_card!(topic:, column:, acting_user:, after_card_id:)
+      card = column.board.cards.find_or_initialize_by(topic_id: topic.id, column:)
+      card.created_by_id ||= acting_user.id
+      card.updated_by_id = acting_user.id
+
+      if card.new_record? && after_card_id.blank?
+        append_to_column!(card, column)
+        card.save!
+      else
+        place_card!(card, column:, after_card_id:)
+      end
+      card
+    end
+
     def self.place_card!(card, column:, after_card_id: nil, position_first: false)
       if same_column_recency_reorder?(card, column, after_card_id, position_first)
         raise_recency_reorder_error!

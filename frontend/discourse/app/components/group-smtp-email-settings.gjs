@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, getProperties } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -176,13 +174,11 @@ export default class GroupSmtpEmailSettings extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control as |select|>
-                {{#each this.sslModes as |sslMode|}}
-                  <select.Option
-                    @value={{sslMode.value}}
-                  >{{sslMode.name}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @options={{this.sslModes}}
+                @valueField="value"
+                @variant="static"
+              />
             </form.Field>
           </row.Col>
           <row.Col @size={{6}}>

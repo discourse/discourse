@@ -19,8 +19,10 @@ es:
     chat_integration_slack_transcript_quote: '¿Envolver la transcripción de Slack en etiquetas [quote]?'
     errors:
       chat_integration_slack_api_configs_are_empty: "Debes introducir una URL del webhook de salida, o un token de acceso"
+      chat_integration_telegram_api_base_url_invalid: "La URL base de la API de Telegram debe ser una URL HTTPS válida sin credenciales, cadena de consulta ni fragmento"
     chat_integration_telegram_enabled: "Habilitar el proveedor de integración de chat de Telegram"
     chat_integration_telegram_access_token: "El token de acceso de tu bot del botfather de Telegram"
+    chat_integration_telegram_api_base_url: "URL base utilizada para las solicitudes a la API de bots de Telegram. Cámbiala solo si enrutas las solicitudes a través de un proxy HTTPS de confianza. Los anfitriones de redes privadas también deben añadirse al ajuste del sitio «allowed_internal_hosts»."
     chat_integration_telegram_excerpt_length: "Longitud del extracto de publicaciones de Telegram"
     chat_integration_telegram_enable_slash_commands: "Permitir que las suscripciones de Telegram se administren mediante 'comandos de barra'"
     chat_integration_discord_enabled: "Habilitar el proveedor de integración de chat de Discord"
@@ -62,12 +64,21 @@ es:
   dashboard:
     problem:
       channel_errors: "Algunos canales de integración de chat tienen errores. Consulta <a href='%{base_path}/admin/plugins/discourse-chat-integration'>la sección de integración de chat</a> para saber más."
+      telegram_webhook_secret_missing: "Los comandos de barra de Telegram han dejado de funcionar porque el token de acceso de Telegram ha cambiado o se ha desactivado la integración de chat. Desactiva el proveedor de Telegram y vuelve a configurarlo en <a href='%{base_path}/admin/plugins/discourse-chat-integration'>la sección de integración de chat</a>."
   discourse_automation:
     scriptables:
       send_slack_message:
         title: Enviar mensaje de Slack
       send_chat_integration_message:
         title: Enviar mensaje de Chat-Integration
+  discourse_workflows:
+    errors:
+      send_chat_integration_message:
+        channel_not_found: "Canal no encontrado: %{channel_id}"
+        provider_disabled: "El proveedor de integración de chat está desactivado o no existe: %{provider}"
+        provider_failed: "El proveedor %{provider} no ha podido enviar el mensaje"
+        provider_failed_with_details: "El proveedor %{provider} no ha podido enviar el mensaje: %{details}"
+        message_required: "Se requiere un mensaje"
   chat_integration:
     all_categories: "(todas las categorías)"
     deleted_category: "(categoría eliminada)"
@@ -78,6 +89,10 @@ es:
       added_and_removed: "Añadido %{added} y eliminado %{removed}"
       added: "Añadido %{added}"
       removed: "Eliminado %{removed}"
+    errors:
+      provider_already_enabled: "El proveedor «%{name}» ya está activado"
+      provider_not_found: "Proveedor «%{name}» no encontrado"
+      setting_update_failed: "Error al actualizar los ajustes: %{errors}"
     provider:
       slack:
         errors:

@@ -1,10 +1,9 @@
-/* eslint-disable ember/no-classic-components */
-import Component, { Input } from "@ember/component";
-import { hash } from "@ember/helper";
-import { action, computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
+import { Input } from "@ember/component";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import BufferedProxy from "discourse/lib/buffered-proxy";
 import { AUTO_GROUPS } from "discourse/lib/constants";
@@ -14,28 +13,29 @@ import TagChooser from "discourse/select-kit/components/tag-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DRadioButton from "discourse/ui-kit/d-radio-button";
 import DTextField from "discourse/ui-kit/d-text-field";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class TagGroupsForm extends Component {
   @service dialog;
   @service site;
+  @service siteSettings;
 
   // All but the "everyone" group
   allGroups = this.site.groups.filter(
     ({ id }) => id !== AUTO_GROUPS.everyone.id
   );
 
-  @computed("model")
+  @cached
   get buffered() {
     return BufferedProxy.create({
-      content: this.model,
+      content: this.args.model,
     });
   }
 
-  @computed("buffered.permissions")
   get selectedGroupIds() {
-    const permissions = this.get("buffered.permissions"); // TODO (devxp) we need a buffered proxy that works with tracked properties
+    const permissions = this.buffered.permissions;
     if (!permissions) {
       return [];
     }
@@ -57,11 +57,30 @@ export default class TagGroupsForm extends Component {
     return groupIds;
   }
 
+  get parentTag() {
+    return this.buffered.get("parent_tag")?.[0] ?? null;
+  }
+
   @action
   setPermissionsGroups(groupIds) {
     let permissions = {};
     groupIds.forEach((id) => (permissions[id] = PermissionType.FULL));
     this.buffered.set("permissions", permissions);
+  }
+
+  @action
+  setPermissionName(name) {
+    this.buffered.set("permissionName", name);
+  }
+
+  @action
+  updateTags(field, tags) {
+    this.buffered.set(field, tags);
+  }
+
+  @action
+  updateParentTag(tag) {
+    this.buffered.set("parent_tag", tag ? [tag] : []);
   }
 
   @action
@@ -112,9 +131,9 @@ export default class TagGroupsForm extends Component {
       }
     }
 
-    this.model
+    this.args.model
       .save(attrs)
-      .then(() => this.onSave?.())
+      .then(() => this.args.onSave?.())
       .catch(popupAjaxError);
   }
 
@@ -123,7 +142,7 @@ export default class TagGroupsForm extends Component {
     return this.dialog.yesNoConfirm({
       message: i18n("tagging.groups.confirm_delete"),
       didConfirm: () =>
-        this.model.destroyRecord().then(() => this.onDestroy?.()),
+        this.args.model.destroyRecord().then(() => this.args.onDestroy?.()),
     });
   }
 
@@ -141,32 +160,71 @@ export default class TagGroupsForm extends Component {
     </section>
 
     <section class="group-tags-list">
-      <label>{{i18n "tagging.groups.tags_label"}}</label><br />
-      <TagChooser
-        @everyTag={{true}}
-        @excludeSynonyms={{true}}
-        @options={{hash
-          allowAny=true
-          filterPlaceholder="tagging.groups.tags_placeholder"
-        }}
-        @tags={{this.buffered.tags}}
-        @unlimitedTagCount={{true}}
-      />
-    </section>
-
-    <section class="parent-tag-section">
-      <label>{{i18n "tagging.groups.parent_tag_label"}}</label>
-      <div>
+      <label id="tag-group-tags-label">
+        {{~i18n "tagging.groups.tags_label"~}}
+      </label><br />
+      {{! TODO (select-kit-replacement-cleanup) }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelectTag
+          @allowCreate={{true}}
+          @ariaLabelledBy="tag-group-tags-label"
+          @excludeSynonyms={{true}}
+          @ignoreRestrictions={{true}}
+          @maximum={{false}}
+          @multiple={{true}}
+          @onChange={{fn this.updateTags "tags"}}
+          @texts={{hash placeholder=(i18n "tagging.groups.tags_placeholder")}}
+          @value={{this.buffered.tags}}
+        />
+      {{else}}
+        {{! TODO (select-kit-replacement-cleanup) }}
         <TagChooser
           @everyTag={{true}}
           @excludeSynonyms={{true}}
+          @onChange={{fn this.updateTags "tags"}}
           @options={{hash
             allowAny=true
-            filterPlaceholder="tagging.groups.parent_tag_placeholder"
-            maximum=1
+            filterPlaceholder="tagging.groups.tags_placeholder"
           }}
-          @tags={{this.buffered.parent_tag}}
+          @tags={{this.buffered.tags}}
+          @unlimitedTagCount={{true}}
         />
+      {{/if}}
+    </section>
+
+    <section class="parent-tag-section">
+      <label id="tag-group-parent-tag-label">
+        {{~i18n "tagging.groups.parent_tag_label"~}}
+      </label>
+      <div>
+        {{! TODO (select-kit-replacement-cleanup) }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelectTag
+            @allowCreate={{true}}
+            @ariaLabelledBy="tag-group-parent-tag-label"
+            @excludeSynonyms={{true}}
+            @ignoreRestrictions={{true}}
+            @multiple={{false}}
+            @onChange={{this.updateParentTag}}
+            @texts={{hash
+              placeholder=(i18n "tagging.groups.parent_tag_placeholder")
+            }}
+            @value={{this.parentTag}}
+          />
+        {{else}}
+          {{! TODO (select-kit-replacement-cleanup) }}
+          <TagChooser
+            @everyTag={{true}}
+            @excludeSynonyms={{true}}
+            @onChange={{fn this.updateTags "parent_tag"}}
+            @options={{hash
+              allowAny=true
+              filterPlaceholder="tagging.groups.parent_tag_placeholder"
+              maximum=1
+            }}
+            @tags={{this.buffered.parent_tag}}
+          />
+        {{/if}}
       </div>
       <div class="description">{{i18n
           "tagging.groups.parent_tag_description"
@@ -190,6 +248,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="public-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="public"
         />
@@ -203,24 +262,47 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="visible-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="visible"
         />
 
-        <label class="radio" for="visible-permission">
+        <label
+          class="radio"
+          for="visible-permission"
+          id="visible-permission-label"
+        >
           {{i18n "tagging.groups.usable_only_by_groups"}}
         </label>
 
         <div class="group-access-control">
-          <GroupChooser
-            @content={{this.allGroups}}
-            @labelProperty="name"
-            @onChange={{this.setPermissionsGroups}}
-            @options={{hash
-              filterPlaceholder="tagging.groups.select_groups_placeholder"
-            }}
-            @value={{this.selectedGroupIds}}
-          />
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectGroup
+              @ariaLabelledBy="visible-permission-label"
+              @everyone={{false}}
+              @multiple={{true}}
+              @onChange={{this.setPermissionsGroups}}
+              @texts={{hash
+                placeholder=(i18n "tagging.groups.select_groups_placeholder")
+                searchPlaceholder=(i18n
+                  "tagging.groups.select_groups_placeholder"
+                )
+              }}
+              @value={{this.selectedGroupIds}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <GroupChooser
+              @content={{this.allGroups}}
+              @labelProperty="name"
+              @onChange={{this.setPermissionsGroups}}
+              @options={{hash
+                filterPlaceholder="tagging.groups.select_groups_placeholder"
+              }}
+              @value={{this.selectedGroupIds}}
+            />
+          {{/if}}
         </div>
       </div>
       <div class="group-visibility-option">
@@ -228,24 +310,47 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="private-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="private"
         />
 
-        <label class="radio" for="private-permission">
+        <label
+          class="radio"
+          for="private-permission"
+          id="private-permission-label"
+        >
           {{i18n "tagging.groups.visible_only_to_groups"}}
         </label>
 
         <div class="group-access-control">
-          <GroupChooser
-            @content={{this.allGroups}}
-            @labelProperty="name"
-            @onChange={{this.setPermissionsGroups}}
-            @options={{hash
-              filterPlaceholder="tagging.groups.select_groups_placeholder"
-            }}
-            @value={{this.selectedGroupIds}}
-          />
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectGroup
+              @ariaLabelledBy="private-permission-label"
+              @everyone={{false}}
+              @multiple={{true}}
+              @onChange={{this.setPermissionsGroups}}
+              @texts={{hash
+                placeholder=(i18n "tagging.groups.select_groups_placeholder")
+                searchPlaceholder=(i18n
+                  "tagging.groups.select_groups_placeholder"
+                )
+              }}
+              @value={{this.selectedGroupIds}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <GroupChooser
+              @content={{this.allGroups}}
+              @labelProperty="name"
+              @onChange={{this.setPermissionsGroups}}
+              @options={{hash
+                filterPlaceholder="tagging.groups.select_groups_placeholder"
+              }}
+              @value={{this.selectedGroupIds}}
+            />
+          {{/if}}
         </div>
       </div>
     </section>

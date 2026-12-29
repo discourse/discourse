@@ -30,4 +30,18 @@ RSpec.describe EmbedHelper do
       expect(helper.embed_post_date(date)).to eq(date.strftime(expected_format))
     end
   end
+
+  describe "#get_html" do
+    it "handles a post with blank cooked and no action code" do
+      post = Fabricate.build(:post, cooked: "", action_code: nil)
+      expect(helper.get_html(post)).to eq("")
+    end
+
+    it "uses the action code translation for a small action with blank cooked" do
+      post = Fabricate.build(:post, cooked: "", action_code: "closed.enabled")
+      expect(helper.get_html(post)).to include(
+        I18n.t("js.action_codes.closed.enabled", when: nil).humanize,
+      )
+    end
+  end
 end

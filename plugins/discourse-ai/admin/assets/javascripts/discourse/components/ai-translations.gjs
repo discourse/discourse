@@ -1,79 +1,101 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
+import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import moment from "moment";
+import SiteSetting from "discourse/admin/models/site-setting";
+import Form from "discourse/components/form";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import DTooltip from "discourse/float-kit/components/d-tooltip";
+import SettingDefinitionField from "discourse/components/setting-definition-field";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
-import Category from "discourse/models/category";
-import CategorySelector from "discourse/select-kit/components/category-selector";
-import ComboBox from "discourse/select-kit/components/combo-box";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
+import {
+  TRANSLATION_SETTING_GROUPS,
+  translationSettingDefinition,
+  translationSettingVisible,
+} from "../lib/ai-translation-settings.js";
+import { findSetting, saveSettings } from "../lib/site-settings-form.js";
 import AiTranslationModelProgressDetailCard from "./ai-translation-model-progress-detail-card.gjs";
 import AiTranslationModelProgressOverviewCard from "./ai-translation-model-progress-overview-card.gjs";
 import AiTranslationModelProgressOverviewSkeleton from "./ai-translation-model-progress-overview-skeleton.gjs";
 
+export const PROGRESS_POLL_INTERVAL_MS = 15_000;
+export const MAX_PROGRESS_POLL_ATTEMPTS = 20;
+
+class ProgressPoll {
+  #timer;
+  #attempts = 0;
+
+  schedule(callback) {
+    if (this.#attempts >= MAX_PROGRESS_POLL_ATTEMPTS) {
+      return false;
+    }
+
+    this.#timer = setTimeout(() => {
+      this.#attempts++;
+      callback();
+    }, PROGRESS_POLL_INTERVAL_MS);
+    return true;
+  }
+
+  reset() {
+    clearTimeout(this.#timer);
+    this.#attempts = 0;
+  }
+}
+
 export default class AiTranslations extends Component {
   @service aiCredits;
   @service router;
+  @service siteSettingChangeTracker;
   @service siteSettings;
   @service toasts;
 
   @tracked overviewGeneration = 0;
+  @tracked overviewPollExhausted = false;
   @tracked expandedTargetType = null;
-  @tracked targetDetails = {};
-  @tracked loadingTargetDetails = {};
-  @tracked targetDetailErrors = {};
+  @tracked isLoadingExpandedTargetDetails = false;
+  @tracked hasExpandedTargetDetailError = false;
   @tracked displayedTargetDetails = null;
-  @tracked
-  translationEnabled =
-    this.args.model?.translation_enabled &&
-    !this.args.model?.no_locales_configured;
-  @tracked enabled = this.args.model?.enabled;
-  // Pre-checked during first-time setup so enabling translations also surfaces the switcher;
-  // reflects the real setting once translations are already on.
-  @tracked
-  languageSwitcherRequested =
-    this.siteSettings.content_localization_language_switcher !== "none" ||
-    !this.translationEnabled;
-  @tracked
-  selectedLocales = this.siteSettings.content_localization_supported_locales
-    ? this.siteSettings.content_localization_supported_locales.split("|")
-    : [];
-  @tracked
-  originalLocales = this.siteSettings.content_localization_supported_locales
-    ? this.siteSettings.content_localization_supported_locales.split("|")
-    : [];
-  @tracked isSavingLocales = false;
-  @tracked isSavingCategories = false;
+  @tracked optimisticState = null;
+  @tracked formData;
   @tracked isTogglingTranslation = false;
   @tracked creditStatus = null;
-  @tracked creditCheckComplete = false;
-  @tracked categoryScope = this.args.model?.category_scope || "public";
-  @tracked originalCategoryScope = this.args.model?.category_scope || "public";
-  @tracked categories = [];
-  @tracked originalCategoryIds = this.args.model?.category_ids || [];
-  hourlyRate = this.args.model?.hourly_rate || 0;
-  targetDetailRequests = new Map();
-  targetDetailGeneration = 0;
+
+  settingGroups = TRANSLATION_SETTING_GROUPS;
+  #formApi;
+  #overviewPoll = new ProgressPoll();
+  #detailPoll = new ProgressPoll();
+  #targetDetails = new Map();
+  #detailRequest;
 
   constructor() {
     super(...arguments);
+    // Preserve drafts and inline errors when readiness refreshes replace the route model.
+    this.formData = this.args.model.formData;
     this._checkCredits();
-    this._loadCategories();
+  }
+
+  // Readiness is the server's call (AI enabled, a model is available, locales
+  // are saved), so it is only overridden until a refresh replaces the model.
+  get #optimistic() {
+    return this.optimisticState?.model === this.args.model
+      ? this.optimisticState
+      : null;
   }
 
   get creditLimitReached() {
@@ -111,90 +133,56 @@ export default class AiTranslations extends Component {
     );
   }
 
-  get localesChanged() {
-    const current = [...this.selectedLocales].sort().join("|");
-    const original = [...this.originalLocales].sort().join("|");
-    return current !== original;
+  get enabled() {
+    return this.#optimistic?.enabled ?? this.args.model.enabled;
   }
 
-  get categoriesChanged() {
-    const current = [...this.categories.map((category) => category.id)]
-      .sort()
-      .join("|");
-    const original = [...this.originalCategoryIds].sort().join("|");
+  get translationEnabled() {
     return (
-      this.categoryScope !== this.originalCategoryScope || current !== original
-    );
-  }
-
-  get categoryScopeOptions() {
-    return [
-      "all",
-      "public",
-      "include",
-      "include_strict",
-      "exclude",
-      "exclude_strict",
-    ].map((value) => ({
-      value,
-      name: i18n(`category_scope.${value}`),
-    }));
-  }
-
-  get showCategorySelector() {
-    return ["include", "include_strict", "exclude", "exclude_strict"].includes(
-      this.categoryScope
+      this.#optimistic?.translationEnabled ??
+      this.args.model.translation_enabled
     );
   }
 
   get hasSavedLocales() {
-    return this.originalLocales.length > 0;
+    return Boolean(this.siteSettings.content_localization_supported_locales);
   }
 
   get isToggleDisabled() {
     return (
       this.isTogglingTranslation ||
-      !this.hasSavedLocales ||
-      this.selectedLocales.length === 0
+      (!this.translationEnabled && !this.hasSavedLocales)
     );
   }
 
   get toggleDisabledReason() {
-    if (this.hasSavedLocales && this.selectedLocales.length > 0) {
-      return null;
+    if (!this.translationEnabled && !this.hasSavedLocales) {
+      return i18n(
+        "discourse_ai.translations.admin_actions.enable_translations_disabled"
+      );
     }
+  }
 
-    return i18n(
-      "discourse_ai.translations.admin_actions.enable_translations_disabled"
+  get waitingForLanguages() {
+    return this.translationEnabled && !this.hasSavedLocales;
+  }
+
+  get hiddenFromReaders() {
+    return (
+      this.translationEnabled &&
+      this.hasSavedLocales &&
+      !this.siteSettings.content_localization_enabled
     );
   }
 
-  get languageSwitcherValue() {
-    return this.languageSwitcherRequested ? "all" : "none";
+  get hiddenFromReadersMessage() {
+    return trustHTML(i18n("discourse_ai.translations.hidden_from_readers"));
   }
 
-  get availableLocales() {
-    const locales = this.siteSettings.available_locales;
-    if (!locales) {
-      return [];
-    }
-
-    return locales;
-  }
-
-  get settingsUrl() {
-    return this.router.urlFor(
-      "adminPlugins.show.discourse-ai-features.edit",
-      this.args.model.translation_id
+  get localeDefinition() {
+    return translationSettingDefinition(
+      this.findSetting("content_localization_supported_locales")
     );
-  }
-
-  get isLoadingExpandedTargetDetails() {
-    return this.loadingTargetDetails[this.expandedTargetType];
-  }
-
-  get hasExpandedTargetDetailError() {
-    return this.targetDetailErrors[this.expandedTargetType];
   }
 
   get isDetailStateOverlay() {
@@ -215,194 +203,132 @@ export default class AiTranslations extends Component {
   }
 
   @bind
-  loadProgress() {
-    return ajax("/admin/plugins/discourse-ai/ai-translations/progress.json");
+  async loadProgress(_generation, { signal } = {}) {
+    const response = await ajax(
+      "/admin/plugins/discourse-ai/ai-translations/progress.json"
+    );
+
+    if (this.isDestroying || signal?.aborted || !this.enabled) {
+      return response;
+    }
+
+    if (response?.status === "computing") {
+      this.overviewPollExhausted = !this.#overviewPoll.schedule(() => {
+        this.overviewGeneration++;
+      });
+    } else {
+      this.#overviewPoll.reset();
+    }
+
+    return response;
   }
 
   @action
-  navigateToLocalizationSettings() {
-    this.router.transitionTo("adminConfig.localization.settings", {
-      queryParams: { filter: "content_localization_supported_locales" },
-    });
+  findSetting(name) {
+    return findSetting(this.args.model.settings, name);
   }
 
   @action
-  updateSelectedLocales(locales) {
-    if (
-      this.siteSettings.content_localization_max_locales &&
-      locales.length > this.siteSettings.content_localization_max_locales
-    ) {
+  isSettingVisible(setting, data) {
+    return translationSettingVisible(this.args.model.settings, setting, data);
+  }
+
+  localeValues(value) {
+    return value ? value.split("|").filter(Boolean) : [];
+  }
+
+  @action
+  localeCount(value) {
+    return this.localeValues(value).length;
+  }
+
+  @action
+  updateLocales(field, locales) {
+    const max = this.siteSettings.content_localization_max_locales;
+    if (max && locales.length > max) {
       this.toasts.error(this.maxLocaleToast);
       return;
     }
-    this.selectedLocales = locales;
+    field.set(locales.join("|"));
   }
 
   @action
-  async saveLocales() {
-    this.isSavingLocales = true;
-    try {
-      // also enable content_localization_enabled when we're setting locales
-      if (this.selectedLocales.length > 0) {
-        await ajax("/admin/site_settings/content_localization_enabled", {
-          type: "PUT",
-          data: { content_localization_enabled: true },
-        });
-      }
-
-      await ajax(
-        "/admin/site_settings/content_localization_supported_locales",
-        {
-          type: "PUT",
-          data: {
-            content_localization_supported_locales:
-              this.selectedLocales.join("|"),
-          },
-        }
-      );
-      this.originalLocales = [...this.selectedLocales];
-
-      if (this.translationEnabled) {
-        window.location.reload();
-      }
-    } catch (e) {
-      popupAjaxError(e);
-    } finally {
-      this.isSavingLocales = false;
-    }
+  registerFormApi(api) {
+    this.#formApi = api;
   }
 
   @action
-  cancelLocales() {
-    this.selectedLocales = [...this.originalLocales];
-  }
-
-  @action
-  resetLocales() {
-    this.selectedLocales = [];
-  }
-
-  @action
-  updateCategoryScope(scope) {
-    this.categoryScope = scope;
-  }
-
-  @action
-  updateCategories(categories) {
-    this.categories = categories;
-  }
-
-  @action
-  async saveCategories() {
-    this.isSavingCategories = true;
-    try {
-      const ids = this.categories.map((category) => category.id);
-      await ajax("/admin/site_settings/bulk_update", {
-        type: "PUT",
-        data: {
-          settings: {
-            ai_translation_category_scope: { value: this.categoryScope },
-            ai_translation_categories: { value: ids.join("|") },
-          },
-        },
-      });
-      this.originalCategoryScope = this.categoryScope;
-      this.originalCategoryIds = ids;
-
-      const expandedTargetType = this.expandedTargetType;
-      this._invalidateTargetDetails({ keepDisplayed: true });
-      this.overviewGeneration += 1;
-
-      if (expandedTargetType) {
-        await this._loadTargetDetails(expandedTargetType, { retry: true });
-      }
-    } catch (e) {
-      popupAjaxError(e);
-    } finally {
-      this.isSavingCategories = false;
-    }
-  }
-
-  @action
-  async cancelCategories() {
-    this.categoryScope = this.originalCategoryScope;
-    this.categories = await Category.asyncFindByIds(this.originalCategoryIds);
-  }
-
-  @action
-  resetCategories() {
-    this.categoryScope = "public";
-    this.categories = [];
-  }
-
-  @action
-  async toggleLanguageSwitcher(event) {
-    const previous = this.languageSwitcherRequested;
-    this.languageSwitcherRequested = event.target.checked;
-
-    // Not yet enabled: the value is applied together with the enable toggle.
-    if (!this.translationEnabled) {
+  async save(data) {
+    const settings = this.args.model.settings;
+    const allowed = findSetting(settings, "allowed_user_locales");
+    if (
+      allowed.value !== data.allowed_user_locales &&
+      !(await this.siteSettingChangeTracker.confirmChanges(
+        allowed,
+        data.allowed_user_locales
+      ))
+    ) {
       return;
     }
-
-    try {
-      await ajax(
-        "/admin/site_settings/content_localization_language_switcher",
-        {
-          type: "PUT",
-          data: {
-            content_localization_language_switcher: this.languageSwitcherValue,
-          },
+    const success = await saveSettings(
+      settings,
+      data,
+      this.#formApi,
+      (key, value) => {
+        if (key in this.siteSettings) {
+          this.siteSettings[key] = value;
         }
-      );
-    } catch (e) {
-      this.languageSwitcherRequested = previous;
-      popupAjaxError(e);
+      },
+      { isVisible: (setting) => this.isSettingVisible(setting, data) }
+    );
+
+    if (success) {
+      this.toasts.success({
+        data: { message: i18n("saved") },
+        duration: "short",
+      });
+    } else {
+      this.toasts.error({
+        data: {
+          message: i18n("discourse_ai.translations.settings_save_error"),
+        },
+        duration: "long",
+      });
+    }
+
+    // Some settings save even when others fail.
+    await this.#refreshModel();
+
+    this.retryOverviewProgress();
+    this.#targetDetails.clear();
+    if (this.enabled && this.expandedTargetType) {
+      this.retryTargetDetails();
     }
   }
 
   @action
   async toggleTranslationEnabled() {
-    if (this.isTogglingTranslation) {
-      return;
-    }
-
-    if (!this.translationEnabled && !this.hasSavedLocales) {
+    if (this.isToggleDisabled) {
       return;
     }
 
     this.isTogglingTranslation = true;
     try {
-      if (!this.translationEnabled && this.hasSavedLocales) {
-        await ajax("/admin/site_settings/bulk_update", {
-          type: "PUT",
-          data: {
-            settings: {
-              content_localization_enabled: { value: true },
-              content_localization_language_switcher: {
-                value: this.languageSwitcherValue,
-              },
-              ai_translation_enabled: { value: true },
-            },
-          },
-        });
-      } else {
-        await ajax("/admin/site_settings/ai_translation_enabled", {
-          type: "PUT",
-          data: { ai_translation_enabled: false },
-        });
+      const value = !this.translationEnabled;
+      await SiteSetting.update("ai_translation_enabled", value);
+      this.siteSettings.ai_translation_enabled = value;
+      // Readiness stays false until the server confirms it for the new value.
+      this.optimisticState = {
+        model: this.args.model,
+        translationEnabled: value,
+        enabled: false,
+      };
+      if (!value) {
+        this.resetProgress();
       }
-      this.translationEnabled = !this.translationEnabled;
-
-      if (this.translationEnabled && this.hasSavedLocales) {
-        this.enabled = true;
-      } else {
-        this.enabled = false;
-        this.expandedTargetType = null;
-        this._invalidateTargetDetails();
-      }
-    } catch (e) {
-      popupAjaxError(e);
+      await this.#refreshModel();
+    } catch (error) {
+      popupAjaxError(error);
     } finally {
       this.isTogglingTranslation = false;
     }
@@ -410,40 +336,37 @@ export default class AiTranslations extends Component {
 
   @bind
   backfillStatusMessage(targets) {
-    if (
-      this.args.model?.backfill_enabled &&
-      this.args.model?.backfill_start_date &&
-      this.hourlyRate > 0
-    ) {
-      const posts = targets?.find(({ target_type }) => target_type === "post");
-      const totalRemaining = posts
-        ? posts.total_count - posts.translated_count
-        : 0;
+    const { backfill_enabled, backfill_start_date } = this.args.model;
 
-      if (totalRemaining && totalRemaining > 0) {
-        const formattedDate = new Date(
-          this.args.model.backfill_start_date
-        ).toLocaleDateString(undefined, {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-          timeZone: "UTC",
-        });
-
-        return trustHTML(
-          i18n("discourse_ai.translations.stats.backfill_message", {
-            date: formattedDate,
-            settingsUrl: this.settingsUrl,
-          })
-        );
-      }
-    }
-
-    if (!this.args.model?.backfill_enabled) {
+    if (!backfill_enabled) {
       return i18n("discourse_ai.translations.stats.backfill_disabled");
     }
 
-    return null;
+    const posts = targets?.find(({ target_type }) => target_type === "post");
+    const totalRemaining = posts
+      ? posts.total_count - posts.translated_count
+      : 0;
+
+    if (!backfill_start_date || totalRemaining <= 0) {
+      return null;
+    }
+
+    const formattedDate = new Date(backfill_start_date).toLocaleDateString(
+      undefined,
+      {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "UTC",
+      }
+    );
+
+    return trustHTML(
+      i18n("discourse_ai.translations.stats.backfill_message", {
+        date: formattedDate,
+        settingsUrl: "#ai-translations-backfill",
+      })
+    );
   }
 
   @bind
@@ -459,6 +382,8 @@ export default class AiTranslations extends Component {
 
   @action
   toggleTarget(targetType) {
+    this.#detailPoll.reset();
+    this.#detailRequest = null;
     if (this.expandedTargetType === targetType) {
       this.expandedTargetType = null;
       this.displayedTargetDetails = null;
@@ -466,19 +391,86 @@ export default class AiTranslations extends Component {
     }
 
     this.expandedTargetType = targetType;
-    this._loadTargetDetails(targetType);
+    this.#loadTargetDetails();
+  }
+
+  @action
+  retryOverviewProgress() {
+    this.#overviewPoll.reset();
+    this.overviewPollExhausted = false;
+    this.overviewGeneration++;
   }
 
   @action
   retryTargetDetails() {
-    this._loadTargetDetails(this.expandedTargetType, { retry: true });
+    this.#detailPoll.reset();
+    this.#loadTargetDetails();
   }
 
-  async _loadCategories() {
-    const ids = this.args.model?.category_ids || [];
-    if (ids.length) {
-      this.categories = await Category.asyncFindByIds(ids);
+  @action
+  resetProgress() {
+    this.#overviewPoll.reset();
+    this.#detailPoll.reset();
+    this.#detailRequest = null;
+    this.#targetDetails.clear();
+    this.expandedTargetType = null;
+    this.displayedTargetDetails = null;
+    this.overviewPollExhausted = false;
+  }
+
+  async #refreshModel() {
+    const previousData = this.args.model.formData;
+    try {
+      await this.router.refresh();
+      for (const [name, value] of Object.entries(this.args.model.formData)) {
+        if (
+          value !== previousData[name] &&
+          this.#formApi?.get(name) === previousData[name]
+        ) {
+          await this.#formApi.set(name, value);
+          this.#formApi.commitField(name);
+        }
+      }
+    } catch {
+      // The settings were saved; a failed refresh only leaves stale readiness.
     }
+  }
+
+  async #loadTargetDetails() {
+    const targetType = this.expandedTargetType;
+    this.hasExpandedTargetDetailError = false;
+    if (this.#targetDetails.has(targetType)) {
+      this.displayedTargetDetails = this.#targetDetails.get(targetType);
+      this.isLoadingExpandedTargetDetails = false;
+      return;
+    }
+
+    this.isLoadingExpandedTargetDetails = true;
+    const request = ajax(
+      `/admin/plugins/discourse-ai/ai-translations/progress/${targetType}.json`
+    );
+    this.#detailRequest = request;
+    try {
+      const response = await request;
+      if (this.#detailRequest !== request) {
+        return;
+      }
+      if (response.status === "computing") {
+        if (this.#detailPoll.schedule(() => this.#loadTargetDetails())) {
+          return;
+        }
+        this.hasExpandedTargetDetailError = true;
+      } else {
+        this.#targetDetails.set(targetType, response);
+        this.displayedTargetDetails = response;
+      }
+    } catch {
+      if (this.#detailRequest !== request) {
+        return;
+      }
+      this.hasExpandedTargetDetailError = true;
+    }
+    this.isLoadingExpandedTargetDetails = false;
   }
 
   async _checkCredits() {
@@ -487,74 +479,6 @@ export default class AiTranslations extends Component {
         await this.aiCredits.getFeatureCreditStatus("locale_detector");
     } catch {
       this.creditStatus = null;
-    }
-    this.creditCheckComplete = true;
-  }
-
-  async _loadTargetDetails(targetType, { retry = false } = {}) {
-    if (this.targetDetails[targetType] && !retry) {
-      this.displayedTargetDetails = this.targetDetails[targetType];
-      return;
-    }
-
-    const generation = this.targetDetailGeneration;
-    let request = this.targetDetailRequests.get(targetType);
-    if (!request || retry) {
-      request = ajax(
-        `/admin/plugins/discourse-ai/ai-translations/progress/${targetType}.json`
-      );
-      this.targetDetailRequests.set(targetType, request);
-    }
-
-    this.loadingTargetDetails = {
-      ...this.loadingTargetDetails,
-      [targetType]: true,
-    };
-    this.targetDetailErrors = {
-      ...this.targetDetailErrors,
-      [targetType]: false,
-    };
-
-    try {
-      const response = await request;
-      if (generation === this.targetDetailGeneration && this.enabled) {
-        this.targetDetails = {
-          ...this.targetDetails,
-          [targetType]: response,
-        };
-        if (this.expandedTargetType === targetType) {
-          this.displayedTargetDetails = response;
-        }
-      }
-    } catch {
-      if (generation === this.targetDetailGeneration && this.enabled) {
-        this.targetDetailErrors = {
-          ...this.targetDetailErrors,
-          [targetType]: true,
-        };
-      }
-    } finally {
-      if (generation === this.targetDetailGeneration) {
-        if (this.targetDetailRequests.get(targetType) === request) {
-          this.targetDetailRequests.delete(targetType);
-        }
-        this.loadingTargetDetails = {
-          ...this.loadingTargetDetails,
-          [targetType]: false,
-        };
-      }
-    }
-  }
-
-  _invalidateTargetDetails({ keepDisplayed = false } = {}) {
-    this.targetDetailGeneration += 1;
-    this.targetDetails = {};
-    this.loadingTargetDetails = {};
-    this.targetDetailErrors = {};
-    this.targetDetailRequests.clear();
-
-    if (!keepDisplayed) {
-      this.displayedTargetDetails = null;
     }
   }
 
@@ -566,18 +490,20 @@ export default class AiTranslations extends Component {
         @titleLabel={{i18n "discourse_ai.translations.title"}}
       >
         <:actions as |actions|>
-          <actions.Default
-            class="ai-translation-settings-button"
-            @label="discourse_ai.translations.admin_actions.translation_settings"
-            @route="adminPlugins.show.discourse-ai-features.edit"
-            @routeModels={{@model.translation_id}}
-          />
-          <actions.Default
-            class="ai-localization-settings-button"
-            @label="discourse_ai.translations.admin_actions.localization_settings"
-            @route="adminSiteSettingsCategory"
-            @routeModels="content_localization"
-          />
+          <actions.Wrapped>
+            <div class="ai-translations__toggle-container">
+              <DToggleSwitch
+                aria-describedby={{if
+                  this.toggleDisabledReason
+                  "ai-translations-toggle-hint"
+                }}
+                disabled={{this.isToggleDisabled}}
+                @label="discourse_ai.translations.admin_actions.enabled"
+                @state={{this.translationEnabled}}
+                {{on "click" this.toggleTranslationEnabled}}
+              />
+            </div>
+          </actions.Wrapped>
         </:actions>
       </DPageSubheader>
 
@@ -588,197 +514,149 @@ export default class AiTranslations extends Component {
         </div>
       {{/if}}
 
-      <div class="ai-translations__settings-panel settings">
-        <div class="ai-translations__settings-fields">
-          <div class="setting">
-            <div class="setting-label">
-              <label>{{i18n
-                  "discourse_ai.translations.supported_locales"
-                }}</label>
-            </div>
-            <div class="setting-value">
-              {{#if this.siteSettings.content_localization_max_locales}}
-                <div class="ai-translations__locale-info">
-                  <p class="ai-translations__locale-count">
-                    {{i18n
-                      "discourse_ai.translations.locale_count"
-                      count=this.selectedLocales.length
-                      max=this.siteSettings.content_localization_max_locales
-                    }}
-                  </p>
-                  <PluginOutlet
-                    @connectorTagName="div"
-                    @name="ai-translations-locale-info"
-                    @outletArgs={{lazyHash
-                      localesCount=this.selectedLocales.length
-                      maxLocales=this.siteSettings.content_localization_max_locales
-                    }}
-                  />
-                </div>
-              {{/if}}
-              <div class="ai-translations__locale-input-row">
+      {{#if this.toggleDisabledReason}}
+        <p
+          class="ai-translations__toggle-hint"
+          id="ai-translations-toggle-hint"
+        >
+          {{this.toggleDisabledReason}}
+        </p>
+      {{/if}}
+
+      {{#if this.waitingForLanguages}}
+        <div class="alert alert-warning ai-translations__languages-notice">
+          {{i18n "discourse_ai.translations.waiting_for_languages"}}
+        </div>
+      {{/if}}
+
+      {{#if this.hiddenFromReaders}}
+        <div class="alert alert-info ai-translations__readers-notice">
+          {{this.hiddenFromReadersMessage}}
+        </div>
+      {{/if}}
+
+      <Form
+        class="ai-translations__settings-panel"
+        @data={{this.formData}}
+        @onRegisterApi={{this.registerFormApi}}
+        @onSubmit={{this.save}}
+        as |form data|
+      >
+        <form.Section
+          @title={{i18n "discourse_ai.translations.sections.languages"}}
+        >
+          <form.Field
+            class="ai-translations__locales"
+            @description={{this.localeDefinition.description}}
+            @format="large"
+            @labelFormat="full"
+            @name="content_localization_supported_locales"
+            @title={{this.localeDefinition.label}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectLocale
+                  @multiple={{true}}
+                  @onChange={{fn this.updateLocales field}}
+                  @value={{this.localeValues field.value}}
+                />
+              {{else}}
                 <MultiSelect
-                  @content={{this.availableLocales}}
+                  @content={{this.siteSettings.available_locales}}
                   @nameProperty="name"
-                  @onChange={{this.updateSelectedLocales}}
+                  @onChange={{fn this.updateLocales field}}
                   @options={{hash allowAny=false}}
-                  @value={{this.selectedLocales}}
+                  @value={{this.localeValues field.value}}
                   @valueProperty="value"
                 />
-                {{#if this.localesChanged}}
-                  <div class="setting-controls">
-                    <DButton
-                      class="ok setting-controls__ok"
-                      @action={{this.saveLocales}}
-                      @ariaLabel="save"
-                      @icon="check"
-                      @isLoading={{this.isSavingLocales}}
-                    />
-                    <DButton
-                      class="cancel setting-controls__cancel"
-                      @action={{this.cancelLocales}}
-                      @ariaLabel="cancel"
-                      @icon="xmark"
-                      @isLoading={{this.isSavingLocales}}
-                    />
-                  </div>
-                {{else if this.selectedLocales.length}}
-                  <DButton
-                    class="btn-default undo setting-controls__undo"
-                    @action={{this.resetLocales}}
-                    @icon="arrow-rotate-left"
-                    @label="admin.settings.reset"
-                  />
-                {{/if}}
-              </div>
-            </div>
+              {{/if}}
+            </field.Control>
+          </form.Field>
+          <div class="ai-translations__locale-info">
+            {{#if this.siteSettings.content_localization_max_locales}}
+              <p class="ai-translations__locale-count">
+                {{i18n
+                  "discourse_ai.translations.locale_count"
+                  count=(this.localeCount
+                    data.content_localization_supported_locales
+                  )
+                  max=this.siteSettings.content_localization_max_locales
+                }}
+              </p>
+            {{/if}}
+            <PluginOutlet
+              @name="ai-translations-locale-info"
+              @outletArgs={{lazyHash
+                localesCount=(this.localeCount
+                  data.content_localization_supported_locales
+                )
+                maxLocales=this.siteSettings.content_localization_max_locales
+              }}
+            />
           </div>
-          <div class="setting">
-            <div class="setting-label">
-              <label>{{i18n "discourse_ai.translations.category_scope"}}</label>
-              <div class="desc ai-translations__category-scope-desc">{{i18n
-                  "discourse_ai.translations.category_scope_description"
-                }}</div>
-            </div>
-            <div class="setting-value">
-              <div class="ai-translations__category-input-row">
-                <div class="ai-translations__category-scope-row">
-                  <ComboBox
-                    @content={{this.categoryScopeOptions}}
-                    @nameProperty="name"
-                    @onChange={{this.updateCategoryScope}}
-                    @value={{this.categoryScope}}
-                    @valueProperty="value"
-                  />
-                  {{#unless this.showCategorySelector}}
-                    {{#if this.categoriesChanged}}
-                      <div class="setting-controls">
-                        <DButton
-                          class="ok setting-controls__ok"
-                          @action={{this.saveCategories}}
-                          @ariaLabel="save"
-                          @icon="check"
-                          @isLoading={{this.isSavingCategories}}
+        </form.Section>
+        {{#each this.settingGroups as |group|}}
+          {{#unless (eq group.key "languages")}}
+            {{#if (eq group.key "agents")}}
+              <details class="ai-translations__agents">
+                <summary>{{i18n
+                    "discourse_ai.translations.sections.agents"
+                  }}</summary>
+                <form.Section>
+                  {{#each group.settings as |name|}}
+                    {{#let (this.findSetting name) as |setting|}}
+                      {{#if (this.isSettingVisible setting data)}}
+                        <SettingDefinitionField
+                          @definition={{translationSettingDefinition setting}}
+                          @disabled={{setting.disabled}}
+                          @form={{form}}
                         />
-                        <DButton
-                          class="cancel setting-controls__cancel"
-                          @action={{this.cancelCategories}}
-                          @ariaLabel="cancel"
-                          @icon="xmark"
-                          @isLoading={{this.isSavingCategories}}
-                        />
-                      </div>
-                    {{else if this.categories.length}}
-                      <DButton
-                        class="btn-default undo setting-controls__undo"
-                        @action={{this.resetCategories}}
-                        @icon="arrow-rotate-left"
-                        @label="admin.settings.reset"
+                      {{/if}}
+                    {{/let}}
+                  {{/each}}
+                </form.Section>
+              </details>
+            {{else}}
+              <form.Section
+                id={{concat "ai-translations-" group.key}}
+                @title={{i18n
+                  (concat "discourse_ai.translations.sections." group.key)
+                }}
+              >
+                {{#each group.settings as |name|}}
+                  {{#let (this.findSetting name) as |setting|}}
+                    {{#if (this.isSettingVisible setting data)}}
+                      <SettingDefinitionField
+                        @definition={{translationSettingDefinition setting}}
+                        @disabled={{setting.disabled}}
+                        @form={{form}}
                       />
                     {{/if}}
-                  {{/unless}}
-                </div>
-                {{#if this.showCategorySelector}}
-                  <div class="ai-translations__category-selector-row">
-                    <CategorySelector
-                      @categories={{this.categories}}
-                      @onChange={{this.updateCategories}}
-                    />
-                    {{#if this.categoriesChanged}}
-                      <div class="setting-controls">
-                        <DButton
-                          class="ok setting-controls__ok"
-                          @action={{this.saveCategories}}
-                          @ariaLabel="save"
-                          @icon="check"
-                          @isLoading={{this.isSavingCategories}}
-                        />
-                        <DButton
-                          class="cancel setting-controls__cancel"
-                          @action={{this.cancelCategories}}
-                          @ariaLabel="cancel"
-                          @icon="xmark"
-                          @isLoading={{this.isSavingCategories}}
-                        />
-                      </div>
-                    {{else if this.categories.length}}
-                      <DButton
-                        class="btn-default undo setting-controls__undo"
-                        @action={{this.resetCategories}}
-                        @icon="arrow-rotate-left"
-                        @label="admin.settings.reset"
-                      />
-                    {{/if}}
-                  </div>
+                  {{/let}}
+                {{/each}}
+                {{#if (eq group.key "readers")}}
+                  <LinkTo
+                    class="ai-translations__more-settings"
+                    @route="adminConfig.localization.settings"
+                  >
+                    {{i18n "discourse_ai.translations.more_language_settings"}}
+                  </LinkTo>
                 {{/if}}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="setting ai-translations__language-switcher">
-          <label class="checkbox-label">
-            <input
-              checked={{this.languageSwitcherRequested}}
-              disabled={{not this.hasSavedLocales}}
-              type="checkbox"
-              {{on "input" this.toggleLanguageSwitcher}}
-            />
-            <span>{{i18n
-                "discourse_ai.translations.admin_actions.show_language_switcher"
-              }}</span>
-          </label>
-          <div class="desc">{{i18n
-              "discourse_ai.translations.admin_actions.show_language_switcher_description"
-            }}</div>
-        </div>
-        <div class="setting ai-translations__toggle-container">
-          {{#if this.toggleDisabledReason}}
-            <DTooltip
-              class="ai-translations__toggle-disabled-tooltip"
-              @content={{this.toggleDisabledReason}}
-            >
-              <:trigger>
-                <DToggleSwitch
-                  disabled={{this.isToggleDisabled}}
-                  @label="discourse_ai.translations.admin_actions.enable_translations"
-                  @state={{this.translationEnabled}}
-                  {{on "click" this.toggleTranslationEnabled}}
-                />
-              </:trigger>
-            </DTooltip>
-          {{else}}
-            <DToggleSwitch
-              disabled={{this.isToggleDisabled}}
-              @label="discourse_ai.translations.admin_actions.enable_translations"
-              @state={{this.translationEnabled}}
-              {{on "click" this.toggleTranslationEnabled}}
-            />
-          {{/if}}
-        </div>
-      </div>
+              </form.Section>
+            {{/if}}
+          {{/unless}}
+        {{/each}}
+        <form.Actions><form.Submit @label="save" /></form.Actions>
+      </Form>
 
       {{#if this.enabled}}
-        <div class="ai-translations__overview">
+        <div
+          class="ai-translations__overview"
+          {{willDestroy this.resetProgress}}
+        >
           <DAsyncContent
             @asyncData={{this.loadProgress}}
             @context={{this.overviewGeneration}}
@@ -789,87 +667,117 @@ export default class AiTranslations extends Component {
               <AiTranslationModelProgressOverviewSkeleton />
             </:loading>
             <:content as |progress|>
-              <div class="ai-translations__progress-meta">
-                {{#let
-                  (this.backfillStatusMessage progress.targets)
-                  as |backfillStatusMessage|
-                }}
-                  {{#if backfillStatusMessage}}
-                    <div class="ai-translations__stat-item">
-                      <span class="ai-translations__stat-label">
-                        {{backfillStatusMessage}}
-                      </span>
-                    </div>
-                  {{/if}}
-                {{/let}}
-                {{#let
-                  (this.cachedResultsNotice progress.cached_at)
-                  as |cachedResultsNotice|
-                }}
-                  {{#if cachedResultsNotice}}
-                    <div class="ai-translations__cached-results">
-                      {{dIcon "clock-rotate-left"}}
-                      <span>{{cachedResultsNotice}}</span>
-                    </div>
-                  {{/if}}
-                {{/let}}
-              </div>
-
-              <div
-                aria-label={{i18n
-                  "discourse_ai.translations.model_progress.overview_label"
-                }}
-                class="ai-translations__overview-grid"
-              >
-                {{#each progress.targets as |target|}}
-                  <AiTranslationModelProgressOverviewCard
-                    @expanded={{eq this.expandedTargetType target.target_type}}
-                    @onToggle={{this.toggleTarget}}
-                    @target={{target}}
-                  />
-                {{/each}}
-              </div>
-              {{#if this.expandedTargetType}}
-                <div class="ai-translation-model-progress-detail-region">
-                  {{#if this.displayedTargetDetails}}
-                    <div aria-hidden={{this.isDetailStateOverlay}}>
-                      <AiTranslationModelProgressDetailCard
-                        @data={{this.displayedTargetDetails}}
-                      />
-                    </div>
-                  {{/if}}
-                  {{#if this.isLoadingExpandedTargetDetails}}
-                    <div
-                      class="ai-translation-model-progress-detail-state
-                        {{if this.isDetailStateOverlay '--overlay'}}"
-                      role="status"
-                    >
+              {{#if (eq progress.status "computing")}}
+                <div class="ai-translations__computing-state">
+                  <div class="ai-translations__progress-meta">
+                    <span class="ai-translations__computing-notice">
                       {{i18n
-                        "discourse_ai.translations.model_progress.detail.loading"
-                        target=this.expandedTargetTitle
+                        (if
+                          this.overviewPollExhausted
+                          "discourse_ai.translations.model_progress.timeout"
+                          "discourse_ai.translations.model_progress.loading"
+                        )
                       }}
-                    </div>
-                  {{else if this.hasExpandedTargetDetailError}}
-                    <div
-                      class="ai-translation-model-progress-detail-state --error
-                        {{if this.isDetailStateOverlay '--overlay'}}"
-                      role="alert"
-                    >
-                      <span>
-                        {{i18n
-                          "discourse_ai.translations.model_progress.detail.load_error"
-                          target=this.expandedTargetTitle
-                        }}
-                      </span>
+                    </span>
+                    {{#if this.overviewPollExhausted}}
                       <DButton
                         class="btn-default"
-                        @action={{this.retryTargetDetails}}
+                        @action={{this.retryOverviewProgress}}
                         @icon="rotate"
                         @label="discourse_ai.translations.model_progress.detail.retry"
                       />
-                    </div>
-                  {{/if}}
+                    {{/if}}
+                  </div>
+                  {{#unless this.overviewPollExhausted}}
+                    <AiTranslationModelProgressOverviewSkeleton />
+                  {{/unless}}
                 </div>
+              {{else}}
+                <div class="ai-translations__progress-meta">
+                  {{#let
+                    (this.backfillStatusMessage progress.targets)
+                    as |backfillStatusMessage|
+                  }}
+                    {{#if backfillStatusMessage}}
+                      <div class="ai-translations__stat-item">
+                        <span class="ai-translations__stat-label">
+                          {{backfillStatusMessage}}
+                        </span>
+                      </div>
+                    {{/if}}
+                  {{/let}}
+                  {{#let
+                    (this.cachedResultsNotice progress.cached_at)
+                    as |cachedResultsNotice|
+                  }}
+                    {{#if cachedResultsNotice}}
+                      <div class="ai-translations__cached-results">
+                        {{dIcon "clock-rotate-left"}}
+                        <span>{{cachedResultsNotice}}</span>
+                      </div>
+                    {{/if}}
+                  {{/let}}
+                </div>
+
+                <div
+                  aria-label={{i18n
+                    "discourse_ai.translations.model_progress.overview_label"
+                  }}
+                  class="ai-translations__overview-grid"
+                >
+                  {{#each progress.targets as |target|}}
+                    <AiTranslationModelProgressOverviewCard
+                      @expanded={{eq
+                        this.expandedTargetType
+                        target.target_type
+                      }}
+                      @onToggle={{this.toggleTarget}}
+                      @target={{target}}
+                    />
+                  {{/each}}
+                </div>
+                {{#if this.expandedTargetType}}
+                  <div class="ai-translation-model-progress-detail-region">
+                    {{#if this.displayedTargetDetails}}
+                      <div aria-hidden={{this.isDetailStateOverlay}}>
+                        <AiTranslationModelProgressDetailCard
+                          @data={{this.displayedTargetDetails}}
+                        />
+                      </div>
+                    {{/if}}
+                    {{#if this.isLoadingExpandedTargetDetails}}
+                      <div
+                        class="ai-translation-model-progress-detail-state
+                          {{if this.isDetailStateOverlay '--overlay'}}"
+                        role="status"
+                      >
+                        {{i18n
+                          "discourse_ai.translations.model_progress.detail.loading"
+                          target=this.expandedTargetTitle
+                        }}
+                      </div>
+                    {{else if this.hasExpandedTargetDetailError}}
+                      <div
+                        class="ai-translation-model-progress-detail-state --error
+                          {{if this.isDetailStateOverlay '--overlay'}}"
+                        role="alert"
+                      >
+                        <span>
+                          {{i18n
+                            "discourse_ai.translations.model_progress.detail.load_error"
+                            target=this.expandedTargetTitle
+                          }}
+                        </span>
+                        <DButton
+                          class="btn-default"
+                          @action={{this.retryTargetDetails}}
+                          @icon="rotate"
+                          @label="discourse_ai.translations.model_progress.detail.retry"
+                        />
+                      </div>
+                    {{/if}}
+                  </div>
+                {{/if}}
               {{/if}}
             </:content>
           </DAsyncContent>

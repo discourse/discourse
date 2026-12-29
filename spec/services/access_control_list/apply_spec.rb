@@ -22,6 +22,31 @@ RSpec.describe AccessControlList::Apply do
     it { is_expected.to allow_value([Discourse::SYSTEM_USER_ID]).for(:owner_user_ids) }
     it { is_expected.not_to allow_value([0]).for(:owner_user_ids) }
     it { is_expected.not_to allow_value([-2]).for(:owner_user_ids) }
+
+    it "bounds permission entries" do
+      stub_const(AccessControlList, :MAX_ENTRIES, 2) do
+        entries = Array.new(2) { { type: :group, id: 1, permission: "view" } }
+        contract = described_class.new(acl_entries: entries)
+        contract.validate
+        expect(contract.errors[:acl_entries]).to be_empty
+
+        contract.acl_entries = entries + [entries.first]
+        contract.validate
+        expect(contract.errors[:acl_entries]).to be_present
+      end
+    end
+
+    it "bounds owners" do
+      stub_const(AccessControlList, :MAX_OWNERS, 1) do
+        contract = described_class.new(owner_user_ids: [1])
+        contract.validate
+        expect(contract.errors[:owner_user_ids]).to be_empty
+
+        contract.owner_user_ids = [1, 2]
+        contract.validate
+        expect(contract.errors[:owner_user_ids]).to be_present
+      end
+    end
   end
 
   describe ".call" do
@@ -161,6 +186,96 @@ RSpec.describe AccessControlList::Apply do
       end
 
       it { is_expected.to fail_a_policy(:has_no_banned_acl) }
+    end
+
+    context "with mandatory permissions and a bounded final ACL" do
+      before do
+        ApplyAclTargetSpecTarget.stubs(:mandatory_acl).returns(
+          [{ type: :group, id: Group::AUTO_GROUPS[:admins], permission: "manage" }],
+        )
+      end
+
+      it "rejects mandatory permissions that push the replacement over the limit without persisting" do
+        stub_const(AccessControlList, :MAX_ENTRIES, 2) do
+          expect { result }.not_to change { AccessControlList.where(target:).count }
+          expect(result).to fail_a_policy(:has_bounded_acl_entries)
+        end
+      end
+
+      it "roundtrips the final maximum including mandatory permissions through an owner-only update" do
+        stub_const(AccessControlList, :MAX_ENTRIES, 2) do
+          initial_result =
+            described_class.call(
+              params: params.merge(acl_entries: [acl_entries.first]),
+              **dependencies,
+            )
+          expect(initial_result).to run_successfully
+
+          stored_entries =
+            AccessControlList
+              .where(target:)
+              .flattened_list(for_target: target)
+              .reject { |entry| entry[:permission] == Acl::Permissions::OWNER }
+          expect(
+            stored_entries.map { |entry| entry.slice(:type, :id, :permission) },
+          ).to contain_exactly(
+            acl_entries.first,
+            { type: :group, id: Group::AUTO_GROUPS[:admins], permission: "manage" },
+          )
+
+          owner_result =
+            described_class.call(
+              params:
+                params.merge(
+                  acl_entries: stored_entries,
+                  owner_user_ids: [target_owner.id, co_owner.id],
+                ),
+              **dependencies,
+            )
+          expect(owner_result).to run_successfully
+          expect(
+            AccessControlList
+              .where(target:)
+              .flattened_list(for_target: target)
+              .reject { |entry| entry[:permission] == Acl::Permissions::OWNER },
+          ).to contain_exactly(*stored_entries)
+          expect(
+            AccessControlList.find_by!(
+              target:,
+              permission: Acl::Permissions::OWNER,
+            ).allowed_user_ids,
+          ).to contain_exactly(target_owner.id, co_owner.id)
+        end
+      end
+    end
+
+    it "rejects an implicit creator plus a requested co-owner over the final owner limit" do
+      stub_const(AccessControlList, :MAX_OWNERS, 1) do
+        bounded_result = nil
+        expect {
+          bounded_result =
+            described_class.call(
+              params: params.merge(owner_user_ids: [co_owner.id]),
+              **dependencies,
+            )
+        }.not_to change { AccessControlList.where(target:).count }
+        expect(bounded_result).to fail_a_policy(:has_bounded_owners)
+      end
+    end
+
+    it "accepts the creator already requested at the final owner limit" do
+      stub_const(AccessControlList, :MAX_OWNERS, 1) do
+        bounded_result =
+          described_class.call(
+            params: params.merge(owner_user_ids: [target_owner.id]),
+            **dependencies,
+          )
+
+        expect(bounded_result).to run_successfully
+        expect(
+          AccessControlList.find_by!(target:, permission: Acl::Permissions::OWNER).allowed_user_ids,
+        ).to eq([target_owner.id])
+      end
     end
 
     context "when applying an initial ACL" do

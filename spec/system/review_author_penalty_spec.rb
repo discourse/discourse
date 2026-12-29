@@ -37,7 +37,7 @@ describe "Review queue | author penalty" do
       silence_author!
     end
 
-    it "marks the flagged user as silenced" do
+    it "shows that the author is silenced and records the penalty in the timeline" do
       review_page.visit_reviewable(reviewable)
 
       expect(page).to have_css(
@@ -48,12 +48,8 @@ describe "Review queue | author penalty" do
         ".review-item__meta-flagged-user .svg-icon-title[title='This user is silenced.']",
         visible: :all,
       )
-    end
 
-    it "records the penalty in the timeline" do
-      review_page.visit_reviewable(reviewable)
       review_page.click_timeline_tab
-
       expect(page).to have_css(".timeline-event__title", text: "Author silenced automatically")
     end
 
@@ -68,15 +64,6 @@ describe "Review queue | author penalty" do
       )
       expect(author.reload).not_to be_silenced
       expect(reviewable.reload).to be_pending
-    end
-
-    it "names the surviving penalty after an action that keeps it" do
-      review_page.visit_reviewable(reviewable)
-
-      review_page.select_bundled_action(reviewable, "post-delete_and_agree", bundle_index: 1)
-
-      expect(page).to have_css(".fk-d-default-toast__message", text: "spammer99 is still silenced.")
-      expect(author.reload).to be_silenced
     end
 
     it "keeps only the newest undo toast when several flags share an author" do
@@ -99,10 +86,14 @@ describe "Review queue | author penalty" do
       expect(page).to have_css(".reviewable-undo-penalty", count: 1)
     end
 
-    it "offers an undo on that toast" do
+    it "names the surviving silence penalty in a toast and lets the moderator undo it" do
       review_page.visit_reviewable(reviewable)
 
       review_page.select_bundled_action(reviewable, "post-delete_and_agree", bundle_index: 1)
+
+      expect(page).to have_css(".fk-d-default-toast__message", text: "spammer99 is still silenced.")
+      expect(author.reload).to be_silenced
+
       find(".reviewable-undo-penalty").click
 
       expect(page).to have_css(

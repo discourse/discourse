@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";

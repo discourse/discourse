@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ToolbarPopupMenuOptions from "discourse/components/toolbar-popup-menu-options";

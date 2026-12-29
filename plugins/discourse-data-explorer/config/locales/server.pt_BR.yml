@@ -7,14 +7,87 @@
 pt_BR:
   site_settings:
     data_explorer_enabled: "Ativar explorador de dados"
+    data_explorer_ai_queries_enabled: "Ativar a geração de consultas com IA no Data Explorer"
   discourse_ai:
     ai_bot:
+      agents:
+        ai_query_generator:
+          name: "Gerador de consultas do Data Explorer"
+          description: "Gera consultas SQL para o Data Explorer a partir de linguagem natural"
       tool_help:
         find_queries: "Encontrar consultas existentes para Data Explorer que podem ser exemplos úteis"
+        run_sql: "Executa uma consulta SQL e retorna os resultados"
+        submit_query: "Envia a consulta final gerada"
       tool_summary:
         find_queries: "Procurando consultas de exemplo"
+        run_sql: "Executando consulta SQL"
+        submit_query: "Enviando consulta gerada"
       tool_description:
         find_queries: "Foram encontrados exemplos de consultas para %{search}"
+        run_sql: "Consulta SQL executada"
+        submit_query: "Consulta gerada %{name} enviada"
+    tools:
+      catalog_names:
+        get_query: "Obter consulta do Data Explorer"
+        run_query: "Executar consulta do Data Explorer"
+        create_query: "Criar consulta do Data Explorer"
+        update_query: "Atualizar consulta do Data Explorer"
+        delete_query: "Excluir consulta do Data Explorer"
+  discourse_data_explorer:
+    admin_assistant:
+      generating: "Gerando e testando uma consulta"
+      not_allowed: "Somente administradores podem gerar consultas do Data Explorer."
+      invalid_request: "O pedido de consulta está vazio ou é longo demais. Forneça uma descrição mais curta."
+      generation_failed: "Não foi possível gerar a consulta. Tente novamente ou reformule seu pedido."
+      unavailable_prompt: "A geração de consultas do Data Explorer não está disponível nesta conversa. Motivo: %{reason} Quando um administrador pedir para você escrever uma consulta do Data Explorer, informe esse motivo. Não diga apenas que você não tem uma ferramenta nem encaminhe a pessoa para o Data Explorer sem explicar o porquê."
+      availability:
+        available: "A geração de consultas do Data Explorer está disponível. Salvar requer aprovação explícita."
+        restricted: "A geração de consultas do Data Explorer não está disponível neste site."
+        disabled: "O Data Explorer ou o Discourse AI está desativado. Um administrador precisa ativar os plugins necessários antes de gerar consultas."
+        generation_disabled: "A geração de consultas por IA está desativada. Um administrador precisa ativá-la antes de gerar consultas pelo chat."
+        unconfigured: "O modelo de IA de geração de consultas do Data Explorer não está configurado ou não pode ser usado."
+    agent_tools:
+      not_allowed: "Você não tem permissão para fazer isso com consultas do Data Explorer."
+      approval_required: "Alterar uma consulta do Data Explorer requer a aprovação de uma pessoa."
+      database_error: "O Data Explorer não conseguiu concluir esta ação devido a um erro no banco de dados."
+      no_groups: "Nenhum (remove o acesso do grupo)"
+      legacy_request: "Este pedido foi feito antes de uma atualização do Data Explorer e não pode ser salvo. Rejeite-o e pergunte ao assistente novamente."
+      discourse_get_query:
+        help: "Ler uma consulta salva do Data Explorer"
+        summary: "Ler uma consulta do Data Explorer"
+      discourse_run_query:
+        help: "Executar uma consulta salva do Data Explorer"
+        summary: "Executou uma consulta do Data Explorer"
+      discourse_create_query:
+        help: "Salvar uma nova consulta do Data Explorer"
+        summary: "Salvar esta consulta do Data Explorer?"
+      discourse_update_query:
+        help: "Alterar uma consulta salva do Data Explorer"
+        summary: "Alterar esta consulta do Data Explorer?"
+      discourse_delete_query:
+        help: "Excluir uma consulta salva do Data Explorer"
+        summary: "Excluir esta consulta do Data Explorer?"
+    mcp:
+      query_failed: "Não foi possível executar a consulta: %{message}"
+      query_not_found: "Consulta não encontrada"
+      groups_not_found: "Um ou mais grupos não existem."
+      no_changes: "Forneça pelo menos um campo da consulta para atualizar."
+      invalid_fields: "Os campos da consulta não podem conter caracteres nulos. O nome e o SQL não podem estar em branco."
+    ai:
+      error_agent_not_configured: "O agente de IA não está configurado. Verifique as configurações dos recursos de IA."
+      error_no_sql_returned: "A IA não retornou uma consulta SQL válida. Tente novamente ou escreva a consulta manualmente."
+    errors:
+      query_execution_failed: "Não foi possível executar a consulta."
+      tags_contain_comma: "não podem conter vírgulas"
+      tags_exceed_count: "são limitadas a %{max} por consulta, sem contar as tags automáticas"
+      tags_exceed_length: "são limitadas a %{max} caracteres cada"
+      tags_include_custom_tag: "não podem incluir a tag custom, que é reservada para consultas criadas por pessoas usuárias"
+      tags_include_default_tag: "não podem incluir a tag default, que é reservada para consultas do sistema"
+      tool_not_allowed: "Você não tem permissão para usar esta ferramenta"
+    discourse_workflows:
+      sql_action:
+        no_query_selected: "Nenhuma consulta selecionada."
+        no_sql_provided: "Nenhuma consulta SQL fornecida."
   discourse_automation:
     scriptables:
       recurring_data_explorer_result_pm:
@@ -52,3 +125,8 @@ pt_BR:
 
           Relatório criado à(s) %{created_at} (%{timezone})
       upload_appendix: "Apêndice: [%{filename}|anexo](%{short_url})"
+  mcp:
+    oauth:
+      scopes:
+        mcp_data_explorer_read: "Visualizar e executar consultas do Data Explorer"
+        mcp_data_explorer_write: "Criar, editar e excluir consultas do Data Explorer"

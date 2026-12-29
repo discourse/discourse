@@ -22,6 +22,7 @@ pt_BR:
             destroy_rss_polling_feed: excluir feed RSS
             enable_rss_polling_feed: ativar feed RSS
             disable_rss_polling_feed: desativar feed RSS
+            poll_rss_polling_feed: consultar feed RSS agora
       rss_polling:
         feed_settings: Configurações de feed
         discourse_settings: Configurações do Discourse
@@ -33,7 +34,12 @@ pt_BR:
         required_tags_hint: "Esta categoria requer uma destas tags - adicione uma ou tópicos importados serão rejeitados:"
         required_tag_error: 'Adicione pelo menos %{count} tag(s) do grupo "%{tag_group}", caso contrário, tópicos importados serão rejeitados.'
         feed_category_filter: Filtro de categoria
+        feed_category_filter_description: Importar apenas itens cuja categoria no feed contenha este texto (sem diferenciar maiúsculas de minúsculas). Deixe em branco para importar tudo.
+        showing: "Exibindo os primeiros %{count} de %{total} itens."
         feeds:
+          title: Feeds
+          nav_description: Gerenciar os feeds RSS/Atom que são importados para o Discourse.
+          description: Configurar os feeds RSS/Atom que são consultados e importados como tópicos.
           add: Adicionar feed
           add_header: Adicionar feed
           edit_header: Editar feed
@@ -50,8 +56,54 @@ pt_BR:
           enable_success: Feed ativado
           disable_success: Feed desativado
         test:
+          button: Testar feed
           title: Pré-visualizar
+          empty: Este feed não retornou nenhum item.
           dismiss: Descartar
+          would_import: Seria importado
+          summary:
+            would_import: "%{count} seriam importados"
+            already_imported: "%{count} já importados"
+            skipped: "%{count} seriam pulados"
+          already_imported: "Já importado — a consulta atualizaria o <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>tópico existente</a>."
+          already_imported_plain: "Já importado — a consulta atualizaria o tópico existente."
+          skip_reasons:
+            missing_content: Pulado — o item não tem conteúdo.
+            missing_title: Pulado — o item não tem título.
+            invalid_url: Pulado — o item não tem um link válido para importar.
+            category_filter_mismatch: "Pulado — categorias do item: %{categories}"
+            category_filter_mismatch_none: Pulado — o item não tem categorias.
+          errors:
+            fetch_failed: Não foi possível buscar o feed. Verifique se a URL está correta e acessível.
+            parse_failed: A resposta não parece ser um feed RSS ou Atom válido.
+            invalid_feed: Não foi possível ler o feed porque ele está malformado.
+            blank_feed_url: Digite a URL de um feed para testar.
+            category_deleted: A categoria para a qual este feed importa não existe mais. Edite o feed e escolha uma nova categoria.
+            unknown: Não foi possível ler este feed. Ele pode estar temporariamente indisponível ou retornando conteúdo inesperado. Teste o feed para diagnosticar o problema ou verifique os logs para mais detalhes.
         status:
           enabled: Ativados
           disabled: Desativados
+          disabled_note: Não será consultado conforme o agendamento
+        history:
+          recent: Consultas recentes
+          show_older: "Exibir mais %{count} antigas"
+          poll_now: Consultar agora
+          poll_now_dirty: Salve suas alterações antes de consultar.
+          poll_now_disabled: Ative o feed antes de consultar.
+          poll_confirm: Consultar agora buscará este feed e importará ou atualizará tópicos. Continuar?
+          poll_started: Consulta iniciada — a tentativa mais recente aparecerá aqui em breve.
+          empty: Este feed ainda não foi consultado.
+          no_items: Nenhum item foi processado nesta consulta.
+          no_changes: Nenhuma alteração
+          imported_count: "%{count} importados"
+          updated_count: "%{count} atualizados"
+          skipped_count: "%{count} ignorados"
+          failed_count: "%{count} com falha"
+          imported: "Importado como um novo <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>tópico</a>."
+          imported_plain: "Importado como um novo tópico."
+          updated: "Atualizou o <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>tópico existente</a>."
+          updated_plain: "Atualizou o tópico existente."
+          failed: Falha ao importar.
+          failed_reasons:
+            import_rejected: "Não foi possível importar — o item não tem um link válido para importação."
+            import_error: "Não foi possível importar: %{error}"

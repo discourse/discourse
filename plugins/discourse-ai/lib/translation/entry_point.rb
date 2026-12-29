@@ -48,16 +48,13 @@ module DiscourseAi
 
           changed_fields =
             %w[name description].select { |field| category.previous_changes.key?(field) }
+          changed_fields |= ["description"] if category.saved_change_to_description_mode?
 
-          if DiscourseAi::Translation.enabled? && changed_fields.present?
-            Jobs.enqueue(
-              :localize_categories,
-              category_id: category.id,
-              fields: changed_fields,
-              limit: 1,
-              force: true,
-            )
-          end
+          enqueue_category_localization(category, changed_fields)
+        end
+
+        plugin.on(:category_description_changed) do |category|
+          enqueue_category_localization(category, ["description"])
         end
 
         plugin.on(:tag_updated) do |tag|
@@ -85,6 +82,20 @@ module DiscourseAi
 
         plugin.add_to_serializer(:current_user, :in_any_content_localization_allowed_groups) do
           object.in_any_groups?(SiteSetting.content_localization_allowed_groups_map)
+        end
+      end
+
+      private
+
+      def enqueue_category_localization(category, fields)
+        if DiscourseAi::Translation.enabled? && fields.present?
+          Jobs.enqueue(
+            :localize_categories,
+            category_id: category.id,
+            fields:,
+            limit: 1,
+            force: true,
+          )
         end
       end
     end

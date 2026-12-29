@@ -34,6 +34,9 @@ ko:
           title: "글꼴 시스템"
         colors:
           title: "색상"
+        design_variables:
+          type: "형식"
+          default: "기본"
         icons:
           title: "아이콘"
           full_list: "Font Awesome Icons의 전체 목록보기"
@@ -105,6 +108,10 @@ ko:
           title: "헤더 아이콘"
         spinners:
           title: "스피너"
+        pill:
+          neutral: "내일"
+          locked: "읽기 전용"
+          category_name: "스태프"
         empty_state:
           title: "빈 상태"
         tooltips:

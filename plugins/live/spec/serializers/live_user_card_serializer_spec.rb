@@ -44,8 +44,23 @@ RSpec.describe UserCardSerializer do
       expect(serialize(target, viewer)[:live_can_call]).to eq(false)
     end
 
-    it "is omitted entirely when direct calls are disabled (the default)" do
+    it "is false for a silenced viewer, except for staff targets who are exempt" do
+      SiteSetting.live_direct_calls_allowed_groups = Group::AUTO_GROUPS[:trust_level_2]
+      viewer.update!(silenced_till: 1.year.from_now)
+      admin = Fabricate(:admin)
+
+      expect(serialize(target, viewer)[:live_can_call]).to eq(false)
+      expect(serialize(admin, viewer)[:live_can_call]).to eq(true)
+    end
+
+    it "is included for staff by default and omitted for non-staff or when disabled" do
+      admin = Fabricate(:admin)
+
+      expect(serialize(target, admin)[:live_can_call]).to eq(true)
       expect(serialize(target, viewer)).not_to have_key(:live_can_call)
+
+      SiteSetting.live_direct_calls_allowed_groups = ""
+      expect(serialize(target, admin)).not_to have_key(:live_can_call)
     end
   end
 end

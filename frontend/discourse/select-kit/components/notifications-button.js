@@ -1,6 +1,7 @@
 import { computed, setProperties } from "@ember/object";
 import { classNames } from "@ember-decorators/component";
 import { allLevels, buttonDetails } from "discourse/lib/notification-levels";
+import { deprecateRetiredSelectKitRender } from "discourse/lib/select-kit-retired-families";
 import DropdownSelectBoxComponent from "discourse/select-kit/components/dropdown-select-box";
 import {
   pluginApiIdentifiers,
@@ -20,6 +21,11 @@ import NotificationsButtonRow from "./notifications-button/notifications-button-
 export default class NotificationsButton extends DropdownSelectBoxComponent {
   content = allLevels;
   nameProperty = "key";
+
+  init() {
+    super.init(...arguments);
+    deprecateRetiredSelectKitRender(this);
+  }
 
   @computed("value")
   get buttonForValue() {

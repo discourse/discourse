@@ -48,9 +48,6 @@ gl:
         save: "Gardar canle"
         cancel: "Cancelar"
         provider: "Fornecedor"
-        channel_validation:
-          ok: "Correcto"
-          fail: "Formato incorrecto"
       edit_rule_modal:
         cancel: Cancelar
         provider: Fornecedor

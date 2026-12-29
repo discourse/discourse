@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import TagList from "discourse/components/tag-list";
 import { i18n } from "discourse-i18n";
 

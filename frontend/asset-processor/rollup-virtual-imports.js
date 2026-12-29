@@ -1,11 +1,4 @@
-const SUPPORTED_FILE_EXTENSIONS = [
-  ".js",
-  ".js.es6",
-  ".hbs",
-  ".gjs",
-  ".ts",
-  ".gts",
-];
+const SUPPORTED_FILE_EXTENSIONS = [".js", ".gjs", ".ts", ".gts"];
 
 const IS_CONNECTOR_REGEX = /(^|\/)connectors\//;
 
@@ -36,7 +29,7 @@ function isEagerModule(compatModuleName) {
 }
 
 export function stripExtension(filename) {
-  return filename.replace(/\.[^\.]+(\.es6)?$/, "");
+  return filename.replace(/\.[^.]+$/, "");
 }
 
 function normalizeModules(moduleFilenames, label) {
@@ -58,32 +51,16 @@ function normalizeModules(moduleFilenames, label) {
       continue;
     }
 
-    const filenameWithoutExtension = stripExtension(moduleFilename);
-
-    let compatModuleName = filenameWithoutExtension;
-
-    if (moduleFilename.match(IS_CONNECTOR_REGEX)) {
-      const isTemplate = moduleFilename.endsWith(".hbs");
-      const isInTemplatesDirectory = moduleFilename.match(/(^|\/)templates\//);
-
-      if (isTemplate && !isInTemplatesDirectory) {
-        compatModuleName = compatModuleName.replace(
-          IS_CONNECTOR_REGEX,
-          "$1templates/connectors/"
-        );
-      } else if (!isTemplate && isInTemplatesDirectory) {
-        compatModuleName = compatModuleName.replace(/(^|\/)templates\//, "$1");
-      }
-    }
-
-    const importPath = filenameWithoutExtension.match(IS_CONNECTOR_REGEX)
-      ? moduleFilename
-      : filenameWithoutExtension;
+    const importPath = stripExtension(moduleFilename);
 
     if (seen.has(importPath)) {
       continue;
     }
     seen.add(importPath);
+
+    const compatModuleName = IS_CONNECTOR_REGEX.test(importPath)
+      ? importPath.replace(/(^|\/)templates\//, "$1")
+      : importPath;
 
     records.push({ importPath, compatModuleName });
   }
@@ -213,11 +190,33 @@ export default {
       labelFor(opts)
     );
 
-    // QUnit only finds a test by running the module that registers it, so tests stay eager.
     if (entrypointName === "test" || !frontendConfig?.staticModules) {
-      const { lines, identifiers } = renderImports(records);
+      const isTest = entrypointName === "test";
+
+      // Evaluating a test file registers its tests, so it loads only when the runner selects it.
+      // Helpers stay eager.
+      const lazy = isTest
+        ? records.filter((record) => record.compatModuleName.endsWith("-test"))
+        : [];
+
+      const { lines, identifiers } = renderImports(
+        records.filter((record) => !lazy.includes(record))
+      );
+
+      for (const record of lazy) {
+        identifiers.set(record, `() => import("./${record.importPath}")`);
+      }
+
+      // The test page loads the other entrypoints anyway. Importing them tells rollup their modules
+      // are present for every test file, so it doesn't split them by which test files use them.
+      const siblings = isTest
+        ? Object.keys(opts.entrypoints ?? {})
+            .filter((name) => name !== "test")
+            .map((name) => `import "virtual:entrypoint:${name}";`)
+        : [];
 
       return [
+        ...siblings,
         ...lines,
         ...warnings,
         ...renderMap("compatModules", records, identifiers),
@@ -304,6 +303,16 @@ export default {
       "export default routeCompatModules;",
       "",
     ].join("\n");
+  },
+  "virtual:loader-globals": () => {
+    return cleanMultiline(`
+      import { deprecatedLoaderGlobal } from "discourse/lib/-internals/loader-globals";
+
+      export const require = /*#__PURE__*/ deprecatedLoaderGlobal("require");
+      export const requirejs = /*#__PURE__*/ deprecatedLoaderGlobal("requirejs");
+      export const requireModule = /*#__PURE__*/ deprecatedLoaderGlobal("requireModule");
+      export const define = /*#__PURE__*/ deprecatedLoaderGlobal("define");
+    `);
   },
   "virtual:theme": ({ themeId }) => {
     return cleanMultiline(`

@@ -33,7 +33,6 @@ export default <template>
     </DPageHeader>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="admin-above-plugins-index"
       @outletArgs={{lazyHash model=@controller.model}}
     />
@@ -57,7 +56,6 @@ export default <template>
 
     <span>
       <PluginOutlet
-        @connectorTagName="div"
         @name="admin-below-plugins-index"
         @outletArgs={{lazyHash model=@controller.model}}
       />

@@ -15,7 +15,7 @@ export interface PendingPostFields {
   created_by_id: number | null;
   avatar_template: string | null;
   username: string | null;
-  name: string | null;
+  name?: string | null;
   topic_url: string | null;
   raw_text: string | null;
   title: string | null;

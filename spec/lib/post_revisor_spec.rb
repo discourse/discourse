@@ -39,6 +39,68 @@ describe PostRevisor do
     end
   end
 
+  describe "rendering user" do
+    it "updates the persisted rendering user when a human changes the raw" do
+      previous_rendering_user = Fabricate(:user)
+      editor = Fabricate(:user, refresh_auto_groups: true)
+      post = Fabricate(:post, user: admin, wiki: true)
+
+      post.rendering_user_id = previous_rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          editor,
+          { raw: "#{post.raw}\n\nEdited by another human." },
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      expect(post.reload.rendering_user_id).to eq(editor.id)
+    end
+
+    it "preserves the existing rendering user for a mechanical system raw rewrite" do
+      rendering_user = Fabricate(:user)
+      post = Fabricate(:post, user: admin)
+
+      post.rendering_user_id = rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          Discourse.system_user,
+          { raw: "#{post.raw}\n\nMechanically rewritten content." },
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      post.reload
+
+      expect(post.last_editor_id).to eq(Discourse::SYSTEM_USER_ID)
+      expect(post.rendering_user_id).to eq(rendering_user.id)
+    end
+
+    it "uses an explicit rendering user for an automated raw rewrite" do
+      previous_rendering_user = Fabricate(:user)
+      rendering_user = Fabricate(:user)
+      post = Fabricate(:post, user: admin)
+
+      post.rendering_user_id = previous_rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          admin,
+          { raw: "#{post.raw}\n\nAutomatically rewritten content." },
+          rendering_user_id: rendering_user.id,
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      expect(post.reload.rendering_user_id).to eq(rendering_user.id)
+    end
+  end
+
   describe "editing category" do
     it "triggers the :post_edited event with topic_changed?" do
       category = Fabricate(:category)
@@ -117,6 +179,75 @@ describe PostRevisor do
 
       post.revise(post.user, category_id: new_category.id, tags: ["test_tag"])
       expect(post.reload.topic.category_id).to eq(new_category.id)
+    end
+
+    it "counts a mandatory parent towards the new category's required tag group" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      parent = Fabricate(:tag)
+      child = Fabricate(:tag, name: "child")
+      Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      required_group = Fabricate(:tag_group, tags: [parent])
+      category =
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      post = create_post
+
+      expect(post.revise(post.user, category_id: category.id, tags: [child.name.upcase])).to eq(
+        true,
+      )
+      expect(post.reload.topic.category).to eq(category)
+      expect(post.topic.tags).to contain_exactly(child, parent)
+    end
+
+    it "only counts a new mandatory parent when the editor resubmits the child and can tag" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      child = Fabricate(:tag)
+      parent = Fabricate(:tag)
+      post = create_post(tags: [child.name])
+      group = Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      category =
+        Fabricate(
+          :category,
+          allowed_tag_groups: [group.name],
+          allow_global_tags: false,
+          minimum_required_tags: 2,
+        )
+
+      expect(post.revise(post.user, category_id: category.id)).to eq(false)
+      expect(post.reload.topic.category).not_to eq(category)
+
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:staff]
+      changes = { category_id: category.id, tags: [child.name] }
+      expect(post.revise(post.user, changes)).to eq(false)
+      expect(post.reload.topic.category).not_to eq(category)
+      expect(post.topic.tags).to contain_exactly(child)
+
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      expect(post.revise(post.user, changes)).to eq(true)
+      expect(post.reload.topic.category).to eq(category)
+      expect(post.topic.tags).to contain_exactly(child, parent)
+    end
+
+    it "skips the tag change event when the resolved tags are already on the topic" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      child = Fabricate(:tag)
+      parent = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      post = create_post(tags: [child.name])
+      category = Fabricate(:category, minimum_required_tags: 2)
+
+      events =
+        DiscourseEvent.track_events(:topic_tags_changed) do
+          post.revise(post.user, category_id: category.id, tags: [child.name])
+        end
+
+      expect(post.reload.topic.category).to eq(category)
+      expect(post.topic.tags).to contain_exactly(child, parent)
+      expect(events).to be_empty
     end
 
     it "allows category change with localized tags" do
@@ -306,6 +437,49 @@ describe PostRevisor do
         SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff]
       end
 
+      it "keeps only names visible to configured whisper readers and staff email readers" do
+        helpers = Fabricate(:group)
+        helper_tag = Fabricate(:tag)
+        staff_tag = Fabricate(:tag)
+        Fabricate(:tag_group, tags: [helper_tag], permissions: { helpers.name => 1 })
+        Fabricate(:tag_group, tags: [staff_tag], permissions: { "staff" => 1 })
+        private_category = Fabricate(:private_category, group: helpers)
+        public_category = Fabricate(:category)
+        post.topic.update!(category: private_category)
+        SiteSetting.whispers_allowed_groups = helpers.id.to_s
+
+        post_revisor.revise!(
+          admin,
+          tags: [helper_tag.name, staff_tag.name, tag1.name],
+          category_id: public_category.id,
+        )
+
+        expect(post.topic.reload.tags).to contain_exactly(helper_tag, staff_tag, tag1)
+        expect(post.topic.category).to eq(public_category)
+        tag_whisper = post.topic.posts.find_by!(action_code: "tags_changed")
+        expect(tag_whisper.raw).to eq(I18n.t("topic_tag_changed.added", added: "##{tag1.name}"))
+        expect(Array(tag_whisper.custom_fields["tags_added"])).to eq([tag1.name])
+        expect(post.topic.posts.find_by!(action_code: "category_changed").raw).to eq(
+          I18n.t("topic_category_changed_to", to: "##{public_category.slug_ref}"),
+        )
+      end
+
+      it "does not create change whispers when no changed names are visible to every reader" do
+        helpers = Fabricate(:group)
+        hidden_tag = Fabricate(:tag)
+        Fabricate(:tag_group, tags: [hidden_tag], permissions: { helpers.name => 1 })
+        old_category = Fabricate(:private_category, group: helpers)
+        new_category = Fabricate(:private_category, group: helpers)
+        post.topic.update!(category: old_category)
+        SiteSetting.whispers_allowed_groups = helpers.id.to_s
+
+        post_revisor.revise!(admin, tags: [hidden_tag.name], category_id: new_category.id)
+
+        expect(post.topic.reload.tags).to contain_exactly(hidden_tag)
+        expect(post.topic.category).to eq(new_category)
+        expect(post.topic.posts.where(action_code: %w[tags_changed category_changed])).not_to exist
+      end
+
       it "Creates a small_action post with correct translation when both adding and removing tags" do
         post.topic.update!(tags: [tag1])
 
@@ -335,6 +509,7 @@ describe PostRevisor do
       end
 
       it "Creates a small_action post with correct translation when removing tags" do
+        tag1.update!(name: "first-İstanbul-猫")
         post.topic.update!(tags: [tag1, tag2])
 
         expect { post_revisor.revise!(admin, tags: []) }.to change {
@@ -346,20 +521,62 @@ describe PostRevisor do
         )
       end
 
-      it "suffixes a tag hashtag that collides with a category slug" do
-        Fabricate(:category, slug: tag1.name)
+      it "keeps tag references from exposing a private category with the same slug" do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        group = Fabricate(:group)
+        admin.groups << group
+        category = Fabricate(:private_category, group:, slug: tag1.name)
         post.topic.update!(tags: [])
 
         post_revisor.revise!(admin, tags: [tag1.name])
 
-        expect(post.topic.ordered_posts.last.raw).to eq(
-          I18n.t("topic_tag_changed.added", added: "##{tag1.name}::tag"),
-        )
+        whisper = post.topic.ordered_posts.last
+        expect(whisper.raw).to eq(I18n.t("topic_tag_changed.added", added: "##{tag1.name}::tag"))
+        expect(whisper.cooked).to include('data-type="tag"')
+        expect(whisper.cooked).not_to include(category.name)
       end
 
-      it "Creates a small_action post when category is changed" do
-        current_category = post.topic.category
-        category = Fabricate(:category)
+      it "does not cook a private category through Markdown emphasis between tag names" do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        group = Fabricate(:group)
+        admin.groups << group
+        category = Fabricate(:private_category, group:, slug: "secret-project")
+        tags = [Fabricate(:tag, name: "_a"), Fabricate(:tag, name: "secret-project_")]
+        post.topic.update!(tags: [])
+        expect(PrettyText.cook("#secret-project", user_id: admin.id)).to include(category.name)
+
+        post_revisor.revise!(admin, tags: tags.map(&:name))
+
+        whisper = post.topic.posts.find_by!(action_code: "tags_changed")
+        expect(whisper.cooked).not_to include(category.name)
+      end
+
+      it "does not cook a private category from legacy tag markup" do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        group = Fabricate(:group)
+        admin.groups << group
+        category = Fabricate(:private_category, group:, slug: "collision")
+        names = ["#collision", "&num;collision", "`#collision", "first tag"]
+        names.each { |name| Fabricate(:tag, name:) }
+        post.topic.update!(tags: [])
+        expect(PrettyText.cook("&num;collision", user_id: admin.id)).to include(category.name)
+
+        post_revisor.revise!(admin, tags: names)
+
+        whisper = post.topic.posts.find_by!(action_code: "tags_changed")
+        expect(whisper.raw).to include(
+          "` #collision `",
+          "` &num;collision `",
+          "`` `#collision ``",
+          "first tag",
+        )
+        expect(whisper.cooked).not_to include(category.name)
+      end
+
+      it "keeps category names when staff have access through their role groups" do
+        current_category = Fabricate(:category, permissions: { admins: :full, moderators: :full })
+        category = Fabricate(:category, permissions: { admins: :full, moderators: :full })
+        post.topic.update!(category: current_category)
 
         expect { post_revisor.revise!(admin, category_id: category.id) }.to change {
           Post.where(topic_id: post.topic_id, action_code: "category_changed").count
@@ -406,6 +623,23 @@ describe PostRevisor do
         fab!(:pm, :private_message_topic)
         let(:first_post) { create_post(user: admin, topic: pm, allow_uncategorized_topics: false) }
 
+        it "does not name tags that whisper readers cannot see on the PM" do
+          SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:admins]
+          pm.topic_allowed_users.create!(user: moderator)
+
+          PostRevisor.new(first_post).revise!(admin, tags: [tag1.name])
+
+          expect(pm.reload.tags).to contain_exactly(tag1)
+          expect(pm.posts.where(action_code: "tags_changed")).not_to exist
+
+          SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:staff]
+          PostRevisor.new(first_post).revise!(admin, tags: [tag1.name, tag2.name])
+
+          expect(pm.posts.find_by!(action_code: "tags_changed").raw).to eq(
+            I18n.t("topic_tag_changed.added", added: "##{tag2.name}"),
+          )
+        end
+
         fab!(:category) { Fabricate(:category, topic_count: 1) }
         it "Does not create a category change small_action post when converting to a topic" do
           expect do
@@ -424,6 +658,28 @@ describe PostRevisor do
 
       post.reload
       expect(post.locale).to eq("ja")
+    end
+
+    it "destroys localizations in the new language when the editor can localize the post" do
+      SiteSetting.content_localization_enabled = true
+      post = Fabricate(:post, locale: "en")
+      Fabricate(:post_localization, post:, locale: "ja")
+      es_localization = Fabricate(:post_localization, post:, locale: "es")
+
+      PostRevisor.new(post).revise!(Fabricate(:admin), locale: "ja")
+
+      expect(post.localizations.reload).to contain_exactly(es_localization)
+    end
+
+    it "keeps localizations when the editor cannot localize the post" do
+      SiteSetting.content_localization_enabled = true
+      post = Fabricate(:post, locale: "en", wiki: true)
+      ja_localization = Fabricate(:post_localization, post:, locale: "ja")
+
+      PostRevisor.new(post).revise!(Fabricate(:user, trust_level: TrustLevel[1]), locale: "ja")
+
+      expect(post.reload.locale).to eq("ja")
+      expect(post.localizations.reload).to contain_exactly(ja_localization)
     end
 
     it "keeps the topic locale unchanged when editing the first post locale" do
@@ -465,10 +721,18 @@ describe PostRevisor do
         expect(reply.reload.post_type).to eq(Post.types[:regular])
       end
 
-      it "allows changing a post to a whisper" do
-        expect(opening_post.revise(admin, post_type: Post.types[:whisper])).to eq(true)
+      it "allows changing a reply to a whisper" do
+        expect(reply.revise(admin, post_type: Post.types[:whisper])).to eq(true)
 
-        expect(opening_post.reload).to be_whisper
+        expect(reply.reload).to be_whisper
+      end
+
+      it "rejects changing the first post to a whisper when validations are skipped" do
+        expect(
+          opening_post.revise(admin, { post_type: Post.types[:whisper] }, skip_validations: true),
+        ).to eq(false)
+
+        expect(opening_post.reload.post_type).to eq(Post.types[:regular])
       end
     end
 
@@ -948,6 +1212,12 @@ describe PostRevisor do
         expect(category.description).to be_blank
       end
 
+      it "can sync the category description without revising the post" do
+        post.update_column(:cooked, "<p>#{new_description}</p>")
+        post_revisor.update_category_description
+        expect(category.reload.description).to eq(new_description)
+      end
+
       context "with one paragraph description" do
         before do
           post_revisor.revise!(post.user, raw: new_description)
@@ -1098,6 +1368,53 @@ describe PostRevisor do
 
       it "doesn't allow images to be inserted" do
         expect(post.errors).to be_present
+      end
+    end
+
+    describe "watched words needing approval across the title and body" do
+      before do
+        Fabricate(:watched_word, word: "bad word", action: WatchedWord.actions[:require_approval])
+      end
+
+      let(:title) { "This is an ordinary title" }
+      let(:raw) { "Some ordinary body text" }
+      let(:title_ending_bad) { "This is an ordinary title, bad" }
+      let(:raw_starting_word) { "word up, this is the body" }
+
+      def revise(from: {}, to: {})
+        topic = Fabricate(:topic, user:, title: from[:title] || title)
+        post = Fabricate(:post, topic:, user:, raw: from[:raw] || raw)
+        PostRevisor.new(post, topic).revise!(user, to)
+      end
+
+      it "rejects title edits completing them" do
+        expect(revise(from: { raw: raw_starting_word }, to: { title: title_ending_bad })).to eq(
+          false,
+        )
+      end
+
+      it "rejects body edits completing them" do
+        expect(revise(from: { title: title_ending_bad }, to: { raw: raw_starting_word })).to eq(
+          false,
+        )
+      end
+
+      it "rejects title and body edits completing them" do
+        expect(revise(to: { title: title_ending_bad, raw: raw_starting_word })).to eq(false)
+      end
+
+      it "accepts edits keeping them" do
+        expect(
+          revise(
+            from: {
+              title: title_ending_bad,
+              raw: raw_starting_word,
+            },
+            to: {
+              raw: "#{raw_starting_word}, edited",
+            },
+          ),
+        ).to eq(true)
       end
     end
 

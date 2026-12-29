@@ -15,7 +15,7 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
 
   let(:facade) { described_class.new(data_table) }
 
-  let!(:row_1) do
+  let(:row_1) do
     insert_data_table_row(
       data_table,
       {
@@ -27,7 +27,7 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
     )
   end
 
-  let!(:row_2) do
+  let(:row_2) do
     insert_data_table_row(
       data_table,
       {
@@ -39,18 +39,27 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
     )
   end
 
-  let!(:row_3) do
+  let(:row_3) do
     insert_data_table_row(
       data_table,
       { "email" => "carol_data@example.com", "score" => nil, "active" => nil },
     )
   end
 
-  let!(:row_4) do
+  let(:row_4) do
     insert_data_table_row(
       data_table,
       { "email" => "50%off@example.com", "score" => 50, "active" => true },
     )
+  end
+
+  before do |example|
+    next if example.metadata[:without_sample_rows]
+
+    row_1
+    row_2
+    row_3
+    row_4
   end
 
   def build_query(
@@ -83,6 +92,19 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
 
       expect(query).to be_invalid
       expect(query.errors.full_messages).to include("Unknown column name 'missing'")
+    end
+
+    it "validates sort_by and sort_direction" do
+      expect(build_query(sort_by: "id", sort_direction: "DESC")).to be_valid
+      expect(build_query(sort_by: "created_at", sort_direction: "asc")).to be_valid
+
+      bad_column = build_query(sort_by: "nonexistent")
+      expect(bad_column).to be_invalid
+      expect(bad_column.errors.full_messages).to include(/Invalid sort column/)
+
+      bad_direction = build_query(sort_by: "score", sort_direction: "sideways")
+      expect(bad_direction).to be_invalid
+      expect(bad_direction.errors.full_messages).to include(/Invalid sort direction/)
     end
   end
 
@@ -138,6 +160,37 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
 
       expect(result[:count]).to eq(1)
       expect(result[:rows].first["_total_count"]).to eq(7)
+    end
+  end
+
+  describe "#each_batch" do
+    it "matches grid ordering across batch boundaries for ties, nulls and sub-second timestamps" do
+      %w[.100000 .200000].each do |fraction|
+        insert_data_table_row(
+          data_table,
+          "score" => 60,
+          "active" => false,
+          "joined_at" => "2024-01-12T10:00:00#{fraction}Z",
+        )
+      end
+      insert_data_table_row(data_table, "score" => nil)
+
+      sorts = [
+        [nil, nil],
+        %w[id desc],
+        %w[score asc],
+        %w[score desc],
+        %w[active asc],
+        %w[joined_at desc],
+      ]
+      stub_const(described_class, :BATCH_SIZE, 1) do
+        sorts.each do |column, direction|
+          query = build_query(sort_by: column, sort_direction: direction)
+          rows = []
+          facade.each_batch(query) { |batch| rows.concat(batch) }
+          expect(rows).to eq(facade.query(query)[:rows])
+        end
+      end
     end
   end
 
@@ -621,7 +674,7 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
   end
 
   describe "statement timeout" do
-    it "preserves the connection timeout after successful batch statistics" do
+    it "preserves the connection timeout after successful batch statistics", :without_sample_rows do
       DB.exec("SET LOCAL statement_timeout = '2s'")
 
       described_class.batch_stats([data_table.id])

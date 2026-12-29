@@ -56,12 +56,12 @@ class NestedTopic::ShowContext
   end
 
   def fetch_target_post(params:, topic_view:, loader:)
-    # apply_visibility unscopes deleted_at and filters by visible_post_types,
-    # matching the rest of the tree-loading code. Without this, a link to a
-    # since-soft-deleted post (e.g. a stale last_read_post_number from
-    # suggested topics) would 404 even though the deleted_post_placeholder
-    # path in the serializer is designed to render it.
-    loader.apply_visibility(topic_view.topic.posts).find_by(post_number: params.target_post_number)
+    # Keep deleted placeholders and post-type visibility consistent with the tree.
+    loader
+      .apply_visibility(topic_view.topic.posts)
+      .where("post_number <= ?", params.target_post_number)
+      .order(post_number: :desc)
+      .first
   end
 
   def should_walk_ancestors(params:, target_post:)
@@ -130,7 +130,8 @@ class NestedTopic::ShowContext
   end
 
   def prepare_posts(loader:, preloader:, target_post:, ancestors:, siblings_map:, tree_posts:)
-    all_posts = [loader.op_post, target_post] + ancestors + siblings_map.values.flatten + tree_posts
+    all_posts =
+      ([loader.op_post, target_post] + ancestors + siblings_map.values.flatten + tree_posts).compact
     all_posts.uniq!(&:id)
 
     preloader.prepare(all_posts)
@@ -154,7 +155,12 @@ class NestedTopic::ShowContext
   )
     context[:response] = {
       topic: serializer.serialize_topic,
-      op_post: serializer.serialize_post(loader.op_post, reply_counts, descendant_counts),
+      op_post:
+        (
+          if loader.op_post
+            serializer.serialize_post(loader.op_post, reply_counts, descendant_counts)
+          end
+        ),
       ancestor_chain:
         ancestors.map { |a| serializer.serialize_post(a, reply_counts, descendant_counts) },
       ancestors_truncated: ancestors_truncated,

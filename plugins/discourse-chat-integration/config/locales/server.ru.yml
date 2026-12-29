@@ -19,8 +19,10 @@ ru:
     chat_integration_slack_transcript_quote: Помещать slack-содержимое в теги [quote]?
     errors:
       chat_integration_slack_api_configs_are_empty: "Вы должны ввести либо исходящий URL-адрес вебхука, либо токен доступа"
+      chat_integration_telegram_api_base_url_invalid: "Базовый URL-адрес API Telegram должен быть действительным HTTPS-адресом без учётных данных, строки запроса и фрагмента"
     chat_integration_telegram_enabled: "Включить чат-интеграцию с Telegram"
     chat_integration_telegram_access_token: "Токен доступа вашего бота от Telegram"
+    chat_integration_telegram_api_base_url: "Базовый URL-адрес для запросов к Telegram Bot API. Меняйте его, только если запросы направляются через доверенный HTTPS-прокси. Хосты в частных сетях также нужно добавить в настройку сайта 'allowed internal hosts'."
     chat_integration_telegram_excerpt_length: "Размер сообщения в Telegram"
     chat_integration_telegram_enable_slash_commands: "Разрешить управление подписками Telegram с помощью 'slash commands'"
     chat_integration_discord_enabled: "Включить провайдера для чат-интеграции c Discord"
@@ -62,12 +64,21 @@ ru:
   dashboard:
     problem:
       channel_errors: "В некоторых каналах интеграции чата обнаружены ошибки. Для получения дополнительной информации посетите раздел <a href='%{base_path}/admin/plugins/discourse-chat-integration'>интеграции чата</a>."
+      telegram_webhook_secret_missing: "Слеш-команды Telegram перестали работать, так как изменился токен доступа Telegram или была отключена интеграция чата. Отключите поставщика Telegram и настройте его заново в <a href='%{base_path}/admin/plugins/discourse-chat-integration'>разделе интеграции чата</a>."
   discourse_automation:
     scriptables:
       send_slack_message:
         title: Отправить Slack-сообщение
       send_chat_integration_message:
         title: Отправка сообщения с помощью плагина Chat-Integration
+  discourse_workflows:
+    errors:
+      send_chat_integration_message:
+        channel_not_found: "Канал не найден: %{channel_id}"
+        provider_disabled: "Поставщик интеграции чата отключён или отсутствует: %{provider}"
+        provider_failed: "Поставщику %{provider} не удалось отправить сообщение"
+        provider_failed_with_details: "Поставщику %{provider} не удалось отправить сообщение: %{details}"
+        message_required: "Требуется сообщение"
   chat_integration:
     all_categories: "(все категории)"
     deleted_category: "(удаленный раздел)"

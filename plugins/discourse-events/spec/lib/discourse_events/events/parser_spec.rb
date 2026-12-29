@@ -402,4 +402,24 @@ describe DiscourseEvents::Events::Parser do
       expect(present("Room 5")).to eq("Room 5")
     end
   end
+
+  describe ".extract_events" do
+    it "keeps restricted category hashtags raw in parsed events on public topics" do
+      SiteSetting.discourse_events_enabled = true
+      SiteSetting.discourse_post_event_enabled = true
+      admin = Fabricate(:admin)
+      public_category = Fabricate(:category)
+      restricted_category = Fabricate(:private_category, group: Fabricate(:group))
+
+      post = create_post(user: admin, category: public_category, raw: <<~MD)
+        [event start="2026-12-30 10:00"]
+        Review ##{restricted_category.slug}
+        [/event]
+      MD
+
+      events = described_class.extract_events(post)
+      expect(events.first[:description]).not_to include(restricted_category.name)
+      expect(events.first[:description]).to include("##{restricted_category.slug}")
+    end
+  end
 end

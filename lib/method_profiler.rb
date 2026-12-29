@@ -102,7 +102,7 @@ class MethodProfiler
     Thread.current[:_method_profiler] = transfer ||
       {
         __start: Process.clock_gettime(Process::CLOCK_MONOTONIC),
-        __start_gc_heap_live_slots: GC.stat[:heap_live_slots],
+        __start_gc_heap_live_slots: GC.stat(:heap_live_slots),
       }
   end
 
@@ -157,9 +157,7 @@ class MethodProfiler
         MethodProfiler.patch(Redis::Client, %i[call_v], :redis)
         MethodProfiler.patch(RedisClient::RubyConnection, %i[call_pipelined], :redis)
 
-        MethodProfiler.patch(Net::HTTP, [:request], :net, no_recurse: true)
-
-        MethodProfiler.patch(Excon::Connection, [:request], :net)
+        MethodProfiler.patch(Net::HTTP, [:request], :net, no_recurse: true) # rubocop:disable Discourse/UseSafeHttpClient
         true
       end
   end

@@ -10,7 +10,6 @@ nl:
     support:
       name: "Steunen"
       title: "steunen"
-      description: "Waar leden vragen kunnen stellen en antwoorden kunnen markeren als oplossingen."
   discourse_solved:
     category_type:
       allow_accepted_answers:

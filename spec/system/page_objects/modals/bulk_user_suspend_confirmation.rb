@@ -3,7 +3,16 @@
 module PageObjects
   module Modals
     class BulkUserSuspendConfirmation < Base
+      include SystemHelpers
+
       MODAL_SELECTOR = ".bulk-user-suspend-confirmation"
+
+      def wait_for_progress_subscription
+        # The first poll starts at the latest message and skips any progress already published.
+        wait_for_browser_condition(<<~JS)
+          MessageBus.callbacks.some((callback) => callback.channel === "/bulk-user-suspend" && callback.last_id >= 0)
+        JS
+      end
 
       def confirm
         confirm_button.click
@@ -24,6 +33,12 @@ module PageObjects
       end
 
       def set_future_date(date)
+        if SiteSetting.enable_new_select_controls
+          return(
+            PageObjects::Components::UiKit::DSelect.at(".future-date-input .d-select").select(date)
+          )
+        end
+
         select = PageObjects::Components::SelectKit.new(".future-date-input details")
         select.expand
         select.select_row_by_value(date)

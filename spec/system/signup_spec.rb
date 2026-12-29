@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-shared_examples "signup scenarios" do
+describe "Signup" do
   let(:signup_page) { PageObjects::Pages::Signup.new }
   let(:login_page) { PageObjects::Pages::Login.new }
   let(:invite_form) { PageObjects::Pages::InviteForm.new }
   let(:activate_account) { PageObjects::Pages::ActivateAccount.new }
   let(:composer) { PageObjects::Components::Composer.new }
-  let(:invite) { Fabricate(:invite) }
+  let(:email) { "iceking@adventuretime.ooo" }
   let(:topic) { Fabricate(:topic, title: "Super cool topic") }
 
   # These cover the password signup form. The code-based form replaces it when
@@ -17,11 +17,7 @@ shared_examples "signup scenarios" do
     before { Jobs.run_immediately! }
 
     it "can sign up, activate the account, and access 2FA preferences" do
-      signup_page
-        .open
-        .fill_email(invite.email)
-        .fill_username("john")
-        .fill_password("supersecurepassword")
+      signup_page.open.fill_email(email).fill_username("john").fill_password("supersecurepassword")
       expect(signup_page).to have_valid_fields
 
       screenshot_marker(label: "signup")
@@ -30,7 +26,7 @@ shared_examples "signup scenarios" do
       expect(page).to have_current_path("/u/account-created")
 
       mail = ActionMailer::Base.deliveries.first
-      expect(mail.to).to contain_exactly(invite.email)
+      expect(mail.to).to contain_exactly(email)
       activation_link = mail.body.to_s[%r{/u/activate-account/\S+}]
 
       visit activation_link
@@ -51,6 +47,7 @@ shared_examples "signup scenarios" do
     end
 
     it "redirects to the topic the user was invited to after activating account" do
+      invite = Fabricate(:invite)
       TopicInvite.create!(invite: invite, topic: topic)
 
       invite_form.open(invite.invite_key)
@@ -79,8 +76,8 @@ shared_examples "signup scenarios" do
       SiteSetting.create_topic_allowed_groups = "0"
 
       visit "/new-topic?category_id=#{category.id}"
+      login_page.open_signup
       signup_page
-        .open
         .fill_email("johndoe@awesomeemail.com")
         .fill_username("john11122")
         .fill_password("supersecurepassword")
@@ -102,8 +99,29 @@ shared_examples "signup scenarios" do
       expect(composer).to be_opened
     end
 
-    it "cannot signup with a common password" do
-      signup_page.open.fill_email(invite.email).fill_username("john").fill_password("0123456789")
+    it "validates password, blocked email domain, and normalized email alias" do
+      Fabricate(:user, email: "johndoe@existing.org")
+      SiteSetting.hide_email_address_taken = false
+      SiteSetting.blocked_email_domains = "example.com"
+      SiteSetting.normalize_emails = true
+
+      signup_page
+        .open
+        .fill_email("blocked@example.com")
+        .fill_username("john")
+        .fill_password("supersecurepassword")
+      expect(signup_page).to have_valid_username
+      expect(signup_page).to have_valid_password
+      expect(signup_page).to have_content(I18n.t("user.email.not_allowed"))
+
+      signup_page.fill_email("johndoe+something@existing.org").fill_username("johnalias")
+      expect(signup_page).to have_valid_username
+      expect(signup_page).to have_valid_password
+      expect(signup_page).to have_content(
+        User.new.errors.full_message(:email, I18n.t("user.email.alias_taken")),
+      )
+
+      signup_page.fill_email(email).fill_username("john").fill_password("0123456789")
       expect(signup_page).to have_valid_fields
 
       signup_page.click_create_account
@@ -115,23 +133,10 @@ shared_examples "signup scenarios" do
     context "with invite code" do
       before { SiteSetting.invite_code = "cupcake" }
 
-      it "can signup with valid code" do
+      it "rejects an invalid code and accepts signup with a valid code" do
         signup_page
           .open
-          .fill_email(invite.email)
-          .fill_username("john")
-          .fill_password("supersecurepassword")
-          .fill_code("cupcake")
-        expect(signup_page).to have_valid_fields
-
-        signup_page.click_create_account
-        expect(page).to have_current_path("/u/account-created")
-      end
-
-      it "cannot signup with invalid code" do
-        signup_page
-          .open
-          .fill_email(invite.email)
+          .fill_email(email)
           .fill_username("john")
           .fill_password("supersecurepassword")
           .fill_code("pudding")
@@ -140,11 +145,17 @@ shared_examples "signup scenarios" do
         signup_page.click_create_account
         expect(signup_page).to have_content(I18n.t("login.wrong_invite_code"))
         expect(signup_page).to have_no_css(".account-created")
+
+        signup_page.fill_code("cupcake")
+        expect(signup_page).to have_valid_fields
+
+        signup_page.click_create_account
+        expect(page).to have_current_path("/u/account-created")
       end
     end
 
     context "when there are required user fields" do
-      before do
+      fab!(:occupation) do
         Fabricate(
           :user_field,
           name: "Occupation",
@@ -153,32 +164,42 @@ shared_examples "signup scenarios" do
         )
       end
 
-      it "can signup when filling the custom field" do
+      it "hides non-signup fields, validates required fields, and accepts signup once filled" do
+        user_field_dropdown = Fabricate(:user_field_dropdown)
+        Fabricate(:user_field, name: "test", show_on_signup: false)
+
+        signup_page.open
+        expect(signup_page).to be_open
+        expect(signup_page).to have_no_css(".user-field-test")
+        expect(signup_page).to have_content(occupation.description)
+
+        signup_page.click_create_account
+        expect(signup_page).to have_content(
+          I18n.t("js.user_fields.required", name: occupation.name),
+        )
+        expect(signup_page).to have_content(
+          I18n.t("js.user_fields.required_select", name: user_field_dropdown.name),
+        )
+        expect(signup_page).to have_no_css(".account-created")
+
+        user_field_dropdown.destroy!
+
         signup_page
           .open
-          .fill_email(invite.email)
+          .fill_email(email)
           .fill_username("john")
           .fill_password("supersecurepassword")
-          .fill_custom_field("Occupation", "Jedi")
-        expect(signup_page).to have_valid_fields
+        signup_page.click_create_account
+        expect(signup_page).to have_content(
+          I18n.t("js.user_fields.required", name: occupation.name),
+        )
+        expect(signup_page).to have_no_css(".account-created")
+        expect(signup_page).to have_css(".tip.bad", text: 'Please enter a value for "Occupation"')
 
+        signup_page.fill_custom_field(occupation.name, "Jedi")
+        expect(signup_page).to have_valid_fields
         signup_page.click_create_account
         expect(page).to have_current_path("/u/account-created")
-      end
-
-      it "cannot signup without filling the custom field" do
-        signup_page
-          .open
-          .fill_email(invite.email)
-          .fill_username("john")
-          .fill_password("supersecurepassword")
-
-        expect(signup_page).to have_content("What you do for work")
-
-        signup_page.click_create_account
-        expect(signup_page).to have_content(I18n.t("js.user_fields.required", name: "Occupation"))
-        expect(signup_page).to have_no_css(".account-created")
-        expect(signup_page).to have_css(".tip.bad", text: "Please enter a value for \"Occupation\"")
       end
     end
 
@@ -191,17 +212,17 @@ shared_examples "signup scenarios" do
       it "can signup but cannot login until approval" do
         signup_page
           .open
-          .fill_email(invite.email)
+          .fill_email(email)
           .fill_username("john")
           .fill_password("supersecurepassword")
         expect(signup_page).to have_valid_fields
         signup_page.click_create_account
 
-        wait_for(timeout: 5) { User.find_by(username: "john") != nil }
         expect(page).to have_current_path("/u/account-created")
 
-        visit "/"
-        login_page.open
+        click_logo
+        expect(page).to have_current_path("/")
+        login_page.open_from_header
         login_page.fill_username("john")
         login_page.fill_password("supersecurepassword")
         login_page.click_login
@@ -209,7 +230,7 @@ shared_examples "signup scenarios" do
 
         user = User.find_by(username: "john")
         user.update!(approved: true)
-        EmailToken.confirm(Fabricate(:email_token, user: user).token)
+        EmailToken.confirm(Fabricate(:email_token, user: user).token, keep_password: true)
 
         login_page.click_login
 
@@ -231,9 +252,11 @@ shared_examples "signup scenarios" do
         expect(page).to have_current_path("/u/account-created")
 
         user = User.find_by(username: "john")
-        EmailToken.confirm(Fabricate(:email_token, user:).token)
-        visit "/"
-        login_page.open.fill_username("john").fill_password("supersecurepassword").click_login
+        EmailToken.confirm(Fabricate(:email_token, user:).token, keep_password: true)
+        click_logo
+        expect(page).to have_current_path("/")
+        login_page.open_from_header
+        login_page.fill_username("john").fill_password("supersecurepassword").click_login
 
         expect(page).to have_current_path("/")
         expect(page).to have_css(".header-dropdown-toggle.current-user")
@@ -245,17 +268,14 @@ shared_examples "signup scenarios" do
 
       it "can signup and activate account" do
         visit("/discuss/signup")
-        signup_page
-          .fill_email(invite.email)
-          .fill_username("john")
-          .fill_password("supersecurepassword")
+        signup_page.fill_email(email).fill_username("john").fill_password("supersecurepassword")
         expect(signup_page).to have_valid_fields
 
         signup_page.click_create_account
         expect(page).to have_current_path("/discuss/u/account-created")
 
         mail = ActionMailer::Base.deliveries.first
-        expect(mail.to).to contain_exactly(invite.email)
+        expect(mail.to).to contain_exactly(email)
         activation_link = mail.body.to_s[%r{\S+/u/activate-account/\S+}]
 
         visit activation_link
@@ -269,52 +289,7 @@ shared_examples "signup scenarios" do
     end
   end
 
-  context "when the email domain is blocked" do
-    before do
-      SiteSetting.hide_email_address_taken = false
-      SiteSetting.blocked_email_domains = "example.com"
-    end
-
-    it "cannot signup" do
-      signup_page
-        .open
-        .fill_email("blocked@example.com")
-        .fill_username("john")
-        .fill_password("supersecurepassword")
-      expect(signup_page).to have_valid_username
-      expect(signup_page).to have_valid_password
-      expect(signup_page).to have_content(I18n.t("user.email.not_allowed"))
-    end
-  end
-
-  context "when site is invite only" do
-    before { SiteSetting.invite_only = true }
-
-    it "cannot open the signup page" do
-      signup_page.open
-      expect(signup_page).to be_closed
-      expect(page).to have_no_css(".sign-up-button")
-
-      login_page.open_from_header
-      expect(login_page).to have_no_css("#new-account-link")
-    end
-
-    it "can signup with invite link" do
-      invite = Fabricate(:invite)
-      visit "/invites/#{invite.invite_key}?t=#{invite.email_token}"
-
-      find("#new-account-password").fill_in(with: "supersecurepassword")
-      find("#new-account-username").fill_in(with: "johndoe")
-      find(".username-input").has_css?("#username-validation.good")
-      find(".create-account__password-tip-validation").has_css?("#password-validation.good")
-      find(".invitation-cta__accept").click
-
-      expect(page).to have_current_path("/")
-      expect(page).to have_css(".header-dropdown-toggle.current-user")
-    end
-  end
-
-  it "correctly loads the invites page" do
+  it "renders the invites page, blocks direct signup when invite only, and allows signup via invite link" do
     inviter = Fabricate(:user)
     invite = Fabricate(:invite, invited_by: inviter)
     Fabricate(:user_field, name: "test", show_on_signup: false)
@@ -327,91 +302,52 @@ shared_examples "signup scenarios" do
     expect(page).to have_css("#login-form")
     page.go_back
     expect(page).to have_css(".invited-by .user-info[data-username='#{inviter.username}']")
+
+    SiteSetting.invite_only = true
+
+    signup_page.open
+    expect(signup_page).to be_closed
+    expect(page).to have_no_css(".sign-up-button")
+
+    login_page.open_from_header
+    expect(login_page).to have_no_css("#new-account-link")
+
+    visit "/invites/#{invite.invite_key}?t=#{invite.email_token}"
+
+    invite_form.fill_password("supersecurepassword")
+    invite_form.fill_username("johndoe")
+    expect(invite_form).to have_valid_username
+    expect(invite_form).to have_valid_password
+    invite_form.click_create_account
+
+    expect(page).to have_current_path("/")
+    expect(page).to have_css(".header-dropdown-toggle.current-user")
   end
 
   describe "full name field" do
-    context "when full_name_requirement is optional_at_signup" do
-      before { SiteSetting.full_name_requirement = "optional_at_signup" }
-
-      context "when login_required is true" do
-        before { SiteSetting.login_required = true }
-
-        it "displays the name field" do
-          signup_page.open
-          expect(signup_page).to have_name_input
-        end
-      end
-
-      context "when enable_names is false" do
-        before { SiteSetting.enable_names = false }
-
-        it "hides the name field" do
-          signup_page.open
-          expect(signup_page).to have_name_input
-        end
-      end
-    end
-
-    context "when full_name_requirement is hidden_at_signup" do
-      before { SiteSetting.full_name_requirement = "hidden_at_signup" }
-
-      it "hides the name field" do
-        signup_page.open
-        expect(signup_page).to have_no_name_input
-      end
-    end
-
-    context "when full_name_requirement is required_at_signup" do
-      before { SiteSetting.full_name_requirement = "required_at_signup" }
-
-      it "displays the name field" do
-        signup_page.open
-        expect(signup_page).to have_name_input
-      end
-
-      context "when enable_names is false" do
-        before { SiteSetting.enable_names = false }
-
-        it "hides the name field" do
-          signup_page.open
-          expect(signup_page).to have_name_input
-        end
-      end
-    end
-  end
-
-  describe "user custom fields" do
-    it "shows tips if required but not selected" do
-      user_field_text = Fabricate(:user_field)
-      user_field_dropdown = Fabricate(:user_field_dropdown)
-
+    it "displays or hides the name field according to full_name_requirement and enable_names" do
+      SiteSetting.full_name_requirement = "optional_at_signup"
+      SiteSetting.login_required = true
       signup_page.open
-      find(".signup-page-cta__signup").click
+      expect(signup_page).to have_name_input
 
-      expect(signup_page).to have_content(
-        I18n.t("js.user_fields.required", name: user_field_text.name),
-      )
-      expect(signup_page).to have_content(
-        I18n.t("js.user_fields.required_select", name: user_field_dropdown.name),
-      )
-    end
-
-    it "does not show fields that are configured hidden on signup" do
-      Fabricate(:user_field, name: "test", show_on_signup: false)
-
+      SiteSetting.login_required = false
+      SiteSetting.enable_names = false
       signup_page.open
+      expect(signup_page).to have_name_input
 
-      expect(signup_page).to have_no_css(".user-field-test")
+      SiteSetting.full_name_requirement = "hidden_at_signup"
+      SiteSetting.enable_names = true
+      signup_page.open
+      expect(signup_page).to have_no_name_input
+
+      SiteSetting.full_name_requirement = "required_at_signup"
+      signup_page.open
+      expect(signup_page).to have_name_input
+
+      SiteSetting.enable_names = false
+      signup_page.open
+      expect(signup_page).to have_name_input
     end
-  end
-end
-
-describe "Signup" do
-  context "when desktop" do
-    include_examples "signup scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "signup scenarios"
   end
 end

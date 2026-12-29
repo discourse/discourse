@@ -45,3 +45,47 @@
     }
   }
 }
+
+.d-tag-drop {
+  &__selection {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--primary-high);
+  }
+
+  &__shortcut {
+    color: var(--tertiary);
+    font-weight: 700;
+  }
+}
+
+.d-select__content.--kind-select-tag-filter {
+  @include viewport.until(sm) {
+    .d-tag-drop__shortcut {
+      font-weight: normal;
+    }
+  }
+}
+
+.d-select-tag-filter:not(.--multiple) {
+  min-width: auto;
+  color: var(--primary-high);
+
+  :is(.d-select__placeholder, .d-select__caret) {
+    color: var(--primary-high);
+  }
+
+  &.d-select__trigger {
+    &[aria-expanded="true"],
+    &:focus,
+    &:active {
+      @include default-focus;
+    }
+
+    &.--filtering {
+      color: var(--d-nav-border-color--active);
+      border-color: var(--d-nav-border-color--active);
+    }
+  }
+}

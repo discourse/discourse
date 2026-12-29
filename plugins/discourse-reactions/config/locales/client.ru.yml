@@ -38,9 +38,30 @@ ru:
         cant_remove: "Вы больше не можете удалить поставленный лайк"
         unauthenticated: "Чтобы поставить лайк этой публикации, зарегистрируйтесь или войдите"
     discourse_workflows:
+      node_unavailable:
+        requires_reactions: "Для работы нужно включить плагин Reactions"
+      nodes:
+        "action:post_reaction": "Отреагировать на сообщение"
+        "trigger:post_reaction_changed": "Реакция на сообщение изменена"
+      node_descriptions:
+        "action:post_reaction": "Добавить или удалить реакцию на сообщение"
+        "trigger:post_reaction_changed": "Срабатывает при добавлении, замене или удалении реакции на сообщение. Пользователь — автор сообщения; актор — тот, кто поставил реакцию."
+        "trigger:post_reaction_changed_v1": "Срабатывает при добавлении, замене или удалении реакции на сообщение. Пользователь — тот, кто поставил реакцию, а не автор."
+      post_reaction:
+        operations:
+          add: "Добавить реакцию"
+          remove: "Удалить реакцию"
+        reaction: "Реакция"
+        if_exists: "Если пользователь уже поставил реакцию"
+        if_exists_description: "Пользователь может поставить только одну реакцию на сообщение"
+        if_exists_keep: "Оставить его реакцию"
+        if_exists_replace: "Заменить его реакцию"
       post_reaction_changed:
         changes_added: "Добавлено"
+        changes_replaced: "Заменена"
         changes_removed: "Отозваны"
+        reaction: "Реакция"
+        reaction_description: "Срабатывать только при добавлении, замене или удалении этой реакции. Оставьте пустым, чтобы учитывать любую реакцию."
     notifications:
       reaction_1_user_multiple_posts:
         one: "отреагировал(-а) на %{count} вашу публикацию"

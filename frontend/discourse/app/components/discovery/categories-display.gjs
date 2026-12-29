@@ -93,7 +93,6 @@ export default class CategoriesDisplay extends Component {
 
   <template>
     <PluginOutlet
-      @connectorTagName="div"
       @name="above-discovery-categories"
       @outletArgs={{lazyHash categories=@categories topics=@topics}}
     />

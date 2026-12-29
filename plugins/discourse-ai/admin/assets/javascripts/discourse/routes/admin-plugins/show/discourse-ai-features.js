@@ -8,4 +8,10 @@ export default class AdminPluginsShowDiscourseAiFeatures extends DiscourseRoute 
     const features = await this.store.findAll("ai-feature");
     return features.content;
   }
+
+  resetController(controller, isExiting) {
+    if (isExiting) {
+      controller.expandModule = null;
+    }
+  }
 }

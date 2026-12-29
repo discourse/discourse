@@ -39,9 +39,10 @@ module DiscourseAi
 
           @has_custom_context = false
           ai_tool = AiTool.find_by(id: tool_id)
-          if ai_tool.script.include?("customContext")
+          if ai_tool&.script&.include?(AiTool::CUSTOM_CONTEXT_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_context = runner.has_custom_context?
+            runner.dispose
           end
 
           @has_custom_context
@@ -53,41 +54,36 @@ module DiscourseAi
 
           @has_custom_system_message = false
           ai_tool = AiTool.find_by(id: tool_id)
-          if ai_tool&.script&.include?("customSystemMessage")
+          if ai_tool&.script&.include?(AiTool::CUSTOM_SYSTEM_MESSAGE_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_system_message = runner.has_custom_system_message?
+            runner.dispose
           end
 
           @has_custom_system_message
         end
 
+        def self.system_message_for(context)
+          return if !has_custom_system_message?
+
+          runner = AiTool.find_by(id: tool_id)&.runner({}, llm: nil, bot_user: nil, context:)
+          message = runner&.custom_system_message
+          message if message.is_a?(String)
+        ensure
+          runner&.dispose
+        end
+
         def self.inject_prompt(prompt:, context:, agent:)
-          needs_context = has_custom_context?
-          needs_system_message = has_custom_system_message?
-          return unless needs_context || needs_system_message
+          return if !has_custom_context?
 
-          ai_tool = AiTool.find_by(id: tool_id)
-          return unless ai_tool
+          runner = AiTool.find_by(id: tool_id)&.runner({}, llm: nil, bot_user: nil, context:)
+          custom_context = runner&.custom_context
+          return if custom_context.blank?
 
-          runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: context)
-
-          if needs_context
-            custom_context = runner.custom_context
-            if custom_context.present?
-              last_message = prompt.messages.last
-              last_message[:content] = "#{custom_context}\n\n#{last_message[:content]}"
-            end
-          end
-
-          if needs_system_message
-            system_msg = runner.custom_system_message
-            if system_msg.is_a?(String) && system_msg.present?
-              system_message = prompt.messages.first
-              if system_message && system_message[:type] == :system
-                system_message[:content] = "#{system_message[:content]}\n#{system_msg}"
-              end
-            end
-          end
+          last_message = prompt.messages.last
+          last_message[:content] = "#{custom_context}\n\n#{last_message[:content]}"
+        ensure
+          runner&.dispose
         end
 
         def initialize(*args, **kwargs)
@@ -107,11 +103,11 @@ module DiscourseAi
           result =
             begin
               runner.invoke(progress_callback: callback)
-            rescue MiniRacer::RuntimeError => error
+            rescue QuickRacer::RuntimeError, QuickRacer::ScriptError => error
               @chain_next_response = true
               self.custom_raw = nil
               runner.custom_raw = nil
-              return { error: error.message }
+              return { error: error.try(:js_message) || error.message }
             end
 
           # IMPORTANT: Get custom_raw ONCE - calling it multiple times clears it!
@@ -142,6 +138,10 @@ module DiscourseAi
 
         def details
           runner.details
+        end
+
+        def dispose
+          @runner&.dispose
         end
 
         def chain_next_response?

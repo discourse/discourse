@@ -26,6 +26,10 @@ module("Unit | Lib | input-utils", function () {
         "Space",
         "Insert",
         "Backspace",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
       ];
 
       nonInputKeys.forEach((key) => {

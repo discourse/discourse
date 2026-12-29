@@ -11,7 +11,14 @@ ug:
     emotion_neutral:
       title: "😐 بىتەرەپ"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "تەكلىپلا"
     tools:
+      catalog_names:
+        delete_category: "سەھىپە ئۆچۈر"
+        list_categories: "سەھىپە تىزىمىنى كۆرسەت"
+        list_tags: "بەلگە تىزىمىنى كۆرسىتىدۇ"
       presets:
         image_generation_custom:
           name: "ئىختىيارى"
@@ -104,6 +111,7 @@ ug:
         suspend_user: "ئىشلەتكۈچىنى توختات"
         silence_user: "ئىشلەتكۈچىنى ئۈنسىزلە"
         edit_post: "يازما تەھرىر"
+        delete_category: "سەھىپە ئۆچۈر"
         search: "ئىزدە"
         tags: "بەلگە تىزىمىنى كۆرسىتىدۇ"
         time: "ۋاقىت"
@@ -153,6 +161,15 @@ ug:
       edit_category:
         errors:
           not_found: "سەھىپە تېپىلمىدى."
+      get_category:
+        errors:
+          not_found: "سەھىپە تېپىلمىدى."
+      set_category_permissions:
+        errors:
+          not_found: "سەھىپە تېپىلمىدى."
+      delete_category:
+        errors:
+          not_found: "سەھىپە تېپىلمىدى."
       change_topic_category:
         errors:
           not_found: "تېما تېپىلمىدى."
@@ -173,6 +190,22 @@ ug:
         errors:
           not_allowed: "تەكشۈرۈش ئۆچىرىتىنى زىيارەت قىلىشىڭىزغا يول قويۇلمىغان"
           not_found: "تەكشۈرۈش ئۆچرىتى تۈرى تېپىلمىدى"
+    appearance_authoring:
+      component_on: "ئوچۇق"
+      component_off: "تاقاق"
+      default_theme: "كۆڭۈلدىكى ئۆرنەك"
+      colors:
+        light:
+          header_background: "بەت قاش"
+      fonts:
+        base_font: "مەزمۇن خەت نۇسخىسى"
+        heading_font: "ماۋزۇ خەت نۇسخىسى"
+    mcp_theme_access:
+      "on": "ئوچۇق"
+      "off": "تاقاق"
+      none: "يوق"
+    mcp_app_setup:
+      none: "يوق"
     reviewables:
       ai_tool_action:
         approve:
@@ -200,6 +233,11 @@ ug:
     ai_staff_action_logger:
       updated: "يېڭىلاندى"
       removed: "چىقىرىۋېتىلدى"
+    concepts:
+      activity_report:
+        metrics:
+          views: "كۆرۈلۈشى"
+          posts: "يازما"
     errors:
       user_not_allowed: ئىشلەتكۈچىنىڭ بۇ تېمىغا قاتنىشىشىغا يول قويۇلمىغان.
       prompt_message_length: '%{idx} ئۇچۇر 1000 ھەرپ چېكىدىن ئېشىپ كەتتى.'

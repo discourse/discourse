@@ -51,6 +51,23 @@ describe "AddUserToGroupThroughCustomField" do
     end
   end
 
+  context "when the field value is the full name of an automatic group" do
+    before do
+      Group.refresh_automatic_groups!
+      UserCustomField.create!(
+        user_id: user_1.id,
+        name: "user_field_#{user_field.id}",
+        value: Group[:admins].full_name,
+      )
+    end
+
+    it "does not add the user to the automatic group" do
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+
+      expect(user_1.reload.groups).not_to include(Group[:admins])
+    end
+  end
+
   context "with empty field value" do
     before do
       UserCustomField.create!(user_id: user_1.id, name: "user_field_#{user_field.id}", value: "")
@@ -114,6 +131,26 @@ describe "AddUserToGroupThroughCustomField" do
       end
     end
 
+    context "when the field value is the full name of an automatic group" do
+      before do
+        Group.refresh_automatic_groups!
+        UserCustomField.create!(
+          user_id: user_1.id,
+          name: "user_field_#{user_field.id}",
+          value: Group[:admins].full_name,
+        )
+      end
+
+      it "does not add the user to the automatic group" do
+        automation.trigger!(
+          "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
+          "user" => user_1,
+        )
+
+        expect(user_1.reload.groups).not_to include(Group[:admins])
+      end
+    end
+
     context "with non existing target group" do
       before do
         UserCustomField.create!(
@@ -167,6 +204,32 @@ describe "AddUserToGroupThroughCustomField" do
       expect(dublin.users).to eq([user1])
       expect(iowa.users).to eq([user4])
       expect(missouri.users).to eq([user6])
+    end
+  end
+
+  context "with a custom field name containing SQL metacharacters" do
+    before do
+      automation
+        .fields
+        .find_by!(name: "custom_field_name")
+        .update_column(:metadata, { "value" => "O'Brien" })
+      UserCustomField.create!(
+        user_id: user_1.id,
+        name: "user_field_O'Brien",
+        value: target_group.full_name,
+      )
+      UserCustomField.create!(
+        user_id: user_2.id,
+        name: "user_field_#{user_field.id}",
+        value: target_group.full_name,
+      )
+    end
+
+    it "adds only the user with the matching custom field" do
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(true)
+      expect(user_2.reload.in_any_groups?([target_group.id])).to eq(false)
     end
   end
 end

@@ -284,6 +284,7 @@ describe Chat::OneboxHandler do
     end
 
     it "prefixes threaded-message onebox links with the subfolder" do
+      public_channel.update!(threading_enabled: true)
       threaded_message =
         Fabricate(
           :chat_message,

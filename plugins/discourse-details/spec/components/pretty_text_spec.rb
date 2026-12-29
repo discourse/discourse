@@ -67,6 +67,25 @@ RSpec.describe PrettyText do
     HTML
   end
 
+  it "renders a standalone moderation guideline summary and link as an email paragraph" do
+    cooked_html = <<~HTML
+      <p>Community guidelines</p>
+      <details class="moderation-guideline">
+        <summary>No &lt;tags&gt;</summary>
+        <p>Keep rule explanations in the private message.</p>
+      </details>
+      <p>Appeal instructions</p>
+    HTML
+
+    email_html = PrettyText.format_for_email(cooked_html, post)
+
+    expect(email_html).to match_html <<~HTML
+      <p>Community guidelines</p>
+      <p>No &lt;tags&gt; <a href="#{post.full_url}">#{I18n.t("details.excerpt_details")}</a></p>
+      <p>Appeal instructions</p>
+    HTML
+  end
+
   it "properly handles multiple spoiler blocks in a post" do
     cooked_html = PrettyText.cook <<~MARKDOWN
       [details="First"]

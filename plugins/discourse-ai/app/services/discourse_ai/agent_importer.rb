@@ -30,11 +30,14 @@ module DiscourseAi
       ActiveRecord::Base.transaction do
         check_conflicts! unless overwrite
 
-        tool_name_to_id = import_custom_tools(@data["custom_tools"] || [], overwrite: overwrite)
         agent_data = @data["agent"]
-
         existing_agent = AiAgent.find_by(name: agent_data["name"])
+        if existing_agent&.external_bot?
+          raise ImportError,
+                I18n.t("discourse_ai.errors.agent_already_exists", name: existing_agent.name)
+        end
 
+        tool_name_to_id = import_custom_tools(@data["custom_tools"] || [], overwrite: overwrite)
         attrs = {
           description: agent_data["description"],
           system_prompt: agent_data["system_prompt"],

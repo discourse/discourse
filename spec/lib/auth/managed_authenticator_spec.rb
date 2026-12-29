@@ -211,6 +211,32 @@ RSpec.describe Auth::ManagedAuthenticator do
         expect(result.email).to eq(hash.info.email)
         expect(result.name).to eq(nil)
       end
+
+      it "ignores the name when it differs from the email address only by case" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { name: "Awesome@Example.com" }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "ignores the name when the email address is supplied only as first_name" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { first_name: hash.info.email }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "ignores the name when it has surrounding whitespace" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { name: "  #{hash.info.email} " }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "keeps a name that is not the email address" do
+        result = authenticator.after_authenticate(hash)
+        expect(result.name).to eq("Best Display Name")
+      end
     end
 
     describe "avatar on update" do
@@ -290,6 +316,38 @@ RSpec.describe Auth::ManagedAuthenticator do
           user.user_profile.reload
           expect(user.user_profile[profile_key]).to eq("New Value")
         end
+      end
+    end
+
+    describe "when the matched user is suspended" do
+      fab!(:user)
+      let!(:associated) do
+        UserAssociatedAccount.create!(user: user, provider_name: "myauth", provider_uid: "1234")
+      end
+
+      before { user.update!(suspended_at: Time.zone.now, suspended_till: 1.year.from_now) }
+
+      it "does not download or select the provider avatar" do
+        SiteSetting.auth_overrides_avatar = true
+
+        expect {
+          authenticator.after_authenticate(
+            hash.deep_merge(info: { image: "https://some.domain/image.jpg" }),
+          )
+        }.not_to change { Jobs::DownloadAvatarFromUrl.jobs.count }
+
+        expect(user.user_avatar&.selected_user_associated_account_id).to be_nil
+      end
+
+      it "stores the provider data without importing the profile" do
+        authenticator.after_authenticate(
+          hash.deep_merge(info: { description: "New bio", location: "New location" }),
+        )
+
+        expect(associated.reload.info["description"]).to eq("New bio")
+        user.user_profile.reload
+        expect(user.user_profile.bio_raw).to be_nil
+        expect(user.user_profile.location).to be_nil
       end
     end
 

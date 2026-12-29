@@ -25,6 +25,10 @@ module JsonApiKit
           attr_reader :owner_key
         end
 
+        class Unpaged < Scoping
+          def page(_requested) = Page::Unpaged.new
+        end
+
         def self.for(scoped_to)
           return All.new unless scoped_to
           scoped_to.try(:to_scoping) || new(scoped_to)

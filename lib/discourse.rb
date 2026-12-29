@@ -100,7 +100,7 @@ module Discourse
     end
 
     def self.atomic_ln_s(source, destination)
-      return if File.symlink?(destination) && File.readlink(destination) == source
+      return if linked_to?(destination, source)
 
       FileUtils.mkdir_p(Rails.root.join("tmp").to_s)
 
@@ -111,7 +111,7 @@ module Discourse
       ) do |lock|
         lock.flock(File::LOCK_EX)
 
-        next if File.symlink?(destination) && File.readlink(destination) == source
+        next if linked_to?(destination, source)
 
         temp_destination = Rails.root.join("tmp", SecureRandom.hex).to_s
         File.symlink(source, temp_destination)
@@ -130,6 +130,13 @@ module Discourse
 
       nil
     end
+
+    def self.linked_to?(destination, source)
+      File.readlink(destination) == source
+    rescue Errno::ENOENT, Errno::EINVAL
+      false
+    end
+    private_class_method :linked_to?
 
     class CommandError < RuntimeError
       attr_reader :status, :stdout, :stderr
@@ -296,6 +303,10 @@ module Discourse
     end
   end
 
+  # When scoped API credentials ask for the HTML application layout
+  class ScopedApiKeyHtmlNotAllowed < StandardError
+  end
+
   # When something they want is not found
   class NotFound < StandardError
     attr_reader :status
@@ -323,16 +334,13 @@ module Discourse
   class SiteSettingMissing < StandardError
   end
 
-  # When ImageMagick is missing
-  class ImageMagickMissing < StandardError
-  end
-
   # When read-only mode is enabled
   class ReadOnly < StandardError
   end
 
   # Raised when the site is archived (site_archived setting) and a write is
-  # attempted from an action not declared with `allow_when_archived`.
+  # attempted from an action not declared with `allow_when_archived` or
+  # `allow_in_readonly_mode`.
   class SiteArchived < StandardError
   end
 
@@ -382,29 +390,35 @@ module Discourse
   def self.activate_plugins!
     @plugins = []
     @plugins_by_name = {}
-    Plugin::Instance
-      .find_all("#{Rails.root.join("plugins")}")
-      .each do |p|
-        v = p.metadata.required_version || Discourse::VERSION::STRING
-        if Discourse.has_needed_version?(Discourse::VERSION::STRING, v)
-          p.activate!
-          @plugins << p
-          @plugins_by_name[p.name] = p
+    plugins =
+      Plugin::Instance
+        .find_all("#{Rails.root.join("plugins")}")
+        .select do |p|
+          v = p.metadata.required_version || Discourse::VERSION::STRING
+          next true if Discourse.has_needed_version?(Discourse::VERSION::STRING, v)
 
-          # The plugin directory name and metadata name should match, but that
-          # is not always the case
-          dir_name = p.path.split("/")[-2]
-          if p.name != dir_name
-            STDERR.puts "Plugin name is '#{p.name}', but plugin directory is named '#{dir_name}'"
-            # Plugins are looked up by directory name in SiteSettingExtension
-            # because SiteSetting.load_settings uses directory name as plugin
-            # name. We alias the two names just to make sure the look up works
-            @plugins_by_name[dir_name] = p
-          end
-        else
           STDERR.puts "Could not activate #{p.metadata.name}, discourse does not meet required version (#{v})"
+          false
         end
+
+    PluginGem.activate_gemfiles(plugins)
+
+    plugins.each do |p|
+      p.activate!
+      @plugins << p
+      @plugins_by_name[p.name] = p
+
+      # The plugin directory name and metadata name should match, but that
+      # is not always the case
+      dir_name = p.path.split("/")[-2]
+      if p.name != dir_name
+        STDERR.puts "Plugin name is '#{p.name}', but plugin directory is named '#{dir_name}'"
+        # Plugins are looked up by directory name in SiteSettingExtension
+        # because SiteSetting.load_settings uses directory name as plugin
+        # name. We alias the two names just to make sure the look up works
+        @plugins_by_name[dir_name] = p
       end
+    end
     DiscourseEvent.trigger(:after_plugin_activation)
   end
 
@@ -447,8 +461,8 @@ module Discourse
     plugins.select do |plugin|
       next if args[:include_official] == false && plugin.metadata.official?
       next if args[:include_unofficial] == false && !plugin.metadata.official?
-      next if !args[:include_disabled] && !plugin.enabled?
       next if args[:only] && !args[:only].include?(plugin.directory_name)
+      next if !args[:include_disabled] && !plugin.assets_enabled?(args[:request])
 
       true
     end
@@ -996,12 +1010,11 @@ module Discourse
     end
   end
 
-  # Either returns the site_contact_username user or the first admin.
+  # Either returns the staff site_contact_username user or the first admin.
   def self.site_contact_user
-    user =
-      User.find_by(
-        username_lower: SiteSetting.site_contact_username.downcase,
-      ) if SiteSetting.site_contact_username.present?
+    username = SiteSetting.site_contact_username
+    user = User.find_by_username(username) if username.present?
+    user = nil unless user&.staff?
     user ||= system_user || User.admins.real.order(:id).first
   end
 
@@ -1381,14 +1394,19 @@ module Discourse
 
   def self.anonymous_locale(request, include_param: true)
     locale = request.params[LOCALE_PARAM] if include_param && SiteSetting.set_locale_from_param
+    available_locales = SiteSetting.allowed_user_locale_values
+    if locale.present? && ContentLocalization.crawler_locale_param_enabled?
+      # localized content urls are independent of interface language choices
+      available_locales |= SiteSetting.content_localization_locales
+    end
     locale ||= locale_from_cookie(request)
     locale ||=
       request.env["HTTP_ACCEPT_LANGUAGE"] if SiteSetting.set_locale_from_accept_language_header
-    HttpLanguageParser.parse(locale)
+    HttpLanguageParser.parse(locale, available_locales:)
   end
 
   def self.locale_from_cookie(request)
-    cookie = request.cookies["locale"]
+    cookie = request.cookies["locale"]&.scrub
     return if cookie.blank?
     return cookie if SiteSetting.set_locale_from_cookie
 

@@ -29,7 +29,7 @@ class McpOauthAuthorizationsPage
     records =
       McpOauthAuthorization
         .left_joins(:user, :client, :scope_records)
-        .preload(:user, :client, :scope_records, :access_tokens)
+        .preload(:user, :client, :scope_records)
         .distinct
         .order(id: :desc)
     records = records.where("mcp_oauth_authorizations.id < ?", cursor) if cursor

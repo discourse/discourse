@@ -127,6 +127,44 @@ RSpec.describe Live::RoomHashtagDataSource do
     end
   end
 
+  describe ".visible_ids_for_group_sets" do
+    it "returns public rooms for authorized non-staff groups and private rooms only when all groups are staff" do
+      SiteSetting.live_allowed_groups =
+        "#{Group::AUTO_GROUPS[:staff]}|#{Group::AUTO_GROUPS[:trust_level_1]}"
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [room.id, private_room.id],
+          group_id_sets: [[Group::AUTO_GROUPS[:trust_level_0], Group::AUTO_GROUPS[:trust_level_1]]],
+        ),
+      ).to eq([room.id])
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [room.id, private_room.id],
+          group_id_sets: [
+            [
+              Group::AUTO_GROUPS[:moderators],
+              Group::AUTO_GROUPS[:staff],
+              Group::AUTO_GROUPS[:trust_level_0],
+            ],
+          ],
+        ),
+      ).to contain_exactly(room.id, private_room.id)
+    end
+
+    it "returns nothing when a group set lacks live_allowed_groups access" do
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [room.id, private_room.id],
+          group_id_sets: [[Group::AUTO_GROUPS[:trust_level_0]]],
+        ),
+      ).to be_empty
+    end
+  end
+
   describe "#search" do
     it "finds a room by name" do
       expect(described_class.search(guardian, "gener", 10).map(&:to_h)).to eq([hashtag_hash(room)])

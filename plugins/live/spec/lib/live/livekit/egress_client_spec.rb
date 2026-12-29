@@ -175,8 +175,22 @@ RSpec.describe Live::Livekit::EgressClient do
       expect(result[:error]).not_to include(upstream_body)
     end
 
+    it "recovers only the matching recording after a lost acknowledgement" do
+      twirp_stub("StartRoomCompositeEgress").to_raise(Net::ReadTimeout)
+      items =
+        %w[other target].map do |path|
+          { egressId: path, roomComposite: { fileOutputs: [{ filepath: path }] } }
+        end
+      twirp_stub("ListEgress").to_return(body: { items: items }.to_json)
+
+      result = described_class.start_room_composite(room, filepath: "target")
+
+      expect(result.dig(:data, "egressId")).to eq("target")
+    end
+
     it "returns a structured error instead of raising on a timeout" do
       twirp_stub("StartRoomCompositeEgress").to_timeout
+      twirp_stub("ListEgress").to_return(body: { items: [] }.to_json)
 
       result = described_class.start_room_composite(room, filepath: "live/test-abc123")
 

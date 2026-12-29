@@ -4,6 +4,7 @@ RSpec.describe Boards::CreateCard do
   describe described_class::Contract, type: :model do
     it { is_expected.to validate_presence_of(:board_id) }
     it { is_expected.to validate_presence_of(:column_id) }
+    it { is_expected.to validate_length_of(:notes).is_at_most(Boards::Card::MAX_NOTES_LENGTH) }
   end
 
   describe ".call" do
@@ -161,6 +162,18 @@ RSpec.describe Boards::CreateCard do
         expect(card.card_type).to eq("topic")
         expect(card.topic_id).to eq(topic.id)
         expect(card.column_id).to eq(column.id)
+      end
+
+      it "applies the requested repair when reusing an existing topic card" do
+        SiteSetting.tagging_enabled = true
+        board.update!(tag_ids: [tag.id])
+        existing = Fabricate(:boards_topic_card, board:, column:, topic:)
+        dependencies[:options] = { constraint_fix: { tag_names: [tag.name] } }
+
+        expect(result).to run_successfully
+        expect(result[:card]).to eq(existing)
+        expect(topic.reload.tags).to contain_exactly(tag)
+        expect(Boards::CardHistory.where(card: existing).count).to eq(1)
       end
     end
 

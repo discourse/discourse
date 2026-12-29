@@ -18,6 +18,7 @@ class CategorySerializer < SiteCategorySerializer
   end
 
   attributes :locale,
+             :simple_description,
              :read_restricted,
              :available_groups,
              :permission_groups,
@@ -98,6 +99,10 @@ class CategorySerializer < SiteCategorySerializer
 
   def can_edit_category?
     scope && scope.can_edit?(object)
+  end
+
+  def include_simple_description?
+    can_edit_category?
   end
 
   def include_group_permissions?

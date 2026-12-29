@@ -45,9 +45,6 @@ nb_NO:
         save: "Lagre kanal"
         cancel: "Avbryt"
         provider: "Tilbyder"
-        channel_validation:
-          ok: "Gyldig"
-          fail: "Ugyldig format"
       edit_rule_modal:
         cancel: Avbryt
         provider: Tilbyder

@@ -1,3 +1,4 @@
+import { ajax } from "discourse/lib/ajax";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import Site from "discourse/models/site";
 import NestedRootAd from "../components/nested-root-ad.gjs";
@@ -13,13 +14,24 @@ export default {
     const messageBus = container.lookup("service:message-bus");
     const currentUser = container.lookup("service:current-user");
 
-    const channel = currentUser
+    const houseAdsChannel = currentUser
       ? "/site/house-creatives/logged-in"
       : "/site/house-creatives/anonymous";
 
-    messageBus.subscribe(channel, function (houseAdsSettings) {
-      Site.currentProp("house_creatives", houseAdsSettings);
+    messageBus.subscribe(houseAdsChannel, async (houseAdsSettings) => {
+      const houseCreatives = currentUser
+        ? (await ajax("/site.json")).house_creatives
+        : houseAdsSettings;
+      Site.currentProp("house_creatives", houseCreatives);
     });
+
+    const dfpConfig = container.lookup("service:dfp-config");
+    messageBus.subscribe(
+      "/site/dfp-category-settings/changed",
+      function (payload) {
+        dfpConfig.onSignal(payload);
+      }
+    );
   },
 };
 

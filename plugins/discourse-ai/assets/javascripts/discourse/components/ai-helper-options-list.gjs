@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 import DShortcut from "discourse/ui-kit/d-shortcut";
 import AiHelperCustomPrompt from "../components/ai-helper-custom-prompt.gjs";

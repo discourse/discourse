@@ -6,10 +6,10 @@ RSpec.describe DiscourseWorkflows::Nodes::TopicModeration::V1 do
   fab!(:user)
 
   describe ".property_schema" do
-    it "declares a fixed unlist topic operation" do
+    it "declares fixed unlist and list topic operations" do
       expect(described_class.property_schema[:operation]).to include(
         type: :options,
-        options: ["unlist_topic"],
+        options: %w[unlist_topic list_topic],
         default: "unlist_topic",
         ui: {
           expression: false,
@@ -45,6 +45,24 @@ RSpec.describe DiscourseWorkflows::Nodes::TopicModeration::V1 do
         "visibility_reason_id" => Topic.visibility_reasons[:manually_unlisted],
       )
       expect(result).to match_node_output_schema(described_class)
+    end
+
+    it "lists an unlisted topic", :aggregate_failures do
+      topic.update!(
+        visible: false,
+        visibility_reason_id: Topic.visibility_reasons[:manually_unlisted],
+      )
+      result = nil
+
+      expect do
+        result =
+          execute_node(configuration: { "operation" => "list_topic", "topic_id" => topic.id.to_s })
+      end.to change { topic.reload.posts.count }.by(1)
+
+      expect(topic.visible).to eq(true)
+      expect(topic.visibility_reason_id).to eq(Topic.visibility_reasons[:manually_relisted])
+      expect(topic.posts.last.action_code).to eq("visible.enabled")
+      expect(result["topic"]).to include("id" => topic.id, "visible" => true)
     end
 
     it "allows a category group moderator to unlist a topic" do

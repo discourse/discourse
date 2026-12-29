@@ -18,13 +18,13 @@ class McpOauthTokensController < ApplicationController
           client_id: params.require(:client_id),
           redirect_uri: params.require(:redirect_uri),
           code_verifier: params.require(:code_verifier),
-          resource: params.require(:resource),
+          resource:,
         )
       when "refresh_token"
         DiscourseMcp::OAuth::TokenIssuer.refresh!(
           refresh_token: params.require(:refresh_token),
           client_id: params.require(:client_id),
-          resource: params.require(:resource),
+          resource:,
           requested_scopes: params[:scope].presence&.split(" "),
         )
       else
@@ -47,6 +47,12 @@ class McpOauthTokensController < ApplicationController
   end
 
   private
+
+  # RFC 8707 makes resource optional here, and some clients (Gemini Enterprise)
+  # can only send it to the authorize endpoint. The site has one MCP resource.
+  def resource
+    params[:resource].presence || DiscourseMcp.resource_url
+  end
 
   def validate_request_format
     if !request.media_type.to_s.casecmp?("application/x-www-form-urlencoded") ||

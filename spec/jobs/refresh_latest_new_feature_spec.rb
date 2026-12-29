@@ -3,7 +3,7 @@
 RSpec.describe Jobs::RefreshLatestNewFeature do
   let(:newest_date) { 5.minutes.ago }
 
-  before { UpcomingChanges.stubs(:permanent_upcoming_changes).returns([]) }
+  before { UpcomingChanges.stubs(:whats_new_upcoming_changes).returns([]) }
 
   after { DiscourseUpdates.clean_state }
 

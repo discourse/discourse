@@ -4,6 +4,13 @@ require "content_security_policy/extension"
 
 class ContentSecurityPolicy
   class << self
+    def sandbox!(response_headers, file:)
+      return if response_headers["Content-Security-Policy"].present?
+
+      svg = response_headers["Content-Type"].to_s.downcase.start_with?("image/svg+xml")
+      response_headers["Content-Security-Policy"] = "sandbox;" if file || svg
+    end
+
     def policy(theme_id = nil, base_url: Discourse.base_url, path_info: "/", report_only: false)
       new.build(theme_id, base_url: base_url, path_info: path_info, report_only: report_only)
     end

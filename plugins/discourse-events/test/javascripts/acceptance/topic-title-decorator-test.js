@@ -12,6 +12,8 @@ acceptance("Event Title Decorator", function (needs) {
     discourse_post_event_enabled: true,
   });
 
+  needs.hooks.afterEach(() => moment.tz.setDefault());
+
   needs.pretender((server, helper) => {
     server.get("/latest.json", () => {
       const topicList = cloneJSON(discoveryFixtures["/latest.json"]);

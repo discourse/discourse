@@ -28,7 +28,8 @@ class AdminUserListSerializer < BasicUserSerializer
              :can_be_suspended,
              :silence_reason,
              :suspend_reason,
-             :bot_creator
+             :bot_creator,
+             :interactive_bot
 
   %i[days_visited posts_read_count topics_entered post_count].each do |sym|
     attributes sym
@@ -104,8 +105,7 @@ class AdminUserListSerializer < BasicUserSerializer
   end
 
   def include_second_factor_enabled?
-    !SiteSetting.enable_discourse_connect && SiteSetting.enable_local_logins &&
-      object.has_any_second_factor_methods_enabled?
+    object.has_any_second_factor_methods_enabled?
   end
 
   def second_factor_enabled
@@ -156,5 +156,9 @@ class AdminUserListSerializer < BasicUserSerializer
 
   def include_bot_creator?
     scope.is_admin? && object.bot? && @options[:bot_creators]&.key?(object.id)
+  end
+
+  def include_interactive_bot?
+    object.bot?
   end
 end

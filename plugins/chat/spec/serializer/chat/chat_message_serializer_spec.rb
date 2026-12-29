@@ -20,23 +20,27 @@ describe Chat::MessageSerializer do
   end
 
   describe "#blocks" do
-    it "serializes confirmation cards and cooks the question using the message author's permissions" do
+    it "serializes confirmation cards and scopes hashtags to the destination channel audience" do
       private_category = Fabricate(:private_category, group: Group[:staff])
-      message_1.update!(
-        user: Fabricate(:admin),
-        blocks: [
-          {
-            type: "confirmation",
-            title: "Editing category: ##{private_category.slug_ref}::category",
-            description_label: "Duration:",
-            question: "Change ##{private_category.slug_ref}::category?",
-            parameters: [{ label: "name", value: "<new name>" }],
-            elements: [{ type: "button", text: { type: "plain_text", text: "Yes" } }],
-          },
-        ],
-      )
+      staff_channel = Fabricate(:category_channel, chatable: private_category)
+      staff_message =
+        Fabricate(
+          :chat_message,
+          chat_channel: staff_channel,
+          user: Fabricate(:admin),
+          blocks: [
+            {
+              type: "confirmation",
+              title: "Editing category: ##{private_category.slug_ref}::category",
+              description_label: "Duration:",
+              question: "Change ##{private_category.slug_ref}::category?",
+              parameters: [{ label: "name", value: "<new name>" }],
+              elements: [{ type: "button", text: { type: "plain_text", text: "Yes" } }],
+            },
+          ],
+        )
 
-      card = serializer.as_json[:blocks].first
+      card = described_class.new(staff_message, scope: guardian, root: nil).as_json[:blocks].first
 
       title = Nokogiri::HTML5.fragment(card[:cooked_title])
       expect(title.at_css("a.hashtag-cooked")["data-id"]).to eq(private_category.id.to_s)
@@ -45,15 +49,38 @@ describe Chat::MessageSerializer do
       question = Nokogiri::HTML5.fragment(card[:cooked_question])
       expect(question.at_css("a.hashtag-cooked")["data-id"]).to eq(private_category.id.to_s)
 
-      message_1.blocks.first["status"] = "Approved by @#{message_1.user.username}."
-      message_1.blocks.first["elements"] = []
-      message_1.save!
+      staff_message.blocks.first["status"] = "Approved by @#{staff_message.user.username}."
+      staff_message.blocks.first["elements"] = []
+      staff_message.save!
       resolved =
-        Chat::MessageSerializer.new(message_1, scope: guardian, root: false).as_json[:blocks].first
+        Chat::MessageSerializer.new(staff_message, scope: guardian, root: false).as_json[
+          :blocks
+        ].first
 
       expect(resolved[:elements]).to be_empty
       status = Nokogiri::HTML5.fragment(resolved[:cooked_status])
-      expect(status.at_css("a.mention").text).to eq("@#{message_1.user.username}")
+      expect(status.at_css("a.mention").text).to eq("@#{staff_message.user.username}")
+
+      message_1.update!(
+        user: staff_message.user,
+        blocks: [
+          {
+            type: "confirmation",
+            title: "Editing category: ##{private_category.slug_ref}::category",
+            question: "Change ##{private_category.slug_ref}::category?",
+            parameters: [],
+            elements: [],
+          },
+        ],
+      )
+      public_card = serializer.as_json[:blocks].first
+
+      expect(
+        Nokogiri::HTML5.fragment(public_card[:cooked_title]).at_css("a.hashtag-cooked"),
+      ).to be_nil
+      expect(
+        Nokogiri::HTML5.fragment(public_card[:cooked_question]).at_css("a.hashtag-cooked"),
+      ).to be_nil
     end
 
     it "serializes button presentation without its private value" do
@@ -192,7 +219,7 @@ describe Chat::MessageSerializer do
       let(:options) { { scope: guardian, root: nil, chat_channel: message_1.chat_channel } }
 
       it "omits the illegal flag when DSA reporting is enabled" do
-        SiteSetting.dsa_reporting_enabled = true
+        enable_dsa_reporting
 
         expect(serializer.as_json[:available_flags]).to contain_exactly(
           *PostActionType.flag_types.keys.reject { |name| name == :illegal },
@@ -425,6 +452,66 @@ describe Chat::MessageSerializer do
         serialized = described_class.new(message_1, scope: guardian, root: nil).as_json
         expect(serialized).to have_key(:thread_id)
       end
+    end
+  end
+
+  describe "broadcasted thread replies" do
+    fab!(:thread) { Fabricate(:chat_thread, channel: chat_channel, title: "Thread title") }
+    fab!(:thread_reply) { Fabricate(:chat_message, chat_channel: chat_channel, thread: thread) }
+    fab!(:broadcasted_reply) do
+      Fabricate(
+        :chat_message,
+        chat_channel: chat_channel,
+        thread: thread,
+        in_reply_to: thread_reply,
+        broadcasted: true,
+      )
+    end
+
+    before { chat_channel.update!(threading_enabled: true) }
+
+    it "nests the thread only on its original message" do
+      broadcasted = described_class.new(broadcasted_reply, scope: guardian, root: nil).as_json
+
+      expect(broadcasted).not_to have_key(:thread)
+      expect(broadcasted[:thread_id]).to eq(thread.id)
+      expect(broadcasted[:thread_title]).to eq("Thread title")
+      expect(broadcasted[:in_reply_to][:id]).to eq(thread_reply.id)
+
+      original =
+        described_class.new(
+          thread.original_message,
+          scope: guardian,
+          root: nil,
+          include_thread_original_message: true,
+        ).as_json
+
+      expect(original[:thread].as_json[:original_message][:id]).to eq(thread.original_message.id)
+      expect(original[:thread].as_json[:preview]).to be_present
+    end
+
+    it "hides the referenced thread message once the thread is unreachable, but not from moderators" do
+      thread.original_message.trash!
+
+      serialized = described_class.new(broadcasted_reply, scope: guardian, root: nil).as_json
+
+      expect(serialized[:id]).to eq(broadcasted_reply.id)
+      expect(serialized).not_to have_key(:in_reply_to)
+      expect(serialized[:thread_title]).to eq("Thread title")
+
+      guardian_user.update!(moderator: true)
+      serialized = described_class.new(broadcasted_reply, scope: guardian, root: nil).as_json
+
+      expect(serialized[:in_reply_to][:id]).to eq(thread_reply.id)
+    end
+
+    it "keeps in_reply_to of a message outside any thread" do
+      replied_to = Fabricate(:chat_message, chat_channel: chat_channel)
+      message_1.update!(in_reply_to: replied_to)
+
+      serialized = described_class.new(message_1, scope: guardian, root: nil).as_json
+
+      expect(serialized[:in_reply_to][:id]).to eq(replied_to.id)
     end
   end
 end

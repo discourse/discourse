@@ -40,9 +40,6 @@ vi:
         delete_rule: "Xóa"
       edit_channel_modal:
         cancel: "Hủy"
-        channel_validation:
-          ok: "Hợp lệ"
-          fail: "Định dạng không hợp lệ"
       edit_rule_modal:
         cancel: Hủy
         type: Loại

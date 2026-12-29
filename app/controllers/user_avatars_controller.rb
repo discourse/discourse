@@ -47,7 +47,7 @@ class UserAvatarsController < ApplicationController
         "https://avatars.discourse-cdn.com/#{params[:version]}/letter/#{params[:letter]}/#{params[:color]}/#{params[:size]}.png",
         Time.new(1990, 01, 01),
       )
-    rescue OpenURI::HTTPError
+    rescue FinalDestination::HTTPError
       render_blank
     end
   end
@@ -127,8 +127,7 @@ class UserAvatarsController < ApplicationController
       return redirect_to cdn_path(avatar_url), allow_other_host: true
     elsif upload && optimized = get_optimized_image(upload, size)
       if optimized.local?
-        optimized_path = Discourse.store.path_for(optimized)
-        image = optimized_path if File.exist?(optimized_path)
+        image = Discourse.store.download(optimized)
       elsif GlobalSetting.redirect_avatar_requests
         return redirect_s3_avatar(Discourse.store.cdn_url(optimized.url))
       else
@@ -142,7 +141,6 @@ class UserAvatarsController < ApplicationController
       immutable_for 1.year
 
       if optimized.is_a?(Upload) && !FileHelper.is_inline_safe?(optimized.original_filename)
-        response.headers["Content-Security-Policy"] = "sandbox;"
         send_file image, disposition: "attachment"
       else
         send_file image, disposition: nil
@@ -150,7 +148,7 @@ class UserAvatarsController < ApplicationController
     else
       render_blank
     end
-  rescue OpenURI::HTTPError
+  rescue FinalDestination::HTTPError
     render_blank
   end
 
@@ -173,13 +171,17 @@ class UserAvatarsController < ApplicationController
     unless File.exist? path
       FileUtils.mkdir_p PROXY_PATH
       tmp =
-        FileHelper.download(
-          url,
-          max_file_size: max_file_size,
-          tmp_file_name: filename,
-          follow_redirect: true,
-          read_timeout: 10,
-        )
+        begin
+          FileHelper.download(
+            url,
+            max_file_size: max_file_size,
+            read_timeout: 10,
+            tmp_file_name: filename,
+            follow_redirect: true,
+          )
+        rescue FinalDestination::RequestError
+          nil
+        end
 
       return render_blank if tmp.nil?
 
@@ -196,7 +198,6 @@ class UserAvatarsController < ApplicationController
     immutable_for(1.year)
 
     if !FileHelper.is_inline_safe?(filename)
-      response.headers["Content-Security-Policy"] = "sandbox;"
       send_file path, disposition: "attachment"
     else
       send_file path, disposition: nil

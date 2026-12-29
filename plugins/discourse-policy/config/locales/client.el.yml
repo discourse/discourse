@@ -8,6 +8,7 @@ el:
   js:
     discourse_policy:
       title: "Πολιτική"
+      accepted_count: "Αποδεκτά: %{count}"
       accept_policy: "Αποδοχή Πολιτικής"
       revoke_policy: "Ανάκληση Πολιτικής"
       builder:

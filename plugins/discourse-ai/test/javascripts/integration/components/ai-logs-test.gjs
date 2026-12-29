@@ -2,8 +2,10 @@ import Service from "@ember/service";
 import { clearRender, click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import AiLogs from "discourse/plugins/discourse-ai/discourse/components/ai-logs";
 import {
   NEW_LOGS_POLL_BACKOFF_STEP_MS,
@@ -26,13 +28,30 @@ const LOG = {
 
 class RouterStub extends Service {
   currentRouteName = "adminPlugins.show.discourseAiLogs";
+  transitions = [];
 
-  async transitionTo() {}
+  async transitionTo(_name, { queryParams } = {}) {
+    this.transitions.push(queryParams);
+  }
+
   on() {}
   off() {}
 }
 
 let pendingNewLogs;
+
+function respondSlowly() {
+  pretender.get(
+    "/admin/plugins/discourse-ai/ai-logs.json",
+    () =>
+      new Promise((resolve) =>
+        setTimeout(
+          () => resolve(response({ logs: [LOG], meta: { has_more: false } })),
+          50
+        )
+      )
+  );
+}
 let timerDelays;
 let setTimeoutStub;
 
@@ -72,13 +91,13 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
       response({ logs: [LOG], meta: { has_more: false } })
     );
 
-    this.set("model", {
+    this.model = {
       logs: [LOG],
       meta: { has_more: false },
       models: [],
       features: [],
-    });
-    this.set("queryParams", {});
+    };
+    this.queryParams = {};
   });
 
   test("surfaces new logs in a banner and loads them on click", async function (assert) {
@@ -196,11 +215,11 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
       pollQuery = request.queryParams;
       return response({ new_logs_count: 0 });
     });
-    this.set("queryParams", {
+    this.queryParams = {
       period: "hour",
       outcome: "failed",
       search: "topic:424242",
-    });
+    };
 
     await render(
       <template>
@@ -238,12 +257,12 @@ module("Integration | Component | ai-logs new-log banner", function (hooks) {
       pollQuery = request.queryParams;
       return response({ new_logs_count: 0 });
     });
-    this.set("model", {
+    this.model = {
       logs: [],
       meta: { has_more: false, max_id: 987 },
       models: [],
       features: [],
-    });
+    };
 
     await render(
       <template>
@@ -324,5 +343,161 @@ module("Integration | Component | AiLogs", function (hooks) {
     assert
       .dom('.d-filter-controls__dropdown--outcome option[value="truncated"]')
       .hasText("Truncated", "truncated completions can be filtered");
+  });
+
+  test("filters by a listed or a typed feature with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const asked = [];
+    pretender.get("/admin/plugins/discourse-ai/ai-logs.json", (request) => {
+      asked.push(request.queryParams.feature);
+      return response({ logs: [LOG], meta: { has_more: false } });
+    });
+    const model = {
+      logs: [LOG],
+      meta: { has_more: false },
+      models: [],
+      features: ["summarize", "translate"],
+    };
+    const queryParams = {};
+    const feature = ".ai-logs__feature-filter";
+
+    await render(
+      <template>
+        <AiLogs @model={{model}} @queryParams={{queryParams}} />
+      </template>
+    );
+
+    assert.dom(dSelect(feature).combobox()).hasAria("label", "Feature");
+    assert.dSelect(feature).hasLabel("All features");
+
+    await dSelect(feature).select("translate");
+
+    assert.strictEqual(asked.at(-1), "translate");
+
+    await dSelect(feature).search("retired_feature");
+
+    assert.strictEqual(
+      dSelect(feature)
+        .options()
+        .find((option) => option.kind === "create").label,
+      "Filter by “retired_feature”"
+    );
+
+    await dSelect(feature).selectCreate();
+
+    assert.strictEqual(asked.at(-1), "retired_feature");
+
+    await dSelect(feature).selectNone();
+
+    assert.strictEqual(asked.at(-1), undefined);
+  });
+
+  test("picks the model from a typeahead with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const model = {
+      logs: [],
+      meta: { has_more: false },
+      models: [
+        { id: 1, name: "First model" },
+        { id: 2, name: "Second model" },
+      ],
+      features: [],
+    };
+    const queryParams = {};
+    await render(
+      <template>
+        <AiLogs @model={{model}} @queryParams={{queryParams}} />
+      </template>
+    );
+
+    assert
+      .dom(".d-filter-controls__dropdown--model")
+      .hasClass("--typeahead", "the model list grows with the site");
+    assert
+      .dom(".d-filter-controls__dropdown--outcome")
+      .doesNotHaveClass("--typeahead", "outcomes are a fixed list");
+  });
+});
+
+module("Integration | Component | ai-logs filter URL", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    this.owner.unregister("service:router");
+    this.owner.register("service:router", RouterStub);
+    pretender.get("/admin/plugins/discourse-ai/ai-logs/new.json", () =>
+      response({ new_logs_count: 0 })
+    );
+    // Slower than the search debounce, so a search can fire mid-request.
+    respondSlowly();
+    sinon.stub(DiscourseURL, "replaceState");
+
+    this.model = {
+      logs: [LOG],
+      meta: { has_more: false },
+      models: [],
+      features: [],
+    };
+    this.queryParams = {};
+  });
+
+  test("clearing filters discards a pending search so the URL stays cleared", async function (assert) {
+    const replaceState = DiscourseURL.replaceState;
+    this.queryParams = { model: "5", period: "day" };
+
+    await render(
+      <template>
+        <AiLogs @model={{this.model}} @queryParams={{this.queryParams}} />
+      </template>
+    );
+
+    const input = document.querySelector(".d-filter-controls__input");
+    input.value = "abc";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector(".d-filter-controls__reset").click();
+    await settled();
+
+    const router = this.owner.lookup("service:router");
+    assert.deepEqual(
+      router.transitions.at(-1),
+      {
+        period: null,
+        start_date: null,
+        end_date: null,
+        outcome: null,
+        has_retries: null,
+        model: null,
+        feature: null,
+        search: null,
+        unattributed: null,
+      },
+      "the URL is rewritten without any filters"
+    );
+    assert.true(
+      replaceState.notCalled,
+      "the discarded search never rewrites the URL"
+    );
+  });
+
+  test("a live search that supersedes a filter change still writes it to the URL", async function (assert) {
+    await render(
+      <template>
+        <AiLogs @model={{this.model}} @queryParams={{this.queryParams}} />
+      </template>
+    );
+
+    document.querySelectorAll(".ai-logs__periods .btn")[1].click();
+    const input = document.querySelector(".d-filter-controls__input");
+    input.value = "abc";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await settled();
+
+    const queryParams = this.owner.lookup("service:router").transitions.at(-1);
+    assert.strictEqual(
+      queryParams?.period,
+      "day",
+      "the period reaches the URL"
+    );
+    assert.strictEqual(queryParams?.search, "abc", "with the search");
   });
 });

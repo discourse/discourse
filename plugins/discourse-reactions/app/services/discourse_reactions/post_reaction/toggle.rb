@@ -20,9 +20,8 @@ module DiscourseReactions
 
       try(Discourse::InvalidAccess) { step :toggle_reaction }
 
-      step :publish_post_acted
-
-      only_if(:topic_has_audience) { step :publish_reaction_change }
+      step :publish_reactions_changed
+      step :publish_reaction_change
 
       private
 
@@ -52,19 +51,21 @@ module DiscourseReactions
         # Concurrent toggles are idempotent from the caller's perspective.
       end
 
-      def publish_post_acted(post:)
-        post.publish_change_to_clients!(:acted)
-      end
-
-      def topic_has_audience(post:)
+      def publish_reactions_changed(post:, guardian:)
         return if post.topic.blank?
 
-        audience = post.topic.secure_audience_publish_messages
-        audience[:user_ids] != [] && audience[:group_ids] != []
+        fresh_post = Post.find_by(id: post.id) || post
+        post.publish_change_to_clients!(
+          :reactions_changed,
+          reactions: ReactionsSerializerHelpers.reactions_for_post(fresh_post),
+          reaction_users_count:
+            ReactionsSerializerHelpers.reaction_users_count_for_post(fresh_post).to_i,
+          acting_user_id: guardian.user.id,
+        )
       end
 
       def publish_reaction_change(post:, reaction_manager:)
-        MessageBus.publish(
+        post.publish_message!(
           "/topic/#{post.topic_id}/reactions",
           {
             post_id: post.id,
@@ -73,7 +74,6 @@ module DiscourseReactions
               reaction_manager.previous_reaction_value,
             ].compact.uniq,
           },
-          post.topic.secure_audience_publish_messages,
         )
       end
     end

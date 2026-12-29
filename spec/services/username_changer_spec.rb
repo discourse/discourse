@@ -787,33 +787,68 @@ RSpec.describe UsernameChanger do
         expect(notification_data(n09)).to eq(username_and_something_else("bob"))
         expect(notification_data(n10)).to eq(username_and_something_else("another_user"))
       end
+
+      it "replaces usernames that notifications store in lowercase" do
+        renamed_user = Fabricate(:user, username: "Alice")
+        another_user = Fabricate(:user, username: "Another_User")
+        group_summary =
+          create_notification(
+            :group_message_summary,
+            renamed_user,
+            nil,
+            username_and_something_else("alice"),
+          )
+        mention =
+          create_notification(:mentioned, another_user, nil, original_and_display_username("Alice"))
+        other_group_summary =
+          create_notification(
+            :group_message_summary,
+            another_user,
+            nil,
+            username_and_something_else("another_user"),
+          )
+
+        UsernameChanger.change(renamed_user, "Bob")
+
+        expect(notification_data(group_summary)).to eq(username_and_something_else("Bob"))
+        expect(notification_data(mention)).to eq(original_and_display_username("Bob"))
+        expect(notification_data(other_group_summary)).to eq(
+          username_and_something_else("another_user"),
+        )
+      end
     end
   end
 
   describe "#override" do
-    common_test_cases = [
-      ["overrides the username if a new name is different", "john", "bill", "bill", false],
-      ["does not change the username if a new name is the same", "john", "john", "john", false],
-      ["overrides the username if a new name has different case", "john", "JoHN", "JoHN", false],
-    ]
+    shared_examples "common username override behavior" do
+      it "overrides the username if a new name is different" do
+        user = Fabricate(:user, username: "john")
+        UsernameChanger.override(user, "bill")
+        expect(user.username).to eq("bill")
+      end
+
+      it "does not change the username if a new name is the same" do
+        user = Fabricate(:user, username: "john")
+        UsernameChanger.override(user, "john")
+        expect(user.username).to eq("john")
+      end
+
+      it "overrides the username if a new name has different case" do
+        user = Fabricate(:user, username: "john")
+        UsernameChanger.override(user, "JoHN")
+        expect(user.username).to eq("JoHN")
+      end
+    end
 
     context "when unicode_usernames is off" do
       before { SiteSetting.unicode_usernames = false }
 
-      [
-        *common_test_cases,
-        [
-          "does not change the username if a new name after unicode normalization is the same",
-          "john",
-          "john¥¥",
-          "john",
-        ],
-      ].each do |testcase_name, current, new, overrode|
-        it "#{testcase_name}" do
-          user = Fabricate(:user, username: current)
-          UsernameChanger.override(user, new)
-          expect(user.username).to eq(overrode)
-        end
+      include_examples "common username override behavior"
+
+      it "does not change the username if a new name after unicode normalization is the same" do
+        user = Fabricate(:user, username: "john")
+        UsernameChanger.override(user, "john¥¥")
+        expect(user.username).to eq("john")
       end
 
       it "overrides the username with username suggestions in case the username is already taken" do
@@ -829,20 +864,12 @@ RSpec.describe UsernameChanger do
     context "when unicode_usernames is on" do
       before { SiteSetting.unicode_usernames = true }
 
-      [
-        *common_test_cases,
-        [
-          "overrides the username if a new name after unicode normalization is different only in case",
-          "lo\u0308we",
-          "L\u00F6wee",
-          "L\u00F6wee",
-        ],
-      ].each do |testcase_name, current, new, overrode|
-        it "#{testcase_name}" do
-          user = Fabricate(:user, username: current)
-          UsernameChanger.override(user, new)
-          expect(user.username).to eq(overrode)
-        end
+      include_examples "common username override behavior"
+
+      it "overrides the username if a new name after unicode normalization is different only in case" do
+        user = Fabricate(:user, username: "lo\u0308we")
+        UsernameChanger.override(user, "L\u00F6wee")
+        expect(user.username).to eq("L\u00F6wee")
       end
     end
   end

@@ -44,8 +44,13 @@ const CREATE_ATTRIBUTES = [
 ];
 
 export default class AiMcpServer extends RestModel {
-  get oauthStartPath() {
-    return `/admin/plugins/discourse-ai/ai-mcp-servers/${this.id}/oauth/start`;
+  async startOAuth() {
+    return await ajax(
+      `/admin/plugins/discourse-ai/ai-mcp-servers/${this.id}/oauth/start.json`,
+      {
+        type: "POST",
+      }
+    );
   }
 
   createProperties() {

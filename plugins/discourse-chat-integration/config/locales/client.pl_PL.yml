@@ -88,9 +88,6 @@ pl_PL:
         save: "Zapisz kanał"
         cancel: "Anuluj"
         provider: "Dostawca"
-        channel_validation:
-          ok: "Poprawny"
-          fail: "Niepoprawny format"
       edit_rule_modal:
         edit_title: Edytuj regułę
         create_title: Utwórz regułę

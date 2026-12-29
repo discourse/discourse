@@ -59,7 +59,7 @@ module DiscourseAi
               h["Authorization"] = "Bearer #{api_key}" if api_key.present?
             end
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def xml_tools_enabled?

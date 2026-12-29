@@ -22,8 +22,22 @@ export default class ParticipantAudio {
     this.#elements.set(key, elements);
   }
 
-  untrackElement(roomId, userId) {
-    this.#elements.delete(this.#key(roomId, userId));
+  untrackElement(roomId, userId, role = null) {
+    const key = this.#key(roomId, userId);
+    if (!role) {
+      this.#elements.delete(key);
+      return;
+    }
+
+    const elements = this.#elements.get(key);
+    if (!elements) {
+      return;
+    }
+
+    delete elements[role];
+    if (Object.keys(elements).length === 0) {
+      this.#elements.delete(key);
+    }
   }
 
   setVolume(roomId, userId, volume) {
@@ -46,6 +60,33 @@ export default class ParticipantAudio {
 
   isMuted(roomId, userId) {
     return this.#muted.get(this.#key(roomId, userId)) ?? false;
+  }
+
+  /**
+   * Snapshot of how a peer's audio is being played here, for diagnostics.
+   */
+  playbackFor(roomId, userId) {
+    const key = this.#key(roomId, userId);
+    const elements = this.#elements.get(key) || {};
+
+    return {
+      volume: this.volumeFor(roomId, userId),
+      mutedByUser: this.isMuted(roomId, userId),
+      deafened: this.#isDeafened(),
+      elements: Object.entries(elements).map(([role, element]) => ({
+        role,
+        paused: element.paused,
+        muted: element.muted,
+        volume: element.volume,
+        readyState: element.readyState,
+        sinkId: element.sinkId,
+        tracks: (element.srcObject?.getAudioTracks?.() || []).map((track) => ({
+          enabled: track.enabled,
+          muted: track.muted,
+          readyState: track.readyState,
+        })),
+      })),
+    };
   }
 
   apply(roomId, userId) {

@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import { i18n } from "discourse-i18n";
 

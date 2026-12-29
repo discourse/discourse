@@ -298,7 +298,7 @@ class PostsFilter
     # default scope in the ON clause, which would hide status:deleted matches.
     relation =
       base_scope
-        .secured(@guardian)
+        .with_visible_post_types(@guardian)
         .joins("INNER JOIN topics ON topics.id = posts.topic_id")
         .merge(topic_scope)
         .where("topics.archetype = ?", Archetype.default)
@@ -556,7 +556,10 @@ class PostsFilter
     keywords = split_values(keywords_param)
     return relation if keywords.empty?
 
-    ts_query = keywords.map { |keyword| keyword.gsub(/['\\]/, " ") }.join(" | ")
+    ts_query =
+      ::Search.validate_raw_tsquery!(
+        keywords.map { |keyword| keyword.gsub(/['\\]/, " ") }.join(" | "),
+      )
     relation.joins("JOIN post_search_data ON post_search_data.post_id = posts.id").where(
       "post_search_data.search_data @@ to_tsquery(?, ?)",
       ::Search.ts_config,
@@ -568,7 +571,10 @@ class PostsFilter
     keywords = split_values(keywords_param)
     return relation if keywords.empty?
 
-    ts_query = keywords.map { |keyword| keyword.gsub(/['\\]/, " ") }.join(" | ")
+    ts_query =
+      ::Search.validate_raw_tsquery!(
+        keywords.map { |keyword| keyword.gsub(/['\\]/, " ") }.join(" | "),
+      )
     hidden_posts_condition = @guardian.can_see_all_hidden_posts? ? "" : "AND posts2.hidden = false"
     whisper_condition =
       @guardian.can_see_whispers? ? "" : "AND posts2.post_type <> #{Post.types[:whisper]}"

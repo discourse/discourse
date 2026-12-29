@@ -404,6 +404,8 @@ pt_BR:
         confirm_payment: Confirmar pagamento
         success: Voltar
       admin:
+        unconfigured: "O Stripe não está configurado corretamente. Consulte <a href='%{url}' target='_blank'>a documentação no Discourse Meta</a> para obter detalhes."
+        configure_stripe: Ir para as configurações
         dashboard:
           title: Painel de controle
           table:

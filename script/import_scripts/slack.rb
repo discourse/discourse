@@ -285,6 +285,7 @@ class ImportScripts::Slack < ImportScripts::Base
         max_file_size: SiteSetting.max_image_size_kb.kilobytes,
         tmp_file_name: "sso-avatar",
         follow_redirect: true,
+        total_timeout: 1.hour,
       )
 
     return unless tempfile

@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { fillIn, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";

@@ -24,8 +24,8 @@ class UpcomingChanges::Track
     UpcomingChanges::Action::TrackAddedChanges.call(all_admins:)
   end
 
-  def fetch_removed_changes
-    UpcomingChanges::Action::TrackRemovedChanges.call
+  def fetch_removed_changes(all_admins:)
+    UpcomingChanges::Action::TrackRemovedChanges.call(all_admins:)
   end
 
   def fetch_status_changes(added_changes:, removed_changes:, all_admins:)

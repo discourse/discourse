@@ -7,6 +7,7 @@
 bg:
   js:
     discourse_reactions:
+      reactions_title: "Реакции"
       users_popup:
         all: "Всички"
       main_reaction:

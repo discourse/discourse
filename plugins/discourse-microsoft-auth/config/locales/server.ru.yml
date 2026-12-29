@@ -10,3 +10,4 @@ ru:
     microsoft_auth_client_id: 'Microsoft App ID/Client ID (обратите внимание: не Secret ID) — для настройки посетите <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade</a>)'
     microsoft_auth_client_secret: "Секретный пароль Microsoft (используйте Value, а НЕ Secret ID)"
     microsoft_auth_email_verified: "Считает все адреса эл. почты Microsoft проверенными по умолчанию. ВНИМАНИЕ: включайте этот параметр только в том случае, если вы уверены, что все ваши пользователи подтвердили адреса эл. почты."
+    microsoft_auth_tenant_id: 'ID клиента (tenant) Microsoft: стандартное значение — common, обязателен во всех случаях, кроме Single Tenant. Чтобы узнать ID, перейдите по ссылке <a href="https://portal.azure.com/#view/Microsoft_AAD_IAM/TenantProperties.ReactView">https://portal.azure.com/#view/Microsoft_AAD_IAM/TenantProperties.ReactView</a>'

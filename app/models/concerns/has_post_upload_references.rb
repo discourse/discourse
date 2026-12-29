@@ -12,15 +12,7 @@ module HasPostUploadReferences
       # Link any video thumbnails
       if SiteSetting.video_thumbnails_enabled && upload.present? &&
            FileHelper.supported_video.include?(upload.extension&.downcase)
-        # Video thumbnails have the filename of the video file sha1 with a .png or .jpg extension.
-        # This is because at time of upload in the composer we don't know the topic/post id yet
-        # and there is no thumbnail info added to the markdown to tie the thumbnail to the topic/post after
-        # creation.
-        thumbnail =
-          Upload
-            .where("original_filename like ?", "#{upload.sha1}.%")
-            .order(id: :desc)
-            .first if upload.sha1.present?
+        thumbnail = VideoThumbnail.for_video(upload)
         if thumbnail.present?
           upload_ids << thumbnail.id
           handle_video_thumbnail(thumbnail) if respond_to?(:handle_video_thumbnail, true)
@@ -29,20 +21,8 @@ module HasPostUploadReferences
       upload_ids << upload.id if upload.present?
     end
 
-    upload_references =
-      upload_ids.map do |upload_id|
-        {
-          target_id: id,
-          target_type: self.class.name,
-          upload_id: upload_id,
-          created_at: Time.zone.now,
-          updated_at: Time.zone.now,
-        }
-      end
-
     UploadReference.transaction do
-      UploadReference.where(target: self).delete_all
-      UploadReference.insert_all(upload_references) if upload_references.size > 0
+      UploadReference.ensure_exist!(upload_ids: upload_ids, target: self)
 
       if SiteSetting.secure_uploads?
         Upload

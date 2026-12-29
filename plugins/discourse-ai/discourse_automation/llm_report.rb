@@ -58,8 +58,27 @@ if defined?(DiscourseAutomation)
     field :debug_mode, component: :boolean
 
     script do |context, fields, automation|
-      sender = fields.dig("sender", "value")
-      receivers = fields.dig("receivers", "value")
+      sender_field = fields["sender"] || {}
+      sender_id = Array(sender_field["user_ids"]).first.to_i
+      sender = sender_field["value"]
+      receivers_field = fields["receivers"] || {}
+      receiver_values = Array(receivers_field["value"])
+      receiver_ids = receivers_field["user_ids"]
+      receiver_ids = nil unless receiver_ids.is_a?(Array) &&
+        receiver_ids.length == receiver_values.length
+
+      receiver_user_ids = []
+      group_or_email_receivers = []
+      receiver_values.each_with_index do |entry, index|
+        id = receiver_ids ? receiver_ids[index].to_i : 0
+        if id != 0
+          receiver_user_ids << id
+        elsif entry.present?
+          group_or_email_receivers << entry
+        end
+      end
+      receiver_user_ids.uniq!
+      group_or_email_receivers.uniq!
       topic_id = fields.dig("topic_id", "value")
       title = fields.dig("title", "value")
       model = fields.dig("model", "value")
@@ -99,8 +118,10 @@ if defined?(DiscourseAutomation)
 
       suppress_notifications = !!fields.dig("suppress_notifications", "value")
       DiscourseAi::Automation::ReportRunner.run!(
-        sender_username: sender,
-        receivers: receivers,
+        sender_id: sender_id != 0 ? sender_id : nil,
+        sender_username: sender_id != 0 ? nil : sender,
+        receiver_user_ids: receiver_user_ids,
+        receivers: group_or_email_receivers,
         topic_id: topic_id,
         title: title,
         agent_id: agent_id,

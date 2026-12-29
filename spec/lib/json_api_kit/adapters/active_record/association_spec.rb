@@ -113,5 +113,52 @@ RSpec.describe JsonApiKit::Adapters::ActiveRecord::Association do
         )
       end
     end
+
+    context "when an owner key type is supplied" do
+      subject(:association) do
+        described_class.new(
+          scope: User.all,
+          owner_records: owner_rows,
+          owner_key: :user_id,
+          related_key: :id,
+          owner_key_type:
+            JsonApiKit::Resource::IdentifierType.new(ActiveModel::Type.lookup(:integer)),
+        )
+      end
+
+      let(:owner_rows) { [Data.define(:user_id).new(author.id.to_s)] }
+
+      it "casts string owner keys to match the related records" do
+        expect(association.pair([author])).to eq(owner_rows.first => [author])
+      end
+
+      context "when the owner key cannot be cast" do
+        let(:owner_rows) { [Data.define(:user_id).new("not-an-id")] }
+
+        it "omits the invalid key from the related scope" do
+          expect(association.related_scope).to be_empty
+        end
+
+        it "pairs the owner with no records" do
+          expect(association.pair([author])).to eq(owner_rows.first => [])
+        end
+      end
+    end
+  end
+
+  describe "#to_scoping" do
+    subject(:scoping) { association.to_scoping }
+
+    context "when the related key is the target primary key" do
+      let(:name) { :user }
+
+      it { is_expected.to be_a(JsonApiKit::Adapters::ActiveRecord::Scoping::Unpaged) }
+    end
+
+    context "when the related key is a foreign key on the target" do
+      let(:name) { :posts }
+
+      it { is_expected.to be_a(JsonApiKit::Adapters::ActiveRecord::Scoping::PerOwner) }
+    end
   end
 end

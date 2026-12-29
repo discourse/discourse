@@ -3,8 +3,14 @@
 class ReviewableQueuedPost < Reviewable
   include ReviewableActionBuilder
 
+  MAX_REVISE_FIELD_LENGTH = 2000
+
   def self.action_aliases
     { discard_post: :reject_post, delete_user_block: :delete_and_block_user }
+  end
+
+  def self.approval_style?
+    true
   end
 
   after_create do
@@ -21,6 +27,16 @@ class ReviewableQueuedPost < Reviewable
 
   after_commit :compute_user_stats, only: %i[create update]
 
+  def cooked
+    raw = payload&.[]("raw")
+    return if raw.nil?
+
+    PrettyText.cook(raw)
+  rescue MiniRacer::Error, ArgumentError => e
+    Discourse.warn_exception(e, message: "Failed to cook queued post #{id}")
+    "<pre>#{ERB::Util.html_escape(raw)}</pre>"
+  end
+
   def self.additional_args(params)
     args = ReviewableActionBuilder.penalty_args(params)
     return args if params[:revise_reason].blank?
@@ -33,22 +49,21 @@ class ReviewableQueuedPost < Reviewable
   end
 
   def build_combined_actions(actions, guardian, args)
-    unless approved?
-      if topic&.closed?
-        build_action(actions, :approve_post_closed, icon: "check", confirm: true)
-      else
-        build_action(actions, :approve_post, icon: "check") if target_created_by.present?
-      end
-    end
+    consistent_answers = Reviewable.consistent_answers_for?(guardian)
+    build_approve_action(actions, consistent_answers:) if !consistent_answers
 
     if pending?
+      if consistent_answers
+        deny_label =
+          topic_id ? "reviewables.actions.deny_post.title" : "reviewables.actions.deny_topic.title"
+      end
       reject_bundle =
         actions.add_bundle(
           "#{id}-reject-post",
-          label: "reviewables.actions.reject_post_bundle.title",
+          label: deny_label || "reviewables.actions.reject_post_bundle.title",
         )
 
-      build_action(actions, :reject_post, bundle: reject_bundle, icon: "xmark")
+      build_action(actions, :reject_post, bundle: reject_bundle, label: deny_label, icon: "xmark")
       if target_created_by.present?
         build_action(actions, :revise_and_reject_post, bundle: reject_bundle, icon: "envelope")
       end
@@ -58,12 +73,17 @@ class ReviewableQueuedPost < Reviewable
         bundle: reject_bundle,
         silence: :reject_and_silence,
         suspend: :reject_and_suspend,
+        dsa_classification_required: true,
       )
 
-      delete_user_actions(actions, reject_bundle) if guardian.can_delete_user?(target_created_by)
+      if guardian.can_delete_user?(target_created_by)
+        delete_user_actions(actions, reject_bundle, dsa_classification_required: true)
+      end
     end
 
-    build_action(actions, :delete) if guardian.can_delete?(self)
+    build_approve_action(actions, consistent_answers:) if consistent_answers
+
+    build_action(actions, :delete) if pending? && guardian.can_delete?(self)
   end
 
   def build_editable_fields(fields, guardian, args)
@@ -92,7 +112,19 @@ class ReviewableQueuedPost < Reviewable
       raise Discourse::InvalidParameters.new(:tags)
     end
     if result[:tags].is_a?(Array)
-      result[:tags] = result[:tags].map { |t| t.is_a?(Hash) ? t["name"] : t }
+      result[:tags] = result[:tags].filter_map do |t|
+        if t.is_a?(Hash)
+          name = t["name"] || t[:name]
+          if name.is_a?(String) && name.present?
+            name
+          elsif (id = t["id"].presence || t[:id].presence).is_a?(Integer) ||
+                (id.is_a?(String) && id.match?(/\A\d+\z/))
+            { id: id.to_i }
+          end
+        elsif t.is_a?(String) && t.present?
+          t
+        end
+      end
     end
     result
   end
@@ -120,7 +152,11 @@ class ReviewableQueuedPost < Reviewable
     self.topic_id = created_post.topic_id if topic_id.nil?
     save
 
-    if target_created_by.silenced?
+    if target_created_by.silenced? &&
+         (
+           performed_by.guardian.can_unsilence_user?(target_created_by) ||
+             auto_silenced_for_this_reviewable?
+         )
       UserSilencer.unsilence(target_created_by, performed_by, reviewable_id: id)
     end
 
@@ -178,6 +214,11 @@ class ReviewableQueuedPost < Reviewable
   end
 
   def perform_revise_and_reject_post(performed_by, args)
+    # The feedback PM skips post validations, so these must be bounded here.
+    %i[revise_reason revise_feedback revise_custom_reason].each do |key|
+      raise Discourse::InvalidParameters.new(key) if args[key].to_s.length > MAX_REVISE_FIELD_LENGTH
+    end
+
     has_contact_user = SiteSetting.site_contact_username.present?
     is_new_topic = topic.blank?
 
@@ -223,46 +264,113 @@ class ReviewableQueuedPost < Reviewable
   end
 
   def perform_delete_user(performed_by, args)
-    user = target_created_by
-    reviewable_ids = Reviewable.where(created_by: user).pluck(:id)
-
-    result =
-      super do |result|
-        result.deleted_user = user
-        result.remove_reviewable_ids += reviewable_ids
-      end
-
-    update_column(:target_created_by_id, nil)
-    result
+    super.tap { update_column(:target_created_by_id, nil) }
   end
 
   def perform_delete_and_block_user(performed_by, args)
-    user = target_created_by
-    reviewable_ids = Reviewable.where(created_by: user).pluck(:id)
+    super.tap { update_column(:target_created_by_id, nil) }
+  end
 
-    result =
-      super do |result|
-        result.deleted_user = user
-        result.remove_reviewable_ids += reviewable_ids
+  def visible_tag_names(guardian)
+    names = current_payload_tag_names
+    names - DiscourseTagging.invisible_tag_names(names, guardian)
+  end
+
+  protected
+
+  def apply_field_updates(params, performed_by)
+    payload_params = params[:payload]
+    if topic_id.blank? && payload_params.respond_to?(:key?) &&
+         (payload_params.key?(:tags) || payload_params.key?("tags"))
+      raw_tags = payload_params.key?(:tags) ? payload_params[:tags] : payload_params["tags"]
+      raise Discourse::InvalidParameters.new(:tags) if raw_tags.present? && !raw_tags.is_a?(Array)
+
+      if SiteSetting.tagging_enabled || raw_tags.present?
+        target_category =
+          params.key?(:category_id) ? Category.find_by(id: params[:category_id]) : category
+        preview_topic = Topic.new(category:, user: target_created_by)
+        selection =
+          DiscourseTagging::TagSelection.new(
+            topic: preview_topic,
+            guardian: performed_by.guardian,
+            category: target_category,
+            tags: raw_tags.presence || [],
+            current_tag_names: current_payload_tag_names,
+          )
+
+        if !selection.valid?
+          errors.merge!(preview_topic.errors)
+          return false
+        end
+
+        resolved_tags = selection.resolved_tags.map(&:name)
       end
+    end
 
-    update_column(:target_created_by_id, nil)
-    result
+    super
+    payload["tags"] = resolved_tags unless resolved_tags.nil?
+    true
   end
 
   private
 
+  def current_payload_tag_names
+    raw = payload&.[]("tags")
+    return [] if !raw.is_a?(Array)
+
+    ids = []
+    names = []
+    raw.each do |entry|
+      if entry.is_a?(Hash)
+        name = entry["name"] || entry[:name]
+        if name.is_a?(String) && name.present?
+          names << name
+        elsif (id = entry["id"].presence || entry[:id].presence).is_a?(Integer) ||
+              (id.is_a?(String) && id.match?(/\A[1-9]\d*\z/))
+          ids << id.to_i
+        end
+      elsif entry.is_a?(String) && entry.present?
+        names << entry
+      end
+    end
+
+    if ids.present?
+      names.concat(
+        Tag.where(id: ids).includes(:target_tag).map { |tag| tag.target_tag&.name || tag.name },
+      )
+    end
+    return [] if names.empty?
+
+    existing = Tag.where_name(names).includes(:target_tag).index_by { |tag| tag.name.downcase }
+    names
+      .map do |name|
+        tag = existing[name.downcase]
+        tag ? (tag.target_tag&.name || tag.name) : name
+      end
+      .uniq
+  end
+
+  def build_approve_action(actions, consistent_answers:)
+    return if approved?
+
+    if consistent_answers
+      label =
+        if pending? && !topic_id
+          "reviewables.actions.approve_topic.title"
+        else
+          "reviewables.actions.approve_post.action_title"
+        end
+    end
+
+    if topic&.closed?
+      build_action(actions, :approve_post_closed, icon: "check", label:, confirm: true)
+    elsif target_created_by.present?
+      build_action(actions, :approve_post, icon: "check", label:)
+    end
+  end
+
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id
-    when :reject_post, :revise_and_reject_post, :discard_post
-      {
-        decision_facts: "The post was held for approval and rejected before publication.",
-        decision_visibility: ["DECISION_VISIBILITY_CONTENT_DISABLED"],
-        content_type: ["CONTENT_TYPE_TEXT"],
-        content_date: created_at.to_date.iso8601,
-        automated_detection:,
-        automated_decision:,
-      }
     when :reject_and_suspend
       user = target_created_by.reload
 
@@ -323,6 +431,14 @@ class ReviewableQueuedPost < Reviewable
 
   def status_changed_from_or_to_pending?
     saved_change_to_id?(from: nil) && pending? || saved_change_to_status?(from: "pending")
+  end
+
+  # Approving content may lift the auto-silence it triggered, but not a staff-imposed silence
+  def auto_silenced_for_this_reviewable?
+    UserHistory
+      .where(action: UserHistory.actions[:silence_user], target_user_id: target_created_by_id)
+      .order(id: :desc)
+      .pick(:reviewable_id, :acting_user_id) == [id, Discourse::SYSTEM_USER_ID]
   end
 end
 

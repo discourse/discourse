@@ -18,9 +18,31 @@ module PageObjects
         self
       end
 
+      def drag_after_with_touch(column, target, &block)
+        grip = find("#{column_selector(column)} .d-reorderable-list__handle").native.bounding_box
+        row = find(column_selector(target)).native.bounding_box
+        x = grip["x"] + grip["width"] / 2
+        start_y = grip["y"] + grip["height"] / 2
+        end_y = row["y"] + row["height"] * 0.75
+
+        page.driver.with_browser_page do |browser_page|
+          browser_page.touchscreen.drag(from: { x:, y: start_y }, to: { x:, y: end_y }, &block)
+        end
+        self
+      end
+
       def save
         click_primary_button
         self
+      end
+
+      def has_touch_drag_feedback?(column, after:)
+        has_css?("#{column_selector(column)}.--touch-dragging") &&
+          has_css?("#{column_selector(after)}.--drag-below")
+      end
+
+      def has_no_touch_drag_feedback?
+        has_no_css?("#{COLUMN_SELECTOR}:is(.--touch-dragging, .--drag-below, .--drag-above)")
       end
 
       def has_columns_in_order?(columns)

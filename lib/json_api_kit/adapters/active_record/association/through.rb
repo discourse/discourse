@@ -14,6 +14,8 @@ module JsonApiKit
 
           def related_scope = scope.where(related_key => joins.select(join_related_key))
 
+          def to_scoping = Scoping::PerOwner.new(related_scope, owner_key: related_key)
+
           private
 
           attr_reader :join_scope, :join_owner_key, :join_related_key

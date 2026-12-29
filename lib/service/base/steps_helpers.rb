@@ -33,8 +33,8 @@ module Service
         steps << Step.new(name)
       end
 
-      def transaction(&block)
-        steps << TransactionStep.new(&block)
+      def transaction(requires_new: false, &block)
+        steps << TransactionStep.new(requires_new:, &block)
       end
 
       def lock(*keys, &block)

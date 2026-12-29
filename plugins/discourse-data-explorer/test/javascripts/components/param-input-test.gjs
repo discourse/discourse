@@ -2,8 +2,11 @@
 import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import ParamInputForm, {
   ERRORS,
 } from "discourse/plugins/discourse-data-explorer/discourse/components/param-input-form";
@@ -172,23 +175,21 @@ module("Component | ParamInput", function (hooks) {
       }
 
       test(testName.join(" "), async function (assert) {
-        this.setProperties({
-          param_info: [
-            {
-              identifier: testcase.type,
-              type: testcase.type,
-              default: config.default ?? null,
-              nullable: config.nullable,
-            },
-          ],
-          initialValues: config.initial
-            ? { [testcase.type]: config.initial }
-            : {},
-          onRegisterApi: ({ submit, allNormalized }) => {
-            this.submit = submit;
-            this.allNormalized = allNormalized;
+        this.param_info = [
+          {
+            identifier: testcase.type,
+            type: testcase.type,
+            default: config.default ?? null,
+            nullable: config.nullable,
           },
-        });
+        ];
+        this.initialValues = config.initial
+          ? { [testcase.type]: config.initial }
+          : {};
+        this.onRegisterApi = ({ submit, allNormalized }) => {
+          this.submit = submit;
+          this.allNormalized = allNormalized;
+        };
 
         await render(
           <template>
@@ -250,20 +251,18 @@ module("Component | ParamInput", function (hooks) {
   }
 
   test("empty form will reject submit", async function (assert) {
-    this.setProperties({
-      param_info: [
-        {
-          identifier: "string",
-          type: "string",
-          default: null,
-          nullable: false,
-        },
-      ],
-      initialValues: {},
-      onRegisterApi: ({ submit }) => {
-        this.submit = submit;
+    this.param_info = [
+      {
+        identifier: "string",
+        type: "string",
+        default: null,
+        nullable: false,
       },
-    });
+    ];
+    this.initialValues = {};
+    this.onRegisterApi = ({ submit }) => {
+      this.submit = submit;
+    };
 
     await render(
       <template>
@@ -285,20 +284,18 @@ module("Component | ParamInput", function (hooks) {
   });
 
   test("async normalization", async function (assert) {
-    this.setProperties({
-      param_info: [
-        {
-          identifier: "category_id",
-          type: "category_id",
-          default: "support",
-          nullable: false,
-        },
-      ],
-      initialValues: {},
-      onRegisterApi: (paramInputApi) => {
-        this.paramInputApi = paramInputApi;
+    this.param_info = [
+      {
+        identifier: "category_id",
+        type: "category_id",
+        default: "support",
+        nullable: false,
       },
-    });
+    ];
+    this.initialValues = {};
+    this.onRegisterApi = (paramInputApi) => {
+      this.paramInputApi = paramInputApi;
+    };
 
     await render(
       <template>
@@ -318,18 +315,16 @@ module("Component | ParamInput", function (hooks) {
   });
 
   test("show error message when default value is invalid", async function (assert) {
-    this.setProperties({
-      param_info: [
-        {
-          identifier: "group_id",
-          type: "group_id",
-          default: "invalid_group_name",
-          nullable: false,
-        },
-      ],
-      initialValues: {},
-      onRegisterApi: () => {},
-    });
+    this.param_info = [
+      {
+        identifier: "group_id",
+        type: "group_id",
+        default: "invalid_group_name",
+        nullable: false,
+      },
+    ];
+    this.initialValues = {};
+    this.onRegisterApi = () => {};
 
     await render(
       <template>
@@ -348,22 +343,20 @@ module("Component | ParamInput", function (hooks) {
   });
 
   test("date initial values reject native-only formats", async function (assert) {
-    this.setProperties({
-      param_info: [
-        {
-          identifier: "date",
-          type: "date",
-          default: null,
-          nullable: false,
-        },
-      ],
-      initialValues: {
-        date: "01/19/2038",
+    this.param_info = [
+      {
+        identifier: "date",
+        type: "date",
+        default: null,
+        nullable: false,
       },
-      onRegisterApi: ({ submit }) => {
-        this.submit = submit;
-      },
-    });
+    ];
+    this.initialValues = {
+      date: "01/19/2038",
+    };
+    this.onRegisterApi = ({ submit }) => {
+      this.submit = submit;
+    };
 
     await render(
       <template>
@@ -380,36 +373,34 @@ module("Component | ParamInput", function (hooks) {
   });
 
   test("date, time, datetime with initial value in other formats", async function (assert) {
-    this.setProperties({
-      param_info: [
-        {
-          identifier: "date",
-          type: "date",
-          default: null,
-          nullable: false,
-        },
-        {
-          identifier: "time",
-          type: "time",
-          default: null,
-          nullable: false,
-        },
-        {
-          identifier: "datetime",
-          type: "datetime",
-          default: null,
-          nullable: false,
-        },
-      ],
-      initialValues: {
-        date: "19 January 2038",
-        time: "3:15 am",
-        datetime: "19 January 2038 3:15 am",
+    this.param_info = [
+      {
+        identifier: "date",
+        type: "date",
+        default: null,
+        nullable: false,
       },
-      onRegisterApi: ({ submit }) => {
-        this.submit = submit;
+      {
+        identifier: "time",
+        type: "time",
+        default: null,
+        nullable: false,
       },
-    });
+      {
+        identifier: "datetime",
+        type: "datetime",
+        default: null,
+        nullable: false,
+      },
+    ];
+    this.initialValues = {
+      date: "19 January 2038",
+      time: "3:15 am",
+      datetime: "19 January 2038 3:15 am",
+    };
+    this.onRegisterApi = ({ submit }) => {
+      this.submit = submit;
+    };
 
     await render(
       <template>
@@ -428,5 +419,101 @@ module("Component | ParamInput", function (hooks) {
         datetime: "2038-01-19 03:15",
       });
     });
+  });
+
+  for (const newControls of [false, true]) {
+    const mode = newControls ? "new controls" : "old controls";
+
+    test(`a nullable boolean param picks yes, no or null, ${mode}`, async function (assert) {
+      this.siteSettings.enable_new_select_controls = newControls;
+      this.param_info = [
+        {
+          identifier: "flag",
+          type: "boolean",
+          default: null,
+          nullable: true,
+        },
+      ];
+      this.initialValues = {};
+      this.onRegisterApi = ({ submit }) => {
+        this.submit = submit;
+      };
+
+      await render(
+        <template>
+          <ParamInputForm
+            @initialValues={{this.initialValues}}
+            @onRegisterApi={{this.onRegisterApi}}
+            @paramInfo={{this.param_info}}
+          />
+        </template>
+      );
+
+      if (newControls) {
+        assert
+          .dom("[data-name='flag'] .d-select")
+          .hasAttribute("role", "combobox", "a static select is drawn");
+        assert.dSelect("[data-name='flag'] .d-select").hasNoSearchField();
+      }
+      const offered = (await formKit().field("flag").options()).filter(
+        (value) => value !== NO_VALUE_OPTION
+      );
+      assert.deepEqual(offered, ["Y", "N", "#null"], "yes, no and null");
+
+      await formKit().field("flag").select("N");
+      const data = await this.submit();
+      assert.strictEqual(data.flag, "N", "the pick is submitted");
+    });
+  }
+
+  test("with the new select controls, group and user params submit the picked names", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          { username: "bob", name: "Bob", avatar_template: "/a/{size}" },
+          { username: "alice", name: "Alice", avatar_template: "/a/{size}" },
+        ],
+      })
+    );
+    this.param_info = ["group_id", "group_list", "user_id", "user_list"].map(
+      (type) => ({ identifier: type, type, default: null, nullable: false })
+    );
+    this.initialValues = {};
+    this.onRegisterApi = ({ submit }) => {
+      this.submit = submit;
+    };
+
+    await render(
+      <template>
+        <ParamInputForm
+          @initialValues={{this.initialValues}}
+          @onRegisterApi={{this.onRegisterApi}}
+          @paramInfo={{this.param_info}}
+        />
+      </template>
+    );
+    const picker = (name) => dSelect(`[data-name='${name}'] .d-select`);
+
+    await picker("group_id").selectByName("Trust Level 2");
+    const groups = picker("group_list");
+    await groups.selectByName("Trust Level 2");
+    await groups.selectByName("Trust Level 3");
+    await groups.close();
+    const user = picker("user_id");
+    await user.search("bo");
+    await user.selectByName("bob");
+    const users = picker("user_list");
+    await users.search("a");
+    await users.selectByName("alice");
+    await users.search("b");
+    await users.selectByName("bob");
+    await users.close();
+
+    const data = await this.submit();
+    assert.strictEqual(data.group_id, "trust_level_2");
+    assert.strictEqual(data.group_list, "trust_level_2,trust_level_3");
+    assert.strictEqual(data.user_id, "bob");
+    assert.strictEqual(data.user_list, "alice,bob");
   });
 });

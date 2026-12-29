@@ -24,6 +24,20 @@ describe "sign in with apple" do
     { email: "maybe-spoofed-email@example.com", name: { firstName: "Disco", lastName: "Bot" } }
   end
 
+  it "classifies the signing key as a secret setting" do
+    expect(SiteSetting.secret_settings).to include(:apple_pem)
+  end
+
+  it "filters the signing key from single and bulk setting parameters" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    value = "example-signing-key"
+
+    expect(filter.filter("apple_pem" => value)).to eq("apple_pem" => "[FILTERED]")
+    expect(
+      filter.filter("settings" => { "apple_pem" => { "value" => value, "backfill" => false } }),
+    ).to eq("settings" => { "apple_pem" => "[FILTERED]" })
+  end
+
   it "starts the flow correctly" do
     post "/auth/apple"
     expect(response.status).to eq(302)

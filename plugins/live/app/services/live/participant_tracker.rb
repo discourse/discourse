@@ -9,9 +9,11 @@ module Live
     AGENT_PRESENCE_TTL = 3.minutes.to_i
     RoomState =
       Data.define(:participant_ids, :participant_metadata, :pinned_transport, :recording_info)
+    Roster = Data.define(:users, :reconnecting_ids, :resuming_ids)
     # Must outlive one client heartbeat interval (10s) plus request latency,
     # so a beat already in flight when the user leaves can't resurrect them.
     LEFT_TOMBSTONE_TTL = 15
+    HAND_RAISE_COOLDOWN_SECONDS = 30
     # How long a client cut off from the server (a deploy, a network blip,
     # sleep) can stay silent and still resume its call. Mesh media keeps
     # flowing peer-to-peer meanwhile; leave/kick/takeover revoke explicitly.
@@ -198,16 +200,35 @@ module Live
       # resumable: likely cut off from the server rather than gone, so clients
       # keep their existing media connections instead of tearing them down.
       def resuming_user_ids(room_id)
-        present = user_ids(room_id).to_set
-        candidates = redis.hkeys(metadata_key(room_id)).map(&:to_i)
-        candidates = candidates.select { |id| id.positive? && present.exclude?(id) }
-        return [] if candidates.empty?
+        resumable_user_ids(room_id, user_ids(room_id))
+      end
 
-        exists =
-          redis.pipelined do |pipeline|
-            candidates.each { |id| pipeline.exists(participant_session_key(room_id, id)) }
+      # Present members plus resumable ones in a mesh call, whose media keeps
+      # flowing and so must stay listed (flagged reconnecting). One presence
+      # read feeds both, so a lapse mid-read can't list someone twice.
+      # resuming_ids ignores the transport, as clients keep peers by it.
+      def roster(room_id)
+        present_ids = user_ids(room_id)
+        resuming_ids = resumable_user_ids(room_id, present_ids)
+        shown_ids = shows_reconnecting?(pinned_transport(room_id)) ? resuming_ids : []
+        users = User.where(id: present_ids + shown_ids).to_a
+
+        Roster.new(users:, reconnecting_ids: users.map(&:id) & shown_ids, resuming_ids:)
+      end
+
+      # The roster's reconnecting members for many rooms at once, from states
+      # room_states already read: one round trip, none when nobody has lapsed.
+      def reconnecting_ids_by_room(room_states)
+        pairs =
+          room_states.flat_map do |room_id, state|
+            next [] if !shows_reconnecting?(state.pinned_transport)
+
+            lapsed_ids(state.participant_metadata.keys, state.participant_ids).map do |id|
+              [room_id, id]
+            end
           end
-        candidates.zip(exists).filter_map { |id, count| id if count.to_i > 0 }
+
+        holding_session(pairs).group_by(&:first).transform_values { |found| found.map(&:last) }
       end
 
       # Short-lived tombstone for a deliberate departure (leave/kick), letting
@@ -338,8 +359,11 @@ module Live
       end
 
       def clear(room_id)
+        known_ids = redis.hkeys(metadata_key(room_id)).map(&:to_i).select(&:positive?)
+        known_ids.each { |user_id| redis.del(hand_raise_cooldown_key(room_id, user_id)) }
         redis.del(key(room_id))
         redis.del(metadata_key(room_id))
+        redis.del(session_speakers_key(room_id))
         redis.del(fingerprint_key(room_id))
         redis.del(transport_key(room_id))
         redis.del(recording_key(room_id))
@@ -363,6 +387,75 @@ module Live
 
         update_metadata(room_id, user_id, metadata)
         true
+      end
+
+      def set_hand_raise_cooldown(room_id, user_id, seconds: HAND_RAISE_COOLDOWN_SECONDS)
+        redis.setex(hand_raise_cooldown_key(room_id, user_id), seconds.to_i, "1")
+      end
+
+      def hand_raise_cooldown_remaining(room_id, user_id)
+        ttl = redis.ttl(hand_raise_cooldown_key(room_id, user_id)).to_i
+        ttl.positive? ? ttl : 0
+      end
+
+      def clear_hand_raise_cooldown(room_id, user_id)
+        redis.del(hand_raise_cooldown_key(room_id, user_id))
+      end
+
+      # Temporary stage speakers. The grant belongs to the room's live
+      # instance rather than to a presence, so it survives a leave and rejoin
+      # and ends when the room empties.
+      def add_session_speaker(room_id, user_id)
+        redis.sadd(session_speakers_key(room_id), user_id)
+        redis.expire(session_speakers_key(room_id), SAFETY_TTL)
+      end
+
+      def remove_session_speaker(room_id, user_id)
+        redis.srem(session_speakers_key(room_id), user_id).to_i > 0
+      end
+
+      def session_speaker?(room_id, user_id)
+        redis.sismember(session_speakers_key(room_id), user_id)
+      end
+
+      def clear_session_speakers(room_id)
+        redis.del(session_speakers_key(room_id))
+      end
+
+      # A pending invitation is part of the invitee's roster entry, so it
+      # ends with their presence and the roster never shows one that can no
+      # longer be accepted.
+      def set_speak_invitation(room_id, user_id, inviter:)
+        now = Time.now.to_f
+        metadata = get_metadata(room_id, user_id)
+        metadata[:speak_invited_at] = now
+        metadata[:speak_invited_by] = inviter.username
+        metadata[:speak_invited_by_id] = inviter.id
+        update_metadata(room_id, user_id, metadata)
+
+        { inviter_id: inviter.id, inviter_username: inviter.username, invited_at: now }
+      end
+
+      def speak_invitation(room_id, user_id)
+        metadata = get_metadata(room_id, user_id)
+        return nil if metadata[:speak_invited_at].blank?
+
+        {
+          inviter_id: metadata[:speak_invited_by_id],
+          inviter_username: metadata[:speak_invited_by],
+          invited_at: metadata[:speak_invited_at],
+        }
+      end
+
+      def clear_speak_invitation(room_id, user_id)
+        metadata = get_metadata(room_id, user_id)
+        had_invitation = [
+          metadata.delete(:speak_invited_at),
+          metadata.delete(:speak_invited_by),
+          metadata.delete(:speak_invited_by_id),
+        ].any?
+        update_metadata(room_id, user_id, metadata) if had_invitation
+        had_invitation
       end
 
       def update_metadata(room_id, user_id, metadata)
@@ -429,6 +522,7 @@ module Live
         # An active recording rides the same heartbeat: its TTL is only a
         # backstop for a room whose call died without a clean teardown.
         redis.expire(recording_key(room_id), SAFETY_TTL)
+        redis.expire(session_speakers_key(room_id), SAFETY_TTL)
       end
 
       def clear_transport_pin(room_id)
@@ -469,6 +563,34 @@ module Live
       end
 
       private
+
+      def resumable_user_ids(room_id, present_ids)
+        candidates = lapsed_ids(redis.hkeys(metadata_key(room_id)).map(&:to_i), present_ids)
+        holding_session(candidates.map { |id| [room_id, id] }).map(&:last)
+      end
+
+      # Mesh calls always pin their transport, and the pin outlives every
+      # session; LiveKit reports departures itself, and a cleared pin leaves
+      # sessions behind that no call can resume.
+      def shows_reconnecting?(transport)
+        transport == "mesh"
+      end
+
+      def lapsed_ids(metadata_ids, present_ids)
+        present = present_ids.to_set
+        metadata_ids.select { |id| id.positive? && present.exclude?(id) }
+      end
+
+      # [room_id, user_id] pairs whose participant session is still live.
+      def holding_session(pairs)
+        return [] if pairs.empty?
+
+        exists =
+          redis.pipelined do |pipeline|
+            pairs.each { |room_id, id| pipeline.exists(participant_session_key(room_id, id)) }
+          end
+        pairs.zip(exists).filter_map { |pair, count| pair if count.to_i > 0 }
+      end
 
       def deserialize_all_metadata(raw)
         raw
@@ -525,6 +647,14 @@ module Live
 
       def livekit_sid_key(room_id)
         "#{KEY_NAMESPACE}:#{room_id}:livekit_sids"
+      end
+
+      def hand_raise_cooldown_key(room_id, user_id)
+        "#{KEY_NAMESPACE}:#{room_id}:hand_cooldown:#{user_id}"
+      end
+
+      def session_speakers_key(room_id)
+        "#{KEY_NAMESPACE}:#{room_id}:session_speakers"
       end
     end
   end

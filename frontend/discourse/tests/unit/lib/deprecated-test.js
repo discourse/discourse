@@ -6,7 +6,10 @@ import deprecated, {
   withSilencedDeprecations,
   withSilencedDeprecationsAsync,
 } from "discourse/lib/deprecated";
-import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
+import DeprecationCounter, {
+  restoreCountingDeprecation,
+  skipCountingDeprecation,
+} from "discourse/tests/helpers/deprecation-counter";
 import {
   disableRaiseOnDeprecation,
   disableRaiseOnDeprecationQUnitResult,
@@ -377,17 +380,19 @@ module("Unit | Utility | deprecated | raise-on-deprecation", function (hooks) {
 
   hooks.beforeEach(function () {
     disableRaiseOnDeprecationQUnitResult();
+    skipCountingDeprecation("discourse.test.raise-on-deprecation");
     this.warnStub = Sinon.stub(console, "warn");
   });
 
   hooks.afterEach(function () {
     enableRaiseOnDeprecationQUnitResult();
+    restoreCountingDeprecation("discourse.test.raise-on-deprecation");
     this.warnStub.restore();
   });
 
   test("unhandled deprecations raises an error in tests", function (assert) {
     assert.throws(() => {
-      deprecated("My message");
+      deprecated("My message", { id: "discourse.test.raise-on-deprecation" });
     }, "the error was raised");
   });
 });

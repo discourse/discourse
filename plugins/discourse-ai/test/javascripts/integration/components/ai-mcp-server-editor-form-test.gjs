@@ -1,6 +1,8 @@
 import Service from "@ember/service";
-import { render, settled } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import AiMcpServerEditorForm from "discourse/plugins/discourse-ai/discourse/components/ai-mcp-server-editor-form";
@@ -114,6 +116,41 @@ module("Integration | Component | AiMcpServerEditorForm", function (hooks) {
       this.savedPayload.auth_type,
       "header_secret",
       "submits the selected auth type"
+    );
+  });
+
+  test("starts OAuth via model.startOAuth and redirects to the returned authorization URL", async function (assert) {
+    this.model.isNew = false;
+    this.model.id = 42;
+    this.model.name = "OAuth Docs";
+    this.model.description = "OAuth MCP server";
+    this.model.url = "https://docs.example.com/mcp";
+    this.model.auth_type = "oauth";
+    this.model.startOAuth = sinon
+      .stub()
+      .resolves({ authorization_url: "https://auth.example.com/authorize" });
+
+    const redirectStub = sinon.stub(DiscourseURL, "redirectAbsolute");
+
+    await render(
+      <template>
+        <AiMcpServerEditorForm
+          @mcpServers={{this.mcpServers}}
+          @model={{this.model}}
+          @secrets={{this.secrets}}
+        />
+      </template>
+    );
+
+    await click(".form-kit__actions .btn-default:not(.btn-danger)");
+
+    assert.true(
+      this.model.startOAuth.calledOnce,
+      "invokes POST startOAuth on the model"
+    );
+    assert.true(
+      redirectStub.calledOnceWithExactly("https://auth.example.com/authorize"),
+      "redirects to the returned authorization URL"
     );
   });
 });

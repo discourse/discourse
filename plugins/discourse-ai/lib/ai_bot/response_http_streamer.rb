@@ -95,7 +95,24 @@ module DiscourseAi
             },
           }
 
-          if topic
+          continuing = topic.present?
+
+          if continuing
+            # The request may have waited in the thread pool since the controller checked this.
+            if !StreamReplyParticipation.bot_membership_id(
+                 topic.id,
+                 user_id: user.id,
+                 bot_user_id: agent.user_id,
+               )
+              write_headers(io)
+              write_chunk(
+                io,
+                { event: "error", error: I18n.t("discourse_ai.errors.user_not_allowed") },
+              )
+              finish_chunks(io)
+              return
+            end
+
             post_params[:topic_id] = topic.id
           else
             post_params[:title] = I18n.t("discourse_ai.ai_bot.default_pm_prefix")
@@ -135,6 +152,8 @@ module DiscourseAi
               custom_instructions: custom_instructions,
               feature_name: "bot",
               authorization_user_id: current_user.id,
+              # A continued PM must already include the bot; never re-add one that was removed.
+              add_user_to_pm: !continuing,
             ) do |partial|
               next if partial.empty?
 

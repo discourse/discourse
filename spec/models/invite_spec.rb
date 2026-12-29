@@ -107,6 +107,36 @@ RSpec.describe Invite do
       expect(invite.email).to eq("test@example.com")
     end
 
+    describe "admin onboarding" do
+      fab!(:admin)
+
+      before { SiteSetting.enable_site_owner_onboarding = true }
+
+      def onboarding_step_logged?
+        UserHistory.exists?(
+          action: UserHistory.actions[:admin_onboarding_step_completed],
+          subject: "invite_collaborators",
+          acting_user_id: admin.id,
+        )
+      end
+
+      it "completes the invite step wherever the admin created the invite" do
+        messages =
+          MessageBus.track_publish(AdminOnboarding::STEP_COMPLETED_CHANNEL) do
+            Invite.generate(admin, email: "new-admin@example.com")
+          end
+
+        expect(onboarding_step_logged?).to eq(true)
+        expect(messages.map(&:data)).to eq([{ step: "invite_collaborators" }])
+      end
+
+      it "leaves the step open when the invite isn't created" do
+        expect { Invite.generate(admin, email: user.email) }.to raise_error(Invite::UserExists)
+
+        expect(onboarding_step_logged?).to eq(false)
+      end
+    end
+
     it "can succeed for staged users emails" do
       Fabricate(:staged, email: "test@example.com")
       invite = Invite.generate(user, email: "test@example.com")
@@ -415,6 +445,15 @@ RSpec.describe Invite do
       expect { invite.redeem }.to change { Notification.count }
     end
 
+    it "preserves another invite for the same address until the email is verified" do
+      another_invite = Fabricate(:invite, email: invite.email, invited_by: Fabricate(:user))
+
+      user = invite.redeem
+
+      expect(user).not_to be_active
+      expect(another_invite.reload).to be_redeemable
+    end
+
     it "does not work with expired invites" do
       invite.update!(expires_at: 1.day.ago)
       expect(invite.redeem).to be_blank
@@ -430,13 +469,13 @@ RSpec.describe Invite do
       expect(invite.redeem).to be_blank
     end
 
-    it "deletes duplicate invite" do
+    it "deletes duplicate invite when the email is verified" do
       another_invite = Fabricate(:invite, email: invite.email, invited_by: Fabricate(:user))
       another_redeemed_invite =
         Fabricate(:invite, email: invite.email, invited_by: Fabricate(:user))
       Fabricate(:invited_user, invite: another_redeemed_invite)
 
-      user = invite.redeem
+      user = invite.redeem(email_verified: true)
       expect(user).not_to eq(nil)
       expect(Invite.find_by(id: another_invite.id)).to eq(nil)
       expect(Invite.find_by(id: another_redeemed_invite.id)).not_to eq(nil)
@@ -493,7 +532,7 @@ RSpec.describe Invite do
       end
 
       it "adds the user to topic_users" do
-        invited_user = invite.redeem
+        invited_user = invite.redeem(email_token: invite.email_token)
         expect(invited_user).not_to eq(nil)
         expect(topic.reload.allowed_users.include?(invited_user)).to eq(true)
         expect(Guardian.new(invited_user).can_see?(topic)).to eq(true)

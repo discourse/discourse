@@ -2,38 +2,47 @@
 
 .d-combo-button {
   display: inline-flex;
+  border-radius: var(--d-button-border-radius);
 
   &.--has-menu {
+    &:hover,
+    &:focus-visible {
+      box-shadow: 0 0 0 4px var(--button-box-shadow);
+    }
+
+    .btn {
+      &:hover,
+      &:focus-visible {
+        box-shadow: none;
+      }
+    }
+
     .d-combo-button-button {
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
-      border-right-color: transparent;
+      border-right-width: 0;
+      margin-left: 0; // to overrule generic margins applied for button spacing
     }
 
     .d-combo-button-menu {
+      position: relative;
       border-top-left-radius: 0;
       border-bottom-left-radius: 0;
-      border-left-color: transparent;
-      margin-left: 0.1em; // more flexible than border, and scales with UI zoom
+      border-left-width: 0;
+      margin-left: 0; // to overrule generic margins applied for button spacing
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block: -1px;
+        inset-inline-start: 0;
+        width: 1px;
+        background: var(--d-combo-button-divider-color, var(--secondary));
+      }
 
       &.fk-d-menu__trigger .d-icon {
         font-size: var(--font-down-1);
       }
-    }
-
-    // A filled variant reads the gutter above as a slot between two solid fills.
-    // A bordered one has no fill to separate, so the same gutter leaves the top
-    // and bottom border unpainted across it; those halves overlap onto one shared
-    // line instead. :where() adds no specificity, so theme overrides still win.
-    .d-combo-button-button:where(.btn-default) {
-      border-right: var(--d-button-default-border);
-    }
-
-    // Both facing edges stay painted and overlap exactly, so they coincide into a
-    // single 1px divider instead of stacking into a 2px double line.
-    .d-combo-button-menu:where(.btn-default) {
-      border-left: var(--d-button-default-border);
-      margin-left: -1px;
     }
   }
 

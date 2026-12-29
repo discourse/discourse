@@ -69,12 +69,56 @@ RSpec.describe Compression::SafeZipReader do
     end
   end
 
-  it "raises when the archive has too many entries" do
+  it "raises when the archive has too many entries before opening the archive" do
     create_zip("a.xml" => "a", "b.xml" => "b")
+    allow(Zip::File).to receive(:open).and_call_original
 
     expect { described_class.open(zip_path, max_entries: 1) { nil } }.to raise_error(
       described_class::TooManyEntriesError,
     )
+    expect(Zip::File).not_to have_received(:open)
+  end
+
+  it "rejects archives whose declared entry count exceeds the central directory size" do
+    if !Zip.respond_to?(:validate_declared_number_of_entries=)
+      skip "rubyzip does not support validate_declared_number_of_entries"
+    end
+
+    create_zip("a.xml" => "a")
+    raw = File.binread(zip_path)
+    eocd_offset = raw.rindex("PK\x05\x06")
+    raw[eocd_offset + 8, 4] = [10, 10].pack("vv")
+    File.binwrite(zip_path, raw)
+
+    expect { described_class.open(zip_path, max_entries: 100) { nil } }.to raise_error(
+      Zip::EntryNumberMismatchError,
+    )
+  end
+
+  it "rejects archives with overlapping entry offsets" do
+    create_zip("a.xml" => "hello", "b.xml" => "world")
+    raw = File.binread(zip_path)
+    first_cd = raw.index("PK\x01\x02")
+    second_cd = raw.index("PK\x01\x02", first_cd + 4)
+    raw[second_cd + 42, 4] = [0].pack("V")
+    File.binwrite(zip_path, raw)
+
+    expect { described_class.open(zip_path) { nil } }.to raise_error(
+      described_class::SuspiciousEntryError,
+      /overlapping entries/,
+    )
+  end
+
+  it "rejects non-empty entries with zero compressed size" do
+    create_zip("a.xml" => "hello")
+    raw = File.binread(zip_path)
+    cd = raw.index("PK\x01\x02")
+    raw[cd + 20, 4] = [0].pack("V")
+    File.binwrite(zip_path, raw)
+
+    expect do
+      described_class.open(zip_path) { |zip| zip.read_entry("a.xml", max_bytes: 100) }
+    end.to raise_error(described_class::SuspiciousEntryError, /invalid compressed size/)
   end
 
   describe "root prefix handling" do

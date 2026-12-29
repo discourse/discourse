@@ -7,6 +7,7 @@
 es:
   site_settings:
     discourse_automation_enabled: "Activar el plugin discourse-automation"
+    discourse_automation_max_recursion_depth: "Profundidad máxima de recursión de las automatizaciones"
   discourse_automation:
     staff_action_logs:
       empty_value: "(vacío)"
@@ -17,6 +18,7 @@ es:
           trigger_blank: "El activador no puede estar en blanco"
           script_missing_required_fields: "Al script le faltan campos obligatorios: %{fields}"
           trigger_missing_required_fields: "Al activador le faltan campos obligatorios: %{fields}"
+          unresolved_bindings: "Esta automatización está vinculada a una cuenta que ya no se puede usar y no se podrá activar hasta que se seleccione una sustituta para: %{fields}"
       fields:
         required_field: El campo «%{name}» debe rellenarse en «%{target}:%{target_name}».
         invalid_field: El componente del campo «%{component}» no es utilizable en «%{target}:%{target_name}».
@@ -45,6 +47,7 @@ es:
         description: Cuando se cree o edite una categoría se activará la automatización
       recurring:
         title: Recurrente
+        invalid_interval: El intervalo debe ser un número positivo.
       point_in_time:
         title: Fecha y hora
         description: Cuando se alcance la fecha, se activará la automatización

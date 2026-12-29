@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "openssl"
-require "open-uri"
 require "multi_json"
 require "nokogiri"
 require "mustache"
@@ -10,11 +9,11 @@ require "cgi"
 require "net/http"
 require "digest"
 require "sanitize"
+require "final_destination"
 require_relative "onebox/sanitize_config"
 
 module Onebox
   DEFAULTS = {
-    connect_timeout: 5,
     timeout: 10,
     max_download_kb: 2048, # 2MB
     load_paths: [Rails.root.join("lib/onebox/templates").to_s],

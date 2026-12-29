@@ -50,6 +50,9 @@ hu:
           title: "Betűtípus rendszer"
         colors:
           title: "Színek"
+        design_variables:
+          type: "Típus"
+          default: "Alapértelmezett"
         dialog:
           title: "Párbeszéd"
         drag_and_drop:
@@ -142,6 +145,11 @@ hu:
           title: "Forgók"
         otp:
           title: "Egyszeri jelszó"
+        pill:
+          neutral: "Holnap"
+          success: "Kézbesítve"
+          locked: "Csak olvasható"
+          category_name: "Stáb"
         empty_state:
           title: "Üres állapot"
         tooltips:

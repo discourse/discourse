@@ -8,10 +8,14 @@ import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import DiscourseURL from "discourse/lib/url";
+import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import ChatChannelStatus from "discourse/plugins/chat/discourse/components/chat-channel-status";
@@ -28,6 +32,7 @@ import { checkMessageTopVisibility } from "discourse/plugins/chat/discourse/lib/
 import DatesSeparatorsPositioner from "discourse/plugins/chat/discourse/lib/dates-separators-positioner";
 import { extractCurrentTopicInfo } from "discourse/plugins/chat/discourse/lib/extract-current-topic-info";
 import {
+  maintainScrollPosition,
   scrollListToBottom,
   scrollListToMessage,
 } from "discourse/plugins/chat/discourse/lib/scroll-helpers";
@@ -37,7 +42,6 @@ import ChatComposerChannel from "./chat/composer/channel.js";
 import ChatPinnedMessageBar from "./chat/pinned-message-bar.gjs";
 import ChatScrollToBottomArrow from "./chat/scroll-to-bottom-arrow.gjs";
 import ChatSelectionManager from "./chat/selection-manager.gjs";
-import ChatChannelFilter from "./chat-channel-filter.gjs";
 import ChatChannelPreviewCard from "./chat-channel-preview-card.gjs";
 import ChatMentionWarnings from "./chat-mention-warnings.gjs";
 import Message from "./chat-message.gjs";
@@ -46,6 +50,8 @@ import ChatMessagesScroller from "./chat-messages-scroller.gjs";
 import ChatNotices from "./chat-notices.gjs";
 import ChatSkeleton from "./chat-skeleton.gjs";
 import ChatUploadDropZone from "./chat-upload-drop-zone.gjs";
+
+const ACTIVE_CHANNEL_MESSAGE_OWNERS = new WeakMap();
 
 export default class ChatChannel extends Component {
   @service capabilities;
@@ -126,6 +132,8 @@ export default class ChatChannel extends Component {
     this.#userScrolled = true;
   };
   #userScrollEvents = ["wheel", "touchmove", "pointerdown"];
+  #entryLastReadMessageId = null;
+  #fillPaneAfterRenderTimer = null;
   _mentionWarningsSeen = {};
   _unreachableGroupMentions = [];
   _overMembersLimitGroupMentions = [];
@@ -173,12 +181,14 @@ export default class ChatChannel extends Component {
 
   @action
   teardown() {
+    this.messagesLoader.cancel();
     document.removeEventListener("keydown", this._captureKeystroke);
     this.#userScrollEvents.forEach((event) =>
       this.scroller?.removeEventListener(event, this.#markUserScroll)
     );
     // cleared on teardown (not setup) so a pins-panel click can set it pre-mount
     this.args.channel.activePinnedMessageId = null;
+    this.args.channel.lastVisitMessageId = null;
     this.#cancelHandlers();
     this.paneState.teardown();
     this.subscriptionManager.teardown();
@@ -188,10 +198,24 @@ export default class ChatChannel extends Component {
     cancel(this, this._performSearch);
     this.searchRequest?.abort?.();
     this.searchRequest = null;
+
+    if (
+      this.messagesManager &&
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.get(this.messagesManager) === this
+    ) {
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.delete(this.messagesManager);
+      this.messagesManager.clear();
+    }
+    this.scroller = null;
+    this.uploadDropZone = null;
   }
 
   @action
   didResizePane() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this.debounceFillPaneAttempt();
     this.maybeDebouncedUpdateLastReadMessage();
     DatesSeparatorsPositioner.apply(this.scroller);
@@ -211,7 +235,18 @@ export default class ChatChannel extends Component {
       document.addEventListener("keydown", this._captureKeystroke);
     }
 
-    this.messagesManager.clear();
+    if (this.messagesManager) {
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.set(this.messagesManager, this);
+      this.messagesManager.clear();
+    }
+
+    this.#entryLastReadMessageId =
+      this.currentUserMembership?.lastReadMessageId ?? null;
+    this.args.channel.lastVisitMessageId =
+      this.#entryLastReadMessageId &&
+      this.args.channel.lastMessage?.id > this.#entryLastReadMessageId
+        ? this.#entryLastReadMessageId
+        : null;
 
     if (
       this.args.channel.isDirectMessageChannel &&
@@ -238,7 +273,15 @@ export default class ChatChannel extends Component {
   }
 
   @action
-  onLoadTargetMessageId(targetMessageId) {
+  onLoadTargetMessageId(_element, [targetMessageId]) {
+    if (!targetMessageId) {
+      return;
+    }
+
+    if (this.capabilities.isIOS) {
+      document.activeElement.blur(); // prevents a bug on iOS where the body would scroll unexpectedly
+    }
+
     this.loadMessages(null, targetMessageId);
   }
 
@@ -253,7 +296,11 @@ export default class ChatChannel extends Component {
     this.subscriptionManager = new ChatChannelSubscriptionManager(
       this,
       this.args.channel,
-      { onNewMessage: this.onNewMessage }
+      {
+        onNewMessage: this.onNewMessage,
+        onRemoveMessage: (message) =>
+          this.messagesLoader.releaseMessage(message),
+      }
     );
 
     if (targetMessageId) {
@@ -269,7 +316,8 @@ export default class ChatChannel extends Component {
 
   @bind
   onNewMessage(message) {
-    const isOwnMessage = message.user.id === this.currentUser.id;
+    const isOwnMessage = message.user.id === this.currentUser?.id;
+    this.messagesLoader.trackLiveMessage(message);
 
     if (!isOwnMessage) {
       this.chatNewMessageAnnouncer.notify(message, {
@@ -278,12 +326,21 @@ export default class ChatChannel extends Component {
       });
     }
 
+    // the load in flight, or the one that already ran, brings it in
+    if (
+      !this.messagesLoader.fetchedOnce ||
+      this.messagesManager.findMessage(message.id)
+    ) {
+      return;
+    }
+
     this.paneState.handleIncomingMessage({
       scroller: this.scroller,
       shouldAutoScroll: this.paneState.shouldAutoScrollIncomingMessage({
         isAtLiveEdge: this.paneState.isAtLiveEdge,
         isOwnMessage,
       }),
+      canLoadMoreFuture: this.messagesLoader.canLoadMoreFuture,
       addMessage: () => this.messagesManager.addMessages([message]),
       onAutoAdd: () => this.maybeDebouncedUpdateLastReadMessage(),
       isOwnMessage,
@@ -298,10 +355,17 @@ export default class ChatChannel extends Component {
     this.messagesManager.clear();
 
     const result = await this.messagesLoader.load(findArgs);
+    if (!result || !this.#canApplyMessages()) {
+      return;
+    }
+
+    this.args.channel.messageListMeta = result.meta;
     this.messagesManager.messages = this.processMessages(
       this.args.channel,
       result
     );
+    // A resize can be coalesced with the loading skeleton's resize.
+    DatesSeparatorsPositioner.apply(this.scroller);
 
     if (findArgs.target_message_id) {
       this.scrollToMessageId(findArgs.target_message_id, {
@@ -325,14 +389,30 @@ export default class ChatChannel extends Component {
     this.maybeDebouncedUpdateLastReadMessage();
   }
 
-  async fetchMoreMessages({ direction }, opts = {}) {
+  async fetchMoreMessages({ direction }) {
     if (this.messagesLoader.loading) {
       return;
     }
 
     const result = await this.messagesLoader.loadMore({ direction });
-    if (!result) {
+    if (!result || !this.#canApplyMessages()) {
       return;
+    }
+
+    // messages held while newer history was unloaded are part of this page
+    if (direction === FUTURE && !this.messagesLoader.canLoadMoreFuture) {
+      this.paneState.clearPendingMessages();
+    }
+
+    this.paneState.updatePendingContentFromScrollerPosition({
+      scroller: this.scroller,
+      fetchedOnce: this.messagesLoader.fetchedOnce,
+      canLoadMoreFuture: this.messagesLoader.canLoadMoreFuture,
+    });
+
+    // a request for newer messages made while this page loaded was dropped
+    if (direction === PAST && this.paneState.isAtLiveEdge) {
+      this.fetchMoreMessages({ direction: FUTURE });
     }
 
     const messages = this.processMessages(this.args.channel, result);
@@ -340,14 +420,12 @@ export default class ChatChannel extends Component {
       return;
     }
 
-    const targetMessageId = this.messagesManager.messages.at(-1).id;
-    this.messagesManager.addMessages(messages);
-
-    if (direction === FUTURE && !opts.noScroll) {
-      this.scrollToMessageId(targetMessageId, {
-        position: "end",
-        forceAuto: true,
-      });
+    if (direction === FUTURE) {
+      maintainScrollPosition(this.scroller, () =>
+        this.messagesManager.addMessages(messages)
+      );
+    } else {
+      this.messagesManager.addMessages(messages);
     }
 
     this.debounceFillPaneAttempt();
@@ -355,8 +433,15 @@ export default class ChatChannel extends Component {
 
   @action
   async scrollToBottom() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     await scrollListToBottom(this.scroller);
+    if (this.isDestroying) {
+      return;
+    }
     if (this.paneState.shouldMarkRead()) {
       this.debouncedUpdateLastReadMessage();
     }
@@ -364,13 +449,19 @@ export default class ChatChannel extends Component {
   }
 
   scrollToMessageId(messageId, options = {}) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     const message = this.messagesManager.findMessage(messageId);
     scrollListToMessage(this.scroller, message, options);
   }
 
   debounceFillPaneAttempt() {
-    this._debouncedFillPaneAttemptHandler = discourseDebounce(
+    // Waits for the initial scroll to settle, so it must not be shortened.
+    cancel(this._debouncedFillPaneAttemptHandler);
+    this._debouncedFillPaneAttemptHandler = discourseLater(
       this,
       this.fillPaneAttempt,
       500
@@ -385,7 +476,7 @@ export default class ChatChannel extends Component {
 
     const message = this.messagesManager.findFirstMessageOfDay(
       new Date(date),
-      this.currentUser.user_option.timezone
+      this.currentUser?.user_option?.timezone
     );
     if (message.firstOfResults && this.messagesLoader.canLoadMorePast) {
       this.fetchMessages({ target_date: date, direction: FUTURE });
@@ -395,6 +486,10 @@ export default class ChatChannel extends Component {
   }
 
   async fillPaneAttempt() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     if (!this.messagesLoader.fetchedOnce) {
       return;
     }
@@ -408,7 +503,13 @@ export default class ChatChannel extends Component {
       return;
     }
 
-    schedule("afterRender", () => {
+    cancel(this.#fillPaneAfterRenderTimer);
+    this.#fillPaneAfterRenderTimer = schedule("afterRender", () => {
+      this.#fillPaneAfterRenderTimer = null;
+      if (!this.#isActive()) {
+        return;
+      }
+
       const firstMessageId = this.messagesManager.messages[0]?.id;
       const messageContainer = this.scroller.querySelector(
         `.chat-message-container[data-id="${firstMessageId}"]`
@@ -469,6 +570,13 @@ export default class ChatChannel extends Component {
         messageData.id > this.currentUserMembership?.lastReadMessageId
       ) {
         foundFirstNew = true;
+        if (
+          this.#entryLastReadMessageId &&
+          !channel.lastVisitMessageId &&
+          messageData.id > this.#entryLastReadMessageId
+        ) {
+          channel.lastVisitMessageId = this.#entryLastReadMessageId;
+        }
         if (message !== channel.lastMessage) {
           channel.newestMessage = message;
         } else {
@@ -539,6 +647,10 @@ export default class ChatChannel extends Component {
   }
 
   updateLastReadMessage() {
+    if (!this.scroller) {
+      return;
+    }
+
     if (!this.paneState.shouldMarkRead()) {
       return;
     }
@@ -586,6 +698,10 @@ export default class ChatChannel extends Component {
 
   @action
   async scrollToLatestMessage() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     if (this.messagesLoader.canLoadMoreFuture) {
       await this.fetchMessages();
     } else if (this.messagesManager.messages.length > 0) {
@@ -596,6 +712,10 @@ export default class ChatChannel extends Component {
   @action
   onScroll(state) {
     next(() => {
+      if (!this.#isActive()) {
+        return;
+      }
+
       if (this.#flushIgnoreNextScroll()) {
         return;
       }
@@ -634,6 +754,10 @@ export default class ChatChannel extends Component {
 
   @action
   onScrollEnd(state) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this.isScrolling = false;
     this.atBottom = state.atBottom;
     this.lastVisibleMessageId =
@@ -776,6 +900,8 @@ export default class ChatChannel extends Component {
     cancel(this._debouncedHighlightOrFetchMessageHandler);
     cancel(this._debouncedUpdateLastReadMessageHandler);
     cancel(this._debouncedFillPaneAttemptHandler);
+    cancel(this.#fillPaneAfterRenderTimer);
+    this.#fillPaneAfterRenderTimer = null;
   }
 
   #preloadThreadTrackingState(thread, threadTracking) {
@@ -793,6 +919,17 @@ export default class ChatChannel extends Component {
     const prev = this._ignoreNextScroll;
     this._ignoreNextScroll = false;
     return prev;
+  }
+
+  #canApplyMessages() {
+    return (
+      this.#isActive() &&
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.get(this.messagesManager) === this
+    );
+  }
+
+  #isActive() {
+    return !this.isDestroying && !!this.scroller;
   }
 
   _onSendError(id, error) {
@@ -852,13 +989,6 @@ export default class ChatChannel extends Component {
     >
       <ChatChannelStatus @channel={{@channel}} />
       <ChatMentionWarnings />
-      <ChatChannelFilter
-        @channel={{@channel}}
-        @isFiltering={{@isFiltering}}
-        @onLoadTargetMessageId={{this.onLoadTargetMessageId}}
-        @onToggleFilter={{@onToggleFilter}}
-      />
-
       <ChatPinnedMessageBar
         @channel={{@channel}}
         @hiddenMessageIds={{this.hiddenMessageIds}}
@@ -868,6 +998,10 @@ export default class ChatChannel extends Component {
 
       <div class="chat-channel__overlays" {{this.elevateOverlays}}>
         {{yield to="aboveMessages"}}
+        <PluginOutlet
+          @name="chat-channel-above-messages"
+          @outletArgs={{lazyHash channel=@channel}}
+        />
         <ChatNotices @channel={{@channel}} />
       </div>
 
@@ -877,11 +1011,12 @@ export default class ChatChannel extends Component {
         @onScrollEnd={{this.onScrollEnd}}
       >
         <ChatMessagesContainer @didResizePane={{this.didResizePane}}>
-          {{#each this.messagesManager.messages key="id" as |message|}}
+          {{#each this.messagesManager.messages as |message|}}
             <Message
               @context="channel"
               @disableMouseEvents={{this.isScrolling}}
               @fetchMessagesByDate={{this.fetchMessagesByDate}}
+              @highlightTerm={{if @filter (@filter.highlightTermFor message)}}
               @message={{message}}
               @resendStagedMessage={{this.resendStagedMessage}}
             />
@@ -906,11 +1041,50 @@ export default class ChatChannel extends Component {
         {{/if}}
       </ChatMessagesScroller>
 
-      <ChatScrollToBottomArrow
-        @channel={{@channel}}
-        @isVisible={{this.paneState.hasPendingContentBelow}}
-        @onScrollToBottom={{this.scrollToLatestMessage}}
-      />
+      {{#if @filter}}
+        <div
+          class="chat-channel__filter-stepper"
+          {{didUpdate this.onLoadTargetMessageId @filter.currentResult.id}}
+        >
+          {{#if @filter.results.length}}
+            <div class="chat-channel__filter-results --results">
+              <span class="chat-channel__filter-position">
+                <span
+                  class="chat-channel__filter-position-index"
+                >{{@filter.position}}</span>
+                <span class="chat-channel__filter-position-separator">/</span>
+                <span
+                  class="chat-channel__filter-position-total"
+                >{{@filter.results.length}}</span>
+              </span>
+              {{#if (gt @filter.results.length 1)}}
+                <DButton
+                  class="btn-small btn-transparent chat-channel__prev-result"
+                  @action={{@filter.previous}}
+                  @icon="chevron-up"
+                />
+                <DButton
+                  class="btn-small btn-transparent chat-channel__next-result"
+                  @action={{@filter.next}}
+                  @icon="chevron-down"
+                />
+              {{/if}}
+            </div>
+          {{else if @filter.hasNoResults}}
+            <div class="chat-channel__filter-results --no-results">
+              <span class="chat-channel__filter-no-results">
+                {{i18n "chat.search.no_results"}}
+              </span>
+            </div>
+          {{/if}}
+        </div>
+      {{else}}
+        <ChatScrollToBottomArrow
+          @channel={{@channel}}
+          @isVisible={{this.paneState.hasPendingContentBelow}}
+          @onScrollToBottom={{this.scrollToLatestMessage}}
+        />
+      {{/if}}
 
       {{#if this.pane.selectingMessages}}
         <ChatSelectionManager

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -209,7 +208,6 @@ export default class UserStreamComponent extends Component {
       <:belowPostItemMetaData as |post|>
         <span>
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-stream-item-header"
             @outletArgs={{lazyHash item=post}}
           />

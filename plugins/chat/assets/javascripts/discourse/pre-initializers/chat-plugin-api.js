@@ -1,10 +1,9 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
-  addChatMessageDecorator,
-  resetChatMessageDecorators,
-} from "discourse/plugins/chat/discourse/components/chat-message";
+  registerChatChannelNavbarAction,
+  resetChatChannelNavbarActions,
+} from "discourse/plugins/chat/discourse/lib/chat-channel-navbar-actions";
 import { registerChatComposerButton } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
-import { removeChatComposerSecondaryActions } from "discourse/plugins/chat/discourse/lib/chat-message-interactor";
 import {
   registerTranscriptSourceType,
   resetTranscriptSourceTypes,
@@ -42,6 +41,10 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
 /**
  * Decorate a chat message
  *
+ * Registers the decorator on the `chat-message-decorate` behavior transformer. Decorators run in
+ * registration order, before the built-in decoration. The transformer context carries `element`,
+ * `helper`, `message` and `channel`.
+ *
  * @memberof PluginApi
  * @instance
  * @function decorateChatMessage
@@ -73,6 +76,8 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  * @param {string} [options.classNames] - Additional names to add to the button’s class attribute, eg: ["foo", "bar"]
  * @param {boolean} [options.displayed] - Hide or show the button
  * @param {boolean} [options.disabled] - Sets the disabled attribute on the button
+ * @param {boolean} [options.toggled] - Renders the dropdown entry as a switch in this state
+ * @param {string} [options.shortcut] - Keyboard shortcut shown beside a dropdown switch, eg: "mod+shift+f"
  * @param {number} [options.priority] - An integer defining the order of the buttons, higher comes first, eg: `700`
  * @param {Array.<string>} [options.dependentKeys] - List of property names which should trigger a refresh of the buttons when changed, eg: `["foo.bar", "bar.baz"]`
  * @example
@@ -82,6 +87,31 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  *   displayed() {
  *     return this.site.mobileView && this.canAttachUploads;
  *   }
+ * });
+ */
+
+/**
+ * Register an action in the chat channel navbar. Actions render as icon buttons, except on
+ * mobile where two or more visible actions are grouped in a menu.
+ *
+ * @memberof PluginApi
+ * @instance
+ * @function registerChatChannelNavbarAction
+ * @param {Object} options
+ * @param {string} options.id - The id of the action
+ * @param {string} options.icon - A valid icon name, eg: "discourse-sparkles"
+ * @param {string} options.label - A translatable key, used as the menu label or the button title, eg: "foo.bar"
+ * @param {function} options.action - Called with the channel when the action is triggered
+ * @param {function} [options.displayed] - Called with the channel, return false to hide the action
+ * @param {function} [options.active] - Called with the channel, return true while the action's panel is open
+ * @example
+ *
+ * api.registerChatChannelNavbarAction({
+ *   id: "foo",
+ *   icon: "star",
+ *   label: "foo.bar",
+ *   displayed: (channel) => channel.isOpen,
+ *   action: (channel) => console.log(channel.id),
  * });
  */
 
@@ -124,6 +154,9 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
 
 /**
  * Removes secondary actions from the chat composer
+ *
+ * Registers a `chat-message-secondary-actions` value transformer that drops the given ids. The
+ * transformer context carries `message` and `context`.
  *
  * @memberof PluginApi
  * @instance
@@ -200,7 +233,13 @@ export default {
       if (!apiPrototype.hasOwnProperty("decorateChatMessage")) {
         Object.defineProperty(apiPrototype, "decorateChatMessage", {
           value(decorator) {
-            addChatMessageDecorator(decorator);
+            this.registerBehaviorTransformer(
+              "chat-message-decorate",
+              ({ next, context }) => {
+                decorator(context.element, context.helper, context.message);
+                next();
+              }
+            );
           },
         });
       }
@@ -209,6 +248,14 @@ export default {
         Object.defineProperty(apiPrototype, "registerChatComposerButton", {
           value(button) {
             registerChatComposerButton(button);
+          },
+        });
+      }
+
+      if (!apiPrototype.hasOwnProperty("registerChatChannelNavbarAction")) {
+        Object.defineProperty(apiPrototype, "registerChatChannelNavbarAction", {
+          value(navbarAction) {
+            registerChatChannelNavbarAction(navbarAction);
           },
         });
       }
@@ -272,7 +319,11 @@ export default {
           "removeChatComposerSecondaryActions",
           {
             value(...actionIds) {
-              removeChatComposerSecondaryActions(actionIds);
+              this.registerValueTransformer(
+                "chat-message-secondary-actions",
+                ({ value }) =>
+                  value.filter((button) => !actionIds.includes(button.id))
+              );
             },
           }
         );
@@ -281,8 +332,8 @@ export default {
   },
 
   teardown() {
-    resetChatMessageDecorators();
     resetTranscriptSourceTypes();
     resetChatSounds();
+    resetChatChannelNavbarActions();
   },
 };

@@ -9,8 +9,11 @@ module DiscourseAi::AiBot::Sources
     AiAgent
       .where(user_id: user_ids)
       .order(:id)
-      .pluck(:user_id, :id, :name)
-      .each { |user_id, id, name| sources[user_id] << source(name, "ai-agents/#{id}/edit") }
+      .pluck(:user_id, :id, :name, :external_bot)
+      .each do |user_id, id, name, external_bot|
+        path = external_bot ? "external" : "edit"
+        sources[user_id] << source(name, "ai-agents/#{id}/#{path}")
+      end
 
     LlmModel
       .where(user_id: user_ids)

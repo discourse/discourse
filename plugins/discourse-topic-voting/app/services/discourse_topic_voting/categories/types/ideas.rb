@@ -16,9 +16,7 @@ module DiscourseTopicVoting
           end
 
           def category_matches?(category)
-            return false if !SiteSetting.topic_voting_enabled
-
-            DiscourseTopicVoting::CategorySetting.exists?(category_id: category.id)
+            Category.can_vote?(category.id)
           end
 
           def find_matches
@@ -96,6 +94,10 @@ module DiscourseTopicVoting
 
           def icon
             "bulb"
+          end
+
+          def svg_icon
+            "lightbulb"
           end
         end
       end

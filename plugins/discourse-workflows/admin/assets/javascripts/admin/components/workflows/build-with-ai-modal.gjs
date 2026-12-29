@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
@@ -567,8 +565,10 @@ export default class BuildWithAiModal extends Component {
     this.aiError = null;
 
     try {
+      const workflowId =
+        this.args.workflowId ?? (await this.args.onSaveNewWorkflow());
       const response = await ajax(
-        `/admin/plugins/discourse-workflows/workflows/${this.args.workflowId}/ai/author.json`,
+        `/admin/plugins/discourse-workflows/workflows/${workflowId}/ai/author.json`,
         {
           type: "POST",
           data: {

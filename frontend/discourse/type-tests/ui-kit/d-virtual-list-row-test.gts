@@ -1,7 +1,3 @@
-// Positive type assertions for the row modifiers DVirtualList yields: every
-// invocation below must compile. Keep this file free of Glint error directives,
-// because one would suppress reporting for the rest of the file. Negatives live
-// in d-virtual-list-row-errors-test.gts.
 import DVirtualList from "discourse/ui-kit/d-virtual-list";
 
 interface Row {

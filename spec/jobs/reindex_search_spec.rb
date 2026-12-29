@@ -13,27 +13,39 @@ RSpec.describe Jobs::ReindexSearch do
   # This works since test db has a small record less than limit.
   # Didn't check `topic` because topic doesn't have posts in fabrication
   # thus no search data
-  %w[post category user].each do |m|
-    it "rebuilds `#{m}` when default_locale changes" do
+  shared_examples "rebuilding search data after a locale change" do |record_type:|
+    it "rebuilds `#{record_type}` when default_locale changes" do
       SiteSetting.default_locale = "en"
-      model = Fabricate(m.to_sym)
+      model = Fabricate(record_type.to_sym)
       SiteSetting.default_locale = locale
       job.execute({})
-      expect(model.public_send("#{m}_search_data").locale).to eq locale
+      expect(model.public_send("#{record_type}_search_data").locale).to eq locale
     end
 
-    it "rebuilds `#{m}` when INDEX_VERSION changes" do
-      model = Fabricate(m.to_sym)
+    it "rebuilds `#{record_type}` when INDEX_VERSION changes" do
+      model = Fabricate(record_type.to_sym)
       # so that search data can be reindexed
-      search_data = model.public_send("#{m}_search_data")
+      search_data = model.public_send("#{record_type}_search_data")
       search_data.update!(version: 0)
       model.reload
 
       job.execute({})
-      expect(model.public_send("#{m}_search_data").version).to eq(
-        "SearchIndexer::#{m.upcase}_INDEX_VERSION".constantize,
+      expect(model.public_send("#{record_type}_search_data").version).to eq(
+        "SearchIndexer::#{record_type.upcase}_INDEX_VERSION".constantize,
       )
     end
+  end
+
+  context "when reindexing posts" do
+    include_examples "rebuilding search data after a locale change", record_type: "post"
+  end
+
+  context "when reindexing categories" do
+    include_examples "rebuilding search data after a locale change", record_type: "category"
+  end
+
+  context "when reindexing users" do
+    include_examples "rebuilding search data after a locale change", record_type: "user"
   end
 
   describe "rebuild_posts" do
@@ -91,6 +103,24 @@ RSpec.describe Jobs::ReindexSearch do
       job.rebuild_posts(indexer: FakeIndexer)
 
       expect(FakeIndexer.posts).to contain_exactly(post)
+    end
+
+    it "indexes the latest content of posts edited while the job is running" do
+      posts = Fabricate.times(2, :post)
+      PostSearchData.update_all(version: SearchIndexer::REINDEX_VERSION)
+
+      edited_post = nil
+      allow(SearchIndexer).to receive(:index).and_wrap_original do |original, record, **options|
+        if edited_post.nil?
+          edited_post = posts.find { |post| post != record }
+          edited_post.update!(cooked: "<p>edited content</p>")
+        end
+        original.call(record, **options)
+      end
+
+      job.rebuild_posts
+
+      expect(edited_post.post_search_data.reload.raw_data).to eq("edited content")
     end
   end
 

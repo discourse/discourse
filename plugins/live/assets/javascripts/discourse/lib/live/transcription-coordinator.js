@@ -9,6 +9,7 @@ import {
   isSttModel,
   preferredSttModel,
   setPreferredSttModel,
+  sttModelEngine,
   sttModelUrl,
 } from "./stt-models.js";
 import SubtitlesManager from "./subtitles.js";
@@ -61,6 +62,7 @@ export default class TranscriptionCoordinator {
     saveDraft,
     openComposer,
     showError,
+    createSubtitles = (options) => new SubtitlesManager(options),
   }) {
     this.#siteSettings = siteSettings;
     this.#getParticipantSessionId = getParticipantSessionId;
@@ -88,7 +90,7 @@ export default class TranscriptionCoordinator {
       buildData: () => this.#draftData(),
     });
 
-    this.#subtitles = new SubtitlesManager({
+    this.#subtitles = createSubtitles({
       onCaption: (roomId, userId, utterance) => {
         this.#upsertCaption(roomId, userId, utterance);
         this.#transcript.record(
@@ -115,6 +117,7 @@ export default class TranscriptionCoordinator {
     this.enabled = this.available && this.#subtitles.isPreferred();
     this.#subtitles.setEnabled(this.enabled, {
       modelBaseUrl: this.#modelBaseUrl,
+      engine: this.#modelEngine,
     });
   }
 
@@ -130,6 +133,10 @@ export default class TranscriptionCoordinator {
       this.sttModel,
       this.#siteSettings.live_stt_model_base_url
     );
+  }
+
+  get #modelEngine() {
+    return sttModelEngine(this.sttModel);
   }
 
   get recording() {
@@ -326,6 +333,7 @@ export default class TranscriptionCoordinator {
     const enabled = this.enabled || this.recording;
     this.#subtitles.setEnabled(enabled, {
       modelBaseUrl: this.#modelBaseUrl,
+      engine: this.#modelEngine,
     });
 
     if (!enabled) {
@@ -422,17 +430,33 @@ export default class TranscriptionCoordinator {
   #handleError() {
     liveLog.warn("[live] subtitles failed");
 
-    if (!this.enabled && !this.recording) {
+    const captionsWereEnabled = this.enabled;
+    const wasRecording = this.recording;
+
+    if (!captionsWereEnabled && !wasRecording) {
       return;
     }
 
-    this.enabled = false;
-    this.#subtitles.setPreference(false);
-    if (this.#transcript.recording) {
-      this.#transcript.stop();
+    if (captionsWereEnabled) {
+      this.enabled = false;
+      this.#subtitles.setPreference(false);
     }
-    this.#subtitles.setEnabled(false);
-    this.captions = [];
-    this.#showError("live.voice_settings.subtitles_failed");
+
+    if (wasRecording) {
+      this.#stopRecording();
+    } else {
+      this.#subtitles.setEnabled(false);
+      this.captions = [];
+    }
+
+    let errorKey;
+    if (captionsWereEnabled && wasRecording) {
+      errorKey = "live.caption_settings.failed_with_transcript";
+    } else if (captionsWereEnabled) {
+      errorKey = "live.caption_settings.failed";
+    } else {
+      errorKey = "live.transcript.failed";
+    }
+    this.#showError(errorKey);
   }
 }

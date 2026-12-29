@@ -170,7 +170,7 @@ RSpec.describe Jobs::ExportUserArchive do
       ).create
     end
 
-    let(:message) { Fabricate(:private_message_topic) }
+    let(:message) { Fabricate(:private_message_topic, user: user) }
     let(:message_post) { Fabricate(:post, user: user, topic: message) }
 
     it "properly exports posts" do
@@ -231,15 +231,31 @@ RSpec.describe Jobs::ExportUserArchive do
       expect(csv_out).to match cat2_id.to_s
     end
 
-    it "can export a post from a secure category, obscuring the category name" do
+    it "can export a post from a secure category, obscuring the category name and topic" do
       cat2 = Fabricate(:private_category, group: Fabricate(:group), name: "Secret Cat")
       topic2 = Fabricate(:topic, category: cat2, user: user, title: "This is a test secure topic")
-      _post2 = Fabricate(:post, topic: topic2, user: user)
+      post2 = Fabricate(:post, topic: topic2, user: user)
       data, csv_out = make_component_csv
       expect(csv_out).not_to match "Secret Cat"
+      expect(csv_out).not_to match "This is a test secure topic"
       expect(data.length).to eq(1)
-      expect(data[0][:topic_title]).to eq("This is a test secure topic")
+      expect(data[0][:topic_title]).to eq("-")
+      expect(data[0][:url]).to be_blank
+      expect(data[0][:post_raw]).to eq(post2.raw)
       expect(data[0][:categories]).to eq("-")
+    end
+
+    it "keeps the title and url of a deleted topic the user could see" do
+      topic2 = Fabricate(:topic, category: category, user: user, title: "This is a deleted topic")
+      post2 = Fabricate(:post, user: user, topic: topic2)
+      topic2.trash!(admin)
+
+      data, _csv_out = make_component_csv
+      row = data.find { |r| r["post_id"].to_i == post2.id }
+      expect(row[:topic_title]).to eq("This is a deleted topic")
+      expect(row[:url]).to eq(
+        "#{Discourse.base_url}/t/#{topic2.slug}/#{topic2.id}/#{post2.post_number}",
+      )
     end
   end
 

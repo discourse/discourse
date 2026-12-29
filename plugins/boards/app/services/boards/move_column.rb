@@ -3,6 +3,7 @@
 module Boards
   class MoveColumn
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :board_id, :integer
@@ -17,9 +18,13 @@ module Boards
 
     model :board
     policy :can_manage
-    model :column
 
-    transaction { step :swap_positions }
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_manage
+      model :column
+      step :swap_positions
+    end
 
     step :publish_reorder
 

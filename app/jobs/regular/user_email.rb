@@ -233,9 +233,14 @@ module Jobs
 
       if args[:user_history_id]
         email_args[:user_history] = UserHistory.where(id: args[:user_history_id]).first
+        if args[:reason_key]
+          email_args[:reason_key] = args[:reason_key]
+          email_args[:message] = args[:message]
+        end
       end
 
       email_args[:reject_reason] = args[:reject_reason]
+      email_args[:community_rule] = args[:community_rule] if args[:community_rule]
 
       message =
         EmailLog.unique_email_per_post(post, user) do

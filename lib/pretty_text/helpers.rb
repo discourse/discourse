@@ -11,7 +11,7 @@ module PrettyText
       key = "js." + key
       return I18n.t(key) if opts.blank?
       str = I18n.t(key, Hash[opts.entries].symbolize_keys).dup
-      opts.each { |k, v| str.gsub!("{{#{k}}}", v.to_s) }
+      opts.each { |k, v| str.gsub!("{{#{k}}}") { v.to_s } }
       str
     end
 
@@ -41,24 +41,23 @@ module PrettyText
     def lookup_upload_urls(urls)
       map = {}
       result = {}
+      video_sha1s = {}
 
       urls.each do |url|
         sha1 = Upload.sha1_from_short_url(url)
-        if url.split(".")[1].nil? # video sha1 without extension for thumbnail
-          thumbnail =
-            Upload.where(
-              "original_filename LIKE ?",
-              "#{Upload.sanitize_sql_like(sha1)}.%",
-            ).last if sha1
-          # Fallback for old posts that don't contain data-video-base62-sha1
-          thumbnail =
-            Upload.where(
-              "original_filename LIKE ?",
-              "#{Upload.sanitize_sql_like(url)}.%",
-            ).last if thumbnail.nil? && sha1.nil?
-          sha1 = thumbnail.sha1 if thumbnail
-        end
+        # video sha1 without extension for thumbnail
+        # Fallback for old posts that don't contain data-video-base62-sha1
+        video_sha1s[url] = sha1 || url if url.split(".")[1].nil?
         map[url] = sha1 if sha1
+      end
+
+      if video_sha1s.present?
+        thumbnails = VideoThumbnail.by_video_sha1(video_sha1s.values.uniq)
+
+        video_sha1s.each do |url, video_sha1|
+          thumbnail = thumbnails[video_sha1]
+          map[url] = thumbnail.sha1 if thumbnail
+        end
       end
 
       if map.length > 0
@@ -110,15 +109,33 @@ module PrettyText
       end
     end
 
-    def hashtag_lookup(slug, cooking_user_id, types_in_priority_order)
-      # Missing or invalid user IDs cook with anonymous permissions. Callers that
-      # need wider access must pass an explicit trusted user_id.
-      cooking_user = User.find_by(id: cooking_user_id)
-
+    def hashtag_lookup(slug, cooking_user_ids, types_in_priority_order)
       types_in_priority_order =
         types_in_priority_order.select do |type|
           HashtagAutocompleteService.data_source_types.include?(type)
         end
+
+      cooking_user_ids = [cooking_user_ids] if !cooking_user_ids.is_a?(Array)
+
+      found_hashtags =
+        cooking_user_ids.uniq.map do |cooking_user_id|
+          lookup_hashtag(slug, cooking_user_id, types_in_priority_order)
+        end
+
+      found_hashtags.first if found_hashtags.uniq.size == 1
+    end
+
+    def get_current_user(user_id)
+      return unless user_id.is_a?(Integer)
+      { staff: User.where(id: user_id).where("moderator OR admin").exists? }
+    end
+
+    private
+
+    def lookup_hashtag(slug, cooking_user_id, types_in_priority_order)
+      # Missing or invalid user IDs cook with anonymous permissions. Callers that
+      # need wider access must pass an explicit trusted user_id.
+      cooking_user = User.find_by(id: cooking_user_id)
 
       result =
         HashtagAutocompleteService.new(Guardian.new(cooking_user)).lookup(
@@ -134,11 +151,6 @@ module PrettyText
         end
       end
       found_hashtag
-    end
-
-    def get_current_user(user_id)
-      return unless user_id.is_a?(Integer)
-      { staff: User.where(id: user_id).where("moderator OR admin").exists? }
     end
   end
 end

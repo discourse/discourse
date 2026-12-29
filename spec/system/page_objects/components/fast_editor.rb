@@ -23,6 +23,10 @@ module PageObjects
       def fast_edit_input
         find("#fast-edit-input")
       end
+
+      def closed?
+        has_no_css?("#fast-edit-input")
+      end
     end
   end
 end

@@ -7,6 +7,17 @@ RSpec.describe "Move message to channel" do
 
   before { chat_system_bootstrap }
 
+  # TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout.
+  def pick_destination(channel)
+    chooser = ".chat-modal-move-message-to-channel__channel-chooser"
+    if SiteSetting.enable_new_select_controls
+      PageObjects::Components::UiKit::DSelect.at(chooser).open.select(channel.id)
+    else
+      find(chooser).click
+      find("[data-value='#{channel.id}']").click
+    end
+  end
+
   context "when user" do
     fab!(:current_user, :user)
     fab!(:channel_1, :chat_channel)
@@ -21,6 +32,7 @@ RSpec.describe "Move message to channel" do
       chat_page.visit_channel(channel_1)
       channel_page.messages.select(message_1)
 
+      expect(channel_page.selection_management).to be_visible
       expect(channel_page.selection_management).to have_no_move_action
     end
 
@@ -62,6 +74,7 @@ RSpec.describe "Move message to channel" do
         chat_page.visit_channel(dm_channel_1)
         channel_page.messages.select(message_1)
 
+        expect(channel_page.selection_management).to be_visible
         expect(channel_page.selection_management).to have_no_move_action
       end
     end
@@ -89,8 +102,7 @@ RSpec.describe "Move message to channel" do
         chat_page.visit_channel(channel_1)
         channel_page.messages.select(message_1)
         channel_page.selection_management.move
-        find(".chat-modal-move-message-to-channel__channel-chooser").click
-        find("[data-value='#{channel_2.id}']").click
+        pick_destination(channel_2)
         click_button(I18n.t("js.chat.move_to_channel.confirm_move"))
 
         expect(page).to have_current_path(chat.channel_path(channel_2.slug, channel_2.id))
@@ -102,22 +114,27 @@ RSpec.describe "Move message to channel" do
       end
 
       it "moves the thread" do
+        reply_texts = thread.replies.pluck(:message)
+
         chat_page.visit_channel(channel_1)
         channel_page.messages.select(thread.original_message)
         channel_page.selection_management.move
-        find(".chat-modal-move-message-to-channel__channel-chooser").click
-        find("[data-value='#{channel_2.id}']").click
+        pick_destination(channel_2)
         click_button(I18n.t("js.chat.move_to_channel.confirm_move"))
 
         expect(page).to have_current_path(chat.channel_path(channel_2.slug, channel_2.id))
         expect(channel_page.messages).to have_message(text: thread.original_message.message)
 
-        chat_page.visit_thread(channel_2.threads.first)
-        chat_page.find(".chat-message .chat-message-thread-indicator").click
-        thread.replies.each { |reply| expect(thread_page.messages).to have_message(id: reply.id) }
+        moved_thread = channel_2.threads.sole
+        channel_page.message_thread_indicator(moved_thread.original_message).click
+        reply_texts.each { |text| expect(thread_page.messages).to have_message(text: text) }
+
+        chat_page.visit_thread(moved_thread)
+        reply_texts.each { |text| expect(thread_page.messages).to have_message(text: text) }
 
         chat_page.visit_channel(channel_1)
 
+        expect(page).to have_css(".chat-channel.--loaded[data-id='#{channel_1.id}']")
         expect(channel_page.messages).to have_no_message(text: thread.original_message.message)
       end
 
@@ -145,8 +162,7 @@ RSpec.describe "Move message to channel" do
           chat_page.visit_channel(channel_1)
           channel_page.messages.select(message_with_upload)
           channel_page.selection_management.move
-          find(".chat-modal-move-message-to-channel__channel-chooser").click
-          find("[data-value='#{channel_2.id}']").click
+          pick_destination(channel_2)
           click_button(I18n.t("js.chat.move_to_channel.confirm_move"))
 
           expect(page).to have_current_path(chat.channel_path(channel_2.slug, channel_2.id))

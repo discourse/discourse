@@ -23,7 +23,7 @@ module DiscourseChatIntegration
 
         uri = URI(url)
 
-        req = Net::HTTP::Post.new(uri, "Content-Type" => "application/json")
+        req = FinalDestination::HTTP::Post.new(uri, "Content-Type" => "application/json")
         req.body = message.to_json
         response = http.request(req)
 

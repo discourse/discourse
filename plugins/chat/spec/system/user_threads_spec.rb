@@ -2,13 +2,13 @@
 
 RSpec.describe "User threads" do
   fab!(:current_user, :user)
+  fab!(:other_user, :user)
   fab!(:channel_1) { Fabricate(:chat_channel, threading_enabled: true) }
 
   let(:chat_page) { PageObjects::Pages::Chat.new }
   let(:thread_page) { PageObjects::Pages::ChatThread.new }
   let(:sidebar_page) { PageObjects::Pages::ChatSidebar.new }
   let(:drawer_page) { PageObjects::Pages::ChatDrawer.new }
-  let(:channel_page) { PageObjects::Pages::ChatChannel.new }
   let(:user_threads_page) { PageObjects::Pages::UserThreads.new }
 
   before do
@@ -17,115 +17,31 @@ RSpec.describe "User threads" do
   end
 
   context "when in sidebar" do
-    context "when user has viewable threads" do
-      before do
-        chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-      end
-
-      it "shows a link to user threads" do
-        visit("/")
-
-        expect(sidebar_page).to have_user_threads_section
-      end
-    end
-
-    context "when user has no viewable threads" do
-      before { channel_1.add(current_user) }
-
-      it "does not show a link to user threads" do
-        visit("/")
-
-        expect(sidebar_page).to have_no_user_threads_section
-      end
-    end
-
-    context "when user has unreads" do
-      before do
-        chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-        Fabricate(
-          :chat_message,
-          thread: channel_1.threads.last,
-          user: Fabricate(:user),
-          use_service: true,
-        )
-      end
-
-      it "has an unread indicator" do
-        visit("/")
-
-        expect(sidebar_page).to have_unread_user_threads
-      end
-    end
-
-    it "has no unread indicator when user has no unreads" do
+    it "hides or shows the user threads section and unread indicator as threads change" do
+      channel_1.add(current_user)
       visit("/")
 
+      expect(sidebar_page).to have_no_user_threads_section
       expect(sidebar_page).to have_no_unread_user_threads
+
+      thread = create_tracked_thread(channel_1)
+      visit("/")
+
+      expect(sidebar_page).to have_user_threads_section
+      expect(sidebar_page).to have_no_unread_user_threads
+
+      thread.membership_for(current_user).mark_read!(thread.original_message_id)
+      visit("/")
+
+      expect(sidebar_page).to have_unread_user_threads
     end
 
-    it "lists threads" do
-      Fabricate
-        .times(5, :chat_channel, threading_enabled: true)
-        .each do |channel|
-          chat_thread_chain_bootstrap(
-            channel: channel,
-            users: [current_user, Fabricate(:user)],
-            messages_count: 2,
-          )
-        end
-
-      chat_page.visit_user_threads
-
-      expect(user_threads_page).to have_threads(count: 5)
-    end
-
-    it "can load more threads" do
-      Fabricate
-        .times(20, :chat_channel, threading_enabled: true)
-        .each do |channel|
-          chat_thread_chain_bootstrap(
-            channel: channel,
-            users: [current_user, Fabricate(:user)],
-            messages_count: 2,
-          )
-        end
-
-      chat_page.visit_user_threads
-
-      expect(user_threads_page).to have_threads(count: 10)
-
-      page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
-
-      expect(user_threads_page).to have_threads(count: 20)
-    end
-
-    it "can open a thread" do
-      chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-
-      chat_page.visit_user_threads
-      user_threads_page.open_thread(channel_1.threads.first)
-
-      expect(chat_page).to have_current_path(
-        "/chat/c/#{channel_1.slug}/#{channel_1.id}/t/#{channel_1.threads.first.id} ",
-      )
-    end
-
-    it "navigating back from a thread opens the user threads" do
-      chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-
-      chat_page.visit_user_threads
-      user_threads_page.open_thread(channel_1.threads.first)
-      thread_page.back
-
-      expect(user_threads_page).to have_threads
-    end
-
-    it "updates the thread when another user replies" do
-      chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-      thread = channel_1.threads.last
+    it "updates live on new replies, opens a thread and navigates back, and lists threads" do
+      thread = create_tracked_thread(channel_1, replies_count: 3)
       last_user = Fabricate(:user)
 
       chat_page.visit_user_threads
+      expect(user_threads_page).to have_threads(count: 1)
 
       last_message = Fabricate(:chat_message, thread: thread, user: last_user, use_service: true)
 
@@ -134,88 +50,78 @@ RSpec.describe "User threads" do
       expect(indicator).to have_participant(last_user)
       expect(indicator).to have_excerpt(last_message.excerpt)
       expect(indicator).to have_user(last_user)
+
+      user_threads_page.open_thread(thread)
+
+      expect(chat_page).to have_current_path(thread.relative_url)
+
+      thread_page.back
+
+      expect(user_threads_page).to have_threads
+
+      create_tracked_threads(4)
+      chat_page.visit_user_threads
+
+      expect(user_threads_page).to have_threads(count: 5)
+    end
+
+    it "can load more threads" do
+      # One thread beyond the first page is enough to exercise load-more.
+      create_tracked_threads(11)
+
+      chat_page.visit_user_threads
+
+      expect(user_threads_page).to have_threads(count: 10)
+
+      page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+
+      expect(user_threads_page).to have_threads(count: 11)
     end
   end
 
   context "when in drawer" do
     before { SiteSetting.chat_threads_enabled = true }
 
-    context "when user has viewable threads" do
-      before do
-        chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-      end
-
-      it "shows the user threads tab" do
-        visit("/")
-        chat_page.open_from_header
-        expect(drawer_page).to have_user_threads_section
-      end
-    end
-
-    context "when user has no viewable threads" do
-      before { channel_1.add(current_user) }
-
-      it "does not show a link to user threads" do
-        visit("/")
-        chat_page.open_from_header
-
-        expect(drawer_page).to have_no_user_threads_section
-      end
-    end
-
-    context "when user has unreads" do
-      before do
-        chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-        Fabricate(
-          :chat_message,
-          thread: channel_1.threads.last,
-          user: Fabricate(:user),
-          use_service: true,
-        )
-      end
-
-      it "has an unread indicator" do
-        visit("/")
-        chat_page.open_from_header
-
-        expect(drawer_page).to have_unread_user_threads
-      end
-    end
-
-    it "has no unread indicator when user has no unreads" do
+    it "shows section visibility, unread indicator, and thread navigation" do
+      channel_1.add(current_user)
       visit("/")
+      chat_page.open_from_header
+      expect(drawer_page).to have_no_user_threads_section
 
-      expect(sidebar_page).to have_no_unread_user_threads
+      thread = create_tracked_thread(channel_1)
+      visit("/")
+      chat_page.open_from_header
+      expect(drawer_page).to have_user_threads_section
+      expect(drawer_page).to have_no_unread_user_threads
+
+      thread.membership_for(current_user).mark_read!(thread.original_message_id)
+      visit("/")
+      chat_page.open_from_header
+
+      expect(drawer_page).to have_user_threads_section
+      expect(drawer_page).to have_unread_user_threads
+
+      drawer_page.click_user_threads
+      user_threads_page.open_thread(thread)
+
+      expect(drawer_page).to have_open_thread(thread)
+
+      drawer_page.back
+
+      expect(user_threads_page).to have_threads
     end
 
-    it "lists threads" do
-      Fabricate
-        .times(5, :chat_channel, threading_enabled: true)
-        .each do |channel|
-          chat_thread_chain_bootstrap(
-            channel: channel,
-            users: [current_user, Fabricate(:user)],
-            messages_count: 2,
-          )
-        end
+    it "lists threads and loads more threads on scroll" do
+      create_tracked_threads(5)
 
       visit("/")
       chat_page.open_from_header
       drawer_page.click_user_threads
 
       expect(user_threads_page).to have_threads(count: 5)
-    end
 
-    it "can load more threads" do
-      Fabricate
-        .times(20, :chat_channel, threading_enabled: true)
-        .each do |channel|
-          chat_thread_chain_bootstrap(
-            channel: channel,
-            users: [current_user, Fabricate(:user)],
-            messages_count: 2,
-          )
-        end
+      # One thread beyond the first page is enough to exercise load-more.
+      create_tracked_threads(6)
 
       visit("/")
       chat_page.open_from_header
@@ -223,51 +129,17 @@ RSpec.describe "User threads" do
 
       expect(user_threads_page).to have_threads(count: 10)
 
-      page.execute_script(
-        "document.querySelector('.chat-drawer-content').scrollTo(0, document.querySelector('.chat-drawer-content').scrollHeight)",
-      )
+      user_threads_page.scroll_to_last_thread
 
-      expect(user_threads_page).to have_threads(count: 20)
-    end
-
-    it "can open a thread" do
-      chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-
-      visit("/")
-      chat_page.open_from_header
-      drawer_page.click_user_threads
-      user_threads_page.open_thread(channel_1.threads.first)
-
-      expect(drawer_page).to have_open_thread(channel_1.threads.first)
-    end
-
-    it "navigating back from a thread opens the user threads" do
-      chat_thread_chain_bootstrap(channel: channel_1, users: [current_user, Fabricate(:user)])
-
-      visit("/")
-      chat_page.open_from_header
-      drawer_page.click_user_threads
-      user_threads_page.open_thread(channel_1.threads.first)
-      drawer_page.back
-
-      expect(user_threads_page).to have_threads
+      expect(user_threads_page).to have_threads(count: 11)
     end
   end
 
   context "when in mobile", mobile: true do
-    before do
-      SiteSetting.chat_threads_enabled = true
-
-      last_message =
-        chat_thread_chain_bootstrap(
-          channel: channel_1,
-          users: [current_user, Fabricate(:user)],
-        ).last_message
-
-      update_message!(last_message, text: "How's everyone doing?")
-    end
+    before { SiteSetting.chat_threads_enabled = true }
 
     it "has the expected UI elements" do
+      create_tracked_thread(channel_1, reply_text: "How's everyone doing?")
       chat_page.visit_user_threads
 
       expect(user_threads_page).to have_threads(count: 1)
@@ -280,5 +152,31 @@ RSpec.describe "User threads" do
 
       expect(user_threads_page.excerpt_text).to eq("How's everyone doing?")
     end
+  end
+
+  private
+
+  def create_tracked_threads(count)
+    Fabricate
+      .times(count, :chat_channel, threading_enabled: true)
+      .each { |channel| create_tracked_thread(channel) }
+  end
+
+  def create_tracked_thread(channel, replies_count: 1, reply_text: nil)
+    reply_users = [other_user, current_user].cycle.take(replies_count)
+    thread =
+      chat_thread_with_replies(
+        channel: channel,
+        original_message_user: current_user,
+        reply_users: reply_users,
+        link_replies: true,
+        track_replies: true,
+        reply_text: reply_text,
+      )
+    channel.add(current_user).mark_read!(thread.original_message_id)
+    channel.add(other_user)
+    channel.update_last_message_id!
+    thread.membership_for(current_user).mark_read!
+    thread
   end
 end

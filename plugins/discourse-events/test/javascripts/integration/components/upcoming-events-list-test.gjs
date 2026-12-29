@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import {
   click,
   currentURL,

@@ -84,48 +84,53 @@ after_initialize do
 
   Discourse::Application.routes.append { mount DiscourseReactions::Engine, at: "/" }
 
-  TopicView.on_preload do |topic_view|
-    next unless SiteSetting.discourse_reactions_enabled
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      next unless SiteSetting.discourse_reactions_enabled
 
-    posts = topic_view.posts
-    next if posts.blank?
+      posts = topic_view.posts
+      next if posts.blank?
 
-    preloaded =
-      DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
-        posts,
-        topic_view.guardian.user,
-      )
+      preloaded =
+        DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
+          posts,
+          topic_view.guardian.user,
+        )
 
-    topic_view.set_preloaded_post_data(:reactions, preloaded[:reactions])
-    topic_view.set_preloaded_post_data(:reaction_users_count, preloaded[:reaction_users_count])
+      topic_view.set_preloaded_post_data(:reactions, preloaded[:reactions])
+      topic_view.set_preloaded_post_data(:reaction_users_count, preloaded[:reaction_users_count])
+    end
   end
 
-  TopicList.on_preload do |topics, topic_list|
-    next unless SiteSetting.discourse_reactions_enabled
-    next if topics.blank?
+  reloadable_patch do
+    TopicList.on_preload do |topics, topic_list|
+      next unless SiteSetting.discourse_reactions_enabled
+      next if topics.blank?
 
-    should_preload =
-      if topic_list.filter == :suggested
-        DiscoursePluginRegistry.apply_modifier(
-          :include_discourse_reactions_data_on_suggested_topics,
-          false,
-          topic_list.current_user,
-        )
-      else
-        DiscoursePluginRegistry.apply_modifier(
-          :include_discourse_reactions_data_on_topic_list,
-          false,
-          topic_list.current_user,
-        )
-      end
+      should_preload =
+        if topic_list.filter == :suggested
+          DiscoursePluginRegistry.apply_modifier(
+            :include_discourse_reactions_data_on_suggested_topics,
+            false,
+            topic_list.current_user,
+          )
+        else
+          DiscoursePluginRegistry.apply_modifier(
+            :include_discourse_reactions_data_on_topic_list,
+            false,
+            topic_list.current_user,
+          )
+        end
 
-    next unless should_preload
+      next unless should_preload
 
-    posts = topics.filter_map { |topic| topic.first_post if topic.association(:first_post).loaded? }
-    DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
-      posts,
-      topic_list.current_user,
-    )
+      posts =
+        topics.filter_map { |topic| topic.first_post if topic.association(:first_post).loaded? }
+      DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
+        posts,
+        topic_list.current_user,
+      )
+    end
   end
 
   add_to_serializer(:post, :reactions) do
@@ -451,22 +456,7 @@ after_initialize do
     title: "Set post reaction",
     description: "Adds, changes, or removes the authenticated user's reaction to a visible post.",
     implementation: DiscourseReactions::McpTools::SetReaction,
-    input_schema: {
-      type: "object",
-      properties: {
-        post_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        reaction: {
-          type: "string",
-          minLength: 1,
-          maxLength: 100,
-        },
-      },
-      required: %w[post_id reaction],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseReactions::McpTools::SetReaction::INPUT_SCHEMA,
     output_schema: DiscourseReactions::McpTools::SetReaction::OUTPUT_SCHEMA,
     required_scopes: DiscourseReactions::McpTools::SetReaction::REQUIRED_SCOPES,
     annotations: {
@@ -475,5 +465,6 @@ after_initialize do
     },
     risk: :write,
     availability: -> { SiteSetting.discourse_reactions_enabled },
+    default_enabled: true,
   )
 end

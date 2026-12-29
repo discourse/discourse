@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminSectionLandingItem from "discourse/admin/components/admin-section-landing-item";
 import BackButton from "discourse/components/back-button";

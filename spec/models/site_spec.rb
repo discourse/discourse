@@ -409,6 +409,17 @@ RSpec.describe Site do
         expect(cached_category[:description]).to eq(localization.description)
       end
 
+      it "loads category localizations in one query when rebuilding the cache" do
+        SiteSetting.content_localization_enabled = true
+        Fabricate
+          .times(2, :category, locale: "en")
+          .each { |category| Fabricate(:category_localization, category:, locale: "ja") }
+
+        queries = I18n.with_locale(:ja) { track_sql_queries { Site.all_categories_cache } }
+
+        expect(queries.grep(/FROM "category_localizations"/).size).to eq(1)
+      end
+
       it "returns original names when enabled" do
         SiteSetting.content_localization_enabled = true
 
@@ -460,6 +471,39 @@ RSpec.describe Site do
 
     context "when content_localization_enabled is enabled" do
       before { SiteSetting.content_localization_enabled = true }
+
+      it "refreshes the cached description in another locale when changing modes" do
+        category = Fabricate(:category_with_definition, locale: "en")
+        category.update!(description_mode: :simple, simple_description: "Simple description")
+        Fabricate(:category_localization, category:, locale: "ja", description: "説明\n\n- 一つ")
+
+        localized_description =
+          lambda do
+            I18n.with_locale(:ja) do
+              JSON.parse(Site.json_for(anon_guardian))["categories"].find do |row|
+                row["id"] == category.id
+              end[
+                "description"
+              ]
+            end
+          end
+        expect(localized_description.call).to include("<li>一つ</li>")
+
+        category.update!(description_mode: :topic)
+
+        expect(localized_description.call).to eq("説明")
+      end
+
+      it "refreshes the cached description after editing a translation" do
+        category = Fabricate(:category, locale: "en")
+        localization =
+          Fabricate(:category_localization, category:, locale: "ja", description: "以前の説明")
+        I18n.with_locale(:ja) { expect(Site.json_for(anon_guardian)).to include("以前の説明") }
+
+        localization.update!(description: "新しい説明")
+
+        I18n.with_locale(:ja) { expect(Site.json_for(anon_guardian)).to include("新しい説明") }
+      end
 
       it "caches anon site json separately for each locale" do
         expect(Discourse.redis.get("site_json_en")).to be_nil

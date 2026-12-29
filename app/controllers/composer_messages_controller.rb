@@ -20,7 +20,7 @@ class ComposerMessagesController < ApplicationController
 
   def user_not_seen_in_a_while
     usernames = params.require(:usernames)
-    users = ComposerMessagesFinder.user_not_seen_in_a_while(usernames)
+    users = ComposerMessagesFinder.user_not_seen_in_a_while(guardian, usernames)
     user_count = users.count
 
     json = {

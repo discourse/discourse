@@ -10,6 +10,7 @@ class Category::Action::EagerLoadAssociations < Service::ActionBase
     :uploaded_background,
     :uploaded_background_dark,
     :form_templates,
+    :topic_only_relative_url,
     { category_required_tag_groups: :tag_group },
   ].freeze
 
@@ -23,7 +24,9 @@ class Category::Action::EagerLoadAssociations < Service::ActionBase
   private
 
   def preload_associations
-    ActiveRecord::Associations::Preloader.new(records: categories, associations: ASSOCIATIONS).call
+    associations = ASSOCIATIONS
+    associations = [*ASSOCIATIONS, :localizations] if SiteSetting.content_localization_enabled
+    ActiveRecord::Associations::Preloader.new(records: categories, associations:).call
   end
 
   def preload_custom_fields

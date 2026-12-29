@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -16,12 +16,44 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DPill from "discourse/ui-kit/d-pill";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 import AiAgent from "discourse/plugins/discourse-ai/discourse/admin/models/ai-agent";
 import AiAgentEditor from "./ai-agent-editor.gjs";
+
+const ExternalAgentStatus = <template>
+  {{#if (not @enabled)}}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.disabled"}}
+    />
+  {{else if
+    (or
+      (not @setup.feature_enabled)
+      (not @setup.bot_available)
+      (not @setup.api_keys.global)
+    )
+  }}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.needs_setup"}}
+      @type="danger"
+    />
+  {{else if (not @setup.api_keys.last_used_at)}}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.key_unused"}}
+      @type="warning"
+    />
+  {{else}}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.active"}}
+      @type="success"
+    />
+  {{/if}}
+</template>;
 
 const LAYOUT_BUTTONS = [
   {
@@ -43,6 +75,7 @@ export default class AiAgentListEditor extends Component {
   @service dialog;
   @service router;
   @service site;
+  @service siteSettings;
 
   @tracked currentLayout = LAYOUT_BUTTONS[0];
   @tracked duplicateFilter = "";
@@ -68,9 +101,9 @@ export default class AiAgentListEditor extends Component {
 
   get filteredDuplicateAgents() {
     const filter = this.duplicateFilter.trim().toLocaleLowerCase();
-    const agents = [...(this.args.agents?.content || [])].sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
+    const agents = (this.args.agents?.content || [])
+      .filter((agent) => !agent.external_bot)
+      .sort((a, b) => a.name.localeCompare(b.name));
 
     if (!filter) {
       return agents;
@@ -78,6 +111,13 @@ export default class AiAgentListEditor extends Component {
 
     return agents.filter((agent) =>
       agent.name.toLocaleLowerCase().includes(filter)
+    );
+  }
+
+  /** The layouts as options, with their names translated. */
+  get layoutOptions() {
+    return LAYOUT_BUTTONS.map((button) =>
+      selectOption(button, { label: i18n(button.label) })
     );
   }
 
@@ -134,7 +174,7 @@ export default class AiAgentListEditor extends Component {
   }
 
   @action
-  onLayoutSelect(layoutId) {
+  changeLayout(layoutId) {
     const found = LAYOUT_BUTTONS.find((b) => b.id === layoutId);
     if (found) {
       this.currentLayout = found;
@@ -143,6 +183,11 @@ export default class AiAgentListEditor extends Component {
         value: layoutId,
       });
     }
+  }
+
+  @action
+  onLayoutSelect(layoutId) {
+    this.changeLayout(layoutId);
     this.dMenu.close();
   }
 
@@ -280,6 +325,12 @@ export default class AiAgentListEditor extends Component {
               @icon="upload"
               @label="discourse_ai.ai_agent.import"
             />
+            <actions.Default
+              class="ai-agent-list-editor__connect-bot-button"
+              @icon="plug"
+              @label="discourse_ai.ai_agent.external.connect"
+              @route="adminPlugins.show.discourse-ai-agents.external-new"
+            />
             <actions.Wrapped>
               <DComboButton
                 aria-label={{i18n "discourse_ai.ai_agent.new_group"}}
@@ -353,6 +404,7 @@ export default class AiAgentListEditor extends Component {
           <DFilterControls
             @array={{@agents.content}}
             @dropdownOptions={{this.dropdownOptions}}
+            @dropdownVariant="typeahead"
             @inputPlaceholder={{i18n "discourse_ai.ai_agent.filters.text"}}
             @noResultsMessage={{i18n
               "discourse_ai.ai_agent.filters.no_results"
@@ -360,7 +412,28 @@ export default class AiAgentListEditor extends Component {
             @searchableProps={{this.searchableProps}}
           >
             <:actions>
-              {{#if this.capabilities.viewport.md}}
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if
+                (and
+                  this.capabilities.viewport.md
+                  this.siteSettings.enable_new_select_controls
+                )
+              }}
+                <DSelect
+                  class="ai-agent-list-editor__layout"
+                  @clearMode="never"
+                  @icon={{this.currentLayout.icon}}
+                  @iconField="icon"
+                  @iconOnly={{true}}
+                  @onChange={{this.changeLayout}}
+                  @options={{this.layoutOptions}}
+                  @placement="bottom-end"
+                  @showCaret={{false}}
+                  @texts={{hash ariaLabel=(i18n "discourse_ai.layout.label")}}
+                  @value={{this.currentLayout.id}}
+                  @variant="static"
+                />
+              {{else if this.capabilities.viewport.md}}
                 <DMenu
                   @autofocus={{true}}
                   @identifier="agent-list-layout"
@@ -426,7 +499,21 @@ export default class AiAgentListEditor extends Component {
                         </div>
                       </td>
                       <td class="ai-agent-list__llms">
-                        {{#if agent.default_llm}}
+                        {{#if agent.external_bot}}
+                          <span class="--card-label">
+                            {{i18n "discourse_ai.ai_agent.external.replies"}}
+                          </span>
+                          <div class="ai-agent-list__external-bot">
+                            <span>{{dIcon "plug"}}
+                              {{i18n
+                                "discourse_ai.ai_agent.external.label"
+                              }}</span>
+                            <ExternalAgentStatus
+                              @enabled={{agent.enabled}}
+                              @setup={{agent.setup}}
+                            />
+                          </div>
+                        {{else if agent.default_llm}}
                           <span class="--card-label">
                             {{i18n "discourse_ai.ai_agent.llms_list"}}
                           </span>
@@ -468,8 +555,12 @@ export default class AiAgentListEditor extends Component {
                       <td class="d-table__cell --controls">
                         <LinkTo
                           class="btn btn-default btn-text btn-small"
-                          @model={{agent}}
-                          @route="adminPlugins.show.discourse-ai-agents.edit"
+                          @model={{if agent.external_bot agent.id agent}}
+                          @route={{if
+                            agent.external_bot
+                            "adminPlugins.show.discourse-ai-agents.external-edit"
+                            "adminPlugins.show.discourse-ai-agents.edit"
+                          }}
                         >{{i18n "discourse_ai.ai_agent.edit"}} </LinkTo>
                       </td>
                     </tr>

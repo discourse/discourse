@@ -72,6 +72,16 @@ module PageObjects
 
       def select_modal_board_tag(tag_name)
         modal = board_settings_modal
+        selector =
+          "#{modal.full_body_selector} [data-name='tag_names'] .form-kit__control-tag-chooser"
+        if has_css?("#{selector}.d-select", wait: 0)
+          chooser = PageObjects::Components::UiKit::DSelect.at(selector)
+          chooser.search(tag_name)
+          chooser.select_by_name(tag_name)
+          chooser.close
+          return self
+        end
+
         chooser =
           PageObjects::Components::SelectKit.new(
             "#{modal.full_body_selector} [data-name='tag_names'] .form-kit__control-tag-chooser",
@@ -101,20 +111,23 @@ module PageObjects
       end
 
       def fill_modal_column_title(title)
-        modal = column_settings_modal
-        if modal.body.has_css?(".discourse-boards-editable-title__input", wait: 0)
-          modal.body.find(".discourse-boards-editable-title__input").fill_in(with: title)
-        else
-          modal.body.find(".discourse-boards-editable-title__text").click
-          modal.body.find(".discourse-boards-editable-title__input").fill_in(with: title)
-        end
+        column_settings_form.field("title").fill_in(title)
         self
       end
 
       def select_modal_column_tag(tag_name)
         modal = column_settings_modal
-        chooser =
-          PageObjects::Components::SelectKit.new("#{modal.full_body_selector} .mini-tag-chooser")
+        selector = "#{modal.full_body_selector} .mini-tag-chooser"
+        new_selector = "#{modal.full_body_selector} .d-select-tag"
+        if find("#{selector}, #{new_selector}").matches_css?(".d-select", wait: 0)
+          chooser = PageObjects::Components::UiKit::DSelect.at(new_selector)
+          chooser.search(tag_name)
+          chooser.select_by_name(tag_name)
+          chooser.close
+          return self
+        end
+
+        chooser = PageObjects::Components::SelectKit.new(selector)
         chooser.expand
         chooser.search(tag_name)
         chooser.select_row_by_name(tag_name)
@@ -122,7 +135,10 @@ module PageObjects
       end
 
       def fill_modal_column_color(color)
-        column_settings_form.field("color").fill_in(color)
+        column_settings_modal.body.find(".discourse-boards-column-style-trigger").click
+        find(".discourse-boards-column-style-content input[name='color']").fill_in(with: color)
+        column_settings_modal.body.find(".discourse-boards-column-style-trigger").click
+        self
       end
 
       def column_by_title(title)

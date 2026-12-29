@@ -65,7 +65,13 @@ class DiscourseIpInfo
         validate_uri: false,
         follow_redirect: true,
         extra_headers:,
+        total_timeout: 1.hour,
       )
+
+    if gz_file.nil?
+      Rails.logger.warn("MaxMind database #{name} download failed.")
+      return
+    end
 
     filename = File.basename(gz_file.path)
 

@@ -49,9 +49,6 @@ ja:
         save: "チャンネルを保存"
         cancel: "キャンセル"
         provider: "プロバイダー"
-        channel_validation:
-          ok: "有効"
-          fail: "無効な形式"
       edit_rule_modal:
         cancel: キャンセル
         provider: プロバイダー

@@ -968,6 +968,31 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Gemini do
     expect(parsed.dig(:generationConfig, :thinkingConfig)).to eq({ thinkingBudget: 0 })
   end
 
+  it "uses the minimal thinking level for none on Gemini 3.5 Flash-Lite, which rejects thinkingBudget 0" do
+    model.update!(
+      name: "gemini-3.5-flash-lite",
+      url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite",
+    )
+    response = gemini_mock.response("Minimal thinking").to_json
+    req_body = nil
+
+    llm = DiscourseAi::Completions::Llm.proxy(model)
+    url = "#{model.url}:generateContent?key=123"
+
+    stub_request(:post, url).with(
+      body:
+        proc do |_req_body|
+          req_body = _req_body
+          true
+        end,
+    ).to_return(status: 200, body: response)
+
+    llm.generate("Hello", user: user, thinking_effort: "none")
+    parsed = JSON.parse(req_body, symbolize_names: true)
+
+    expect(parsed.dig(:generationConfig, :thinkingConfig)).to eq({ thinkingLevel: "minimal" })
+  end
+
   it "omits thinkingConfig entirely for none on Gemini 3 Pro-tier models that can't disable thinking" do
     model.update!(
       name: "gemini-3.1-pro",

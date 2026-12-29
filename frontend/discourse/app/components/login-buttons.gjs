@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { service } from "@ember/service";
 import GoogleIcon from "discourse/components/google-icon";
 import PasskeyLoginButton from "discourse/components/passkey-login-button";
@@ -56,6 +54,7 @@ export default class LoginButtons extends Component {
             <button
               aria-label={{b.screenReaderTitle}}
               class="btn btn-social {{b.name}}"
+              disabled={{@disabled}}
               type="button"
               {{on "click" (fn @externalLogin b)}}
             >
@@ -75,6 +74,7 @@ export default class LoginButtons extends Component {
           <button
             aria-label={{b.screenReaderTitle}}
             class="btn btn-social {{b.name}}"
+            disabled={{@disabled}}
             type="button"
             {{on "click" (fn @externalLogin b)}}
           >
@@ -91,7 +91,10 @@ export default class LoginButtons extends Component {
       {{/each}}
 
       {{#if this.showPasskeysButton}}
-        <PasskeyLoginButton @passkeyLogin={{@passkeyLogin}} />
+        <PasskeyLoginButton
+          @disabled={{@disabled}}
+          @passkeyLogin={{@passkeyLogin}}
+        />
       {{/if}}
 
       <PluginOutlet @name="after-login-buttons" />

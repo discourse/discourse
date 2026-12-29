@@ -28,6 +28,8 @@ describe ReadOnlyMixin do
       [Admin::BackupsController, :batch_presign_multipart_parts],
       # Search uses a POST request but doesn't modify any data
       [CategoriesController, :search],
+      # Dashboard report cards are fetched with a POST request but don't modify any data
+      [Admin::DashboardController, :bulk_reports],
       # Allows admins to log in (via email) when the site is in readonly mode (cf. https://meta.discourse.org/t/-/89605)
       [SessionController, :email_login],
       [UsersController, :admin_login],
@@ -54,8 +56,11 @@ describe ReadOnlyMixin do
       [SessionController, :create_login_code],
       # Allows staff to log in via an emailed one-time code (part 2/2)
       [SessionController, :verify_login_code],
+      # Allows staff to verify a second factor during OAuth sign-in
+      [SessionController, :second_factor_auth_perform],
       # Allows staff to log in via OAuth
       [Users::OmniauthCallbacksController, :complete],
+      [Users::OmniauthCallbacksController, :complete_second_factor],
       # Allows staff to log in via email link
       [UsersController, :email_login],
       # Allows staff to reset their password (part 2/2)

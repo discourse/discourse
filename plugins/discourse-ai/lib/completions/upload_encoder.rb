@@ -5,8 +5,11 @@ module DiscourseAi
     class UploadEncoder
       extend UploadEncoding
 
+      # Room for a 10 MiB image encoded as Base64 plus the provider's JSON envelope.
+      MAX_IMAGE_RESPONSE_BYTES = 16.megabytes
+
       JPEG_EXTENSIONS = %w[jpg jpeg].freeze
-      SUPPORTED_IMAGE_EXTENSIONS = (JPEG_EXTENSIONS + %w[png gif webp avif]).freeze
+      SUPPORTED_IMAGE_EXTENSIONS = (JPEG_EXTENSIONS + %w[png gif webp]).freeze
       SUPPORTED_IMAGE_FORMATS = SUPPORTED_IMAGE_EXTENSIONS.join(", ")
 
       # Accepts the forms workflow expressions produce: arrays, "1,2" or "[1,2]".

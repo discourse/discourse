@@ -9,7 +9,6 @@ nl:
     ideas:
       name: "Ideeën"
       title: "ideeën"
-      description: "Waar leden ideeën kunnen verzenden en kunnen stemmen op de ideeën die ze het leukst vinden."
   site_settings:
     topic_voting_enabled: 'Toestaan dat gebruikers op topics kunnen stemmen?'
     topic_voting_enable_vote_limits: 'Beperk het aantal stemmen per gebruiker op basis van het vertrouwensniveau'

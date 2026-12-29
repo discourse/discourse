@@ -1,0 +1,731 @@
+.blog {
+  --journal-sans:
+    system-ui, -apple-system, blinkmacsystemfont, "Segoe UI", sans-serif;
+  --journal-serif: georgia, "Times New Roman", serif;
+  background: color-mix(
+    in srgb,
+    var(--blog-accent-color) 4%,
+    var(--blog-canvas)
+  );
+  font-family: var(--journal-sans);
+}
+
+.discourse-journal {
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse 55px 65px at 2% 270px,
+      color-mix(in srgb, var(--blog-accent-color) 25%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 70px 100px at 99% 300px,
+      color-mix(in srgb, var(--blog-accent-color) 30%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--blog-accent-color) 24%, var(--blog-canvas)),
+      transparent 850px
+    );
+}
+
+.discourse-journal__header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  max-width: 1402px;
+  padding: 16px;
+  margin-inline: auto;
+}
+
+.discourse-journal a.discourse-journal__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -1px;
+  color: var(--blog-foreground);
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal__mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--blog-link-color);
+  color: var(--blog-canvas);
+  font-family: var(--journal-sans);
+  font-weight: 800;
+  line-height: 1;
+  width: 38px;
+  height: 38px;
+  border-radius: 50% 50% 50% 0;
+  font-size: 24px;
+}
+
+.discourse-journal__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+  font-weight: 500;
+}
+
+.discourse-journal__nav a,
+.discourse-journal__dropdown > summary,
+.discourse-journal__dropdown-panel a,
+.discourse-journal__card h2 a {
+  color: var(--blog-foreground);
+}
+
+.discourse-journal__nav a:hover,
+.discourse-journal__dropdown > summary:hover,
+.discourse-journal__dropdown[open] > summary,
+.discourse-journal__dropdown-panel a:hover {
+  color: var(--blog-link-color);
+}
+
+.discourse-journal a.discourse-journal__join {
+  display: inline-block;
+  padding: 8px 18px;
+  border-radius: 30px;
+  background: var(--blog-link-color);
+  color: var(--blog-canvas);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.discourse-journal__menu-toggle {
+  display: none;
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--blog-foreground);
+  font: 28px / 40px var(--journal-sans);
+  text-align: center;
+  cursor: pointer;
+}
+
+.discourse-journal__menu-toggle::before {
+  content: "\2630";
+}
+
+.discourse-journal__menu-toggle:checked::before {
+  content: "\00d7";
+}
+
+.discourse-journal__dropdown {
+  position: relative;
+}
+
+.discourse-journal__dropdown > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.discourse-journal__dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.discourse-journal__dropdown > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.discourse-journal__dropdown-panel {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + 12px);
+  inset-inline-start: 0;
+  min-width: 250px;
+  padding: 10px 0;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--blog-canvas);
+  box-shadow: 0 15px 30px
+    color-mix(in srgb, var(--blog-foreground) 12%, transparent);
+  font-weight: 400;
+  list-style: none;
+}
+
+.discourse-journal__dropdown-panel a {
+  display: block;
+  padding: 8px 16px;
+}
+
+.discourse-journal__dropdown-panel.--tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 300px;
+  max-width: calc(100vw - 48px);
+  max-height: 60vh;
+  padding: 16px;
+  overflow-y: auto;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.discourse-journal__dropdown-panel.--tags a {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--blog-foreground) 8%, var(--blog-canvas));
+}
+
+.discourse-journal__intro {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 50px 24px calc(5vmin + 32px);
+  text-align: center;
+}
+
+.discourse-journal__author-avatar {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.discourse-journal__intro h1 {
+  margin: 0 0 0.25em;
+  font-size: clamp(40px, 5vw, 58px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -2px;
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal__intro p {
+  font: 25px / 1.2 var(--journal-serif);
+  margin: 0;
+}
+
+.discourse-journal__intro p + p {
+  margin-top: 0.6em;
+}
+
+.discourse-journal__listing {
+  max-width: 1248px;
+  padding-inline: 24px;
+  margin-inline: auto;
+}
+
+.discourse-journal__toolbar > a {
+  color: var(--blog-foreground);
+}
+
+.discourse-journal__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4vmin;
+  font-weight: 600;
+}
+
+.discourse-journal__search {
+  display: flex;
+  width: 320px;
+  max-width: 100%;
+  background: var(--blog-canvas);
+  border-radius: 30px;
+}
+
+.discourse-journal__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 30px;
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--blog-foreground);
+  font: inherit;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.discourse-journal__search button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 8px 14px;
+  border-radius: 30px;
+  background: transparent;
+  color: var(--blog-link-color);
+  cursor: pointer;
+}
+
+.discourse-journal__search:focus-within {
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--blog-foreground) 25%, transparent);
+}
+
+.discourse-journal__search input:focus-visible {
+  outline: 0;
+}
+
+.discourse-journal__search button:focus-visible {
+  outline-offset: -4px;
+}
+
+.discourse-journal__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+
+.discourse-journal__card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--blog-canvas);
+  box-shadow: 0 24px 36px -20px
+    color-mix(in srgb, var(--blog-foreground) 28%, transparent);
+}
+
+.discourse-journal__card.--lead {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  grid-column: 1 / -1;
+}
+
+.discourse-journal__card-content {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.discourse-journal__cover,
+.discourse-journal__art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-radius: 3px;
+  margin-bottom: 16px;
+}
+
+.discourse-journal__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.discourse-journal a.discourse-journal__art {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 48px 36px;
+  text-align: center;
+  color: var(--blog-canvas);
+  background: linear-gradient(
+    115deg,
+    var(--blog-link-color),
+    color-mix(in srgb, var(--blog-link-color) 70%, var(--blog-foreground))
+  );
+  font-size: clamp(24px, 3vw, 42px);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal__art > span:first-child {
+  max-width: 18ch;
+}
+
+.discourse-journal__art-brand {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 24px;
+  max-width: calc(100% - 48px);
+  padding: 8px 14px;
+  border-radius: 0 0 10px 10px;
+  background: var(--blog-canvas);
+  color: var(--blog-foreground);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.discourse-journal__card.--lead .discourse-journal__cover,
+.discourse-journal__card.--lead .discourse-journal__art {
+  margin-bottom: 0;
+}
+
+.discourse-journal__category {
+  margin: 0 0 8px;
+  color: var(--blog-link-color);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.discourse-journal__category a {
+  color: inherit;
+}
+
+.discourse-journal__card h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.8px;
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal__card.--lead h2 {
+  font-size: 32px;
+}
+
+.discourse-journal__excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  font: 20px / 1.4 var(--journal-serif);
+  margin: 0 0 24px;
+}
+
+.discourse-journal__card.--lead .discourse-journal__excerpt {
+  -webkit-line-clamp: 6;
+  line-height: 1.55;
+}
+
+.discourse-journal__byline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  font: 13px / 1.5 var(--journal-sans);
+}
+
+.discourse-journal__byline strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.discourse-journal__avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.discourse-journal__article {
+  max-width: 768px;
+  padding: calc(32px + 8vmin) 24px 60px;
+  margin-inline: auto;
+}
+
+.discourse-journal__article-cover {
+  margin: 6vmin 0 0;
+}
+
+.discourse-journal__article-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.discourse-journal__breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.discourse-journal__article h1,
+.discourse-journal__empty h1 {
+  margin: 0 0 24px;
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -1.5px;
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal__article h1 {
+  color: light-dark(#000, var(--blog-foreground));
+}
+
+.discourse-journal__standfirst {
+  font: 28px / 1.4 var(--journal-serif);
+  margin: 0 0 30px;
+  color: color-mix(in srgb, var(--blog-foreground) 60%, transparent);
+}
+
+.discourse-journal .blog-article__body {
+  margin-top: 24px;
+  font: 22px / 1.7 var(--journal-serif);
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal .blog-article__body h2,
+.discourse-journal .blog-article__body h3 {
+  font-family: var(--journal-sans);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.discourse-journal .blog-discussion {
+  width: calc(100% - 48px);
+  max-width: 720px;
+  margin: 6vmin auto 64px;
+  border: 0;
+  border-radius: 16px;
+  padding: 32px;
+  background: var(--blog-canvas);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
+}
+
+.discourse-journal .blog-discussion__heading {
+  margin-bottom: 14px;
+}
+
+.discourse-journal .blog-discussion__heading h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+/* The embedded discussion has its own way in; the link stays for when it can't load. */
+.discourse-journal .blog-discussion:not(.is-failed) .blog-discussion__heading a,
+.discourse-journal .blog-discussion__intro {
+  display: none;
+}
+
+.discourse-journal__related {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  max-width: 1248px;
+  padding-inline: 24px;
+  margin-inline: auto;
+}
+
+.discourse-journal__related .discourse-journal__excerpt {
+  margin-bottom: 20px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.discourse-journal__empty {
+  grid-column: 1 / -1;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 80px 24px;
+  text-align: center;
+}
+
+.discourse-journal__footer {
+  max-width: 1400px;
+  padding: 48px 32px 32px;
+  margin: 40px auto 0;
+  color: color-mix(in srgb, var(--blog-link-color) 35%, var(--blog-foreground));
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.discourse-journal__footer-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 24px;
+}
+
+.discourse-journal__footer-about {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.discourse-journal__footer-about p {
+  max-width: 36ch;
+  margin: 12px 0 0;
+}
+
+.discourse-journal__footer-column {
+  flex: 0 1 211px;
+  min-width: 0;
+}
+
+.discourse-journal__footer-column h2 {
+  margin: 0 0 14px;
+  color: color-mix(in srgb, var(--blog-link-color) 60%, var(--blog-foreground));
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 18px;
+}
+
+.discourse-journal__footer-column ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.discourse-journal__footer-column ul + h2 {
+  margin-top: 20px;
+}
+
+.discourse-journal__footer-column li {
+  padding-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal__footer-column a,
+.discourse-journal__footer-bottom a {
+  color: inherit;
+}
+
+.discourse-journal__footer-column a:hover,
+.discourse-journal__footer-bottom a:hover {
+  color: var(--blog-link-color);
+}
+
+.discourse-journal__footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-top: 40px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.discourse-journal__footer-bottom p {
+  margin: 0;
+}
+
+@media (width <= 1000px) {
+  .discourse-journal__menu-toggle {
+    display: block;
+  }
+
+  .discourse-journal__header .discourse-journal__nav,
+  .discourse-journal__header a.discourse-journal__join {
+    display: none;
+  }
+
+  .discourse-journal__menu-toggle:checked ~ .discourse-journal__nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
+    padding: 20px;
+    border-radius: 10px;
+    background: var(--blog-canvas);
+    font-size: 18px;
+  }
+
+  .discourse-journal__menu-toggle:checked ~ a.discourse-journal__join {
+    display: inline-block;
+  }
+
+  .discourse-journal__nav .discourse-journal__dropdown-panel {
+    position: static;
+    min-width: 0;
+    padding: 4px 0 0;
+    box-shadow: none;
+  }
+
+  .discourse-journal__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .discourse-journal__card.--lead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .discourse-journal__related {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  /* A third card would sit alone on a second row. */
+  .discourse-journal__related .discourse-journal__card:nth-child(3) {
+    display: none;
+  }
+}
+
+@media (width <= 600px) {
+  .discourse-journal a.discourse-journal__brand {
+    font-size: 22px;
+  }
+
+  .discourse-journal__header > .discourse-journal__brand {
+    max-width: 100%;
+  }
+
+  .discourse-journal__listing {
+    padding-inline: 20px;
+  }
+
+  .discourse-journal__grid,
+  .discourse-journal__related {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .discourse-journal__related {
+    padding-inline: 20px;
+  }
+
+  .discourse-journal__related .discourse-journal__card:nth-child(3) {
+    display: flex;
+  }
+
+  .discourse-journal__card h2,
+  .discourse-journal__card.--lead h2 {
+    font-size: 24px;
+  }
+
+  .discourse-journal__article {
+    padding-inline: 20px;
+    padding-bottom: 36px;
+  }
+
+  .discourse-journal .blog-discussion {
+    width: calc(100% - 40px);
+    padding: 20px;
+  }
+
+  .discourse-journal__standfirst {
+    font-size: 24px;
+  }
+
+  .discourse-journal .blog-article__body {
+    font-size: 20px;
+  }
+}

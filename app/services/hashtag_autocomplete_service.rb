@@ -52,6 +52,27 @@ class HashtagAutocompleteService
     data_sources.find { |ds| ds.type == type }.try(:ref_for, record_id).presence
   end
 
+  def self.visible_ids_for_audience(ids_by_type:, audience:)
+    return {} if ids_by_type.blank?
+
+    if audience.anonymous?
+      found = new(Guardian.new).find_by_ids(ids_by_type)
+      return found.transform_values { |items| items.map { |item| item[:id] }.to_set }
+    end
+
+    data_source_types.each_with_object({}) do |type, hash|
+      ids = ids_by_type[type]
+      next if ids.blank?
+
+      data_source = data_source_from_type(type)
+      next if !data_source.respond_to?(:visible_ids_for_group_sets)
+
+      visible_ids =
+        data_source.visible_ids_for_group_sets(ids:, group_id_sets: audience.group_id_sets)
+      hash[type] = visible_ids.to_set if visible_ids.present?
+    end
+  end
+
   def self.find_priorities_for_context(context)
     contextual_type_priorities.select { |ctp| ctp[:context] == context }
   end
@@ -61,10 +82,11 @@ class HashtagAutocompleteService
   end
 
   def self.ordered_types_for_context(context)
+    enabled_types = data_source_types
     find_priorities_for_context(context)
       .sort_by { |ctp| -ctp[:priority] }
       .map { |ctp| ctp[:type] }
-      .reject { |type| data_source_types.exclude?(type) }
+      .reject { |type| enabled_types.exclude?(type) }
   end
 
   def self.contexts_with_ordered_types
@@ -165,10 +187,10 @@ class HashtagAutocompleteService
     conflicting_refs =
       higher_ranked_types
         .flat_map { |candidate| lookup_for_type(candidate, guardian, slugs) }
-        .to_set { |item| UrlHelper.unencode(item.ref).downcase }
+        .to_set { |item| UrlHelper.unencode(item.ref).downcase(:fold) }
 
     slugs.map do |slug|
-      ref = conflicting_refs.include?(slug.downcase) ? "#{slug}::#{type}" : slug
+      ref = conflicting_refs.include?(slug.downcase(:fold)) ? "#{slug}::#{type}" : slug
       HashtagRewriter.usable_ref?(ref) ? "##{ref}" : slug
     end
   end
@@ -208,10 +230,7 @@ class HashtagAutocompleteService
     raise Discourse::InvalidParameters.new(:slugs) if !slugs.is_a?(Array)
     raise Discourse::InvalidParameters.new(:order) if !types_in_priority_order.is_a?(Array)
 
-    types_in_priority_order =
-      types_in_priority_order.select do |type|
-        HashtagAutocompleteService.data_source_types.include?(type)
-      end
+    types_in_priority_order = types_in_priority_order & HashtagAutocompleteService.data_source_types
     lookup_results = Hash[types_in_priority_order.collect { |type| [type.to_sym, []] }]
     limited_slugs = slugs[0..HashtagAutocompleteService::HASHTAGS_PER_REQUEST]
 
@@ -288,10 +307,7 @@ class HashtagAutocompleteService
   def search(term, types_in_priority_order, limit: 20)
     raise Discourse::InvalidParameters.new(:order) if !types_in_priority_order.is_a?(Array)
     limit = [limit, SEARCH_MAX_LIMIT].min
-    types_in_priority_order =
-      types_in_priority_order.select do |type|
-        HashtagAutocompleteService.data_source_types.include?(type)
-      end
+    types_in_priority_order = types_in_priority_order & HashtagAutocompleteService.data_source_types
 
     return search_without_term(types_in_priority_order, limit) if term.blank?
 

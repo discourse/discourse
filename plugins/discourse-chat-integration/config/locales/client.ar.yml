@@ -88,9 +88,6 @@ ar:
         save: "حفظ القناة"
         cancel: "إلغاء"
         provider: "مقدِّم الخدمة"
-        channel_validation:
-          ok: "صالح"
-          fail: "تنسيق غير صالح"
       edit_rule_modal:
         edit_title: تعديل القاعدة
         create_title: إنشاء قاعدة

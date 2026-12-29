@@ -87,6 +87,12 @@ describe PrettyText do
       )
     end
 
+    it "renders multi-line block math in a blockquote without the quote markers" do
+      expect(PrettyText.cook("> $$\n> a\n> b\n> $$")).to match_html(
+        "<blockquote>\n<div class=\"math\">\na\nb\n</div>\n</blockquote>",
+      )
+    end
+
     it "does not render unclosed blocks as math" do
       expect(PrettyText.cook("$$a\na\n$$\"")).to match_html("<p>$$a<br>\na<br>\n$$\"</p>")
     end
@@ -120,6 +126,17 @@ describe PrettyText do
 
       it "does not render \\(...\\) across multiple lines" do
         expect(PrettyText.cook("test \\(a\nb\\) test")).to match_html("<p>test (a<br>\nb) test</p>")
+      end
+
+      it "does not search for a closing \\) beyond the length limit" do
+        long = "a" * 2000
+        expect(PrettyText.cook("\\(#{long}\\)")).to match_html("<p>(#{long})</p>")
+      end
+
+      it "does not match a closing \\) outside of a link label" do
+        expect(PrettyText.cook("[\\(a](https://example.com) \\)")).to match_html(
+          '<p><a href="https://example.com" rel="noopener nofollow ugc">(a</a> )</p>',
+        )
       end
 
       it "renders single-line \\[...\\] as block math" do

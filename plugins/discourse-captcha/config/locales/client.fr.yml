@@ -7,8 +7,18 @@
 fr:
   js:
     discourse_captcha:
+      title: "Captcha"
       configuration_test:
         tab_title: "Test"
+        title: "Test de la configuration"
+        description: "Testez vos clés CAPTCHA enregistrées."
+        start: "Tester la configuration"
+        retry: "Tester à nouveau"
+        complete_challenge: "Relevez le défi pour vérifier vos clés enregistrées."
+        verifying: "Vérification auprès de votre fournisseur CAPTCHA…"
+        not_configured: "Sélectionnez un fournisseur CAPTCHA et enregistrez la clé du site et la clé secrète dans les paramètres avant de lancer le test."
+        challenge_failed: "Impossible de charger le CAPTCHA. Vérifiez vos clés et les paramètres du fournisseur."
+        expired: "Le défi a expiré. Lancez un nouveau test et relevez-le à nouveau."
       missing_token: "Veuillez résoudre le défi captcha."
       verification_failed: "La vérification du captcha a échoué. Veuillez réessayer."
       placeholder: espace réservé

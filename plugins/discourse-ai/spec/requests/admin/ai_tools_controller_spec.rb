@@ -98,9 +98,11 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
     end
 
     it "imports a new AI tool successfully" do
+      parameter = { name: "scores", type: "array", item_type: "number", description: "Scores" }
+
       expect {
         post "/admin/plugins/discourse-ai/ai-tools/import.json",
-             params: { ai_tool: import_attributes }.to_json,
+             params: { ai_tool: import_attributes.merge(parameters: [parameter]) }.to_json,
              headers: {
                "CONTENT_TYPE" => "application/json",
              }
@@ -109,6 +111,9 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:created)
       expect(response.parsed_body["ai_tool"]["name"]).to eq("Imported Tool")
       expect(response.parsed_body["ai_tool"]["tool_name"]).to eq("imported_tool")
+      expect(AiTool.find_by!(tool_name: "imported_tool").parameters).to eq(
+        [parameter.stringify_keys],
+      )
     end
 
     it "returns conflict error when tool with same tool_name exists without force" do
@@ -218,6 +223,19 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:created)
       expect(response.parsed_body["ai_tool"]["name"]).to eq("Test Tool 1")
       expect(response.parsed_body["ai_tool"]["tool_name"]).to eq("test_tool_1")
+    end
+
+    it "rejects a conflicting tool name submitted directly" do
+      Fabricate(:ai_tool, tool_name: "test_tool_1")
+
+      post "/admin/plugins/discourse-ai/ai-tools.json",
+           params: {
+             ai_tool: valid_attributes.merge(tool_name: "TEST_TOOL_1"),
+           },
+           as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["errors"]).to include("Tool name has already been taken")
     end
 
     it "creates a new AiTool with secret bindings" do
@@ -333,6 +351,29 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(ai_tool.reload.name).to eq("Updated Tool")
     end
 
+    it "keeps existing array choices and item types when updating another parameter" do
+      parameter = {
+        "name" => "topics",
+        "type" => "array",
+        "item_type" => "object",
+        "description" => "Topic records",
+        "enum" => [[{ "id" => 42 }]],
+      }
+      ai_tool.update!(parameters: [parameter])
+      added = { name: "label", type: "string", description: "Label" }
+
+      put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
+          params: {
+            ai_tool: {
+              parameters: [parameter, added],
+            },
+          },
+          as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_tool.reload.parameters).to eq([parameter, added.stringify_keys])
+    end
+
     it "logs the update with StaffActionLogger" do
       expect {
         put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
@@ -433,11 +474,16 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
            params: {
              parameters: {
                input: "Hello, World!",
+               values: [1, nil, 2],
              },
-           }
+           },
+           as: :json
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["output"]).to eq("input" => "Hello, World!")
+      expect(response.parsed_body["output"]).to eq(
+        "input" => "Hello, World!",
+        "values" => [1, nil, 2],
+      )
     end
 
     it "accept changes to the ai_tool parameters that redefine stuff" do

@@ -7,9 +7,24 @@
 ru:
   js:
     discourse_captcha:
+      title: "Капча"
       configuration_test:
         tab_title: "Тест"
+        title: "Проверка конфигурации"
+        description: "Проверьте сохранённые ключи CAPTCHA."
+        start: "Проверить конфигурацию"
+        retry: "Проверить снова"
+        complete_challenge: "Пройдите проверку, чтобы проверить сохранённые ключи."
+        verifying: "Проверка у поставщика CAPTCHA…"
+        not_configured: "Перед проверкой выберите поставщика CAPTCHA и сохраните ключ сайта и секретный ключ в настройках."
+        challenge_failed: "Не удалось загрузить CAPTCHA. Проверьте ключи и настройки поставщика."
+        expired: "Время проверки истекло. Запустите новый тест и пройдите проверку ещё раз."
       missing_token: "Пожалуйста, пройдите проверку капчи."
       verification_failed: "Проверка капчи не удалась. Пожалуйста, попробуйте еще раз."
       placeholder: заполнитель
       contact_system_administrator: "Возникла проблема с вашим поставщиком капчи. Если проблема сохраняется, пожалуйста, свяжитесь с системным администратором."
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_captcha: "Discourse Captcha"

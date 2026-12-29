@@ -193,6 +193,11 @@ RSpec.describe NestedTopic::ListRoots do
         response = result[:response]
         expect(response[:pinned_post_ids]).to include(pinned_post.id)
       end
+
+      it "includes total_root_count covering pinned and unpinned roots" do
+        response = result[:response]
+        expect(response[:total_root_count]).to eq(2)
+      end
     end
 
     context "when there are pinned roots on page 1" do

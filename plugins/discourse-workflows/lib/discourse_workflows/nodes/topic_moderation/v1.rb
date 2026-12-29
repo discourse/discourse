@@ -4,7 +4,7 @@ module DiscourseWorkflows
   module Nodes
     module TopicModeration
       class V1 < NodeType
-        OPERATIONS = %w[unlist_topic].freeze
+        OPERATIONS = %w[unlist_topic list_topic].freeze
 
         description(
           name: "action:topic_moderation",
@@ -62,10 +62,12 @@ module DiscourseWorkflows
           actor = exec_ctx.actor_from_parameter("actor_username", item_index)
           actor.guardian.ensure_can_toggle_topic_visibility!(topic)
 
+          listed = operation == "list_topic"
           TopicStatusUpdater.new(topic, actor).update!(
             "visible",
-            false,
-            visibility_reason_id: ::Topic.visibility_reasons[:manually_unlisted],
+            listed,
+            visibility_reason_id:
+              ::Topic.visibility_reasons[listed ? :manually_relisted : :manually_unlisted],
           )
 
           topic.reload

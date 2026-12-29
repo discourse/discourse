@@ -34,6 +34,7 @@ ca:
           other: "Propietaris"
       manage:
         name: "Nom"
+        board_description: "Descripció"
         constraint_categories: "Categories"
         constraint_tags: "Etiquetes"
         columns:

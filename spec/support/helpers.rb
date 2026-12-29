@@ -90,6 +90,58 @@ module Helpers
     fixture_file("emails/#{email_name}.eml")
   end
 
+  def nested_mime_email(
+    multipart_levels,
+    from: "two@foo.com",
+    to: "team@bar.com",
+    subject: "Nested",
+    date: "Fri, 15 Jan 2016 00:12:43 +0100"
+  )
+    body = +""
+    multipart_levels.times do |i|
+      body << "Content-Type: multipart/mixed; boundary=\"level#{i}\"\n\n--level#{i}\n"
+    end
+    body << "Content-Type: text/plain\n\nhello\n"
+
+    <<~EMAIL
+      Return-Path: <#{from}>
+      From: #{from}
+      To: #{to}
+      Subject: #{subject}
+      Date: #{date}
+      Message-ID: <nested@foo.bar.mail>
+      MIME-Version: 1.0
+      #{body}
+    EMAIL
+  end
+
+  def wide_mime_email(
+    parts,
+    from: "two@foo.com",
+    to: "team@bar.com",
+    subject: "Wide",
+    date: "Fri, 15 Jan 2016 00:12:43 +0100",
+    boundary: "wide"
+  )
+    body = +""
+    parts.times { body << "--#{boundary}\nContent-Type: text/plain\n\nhello\n" }
+    body << "--#{boundary}--\n"
+    boundary_param = boundary.nil? ? "" : "; boundary=\"#{boundary}\""
+
+    <<~EMAIL
+      Return-Path: <#{from}>
+      From: #{from}
+      To: #{to}
+      Subject: #{subject}
+      Date: #{date}
+      Message-ID: <wide@foo.bar.mail>
+      MIME-Version: 1.0
+      Content-Type: multipart/mixed#{boundary_param}
+
+      #{body}
+    EMAIL
+  end
+
   def create_staff_only_tags(tag_names)
     create_limited_tags("Staff Tags", Group::AUTO_GROUPS[:staff], tag_names)
   end
@@ -187,7 +239,9 @@ module Helpers
     files.each do |name, data|
       FileUtils.mkdir_p(Pathname.new("#{repo_dir}/#{name}").dirname)
       File.write("#{repo_dir}/#{name}", data)
-      system("git -C #{repo_dir} add #{name}", exception: true)
+    end
+    if files.any?
+      system("git", "-C", repo_dir, "add", "--", *files.keys.map(&:to_s), exception: true)
     end
     system(
       "git -C #{repo_dir} commit -q -am 'first commit'",
@@ -216,7 +270,9 @@ module Helpers
     files.each do |name, data|
       FileUtils.mkdir_p(Pathname.new("#{repo_dir}/#{name}").dirname)
       File.write("#{repo_dir}/#{name}", data)
-      system("git -C #{repo_dir} add #{name}", exception: true)
+    end
+    if files.any?
+      system("git", "-C", repo_dir, "add", "--", *files.keys.map(&:to_s), exception: true)
     end
     system("git -C #{repo_dir} commit -q -am 'add #{files.size} files'", exception: true)
     repo_dir

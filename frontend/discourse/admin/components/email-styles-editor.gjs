@@ -1,19 +1,39 @@
 import Component from "@glimmer/component";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
-import AceEditor from "discourse/components/ace-editor";
+import CodeEditor from "discourse/components/code-editor";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class EmailStylesEditor extends Component {
   @service dialog;
+  @service site;
+  @service siteSettings;
 
   get editorContents() {
     return get(this.args.styles, this.args.fieldName);
   }
 
-  get currentEditorMode() {
+  get language() {
     return this.args.fieldName === "css" ? "scss" : this.args.fieldName;
+  }
+
+  get defaultTheme() {
+    return this.site.user_themes?.find((theme) => theme.default);
+  }
+
+  get showThemeEmailFields() {
+    return (
+      this.args.fieldName === "html" &&
+      this.defaultTheme?.theme_id > 0 &&
+      this.siteSettings.enable_email_theme_header_and_footer
+    );
+  }
+
+  get themePageUrl() {
+    return getURL(`/admin/customize/themes/${this.defaultTheme.theme_id}`);
   }
 
   get resetDisabled() {
@@ -43,13 +63,35 @@ export default class EmailStylesEditor extends Component {
   }
 
   <template>
-    <div ...attributes>
-      <AceEditor
-        @content={{this.editorContents}}
-        @editorId={{@fieldName}}
-        @mode={{this.currentEditorMode}}
+    <div class="email-styles-editor" ...attributes>
+      {{#if this.showThemeEmailFields}}
+        <div class="email-styles-editor__theme-fields alert alert-info">
+          {{dIcon "circle-info"}}
+          <div class="email-styles-editor__theme-fields-copy">
+            <p>{{i18n
+                "admin.customize.email_style.theme_fields_description"
+              }}</p>
+            <p>{{i18n
+                "admin.customize.email_style.theme_fields_git_guidance"
+              }}</p>
+            <a
+              class="email-styles-editor__theme-fields-link"
+              href={{this.themePageUrl}}
+            >
+              {{i18n
+                "admin.customize.email_style.theme_fields_edit"
+                themeName=this.defaultTheme.name
+              }}
+            </a>
+          </div>
+        </div>
+      {{/if}}
+
+      <CodeEditor
+        @language={{this.language}}
         @onChange={{this.updateEditorContents}}
-        @save={{@save}}
+        @onSave={{@save}}
+        @value={{this.editorContents}}
       />
 
       <div class="admin-footer">

@@ -2,8 +2,10 @@
 
 # Site archival is a policy state (site_archived setting), orthogonal to the
 # operational readonly stack. When archived, non-GET requests are blocked with
-# Discourse::SiteArchived unless the action is explicitly declared with
-# `allow_when_archived`. Reads are always permitted.
+# Discourse::SiteArchived unless the action is declared with
+# `allow_when_archived` or `allow_in_readonly_mode`. Archived is meant to be
+# at least as permissive as readonly, so readonly exemptions carry over.
+# Reads are always permitted.
 #
 # Controllers that should be fully exempt (e.g. AdminController) can
 # `skip_before_action :block_if_archived`.
@@ -26,6 +28,7 @@ module ArchivedSiteMixin
     return if request.get? || request.head?
     return unless SiteSetting.site_archived
     return if self.class.allowed_when_archived?(action_name)
+    return if self.class.allowed_in_readonly_mode?(action_name)
     raise Discourse::SiteArchived
   end
 

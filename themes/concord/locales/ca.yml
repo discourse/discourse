@@ -1,0 +1,36 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ca:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Nom"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "Tipus"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Text"
+  channel_menu:
+    name: "Nom"
+    delete: "Suprimeix"
+    notifications: "Notificacions"
+    default: "Per defecte"
+    mute: "Silenci"
+    privacy: "Privacitat"
+  channel_header:
+    more: "Més"
+  member_list:
+    title: "Membres"

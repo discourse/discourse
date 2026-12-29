@@ -37,6 +37,29 @@ RSpec.describe "AI Usage Admin Page" do
     end
   end
 
+  it "lets admins see usage for workflows that made AI requests" do
+    create_usage(llm_model, feature: "workflow")
+    ai_usage_page.visit
+    expect(ai_usage_page).to have_features_total_row
+    expect(ai_usage_page).to have_no_workflows_table
+
+    workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, name: "Summary demo")
+    Fabricate(
+      :ai_api_audit_log,
+      feature_name: "workflow",
+      feature_context: {
+        workflow_id: workflow.id.to_s,
+      },
+      llm_model: llm_model,
+      request_tokens: 100,
+      response_tokens: 30,
+      created_at: 1.day.ago,
+    )
+
+    ai_usage_page.visit
+    expect(ai_usage_page).to have_workflow_usage(workflow, requests: 1, tokens: 130)
+  end
+
   context "when filtering by model" do
     fab!(:other_model) { Fabricate(:llm_model, display_name: "Other Model", name: "other-model") }
 
@@ -49,12 +72,11 @@ RSpec.describe "AI Usage Admin Page" do
       ai_usage_page.visit
 
       model_selector = ai_usage_page.model_selector
-      model_selector.expand
-      model_selector.select_row_by_name(llm_model.display_name)
+      model_selector.pick_name(llm_model.display_name)
 
       expect(model_selector).to have_selected_name(llm_model.display_name)
 
-      model_selector.expand
+      model_selector.open
       expect(model_selector).to have_option_name(other_model.display_name)
     end
   end
@@ -74,14 +96,14 @@ RSpec.describe "AI Usage Admin Page" do
       ai_usage_page.visit
 
       model_selector = ai_usage_page.model_selector
-      model_selector.expand
+      model_selector.open
       expect(model_selector).to have_option_name(recent_model.display_name)
       expect(model_selector).to have_option_name(old_model.display_name)
-      model_selector.collapse
+      model_selector.close
 
       ai_usage_page.select_period(:day)
 
-      model_selector.expand
+      model_selector.open
       expect(model_selector).to have_option_name(recent_model.display_name)
       expect(model_selector).to have_no_option_name(old_model.display_name)
     end
@@ -103,13 +125,11 @@ RSpec.describe "AI Usage Admin Page" do
       expect(ai_usage_page).to have_query_param("period", "week")
 
       feature_selector = ai_usage_page.feature_selector
-      feature_selector.expand
-      feature_selector.select_row_by_name("summarize")
+      feature_selector.pick_name("summarize")
       expect(ai_usage_page).to have_query_param("feature", "summarize")
 
       model_selector = ai_usage_page.model_selector
-      model_selector.expand
-      model_selector.select_row_by_name(llm_model.display_name)
+      model_selector.pick_name(llm_model.display_name)
       expect(ai_usage_page).to have_query_param("model", llm_model.id)
 
       ai_usage_page.reload
@@ -118,11 +138,11 @@ RSpec.describe "AI Usage Admin Page" do
       expect(ai_usage_page.feature_selector).to have_selected_name("summarize")
       expect(ai_usage_page.model_selector).to have_selected_name(llm_model.display_name)
 
-      ai_usage_page.feature_selector.expand
+      ai_usage_page.feature_selector.open
       expect(ai_usage_page.feature_selector).to have_option_name("translate")
-      ai_usage_page.feature_selector.collapse
+      ai_usage_page.feature_selector.close
 
-      ai_usage_page.model_selector.expand
+      ai_usage_page.model_selector.open
       expect(ai_usage_page.model_selector).to have_option_name(other_model.display_name)
     end
   end

@@ -16,7 +16,14 @@ RSpec.describe "Category card access" do
   end
   fab!(:topic)
   fab!(:post_with_category_hashtag) do
-    Fabricate(:post, raw: "See the #private-category category", topic: topic, user: author)
+    raw = "See the #private-category category"
+    Fabricate(
+      :post,
+      raw: raw,
+      cooked: PrettyText.cook(raw, user_id: author.id),
+      topic: topic,
+      user: author,
+    )
   end
 
   let(:category_card) { PageObjects::Components::CategoryCard.new }
@@ -30,7 +37,7 @@ RSpec.describe "Category card access" do
     sign_in(allowed_user)
     topic_page.visit_topic(topic, post_number: post_with_category_hashtag.post_number)
 
-    hashtag_post.click_category_hashtag(private_category)
+    hashtag_post.hover_category_hashtag(private_category)
 
     expect(category_card).to be_showing_category(private_category)
   end

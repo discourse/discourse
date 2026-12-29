@@ -6,6 +6,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 let requestNumber;
 
@@ -14,9 +15,7 @@ module("Integration | Component | EmojiUploader", function (hooks) {
 
   hooks.beforeEach(function () {
     requestNumber = 0;
-    this.setProperties({
-      emojiGroups: ["default", "cool-emojis"],
-    });
+    this.emojiGroups = ["default", "cool-emojis"];
 
     pretender.post("/admin/config/emoji.json", () => {
       requestNumber++;
@@ -39,23 +38,21 @@ module("Integration | Component | EmojiUploader", function (hooks) {
   });
 
   test("uses the selected group for the upload", async function (assert) {
+    const done = assert.async();
+    const onDone = (upload, group) => {
+      assert.strictEqual(group, "cool-emojis");
+      done();
+    };
+
     await render(
       <template>
-        <EmojiUploader
-          @done={{this.doneUpload}}
-          @emojiGroups={{this.emojiGroups}}
-        />
+        <EmojiUploader @done={{onDone}} @emojiGroups={{this.emojiGroups}} />
       </template>
     );
 
-    const done = assert.async();
     await selectKit("#emoji-group-selector").expand();
     await selectKit("#emoji-group-selector").selectRowByValue("cool-emojis");
 
-    this.set("doneUpload", (upload, group) => {
-      assert.strictEqual(group, "cool-emojis");
-      done();
-    });
     const image = createFile("avatar.png");
 
     await this.container
@@ -64,28 +61,25 @@ module("Integration | Component | EmojiUploader", function (hooks) {
   });
 
   test("does not clear the selected group between multiple uploads", async function (assert) {
-    await render(
-      <template>
-        <EmojiUploader
-          @done={{this.doneUpload}}
-          @emojiGroups={{this.emojiGroups}}
-        />
-      </template>
-    );
-
     const done = assert.async();
-    await selectKit("#emoji-group-selector").expand();
-    await selectKit("#emoji-group-selector").selectRowByValue("cool-emojis");
-
     let uploadDoneCount = 0;
-    this.set("doneUpload", (upload, group) => {
+    const onDone = (upload, group) => {
       uploadDoneCount++;
       assert.strictEqual(group, "cool-emojis");
 
       if (uploadDoneCount === 2) {
         done();
       }
-    });
+    };
+
+    await render(
+      <template>
+        <EmojiUploader @done={{onDone}} @emojiGroups={{this.emojiGroups}} />
+      </template>
+    );
+
+    await selectKit("#emoji-group-selector").expand();
+    await selectKit("#emoji-group-selector").selectRowByValue("cool-emojis");
 
     const image = createFile("avatar.png");
     const image2 = createFile("avatar2.png");
@@ -96,22 +90,9 @@ module("Integration | Component | EmojiUploader", function (hooks) {
   });
 
   test("clears the name after the first upload to avoid duplicate names", async function (assert) {
-    await render(
-      <template>
-        <EmojiUploader
-          @done={{this.doneUpload}}
-          @emojiGroups={{this.emojiGroups}}
-        />
-      </template>
-    );
-
     const done = assert.async();
-    await selectKit("#emoji-group-selector").expand();
-    await selectKit("#emoji-group-selector").selectRowByValue("cool-emojis");
-    await fillIn("#emoji-name", "okay");
-
     let uploadDoneCount = 0;
-    this.set("doneUpload", (upload) => {
+    const onDone = (upload) => {
       uploadDoneCount++;
 
       if (uploadDoneCount === 1) {
@@ -122,7 +103,17 @@ module("Integration | Component | EmojiUploader", function (hooks) {
         assert.strictEqual(upload.name, null);
         done();
       }
-    });
+    };
+
+    await render(
+      <template>
+        <EmojiUploader @done={{onDone}} @emojiGroups={{this.emojiGroups}} />
+      </template>
+    );
+
+    await selectKit("#emoji-group-selector").expand();
+    await selectKit("#emoji-group-selector").selectRowByValue("cool-emojis");
+    await fillIn("#emoji-name", "okay");
 
     const image = createFile("avatar.png");
     const image2 = createFile("avatar2.png");
@@ -132,26 +123,90 @@ module("Integration | Component | EmojiUploader", function (hooks) {
   });
 
   test("sets the created_by field with username", async function (assert) {
+    const done = assert.async();
+    const onDone = (upload) => {
+      assert.strictEqual(upload.created_by, "benji");
+      done();
+    };
+
     await render(
       <template>
         <EmojiUploader
           @createdBy={{this.createdBy}}
-          @done={{this.doneUpload}}
+          @done={{onDone}}
           @emojiGroups={{this.emojiGroups}}
         />
       </template>
     );
 
-    const done = assert.async();
-
-    this.set("doneUpload", (upload) => {
-      assert.strictEqual(upload.created_by, "benji");
-      done();
-    });
-
     const image = createFile("avatar.png");
     await this.container
       .lookup("service:app-events")
       .trigger("upload-mixin:emoji-uploader:add-files", [image]);
+  });
+
+  module("with the new select controls", function (selectHooks) {
+    const select = ".form-kit__field-input-combo-box .d-select";
+
+    selectHooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+    });
+
+    test("uploads to the picked group", async function (assert) {
+      const done = assert.async();
+      const onDone = (upload, group) => {
+        assert.strictEqual(group, "cool-emojis");
+        done();
+      };
+
+      await render(
+        <template>
+          <EmojiUploader @done={{onDone}} @emojiGroups={{this.emojiGroups}} />
+        </template>
+      );
+
+      assert.dSelect(select).hasValue("default");
+      assert
+        .dom("#emoji-group-selector[role='combobox']")
+        .hasAria("labelledby", "emoji-group-selector-label");
+
+      await dSelect(select).select("cool-emojis");
+
+      await this.container
+        .lookup("service:app-events")
+        .trigger("upload-mixin:emoji-uploader:add-files", [
+          createFile("avatar.png"),
+        ]);
+    });
+
+    test("uploads to a new group", async function (assert) {
+      const done = assert.async();
+      const onDone = (upload, group) => {
+        assert.strictEqual(group, "night rides");
+        done();
+      };
+
+      await render(
+        <template>
+          <EmojiUploader @done={{onDone}} @emojiGroups={{this.emojiGroups}} />
+        </template>
+      );
+
+      const groups = dSelect(select);
+      await groups.search(" night rides ");
+      await groups.selectCreate();
+
+      await groups.open();
+      assert
+        .dSelect(groups)
+        .hasOption("night rides", "the new group joins the list");
+      await groups.close();
+
+      await this.container
+        .lookup("service:app-events")
+        .trigger("upload-mixin:emoji-uploader:add-files", [
+          createFile("avatar.png"),
+        ]);
+    });
   });
 });

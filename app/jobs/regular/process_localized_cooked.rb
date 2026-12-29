@@ -17,7 +17,8 @@ module Jobs
         # re-cook from raw first to restore the a.onebox links the processor
         # re-renders (now in the reader's locale). No content is re-translated.
         if args[:recook]
-          recooked = post.post_analyzer.cook(post_localization.raw, post.cooking_options || {})
+          recooked =
+            post.cook_localization(post_localization.raw, post_localization.localizer_user_id)
           post_localization.update_column(:cooked, recooked) if recooked.present?
         end
 

@@ -15,8 +15,10 @@ import {
   SEND_SHORTCUT_ENTER,
   SEND_SHORTCUT_META_ENTER,
 } from "discourse/lib/constants";
-import { normalizeUnderstoodLanguages } from "discourse/lib/content-localization";
-import { deepEqual } from "discourse/lib/object";
+import {
+  interfaceLanguageOptions,
+  normalizeUnderstoodLanguages,
+} from "discourse/lib/content-localization";
 import { formatShortcut } from "discourse/lib/shortcut-format";
 import {
   currentThemeId,
@@ -44,6 +46,8 @@ const USER_HOMES = {
 };
 
 const TEXT_SIZES = ["smallest", "smaller", "normal", "larger", "largest"];
+/** The id `listColorSchemes` gives its "Theme default" entry. */
+const THEME_DEFAULT_SCHEME_ID = -1;
 const TITLE_COUNT_MODES = ["notifications", "contextual"];
 
 export default class InterfaceController extends Controller {
@@ -58,18 +62,12 @@ export default class InterfaceController extends Controller {
 
   /** @type {number | null | undefined} */
   selectedDarkColorSchemeId = null;
+
+  /** The palettes in use, as last loaded or saved, which the pickers mark "Active". */
+  activeColorSchemeId = null;
+  activeDarkColorSchemeId = null;
   makeColorSchemeDefault = true;
   subpageTitle = i18n("user.preferences_nav.interface");
-
-  @computed("model.id", "currentUser.id")
-  get canPreviewColorScheme() {
-    return deepEqual(this.model?.id, this.currentUser?.id);
-  }
-
-  @computed("model.id", "currentUser.id")
-  get isViewingOwnProfile() {
-    return deepEqual(this.model?.id, this.currentUser?.id);
-  }
 
   @computed("makeThemeDefault")
   get saveAttrNames() {
@@ -98,7 +96,7 @@ export default class InterfaceController extends Controller {
       "hidden_composer_toolbar_buttons",
     ];
 
-    if (this.siteSettings.allow_user_locale) {
+    if (this.siteSettings.allowed_user_locales) {
       attrs.push("locale");
     }
 
@@ -131,6 +129,19 @@ export default class InterfaceController extends Controller {
     );
   }
 
+  @computed(
+    "siteSettings.allowed_user_locales",
+    "siteSettings.default_locale",
+    "model.locale"
+  )
+  get availableInterfaceLocales() {
+    return interfaceLanguageOptions(
+      this.siteSettings,
+      this.availableLocales,
+      this.model.locale
+    );
+  }
+
   @computed()
   get availableLocales() {
     return (this.siteSettings.available_locales ?? []).map((locale) => ({
@@ -157,8 +168,7 @@ export default class InterfaceController extends Controller {
   @computed("model.user_option.homepage_id", "userSelectableHome.[]")
   get homepageId() {
     return (
-      this.model.user_option.homepage_id ||
-      this.userSelectableHome.firstObject.value
+      this.model.user_option.homepage_id || this.userSelectableHome[0].value
     );
   }
 
@@ -207,7 +217,7 @@ export default class InterfaceController extends Controller {
 
   @computed("themeId")
   get themeIdChanged() {
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return false;
     }
 
@@ -252,7 +262,7 @@ export default class InterfaceController extends Controller {
 
   @computed("model.user_option.theme_ids", "themeId")
   get showThemeSetDefault() {
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return false;
     }
 
@@ -264,7 +274,7 @@ export default class InterfaceController extends Controller {
 
   @computed("model.user_option.text_size", "textSize")
   get showTextSetDefault() {
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return false;
     }
 
@@ -340,6 +350,43 @@ export default class InterfaceController extends Controller {
     });
   }
 
+  @computed("activeColorSchemeId", "userSelectableColorSchemes")
+  get activeColorSchemeIds() {
+    return [
+      this.#listedScheme(
+        this.userSelectableColorSchemes,
+        this.activeColorSchemeId
+      ),
+    ];
+  }
+
+  @computed("activeDarkColorSchemeId", "userSelectableDarkColorSchemes")
+  get activeDarkColorSchemeIds() {
+    return [
+      this.#listedScheme(
+        this.userSelectableDarkColorSchemes,
+        this.activeDarkColorSchemeId
+      ),
+    ];
+  }
+
+  /** The held light palette as the picker lists it, so one it doesn't list reads as the theme's. */
+  @computed("selectedColorSchemeId", "userSelectableColorSchemes")
+  get heldColorSchemeId() {
+    return this.#listedScheme(
+      this.userSelectableColorSchemes,
+      this.selectedColorSchemeId
+    );
+  }
+
+  @computed("selectedDarkColorSchemeId", "userSelectableDarkColorSchemes")
+  get heldDarkColorSchemeId() {
+    return this.#listedScheme(
+      this.userSelectableDarkColorSchemes,
+      this.selectedDarkColorSchemeId
+    );
+  }
+
   @computed("userSelectableColorSchemes", "userSelectableDarkColorSchemes")
   get showColorSchemeSelector() {
     return (
@@ -396,7 +443,7 @@ export default class InterfaceController extends Controller {
     if (this.selectedInterfaceColorModeId) {
       return this.selectedInterfaceColorModeId;
     }
-    if (this.isViewingOwnProfile) {
+    if (this.model.isCurrent) {
       if (this.interfaceColor.colorModeIsAuto) {
         return INTERFACE_COLOR_MODES.AUTO;
       }
@@ -505,8 +552,12 @@ export default class InterfaceController extends Controller {
       .save(this.saveAttrNames)
       .then(() => {
         this.set("saved", true);
+        this.setProperties({
+          activeColorSchemeId: this.selectedColorSchemeId,
+          activeDarkColorSchemeId: this.selectedDarkColorSchemeId,
+        });
 
-        if (this.isViewingOwnProfile) {
+        if (this.model.isCurrent) {
           if (makeThemeDefault) {
             setLocalTheme([]);
           } else {
@@ -566,7 +617,7 @@ export default class InterfaceController extends Controller {
 
   @action
   selectTextSize(newSize) {
-    if (this.isViewingOwnProfile) {
+    if (this.model.isCurrent) {
       const classList = document.documentElement.classList;
 
       TEXT_SIZES.forEach((name) => {
@@ -592,7 +643,7 @@ export default class InterfaceController extends Controller {
       previewingColorScheme: this.#shouldEnablePreview(false),
     });
 
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return;
     }
 
@@ -611,7 +662,7 @@ export default class InterfaceController extends Controller {
       previewingColorScheme: this.#shouldEnablePreview(true),
     });
 
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return;
     }
 
@@ -627,9 +678,9 @@ export default class InterfaceController extends Controller {
   @action
   selectColorMode(modeId) {
     this.selectedInterfaceColorModeId = modeId;
-    this.set("previewingColorScheme", this.isViewingOwnProfile);
+    this.set("previewingColorScheme", this.model.isCurrent);
 
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return;
     }
 
@@ -646,7 +697,7 @@ export default class InterfaceController extends Controller {
       previewingColorScheme: false,
     });
 
-    if (this.isViewingOwnProfile) {
+    if (this.model.isCurrent) {
       const originalMode = this.model.user_option.interface_color_mode;
       if (originalMode === INTERFACE_COLOR_MODES.AUTO) {
         this.interfaceColor.useAutoMode();
@@ -692,7 +743,7 @@ export default class InterfaceController extends Controller {
 
   #shouldEnablePreview(isDarkMode) {
     return (
-      this.isViewingOwnProfile &&
+      this.model.isCurrent &&
       (isDarkMode ? this.isInDarkMode : this.isInLightMode)
     );
   }
@@ -778,5 +829,15 @@ export default class InterfaceController extends Controller {
       loadColorSchemeStylesheet(colorSchemeId, this.themeId, false);
       loadColorSchemeStylesheet(colorSchemeId, this.themeId, true);
     }
+  }
+
+  /** A palette id as the list holds it: one it doesn't list stands for "Theme default". */
+  #listedScheme(schemes, id) {
+    if (!schemes || schemes.some((scheme) => scheme.id === id)) {
+      return id;
+    }
+    return schemes.some((scheme) => scheme.id === THEME_DEFAULT_SCHEME_ID)
+      ? THEME_DEFAULT_SCHEME_ID
+      : id;
   }
 }

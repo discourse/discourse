@@ -6,12 +6,11 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadSiteSetting do
   fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
-  def tool(setting_name, context: DiscourseAi::Agents::BotContext.new)
+  fab!(:admin)
+
+  def tool(setting_name, context: private_conversation_context(admin))
     described_class.new(
       { setting_name: setting_name },
       bot_user: bot_user,
@@ -31,7 +30,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadSiteSetting do
   end
 
   it "returns an error when the acting user is not an administrator" do
-    context = DiscourseAi::Agents::BotContext.new(user: Fabricate(:user))
+    context = private_conversation_context(Fabricate(:user))
 
     result = tool("min_post_length", context: context).invoke
 

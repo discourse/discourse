@@ -15,6 +15,34 @@ acceptance("New Message - Anonymous", function () {
 
 acceptance("New Message - Authenticated", function (needs) {
   needs.user();
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [{ name: "moderators" }] })
+    );
+    server.get("/groups/staff", () =>
+      helper.response({ group: { id: 1, name: "staff" } })
+    );
+  });
+
+  test("escapes the group name in the refusal dialog", async function (assert) {
+    const groupname = "staff#<b>hello</b>";
+
+    await visit(`/new-message?groupname=${encodeURIComponent(groupname)}`);
+
+    assert.dom(".dialog-body").includesText(groupname);
+  });
+
+  test("hides the warning option for a group recipient", async function (assert) {
+    await visit("/new-message");
+    assert.dom("#private-message-users-header").isFocused();
+
+    const privateMessageUsers = selectKit("#private-message-users");
+    await privateMessageUsers.expand();
+    await privateMessageUsers.fillInFilter("moder");
+    await privateMessageUsers.selectRowByValue("moderators");
+
+    assert.dom(".add-warning").doesNotExist();
+  });
 
   test("accessing new-message route when logged in", async function (assert) {
     await visit(

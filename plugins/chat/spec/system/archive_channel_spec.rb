@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 RSpec.describe "Archive channel" do
+  with_select_controls(false)
+
   fab!(:channel_1, :chat_channel)
 
   let(:chat) { PageObjects::Pages::Chat.new }
-  let(:channel) { PageObjects::Pages::ChatChannel.new }
+  let(:sidebar_page) { PageObjects::Pages::ChatSidebar.new }
 
   before do
     SiteSetting.navigation_menu = "sidebar"
@@ -79,6 +81,37 @@ RSpec.describe "Archive channel" do
           end
         end
 
+        context "with the new select controls" do
+          with_select_controls(true)
+
+          it "archives the channel with tags picked in the new select controls" do
+            SiteSetting.tagging_enabled = true
+            tag = Fabricate(:tag, name: "archived")
+            Jobs.run_immediately!
+
+            chat.visit_channel_settings(channel_1)
+            click_button(I18n.t("js.chat.channel_settings.archive_channel"))
+            find("#split-topic-name").fill_in(with: "An interesting topic for cats")
+
+            tag_chooser =
+              PageObjects::Components::UiKit::DSelect.at(".chat-to-topic-selector .d-select-tag")
+            tag_chooser.search(tag.name)
+            tag_chooser.select_by_name(tag.name)
+            tag_chooser.close
+
+            expect(tag_chooser).to have_name(tag.name)
+
+            click_button(I18n.t("js.chat.channel_archive.title"))
+
+            expect(page).to have_css(".chat-channel-archive-status", wait: 15)
+
+            try_until_success do
+              archive = Chat::ChannelArchive.find_by(chat_channel: channel_1)
+              expect(archive&.destination_tags).to eq([tag.name])
+            end
+          end
+        end
+
         context "when archived channels had unreads" do
           let(:other_user) { Fabricate(:user) }
 
@@ -101,7 +134,9 @@ RSpec.describe "Archive channel" do
             visit("/")
             expect(page.find(".chat-channel-unread-indicator")).to have_content(1)
 
-            chat.visit_channel_settings(channel_1)
+            chat.prefers_full_page
+            sidebar_page.open_channel_settings(channel_1)
+            expect(page).to have_current_path("#{channel_1.relative_url}/info/settings")
             click_button(I18n.t("js.chat.channel_settings.archive_channel"))
             find("#split-topic-name").fill_in(with: "An interesting topic for cats")
             click_button(I18n.t("js.chat.channel_archive.title"))

@@ -22,6 +22,7 @@ class UploadsController < ApplicationController
   before_action(only: %i[_show_secure_deprecated show_secure]) { external_store_check }
 
   SECURE_REDIRECT_GRACE_SECONDS = 5
+  MAX_LOOKUP_SHORT_URLS = 100
 
   def create
     # capture current user for block later on
@@ -96,10 +97,20 @@ class UploadsController < ApplicationController
 
   def lookup_urls
     params.permit(short_urls: [])
+    short_urls = params[:short_urls]&.uniq
     uploads = []
 
-    if params[:short_urls] && params[:short_urls].length > 0
-      upload_urls = PrettyText::Helpers.lookup_upload_urls(params[:short_urls])
+    if short_urls && short_urls.length > MAX_LOOKUP_SHORT_URLS
+      return(
+        render_json_error(
+          I18n.t("upload.too_many_short_urls", count: MAX_LOOKUP_SHORT_URLS),
+          status: :payload_too_large,
+        )
+      )
+    end
+
+    if short_urls.present?
+      upload_urls = PrettyText::Helpers.lookup_upload_urls(short_urls)
       uploads_by_sha1 =
         Upload.where(
           sha1:
@@ -127,13 +138,17 @@ class UploadsController < ApplicationController
     return render_404 if !RailsMultisite::ConnectionManagement.has_db?(params[:site])
 
     begin
-      request_site_current_user =
-        request.env.delete(Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY)
+      request_site_current_user = current_user
+      request_site_guardian = @guardian
+
+      if params[:site] != RailsMultisite::ConnectionManagement.current_db
+        request.env[Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY] = nil
+        @guardian = nil
+      end
 
       RailsMultisite::ConnectionManagement.with_connection(params[:site]) do |db|
-        # current_user here refers to the user for the site that we are operating on
-        # using with_connection. If DB for the target site matches the current site
-        # for the request, then current_user will be the same as the request_site_current_user
+        # current_user here is only present if DB for the target site matches the current
+        # site for the request, as credentials are only valid on the site that issued them
         return render_404 if SiteSetting.prevent_anons_from_downloading_files && current_user.nil?
 
         upload =
@@ -155,6 +170,7 @@ class UploadsController < ApplicationController
       end
     ensure
       request.env[Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY] = request_site_current_user
+      @guardian = request_site_guardian
     end
   end
 
@@ -191,8 +207,7 @@ class UploadsController < ApplicationController
     # do not serve uploads requested via XHR to prevent XSS
     return xhr_not_allowed if request.xhr?
 
-    path_with_ext =
-      params[:extension].nil? ? params[:path] : "#{params[:path]}.#{params[:extension]}"
+    path_with_ext = params[:path]
     upload = upload_from_path_and_extension(path_with_ext)
 
     return render_404 if upload.blank?
@@ -398,8 +413,6 @@ class UploadsController < ApplicationController
     else
       opts[:disposition] = "inline"
     end
-
-    response.headers["Content-Security-Policy"] = "sandbox;"
 
     file_path = Discourse.store.path_for(upload)
     return render_404 unless file_path && File.exist?(file_path)

@@ -54,20 +54,27 @@
       background: color-mix(in srgb, var(--rewind-green) 70%, transparent);
     }
 
+    // The glow is drawn once and faded with opacity, which the compositor
+    // can animate; animating box-shadow repaints every cell each frame.
     &.--high {
+      position: relative;
       background: var(--rewind-green);
-      animation: pulse-high 2s ease-in-out infinite;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        box-shadow: 0 0 8px 2px var(--rewind-green);
+        opacity: 0;
+        pointer-events: none;
+        animation: pulse-high 2s ease-in-out infinite;
+      }
     }
   }
 }
 
 @keyframes pulse-high {
-  0%,
-  100% {
-    box-shadow: 0 0 0 rgb(0, 255, 0, 0);
-  }
-
   50% {
-    box-shadow: 0 0 8px 2px var(--rewind-green);
+    opacity: 1;
   }
 }

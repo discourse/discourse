@@ -133,9 +133,22 @@ fr:
           message_5: "Vos canaux préférés :"
           dancing_baby_alt: "Bébé dansant"
         live_usage:
+          title: Facture téléphonique
+          subtitle: Votre relevé d'appels vocaux
+          subtitle_others: "Relevé d'appels vocaux de %{username}"
+          total_airtime: Durée totale de communication
+          call_count:
+            one: "sur %{count} appel"
+            other: "sur %{count} appels"
+          top_contacts: Vos interlocuteurs préférés
+          top_rooms: Salons préférés
+          hours:
+            one: "%{count} h"
+            other: "%{count} h"
           minutes:
             one: "%{count} minute"
             other: "%{count} minutes"
+          amount_due: "Montant à régler : rien du tout, les appels sont offerts par la maison"
         invites:
           guest_book_title: Livre d'or
           guest_book_subtitle: Invitations de votre communauté

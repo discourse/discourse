@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -10,6 +9,7 @@ import {
   AUTOMATICALLY_TRANSLATE_COOKIE,
   AUTOMATICALLY_TRANSLATE_COOKIE_EXPIRY,
   automaticallyTranslate,
+  interfaceLanguageOptions,
   languageSwitcherEnabled,
   LOCALE_COOKIE,
   LOCALE_COOKIE_EXPIRY,
@@ -17,10 +17,10 @@ import {
 } from "discourse/lib/content-localization";
 import cookie from "discourse/lib/cookie";
 import getURL from "discourse/lib/get-url";
-import MultiSelect from "discourse/select-kit/components/multi-select";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import I18n, { i18n } from "discourse-i18n";
 
 export default class ContentLanguagePreferencesModal extends Component {
@@ -58,15 +58,24 @@ export default class ContentLanguagePreferencesModal extends Component {
       languageSwitcherEnabled(this.siteSettings)
     ) {
       return this.#toOptions(
-        this.siteSettings.available_content_localization_locales
+        interfaceLanguageOptions(
+          this.siteSettings,
+          this.siteSettings.available_content_localization_locales
+        )
       );
     }
 
-    return this.allLanguageOptions;
+    return this.#toOptions(
+      interfaceLanguageOptions(
+        this.siteSettings,
+        this.siteSettings.available_locales,
+        this.currentUser?.effective_locale
+      )
+    );
   }
 
   get canChangeInterfaceLanguage() {
-    if (!this.siteSettings.allow_user_locale) {
+    if (!this.siteSettings.allowed_user_locales) {
       return false;
     }
 
@@ -115,11 +124,14 @@ export default class ContentLanguagePreferencesModal extends Component {
           data.understoodLanguages
         );
 
+        const interfaceLanguageChanged =
+          this.canChangeInterfaceLanguage &&
+          data.interfaceLanguage !== this.data.interfaceLanguage;
         const preferences = {
           automatically_translate: data.automaticallyTranslate,
           understood_languages: understoodLanguages,
         };
-        if (this.canChangeInterfaceLanguage) {
+        if (interfaceLanguageChanged) {
           preferences.locale = data.interfaceLanguage;
         }
 
@@ -128,7 +140,7 @@ export default class ContentLanguagePreferencesModal extends Component {
           contentType: "application/json",
           data: JSON.stringify(preferences),
         });
-        if (this.canChangeInterfaceLanguage) {
+        if (interfaceLanguageChanged) {
           this.currentUser.set("locale", data.interfaceLanguage);
           this.currentUser.set("effective_locale", data.interfaceLanguage);
         }
@@ -163,8 +175,7 @@ export default class ContentLanguagePreferencesModal extends Component {
 
   #toOptions(locales) {
     return (locales ?? []).map(({ value }) => ({
-      name: this.languageNameLookup.getLanguageName(value),
-      value,
+      ...this.languageNameLookup.findLocale(value),
       id: value,
     }));
   }
@@ -193,13 +204,14 @@ export default class ContentLanguagePreferencesModal extends Component {
             @validation="required"
             as |field|
           >
-            <field.Control as |select|>
-              {{#each this.interfaceLanguageOptions as |language|}}
-                <select.Option @value={{language.value}}>
-                  {{language.name}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @options={{this.interfaceLanguageOptions}}
+              @recipe={{component
+                DSelectLocale
+                locales=this.interfaceLanguageOptions
+              }}
+              @valueField="value"
+            />
           </form.Field>
 
           {{#if this.currentUser}}
@@ -212,19 +224,14 @@ export default class ContentLanguagePreferencesModal extends Component {
               @onSet={{this.setUnderstoodLanguages}}
               @showOptional={{false}}
               @title={{i18n "user.content_languages.understood"}}
-              @type="custom"
+              @type="select"
               as |field|
             >
-              <field.Control>
-                <MultiSelect
-                  @content={{this.allLanguageOptions}}
-                  @langProperty="value"
-                  @onChange={{field.set}}
-                  @options={{hash filterable=true}}
-                  @value={{field.value}}
-                  @valueProperty="value"
-                />
-              </field.Control>
+              <field.Control
+                @multiple={{true}}
+                @options={{this.allLanguageOptions}}
+                @recipe={{DSelectLocale}}
+              />
             </form.Field>
           {{else}}
             <div class="content-language-preferences-modal__understood">

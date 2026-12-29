@@ -10,9 +10,9 @@ module JsonApiKit
           super(error.message)
         end
 
-        delegate :title, :detail, to: :error
+        delegate :title, :detail, :status, to: :error
 
-        def source = { pointer: location.nearest_existing.pointer }
+        def source = location.nearest_existing.source
 
         private
 

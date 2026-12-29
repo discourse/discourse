@@ -54,6 +54,11 @@ export interface DRovingFocusApi {
    */
   reannounceActive(): boolean;
   /**
+   * Types a character into the group's type-ahead, as a keydown on it would, for a consumer that
+   * took the keystroke before the group mounted. Returns `false` when `typeAhead` is off.
+   */
+  typeAhead(key: string): boolean;
+  /**
    * Steps the cursor one item forward, as the corresponding arrow key would. `axis` picks which
    * axis to travel in a grid; omitted, it follows the group's own orientation.
    *
@@ -206,8 +211,9 @@ export interface DRovingFocusArgs {
   logicalCount?: number;
   /**
    * Called when a logical jump target is outside the currently-mounted item window, so the
-   * consumer can mount and focus that row. Without it an off-window jump cannot be serviced, so
-   * the key is left un-prevented rather than becoming a dead key.
+   * consumer can mount and focus that row. Home also calls this for a mounted first row, so
+   * consumers can reset the scroll offset when that row is sticky. Without it an off-window
+   * jump cannot be serviced, so the key is left un-prevented rather than becoming a dead key.
    */
   onJump?: (target: number, direction: "forward" | "backward") => void;
   /**
@@ -356,7 +362,7 @@ export interface DRovingFocusArgs {
   fallbackSkipsMarked?: boolean;
   /**
    * Whether the cursor may rest on an item the consumer has marked `aria-disabled="true"`.
-   * Default `"skip"`, which is what a listbox or combobox wants.
+   * Default `"skip"`. Use `"focusable"` to keep disabled options discoverable.
    *
    * The practice page's section on the focusability of disabled controls draws a distinction
    * this collapses by default: `disabled` is for state a reader can infer from context, while
@@ -364,7 +370,8 @@ export interface DRovingFocusArgs {
    * is how a screen reader user finds out it exists at all. Toolbars and menus are the patterns
    * that need it.
    *
-   * `"focusable"` widens where the cursor may LAND, and nothing else. A disabled item is still
+   * `"focusable"` widens where deliberate navigation may land. Entry seeds still skip disabled
+   * items, and a surviving cursor is preserved if its item becomes disabled. A disabled item is
    * never activated, so {@link DRovingFocusArgs.onActivate} does not fire on one under either
    * value. Reachable and operable are separate questions and only the first is opened here.
    *

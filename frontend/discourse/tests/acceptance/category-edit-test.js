@@ -9,6 +9,7 @@ import pretender, {
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import { i18n } from "discourse-i18n";
 
@@ -35,16 +36,14 @@ acceptance("Category Edit", function (needs) {
     );
 
     assert.dom(".category-breadcrumb .badge-category").hasText("bug");
-    assert.dom(".badge-category__wrapper .badge-category").hasText("bug");
+    assert.dom(".category-name-style__square").exists("shows the saved style");
     await fillIn("input.category-name", "testing");
-    assert
-      .dom(".edit-category-tab-general .badge-category__name")
-      .hasText("testing");
+    assert.dom("input.category-name").hasValue("testing");
 
     await visit("/c/bug/edit/topic-template");
     await fillIn(".d-editor-input", "this is the new topic template");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
     assert.strictEqual(
       currentURL(),
       "/c/bug/edit/topic-template",
@@ -54,7 +53,7 @@ acceptance("Category Edit", function (needs) {
     await visit("/c/bug/edit/settings");
     await formKit().field("search_priority").select(1);
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
     assert.strictEqual(
       currentURL(),
       "/c/bug/edit/settings",
@@ -92,15 +91,24 @@ acceptance("Category Edit", function (needs) {
     await tagGroupChooser.expand();
     await tagGroupChooser.selectRowByValue("TagGroup1");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
     assert.dom(".form-kit__collection .form-kit__row").exists({ count: 1 });
 
     await click(".delete-required-tag-group");
     assert.dom(".form-kit__collection").doesNotExist();
 
     assert
-      .dom(".admin-changes-banner")
+      .dom(".d-floating-control-bar")
       .exists("save banner stays visible when collection is emptied");
+  });
+
+  test("the allowed tag groups field prompts for an optional list", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/c/bug/edit/tags");
+
+    assert
+      .dom(dSelect("#category-allowed-tag-groups").combobox())
+      .hasAttribute("placeholder", i18n("category.tag_groups_placeholder"));
   });
 
   test("Editing allowed tags and tag groups", async function (assert) {
@@ -109,7 +117,7 @@ acceptance("Category Edit", function (needs) {
     await formKit().field("allowed_tags").selectByName("monkey");
     await formKit().control("#category-allowed-tag-groups").select("TagGroup1");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     const payload = latestCategorySavePayload();
     assert.deepEqual(payload.allowed_tags, ["monkey"]);
@@ -120,7 +128,7 @@ acceptance("Category Edit", function (needs) {
       .control("#category-allowed-tag-groups")
       .deselectByValue("TagGroup1");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     const removePayload = latestCategorySavePayload();
     assert.deepEqual(removePayload.allowed_tags, []);
@@ -181,7 +189,7 @@ acceptance("Category Edit", function (needs) {
 
     // eslint-disable-next-line ember/require-valid-css-selector-in-test-helpers -- FormKit fillIn(value), not Ember fillIn(selector)
     await formKit().field("email_in").fillIn("duplicate@example.com");
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.dom(".dialog-body").hasText(
       i18n("generic_error_with_reason", {
@@ -202,7 +210,7 @@ acceptance("Category Edit", function (needs) {
     await categoryChooser.expand();
     await categoryChooser.selectRowByValue(1002);
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.dom(".dialog-body").hasText(
       i18n("generic_error_with_reason", {
@@ -255,6 +263,122 @@ acceptance("Category Edit", function (needs) {
       .doesNotExist(
         "subcategory list style isn't visible for child categories"
       );
+  });
+
+  test("moderating and posting review groups save group ids with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.enable_category_group_moderation = true;
+    const category = cloneJSON(fixturesByUrl["/c/1/show.json"]).category;
+    category.category_setting = {
+      ...category.category_setting,
+      topic_posting_review_mode: "no_one_except",
+    };
+    pretender.get("/c/bug/find_by_slug.json", () => [
+      200,
+      { "Content-Type": "application/json" },
+      { category },
+    ]);
+
+    await visit("/c/bug/edit/moderation");
+    assert
+      .dom(".select-kit.group-chooser")
+      .doesNotExist("replaces the legacy group choosers");
+
+    const moderating = dSelect(
+      ".d-select-group:not(.posting-review-group-chooser)"
+    );
+    await moderating.selectByName("Trust Level 1");
+    await moderating.close();
+    const postingReview = dSelect(".d-select.posting-review-group-chooser");
+    await postingReview.selectByName("Staff");
+    await postingReview.close();
+    await click(".d-floating-control-bar .btn-primary");
+
+    const payload = latestCategorySavePayload();
+    assert.deepEqual(payload.moderating_group_ids, [11]);
+    assert.deepEqual(payload.topic_posting_review_group_ids, [3]);
+  });
+
+  ["topic", "reply"].forEach((type) => {
+    test(`picks who needs ${type} approval with the new controls`, async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const field = `[data-name="category_setting.${type}_posting_review_mode"]`;
+      const category = cloneJSON(fixturesByUrl["/c/1/show.json"]).category;
+      category.category_setting = {
+        ...category.category_setting,
+        topic_posting_review_mode: "no_one",
+        reply_posting_review_mode: "no_one",
+      };
+      pretender.get("/c/bug/find_by_slug.json", () => [
+        200,
+        { "Content-Type": "application/json" },
+        { category },
+      ]);
+
+      await visit("/c/bug/edit/moderation");
+
+      const mode = `${field} .d-select`;
+      assert
+        .dSelect(mode)
+        .hasLabel(i18n("category.posting_review_modes.no_one"));
+      assert
+        .dom(mode)
+        .hasAria(
+          "labelledby",
+          new RegExp(`\\b${document.querySelector(`${field} label`).id}\\b`)
+        );
+
+      await dSelect(mode).select("everyone_except");
+      const groups = dSelect(".d-select.posting-review-group-chooser");
+      await groups.open();
+      assert.dSelect(groups).hasNoOption(4, "anonymous users can't be picked");
+      await groups.selectByName("Staff");
+      await groups.close();
+      await click(".d-floating-control-bar .btn-primary");
+
+      let payload = latestCategorySavePayload();
+      assert.strictEqual(
+        payload.category_setting_attributes[`${type}_posting_review_mode`],
+        "everyone_except"
+      );
+      assert.deepEqual(payload[`${type}_posting_review_group_ids`], [3]);
+
+      await dSelect(mode).select("everyone");
+      assert
+        .dom(".posting-review-group-chooser")
+        .doesNotExist("the mode needs no groups");
+      await click(".d-floating-control-bar .btn-primary");
+
+      payload = latestCategorySavePayload();
+      assert.strictEqual(
+        payload.category_setting_attributes[`${type}_posting_review_mode`],
+        "everyone"
+      );
+      assert.deepEqual(
+        payload[`${type}_posting_review_group_ids`],
+        [],
+        "the groups of the old mode are dropped"
+      );
+    });
+  });
+
+  test("restricting access saves the picked groups with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await visit("/c/bug/edit");
+    await click("input.form-kit__control-radio[value='group_restricted']");
+    const access = dSelect(".d-select-group");
+    await access.open();
+    assert.dSelect(access).hasNoOption(0, "everyone isn't offered");
+    await access.selectByName("Staff");
+    await access.close();
+    await click(".d-floating-control-bar .btn-primary");
+
+    assert.deepEqual(
+      latestCategorySavePayload().permissions,
+      { staff: 1 },
+      "the picked group gets full access"
+    );
   });
 });
 
@@ -441,7 +565,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(3);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { moderators: 1 });
@@ -454,7 +578,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(6);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { custom_group: 1 });
@@ -467,7 +591,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(4);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { moderators: 1 });
@@ -483,7 +607,7 @@ acceptance(
       assert.true(Boolean(clearButton), "shows the clear button");
       await click(clearButton);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { moderators: 1 });
@@ -496,7 +620,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(4);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { everyone: 3, staff: 1 });
@@ -509,7 +633,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(6);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { custom_group: 1 });
@@ -544,6 +668,100 @@ function seededCategory(overrides) {
   const category = cloneJSON(fixturesByUrl["/c/1/show.json"]).category;
   return { ...category, can_edit: true, ...overrides };
 }
+
+acceptance("Category Edit - appearance colors", function (needs) {
+  needs.user({ admin: true });
+  needs.pretender((server, helper) => {
+    server.get("/c/bug/find_by_slug.json", () =>
+      helper.response(200, {
+        category: seededCategory({
+          style_type: "emoji",
+          emoji: "wave",
+          color: "123456",
+        }),
+      })
+    );
+  });
+
+  test("keeps category and text swatches in separate palette menus", async function (assert) {
+    await visit("/c/bug/edit/images");
+    assert
+      .dom(".form-kit__control-color-swatch")
+      .doesNotExist("hides swatches until a palette opens");
+
+    await click("#control-color .form-kit__control-color-swatches-btn");
+    assert
+      .dom(".form-kit__control-color-swatch.is-used")
+      .exists("marks colors used by other categories");
+    assert
+      .dom(".form-kit__control-color-edit-presets")
+      .exists("admins can edit the category palette");
+    await click(".form-kit__control-color-swatch.is-used");
+
+    await click("#control-text_color .form-kit__control-color-swatches-btn");
+    assert
+      .dom(".form-kit__control-color-swatch")
+      .exists({ count: 2 }, "offers the two text color presets");
+    assert
+      .dom(".form-kit__control-color-edit-presets")
+      .doesNotExist("the text presets are fixed");
+  });
+
+  test("changes an emoji category's color without changing its style", async function (assert) {
+    await visit("/c/bug/edit/images");
+    assert.strictEqual(
+      formKit().field("color").value(),
+      "123456",
+      "shows the saved color"
+    );
+
+    await formKit().field("color").fillIn("BADA55");
+    await click("#save-category");
+
+    const { color, style_type, emoji } = latestCategorySavePayload();
+    assert.deepEqual(
+      { color, style_type, emoji },
+      { color: "bada55", style_type: "emoji", emoji: "wave" },
+      "saves the new color alongside the original emoji"
+    );
+  });
+
+  test("changing the category color preserves a manually selected text color", async function (assert) {
+    await visit("/c/bug/edit/images");
+    await formKit().field("text_color").select("000000");
+    await formKit().field("color").fillIn("AA0000");
+    await click("#save-category");
+
+    assert.strictEqual(
+      latestCategorySavePayload().text_color,
+      "000000",
+      "saves the chosen text color even when automatic contrast would select white"
+    );
+  });
+
+  test("shows invalid colors on Appearance until corrected", async function (assert) {
+    await visit("/c/bug/edit/images");
+    await formKit().field("color").fillIn("abcde");
+    await click(".edit-category-general a");
+    await click("#save-category");
+    assert.strictEqual(
+      currentURL(),
+      "/c/bug/edit/images",
+      "the URL follows the tab with the invalid color"
+    );
+    assert
+      .dom("#control-color .form-kit__errors")
+      .hasText(
+        i18n("category.color_validations.incorrect_length"),
+        "reports the error beside the color field"
+      );
+
+    await formKit().field("color").fillIn("abcdef");
+    assert
+      .dom("#control-color .form-kit__errors")
+      .doesNotExist("clears the error after correction");
+  });
+});
 
 acceptance("Category Edit - resetting selects to default", function (needs) {
   needs.user();
@@ -585,7 +803,7 @@ acceptance("Category Edit - resetting selects to default", function (needs) {
       .dom("[data-name='sort_ascending']")
       .doesNotExist("hides the sort direction once the sort order is cleared");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     const payload = latestCategorySavePayload();
 
@@ -622,7 +840,7 @@ acceptance(
         );
 
       await formKit().field("sort_order").select(NO_VALUE_OPTION);
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       assert.strictEqual(
         latestCategorySavePayload().sort_order,
@@ -647,12 +865,19 @@ acceptance("Category Edit - emoji disabled", function (needs) {
   test("hides the emoji style and shows emoji categories as square", async function (assert) {
     await visit("/c/bug/edit/general");
 
-    assert
-      .dom(".form-kit__control-radio[value='emoji']")
-      .doesNotExist("emoji style isn't offered");
-    assert
-      .dom(".form-kit__control-radio[value='square']")
-      .isChecked("emoji category resolves to square");
+    assert.dom(".category-name-style__square").exists("previews a square");
+    await click(".category-style-trigger");
+    assert.dom("[data-d-tab='emoji']").doesNotExist("hides the emoji style");
+    assert.dom("[data-d-tab='square']").hasAria("selected", "true");
+    await click(".category-style-trigger");
+    await fillIn("input.category-name", "Renamed");
+    await click("#save-category");
+    const { style_type, emoji } = latestCategorySavePayload();
+    assert.deepEqual(
+      { style_type, emoji },
+      { style_type: "emoji", emoji: "wave" },
+      "renaming preserves the stored emoji while emoji are disabled"
+    );
   });
 });
 
@@ -702,7 +927,7 @@ acceptance("Category Edit - saved value types", function (needs) {
 
     await visit("/c/bug/edit/images");
     await formKit().field("sort_ascending").select("true");
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.true(
       latestCategorySavePayload().sort_ascending,
@@ -716,7 +941,7 @@ acceptance("Category Edit - saved value types", function (needs) {
 
     await visit("/c/bug/edit/images");
     await formKit().field("sort_ascending").select("false");
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.false(
       latestCategorySavePayload().sort_ascending,
@@ -730,7 +955,7 @@ acceptance("Category Edit - saved value types", function (needs) {
 
     await visit("/c/bug/edit/settings");
     await formKit().field("search_priority").select(1);
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.strictEqual(
       latestCategorySavePayload().search_priority,
@@ -745,7 +970,7 @@ acceptance("Category Edit - saved value types", function (needs) {
 
     await visit("/c/bug/edit/settings");
     await formKit().field("search_priority").select(0);
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.strictEqual(
       latestCategorySavePayload().search_priority,
@@ -763,7 +988,7 @@ acceptance("Category Edit - saved value types", function (needs) {
     const typesBefore = cloneJSON(model.category_types);
 
     await fillIn("input.category-name", "renamed");
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.deepEqual(
       latestCategorySavePayload().category_types,

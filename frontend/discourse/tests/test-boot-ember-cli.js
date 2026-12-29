@@ -61,9 +61,11 @@ export async function startTests() {
     `
   );
 
+  let availableModules;
   const testingCore = !hasThemeJs && target === "core";
   if (testingCore) {
     setupEmberOnerrorValidation();
+    availableModules = (await import("./core-test-modules.js")).default;
   }
 
   setup(QUnit.assert);
@@ -84,14 +86,24 @@ export async function startTests() {
     QUnit.config.reorder = false;
   }
 
-  let availableModules;
-  if (testingCore) {
-    const rawModules = import.meta.glob("./**/*-test.{gjs,js,ts,gts}", {
-      eager: true,
-    });
+  if (!testingCore && !hasThemeJs) {
     availableModules = {};
-    for (const [key, value] of Object.entries(rawModules)) {
-      availableModules[key] = value.default;
+    for (const name of Object.keys(requirejs.entries)) {
+      if (name.startsWith("discourse/plugins/") && name.endsWith("-test")) {
+        const module = requirejs(name);
+        // Plugin test files are registered as loaders; app modules named "*-test" are namespaces.
+        if (typeof module === "function") {
+          // One broken file must not abort the rest of the run.
+          availableModules[name] = () =>
+            module().catch((error) =>
+              QUnit.module(name, () =>
+                QUnit.test("loads", () => {
+                  throw error;
+                })
+              )
+            );
+        }
+      }
     }
   }
 
@@ -99,7 +111,6 @@ export async function startTests() {
 
   startEmberExam({
     setupTestContainer: false,
-    setupEmberOnerrorValidation: testingCore,
     setupTestIsolationValidation: true,
     availableModules,
   });

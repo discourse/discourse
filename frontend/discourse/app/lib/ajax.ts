@@ -1,7 +1,7 @@
 /* eslint-disable ember/no-jquery */
+import { untrack } from "@glimmer/validator";
 import { run } from "@ember/runloop";
 import $ from "jquery";
-import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
 import getURL from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
@@ -67,38 +67,44 @@ type AjaxRequestArgs = Omit<AjaxOptions, "headers"> & {
   ) => void;
 };
 
-let _trackView = false;
-let _topicId: number | null = null;
-let _trackingSessionId: string | null = null;
-let _trackingUrl: string | null = null;
-let _trackingReferrer: string | null = null;
+function safeURL(url: string): string | null {
+  const { origin } = window.location;
+  const lowercased = url.toLowerCase();
+
+  try {
+    if (lowercased.startsWith("https://") || lowercased.startsWith("http://")) {
+      if (new URL(url).origin !== origin) {
+        return url;
+      }
+
+      if (!url.startsWith(`${origin}/`)) {
+        return null;
+      }
+
+      url = url.slice(origin.length);
+    } else if (["", "?", "#"].includes(url.charAt(0))) {
+      const { pathname, search } = new URL(url, document.baseURI);
+      url = pathname + search;
+    } else if (!url.startsWith("/")) {
+      url = new URL(".", document.baseURI).pathname + url;
+    }
+
+    const path = url.split("#", 1)[0]!.split("?", 1)[0]!;
+    const { pathname } = new URL(path, origin);
+
+    return decodeURIComponent(pathname) === decodeURIComponent(path)
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 let _transientHeader: { key: string; value: string } | null = null;
 let _logoffCallback: (() => void) | undefined;
 
 export function setTransientHeader(key: string, value: string) {
   _transientHeader = { key, value };
-}
-
-export function trackNextAjaxAsTopicView(topicId: number) {
-  _topicId = topicId;
-}
-
-export function trackNextAjaxAsPageview(
-  trackingSessionId: string | null,
-  trackingUrl: string | null,
-  trackingReferrer: string | null
-) {
-  _trackView = true;
-  _trackingSessionId = trackingSessionId;
-  _trackingUrl = trackingUrl;
-  _trackingReferrer = trackingReferrer;
-}
-
-export function resetAjax() {
-  _trackView = false;
-  _trackingSessionId = null;
-  _trackingUrl = null;
-  _trackingReferrer = null;
 }
 
 export function setLogoffCallback(cb: () => void) {
@@ -177,6 +183,8 @@ export function ajax(
 
   url = getURL(url);
 
+  const requestURL = safeURL(url);
+
   let ignoreUnsent = true;
   if (args.ignoreUnsent !== undefined) {
     ignoreUnsent = args.ignoreUnsent;
@@ -196,35 +204,6 @@ export function ajax(
     if (_transientHeader) {
       args.headers[_transientHeader.key] = _transientHeader.value;
       _transientHeader = null;
-    }
-
-    if (_trackView && (!args.type || args.type === "GET")) {
-      _trackView = false;
-      args.headers["Discourse-Track-View"] = "true";
-
-      if (EmbedMode.enabled) {
-        args.headers["Discourse-Track-View-Embed"] = "true";
-      }
-
-      if (_trackingSessionId) {
-        args.headers["Discourse-Track-View-Session-Id"] = _trackingSessionId;
-        _trackingSessionId = null;
-      }
-
-      if (_trackingUrl) {
-        args.headers["Discourse-Track-View-Url"] = _trackingUrl;
-        _trackingUrl = null;
-      }
-
-      if (_trackingReferrer) {
-        args.headers["Discourse-Track-View-Referrer"] = _trackingReferrer;
-        _trackingReferrer = null;
-      }
-
-      if (_topicId) {
-        args.headers["Discourse-Track-View-Topic-Id"] = _topicId;
-        _topicId = null;
-      }
     }
 
     if (userPresent()) {
@@ -308,25 +287,35 @@ export function ajax(
       args.headers["Discourse-Script"] = true;
     }
 
-    ajaxObj = $.ajax(url, args as JQuery.AjaxSettings);
+    ajaxObj = $.ajax(requestURL!, args as JQuery.AjaxSettings);
   }
 
-  let promise: AjaxPromise<unknown>;
+  // Building a request reads tracked session state, such as the CSRF token. A
+  // tracked computation that sends one must not rerun when that state changes.
+  const promise = untrack(() => {
+    if (requestURL === null) {
+      return Promise.reject({
+        jqXHR: { getResponseHeader: () => null },
+        textStatus: "error",
+        errorThrown: "Refused a path the browser would rewrite",
+      });
+    }
 
-  // For cached pages we strip out CSRF tokens, need to round trip to server prior to sending the
-  //  request (bypass for GET, not needed)
-  if (
-    args.type &&
-    args.type.toUpperCase() !== "GET" &&
-    url !== getURL("/clicks/track") &&
-    !Session.currentProp("csrfToken")
-  ) {
-    promise = new Promise((resolve, reject) => {
-      updateCsrfToken().then(() => performAjax(resolve, reject), reject);
-    }) as AjaxPromise<unknown>;
-  } else {
-    promise = new Promise(performAjax) as AjaxPromise<unknown>;
-  }
+    // For cached pages we strip out CSRF tokens, need to round trip to server prior to sending the
+    //  request (bypass for GET, not needed)
+    if (
+      args.type &&
+      args.type.toUpperCase() !== "GET" &&
+      url !== getURL("/clicks/track") &&
+      !Session.currentProp("csrfToken")
+    ) {
+      return new Promise((resolve, reject) => {
+        updateCsrfToken().then(() => performAjax(resolve, reject), reject);
+      });
+    }
+
+    return new Promise(performAjax);
+  }) as AjaxPromise<unknown>;
 
   promise.abort = () => {
     if (ajaxObj) {

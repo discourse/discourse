@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -98,7 +96,7 @@ export default class WorkflowCanvas extends Component {
   get aiAuthoringAvailable() {
     return (
       this.siteSettings.discourse_workflows_ai_authoring_enabled &&
-      this.args.workflowId
+      (this.args.workflowId || this.args.onSaveNewWorkflow)
     );
   }
 
@@ -1138,6 +1136,7 @@ export default class WorkflowCanvas extends Component {
           <BuildWithAiModal
             @onApply={{@onWorkflowUpdated}}
             @onClose={{this.closeAiPanel}}
+            @onSaveNewWorkflow={{@onSaveNewWorkflow}}
             @open={{this.aiPanelOpen}}
             @workflowId={{@workflowId}}
           />

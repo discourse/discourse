@@ -133,9 +133,22 @@ de:
           message_5: "Deine Lieblingskanäle:"
           dancing_baby_alt: "Tanzendes Baby"
         live_usage:
+          title: Telefonrechnung
+          subtitle: Deine Sprachanruf-Abrechnung
+          subtitle_others: "Gesprächsnachweis von %{username}"
+          total_airtime: Gesamte Gesprächszeit
+          call_count:
+            one: "in %{count} Anruf"
+            other: "in %{count} Anrufen"
+          top_contacts: Am meisten gequatscht mit
+          top_rooms: Lieblingsräume
+          hours:
+            one: "%{count} Std."
+            other: "%{count} Std."
           minutes:
             one: "%{count} Minute"
             other: "%{count} Minuten"
+          amount_due: "Offener Betrag: keiner, die Gespräche gehen aufs Haus"
         invites:
           guest_book_title: Gästebuch
           guest_book_subtitle: Deine Community Einladungen

@@ -4,6 +4,8 @@ import {
   findAll,
   focus,
   render,
+  settled,
+  triggerEvent,
   waitFor,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -19,6 +21,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const tree = {
@@ -76,7 +79,7 @@ const MOVE_UP_BTN = ".schema-setting-editor__move-up-btn";
 const MOVE_DOWN_BTN = ".schema-setting-editor__move-down-btn";
 const SAVE_BTN = ".schema-setting-editor__footer .btn-primary";
 
-function renderEditor(setting) {
+function renderEditor(setting, { sendTagIds = false } = {}) {
   return render(
     <template>
       <DialogHolder />
@@ -84,6 +87,7 @@ function renderEditor(setting) {
         @id="1"
         @routeToRedirect="adminCustomizeThemes.show"
         @schema={{setting.objects_schema}}
+        @sendTagIds={{sendTagIds}}
         @setting={{setting}}
       />
     </template>
@@ -108,6 +112,198 @@ module(
   "Integration | Admin | Themes | Component | SchemaSetting | Editor",
   function (hooks) {
     setupRenderingTest(hooks);
+
+    test("warns before leaving unsaved objects and lets the admin stay or discard", async function (assert) {
+      await renderEditor(schemaAndData(1));
+      await fillIn('.schema-field[data-name="name"] input', "Unsaved title");
+      const router = this.owner.lookup("service:router");
+      const abortedTransition = {
+        isAborted: true,
+        data: {},
+        abort: sinon.spy(),
+      };
+      const transition = {
+        data: {},
+        abort: sinon.spy(() =>
+          router.trigger("routeWillChange", abortedTransition)
+        ),
+        retry: sinon.spy(),
+      };
+      router.trigger("routeWillChange", transition);
+      await settled();
+      assert.true(transition.abort.calledOnce);
+      assert.false(abortedTransition.abort.called);
+      assert.dom(".dialog-container").exists();
+      await click(".dialog-footer .btn-default");
+      assert.false(transition.retry.called);
+      assert
+        .dom('.schema-field[data-name="name"] input')
+        .hasValue("Unsaved title");
+      router.trigger("routeWillChange", transition);
+      await settled();
+      await click(".dialog-footer .btn-danger");
+      assert.true(transition.retry.calledOnce);
+      assert.true(transition.data.skipSchemaSettingWarning);
+    });
+
+    test("previews keys from stable object identifiers", async function (assert) {
+      const schema = {
+        name: "link",
+        identifier: "label",
+        properties: {
+          translation_key: { type: "string" },
+          label: { type: "string", translatable: true },
+          destination: { type: "string" },
+        },
+      };
+      const setting = {
+        setting: "resources",
+        value: [
+          {
+            translation_key: "guidelines",
+            label: "Guidelines",
+            destination: "/guidelines",
+          },
+        ],
+      };
+      await render(
+        <template>
+          <AdminSchemaSettingEditor @schema={{schema}} @setting={{setting}} />
+        </template>
+      );
+      assert
+        .dom(".schema-setting-editor__translation-keys code")
+        .hasText(
+          "resources.guidelines.label",
+          "shows the component's usable key"
+        );
+      await fillIn('.schema-field[data-name="label"] input', "Community rules");
+      assert
+        .dom(".schema-setting-editor__translation-keys code")
+        .hasText(
+          "resources.guidelines.label",
+          "editing text preserves the key"
+        );
+      await fillIn('.schema-field[data-name="translation_key"] input', "rules");
+      assert
+        .dom(".schema-setting-editor__translation-keys code")
+        .hasText(
+          "resources.rules.label",
+          "editing the identifier updates the preview"
+        );
+    });
+
+    test("keeps identifier limits scoped to the active nested schema", async function (assert) {
+      const schema = {
+        name: "section",
+        identifier: "title",
+        properties: {
+          title: { type: "string" },
+          translation_key: { type: "string", required: true },
+          links: {
+            type: "objects",
+            schema: {
+              name: "link",
+              identifier: "label",
+              properties: {
+                translation_key: { type: "string", required: true },
+                label: { type: "string", translatable: true },
+              },
+            },
+          },
+        },
+      };
+      const setting = {
+        setting: "resources",
+        value: [
+          {
+            title: "Resources",
+            translation_key: "resources",
+            links: [{ translation_key: "guide", label: "Guide" }],
+          },
+        ],
+      };
+      await render(
+        <template>
+          <AdminSchemaSettingEditor @schema={{schema}} @setting={{setting}} />
+        </template>
+      );
+      assert
+        .dom('.schema-field[data-name="title"] input')
+        .doesNotHaveAttribute("maxlength");
+      await click(".schema-setting-editor__tree-node.--child");
+      assert
+        .dom('.schema-field[data-name="translation_key"] input')
+        .hasAttribute("maxlength", "80");
+      await click(".schema-setting-editor__tree-node.--back-btn");
+      assert
+        .dom('.schema-field[data-name="title"] input')
+        .doesNotHaveAttribute("maxlength");
+    });
+
+    test("validates translation identifiers without restricting ordinary text", async function (assert) {
+      const schema = {
+        name: "card",
+        identifier: "title",
+        properties: {
+          translation_key: { type: "string", required: true },
+          title: { type: "string", translatable: true },
+        },
+      };
+      const setting = {
+        setting: "welcome_cards",
+        value: [{ translation_key: "welcome", title: "Welcome home!" }],
+      };
+      await render(
+        <template>
+          <AdminSchemaSettingEditor @schema={{schema}} @setting={{setting}} />
+        </template>
+      );
+
+      const input = '.schema-field[data-name="translation_key"] input';
+      const error =
+        '.schema-field[data-name="translation_key"] .schema-field__input-error';
+      for (const value of [
+        "Welcome",
+        "1welcome",
+        "_welcome",
+        "welcome-home",
+        "welcome home",
+        "welcome.home",
+        "welcôme",
+      ]) {
+        await fillIn(input, value);
+        assert
+          .dom(error)
+          .hasText(
+            "Use at most 80 characters, starting with a lowercase letter and containing only lowercase letters, numbers, and underscores.",
+            value
+          );
+      }
+      for (const value of ["a", "welcome", "welcome_home2"]) {
+        await fillIn(input, value);
+        assert.dom(error).doesNotExist(value);
+      }
+      assert.dom(input).hasAttribute("maxlength", "80");
+      document.querySelector(input).value = "a".repeat(81);
+      await triggerEvent(input, "input");
+      assert
+        .dom(error)
+        .hasText(
+          i18n(
+            "admin.customize.schema.fields.string.invalid_translation_identifier"
+          )
+        );
+      await fillIn(input, "");
+      assert.dom(error).hasText(i18n("admin.customize.schema.fields.required"));
+      await fillIn(
+        '.schema-field[data-name="title"] input',
+        "Welcome Home! 123"
+      );
+      assert
+        .dom('.schema-field[data-name="title"] .schema-field__input-error')
+        .doesNotExist();
+    });
 
     test("allows navigating through multiple levels of nesting", async function (assert) {
       await renderEditor(schemaAndData(1));
@@ -361,6 +557,44 @@ module(
         .hasText(i18n("admin.customize.schema.fields.required"));
     });
 
+    test("string fields with textarea enabled", async function (assert) {
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "item",
+          properties: {
+            description: {
+              type: "string",
+              textarea: true,
+              validations: { max_length: 500 },
+            },
+          },
+        },
+        value: [{ description: "First line\nSecond line" }],
+      });
+      const textarea = '.schema-field[data-name="description"] textarea';
+
+      await renderEditor(setting);
+
+      assert
+        .dom(textarea)
+        .hasValue("First line\nSecond line", "renders the multiline string");
+      assert
+        .dom(textarea)
+        .hasAttribute(
+          "maxlength",
+          "500",
+          "retains the configured length limit"
+        );
+
+      await fillIn(textarea, "Updated first line\nUpdated second line");
+
+      assert.deepEqual(
+        await captureSavedValue(this.owner),
+        [{ description: "Updated first line\nUpdated second line" }],
+        "saves the edited string with its line breaks"
+      );
+    });
+
     test("input fields of type integer", async function (assert) {
       const setting = objectsSetting({
         objects_schema: {
@@ -577,6 +811,57 @@ module(
       await click(TOP_LEVEL_ADD_BTN);
 
       assert.strictEqual(requiredEnumSelector.header().value(), "awesome");
+    });
+
+    test("input fields of type enum with the new controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const choices = ["nice", "cool", "awesome"];
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "something",
+          properties: {
+            enum_field: { type: "enum", choices },
+            required_enum_field: {
+              type: "enum",
+              default: "awesome",
+              required: true,
+              choices,
+            },
+          },
+        },
+        value: [
+          { required_enum_field: "awesome" },
+          { required_enum_field: "cool" },
+        ],
+      });
+
+      await renderEditor(setting);
+
+      const optional = `${inputFields.fields.enum_field.selector} .d-select`;
+      const required = `${inputFields.fields.required_enum_field.selector} .d-select`;
+
+      assert.dom(dSelect(optional).combobox()).hasAria("label", "enum_field");
+      assert.dom(dSelect(required).combobox()).hasAria("required", "true");
+
+      await dSelect(optional).select("cool");
+      await dSelect(optional).clear();
+
+      assert.dSelect(required).hasLabel("awesome");
+      assert.dSelect(required).hasNoClear("required enums can't be cleared");
+      await dSelect(required).select("nice");
+
+      await click(tree.nodes[1].element);
+      assert.dSelect(required).hasLabel("cool");
+      await click(tree.nodes[0].element);
+      assert.dSelect(required).hasLabel("nice");
+
+      const [first] = await captureSavedValue(this.owner);
+      assert.strictEqual(first.required_enum_field, "nice");
+      assert.strictEqual(
+        first.enum_field,
+        null,
+        "the cleared enum saves as null"
+      );
     });
 
     test("input fields of type icon", async function (assert) {
@@ -814,6 +1099,137 @@ module(
       assert.dom(tree.nodes[1].textElement).hasText("category 2");
     });
 
+    test("submits tag IDs alongside existing names and retains localized labels between objects", async function (assert) {
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "style",
+          identifier: "tags",
+          properties: {
+            name: { type: "string" },
+            tags: { type: "tags" },
+          },
+        },
+        value: [
+          { name: "first", tags: ["dog", "123"] },
+          { name: "second", tags: [] },
+        ],
+      });
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 1, name: "猫", slug: "cat" }] })
+      );
+
+      await renderEditor(setting, { sendTagIds: true });
+
+      let tags = selectKit(`${inputFields.fields.tags.selector} .select-kit`);
+      await tags.expand();
+      await tags.selectRowByValue(1);
+      await tags.collapse();
+
+      assert.strictEqual(tags.header().name(), "dog,123,猫");
+      assert.dom(tree.nodes[0].textElement).hasText("dog,123,猫");
+
+      setting.set("metadata", { property_descriptions: {} });
+      await click(tree.nodes[1].element);
+      await click(tree.nodes[0].element);
+
+      tags = selectKit(`${inputFields.fields.tags.selector} .select-kit`);
+      assert.strictEqual(tags.header().name(), "dog,123,猫");
+
+      assert.deepEqual(await captureSavedValue(this.owner), [
+        { name: "first", tags: ["dog", "123", 1] },
+        { name: "second", tags: [] },
+      ]);
+    });
+
+    test("keeps tag name submissions when ID submissions are not enabled", async function (assert) {
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "style",
+          properties: { tags: { type: "tags" } },
+        },
+        value: [{ tags: [] }],
+      });
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 1, name: "猫", slug: "cat" }] })
+      );
+
+      await renderEditor(setting);
+
+      const tags = selectKit(`${inputFields.fields.tags.selector} .select-kit`);
+      await tags.expand();
+      await tags.selectRowByValue(1);
+      await tags.collapse();
+
+      assert.deepEqual(await captureSavedValue(this.owner), [{ tags: ["猫"] }]);
+    });
+
+    test("submits tag IDs alongside existing names with the new controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "style",
+          identifier: "tags",
+          properties: {
+            name: { type: "string" },
+            tags: { type: "tags" },
+          },
+        },
+        value: [
+          { name: "first", tags: ["dog", "123"] },
+          { name: "second", tags: [] },
+        ],
+      });
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 1, name: "猫", slug: "cat" }] })
+      );
+
+      await renderEditor(setting, { sendTagIds: true });
+
+      const tags = dSelect(`${inputFields.fields.tags.selector} .d-select`);
+      await tags.select(1);
+      await tags.close();
+
+      assert.dom(tree.nodes[0].textElement).hasText("dog,123,猫");
+
+      setting.set("metadata", { property_descriptions: {} });
+      await click(tree.nodes[1].element);
+      await click(tree.nodes[0].element);
+
+      assert.deepEqual(
+        dSelect(`${inputFields.fields.tags.selector} .d-select`)
+          .chips()
+          .map((chip) => chip.label),
+        ["dog", "123", "猫"],
+        "the localized name is kept when coming back to the object"
+      );
+      assert.deepEqual(await captureSavedValue(this.owner), [
+        { name: "first", tags: ["dog", "123", 1] },
+        { name: "second", tags: [] },
+      ]);
+    });
+
+    test("keeps tag name submissions with the new controls when ID submissions are not enabled", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "style",
+          properties: { tags: { type: "tags" } },
+        },
+        value: [{ tags: [] }],
+      });
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 1, name: "猫", slug: "cat" }] })
+      );
+
+      await renderEditor(setting);
+
+      const tags = dSelect(`${inputFields.fields.tags.selector} .d-select`);
+      await tags.select(1);
+      await tags.close();
+
+      assert.deepEqual(await captureSavedValue(this.owner), [{ tags: ["猫"] }]);
+    });
+
     test("input fields of type tags which is required", async function (assert) {
       const setting = objectsSetting({
         objects_schema: {
@@ -1018,6 +1434,43 @@ module(
         groupsSelector.rowByValue("2").exists(),
         "moderators is in the list"
       );
+    });
+
+    test("input fields of type groups filter disallowed groups with the new controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      this.site.groups = [
+        { id: 0, name: "everyone" },
+        { id: 1, name: "admins" },
+        { id: 2, name: "moderators" },
+        { id: 3, name: "staff" },
+      ];
+
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "something",
+          properties: {
+            group_ids: {
+              type: "groups",
+              disallowed_groups: "0|1",
+              validations: { max: 1 },
+            },
+          },
+        },
+        value: [{ group_ids: [] }],
+      });
+
+      await renderEditor(setting);
+      const groups = dSelect(
+        `${inputFields.fields.group_ids.selector} .d-select`
+      );
+      await groups.open();
+
+      assert
+        .dSelect(groups)
+        .hasOptions(["2", "3"], "everyone and admins are not offered");
+
+      await groups.select(2);
+      assert.dSelect(groups).hasDisabledOption(3, "the maximum is respected");
     });
 
     test("generic identifier is used when identifier is not specified in the schema", async function (assert) {

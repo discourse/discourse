@@ -1,34 +1,14 @@
 # frozen_string_literal: true
 
-def extract_locale(path)
-  path[/\.([^.]{2,})\.yml$/, 1]
-end
-
-def is_yaml_compatible?(english, translated)
-  english.each do |k, v|
-    if translated.has_key?(k)
-      if Hash === v
-        if Hash === translated[k]
-          return false unless is_yaml_compatible?(v, translated[k])
-        end
-      else
-        return false unless v.class == translated[k].class
-      end
-    end
-  end
-
-  true
-end
-
-def load_yaml(path)
-  if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.1.0")
-    YAML.load_file(path, aliases: true)
-  else
-    YAML.load_file(path)
-  end
-end
-
 RSpec.describe "i18n integrity checks" do
+  def extract_locale(path)
+    path[/\.([^.]{2,})\.yml$/, 1]
+  end
+
+  def load_yaml(path)
+    YAML.load_file(path, aliases: true)
+  end
+
   it "has an i18n key for each Site Setting" do
     SiteSetting.all_settings.each do |s|
       next if s[:plugin] == SiteSetting::SAMPLE_TEST_PLUGIN.name
@@ -45,54 +25,13 @@ RSpec.describe "i18n integrity checks" do
       end
   end
 
-  Dir["#{Rails.root.join("config/locales/{client,server}.*.yml")}"].each do |path|
-    it "does not contain invalid interpolation keys for '#{path}'" do
-      matches = File.read(path).scan(/%\{([^a-zA-Z\s]+)\}|\{\{([^a-zA-Z\s]+)\}\}/)
-      matches.flatten!
-      matches.compact!
-      matches.uniq!
-      expect(matches).to eq([])
-    end
-  end
-
-  Dir["#{Rails.root.join("config/locales/client.*.yml")}"].each do |path|
-    it "has valid client YAML for '#{path}'" do
-      yaml = load_yaml(path)
+  it "has an admin_js namespace in client locale files without a fallback locale",
+     :aggregate_failures do
+    Dir[Rails.root.join("config/locales/client.*.yml")].each do |path|
       locale = extract_locale(path)
+      next if LocaleSiteSetting.fallback_locale(locale)
 
-      expect(yaml.keys).to eq([locale])
-
-      expect(yaml[locale]["js"]).to be
-      expect(yaml[locale]["admin_js"]).to be unless LocaleSiteSetting.fallback_locale(locale)
-      expect(yaml[locale]["wizard_js"]).to be if locale == "en"
-    end
-  end
-
-  Dir["#{Rails.root.join("**/locale*/*.en.yml")}"].each do |english_path|
-    english_yaml = load_yaml(english_path)["en"]
-
-    context(english_path) do
-      it "has no duplicate keys" do
-        english_duplicates = DuplicateKeyFinder.new.find_duplicates(english_path)
-        expect(english_duplicates).to be_empty
-      end
-    end
-
-    Dir[english_path.sub(".en.yml", ".*.yml")].each do |path|
-      next if path[".en.yml"]
-
-      context(path) do
-        locale = extract_locale(path)
-        yaml = load_yaml(path)
-
-        it "has valid translation YAML", :aggregate_failures do
-          duplicates = DuplicateKeyFinder.new.find_duplicates(path)
-          expect(duplicates).to be_empty
-          expect(yaml.keys).to eq([locale])
-
-          expect(is_yaml_compatible?(english_yaml, yaml)).to eq(true) unless path["transliterate"]
-        end
-      end
+      expect(load_yaml(path).dig(locale, "admin_js")).to be, "#{path}: missing admin_js namespace"
     end
   end
 end

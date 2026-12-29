@@ -4,6 +4,8 @@ require_relative "page_objects/components/live_sidebar"
 require_relative "../support/live_fake_media"
 
 describe "Live rooms" do
+  with_select_controls(false)
+
   let(:live_sidebar) { PageObjects::Components::LiveSidebar.new }
 
   def click_room_page_widget_mode_button
@@ -32,11 +34,10 @@ describe "Live rooms" do
   end
 
   fab!(:user)
-  fab!(:other_user, :user)
+  fab!(:other_user) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:admin)
 
   before do
-    user.activate
     SiteSetting.live_enabled = true
     SiteSetting.live_mesh_privacy_warning_enabled = false
     SiteSetting.live_allowed_groups =
@@ -58,80 +59,73 @@ describe "Live rooms" do
 
   context "when plugin is enabled" do
     context "as anonymous user" do
-      it "shows public rooms when access is open to everyone" do
+      it "shows public rooms only when access is open to everyone" do
         Fabricate(:live_room, name: "Test Room", creator: admin, public: true)
 
         visit("/latest")
-
         expect(live_sidebar).to be_visible
-      end
 
-      it "does not show live rooms section when access is restricted to a group" do
         SiteSetting.live_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
-        Fabricate(:live_room, name: "Test Room", creator: admin, public: true)
-
         visit("/latest")
-
         expect(live_sidebar).to be_not_visible
       end
     end
 
     context "as logged in user" do
+      fab!(:user) { Fabricate(:user, trust_level: TrustLevel[2]) }
       fab!(:room) { Fabricate(:live_room, name: "Test Room", creator: admin, public: true) }
 
-      before do
-        user.update!(trust_level: TrustLevel[2])
-        Group.refresh_automatic_groups!
-        sign_in(user)
-      end
+      before { sign_in(user) }
 
-      it "shows live rooms section when rooms exist" do
-        visit("/latest")
-
-        expect(live_sidebar).to be_visible
-      end
-
-      it "displays public rooms in the sidebar" do
-        visit("/latest")
-
-        expect(live_sidebar).to be_visible
-        expect(live_sidebar).to have_room(room.name)
-      end
-
-      it "hides private rooms from non-members even when they can create rooms" do
+      it "controls sidebar room visibility and owner-only room deletion" do
         private_room = Fabricate(:live_room, name: "Private Room", creator: admin, public: false)
+        owned_room = Fabricate(:live_room, name: "My Room", creator: user, public: true)
 
         visit("/latest")
 
+        expect(live_sidebar).to be_visible
         expect(live_sidebar).to have_room(room.name)
+        expect(live_sidebar).to have_room(owned_room.name)
         expect(live_sidebar).to have_no_room(private_room.name)
-      end
 
-      it "shows private rooms to their members" do
-        private_room = Fabricate(:live_room, name: "Private Room", creator: admin, public: false)
+        room.room_memberships.create!(user: user, role: Live::RoomMembership::ROLE_MODERATOR)
         private_room.room_memberships.create!(user: user)
-
         visit("/latest")
-
         expect(live_sidebar).to have_room(private_room.name)
+
+        live_sidebar.room_link(room.id).hover
+        live_sidebar.room_link(room.id).find(".sidebar-section-hover-button").click
+        click_button(I18n.t("js.live.room.edit"))
+        expect(page).to have_css(".live-room-info-modal__edit-form")
+        expect(page).to have_no_css(".live-room-info-modal__delete-btn")
+        find(".live-room-info-modal .modal-close").click
+        expect(page).to have_no_css(".live-room-info-modal")
+
+        live_sidebar.room_link(owned_room.id).hover
+        live_sidebar.room_link(owned_room.id).find(".sidebar-section-hover-button").click
+        click_button(I18n.t("js.live.room.edit"))
+        click_button(I18n.t("js.live.room.delete"))
+        find(".dialog-footer .btn-danger").click
+
+        expect(live_sidebar).to have_no_room_link(owned_room.id)
+        expect(Live::Room.exists?(owned_room.id)).to eq(false)
       end
 
-      it "can publish a fake camera stream on the room page" do
-        install_live_fake_media
+      it "dismisses the room context menu when the same room is joined from the hamburger" do
+        page.current_window.resize_to(700, 800)
+        visit("/latest")
+        find(".btn-sidebar-toggle").click
+        link = live_sidebar.room_link(room.id)
+        link.right_click
+        expect(page).to have_css(".fk-d-menu[data-identifier='live-room-menu']")
 
-        visit("/live/r/#{room.slug}")
-        click_button(I18n.t("js.live.room.join"))
+        link.click
 
-        expect(page).to have_button(I18n.t("js.live.video.camera_on"))
-        click_button(I18n.t("js.live.video.camera_on"))
-
-        video_selector =
-          ".live-video-tile.--video[data-user-id='#{user.id}'] video.live-video-tile__video"
-        expect(page).to have_css(video_selector)
-        expect(live_media_track_count(video_selector)).to eq(1)
+        expect(page).to have_css(".live-call-widget", text: room.name)
+        expect(page).to have_no_css(".fk-d-menu[data-identifier='live-room-menu']")
       end
 
-      it "switches between presentation and tiled layouts from the menu" do
+      it "switches layouts, keeps camera video across widget transitions, and opens widget actions" do
         install_live_fake_media
 
         visit("/live/r/#{room.slug}")
@@ -144,14 +138,14 @@ describe "Live rooms" do
 
         switch_layout(I18n.t("js.live.video.layout_tiled"))
         expect(page).to have_css(".live-room-page.--tiled")
-      end
 
-      it "keeps the active call in a widget after switching to widget mode" do
-        install_live_fake_media
-
-        visit("/live/r/#{room.slug}")
-        click_button(I18n.t("js.live.room.join"))
+        expect(page).to have_button(I18n.t("js.live.video.camera_on"))
         click_button(I18n.t("js.live.video.camera_on"))
+
+        page_video_selector =
+          ".live-room-page .live-video-tile.--video[data-user-id='#{user.id}'] video.live-video-tile__video"
+        expect(page).to have_css(page_video_selector)
+        expect(live_media_track_count(page_video_selector)).to eq(1)
 
         click_room_page_widget_mode_button
 
@@ -163,43 +157,6 @@ describe "Live rooms" do
         expect(page).to have_css(widget_video_selector)
         expect(live_media_track_count(widget_video_selector)).to eq(1)
 
-        click_call_widget_open_page_button
-
-        page_video_selector =
-          ".live-room-page .live-video-tile.--video[data-user-id='#{user.id}'] video.live-video-tile__video"
-        expect(page).to have_current_path("/live/r/#{room.slug}")
-        expect(page).to have_css(page_video_selector)
-        expect(live_media_track_count(page_video_selector)).to eq(1)
-      end
-
-      it "can stop video and leave the call from the persistent widget" do
-        install_live_fake_media
-
-        visit("/live/r/#{room.slug}")
-        click_button(I18n.t("js.live.room.join"))
-        click_button(I18n.t("js.live.video.camera_on"))
-
-        click_room_page_widget_mode_button
-
-        within(".live-call-widget") { click_button(I18n.t("js.live.video.camera_off")) }
-
-        expect(page).to have_button(I18n.t("js.live.video.camera_on"))
-        expect(page).to have_no_css(".live-call-widget .live-video-tile.--video")
-
-        click_call_widget_leave_button
-
-        expect(page).to have_no_css(".live-call-widget")
-      end
-
-      it "opens room actions from the widget overflow menu" do
-        install_live_fake_media
-
-        visit("/live/r/#{room.slug}")
-        click_button(I18n.t("js.live.room.join"))
-        click_room_page_widget_mode_button
-
-        expect(page).to have_css(".live-call-widget", text: room.name)
-
         # The overflow menu portals out at the dropdown z-index; opening it and
         # clicking an item asserts it renders above the widget rather than
         # behind it.
@@ -207,15 +164,32 @@ describe "Live rooms" do
         within(".fk-d-menu[data-identifier='live-widget-room-menu']") do
           click_button(I18n.t("js.live.room.info"))
         end
-
         expect(page).to have_css(".live-room-info-modal")
+        find(".live-room-info-modal .modal-close").click
+        expect(page).to have_no_css(".live-room-info-modal")
+
+        click_call_widget_open_page_button
+
+        expect(page).to have_current_path("/live/r/#{room.slug}")
+        expect(page).to have_css(page_video_selector)
+        expect(live_media_track_count(page_video_selector)).to eq(1)
+
+        click_room_page_widget_mode_button
+        expect(page).to have_css(widget_video_selector)
+
+        within(".live-call-widget") { click_button(I18n.t("js.live.video.camera_off")) }
+
+        within(".live-call-widget") do
+          expect(page).to have_button(I18n.t("js.live.video.camera_on"))
+          expect(page).to have_no_css(".live-video-tile.--video")
+        end
+
+        click_call_widget_leave_button
+
+        expect(page).to have_no_css(".live-call-widget")
       end
 
       it "shows remote fake video when another user publishes a camera stream" do
-        other_user.activate
-        other_user.update!(trust_level: TrustLevel[2])
-        Group.refresh_automatic_groups!
-
         using_session(:alice) do
           sign_in(user)
           install_live_fake_media(
@@ -266,10 +240,6 @@ describe "Live rooms" do
       end
 
       it "keeps remote video attached in widget mode" do
-        other_user.activate
-        other_user.update!(trust_level: TrustLevel[2])
-        Group.refresh_automatic_groups!
-
         using_session(:alice) do
           sign_in(user)
           install_live_fake_media
@@ -315,32 +285,6 @@ describe "Live rooms" do
           expect(live_media_track_live?(remote_video_selector, timeout: 10)).to eq(true)
         end
       end
-
-      it "lets the creator delete their own room" do
-        owned_room = Fabricate(:live_room, name: "My Room", creator: user, public: true)
-
-        visit("/latest")
-        live_sidebar.room_link(owned_room.id).hover
-        live_sidebar.room_link(owned_room.id).find(".sidebar-section-hover-button").click
-        click_button(I18n.t("js.live.room.edit"))
-        click_button(I18n.t("js.live.room.delete"))
-        find(".dialog-footer .btn-danger").click
-
-        expect(live_sidebar).to have_no_room_link(owned_room.id)
-        expect(Live::Room.exists?(owned_room.id)).to eq(false)
-      end
-
-      it "does not offer deletion of rooms the user does not own" do
-        room.room_memberships.create!(user: user, role: Live::RoomMembership::ROLE_MODERATOR)
-
-        visit("/latest")
-        live_sidebar.room_link(room.id).hover
-        live_sidebar.room_link(room.id).find(".sidebar-section-hover-button").click
-        click_button(I18n.t("js.live.room.edit"))
-
-        expect(page).to have_css(".live-room-info-modal__edit-form")
-        expect(page).to have_no_css(".live-room-info-modal__delete-btn")
-      end
     end
 
     context "with a stage room" do
@@ -353,8 +297,6 @@ describe "Live rooms" do
           room_type: Live::Room::ROOM_TYPE_STAGE,
         )
       end
-
-      before { other_user.activate }
 
       it "lets a joined moderator publish camera video while a listener gets no capture buttons" do
         using_session(:moderator) do
@@ -392,10 +334,7 @@ describe "Live rooms" do
     end
 
     context "as admin" do
-      before do
-        admin.activate
-        sign_in(admin)
-      end
+      before { sign_in(admin) }
 
       it "shows live rooms section when rooms exist" do
         Fabricate(:live_room, name: "Admin Room", creator: admin, public: true)
@@ -410,7 +349,6 @@ describe "Live rooms" do
       fab!(:low_trust_user) { Fabricate(:user, trust_level: TrustLevel[0]) }
 
       before do
-        low_trust_user.activate
         SiteSetting.live_create_room_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
         sign_in(low_trust_user)
       end

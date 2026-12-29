@@ -149,6 +149,7 @@ class PostRevisionSerializer < ApplicationSerializer
 
     {
       inline: cooked_diff.inline_html,
+      inline_markdown: raw_diff.inline_markdown,
       side_by_side: cooked_diff.side_by_side_html,
       side_by_side_markdown: raw_diff.side_by_side_markdown,
     }
@@ -370,7 +371,13 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def previous_side_hidden?
-    !!(previous["hidden"] || (adjacent_previous && adjacent_previous["hidden"]))
+    return @previous_side_hidden if defined?(@previous_side_hidden)
+
+    @previous_side_hidden =
+      !!(
+        previous["hidden"] || (adjacent_previous && adjacent_previous["hidden"]) ||
+          !scope.can_view_post_version?(post, current_revision)
+      )
   end
 
   def suppress_hidden_diffs?

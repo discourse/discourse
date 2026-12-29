@@ -5,7 +5,6 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 export default class NavigationItem extends Component {
   @service currentUser;
-  @service siteSettings;
 
   get filterType() {
     return filterTypeForMode(this.args.filterMode);
@@ -28,6 +27,13 @@ export default class NavigationItem extends Component {
         this.args.content?.name === "unread") &&
       this.args.content?.count < 1
     );
+  }
+
+  // Latest's count repeats New's, which sits beside it
+  get badgeCount() {
+    return this.args.content?.name === "latest"
+      ? 0
+      : this.args.content?.displayCount;
   }
 
   get hrefLink() {
@@ -59,14 +65,6 @@ export default class NavigationItem extends Component {
       }
     }
 
-    if (
-      this.siteSettings.desktop_category_page_style ===
-        "categories_and_latest_topics_created_date" &&
-      urlSearchParams.get("order") == null
-    ) {
-      urlSearchParams.set("order", "created");
-    }
-
     const queryString = urlSearchParams.toString();
     if (addParamsEvenIfEmpty || (queryString && href)) {
       href = (href || "") + `?${queryString}`;
@@ -94,7 +92,20 @@ export default class NavigationItem extends Component {
         {{#if this.hasIcon}}
           <span class={{@content.name}}></span>
         {{/if}}
-        {{@content.displayName}}
+        {{#if @countAsBadge}}
+          <span class="mobile-tab-bar__indicator">
+            <span
+              data-label={{@content.displayNameWithoutCount}}
+            >{{@content.displayNameWithoutCount}}</span>
+            {{#if this.badgeCount}}
+              <span class="mobile-tab-bar__badge">
+                <span class="navigation-item__count">{{this.badgeCount}}</span>
+              </span>
+            {{/if}}
+          </span>
+        {{else}}
+          {{@content.displayName}}
+        {{/if}}
       </a>
     </li>
   </template>

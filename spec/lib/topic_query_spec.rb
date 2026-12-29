@@ -53,6 +53,54 @@ RSpec.describe TopicQuery do
     end
   end
 
+  describe "keyword search statement timeout" do
+    let(:timeout_error) { I18n.t("search.keyword_search_timeout") }
+    let(:slow_topics) { Topic.where("(SELECT true FROM pg_sleep(0.3))") }
+
+    it "limits only the keyword filter when reusing a topic query" do
+      query = TopicQuery.new(nil, q: "keyword")
+
+      stub_const(Topic::KeywordSearch, :STATEMENT_TIMEOUT_MS, 50) do
+        slow_topics.scoping do
+          expect { query.list_filter }.to raise_error(Discourse::InvalidParameters, timeout_error)
+          expect { query.list_latest }.not_to raise_error
+        end
+      end
+    end
+
+    it "lets a slow filter without keywords finish" do
+      stub_const(Topic::KeywordSearch, :STATEMENT_TIMEOUT_MS, 50) do
+        slow_topics.scoping { TopicQuery.new(nil, q: "status:open").list_filter }
+      end
+    end
+
+    it "bounds both the topic list and unified New membership inside an existing transaction" do
+      SiteSetting.enable_unified_new = true
+      SearchIndexer.enable
+      post = Fabricate(:post, raw: "cartography")
+      candidates = TopicTrackingState.report(user)
+      TopicTrackingState.stubs(:report).with(user).returns(candidates)
+      DB.exec("SET LOCAL statement_timeout = 0")
+
+      list =
+        Topic
+          .where("current_setting('statement_timeout') <> '0'")
+          .scoping { TopicQuery.new(user, q: "cartography").list_filter }
+
+      expect(list.topics.map(&:id)).to contain_exactly(post.topic_id)
+      expect(list.filter_new_topic_ids).to contain_exactly(post.topic_id)
+      expect(DB.query_single("SHOW statement_timeout")).to eq(["0"])
+    end
+
+    it "keeps a stricter database timeout for keyword searches on the latest list" do
+      DB.exec("SET LOCAL statement_timeout = 100")
+
+      expect {
+        slow_topics.scoping { TopicQuery.new(nil, search: "keyword").list_latest }
+      }.to raise_error(Discourse::InvalidParameters, timeout_error)
+    end
+  end
+
   describe "secure category" do
     it "filters categories out correctly" do
       category = Fabricate(:category_with_definition)
@@ -78,6 +126,15 @@ RSpec.describe TopicQuery do
       group.save
 
       expect(TopicQuery.new(user).list_latest.topics.count).to eq(2)
+    end
+
+    it "excludes topics whose category was deleted" do
+      category = Fabricate(:private_category, group: Fabricate(:group))
+      Fabricate(:topic, category: category)
+      category.destroy!
+
+      expect(TopicQuery.new(nil).list_latest.topics).to be_empty
+      expect(TopicQuery.new(user).list_latest.topics).to be_empty
     end
   end
 
@@ -375,17 +432,22 @@ RSpec.describe TopicQuery do
       group.add(group_moderator)
       category = Fabricate(:category)
       Fabricate(:category_moderation_group, category:, group:)
-      _topic = Fabricate(:topic, category: category, deleted_at: 1.year.ago)
+      deleted_topic = Fabricate(:topic, category: category, deleted_at: 1.year.ago)
+      child_category = Fabricate(:category, parent_category: category)
+      deleted_child_topic = Fabricate(:topic, category: child_category, deleted_at: 1.year.ago)
 
-      expect(TopicQuery.new(admin, status: "deleted").list_latest.topics.size).to eq(1)
-      expect(TopicQuery.new(moderator, status: "deleted").list_latest.topics.size).to eq(1)
+      [admin, moderator].each do |staff|
+        expect(
+          TopicQuery.new(staff, status: "deleted").list_latest.topics.map(&:id),
+        ).to contain_exactly(deleted_topic.id, deleted_child_topic.id)
+      end
       expect(
         TopicQuery
           .new(group_moderator, status: "deleted", category: category.id)
           .list_latest
           .topics
-          .size,
-      ).to eq(1)
+          .map(&:id),
+      ).to contain_exactly(deleted_topic.id)
       expect(TopicQuery.new(user, status: "deleted").list_latest.topics.size).to eq(0)
       expect(TopicQuery.new(nil, status: "deleted").list_latest.topics.size).to eq(0)
     end
@@ -455,8 +517,8 @@ RSpec.describe TopicQuery do
 
       # Not used in assertions but fabricated to ensure we're not leaking topics
       # across categories
-      let!(:_category) { Fabricate(:category_with_definition) }
-      let!(:_subcategory) { Fabricate(:category_with_definition, parent_category_id: _category.id) }
+      fab!(:_category, :category_with_definition)
+      fab!(:_subcategory) { Fabricate(:category_with_definition, parent_category_id: _category.id) }
 
       it "works with subcategories" do
         expect(
@@ -1904,6 +1966,15 @@ RSpec.describe TopicQuery do
               TopicQuery.new(user, tags: [tag.name]).list_private_messages_tag(user).topics,
             ).to eq([private_message])
           end
+
+          it "returns nothing for a tag hidden from the user" do
+            Fabricate(:topic_tag, topic: private_message, tag: tag)
+            create_hidden_tags([tag.name])
+
+            expect(
+              TopicQuery.new(user, tags: [tag.name]).list_private_messages_tag(user).topics,
+            ).to be_empty
+          end
         end
       end
 
@@ -1980,13 +2051,13 @@ RSpec.describe TopicQuery do
   describe "#list_group_topics" do
     fab!(:group)
 
-    let(:user) do
+    fab!(:user) do
       user = Fabricate(:user)
       group.add(user)
       user
     end
 
-    let(:user2) do
+    fab!(:user2) do
       user = Fabricate(:user)
       group.add(user)
       user
@@ -1996,13 +2067,13 @@ RSpec.describe TopicQuery do
 
     fab!(:private_category) { Fabricate(:private_category_with_definition, group: group) }
 
-    let!(:private_message_topic) { Fabricate(:private_message_post, user: user).topic }
-    let!(:topic1) { Fabricate(:topic, user: user) }
-    let!(:topic2) { Fabricate(:topic, user: user, category: Fabricate(:category_with_definition)) }
-    let!(:topic3) { Fabricate(:topic, user: user, category: private_category) }
-    let!(:topic4) { Fabricate(:topic) }
-    let!(:topic5) { Fabricate(:topic, user: user, visible: false) }
-    let!(:topic6) { Fabricate(:topic, user: user2) }
+    fab!(:private_message_topic) { Fabricate(:private_message_post, user: user).topic }
+    fab!(:topic1) { Fabricate(:topic, user: user) }
+    fab!(:topic2) { Fabricate(:topic, user: user, category: Fabricate(:category_with_definition)) }
+    fab!(:topic3) { Fabricate(:topic, user: user, category: private_category) }
+    fab!(:topic4, :topic)
+    fab!(:topic5) { Fabricate(:topic, user: user, visible: false) }
+    fab!(:topic6) { Fabricate(:topic, user: user2) }
 
     it "returns the expected lists for an anonymous user" do
       topics = TopicQuery.new.list_group_topics(group).topics
@@ -2541,6 +2612,106 @@ RSpec.describe TopicQuery do
         track_sql_queries { topic_list.topics.each { |topic| topic.get_localization&.fancy_title } }
 
       expect(queries.select { |q| q.include?("topic_localizations") }).to be_empty
+    end
+  end
+
+  context "with restricted tag filter predicates" do
+    fab!(:visible_tag) { Fabricate(:tag, name: "tq-vis-visible") }
+    fab!(:other_visible_tag) { Fabricate(:tag, name: "tq-vis-other") }
+    fab!(:staff_tag) { Fabricate(:tag, name: "tq-vis-staff") }
+    fab!(:hidden_synonym) { Fabricate(:tag, name: "tq-vis-hidden-syn", target_tag: visible_tag) }
+    fab!(:private_cat_tag) { Fabricate(:tag, name: "tq-vis-private-cat") }
+    fab!(:staff_tag_group) do
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [staff_tag, hidden_synonym],
+      )
+    end
+    fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+    fab!(:private_cat_tag_group) do
+      Fabricate(:tag_group, tags: [private_cat_tag]).tap do |tag_group|
+        CategoryTagGroup.create!(category: private_category, tag_group:)
+      end
+    end
+
+    before { SiteSetting.tagging_enabled = true }
+
+    it "includes topics carrying only restricted tags in no_tags" do
+      untagged_topic = Fabricate(:topic)
+      staff_topic = Fabricate(:topic, tags: [staff_tag])
+      private_cat_topic = Fabricate(:topic, tags: [private_cat_tag])
+      Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = TopicQuery.new(user, no_tags: true).list_latest.topics.map(&:id)
+
+      expect(topic_ids).to contain_exactly(untagged_topic.id, staff_topic.id, private_cat_topic.id)
+    end
+
+    it "ignores restricted tags and hidden synonyms in exclude_tag" do
+      staff_topic = Fabricate(:topic, tags: [staff_tag])
+      private_cat_topic = Fabricate(:topic, tags: [private_cat_tag])
+      visible_topic = Fabricate(:topic, tags: [visible_tag])
+
+      [staff_tag.name, private_cat_tag.name, hidden_synonym.name].each do |restricted_name|
+        topic_ids = TopicQuery.new(user, exclude_tag: restricted_name).list_latest.topics.map(&:id)
+
+        expect(topic_ids).to contain_exactly(staff_topic.id, private_cat_topic.id, visible_topic.id)
+      end
+    end
+
+    it "ignores hidden tags when removing muted tags under only_muted" do
+      SiteSetting.remove_muted_tags_from_latest = "only_muted"
+      TagUser.change(user.id, visible_tag.id, NotificationLevels.all[:muted])
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:muted])
+
+      hidden_muted_topic = Fabricate(:topic, tags: [staff_tag])
+      Fabricate(:topic, tags: [visible_tag, staff_tag])
+      muted_and_visible_topic = Fabricate(:topic, tags: [visible_tag, other_visible_tag])
+
+      topic_ids = TopicQuery.new(user).list_latest.topics.map(&:id)
+
+      expect(topic_ids).to contain_exactly(hidden_muted_topic.id, muted_and_visible_topic.id)
+    end
+
+    it "ignores hidden tag preferences in tracked_filter" do
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:tracking])
+      TagUser.change(user.id, visible_tag.id, NotificationLevels.all[:tracking])
+      Fabricate(:topic, tags: [staff_tag])
+      visible_topic = Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = TopicQuery.new(user, filter: "tracked").list_latest.topics.map(&:id)
+
+      expect(topic_ids).to contain_exactly(visible_topic.id)
+    end
+
+    it "ignores hidden tag preferences in watching_first_post_filter" do
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:watching_first_post])
+      TagUser.change(user.id, visible_tag.id, NotificationLevels.all[:watching_first_post])
+      Fabricate(:topic, tags: [staff_tag])
+      visible_topic = Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = TopicQuery.watching_first_post_filter(Topic.all, user).pluck(:id)
+
+      expect(topic_ids).to contain_exactly(visible_topic.id)
+    end
+
+    it "ignores watched hidden tags when overriding muted categories" do
+      muted_category = Fabricate(:category)
+      CategoryUser.set_notification_level_for_category(
+        user,
+        CategoryUser.notification_levels[:muted],
+        muted_category.id,
+      )
+      user.user_option.update!(watched_precedence_over_muted: true)
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:watching])
+      Fabricate(:topic, category: muted_category, tags: [staff_tag])
+
+      topic_ids = TopicQuery.new(user).list_latest.topics.map(&:id)
+
+      expect(topic_ids).to eq([])
     end
   end
 end

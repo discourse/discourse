@@ -19,7 +19,48 @@ TEXT
 
   around { |example| allow_missing_translations(&example) }
 
-  after { DiscoursePluginRegistry.reset! }
+  after do |example|
+    DiscoursePluginRegistry.reset! unless example.metadata[:isolated_stat_registry]
+  end
+
+  describe "#register_first_admin_bootstrap" do
+    it "filters callbacks by whether their plugin is currently enabled" do
+      plugin_instance.enabled_site_setting(:discourse_sample_plugin_enabled)
+      callback = ->(user) { user }
+      plugin_instance.register_first_admin_bootstrap(&callback)
+
+      SiteSetting.discourse_sample_plugin_enabled = true
+      expect(DiscoursePluginRegistry.first_admin_bootstrap).to contain_exactly(callback)
+
+      SiteSetting.discourse_sample_plugin_enabled = false
+      expect(DiscoursePluginRegistry.first_admin_bootstrap).to be_empty
+
+      SiteSetting.discourse_sample_plugin_enabled = true
+      expect(DiscoursePluginRegistry.first_admin_bootstrap).to contain_exactly(callback)
+    end
+  end
+
+  describe "#register_preloaded_data" do
+    it "namespaces keys and filters disabled plugins at lookup time" do
+      plugin_instance.enabled_site_setting(:discourse_sample_plugin_enabled)
+      plugin_instance.register_preloaded_data("visibility") { |guardian| guardian.authenticated? }
+
+      SiteSetting.discourse_sample_plugin_enabled = true
+      expect(DiscoursePluginRegistry.preloaded_data_callbacks.pluck(:key)).to eq(
+        ["discourse-sample-plugin:visibility"],
+      )
+
+      SiteSetting.discourse_sample_plugin_enabled = false
+      expect(DiscoursePluginRegistry.preloaded_data_callbacks).to eq([])
+    end
+
+    it "requires a block" do
+      expect { plugin_instance.register_preloaded_data("visibility") }.to raise_error(
+        ArgumentError,
+        "register_preloaded_data requires a block",
+      )
+    end
+  end
 
   describe "#register_navigation_destination" do
     it "namespaces destinations and filters disabled plugins at lookup time" do
@@ -136,6 +177,7 @@ TEXT
         # grouped under their stat type rather than being flat top-level keys
         :onboarding,
         :category_types,
+        :mcp,
       )
     end
 
@@ -421,6 +463,15 @@ TEXT
       expect(Report.respond_to?(:report_readers)).to eq(true)
       expect(Report.admin_only_related_items_report_types).to include("readers")
     end
+
+    it "adds an admin-only report" do
+      plugin = Plugin::Instance.new nil, "/tmp/test.rb"
+      plugin.add_report("readers", admin_only: true) {}
+
+      expect(Report.admin_only_report_types).to include("readers")
+      expect(Report.hidden?("readers", guardian: Fabricate(:moderator).guardian)).to eq(true)
+      expect(Report.hidden?("readers", guardian: Fabricate(:admin).guardian)).to eq(false)
+    end
   end
 
   describe "#activate!" do
@@ -475,6 +526,38 @@ TEXT
     end
   end
 
+  describe "#notify_after_initialize" do
+    let(:plugin) { Plugin::Instance.new(nil, "/tmp/test.rb") }
+
+    it "tolerates initializers using an enum whose column has not been migrated yet" do
+      model =
+        Class.new(ActiveRecord::Base) do
+          self.table_name = "categories"
+          enum :not_migrated_yet, { a: 0, b: 1 }
+        end
+      ran_next_initializer = false
+      plugin.after_initialize { model.first }
+      plugin.after_initialize { ran_next_initializer = true }
+
+      expect { plugin.notify_after_initialize }.not_to raise_error
+      expect(ran_next_initializer).to eq(true)
+    end
+
+    it "tolerates initializers querying a table that has not been migrated yet" do
+      plugin.after_initialize do
+        ActiveRecord::Base.connection.execute("SELECT 1 FROM not_migrated_yet_table")
+      end
+
+      expect { plugin.notify_after_initialize }.not_to raise_error
+    end
+
+    it "re-raises unrelated errors" do
+      plugin.after_initialize { raise "boom" }
+
+      expect { plugin.notify_after_initialize }.to raise_error(RuntimeError, "boom")
+    end
+  end
+
   describe "serialized_current_user_fields" do
     before { DiscoursePluginRegistry.serialized_current_user_fields << "has_car" }
 
@@ -513,6 +596,19 @@ TEXT
 
       expect(SeedFu.fixture_paths).to include("some_path")
       expect(SeedFu.fixture_paths).to include("some_path2")
+    end
+  end
+
+  describe "#gem" do
+    let(:plugin_instance) { described_class.new(metadata, "/tmp/sample/plugin.rb") }
+
+    it "refuses to be mixed with a Gemfile" do
+      metadata.gemfile = "true"
+
+      expect { plugin_instance.gem("some_gem", "1.0.0") }.to raise_error(
+        RuntimeError,
+        "Plugin sample declares its gems in a Gemfile, `gem` can't be mixed with that",
+      )
     end
   end
 
@@ -659,13 +755,9 @@ TEXT
       expect(DiscoursePluginRegistry.locales.count).to eq(0)
     end
 
-    %w[
-      config/locales/client.foo_BAR.yml
-      config/locales/server.foo_BAR.yml
-      lib/javascripts/locale/moment_js/foo_BAR.js
-    ].each do |path|
-      it "does not register a new locale when #{path} is missing" do
-        path = "#{plugin_path}/#{path}"
+    shared_examples "rejecting an incomplete plugin locale" do |missing_path:|
+      it "does not register the locale when a required file is missing" do
+        path = "#{plugin_path}/#{missing_path}"
         File.stubs("exist?").returns(false)
         File.stubs("exist?").with(regexp_matches(/#{Regexp.quote(plugin_path)}.*/)).returns(true)
         File.stubs("exist?").with(path).returns(false)
@@ -673,6 +765,21 @@ TEXT
         register_locale("foo_BAR", name: "Foo", nativeName: "Foo Bar", plural: plural)
         expect(DiscoursePluginRegistry.locales.count).to eq(0)
       end
+    end
+
+    context "without the client translations" do
+      include_examples "rejecting an incomplete plugin locale",
+                       missing_path: "config/locales/client.foo_BAR.yml"
+    end
+
+    context "without the server translations" do
+      include_examples "rejecting an incomplete plugin locale",
+                       missing_path: "config/locales/server.foo_BAR.yml"
+    end
+
+    context "without the Moment locale" do
+      include_examples "rejecting an incomplete plugin locale",
+                       missing_path: "lib/javascripts/locale/moment_js/foo_BAR.js"
     end
   end
 
@@ -1091,10 +1198,10 @@ TEXT
     end
   end
 
-  describe "#register_stat" do
+  describe "#register_stat", isolated_stat_registry: true do
     let(:plugin) { Plugin::Instance.new }
 
-    after { DiscoursePluginRegistry.reset! }
+    before { DiscoursePluginRegistry.stubs(:_raw_stats).returns([]) }
 
     it "registers an about stat group correctly" do
       stats = { :last_day => 1, "7_days" => 10, "30_days" => 100, :count => 1000 }
@@ -1352,11 +1459,20 @@ TEXT
       end
     end
 
-    it "registers a section without settings" do
+    it "registers a section with a valid id without settings" do
       plugin.register_admin_dashboard_section(id: "fake_section") { {} }
 
       entry = DiscoursePluginRegistry.admin_dashboard_sections.find { |s| s[:id] == "fake_section" }
       expect(entry[:settings]).to be_nil
+    end
+
+    it "rejects section ids with URL-significant characters" do
+      %w[support/metrics support%2Fmetrics support?period=weekly].each do |id|
+        expect { plugin.register_admin_dashboard_section(id: id) { {} } }.to raise_error(
+          ArgumentError,
+          "Dashboard section id must contain only ASCII letters, digits, hyphens, and underscores",
+        )
+      end
     end
 
     it "registers a section with settings, normalizing keys to strings" do

@@ -10,6 +10,7 @@ vi:
       title: "Điều khoản & Chính sách"
       accepted_tooltip: "Danh sách thành viên đã chấp thuận chính sách này"
       not_accepted_tooltip: "Danh sách thành viên chưa chấp thuận chính sách này"
+      accepted_count: "Chấp nhận: %{count}"
       accept_policy: "Chấp thuận chính sách"
       revoke_policy: "Hủy chấp thuận chính sách"
       edit_reason: "Cài đặt chính sách đã được điều chỉnh"

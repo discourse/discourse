@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 describe "Content Localization" do
-  let(:switcher_selector) { "button[data-identifier='language-switcher']" }
+  with_select_controls(false)
+
+  let(:switcher_selector) { PageObjects::Components::LanguageSwitcher.selector }
 
   fab!(:japanese_user) { Fabricate(:user, locale: "ja") }
   fab!(:site_local_user) { Fabricate(:user, locale: "en") }
@@ -53,18 +55,24 @@ describe "Content Localization" do
     end
   end
 
-  before do
+  fab!(:topic_es_localization) do
     Fabricate(:topic_localization, topic:, locale: "es", fancy_title: "Estrategias de vida de ...")
-
-    Fabricate(:post_localization, post: post_1, locale: "ja", cooked: "傑作は単なる軍事戦略についてではありません")
-    Fabricate(:post_localization, post: post_2, locale: "ja", cooked: "最大の勝利は戦いを必要としないものです")
-    Fabricate(:post_localization, post: post_3, locale: "en", cooked: "A general is one who ..")
-    SiteSetting.approve_unless_allowed_groups = Group::AUTO_GROUPS[:everyone]
   end
+  fab!(:post_1_ja_localization) do
+    Fabricate(:post_localization, post: post_1, locale: "ja", cooked: "傑作は単なる軍事戦略についてではありません")
+  end
+  fab!(:post_2_ja_localization) do
+    Fabricate(:post_localization, post: post_2, locale: "ja", cooked: "最大の勝利は戦いを必要としないものです")
+  end
+  fab!(:post_3_en_localization) do
+    Fabricate(:post_localization, post: post_3, locale: "en", cooked: "A general is one who ..")
+  end
+
+  before { SiteSetting.approve_unless_allowed_groups = Group::AUTO_GROUPS[:everyone] }
 
   context "when the feature is enabled for English and Japanese" do
     before do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.content_localization_enabled = true
       SiteSetting.content_localization_allowed_groups =
         "#{Group::AUTO_GROUPS[:admins]}|#{jap_group.id}"
@@ -72,11 +80,26 @@ describe "Content Localization" do
       japanese_user.user_option.update!(automatically_translate: true)
     end
 
-    it "shows the user's language based on their user locale" do
+    it "preserves an excluded interface language when saving translation preferences" do
+      SiteSetting.content_localization_supported_locales = "en|es"
+      SiteSetting.allowed_user_locales = "es"
       sign_in(japanese_user)
 
-      visit("/t/#{topic.id}")
-      expect(topic_page.has_topic_title?("孫子兵法からの人生戦略")).to eq(true)
+      topic_page.visit_topic(topic)
+      modal = topic_page.open_content_language_preferences
+      expect(modal).to have_interface_language("English")
+      modal.disable_automatic_translation.save
+      expect(modal).to be_closed
+      expect(page).to have_css("html[lang='en']")
+
+      SiteSetting.allowed_user_locales = "es|ja"
+      page.refresh
+      expect(page).to have_css("html[lang='ja']")
+
+      modal = topic_page.open_content_language_preferences
+      modal.select_interface_language("English").save
+      expect(modal).to be_closed
+      expect(page).to have_css("html[lang='en']")
     end
 
     it "lets the user keep topic and post content original without changing localized navigation" do
@@ -110,11 +133,15 @@ describe "Content Localization" do
       expect(sidebar).to have_section_link("戦略")
 
       language_switcher.select_language("en")
+      expect(page.find(switcher_selector)).to have_content("EN")
       preferences_interface_page.visit(japanese_user)
+      expect(preferences_interface_page).to have_content_languages_section
       expect(preferences_interface_page).to be_automatic_translation_disabled
       language_switcher.select_language("ja")
 
-      preferences_interface_page.visit(japanese_user)
+      # The switcher reloads the current document; wait for Japanese before editing again.
+      expect(page.find(switcher_selector)).to have_content("JA")
+      expect(preferences_interface_page).to have_content_languages_section
       preferences_interface_page.enable_automatic_translation.save_changes
       page.refresh
       expect(preferences_interface_page).to be_automatic_translation_enabled
@@ -135,7 +162,8 @@ describe "Content Localization" do
       expect(modal).to be_automatic_translation_enabled
       modal.close
 
-      SiteSetting.allow_user_locale = false
+      SiteSetting.content_localization_supported_locales = "en"
+      SiteSetting.allowed_user_locales = ""
       topic_page.visit_topic(topic)
       modal = topic_page.open_content_language_preferences
       expect(modal).to have_read_only_interface_language("English")
@@ -162,25 +190,64 @@ describe "Content Localization" do
       expect(preferences_interface_page).to have_understood_language_option("ja")
     end
 
-    it "lets users remove their last understood language from the modal" do
+    it "saves the understood languages picked in the modal, and removes the last one" do
       site_local_user.user_option.update!(understood_languages: ["en"])
 
       sign_in(site_local_user)
       topic_page.visit_topic(topic)
 
       modal = topic_page.open_content_language_preferences
+      modal.add_understood_language("ja").save
+
+      try_until_success do
+        expect(site_local_user.user_option.reload.understood_languages).to eq(%w[en ja])
+      end
+
+      modal = topic_page.open_content_language_preferences
+      expect(modal).to have_removable_understood_language("ja")
       expect(modal).to have_removable_understood_language("en")
-      modal.remove_understood_language("en").save
+      modal.remove_understood_language("en").remove_understood_language("ja").save
 
       modal = topic_page.open_content_language_preferences
       expect(modal).to have_understood_language_option("en")
+      expect(modal).to have_understood_language_option("ja")
+      try_until_success do
+        expect(site_local_user.user_option.reload.understood_languages).to eq([])
+      end
     end
 
-    it "allows users to set their post's locale when posting" do
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      it "saves the understood languages picked in the modal, and removes the last one" do
+        site_local_user.user_option.update!(understood_languages: ["en"])
+
+        sign_in(site_local_user)
+        topic_page.visit_topic(topic)
+
+        modal = topic_page.open_content_language_preferences
+        modal.add_understood_language("ja").save
+
+        try_until_success do
+          expect(site_local_user.user_option.reload.understood_languages).to eq(%w[en ja])
+        end
+
+        modal = topic_page.open_content_language_preferences
+        expect(modal).to have_removable_understood_language("ja")
+        expect(modal).to have_removable_understood_language("en")
+        modal.remove_understood_language("en").remove_understood_language("ja").save
+
+        modal = topic_page.open_content_language_preferences
+        expect(modal).to have_understood_language_option("en")
+      end
+    end
+
+    it "shows localized titles and allows users to set their post's locale when posting" do
       sign_in(japanese_user)
 
       visit("/")
       topic_list.visit_topic_with_title("孫子兵法からの人生戦略")
+      expect(topic_page.has_topic_title?("孫子兵法からの人生戦略")).to eq(true)
 
       topic_page.click_post_action_button(post_1, :reply)
       expect(composer).to be_opened
@@ -232,12 +299,42 @@ describe "Content Localization" do
         Fabricate(:topic_localization, topic: topic2, locale: "ja", fancy_title: "織田信長の生涯")
       end
 
-      it "persists locale for anonymous users across page views" do
+      fab!(:ja_topic) do
+        topic = Fabricate(:topic, title: "日本語で書かれたトピック", locale: "ja", user: admin)
+        Fabricate(:post, topic:, locale: "ja", raw: "日本語の投稿です")
+        topic
+      end
+      fab!(:ja_topic_en_localization) do
+        Fabricate(
+          :topic_localization,
+          topic: ja_topic,
+          locale: "en",
+          fancy_title: "A topic written in Japanese",
+        )
+      end
+
+      it "persists locale for anonymous users across topic and list views" do
         visit("/t/#{topic.id}?tl=ja")
         expect(topic_page.topic_title).to have_content("孫子兵法からの人生戦略")
 
         visit("/t/#{topic2.id}")
         expect(topic_page.topic_title).to have_content("織田信長の生涯")
+
+        Capybara.reset_sessions!
+        visit("/?tl=ja")
+        expect(page).to have_css(".topic-list-body .raw-topic-link", text: "日本語で書かれたトピック")
+        expect(page).to have_no_css(
+          ".topic-list-body .raw-topic-link",
+          text: "A topic written in Japanese",
+        )
+
+        # navigate away and come back — locale should persist via cookie
+        visit("/")
+        expect(page).to have_css(".topic-list-body .raw-topic-link", text: "日本語で書かれたトピック")
+        expect(page).to have_no_css(
+          ".topic-list-body .raw-topic-link",
+          text: "A topic written in Japanese",
+        )
       end
 
       it "lets anonymous users control topic and post translation from the topic-side modal" do
@@ -269,37 +366,6 @@ describe "Content Localization" do
         topic_page.visit_topic(topic)
         modal = topic_page.open_content_language_preferences
         expect(modal).to have_read_only_interface_language("English")
-      end
-
-      fab!(:ja_topic) do
-        topic = Fabricate(:topic, title: "日本語で書かれたトピック", locale: "ja", user: admin)
-        Fabricate(:post, topic:, locale: "ja", raw: "日本語の投稿です")
-        topic
-      end
-      fab!(:ja_topic_en_localization) do
-        Fabricate(
-          :topic_localization,
-          topic: ja_topic,
-          locale: "en",
-          fancy_title: "A topic written in Japanese",
-        )
-      end
-
-      it "shows original title on topic list for anonymous users when topic locale matches browsing locale" do
-        visit("/?tl=ja")
-        expect(page).to have_css(".topic-list-body .raw-topic-link", text: "日本語で書かれたトピック")
-        expect(page).to have_no_css(
-          ".topic-list-body .raw-topic-link",
-          text: "A topic written in Japanese",
-        )
-
-        # navigate away and come back — locale should persist via cookie
-        visit("/")
-        expect(page).to have_css(".topic-list-body .raw-topic-link", text: "日本語で書かれたトピック")
-        expect(page).to have_no_css(
-          ".topic-list-body .raw-topic-link",
-          text: "A topic written in Japanese",
-        )
       end
 
       it "ignores tl parameter for logged-in users" do
@@ -337,39 +403,34 @@ describe "Content Localization" do
 
     context "when editing" do
       let(:edit_localized_post_dialog) { PageObjects::Components::Dialog.new }
-      let(:fast_editor) { PageObjects::Components::FastEditor.new }
 
-      it "allows editing original content when post is localized" do
+      it "offers staff a choice of translation or original from both post editing entry points" do
         sign_in(admin)
-
         topic_page.visit_topic(topic)
-        topic_page.expand_post_actions(post_3)
-        topic_page.click_post_action_button(post_3, :edit)
+
+        select_text_range("#{topic_page.post_by_number_selector(post_3.post_number)} .cooked", 0, 5)
+        expect(topic_page.fast_edit_button).to be_visible
+        topic_page.click_fast_edit_button
         expect(edit_localized_post_dialog).to be_open
-        edit_localized_post_dialog.click_yes
-        expect(composer).to have_content(post_3.raw)
-      end
+        expect(page).to have_no_css("#fast-edit-input")
 
-      it "allows editing translated content when post is localized" do
-        sign_in(admin)
+        expect(topic_page).to have_no_selection_toolbar
+        page.send_keys(:escape)
+        expect(edit_localized_post_dialog).to be_closed
 
-        topic_page.visit_topic(topic)
         topic_page.expand_post_actions(post_3)
         topic_page.click_post_action_button(post_3, :edit)
         expect(edit_localized_post_dialog).to be_open
         edit_localized_post_dialog.click_no
         expect(page).to have_css(".action-title", text: I18n.t("js.composer.translations.title"))
-      end
 
-      it "does not open the fast editor for localized posts" do
-        sign_in(admin)
+        translation_composer.close
+        expect(translation_composer).to be_closed
 
-        topic_page.visit_topic(topic)
-        select_text_range("#{topic_page.post_by_number_selector(post_3.post_number)} .cooked", 0, 5)
-        expect(topic_page.fast_edit_button).to be_visible
-        topic_page.click_fast_edit_button
-        expect(page).to have_no_css("#fast-edit-input")
+        topic_page.click_post_action_button(post_3, :edit)
         expect(edit_localized_post_dialog).to be_open
+        edit_localized_post_dialog.click_yes
+        expect(composer).to have_content(post_3.raw)
       end
 
       context "for topic titles" do
@@ -391,7 +452,7 @@ describe "Content Localization" do
           expect(page).to have_field("edit-title", with: topic_ja_localization.title)
         end
 
-        it "opens a dialog for choosing which title to edit for admins when title is localized" do
+        it "lets admins cancel a localized title edit or save the original and translated titles separately" do
           admin.update(locale: "ja")
 
           sign_in(admin)
@@ -408,6 +469,15 @@ describe "Content Localization" do
           expect(topic_page).to have_topic_title(original_translated_title)
           topic_page.click_topic_edit_title
           expect(edit_localized_post_dialog).to be_open
+          edit_localized_post_dialog.click_no
+
+          find("#edit-title").fill_in(with: "Changed Title")
+          topic_page.click_topic_title_cancel_edit
+          expect(topic_page).to have_no_topic_title_editor
+          expect(topic_page).to have_topic_title(original_translated_title)
+
+          topic_page.click_topic_edit_title
+          expect(edit_localized_post_dialog).to be_open
 
           # Viewing translation - Edit Original
           edit_localized_post_dialog.click_yes
@@ -418,6 +488,11 @@ describe "Content Localization" do
           # Viewing translation - Save original title change and displayed title should NOT update (still viewing translation)
           find("#edit-title").fill_in(with: "New Original Title")
           topic_page.click_topic_title_submit_edit
+          expect(topic_page).to have_no_topic_title_editor
+          expect(topic_page).to have_topic_title(original_translated_title)
+
+          # Start the translation edit after the original edit's live reload can no longer overwrite it.
+          page.refresh
           expect(topic_page).to have_topic_title(original_translated_title)
 
           # Viewing translation - Edit translation
@@ -434,22 +509,6 @@ describe "Content Localization" do
           expect(topic_page).to have_topic_title("New Japanese Title")
           page.refresh
           expect(topic_page).to have_topic_title("New Japanese Title")
-        end
-
-        it "discards changes when cancelled" do
-          admin.update(locale: "ja")
-          sign_in(admin)
-
-          topic_page.visit_topic(topic)
-          original_title = topic_ja_localization.fancy_title
-
-          topic_page.click_topic_edit_title
-          edit_localized_post_dialog.click_no
-
-          find("#edit-title").fill_in(with: "Changed Title")
-          topic_page.click_topic_title_cancel_edit
-
-          expect(topic_page).to have_topic_title(original_title)
         end
       end
     end
@@ -486,7 +545,7 @@ describe "Content Localization" do
     context "when loading 20+ posts in stream" do
       before do
         highest = topic.highest_post_number
-        22.times do |i|
+        (21 - highest).times do |i|
           post_number = i + highest + 1
           post =
             Fabricate(
@@ -498,12 +557,14 @@ describe "Content Localization" do
               cooked: "<p>日本語コンテンツ #{post_number}</p>",
             )
 
-          Fabricate(
-            :post_localization,
-            post:,
-            locale: "en",
-            cooked: "<p>English translation #{post_number}</p>",
-          )
+          if post_number == 21
+            Fabricate(
+              :post_localization,
+              post:,
+              locale: "en",
+              cooked: "<p>English translation #{post_number}</p>",
+            )
+          end
         end
       end
 
@@ -511,13 +572,13 @@ describe "Content Localization" do
 
       it "shows original content for a dynamically loaded post via the per-post toggle (20+ posts)" do
         sign_in(site_local_user)
-        visit("/")
-
         topic_page.visit_topic(topic)
 
         expect(post_3_obj.post).to have_content("A general is one who ..")
         expect(topic_page).to have_post_content(post_number: 3, content: "A general is one who ..")
 
+        expect(topic_page).to have_post_number(1)
+        expect(page).to have_no_css("#post_21", wait: 0)
         scroll_to_post(21)
 
         expect(page).to have_css("#post_21")
@@ -627,48 +688,40 @@ describe "Content Localization" do
         SiteSetting.content_localization_use_default_locale_when_unsupported = true
       end
 
-      context "for a topic / post with no locale" do
-        it "shows content as-is" do
-          jap_post.update(locale: nil)
-          jap_topic.update(locale: nil)
-
-          sign_in(greek_user)
-
-          topic_page.visit_topic(jap_topic)
-          expect(topic_page).to have_topic_title(jap_topic.fancy_title)
-          expect(post_1_obj).to have_cooked_content(jap_post.cooked)
-
-          SiteSetting.content_localization_enabled = false
-
-          page.refresh
-          expect(topic_page).to have_topic_title(jap_topic.fancy_title)
-          expect(post_1_obj).to have_cooked_content(jap_post.cooked)
-        end
-      end
-
-      context "for a topic / post written in Site default language (en)" do
-        it "shows Site default language (en) translation to Greek user" do
-          sign_in(greek_user)
-
-          topic_page.visit_topic(jap_topic)
-          expect(topic_page).to have_topic_title(en_loc_jap_topic.fancy_title)
-          expect(post_1_obj).to have_cooked_content(en_loc_jap_post.cooked)
-
-          SiteSetting.content_localization_use_default_locale_when_unsupported = false
-
-          page.refresh
-          expect(topic_page).to have_topic_title(jap_topic.fancy_title)
-          expect(post_1_obj).to have_cooked_content(jap_post.cooked)
-        end
-      end
-
-      it "shows content as-is when no localization exists" do
-        en_loc_jap_topic.destroy
-        en_loc_jap_post.destroy
-
+      it "falls back to the site default locale or original content depending on setting and availability" do
         sign_in(greek_user)
 
         topic_page.visit_topic(jap_topic)
+        expect(topic_page).to have_topic_title(en_loc_jap_topic.fancy_title)
+        expect(post_1_obj).to have_cooked_content(en_loc_jap_post.cooked)
+
+        SiteSetting.content_localization_use_default_locale_when_unsupported = false
+
+        page.refresh
+        expect(topic_page).to have_topic_title(jap_topic.fancy_title)
+        expect(post_1_obj).to have_cooked_content(jap_post.cooked)
+
+        SiteSetting.content_localization_use_default_locale_when_unsupported = true
+        jap_post.update(locale: nil)
+        jap_topic.update(locale: nil)
+
+        page.refresh
+        expect(topic_page).to have_topic_title(jap_topic.fancy_title)
+        expect(post_1_obj).to have_cooked_content(jap_post.cooked)
+
+        SiteSetting.content_localization_enabled = false
+
+        page.refresh
+        expect(topic_page).to have_topic_title(jap_topic.fancy_title)
+        expect(post_1_obj).to have_cooked_content(jap_post.cooked)
+
+        SiteSetting.content_localization_enabled = true
+        jap_post.update(locale: "ja")
+        jap_topic.update(locale: "ja")
+        en_loc_jap_topic.destroy
+        en_loc_jap_post.destroy
+
+        page.refresh
         expect(topic_page).to have_topic_title(jap_topic.fancy_title)
         expect(post_1_obj).to have_cooked_content(jap_post.cooked)
       end
@@ -677,7 +730,7 @@ describe "Content Localization" do
     context "for tags" do
       let(:discovery) { PageObjects::Pages::Discovery.new }
       let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
-      let(:switcher) { PageObjects::Components::DMenu.new(switcher_selector) }
+      let(:switcher) { PageObjects::Components::LanguageSwitcher.new }
 
       fab!(:tag) { Fabricate(:tag, name: "strategy", locale: "en") }
       fab!(:tag_localization) { Fabricate(:tag_localization, tag:, locale: "ja", name: "戦略") }
@@ -706,8 +759,7 @@ describe "Content Localization" do
         topic_list.visit_topic_with_title("孫子兵法からの人生戦略")
         expect(page).to have_css(".title-wrapper .discourse-tag", text: "戦略")
 
-        switcher.expand
-        switcher.option("[data-menu-option-id='en']").click
+        switcher.select_language("en")
 
         visit("/")
         expect(sidebar).to have_section_link("strategy")
@@ -734,7 +786,7 @@ describe "Content Localization" do
         expect(discovery.tag_drop).to have_option_name(tag.name)
       end
 
-      it "displays localized tag names in the composer tag chooser" do
+      it "displays localized tag names in the composer tag chooser and creates a topic with one" do
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:everyone]
         SiteSetting.create_topic_allowed_groups = Group::AUTO_GROUPS[:everyone]
         mini_tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
@@ -745,12 +797,6 @@ describe "Content Localization" do
         mini_tag_chooser.expand
         mini_tag_chooser.search("戦")
         expect(mini_tag_chooser).to have_option_name("戦略")
-      end
-
-      it "can create a topic with a localized tag" do
-        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:everyone]
-        SiteSetting.create_topic_allowed_groups = Group::AUTO_GROUPS[:everyone]
-        mini_tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
 
         sign_in(admin)
         admin.update!(locale: "ja")
@@ -766,9 +812,9 @@ describe "Content Localization" do
 
         composer.create
 
-        topic = Topic.where("title LIKE ?", "%テストトピック%").last
-        expect(topic).to be_present
-        expect(topic.tags).to include(tag)
+        created_topic = Topic.where("title LIKE ?", "%テストトピック%").last
+        expect(created_topic).to be_present
+        expect(created_topic.tags).to include(tag)
       end
 
       it "can change category and tags on an existing topic with localized tags" do
@@ -810,13 +856,13 @@ describe "Content Localization" do
   end
 
   context "with author localization" do
-    fab!(:author) { Fabricate(:user, locale: "en") }
+    fab!(:author) { Fabricate(:user, locale: "en", refresh_auto_groups: true) }
     fab!(:author_post) do
       Fabricate(:post, topic:, user: author, locale: "en", raw: "Author's original post")
     end
 
     before do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.content_localization_enabled = true
       SiteSetting.content_localization_allowed_groups = "#{Group::AUTO_GROUPS[:admins]}"
       SiteSetting.content_localization_supported_locales = "en|ja"
@@ -850,9 +896,7 @@ describe "Content Localization" do
         post_number: author_post.post_number,
         content: "著者のオリジナル投稿",
       )
-    end
 
-    it "shows globe icon for admins on all posts" do
       sign_in(admin)
       topic_page.visit_topic(topic)
 
@@ -864,7 +908,7 @@ describe "Content Localization" do
 
   context "for site settings" do
     let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
-    let(:banner) { PageObjects::Components::AdminChangesBanner.new }
+    let(:banner) { PageObjects::Components::DFloatingControlBar.new }
 
     it "does not allow more than the maximum number of locales" do
       SiteSetting.content_localization_supported_locales = "en|ja"

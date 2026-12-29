@@ -300,7 +300,7 @@ For large tables (e.g. `notifications.id`), use four migrations:
 
 ## Testing migrations
 
-When a migration includes data changes with potential for data loss or inaccuracy, write an RSpec test. Migration files aren't auto-loaded, so require them explicitly:
+When a migration includes data changes with potential for data loss or inaccuracy, verify it with a temporary RSpec test in `/tmp`. See [Writing RSpec Tests](../discourse-writing-rspec-tests/SKILL.md#specialized-test-types) for where migration specs belong. Run the spec from the repository root with `bin/rspec /tmp/backfill_widget_status_spec.rb`. Migration files aren't auto-loaded, so require them explicitly:
 
 ```ruby
 # frozen_string_literal: true

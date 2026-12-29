@@ -404,6 +404,8 @@ de:
         confirm_payment: Zahlung bestätigen
         success: Zurück
       admin:
+        unconfigured: "Stripe ist nicht richtig konfiguriert. Weitere Informationen findest du in <a href='%{url}' target='_blank'>der Dokumentation auf Discourse Meta</a>."
+        configure_stripe: Zu den Einstellungen
         dashboard:
           title: Dashboard
           table:

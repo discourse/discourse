@@ -28,3 +28,6 @@ et:
           edit: "Muuda"
           tabs:
             settings: "Seaded"
+        dfp_settings:
+          category: "Kategooriad"
+          save: "Salvesta"

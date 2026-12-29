@@ -20,8 +20,10 @@ module EmbedHelper
   end
 
   def get_html(post)
-    key = "js.action_codes.#{post.action_code}"
-    cooked = post.cooked.presence || I18n.t(key, when: nil).humanize
+    cooked = post.cooked.presence
+    if cooked.nil? && post.action_code.present?
+      cooked = I18n.t("js.action_codes.#{post.action_code}", when: nil).humanize
+    end
 
     raw PrettyText.format_for_email(cooked, post)
   end

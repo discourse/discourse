@@ -6,7 +6,10 @@
 
 sv:
   site_settings:
+    enable_login_with_amazon: "Aktivera autentisering med Login with Amazon. Kräver {{setting:login_with_amazon_client_id}} och {{setting:login_with_amazon_client_secret}}."
     login_with_amazon_client_id: "Logga in med Amazons klient-ID"
     login_with_amazon_client_secret: "Logga in med Amazons klienthemlighet"
-    login_with_amazon_scope: "Logga in med Amazon OAuth2 scopes (mellanslag separerat)"
+    login_with_amazon_scope: "OAuth2-omfång för Login with Amazon (separerade med blanksteg)"
     login_with_amazon_overrides_email: "Åsidosätter e-postadressen för användarkontot i Discourse."
+    login_with_amazon_user_can_connect: "Tillåt befintliga användare att koppla sitt Amazon-konto i sina inställningar."
+    login_with_amazon_user_can_revoke: "Tillåt användare att koppla från sitt Amazon-konto i sina inställningar."

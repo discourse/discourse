@@ -13,7 +13,7 @@ class RenameThumbsupReactions < ActiveRecord::Migration[6.1]
     original_name = "+1"
 
     if current_reactions
-      updated_reactions = current_reactions.gsub(alias_name, original_name)
+      updated_reactions = current_reactions.gsub(alias_name, original_name) # rubocop:disable Discourse/NoDynamicGsubReplacement
 
       DB.exec(<<~SQL, updated_reactions: updated_reactions)
         UPDATE site_settings

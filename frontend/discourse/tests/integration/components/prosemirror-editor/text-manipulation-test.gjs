@@ -920,3 +920,43 @@ module(
     });
   }
 );
+
+module(
+  "Integration | Component | ProsemirrorEditor | Text manipulation | upload placeholders",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("keeps the files of one upload in the order they were added", async function (assert) {
+      const state = await setupEditor();
+      placeCursor(state);
+
+      const files = [
+        ["01.png", "image/png"],
+        ["02.png", "image/png"],
+        ["03.pdf", "application/pdf"],
+        ["04.png", "image/png"],
+      ].map(([name, type], index) => ({
+        id: `file-${index}`,
+        name,
+        data: new File(["x"], name, { type }),
+      }));
+
+      files.forEach((file) => state.textManipulation.placeholder.insert(file));
+
+      const placeholderIds = [];
+      state.textManipulation.view.state.doc.descendants((node) => {
+        if (node.type.name === "image" && node.attrs.placeholder) {
+          placeholderIds.push(node.attrs.title);
+        } else if (node.type.name === "upload_placeholder") {
+          placeholderIds.push(node.attrs.fileId);
+        }
+      });
+
+      assert.deepEqual(
+        placeholderIds,
+        files.map((file) => file.id),
+        "placeholders follow the order the files were added"
+      );
+    });
+  }
+);

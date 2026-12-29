@@ -127,7 +127,6 @@ export default class ToggleChannelMembershipButton extends Component {
       />
     {{else}}
       <PluginOutlet
-        @defaultGlimmer={{true}}
         @name="chat-join-channel-button"
         @outletArgs={{lazyHash
           onJoinChannel=this.onJoinChannel

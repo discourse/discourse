@@ -43,7 +43,8 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
       answer = Fabricate(:post, topic: post.topic)
       other_answer = Fabricate(:post, topic: post.topic)
       graph = build_workflow_graph { |builder| builder.node "solution", described_class.identifier }
-      Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
+      workflow =
+        Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
 
       DiscourseSolved::AcceptAnswer.call(params: { post_id: answer.id }, guardian: admin.guardian)
       DiscourseSolved::AcceptAnswer.call(
@@ -54,10 +55,8 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
       )
       DiscourseSolved::UnacceptAnswer.call(params: { post_id: answer.id }, guardian: admin.guardian)
 
-      data =
-        Jobs::DiscourseWorkflows::ExecuteWorkflow.jobs.map do |job|
-          job["args"].first["trigger_data"]
-        end
+      jobs = Jobs::DiscourseWorkflows::ExecuteWorkflow.jobs.map { |job| job["args"].first }
+      data = jobs.select { |args| args["workflow_id"] == workflow.id }.pluck("trigger_data")
       expect(data.pluck("change")).to eq(%w[accepted accepted removed])
       expect(data.map { |payload| payload.dig("post", "id") }).to eq(
         [answer.id, other_answer.id, answer.id],

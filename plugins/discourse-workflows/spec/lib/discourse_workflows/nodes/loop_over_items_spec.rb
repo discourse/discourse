@@ -31,6 +31,11 @@ RSpec.describe DiscourseWorkflows::Nodes::LoopOverItems::V1 do
     end
 
     it "sends next batch on subsequent execution" do
+      # Literal batch sizes do not need a JavaScript runtime.
+      allow(DiscourseWorkflows::JsSandbox).to receive(:new).and_return(
+        instance_double(DiscourseWorkflows::JsSandbox, dispose: nil),
+      )
+
       items = make_items({ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 })
       node_context = {}
 

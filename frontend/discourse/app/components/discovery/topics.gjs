@@ -1,8 +1,7 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import EmptyCategory from "discourse/components/discovery/empty-category";
 import DiscoveryTopicsList from "discourse/components/discovery-topics-list";
 import EmptyTopicFilter from "discourse/components/empty-topic-filter";
 import NewListHeaderControlsWrapper from "discourse/components/new-list-header-controls-wrapper";
@@ -12,6 +11,7 @@ import List from "discourse/components/topic-list/list";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { isEmptyCategoryList } from "discourse/lib/empty-category";
 import { filterTypeForMode } from "discourse/lib/filter-mode";
 import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
@@ -19,6 +19,7 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 
 export const LOAD_MORE_ROOT_MARGIN = "0px 0px 600px 0px";
 
@@ -27,6 +28,7 @@ export default class DiscoveryTopics extends Component {
   @service currentUser;
   @service topicTrackingState;
   @service site;
+  @service siteSettings;
 
   get redirectedReason() {
     return this.currentUser?.user_option.redirected_to_top?.reason;
@@ -104,10 +106,23 @@ export default class DiscoveryTopics extends Component {
     return !this.new || this.currentUser?.unified_new_enabled;
   }
 
+  get showEmptyCategory() {
+    return isEmptyCategoryList({
+      category: this.args.category,
+      tag: this.args.tag,
+      list: this.args.model,
+    });
+  }
+
   get showEmptyFilterEducationInFooter() {
     const topicsLength = this.args.model.get("topics.length");
 
-    if (!this.allLoaded || topicsLength > 0 || !this.currentUser) {
+    if (
+      !this.allLoaded ||
+      topicsLength > 0 ||
+      !this.currentUser ||
+      this.showEmptyCategory
+    ) {
       return false;
     }
 
@@ -218,11 +233,21 @@ export default class DiscoveryTopics extends Component {
       {{/if}}
       {{#if this.top}}
         <div class="top-lists">
-          <PeriodChooser
-            @action={{@changePeriod}}
-            @fullDay={{false}}
-            @period={{@period}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectPeriod
+              class="top-lists__period"
+              @identifier="discovery-period"
+              @onChange={{@changePeriod}}
+              @value={{@period}}
+            />
+          {{else}}
+            <PeriodChooser
+              @action={{@changePeriod}}
+              @fullDay={{false}}
+              @period={{@period}}
+            />
+          {{/if}}
         </div>
       {{else}}
         {{#if (or this.topicTrackingState.hasIncoming @model.loadingBefore)}}
@@ -251,7 +276,6 @@ export default class DiscoveryTopics extends Component {
       {{/if}}
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="before-topic-list"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -288,9 +312,16 @@ export default class DiscoveryTopics extends Component {
         />
       {{/if}}
 
+      {{#if this.showEmptyCategory}}
+        <EmptyCategory
+          @category={{@category}}
+          @createTopic={{@createTopic}}
+          @createTopicDisabled={{@createTopicDisabled}}
+        />
+      {{/if}}
+
       <span class="after-topic-list-plugin-outlet-wrapper">
         <PluginOutlet
-          @connectorTagName="div"
           @name="after-topic-list"
           @outletArgs={{lazyHash
             category=@category

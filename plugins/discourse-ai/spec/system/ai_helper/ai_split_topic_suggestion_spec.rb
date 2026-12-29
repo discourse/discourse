@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe "AI Post helper" do
-  fab!(:user, :admin)
+  with_select_controls(false)
+
+  fab!(:user) { Fabricate(:admin, refresh_auto_groups: true) }
+  fab!(:fake_model)
   fab!(:non_member_group, :group)
   fab!(:topic)
   fab!(:category)
@@ -40,8 +43,7 @@ RSpec.describe "AI Post helper" do
 
   before do
     enable_current_plugin
-    Group.find_by(id: Group::AUTO_GROUPS[:admins]).add(user)
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = fake_model.id
     SiteSetting.ai_helper_enabled = true
     sign_in(user)
   end
@@ -69,20 +71,11 @@ RSpec.describe "AI Post helper" do
         }
       end
 
-      it "opens a menu with title suggestions" do
+      it "opens a menu and replaces the title input with the selected suggestion" do
         open_move_topic_modal
         DiscourseAi::Completions::Llm.with_prepared_responses([titles]) do
           suggestion_menu.click_suggest_titles_button
-          wait_for { suggestion_menu.has_dropdown? }
           expect(suggestion_menu).to have_dropdown
-        end
-      end
-
-      it "replaces the title input with the selected title" do
-        open_move_topic_modal
-        DiscourseAi::Completions::Llm.with_prepared_responses([titles]) do
-          suggestion_menu.click_suggest_titles_button
-          wait_for { suggestion_menu.has_dropdown? }
           suggestion_menu.select_suggestion_by_value(1)
 
           expect(page).to have_field("split-topic-name", with: "Cake is the best!")
@@ -98,16 +91,14 @@ RSpec.describe "AI Post helper" do
 
       it "updates the category with the suggested category" do
         response =
-          Category
-            .take(3)
-            .pluck(:id, :name)
-            .map { |s| { id: s[0], name: s[1], score: rand(0.0...45.0) } }
-            .sort { |h| h[:score] }
+          [category_2, category, topic.category].uniq.map.with_index do |candidate, index|
+            { id: candidate.id, name: candidate.name, score: 30.0 - index }
+          end
         DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:categories).returns(response)
 
         open_move_topic_modal
         suggestion_menu.click_suggest_category_button
-        wait_for { suggestion_menu.has_dropdown? }
+        expect(suggestion_menu).to have_dropdown
         suggestion = category.name
         suggestion_menu.select_suggestion_by_name(suggestion)
         category_selector = page.find(".category-chooser summary")
@@ -132,11 +123,34 @@ RSpec.describe "AI Post helper" do
 
         open_move_topic_modal
         suggestion_menu.click_suggest_tags_button
-        wait_for { suggestion_menu.has_dropdown? }
+        expect(suggestion_menu).to have_dropdown
         suggestion = suggestion_menu.suggestion_name(0)
         suggestion_menu.select_suggestion_by_value(0)
 
         expect(page).to have_css(".tag-chooser summary[data-name='#{suggestion}']")
+      end
+
+      context "with the new select controls" do
+        with_select_controls(true)
+
+        it "adds the suggested tag to the new select controls" do
+          response =
+            Tag
+              .take(5)
+              .map { |t| { id: t.id, name: t.name, score: rand(0.0...45.0) } }
+              .sort_by { |h| h[:score] }
+          DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
+
+          open_move_topic_modal
+          suggestion_menu.click_suggest_tags_button
+          wait_for { suggestion_menu.has_dropdown? }
+          suggestion = suggestion_menu.suggestion_name(0)
+          suggestion_menu.select_suggestion_by_value(0)
+
+          tag_chooser =
+            PageObjects::Components::UiKit::DSelect.at(".choose-topic-modal .d-select-tag")
+          expect(tag_chooser).to have_chip_name(suggestion)
+        end
       end
     end
   end

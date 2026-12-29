@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import FKLabel from "discourse/form-kit/components/fk/label";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";

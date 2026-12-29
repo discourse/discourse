@@ -526,6 +526,16 @@ RSpec.describe CategoryList do
       expect(cat.description).to eq("最初の段落")
     end
 
+    it "uses the full localized description for simple mode" do
+      category.update!(description_mode: :simple, simple_description: "Original description")
+      category_localization.update!(description: "最初の段落\n\n- 一つ\n- 二つ")
+
+      localized_category =
+        CategoryList.new(Guardian.new).categories.find { |row| row.id == category.id }
+
+      expect(localized_category.description).to include("最初の段落", "<li>一つ</li>", "<li>二つ</li>")
+    end
+
     it "keeps the untranslated description when the localized description has no paragraph" do
       category_localization.update!(description: "- 一つ\n- 二つ")
       cl = CategoryList.new(Guardian.new)

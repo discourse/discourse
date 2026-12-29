@@ -1,0 +1,47 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+he:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "קטגוריה"
+  js:
+    documentation:
+      move_selection:
+        destination: "יעד"
+        position: "מיקום"
+      simple_mode:
+        updated: "עודכן"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "להישאר"
+          mode_none: "כבוי"
+          mode_direct: "עורכים"
+          add_menu:
+            label: "הוספה…"
+            topic: "נושא"
+            link: "קישור"
+          section_title_placeholder: "כותרת מקטע"
+          edit_link_title: "עריכת %{title}"
+          all_topics_section: "כל הנושאים"
+          save: "שמירה"
+          batch_edit: "בחירה במרוכז"
+          batch_select_all: "בחירה בהכול"
+          batch_delete: "מחק נבחרים"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "חיפוש"
+            shown: "%{shown} מתוך %{total}"
+            selected:
+              one: "%{count} נבחרו"
+              two: "%{count} נבחרו"
+              other: "%{count} נבחרו"
+            clear: "ניקוי"
+            dismiss: "סילוק"

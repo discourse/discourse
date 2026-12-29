@@ -14,6 +14,24 @@ describe DiscourseEvents::Events::Invitee do
   let(:post1) { Fabricate(:post, topic: topic) }
   let(:post_event) { Fabricate(:event, post: post1) }
 
+  describe "#update_attendance!" do
+    it "rejects a stale going invitee when someone else has taken the last seat" do
+      post_event.update!(max_attendees: 1)
+      invitee =
+        Fabricate(
+          :post_event_invitee,
+          event: post_event,
+          user: user_1,
+          status: described_class.statuses[:going],
+        )
+      described_class.find(invitee.id).update!(status: described_class.statuses[:interested])
+      Fabricate(:post_event_invitee, event: post_event, status: described_class.statuses[:going])
+
+      expect { invitee.update_attendance!(:going) }.to raise_error(described_class::EventFullError)
+      expect(invitee.reload.status).to eq(described_class.statuses[:interested])
+    end
+  end
+
   describe "topic tracking" do
     before { post_event.create_invitees([{ user_id: user_1.id, status: nil }]) }
 

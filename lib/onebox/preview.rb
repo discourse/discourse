@@ -1,16 +1,15 @@
 # frozen_string_literal: true
 
+require_relative "helpers"
+
 module Onebox
   class Preview
-    # see https://bugs.ruby-lang.org/issues/14688
-    client_exception =
-      defined?(Net::HTTPClientException) ? Net::HTTPClientException : Net::HTTPServerException
     WEB_EXCEPTIONS = [
-      client_exception,
-      OpenURI::HTTPError,
-      Timeout::Error,
-      Net::HTTPError,
-      Errno::ECONNREFUSED,
+      FinalDestination::RequestError,
+      FinalDestination::HTTPError,
+      Helpers::DownloadTooLarge,
+      Addressable::URI::InvalidURIError,
+      FinalDestination::UrlEncodingError,
     ]
 
     def initialize(url, options = Onebox.options)
@@ -32,7 +31,7 @@ module Onebox
 
     def placeholder_html
       return "" unless engine
-      sanitize process_html engine.placeholder_html
+      sanitize(process_html(engine.placeholder_html), transformers: @options[:preview_transformers])
     rescue *WEB_EXCEPTIONS
       ""
     end
@@ -89,10 +88,12 @@ module Onebox
       html
     end
 
-    def sanitize(html)
+    def sanitize(html, transformers: nil)
       config = @options[:sanitize_config] || SanitizeConfig::ONEBOX
       config = config.merge(allowed_iframe_regexes: @options[:allowed_iframe_regexes])
 
+      config =
+        config.merge(transformers: Array(config[:transformers]) + transformers) if transformers
       Sanitize.fragment(html, config)
     end
 

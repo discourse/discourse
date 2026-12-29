@@ -66,14 +66,6 @@ export default class MediaOptimizationWorkerService extends Service {
       return Promise.resolve();
     }
 
-    // JXL/HEIC/GIF conversion is gated behind a separate site setting
-    if (
-      (isConvertFormat || isAnimatedGif) &&
-      !this.siteSettings.composer_media_optimization_image_convert_enabled
-    ) {
-      return Promise.resolve();
-    }
-
     if (isOptimizable) {
       if (
         file.size <

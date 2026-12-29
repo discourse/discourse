@@ -49,6 +49,17 @@ RSpec.describe DiscourseAi::AiHelper::AssistantController do
     end
   end
 
+  it "returns 404 from every helper endpoint when the helper is disabled" do
+    SiteSetting.ai_helper_enabled = false
+    SiteSetting.composer_ai_helper_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+    sign_in(user)
+
+    %w[suggest suggest_title suggest_category suggest_tags stream_suggestion].each do |action|
+      post "/discourse-ai/ai-helper/#{action}.json", params: { location: "composer" }
+      expect(response.status).to eq(404), "Expected #{action} to return 404, got #{response.status}"
+    end
+  end
+
   describe "#stream_suggestion" do
     before do
       Jobs.run_immediately!
@@ -715,6 +726,46 @@ RSpec.describe DiscourseAi::AiHelper::AssistantController do
 
           expect(response.status).to eq(403)
         end
+      end
+    end
+
+    describe "restricted topics" do
+      fab!(:private_group, :group)
+      fab!(:private_category) { Fabricate(:private_category, group: private_group) }
+      fab!(:public_category, :category)
+      fab!(:private_tag) { Fabricate(:tag, name: "deal-room") }
+      fab!(:public_tag) { Fabricate(:tag, name: "gardening") }
+
+      fab!(:public_topic) do
+        Fabricate(:topic, category: public_category, title: "Best soil for tomatoes").tap do |topic|
+          Fabricate(:topic_tag, topic:, tag: public_tag)
+        end
+      end
+
+      fab!(:private_topic) do
+        Fabricate(
+          :topic,
+          category: private_category,
+          title: "Acquisition of Northwind Robotics closes in March",
+        ).tap { |topic| Fabricate(:topic_tag, topic:, tag: private_tag) }
+      end
+
+      before do
+        WebMock.stub_request(:post, embedding_definition.url).to_return(
+          status: 200,
+          body: JSON.dump([[0.0038493] * embedding_definition.dimensions]),
+        )
+        vector = DiscourseAi::Embeddings::Vector.instance
+        vector.generate_representation_from(public_topic)
+        vector.generate_representation_from(private_topic)
+      end
+
+      it "does not suggest tags that only topics the user cannot see carry" do
+        post "/discourse-ai/ai-helper/suggest_tags", params: { text: "hello" }
+        expect(response.status).to eq(200)
+
+        suggested = response.parsed_body["assistant"].map { |tag| tag["name"] }
+        expect(suggested).to contain_exactly(public_tag.name)
       end
     end
   end

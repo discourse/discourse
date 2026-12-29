@@ -7,6 +7,13 @@
 pt_BR:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            gamification:
+              read_score_events: "Ler eventos de pontuação de gamificação."
+              create_score_events: "Criar eventos de pontuação de gamificação para conceder ou deduzir pontos."
+              update_score_events: "Atualizar eventos de pontuação de gamificação existentes."
       site_settings:
         categories:
           discourse_gamification: "Discourse Gamification"
@@ -14,6 +21,7 @@ pt_BR:
     gamification_score: "Saudações"
     gamification:
       score: "Saudações"
+      profile_rank: "#%{position} de todo o período"
       you: "Você"
       leaderboard:
         title: "Tabelas de classificação"
@@ -26,6 +34,8 @@ pt_BR:
         name: "Nome"
         name_placeholder: "Nome..."
         new: "Nova tabela de classificação"
+        edit: "Editar tabela de classificação"
+        view: "Visualizar tabela de classificação"
         create_success: "Tabela de classificação criada"
         delete_success: "Tabela de classificação excluída"
         save_success: "Tabela de classificação salva"
@@ -54,6 +64,7 @@ pt_BR:
         scoring_configuration: "Configuração de pontuação"
         scoring_configuration_description: "Substitua as regras globais de pontuação para esta tabela de classificação. Deixe os campos em branco para usar os padrões globais."
         scorable_categories: "Categorias pontuáveis"
+        scorable_categories_help: "Selecione categorias para contar apenas a atividade baseada em categorias. Visitas, leitura, convites, sinalizações e chat são excluídos, e ajustes manuais de pontuação só contam quando atribuídos a uma dessas categorias. Deixe em branco para usar as configurações globais de pontuação."
         score_overrides: "Pesos de pontuação"
         score_overrides_help: "Substitua os valores em pontos para cada ação. Deixe em branco para usar o padrão global. Defina como 0 para desativar."
         weight:
@@ -65,6 +76,13 @@ pt_BR:
           day_visited: "Dia visitado"
           flag_created: "Sinalização criada"
           post_read: "Postagem lida"
+          time_read: "Tempo de leitura"
+          user_invited: "Usuário(a) convidado(a)"
+          reaction_given: "Reação dada"
+          reaction_received: "Reação recebida"
+          chat_message_created: "Mensagem de chat enviada"
+          chat_reaction_given: "Reação dada no chat"
+          chat_reaction_received: "Reação recebida no chat"
         period:
           all_time: "Desde o início"
           yearly: "Todo ano"
@@ -78,6 +96,7 @@ pt_BR:
       close: "Fechar"
       delete: "Excluir"
       edit: "Editar"
+      back_to_leaderboards: "Voltar às tabelas de classificação"
       save: "Salvar"
       recalculate: "Recalcular pontuação"
       recalculating: "Recalculando pontuação..."
@@ -100,8 +119,19 @@ pt_BR:
         created_by: "Criado(a) por"
         period: "Período"
     discourse_workflows:
+      node_unavailable:
+        requires_gamification: "Requer que o plugin Gamification esteja ativado"
+      nodes:
+        "action:gamification_score": "Conceder pontuação"
+      node_descriptions:
+        "action:gamification_score": "Adicionar ou deduzir pontos de gamificação de um(a) usuário(a)"
       gamification_score:
         username: "Usuário(a)"
+        points: "Pontos"
+        points_description: "Número de pontos a conceder. Use um valor negativo para deduzir pontos."
         date: "Data"
+        date_description: "Data à qual os pontos se aplicam (AAAA-MM-DD). O padrão é hoje."
         description: "Descrição"
+        description_description: "Observação opcional exibida junto ao evento de pontuação."
         category_id: "Categoria"
+        category_id_description: "Opcional. Os pontos atribuídos a uma categoria também contam nas tabelas de classificação restritas a essa categoria."

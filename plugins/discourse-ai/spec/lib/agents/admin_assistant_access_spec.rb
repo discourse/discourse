@@ -27,4 +27,26 @@ RSpec.describe DiscourseAi::Agents::AdminAssistantAccess do
       )
     end
   end
+
+  describe ".settings_off_text" do
+    it "names the settings that are off and points upcoming changes to their own page" do
+      SiteSetting.discourse_ai_enabled = true
+      SiteSetting.ai_bot_enabled = false
+      SiteSetting.ai_helper_enabled = false
+      SiteSetting.stubs(:upcoming_change_metadata).returns({ ai_helper_enabled: {} })
+
+      text =
+        described_class.settings_off_text(%i[discourse_ai_enabled ai_bot_enabled ai_helper_enabled])
+
+      expect(text).to include("site settings are turned off: `ai_bot_enabled`.")
+      expect(text).to include("upcoming changes are turned off: `ai_helper_enabled`.")
+      expect(text).not_to include("discourse_ai_enabled")
+    end
+
+    it "is blank when every setting is on" do
+      SiteSetting.discourse_ai_enabled = true
+
+      expect(described_class.settings_off_text(%i[discourse_ai_enabled])).to eq("")
+    end
+  end
 end

@@ -10,7 +10,7 @@ module SeedData
       @locale = locale
     end
 
-    def create(site_setting_names: nil)
+    def create(site_setting_names: %w[meta_category_id staff_category_id general_category_id])
       I18n.with_locale(@locale) do
         categories(site_setting_names).each { |params| create_category(**params) }
       end

@@ -10,6 +10,9 @@ interface DConditionalLoadingSpinnerSignature {
 
     /** The spinner size. */
     size?: string;
+
+    /** Whether to wait a moment before showing the spinner, so fast loads show nothing. */
+    delayed?: boolean;
   };
 
   Element: HTMLDivElement;
@@ -23,15 +26,15 @@ interface DConditionalLoadingSpinnerSignature {
 const DConditionalLoadingSpinner: TemplateOnlyComponent<DConditionalLoadingSpinnerSignature> =
   <template>
     <PluginOutlet
-      @defaultGlimmer={{true}}
       @name="conditional-loading-spinner"
-      @outletArgs={{lazyHash condition=@condition size=@size}}
+      @outletArgs={{lazyHash condition=@condition size=@size delayed=@delayed}}
     >
       <div
         class={{dConcatClass
           "loading-container"
           (if @condition "visible")
           (if (eq @size "small") "inline-spinner")
+          (if @delayed "--delayed")
         }}
         data-loading={{@condition}}
         ...attributes

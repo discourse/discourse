@@ -57,34 +57,38 @@
   }
 
   .arrow {
+    // The arrow is drawn in a 1em box, its base 0.6875em from the box's outer edge.
+    // An offset in em keeps that base on the inner edge of the content's 1px border
+    // at any font size.
+    --fk-d-menu-arrow-offset: calc(1px - 0.6875em);
     position: absolute;
     color: var(--secondary);
   }
 
   &[data-placement^="top"] {
     .arrow {
-      bottom: -9px;
+      bottom: var(--fk-d-menu-arrow-offset);
       rotate: 180deg;
     }
   }
 
   &[data-placement^="bottom"] {
     .arrow {
-      top: -10px;
+      top: var(--fk-d-menu-arrow-offset);
     }
   }
 
   &[data-placement^="right"] {
     .arrow {
       rotate: -90deg;
-      left: -9px;
+      left: var(--fk-d-menu-arrow-offset);
     }
   }
 
   &[data-placement^="left"] {
     .arrow {
       rotate: 90deg;
-      right: -9px;
+      right: var(--fk-d-menu-arrow-offset);
     }
   }
 }

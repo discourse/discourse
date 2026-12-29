@@ -15,6 +15,22 @@ RSpec.describe GroupsController do
       Fabricate(:group, name: "staff_group", visibility_level: Group.visibility_levels[:staff])
     end
 
+    it "prevents crawlers from indexing the group directory" do
+      get "/g", headers: { "User-Agent" => "Googlebot" }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+    end
+
+    it "preserves nofollow when site-wide indexing is disabled" do
+      SiteSetting.allow_index_in_robots_txt = false
+
+      get "/g", headers: { "User-Agent" => "Googlebot" }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
     it "ensures that groups can be paginated" do
       50.times { Fabricate(:group) }
 
@@ -501,6 +517,68 @@ RSpec.describe GroupsController do
   end
 
   describe "#show" do
+    it "omits restricted tag notification defaults for a non-admin group owner" do
+      SiteSetting.tagging_enabled = true
+      visible_tag = Fabricate(:tag)
+      staff_tag = Fabricate(:tag)
+      private_category_tag = Fabricate(:tag)
+      hidden_synonym_of_visible = Fabricate(:tag, target_tag: visible_tag)
+      synonym_of_hidden = Fabricate(:tag, target_tag: staff_tag)
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [staff_tag, hidden_synonym_of_visible],
+      )
+      CategoryTagGroup.create!(
+        category: Fabricate(:private_category, group: Fabricate(:group)),
+        tag_group: Fabricate(:tag_group, tags: [private_category_tag]),
+      )
+      [
+        visible_tag,
+        staff_tag,
+        private_category_tag,
+        synonym_of_hidden,
+        hidden_synonym_of_visible,
+      ].each do |watched_tag|
+        GroupTagNotificationDefault.create!(
+          group:,
+          tag: watched_tag,
+          notification_level: NotificationLevels.all[:watching],
+        )
+      end
+      group.add_owner(user)
+      sign_in(user)
+
+      get "/g/#{group.name}.json"
+
+      expect(response.status).to eq(200)
+      tag_names =
+        response.parsed_body.dig("group", "watching_tags").map { |tag_data| tag_data["name"] }
+      expect(tag_names).to eq([visible_tag.name])
+    end
+
+    it "does not send invalid stored icons to the group editor" do
+      group.add_owner(user)
+      sign_in(user)
+
+      ["bars hidden", "https://example.com/icon.png"].each do |icon|
+        group.update_columns(flair_icon: icon)
+
+        get "/groups/#{group.name}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["group"]["flair_icon"]).to be_blank
+        expect(response.parsed_body["group"]["flair_url"]).to be_blank
+      end
+
+      group.update_columns(flair_icon: " heart ")
+      get "/groups/#{group.name}.json"
+      expect(response.parsed_body["group"]["flair_icon"]).to eq("heart")
+      expect(response.parsed_body["group"]["flair_url"]).to eq("heart")
+    end
+
     shared_examples "group show behavior" do |path_prefix, param|
       it "ensures the group can be seen" do
         sign_in(user)
@@ -1001,6 +1079,94 @@ RSpec.describe GroupsController do
       expect(visible_member).to include("last_seen_at", "last_posted_at")
     end
 
+    it "sorts members by activity timestamps only when their profiles are visible to the requester" do
+      hidden_user = Fabricate(:user, username: "aaa_hidden", last_seen_at: 1.minute.ago)
+      hidden_user.user_option.update!(hide_profile: true)
+      visible_user = Fabricate(:user, username: "aaa_visible", last_seen_at: 1.year.ago)
+      group.add(hidden_user)
+      group.add(visible_user)
+
+      sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
+      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
+
+      expect(response.status).to eq(200)
+
+      members = response.parsed_body["members"]
+      hidden_member = members.find { |member| member["id"] == hidden_user.id }
+
+      expect(hidden_member).not_to include("last_seen_at")
+      expect(members.map { |member| member["id"] }).to eq(
+        [visible_user.id, user.id, hidden_user.id],
+      )
+
+      sign_in(admin)
+      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
+
+      expect(response.status).to eq(200)
+
+      members = response.parsed_body["members"]
+
+      expect(members.map { |member| member["id"] }).to eq(
+        [hidden_user.id, visible_user.id, user.id],
+      )
+      expect(members.first).to include("last_seen_at")
+    end
+
+    it "does not sort members by activity timestamps of new users hidden from anonymous viewers" do
+      SiteSetting.hide_new_user_profiles = true
+
+      new_user = Fabricate(:user, username: "aaa_new", last_seen_at: 1.minute.ago)
+      established_user =
+        Fabricate(
+          :user,
+          username: "aaa_established",
+          trust_level: TrustLevel[2],
+          last_seen_at: 1.year.ago,
+        )
+      group.add(new_user)
+      group.add(established_user)
+
+      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
+
+      expect(response.status).to eq(200)
+
+      members = response.parsed_body["members"]
+      new_member = members.find { |member| member["id"] == new_user.id }
+      established_member = members.find { |member| member["id"] == established_user.id }
+
+      expect(new_member).not_to include("last_seen_at")
+      expect(established_member).to include("last_seen_at")
+      expect(members.map { |member| member["id"] }).to eq(
+        [established_user.id, user.id, new_user.id],
+      )
+    end
+
+    it "does not sort anonymous viewers' members by activity timestamps withheld from them" do
+      SiteSetting.hide_user_profiles_from_public = true
+
+      recent_user = Fabricate(:user, username: "aaa_recent", last_seen_at: 1.minute.ago)
+      older_user = Fabricate(:user, username: "bbb_older", last_seen_at: 1.year.ago)
+      group.add(recent_user)
+      group.add(older_user)
+
+      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
+
+      expect(response.status).to eq(200)
+
+      members = response.parsed_body["members"]
+      expect(members).to all(exclude("last_seen_at", "last_posted_at"))
+      expect(members.map { |member| member["username"] }.first(2)).to eq(%w[aaa_recent bbb_older])
+
+      sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
+      get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
+
+      expect(response.status).to eq(200)
+
+      members = response.parsed_body["members"]
+      expect(members.map { |member| member["id"] }.first(2)).to eq([older_user.id, recent_user.id])
+      expect(members.first).to include("last_seen_at")
+    end
+
     it "ensures that membership can be paginated" do
       freeze_time
 
@@ -1393,6 +1559,107 @@ RSpec.describe GroupsController do
       )
     end
 
+    context "with restricted tag notification defaults" do
+      fab!(:visible_tag, :tag)
+      fab!(:staff_tag, :tag)
+      fab!(:private_category_tag, :tag)
+      fab!(:hidden_synonym_of_visible) { Fabricate(:tag, target_tag: visible_tag) }
+      fab!(:synonym_of_hidden) { Fabricate(:tag, target_tag: staff_tag) }
+      fab!(:staff_only_group) do
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [staff_tag, hidden_synonym_of_visible],
+        )
+      end
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:private_category_tag_group) do
+        Fabricate(:tag_group, tags: [private_category_tag]).tap do |tag_group|
+          CategoryTagGroup.create!(category: private_category, tag_group:)
+        end
+      end
+      fab!(:member, :user)
+
+      before do
+        SiteSetting.tagging_enabled = true
+        group.add_owner(user)
+        group.add(member)
+        sign_in(user)
+      end
+
+      it "preserves restricted defaults and member preferences when an owner clears visible defaults" do
+        [
+          visible_tag,
+          staff_tag,
+          private_category_tag,
+          hidden_synonym_of_visible,
+        ].each do |watched_tag|
+          GroupTagNotificationDefault.create!(
+            group:,
+            tag: watched_tag,
+            notification_level: NotificationLevels.all[:watching],
+          )
+        end
+        [visible_tag, staff_tag, private_category_tag].each do |watched_tag|
+          TagUser.change(member.id, watched_tag.id, NotificationLevels.all[:watching])
+        end
+        TagUser.create!(
+          user: member,
+          tag: hidden_synonym_of_visible,
+          notification_level: NotificationLevels.all[:watching],
+        )
+
+        put "/groups/#{group.id}.json",
+            params: {
+              group: {
+                watching_tags: [""],
+              },
+              update_existing_users: "true",
+            }
+
+        expect(response.status).to eq(200)
+        expect(
+          group.reload.group_tag_notification_defaults.pluck(:tag_id, :notification_level),
+        ).to contain_exactly(
+          [staff_tag.id, NotificationLevels.all[:watching]],
+          [private_category_tag.id, NotificationLevels.all[:watching]],
+          [hidden_synonym_of_visible.id, NotificationLevels.all[:watching]],
+        )
+        expect(TagUser.where(user: member).pluck(:tag_id, :notification_level)).to contain_exactly(
+          [staff_tag.id, NotificationLevels.all[:watching]],
+          [private_category_tag.id, NotificationLevels.all[:watching]],
+          [hidden_synonym_of_visible.id, NotificationLevels.all[:watching]],
+        )
+      end
+
+      it "ignores restricted tag names and synonyms submitted by a non-admin owner" do
+        GroupTagNotificationDefault.create!(
+          group:,
+          tag: staff_tag,
+          notification_level: NotificationLevels.all[:watching],
+        )
+
+        put "/groups/#{group.id}.json",
+            params: {
+              group: {
+                watching_tags: [hidden_synonym_of_visible.name, synonym_of_hidden.name],
+                tracking_tags: [
+                  staff_tag.name,
+                  private_category_tag.name,
+                  hidden_synonym_of_visible.name,
+                ],
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(
+          group.reload.group_tag_notification_defaults.pluck(:tag_id, :notification_level),
+        ).to eq([[staff_tag.id, NotificationLevels.all[:watching]]])
+      end
+    end
+
     context "with custom_fields" do
       before do
         user.update!(admin: true)
@@ -1448,6 +1715,36 @@ RSpec.describe GroupsController do
         sign_in(user)
       end
 
+      it "rejects CSS declarations in group flair fields" do
+        {
+          flair_bg_color: "fff;position:fixed",
+          flair_color: "fff;position:fixed",
+          flair_icon: "icon);position:fixed",
+        }.each do |field, value|
+          put "/groups/#{group.id}.json", params: { group: { field => value } }
+
+          expect(response.status).to eq(422)
+          expect(group.reload.public_send(field)).to be_blank
+        end
+
+        put "/groups/#{group.id}.json", params: { group: { flair_icon: "bars hidden" } }
+
+        expect(response.status).to eq(422)
+        expect(group.reload.flair_icon).to be_blank
+      end
+
+      it "preserves an invalid stored icon when another setting changes" do
+        upload = Fabricate(:upload, user: user)
+        group.update_columns(flair_icon: "bars hidden", flair_upload_id: upload.id)
+
+        put "/groups/#{group.id}.json", params: { group: { full_name: "Updated group 猫" } }
+
+        expect(response.status).to eq(200)
+        expect(group.reload.full_name).to eq("Updated group 猫")
+        expect(group.flair_icon).to eq("bars hidden")
+        expect(group.flair_upload_id).to eq(upload.id)
+      end
+
       it "updates the group" do
         group.update!(
           allow_membership_requests: false,
@@ -1495,6 +1792,14 @@ RSpec.describe GroupsController do
         expect(group.flair_bg_color).to eq("FFF")
         expect(group.flair_color).to eq("BBB")
         expect(group.flair_url).to eq("fa-circle-half-stroke")
+        expect(response.parsed_body).to include(
+          "flair_url" => "fa-circle-half-stroke",
+          "flair_type" => "icon",
+          "flair_icon" => "fa-circle-half-stroke",
+          "flair_upload_id" => nil,
+          "flair_bg_color" => "FFF",
+          "flair_color" => "BBB",
+        )
         expect(group.bio_raw).to eq("testing")
         expect(group.full_name).to eq("awesome team")
         expect(group.public_admission).to eq(true)
@@ -1552,6 +1857,19 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(200)
         expect(group.reload.flair_upload_id).to eq(own_upload.id)
+        expect(response.parsed_body).to include(
+          "flair_url" => group.flair_url,
+          "flair_type" => "image",
+          "flair_icon" => nil,
+          "flair_upload_id" => own_upload.id,
+        )
+
+        put "/groups/#{group.id}.json", params: { group: { flair_upload_id: nil } }
+        expect(response.parsed_body).to include(
+          "flair_url" => nil,
+          "flair_type" => nil,
+          "flair_upload_id" => nil,
+        )
       end
 
       it "allows a group owner to set the flair to a deduplicated upload they uploaded" do
@@ -2110,6 +2428,22 @@ RSpec.describe GroupsController do
     fab!(:bot)
     let(:group) { Fabricate(:group, users: [user1, user2, user3]) }
 
+    it "prevents crawlers from indexing group member lists" do
+      get "/g/#{group.name}/members", headers: { "User-Agent" => "Googlebot" }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+    end
+
+    it "preserves nofollow when site-wide indexing is disabled" do
+      SiteSetting.allow_index_in_robots_txt = false
+
+      get "/g/#{group.name}/members", headers: { "User-Agent" => "Googlebot" }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
     it "lists bot members of automatic groups not created by core" do
       group.update_columns(automatic: true)
       group.add(bot)
@@ -2153,7 +2487,72 @@ RSpec.describe GroupsController do
       expect(response.parsed_body["meta"]["total"]).to eq(Group[:admins].human_users.count)
     end
 
+    context "when the group has inactive members" do
+      fab!(:inactive_member) { Fabricate(:user, active: false) }
+      fab!(:inactive_owner) { Fabricate(:user, active: false) }
+
+      before do
+        group.add(inactive_member)
+        group.add_owner(inactive_owner)
+      end
+
+      it "does not list inactive members to anonymous users" do
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+        )
+        expect(response.parsed_body["owners"]).to be_empty
+        expect(response.parsed_body["meta"]["total"]).to eq(3)
+      end
+
+      it "lists inactive members to non-staff group owners" do
+        owner = Fabricate(:user)
+        group.add_owner(owner)
+        sign_in(owner)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+          owner.id,
+          inactive_member.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(
+          owner.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["meta"]["total"]).to eq(6)
+      end
+
+      it "lists inactive members to staff" do
+        sign_in(moderator)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+          inactive_member.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(inactive_owner.id)
+        expect(response.parsed_body["meta"]["total"]).to eq(5)
+      end
+    end
+
     it "allows members to be sorted by supported columns" do
+      sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
+
       get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
 
       expect(response.status).to eq(200)
@@ -2161,6 +2560,7 @@ RSpec.describe GroupsController do
       members = response.parsed_body["members"]
 
       expect(members.map { |m| m["id"] }).to eq([user1.id, user2.id, user3.id])
+      expect(members.first(2)).to all(include("last_seen_at"))
 
       get "/groups/#{group.name}/members.json", params: { order: "last_seen_at", asc: true }
 
@@ -2215,10 +2615,90 @@ RSpec.describe GroupsController do
           members = response.parsed_body["members"]
           expect(members).to eq([])
         end
+
+        it "treats comma separated filter terms literally instead of as a regular expression" do
+          user1.update!(username: "filter_term_a")
+          user2.update!(username: "filter_term_b")
+
+          get "/groups/#{group.name}/members.json", params: { filter: "filter_term_.,zzz" }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"]).to eq([])
+        end
+
+        it "does not fail for filter terms with invalid regular expression syntax" do
+          user1.update!(username: "filter_term_a")
+
+          get "/groups/#{group.name}/members.json",
+              params: {
+                filter: "filter_term_a,(filter_term_b",
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"].map { |m| m["id"] }).to eq([user1.id])
+        end
+
+        it "rejects filters with more than 50 terms" do
+          get "/groups/#{group.name}/members.json",
+              params: {
+                filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
+              }
+
+          expect(response.status).to eq(400)
+        end
+
+        it "rejects filters with more than 50 terms passed as an array" do
+          get "/groups/#{group.name}/members.json",
+              params: {
+                filter: Array.new(51) { |i| "filter_term_#{i}" },
+              }
+
+          expect(response.status).to eq(400)
+        end
+
+        it "allows filtering with 50 terms" do
+          user1.update!(username: "filter_term_a")
+
+          get "/groups/#{group.name}/members.json",
+              params: {
+                filter: (["filter_term_a"] + Array.new(49) { |i| "filter_term_#{i}" }).join(","),
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"].map { |m| m["id"] }).to eq([user1.id])
+        end
       end
 
       describe "as an admin" do
         before { sign_in(admin) }
+
+        it "treats comma separated filter terms literally instead of as a regular expression" do
+          user1.update!(username: "filter_term_a")
+
+          get "/groups/#{group.name}/members.json", params: { filter: "filter_term_.,zzz" }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["members"]).to eq([])
+        end
+
+        it "rejects filters with more than 50 terms" do
+          get "/groups/#{group.name}/members.json",
+              params: {
+                filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
+              }
+
+          expect(response.status).to eq(400)
+        end
+
+        it "rejects filters with more than 50 terms when listing requesters" do
+          get "/groups/#{group.name}/members.json",
+              params: {
+                requesters: true,
+                filter: Array.new(51) { |i| "filter_term_#{i}" }.join(","),
+              }
+
+          expect(response.status).to eq(400)
+        end
 
         it "allows filtering members by username" do
           email = "uniquetest@discourse.org"
@@ -2343,6 +2823,18 @@ RSpec.describe GroupsController do
         expect(group.reload.users).to include(other_user)
         invite = Invite.find_by!(email: "newcomer@example.com", invited_by: owner)
         expect(invite.groups).to eq([group])
+      end
+
+      it "does not resolve existing email addresses for a non-staff group owner" do
+        owner = Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true)
+        group.add_owner(owner)
+        sign_in(owner)
+
+        put "/groups/#{group.id}/members.json", params: { emails: other_user.email }
+
+        expect(response.status).to eq(422)
+        expect(response.body).not_to include(other_user.username)
+        expect(group.reload.users).not_to include(other_user)
       end
 
       it "can make incremental adds" do
@@ -2850,6 +3342,32 @@ RSpec.describe GroupsController do
       end
     end
 
+    describe "silenced group owners" do
+      fab!(:silenced_owner) do
+        Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true)
+      end
+
+      before do
+        group.add_owner(silenced_owner)
+        silenced_owner.update!(silenced_till: 1.year.from_now)
+        Jobs.run_immediately!
+        sign_in(silenced_owner)
+      end
+
+      it "does not deliver a system message to a user added as a member" do
+        expect {
+          put "/groups/#{group.id}/members.json",
+              params: {
+                usernames: other_user.username,
+                notify_users: true,
+              }
+        }.not_to change { Topic.private_messages.count }
+
+        expect(response.status).to eq(403)
+        expect(group.reload.users).not_to include(other_user)
+      end
+    end
+
     describe "#join" do
       let(:public_group) { Fabricate(:public_group) }
 
@@ -3166,7 +3684,7 @@ RSpec.describe GroupsController do
     end
 
     it "sends accepted membership request reply even if request is in another language" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       other_user.update!(locale: "fr")
 
       GroupRequest.create!(group: group, user: other_user)
@@ -3377,7 +3895,12 @@ RSpec.describe GroupsController do
         expect(response.status).to eq(200)
       end
 
-      it "filters the group history" do
+      it "rejects invalid history dates" do
+        get "/groups/#{group.name}/logs.json", params: { filters: { start_date: "invalid" } }
+        expect(response.status).to eq(400)
+      end
+
+      it "returns all available actions even when filtering the group history" do
         GroupActionLogger.new(admin, group).log_add_user_to_group(user)
         GroupActionLogger.new(admin, group).log_remove_user_from_group(user)
 
@@ -3390,6 +3913,9 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(200)
 
+        expect(response.parsed_body["actions"]).to match_array(
+          GroupHistory.actions.keys.map(&:to_s),
+        )
         logs = response.parsed_body["logs"]
 
         expect(logs.count).to eq(1)
@@ -3425,6 +3951,21 @@ RSpec.describe GroupsController do
 
       expect(response.status).to eq(403)
       expect(GroupRequest.where(group: group, user: user).exists?).to eq(false)
+    end
+
+    it "rejects membership requests from silenced users" do
+      owner = Fabricate(:user)
+      group.add_owner(owner)
+      new_user.update!(silenced_till: 1.year.from_now)
+      reason = "Attacker-controlled message to a non-staff owner"
+      sign_in(new_user)
+
+      post "/groups/#{group.name}/request_membership.json", params: { reason: }
+
+      expect(response.status).to eq(403)
+      expect(response.parsed_body["errors"]).to include(I18n.t("invalid_access"))
+      expect(GroupRequest.where(group:, user: new_user)).not_to exist
+      expect(Post.where(user: new_user, raw: reason)).not_to exist
     end
 
     it "requires a reason" do
@@ -3704,6 +4245,14 @@ RSpec.describe GroupsController do
       expect(response.status).to eq(200)
       expect(response.parsed_body["available"]).to eq(true)
     end
+
+    it "returns 400 when group_name is not a string" do
+      sign_in(Fabricate(:user))
+
+      get "/groups/check-name.json", params: { group_name: ["group"] }
+
+      expect(response.status).to eq(400)
+    end
   end
 
   describe "#permissions" do
@@ -3939,6 +4488,33 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(200)
         expect(group_user.reload.notification_level).to eq(NotificationLevels.all[:muted])
+      end
+
+      it "does not reveal or update members hidden from a moderator" do
+        group.update!(members_visibility_level: Group.visibility_levels[:owners])
+        sign_in(moderator)
+        group_user = GroupUser.find_by(group:, user: target_user)
+        original_level = group_user.notification_level
+
+        post "/groups/#{group.name}/notifications.json",
+             params: {
+               notification_level: NotificationLevels.all[:muted],
+               user_id: target_user.id,
+             }
+
+        expect(response.status).to eq(403)
+        member_response = response.parsed_body
+        expect(member_response["errors"]).to be_present
+        expect(group_user.reload.notification_level).to eq(original_level)
+
+        post "/groups/#{group.name}/notifications.json",
+             params: {
+               notification_level: NotificationLevels.all[:muted],
+               user_id: non_member_user.id,
+             }
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body).to eq(member_response)
       end
 
       it "does not allow a staff member to change notification level for a user who is not a member of the group" do

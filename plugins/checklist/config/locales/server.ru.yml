@@ -7,3 +7,7 @@
 ru:
   site_settings:
     checklist_enabled: "Включить плагин checklist?"
+  checklist:
+    checkboxes_changed: "Сообщение изменилось после загрузки страницы. Обновите страницу и повторите попытку."
+    checkbox_locked: "Этот пункт списка нельзя изменить."
+    revision_failed: "Не удалось обновить флажок."

@@ -22,7 +22,8 @@ off, so `.js`/`.gjs` files are not checked, but the `@discourse/types` declarati
 
 **Converting an existing `.js`/`.gjs` file?** Read
 [references/js-to-ts-conversion.md](references/js-to-ts-conversion.md) first (the faithful-port
-rules, rename mechanics, scope triage, and the runtime pitfall), and apply
+rules, the tests to add before renaming, rename mechanics, scope triage, and the runtime
+pitfall), and apply
 [references/conversion-completeness.md](references/conversion-completeness.md) before
 claiming any file or subsystem converted.
 
@@ -330,14 +331,9 @@ type), assert them at compile time with `expect-type` (a devDependency of
   backing class, which trips `ember/no-empty-glimmer-component-classes`) that feeds the value
   into a typed arg (see `type-tests/truth-helpers/glint-test.gts`). Negative cases use
   `{{! @glint-expect-error }}`, the **one sanctioned** use of a Glint directive.
-- **Split positives and negatives into separate `.gts` files.** A single
-  `{{! @glint-expect-error }}` **anywhere** in a `.gts` makes Glint stop reporting *all
-  other* type errors in that file, so a mixed file lets the positives pass **even against a
-  broken declaration**. Keep positive template type-tests in files with **zero** Glint
-  directives; put every `@glint-expect-error` negative in its own file (see
-  `type-tests/ui-kit/d-drag-and-drop-adoption-test.gts` vs `...-adoption-errors-test.gts`).
-  A short comment at the top of the positives file ("keep this file free of
-  `@glint-expect-error`") stops someone reintroducing one.
+- **A directive covers only the invocation after it.** Glint still reports every other
+  error in the file, so positives and negatives can share one. Don't add header comments
+  about keeping files free of directives.
 
 ## Glint directives: avoid in production code
 
@@ -368,6 +364,11 @@ on template imports). Reword to plain prose. JS-body `//` and `/* */` are fine.
   `(element: El, args: PositionalTuple)`; the extra positionals arrive as **one tuple in the
   2nd param**. So `{{didInsert this.announce count}}` is `announce(el: HTMLElement, [count]:
   [number])` (destructure the tuple), not `announce(el, count)`.
+- **Defaulted destructuring of an optional tuple element:** in
+  `[fn, { a, b } = {}]: XSignature["Args"]["Positional"]`, `lint:types` can report `a` and
+  `b` as implicitly `any` (TS7031). Type the default with an erased assertion instead of
+  changing the code: `{ a, b } = {} as XOptions`. Seen on the TypeScript 7 build that
+  `lint:types` runs; not checked on older compilers.
 - **DOM element types:** `querySelector` returns `Element` (no `.focus()`/`.tabIndex`); use
   `el.querySelector<HTMLElement>(sel)`. Type element params as `HTMLElement` /
   `HTMLInputElement` where you call element methods, not `Element`.

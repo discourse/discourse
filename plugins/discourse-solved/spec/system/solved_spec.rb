@@ -26,142 +26,96 @@ describe "Solved" do
     SiteSetting.display_name_on_posts = true
   end
 
-  it "accepts post as solution and shows in OP" do
+  it "shows, collapses, expands, and removes the accepted solution in the opening post" do
     sign_in(accepter)
     topic_page.visit_solution(topic:, post: solver_post)
 
     expect(topic_page).to have_unaccepted_solution(solver_post)
-    topic_page.accept_solution(solver_post)
-    expect(topic_page).to have_accepted_solution(solver_post)
+
+    # Let the HTTP response render first, then deliver the duplicate after the toggle.
+    channel = "/topic/#{topic.id}"
+    page.execute_script("window.MessageBus.pause()")
+    messages =
+      MessageBus.track_publish(channel) do
+        topic_page.accept_solution(solver_post)
+        expect(topic_page).to have_accepted_solution(solver_post)
+      end
+    accepted_message = messages.find { |message| message.data[:type] == :accepted_solution }
+    expect(accepted_message).to be_present
+    expect(topic_page).to have_solution_info
     expect(topic_page).to have_solution_content(solver_post, content: "The answer is 42")
     expect(topic_page).to have_solution_authors(post: solver_post, solver:, accepter:)
     expect(topic_page).to have_expanded_solution_excerpt(solver_post)
     topic_page.toggle_solution_excerpt(solver_post)
     expect(topic_page).to have_collapsed_solution_excerpt(solver_post)
-  end
 
-  it "accepts and unaccepts post as solution" do
-    sign_in(accepter)
-    topic_page.visit_solution(topic:, post: solver_post)
+    page.execute_script("window.MessageBus.resume()")
+    topic_page.wait_for_solution_update(topic, accepted_message.message_id)
+    expect(topic_page).to have_collapsed_solution_excerpt(solver_post)
 
-    expect(topic_page).to have_unaccepted_solution(solver_post)
-    topic_page.accept_solution(solver_post)
-    expect(topic_page).to have_accepted_solution(solver_post)
-    expect(topic_page).to have_solution_info
+    topic_page.toggle_solution_excerpt(solver_post)
+    expect(topic_page).to have_expanded_solution_excerpt(solver_post)
 
     topic_page.unaccept_solution(solver_post)
     expect(topic_page).to have_unaccepted_solution(solver_post)
     expect(topic_page).to have_no_solution_info
   end
 
-  it "shows the solved post in user activity at /my/activity/solved" do
+  it "shows solved posts in user activity, handles quote overflow modes, and preserves formatted excerpts" do
     solved_topic = Fabricate(:solved_topic, topic:)
     Fabricate(:topic_answer, solved_topic:, post: solver_post, accepter:)
+
+    upload = Fabricate(:upload)
+    raw = <<~RAW
+      Here's the solution:
+
+      ```ruby
+      def hello
+        puts "world"
+      end
+      ```
+
+      Hope this helps! ![test image](#{upload.short_url})
+    RAW
+    formatted_topic = Fabricate(:post, user: admin).topic
+    formatted_solution = Fabricate(:post, topic: formatted_topic, user: admin, raw:)
+    formatted_solved_topic = Fabricate(:solved_topic, topic: formatted_topic)
+    Fabricate(
+      :topic_answer,
+      solved_topic: formatted_solved_topic,
+      post: formatted_solution,
+      accepter:,
+    )
+
     sign_in(solver)
     visit "/my/activity/solved"
     expect(page.find(".post-list")).to have_content("The answer is 42")
-  end
 
-  describe "hidden overflow" do
-    fab!(:solved_topic) { Fabricate(:solved_topic, topic:) }
-    fab!(:topic_answer) { Fabricate(:topic_answer, solved_topic:, post: solver_post, accepter:) }
-
-    describe "when solved_quote_length = 0" do
-      before { SiteSetting.solved_quote_length = 0 }
-
-      it "hides content, displays jump button" do
-        sign_in(solver)
-        topic_page.visit_topic(topic)
-
-        within("#{ACCEPTED_ANSWER_SELECTOR}[data-post='2']") do
-          expect(page).not_to have_css(QUOTE_TOGGLE_SELECTOR)
-          expect(page).not_to have_css(".d-post-accordion-item__body")
-          expect(page).to have_css(QUOTE_JUMP_SELECTOR)
-          find(QUOTE_JUMP_SELECTOR).click
-        end
-      end
-    end
-
-    describe "when solved_quote_length is short" do
-      before { SiteSetting.solved_quote_length = 1 }
-
-      it "sets the overflowing data element" do
-        sign_in(solver)
-        topic_page.visit_topic(topic)
-
-        expect(page).to have_css(
-          "#{ACCEPTED_ANSWER_SELECTOR}[data-post='2'][data-overflowing='true']",
-        )
-        expect(page).to have_css(".d-post-accordion-item__body")
-      end
-    end
-
-    describe "when solved_quote_length is long" do
-      before { SiteSetting.solved_quote_length = 99_999_999 }
-
-      it "does not set the overflowing data element" do
-        sign_in(solver)
-        topic_page.visit_topic(topic)
-
-        expect(page).to have_css(
-          "#{ACCEPTED_ANSWER_SELECTOR}[data-post='2'][data-overflowing='false']",
-        )
-        expect(page).to have_css(".d-post-accordion-item__body")
-      end
-    end
-  end
-
-  it "collapses and expands the solution when clicking the toggle" do
-    solved_topic = Fabricate(:solved_topic, topic:)
-    Fabricate(:topic_answer, solved_topic:, post: solver_post, accepter:)
-
-    sign_in(accepter)
+    SiteSetting.solved_quote_length = 0
     topic_page.visit_topic(topic)
-
-    expect(topic_page).to have_expanded_solution_excerpt(solver_post)
-    topic_page.toggle_solution_excerpt(solver_post)
-    expect(topic_page).to have_collapsed_solution_excerpt(solver_post)
-    topic_page.toggle_solution_excerpt(solver_post)
-    expect(topic_page).to have_expanded_solution_excerpt(solver_post)
-  end
-
-  describe "solution excerpt formatting" do
-    it "preserves code blocks in the solution excerpt" do
-      raw = <<~RAW
-        Here's the solution:
-
-        ```ruby
-        def hello
-          puts "world"
-        end
-        ```
-
-        Hope this helps!
-      RAW
-      code_solution_post = Fabricate(:post, topic:, user: admin, raw:)
-      solved_topic = Fabricate(:solved_topic, topic:)
-      Fabricate(:topic_answer, solved_topic:, post: code_solution_post, accepter:)
-      sign_in(accepter)
-      topic_page.visit_topic(topic)
-
-      within(ACCEPTED_ANSWER_CONTENT_SELECTOR) do
-        expect(page).to have_css("pre code.lang-ruby")
-        expect(page).to have_content("def hello")
-        expect(page).to have_content('puts "world"')
-      end
+    within("#{ACCEPTED_ANSWER_SELECTOR}[data-post='2']") do
+      expect(page).not_to have_css(QUOTE_TOGGLE_SELECTOR)
+      expect(page).not_to have_css(".d-post-accordion-item__body")
+      expect(page).to have_css(QUOTE_JUMP_SELECTOR)
+      find(QUOTE_JUMP_SELECTOR).click
     end
 
-    it "preserves images in the solution excerpt" do
-      upload = Fabricate(:upload)
-      raw = "Check this image: ![test image](#{upload.short_url})"
-      image_solution_post = Fabricate(:post, topic:, user: admin, raw:)
-      solved_topic = Fabricate(:solved_topic, topic:)
-      Fabricate(:topic_answer, solved_topic:, post: image_solution_post, accepter:)
+    SiteSetting.solved_quote_length = 1
+    topic_page.visit_topic(topic)
+    expect(page).to have_css("#{ACCEPTED_ANSWER_SELECTOR}[data-post='2'][data-overflowing='true']")
+    expect(page).to have_css(".d-post-accordion-item__body")
 
-      sign_in(accepter)
-      topic_page.visit_topic(topic)
+    SiteSetting.solved_quote_length = 99_999_999
+    topic_page.visit_topic(topic)
+    expect(page).to have_css("#{ACCEPTED_ANSWER_SELECTOR}[data-post='2'][data-overflowing='false']")
+    expect(page).to have_css(".d-post-accordion-item__body")
 
-      within(ACCEPTED_ANSWER_CONTENT_SELECTOR) { expect(page).to have_css("img") }
+    topic_page.visit_topic(formatted_topic)
+    within(ACCEPTED_ANSWER_CONTENT_SELECTOR) do
+      expect(page).to have_css("pre code.lang-ruby")
+      expect(page).to have_content("def hello")
+      expect(page).to have_content('puts "world"')
+      expect(page).to have_css("img")
     end
   end
 
@@ -222,9 +176,14 @@ describe "Solved" do
       sign_in(accepter)
       topic_page.visit_solution(topic:, post: solver_post)
 
+      expect(topic_page).to have_unaccepted_solution(solver_post)
       expect(topic_page).to have_no_solution_info
 
       topic_page.accept_solution(solver_post)
+      expect(topic_page).to have_accepted_solution(solver_post)
+      # Drain the single-answer payload before changing the answer membership again.
+      topic_page.wait_for_solution_update(topic, MessageBus.last_id("/topic/#{topic.id}"))
+
       topic_page.accept_solution(solver_post2)
 
       expect(topic_page).to have_solution_info

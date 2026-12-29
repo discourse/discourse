@@ -29,9 +29,31 @@ module DiscourseAi::ChatBotHelper
     end
   end
 
+  # a PM with only the system bot, which agent tools count as a private conversation
+  def private_conversation_context(user)
+    topic = Fabricate(:private_message_topic, user:, recipient: Discourse.system_user)
+    DiscourseAi::Agents::BotContext.new(user:, topic:, messages: [])
+  end
+
   def enable_legacy_discover
     SiteSetting.provider.save(:ai_discover_enabled, "t", SiteSetting.types[:bool])
     SiteSetting.refresh!
+  end
+end
+
+RSpec.shared_context "with AI bot enabled" do
+  # Provision the built-in agents' users once, inside the group's transaction.
+  # Per-example activation still provisions any agents created by the example's fixtures.
+  if respond_to?(:before_all)
+    before_all do
+      SiteSetting.discourse_ai_enabled = true
+      SiteSetting.ai_bot_enabled = true
+    end
+  end
+
+  before do
+    SiteSetting.discourse_ai_enabled = true
+    SiteSetting.ai_bot_enabled = true
   end
 end
 

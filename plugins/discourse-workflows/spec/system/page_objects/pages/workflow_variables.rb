@@ -45,13 +45,17 @@ module PageObjects
         end
 
         def save_variable_value(variable)
-          within(value_row_for(variable)) { find(".setting-controls__ok").click }
+          within(value_row_for(variable)) { find(".setting-controls .btn-success").click }
           self
         end
 
         def click_add_variable
           find(".workflows-variables__add").click
           self
+        end
+
+        def has_add_variable_empty_state?
+          has_css?(".admin-config-area-empty-list__cta-button")
         end
 
         def click_add_variable_empty_state

@@ -92,9 +92,7 @@ module DiscourseAi
         query = @artifact.key_values
 
         query =
-          if can_read_all_private_key_values?
-            query
-          elsif current_user
+          if current_user
             query.where("user_id = ? OR public = true", current_user.id)
           else
             query.where(public: true)
@@ -111,10 +109,6 @@ module DiscourseAi
         end
 
         query
-      end
-
-      def can_read_all_private_key_values?
-        current_user&.admin?
       end
 
       def find_artifact

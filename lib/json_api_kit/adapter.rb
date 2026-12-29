@@ -7,18 +7,6 @@ module JsonApiKit
 
       def required_owner_fields(...) = definition_class.required_owner_fields(...)
 
-      def schema(resource) = definition_for(resource).schema
-
-      def order(resource, ordering) = definition_for(resource).order(ordering)
-
-      def paged_from?(resource, cursor, ordering:)
-        definition_for(resource).paged_from?(cursor, ordering:)
-      end
-
-      def anchored_by?(resource, anchor_name:, ordering:)
-        definition_for(resource).anchored_by?(anchor_name:, ordering:)
-      end
-
       def definition_for(resource)
         definition_class.new(Declarations::Resource.new(resource))
       end
@@ -77,6 +65,13 @@ module JsonApiKit
     # Adapter::RelatedRecords supplies the loading and wrapping through scope and pair hooks.
     def related_records(_relationship, owners:, owner_resource:)
       raise NotImplementedError, "#{self.class} must implement #related_records."
+    end
+
+    # Resolves an association for the given owners using this adapter's schema,
+    # or yields to the caller's fallback when this adapter does not reflect associations.
+    def association_for(_relationship, _owners)
+      return yield if block_given?
+      raise NotImplementedError, "#{self.class} must implement #association_for."
     end
 
     def collection?(value) = value.is_a?(Array)

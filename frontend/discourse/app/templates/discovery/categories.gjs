@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import CategoriesDisplay from "discourse/components/discovery/categories-display";
 import Layout from "discourse/components/discovery/layout";
 import Navigation from "discourse/components/discovery/navigation";
@@ -60,7 +59,6 @@ export default <template>
       </div>
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="below-discovery-categories"
         @outletArgs={{lazyHash
           categories=@controller.model.content

@@ -254,7 +254,6 @@ export default class AboutPage extends Component {
       <h1>{{@model.title}}</h1>
       <p class="short-description">{{@model.description}}</p>
       <PluginOutlet
-        @connectorTagName="section"
         @name="about-after-description"
         @outletArgs={{lazyHash model=@model}}
       />
@@ -284,7 +283,6 @@ export default class AboutPage extends Component {
           </section>
         {{/if}}
         <PluginOutlet
-          @connectorTagName="section"
           @name="about-after-admins"
           @outletArgs={{lazyHash model=@model}}
         />
@@ -296,7 +294,6 @@ export default class AboutPage extends Component {
           </section>
         {{/if}}
         <PluginOutlet
-          @connectorTagName="section"
           @name="about-after-moderators"
           @outletArgs={{lazyHash model=@model}}
         />

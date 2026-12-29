@@ -4,7 +4,7 @@ module DiscourseAi
   module Discoveries
     class EntryPoint
       def inject_into(plugin)
-        UserUpdater::OPTION_ATTR.push(:ai_ask_ai_default)
+        plugin.register_editable_user_option(:ai_ask_ai_default)
 
         %i[user_option current_user_option].each do |serializer|
           plugin.add_to_serializer(
@@ -16,6 +16,7 @@ module DiscourseAi
 
         plugin.register_topic_custom_field_type(ContinueConversation::TOPIC_SOURCES_FIELD, :json)
 
+        # These callbacks outlive reloads; short names would use the stale namespace.
         # A conversation continued from a combined search lists the topics it
         # cites in place of the timeline.
         plugin.add_to_serializer(
@@ -23,7 +24,9 @@ module DiscourseAi
           :ai_search_conversation,
           include_condition: -> do
             object.topic.private_message? &&
-              object.topic.custom_fields[ContinueConversation::TOPIC_REQUEST_ID_FIELD].present?
+              object.topic.custom_fields[
+                DiscourseAi::Discoveries::ContinueConversation::TOPIC_REQUEST_ID_FIELD
+              ].present?
           end,
         ) { true }
 
@@ -33,9 +36,13 @@ module DiscourseAi
           :ai_search_cited_topics,
           include_condition: -> do
             object.topic.private_message? &&
-              object.topic.custom_fields[ContinueConversation::TOPIC_REQUEST_ID_FIELD].present?
+              object.topic.custom_fields[
+                DiscourseAi::Discoveries::ContinueConversation::TOPIC_REQUEST_ID_FIELD
+              ].present?
           end,
-        ) { CitedTopics.new(topic: object.topic, guardian: scope).as_json }
+        ) do
+          DiscourseAi::Discoveries::CitedTopics.new(topic: object.topic, guardian: scope).as_json
+        end
       end
     end
   end

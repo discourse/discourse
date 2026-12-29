@@ -13,6 +13,7 @@ export default class NewCategorySetup extends DiscourseRoute {
 
   afterModel(model) {
     this.categoryTypeChooser.allTypes = model.types;
+    this.categoryTypeChooser.nameConflicts = model.name_conflicts ?? {};
 
     if (this.categoryTypeChooser.allTypes.length === 1) {
       const type = this.categoryTypeChooser.allTypes[0];

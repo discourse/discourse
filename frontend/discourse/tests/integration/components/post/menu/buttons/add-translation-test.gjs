@@ -31,7 +31,7 @@ module(
       });
 
       this.post = post;
-      this.set("post", post);
+      this.post = post;
 
       // positive case for menu to always show
       this.siteSettings.content_localization_enabled = true;
@@ -179,7 +179,7 @@ module(
           "translation locales use readable names"
         );
       assert.deepEqual(
-        formKit(".post-translations-modal__post-language")
+        await formKit(".post-translations-modal__post-language")
           .field("locale")
           .options(),
         ["__NONE__", "en", "fr", "de"],

@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import EmberObject, { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
@@ -18,8 +18,10 @@ import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-s
 import DDateInput from "discourse/ui-kit/d-date-input";
 import DDateTimeInput from "discourse/ui-kit/d-date-time-input";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
-import { MAX_HOSTS } from "../../lib/constants.js";
+import { MAX_HOSTS, MAX_REMINDERS } from "../../lib/constants.js";
 import { recurrenceContext } from "../../lib/event-recurrence.js";
 import {
   allDayTransition,
@@ -73,10 +75,7 @@ export default class PostEventBuilder extends Component {
   }
 
   get recurrenceUntil() {
-    return (
-      this.event.recurrenceUntil &&
-      moment(this.event.recurrenceUntil).tz(this.event.timezone || "UTC")
-    );
+    return eventDateInTimezone(this.event.recurrenceUntil, this.event.timezone);
   }
 
   get event() {
@@ -147,6 +146,7 @@ export default class PostEventBuilder extends Component {
       endsAt: this.endsAt,
       recurrence: this.event.recurrence,
       recurrenceUntil: this.event.recurrenceUntil,
+      timezone: this.event.timezone,
     });
   }
 
@@ -203,7 +203,7 @@ export default class PostEventBuilder extends Component {
   }
 
   get addReminderDisabled() {
-    return this.event.reminders?.length >= 5;
+    return this.event.reminders?.length >= MAX_REMINDERS;
   }
 
   get showChat() {
@@ -244,6 +244,7 @@ export default class PostEventBuilder extends Component {
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
       livestream: !!this.event.livestream,
+      allowAnonymousLivestream: !!this.event.allowAnonymousLivestream,
       minimal: !!this.event.minimal,
       url: this.event.url ?? null,
       recording: this.event.recordingUrl ?? null,
@@ -273,6 +274,14 @@ export default class PostEventBuilder extends Component {
   syncFieldToEvent(field, value, { set }) {
     set(field, value);
     this.event[field] = value;
+  }
+
+  @action
+  syncLivestream(value, { set }) {
+    this.syncFieldToEvent("livestream", value, { set });
+    if (!value) {
+      this.syncFieldToEvent("allowAnonymousLivestream", false, { set });
+    }
   }
 
   @action
@@ -345,13 +354,13 @@ export default class PostEventBuilder extends Component {
   @action
   handleTimezoneChange(value, { set }) {
     set("timezone", value);
-    // setNewTimezone re-anchors startsAt/endsAt in the new zone.
+    // setNewTimezone re-anchors the dates in the new zone.
     this.setNewTimezone(value);
   }
 
   @action
-  handleReminderFieldChange(field, index, value, { set }) {
-    set(field, value);
+  handleReminderFieldChange(field, index, value, { set, name }) {
+    set(name, value);
     if (!this.event.reminders?.[index]) {
       return;
     }
@@ -399,6 +408,7 @@ export default class PostEventBuilder extends Component {
     this.event.showLocalTime = state.showLocalTime;
     this.event.chatEnabled = state.chatEnabled;
     this.event.livestream = state.livestream;
+    this.event.allowAnonymousLivestream = state.allowAnonymousLivestream;
     this.event.minimal = state.minimal;
     this.event.url = state.url;
     this.event.recordingUrl = state.recording;
@@ -562,24 +572,32 @@ export default class PostEventBuilder extends Component {
     if (!until) {
       this.event.recurrenceUntil = null;
     } else {
-      this.event.recurrenceUntil = moment(until).endOf("day").toDate();
+      // The picked day is read back in the event's timezone.
+      this.event.recurrenceUntil = eventDateInTimezone(
+        until.format("YYYY-MM-DD"),
+        this.event.timezone
+      )
+        .endOf("day")
+        .toDate();
     }
   }
 
   @action
   setNewTimezone(newTz) {
+    const until = this.recurrenceUntil;
+    // Without a timezone the event is read as UTC.
+    const tz = newTz || "UTC";
     this.event.timezone = newTz;
     this.event.startsAt = moment.tz(
       this.startsAt.format("YYYY-MM-DDTHH:mm"),
-      newTz
+      tz
     );
     this.event.endsAt = this.endsAt
-      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), newTz)
+      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), tz)
       : null;
-    this.startsAt = moment(this.event.startsAt).tz(newTz);
-    this.endsAt = this.event.endsAt
-      ? moment(this.event.endsAt).tz(newTz)
-      : null;
+    this.startsAt = moment(this.event.startsAt).tz(tz);
+    this.endsAt = this.event.endsAt ? moment(this.event.endsAt).tz(tz) : null;
+    this.setRecurrenceUntil(until);
   }
 
   @action
@@ -592,7 +610,7 @@ export default class PostEventBuilder extends Component {
       });
 
       if (confirmResult) {
-        const result = await this.args.model.onDelete();
+        const result = await this.args.model.onDelete(this.event);
         if (result) {
           this.args.closeModal();
         }
@@ -678,6 +696,7 @@ export default class PostEventBuilder extends Component {
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
       livestream: !!this.event.livestream,
+      allowAnonymousLivestream: !!this.event.allowAnonymousLivestream,
       recordingUrl: this.event.recordingUrl ?? "",
       attendanceMode: this.attendanceMode,
       maxAttendees: this.event.maxAttendees ?? null,
@@ -709,8 +728,7 @@ export default class PostEventBuilder extends Component {
 
   #resetInvalidLivestream(set) {
     if (!isLivestreamUrl(this.#livestreamSource(), this.siteSettings)) {
-      set("livestream", false);
-      this.event.livestream = false;
+      this.syncLivestream(false, { set });
     }
   }
 
@@ -770,7 +788,6 @@ export default class PostEventBuilder extends Component {
               as |form|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="post-event-builder-form"
                 @outletArgs={{lazyHash event=@model.event form=form}}
               >
@@ -900,7 +917,7 @@ export default class PostEventBuilder extends Component {
                   <form.Field
                     @format="full"
                     @name="livestream"
-                    @onSet={{fn this.syncFieldToEvent "livestream"}}
+                    @onSet={{this.syncLivestream}}
                     @title={{i18n
                       "discourse_post_event.builder_modal.livestream.label"
                     }}
@@ -913,6 +930,24 @@ export default class PostEventBuilder extends Component {
                       }}
                     </field.Control>
                   </form.Field>
+
+                  {{#if this.event.livestream}}
+                    <form.Field
+                      @format="full"
+                      @name="allowAnonymousLivestream"
+                      @onSet={{fn
+                        this.syncFieldToEvent
+                        "allowAnonymousLivestream"
+                      }}
+                      @title={{i18n
+                        "discourse_post_event.allow_anonymous_livestream"
+                      }}
+                      @type="checkbox"
+                      as |field|
+                    >
+                      <field.Control />
+                    </form.Field>
+                  {{/if}}
                 {{/if}}
 
                 {{#if this.showRecording}}
@@ -1079,11 +1114,27 @@ export default class PostEventBuilder extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <UserChooser
-                      @onChange={{field.set}}
-                      @options={{hash maximum=MAX_HOSTS}}
-                      @value={{field.value}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectUser
+                        @describedBy={{field.describedBy}}
+                        @disabled={{field.disabled}}
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @maximum={{MAX_HOSTS}}
+                        @multiple={{true}}
+                        @onChange={{field.set}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      <UserChooser
+                        @onChange={{field.set}}
+                        @options={{hash maximum=MAX_HOSTS}}
+                        @value={{field.value}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 
@@ -1099,11 +1150,25 @@ export default class PostEventBuilder extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <TimezoneInput
-                      @none="discourse_post_event.builder_modal.timezone.remove_timezone"
-                      @onChange={{field.set}}
-                      @value={{field.value}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectTimezone
+                        @clearMode="button"
+                        @describedBy={{field.describedBy}}
+                        @id={{field.id}}
+                        @identifier="post-event-timezone"
+                        @invalid={{if field.error true false}}
+                        @onChange={{field.set}}
+                        @showCurrentTime={{false}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      <TimezoneInput
+                        @none="discourse_post_event.builder_modal.timezone.remove_timezone"
+                        @onChange={{field.set}}
+                        @value={{field.value}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 
@@ -1155,13 +1220,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderTypes as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderTypes}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <collection.Field
@@ -1198,13 +1261,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderUnits as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderUnits}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <div class="reminder-period">
@@ -1247,13 +1308,16 @@ export default class PostEventBuilder extends Component {
                   @type="select"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.availableRecurrences as |rec|}}
-                      <select.Option
-                        @value={{rec.id}}
-                      >{{rec.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @nonePlaceholder={{if
+                      this.siteSettings.enable_new_select_controls
+                      (i18n
+                        "discourse_post_event.builder_modal.recurrence.none"
+                      )
+                    }}
+                    @options={{this.availableRecurrences}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if @model.event.recurrence}}
@@ -1267,7 +1331,6 @@ export default class PostEventBuilder extends Component {
                     <DDateInput
                       @date={{this.recurrenceUntil}}
                       @onChange={{this.setRecurrenceUntil}}
-                      @timezone={{@model.event.timezone}}
                     />
                   </form.Container>
                 {{/if}}
@@ -1293,7 +1356,6 @@ export default class PostEventBuilder extends Component {
 
                 {{#if this.allowedCustomFields.length}}
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="discourse-post-event-builder-custom-fields"
                     @outletArgs={{lazyHash event=@model.event form=form}}
                   >

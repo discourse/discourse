@@ -1,7 +1,10 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, find, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import loadAccessibleName from "discourse/lib/load-accessible-name";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Site Texts", function (needs) {
   needs.user();
@@ -66,6 +69,67 @@ acceptance("Admin - Site Texts", function (needs) {
     assert.dom(".revert-site-text").doesNotExist();
   });
 
+  test("keeps preview tabs above the text and Edit beside it", async function (assert) {
+    pretender.get("/admin/customize/site_texts", () =>
+      response({
+        site_texts: [
+          {
+            id: "sample.customized",
+            value: "Default text",
+            override_value: "Custom text 猫",
+            preview_default: "Default text",
+            overridden: true,
+            status: "up_to_date",
+          },
+        ],
+        extras: {},
+      })
+    );
+
+    await visit("/admin/customize/site_texts");
+
+    assert
+      .dom(".site-text__header .site-text-id")
+      .hasText("sample.customized", "the key is in the header");
+    assert
+      .dom('.site-text__header [role="tablist"]')
+      .exists("the tabs are in the header");
+    function assertPreviewAlignment() {
+      const header = find(".site-text__header").getBoundingClientRect();
+      const preview = find(".site-text-value").getBoundingClientRect();
+      const edit = find(".site-text-edit").getBoundingClientRect();
+
+      assert.true(
+        Math.abs(header.right - preview.right) < 1,
+        "the header ends at the text box edge, not the Edit column"
+      );
+      assert.true(
+        Math.abs(edit.top - preview.top) < 1,
+        "Edit aligns with the top of the text box"
+      );
+    }
+
+    assertPreviewAlignment();
+    assert
+      .dom(".site-text-value")
+      .hasText("Custom text 猫", "the customized text is shown first");
+
+    await click('.site-text [role="tab"]:last-child');
+
+    assert
+      .dom(".site-text-value")
+      .hasText("Default text", "the default text replaces the customized text");
+    assertPreviewAlignment();
+
+    await click(".site-text-edit");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/site_texts/sample.customized?locale=en",
+      "Edit opens the same string"
+    );
+  });
+
   test("save button disabled state", async function (assert) {
     await visit("/admin/customize/site_texts");
 
@@ -114,6 +178,53 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
       }
       return helper.response({ site_texts: texts, extras: {} });
     });
+  });
+
+  test("theme locale-file runtime arguments do not show invalid placeholder warnings", async function (assert) {
+    const id = "js.theme_translations.7.greeting";
+    pretender.get(`/admin/customize/site_texts/${id}`, () =>
+      response({
+        site_text: {
+          id,
+          value: "Welcome %{name}",
+          status: "up_to_date",
+          overridden: true,
+          default_text: "Welcome",
+          interpolation_keys: null,
+        },
+      })
+    );
+
+    await visit(`/admin/customize/site_texts/${id}?locale=en`);
+    await fillIn(".site-text-value", "Hello %{name}");
+
+    assert.dom(".interpolation-keys").doesNotExist();
+    assert.dom(".save-changes").isEnabled();
+  });
+
+  test("acknowledging an unknown baseline preserves the customized text", async function (assert) {
+    pretender.get("/admin/customize/site_texts/sample.legacy", () =>
+      response({
+        site_text: {
+          id: "sample.legacy",
+          value: "Custom text",
+          status: "unknown",
+          overridden: true,
+          default_text: "Original text",
+          interpolation_keys: [],
+        },
+      })
+    );
+    pretender.put(
+      "/admin/customize/site_texts/sample.legacy/dismiss_outdated",
+      () => response({})
+    );
+    await visit("/admin/customize/site_texts/sample.legacy?locale=en");
+    assert.dom(".edit-site-text__unknown").exists();
+    assert.dom(".edit-site-text__default p").hasText("Original text");
+    await click(".edit-site-text__unknown button");
+    assert.dom(".edit-site-text__unknown").doesNotExist();
+    assert.dom(".site-text-value").hasValue("Custom text");
   });
 
   test("reverting invalid text clears its warning and restores the default preview", async function (assert) {
@@ -205,5 +316,112 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
       .dom(".site-text-search")
       .hasValue("sample", "reset preserves search");
     assert.dom(".site-text").exists({ count: 3 }, "reset restores all rows");
+  });
+});
+
+acceptance("Admin - Site Texts | new select controls", function (needs) {
+  needs.user();
+  needs.settings({
+    enable_new_select_controls: true,
+    default_locale: "en",
+    available_locales: [
+      {
+        name: "English",
+        value: "en",
+        native_name: "English",
+        localized_name: "English",
+      },
+      {
+        name: "French (Français)",
+        value: "fr",
+        native_name: "Français",
+        localized_name: "French",
+      },
+    ],
+  });
+
+  test("searches the texts of the language picked", async function (assert) {
+    await visit("/admin/customize/site_texts?q=Test");
+    const select = dSelect(".locale-search");
+
+    assert
+      .dom(select.combobox())
+      .hasAria("labelledby", "site-text-language-label");
+    assert.dSelect(".locale-search").hasValue("en");
+
+    await select.open();
+
+    assert
+      .dom(".d-select-locale__native", select.optionElement("fr"))
+      .hasText("Français");
+
+    await select.select("fr");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/site_texts?locale=fr&q=Test"
+    );
+  });
+
+  test("searches the texts of the theme picked", async function (assert) {
+    const requested = [];
+    pretender.get("/admin/customize/site_texts", (request) => {
+      requested.push(request.queryParams.theme_id);
+      return response({
+        site_texts: [],
+        extras: {
+          themes: [
+            { id: 7, name: "Midnight", enabled: true },
+            { id: 12, name: "Midnight", enabled: false },
+          ],
+        },
+      });
+    });
+
+    await visit("/admin/customize/site_texts?q=Test");
+    await click(".d-filter-controls__toggle-filters");
+
+    const select = dSelect(".theme-search");
+    assert
+      .dom(select.combobox())
+      .hasAria("labelledby", "site-text-theme-label");
+    assert
+      .dSelect(".theme-search")
+      .hasLabel(i18n("admin.site_text.all_themes"));
+
+    await select.open();
+    assert
+      .dom(select.optionElement(""))
+      .hasText(i18n("admin.site_text.all_themes"), "the none row has no id");
+    assert
+      .dom(".site-text-theme-option__disabled", select.optionElement(7))
+      .doesNotExist("an enabled theme has no badge");
+    assert
+      .dom(".site-text-theme-option__disabled", select.optionElement(12))
+      .hasText(i18n("admin.site_text.theme_disabled"));
+    assert
+      .dom(".site-text-theme-option__id", select.optionElement(12))
+      .hasText("#12");
+
+    const accessibleName = await loadAccessibleName();
+    assert.strictEqual(
+      accessibleName(select.optionElement(12)),
+      "Midnight Disabled ID 12",
+      "a screen reader hears what the number is"
+    );
+
+    await select.select(12);
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/site_texts?q=Test&theme_id=12"
+    );
+    assert.strictEqual(requested.at(-1), "12");
+
+    await select.selectNone();
+    assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
+
+    await visit("/admin/customize/site_texts?theme_id=7");
+
+    assert.dSelect(".theme-search").hasLabel("Midnight #7");
   });
 });

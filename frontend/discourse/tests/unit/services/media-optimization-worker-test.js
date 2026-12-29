@@ -2,14 +2,16 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 
-function imageFile(id) {
+function imageFile(id, overrides = {}) {
+  const type = overrides.type ?? "image/jpeg";
   return {
     id,
     name: `${id}.jpg`,
-    type: "image/jpeg",
+    type,
     size: 1024,
     // Blob#arrayBuffer settles in real time, outside the fake clock
-    data: { type: "image/jpeg", arrayBuffer: async () => new ArrayBuffer(8) },
+    data: { type, arrayBuffer: async () => new ArrayBuffer(8) },
+    ...overrides,
   };
 }
 
@@ -174,5 +176,89 @@ module("Unit | Service | media-optimization-worker", function (hooks) {
     this.owner.lookup("service:app-events").trigger("composer:closed");
     await this.clock.tickAsync(0);
     assert.true(pending.settled, "the upload is not left hanging");
+  });
+
+  test("converts JXL and HEIC files by default", async function (assert) {
+    this.service.optimizeImage(
+      imageFile("photo-jxl", { name: "photo.jxl", type: "image/jxl" })
+    );
+    this.service.optimizeImage(
+      imageFile("photo-heic", { name: "photo.heic", type: "image/heic" })
+    );
+    await this.clock.tickAsync(0);
+
+    assert.strictEqual(
+      this.workers[0].postMessage.callCount,
+      2,
+      "posts both files to the worker"
+    );
+    assert.strictEqual(
+      this.workers[0].postMessage.firstCall.args[0].type,
+      "convert",
+      "sends JXL files for conversion"
+    );
+    assert.strictEqual(
+      this.workers[0].postMessage.firstCall.args[0].fileId,
+      "photo-jxl",
+      "preserves the JXL fileId"
+    );
+    assert.strictEqual(
+      this.workers[0].postMessage.secondCall.args[0].type,
+      "convert",
+      "sends HEIC files for conversion"
+    );
+    assert.strictEqual(
+      this.workers[0].postMessage.secondCall.args[0].fileId,
+      "photo-heic",
+      "preserves the HEIC fileId"
+    );
+  });
+
+  test("converts GIF files at or above the threshold and skips smaller ones", async function (assert) {
+    this.owner.lookup(
+      "service:site-settings"
+    ).composer_media_optimization_gif_conversion_threshold = 1000;
+
+    await this.service.optimizeImage(
+      imageFile("small-gif", {
+        name: "small.gif",
+        type: "image/gif",
+        size: 500,
+      })
+    );
+    assert.strictEqual(
+      this.workers.length,
+      0,
+      "skips GIFs smaller than the threshold without starting a worker"
+    );
+
+    this.service.optimizeImage(
+      imageFile("large-gif", {
+        name: "large.gif",
+        type: "image/gif",
+        size: 1000,
+      })
+    );
+    await this.clock.tickAsync(0);
+
+    assert.strictEqual(
+      this.workers.length,
+      1,
+      "starts a worker for GIFs meeting the threshold"
+    );
+    assert.true(
+      this.workers[0].postMessage.calledOnce,
+      "posts the large GIF to the worker"
+    );
+    assert.strictEqual(
+      this.workers[0].postMessage.firstCall.args[0].type,
+      "convertAnimated",
+      "sends the large GIF as convertAnimated"
+    );
+    assert.strictEqual(
+      this.workers[0].postMessage.firstCall.args[0].fileId,
+      "large-gif",
+      "preserves the GIF fileId"
+    );
   });
 });

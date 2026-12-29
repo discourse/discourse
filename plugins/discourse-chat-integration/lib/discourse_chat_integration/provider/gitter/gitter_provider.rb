@@ -19,7 +19,15 @@ module DiscourseChatIntegration
 
       def self.trigger_notification(post, channel, rule)
         message = gitter_message(post)
-        response = Net::HTTP.post_form(URI(channel.data["webhook_url"]), message: message)
+        uri = URI(channel.data["webhook_url"])
+        request = FinalDestination::HTTP::Post.new(uri)
+        request.set_form_data(message: message)
+        response =
+          FinalDestination::HTTP.start(
+            uri.hostname,
+            uri.port,
+            use_ssl: uri.scheme == "https",
+          ) { |http| http.request(request) }
         unless response.kind_of? Net::HTTPSuccess
           error_key = nil
           raise DiscourseChatIntegration::ProviderError.new info: {

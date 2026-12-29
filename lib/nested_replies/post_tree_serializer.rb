@@ -38,6 +38,7 @@ module NestedReplies
       post.topic = @topic
       serializer = PostSerializer.new(post, scope: @guardian, root: false)
       serializer.topic_view = @topic_view
+      serializer.base_can_act_opts = base_can_act_opts if @topic_view
       serializer.notice_created_by_users = post_notice_created_by_users if @guardian.is_staff?
       json = serializer.as_json
 
@@ -74,11 +75,14 @@ module NestedReplies
       json
     end
 
-    def serialize_tree(post, children_map, reply_counts, descendant_counts = {})
+    def serialize_tree(post, children_map, reply_counts, descendant_counts = {}, seen = Set.new)
+      # A reply_to_post_number cycle would otherwise make this recursion unbounded.
+      seen << post.post_number
       node = serialize_post(post, reply_counts, descendant_counts)
-      children = children_map[post.post_number] || []
+      children =
+        (children_map[post.post_number] || []).reject { |child| seen.include?(child.post_number) }
       node[:children] = children.map do |child|
-        serialize_tree(child, children_map, reply_counts, descendant_counts)
+        serialize_tree(child, children_map, reply_counts, descendant_counts, seen)
       end
       node
     end
@@ -97,9 +101,19 @@ module NestedReplies
       end
     end
 
+    def base_can_act_opts
+      @base_can_act_opts ||=
+        PostStreamSerializerMixin.build_base_can_act_opts(@topic_view, @guardian)
+    end
+
     def topic_view_json
       @topic_view_json ||=
-        TopicViewSerializer.new(@topic_view, scope: @guardian, root: false).as_json
+        TopicViewSerializer.new(
+          @topic_view,
+          scope: @guardian,
+          root: false,
+          skip_post_stream: true,
+        ).as_json
     end
 
     def post_notice_created_by_users

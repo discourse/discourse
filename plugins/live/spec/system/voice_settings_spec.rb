@@ -3,6 +3,8 @@
 require_relative "../support/live_fake_media"
 
 describe "Voice settings" do
+  with_select_controls(false)
+
   fab!(:user)
   fab!(:admin)
   fab!(:room) { Fabricate(:live_room, name: "Live Room", creator: admin, public: true) }
@@ -31,7 +33,7 @@ describe "Voice settings" do
     expect(page).to have_css(".live-voice-settings-modal")
   end
 
-  it "offers the audio processing controls" do
+  it "offers audio processing controls and toggles echo cancellation independently" do
     join_room
     open_voice_settings
 
@@ -40,11 +42,6 @@ describe "Voice settings" do
       expect(page).to have_content(I18n.t("js.live.voice_settings.echo_cancellation"))
       expect(page).to have_content(I18n.t("js.live.voice_settings.auto_gain_control"))
     end
-  end
-
-  it "toggles echo cancellation and automatic gain control" do
-    join_room
-    open_voice_settings
 
     ec_toggle =
       PageObjects::Components::DToggleSwitch.new(".live-voice-settings__echo-cancellation-toggle")

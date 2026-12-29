@@ -1,9 +1,18 @@
 import EmberObject from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
-import { click, render, settled, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  focus,
+  render,
+  settled,
+  triggerKeyEvent,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import Poll from "discourse/plugins/poll/discourse/components/poll";
 
@@ -42,58 +51,56 @@ module("Component | Poll", function (hooks) {
   });
 
   test("valid ranks with which you can vote", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-        polls_votes: {
-          poll: [
-            {
-              digest: "1f972d1df351de3ce35a787c89faad29",
-              rank: 1,
-            },
-            {
-              digest: "d7ebc3a9beea2e680815a1e4f57d6db6",
-              rank: 2,
-            },
-            {
-              digest: "6c986ebcde3d5822a6e91a695c388094",
-              rank: 3,
-            },
-          ],
-        },
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "ranked_choice",
-        status: "open",
-        results: "on_close",
-        options: [
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+      polls_votes: {
+        poll: [
           {
-            id: "1f972d1df351de3ce35a787c89faad29",
-            html: "this",
-            votes: 0,
+            digest: "1f972d1df351de3ce35a787c89faad29",
             rank: 1,
           },
           {
-            id: "d7ebc3a9beea2e680815a1e4f57d6db6",
-            html: "that",
-            votes: 0,
+            digest: "d7ebc3a9beea2e680815a1e4f57d6db6",
             rank: 2,
           },
           {
-            id: "6c986ebcde3d5822a6e91a695c388094",
-            html: "other",
-            votes: 0,
+            digest: "6c986ebcde3d5822a6e91a695c388094",
             rank: 3,
           },
         ],
-        voters: 0,
-        chart_type: "bar",
-      }),
+      },
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "ranked_choice",
+      status: "open",
+      results: "on_close",
+      options: [
+        {
+          id: "1f972d1df351de3ce35a787c89faad29",
+          html: "this",
+          votes: 0,
+          rank: 1,
+        },
+        {
+          id: "d7ebc3a9beea2e680815a1e4f57d6db6",
+          html: "that",
+          votes: 0,
+          rank: 2,
+        },
+        {
+          id: "6c986ebcde3d5822a6e91a695c388094",
+          html: "other",
+          votes: 0,
+          rank: 3,
+        },
+      ],
+      voters: 0,
+      chart_type: "bar",
     });
 
     await render(
@@ -132,42 +139,40 @@ module("Component | Poll", function (hooks) {
   });
 
   test("invalid ranks with which you cannot vote", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "ranked_choice",
+      status: "open",
+      results: "always",
+      options: [
+        {
+          id: "1f972d1df351de3ce35a787c89faad29",
+          html: "this",
+          votes: 0,
+          rank: 0,
         },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "ranked_choice",
-        status: "open",
-        results: "always",
-        options: [
-          {
-            id: "1f972d1df351de3ce35a787c89faad29",
-            html: "this",
-            votes: 0,
-            rank: 0,
-          },
-          {
-            id: "d7ebc3a9beea2e680815a1e4f57d6db6",
-            html: "that",
-            votes: 0,
-            rank: 0,
-          },
-          {
-            id: "6c986ebcde3d5822a6e91a695c388094",
-            html: "other",
-            votes: 0,
-            rank: 0,
-          },
-        ],
-        voters: 0,
-        chart_type: "bar",
-      }),
+        {
+          id: "d7ebc3a9beea2e680815a1e4f57d6db6",
+          html: "that",
+          votes: 0,
+          rank: 0,
+        },
+        {
+          id: "6c986ebcde3d5822a6e91a695c388094",
+          html: "other",
+          votes: 0,
+          rank: 0,
+        },
+      ],
+      voters: 0,
+      chart_type: "bar",
     });
 
     await render(
@@ -202,26 +207,24 @@ module("Component | Poll", function (hooks) {
   });
 
   test("shows vote", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "regular",
-        status: "closed",
-        results: "always",
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 1,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "regular",
+      status: "closed",
+      results: "always",
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 1,
+      chart_type: "bar",
     });
 
     await render(
@@ -233,26 +236,24 @@ module("Component | Poll", function (hooks) {
   });
 
   test("does not show results after voting when results are to be shown only on closed", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "regular",
-        status: "open",
-        results: "on_close",
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes" },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no" },
-        ],
-        voters: 1,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "regular",
+      status: "open",
+      results: "on_close",
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes" },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no" },
+      ],
+      voters: 1,
+      chart_type: "bar",
     });
 
     await render(
@@ -264,33 +265,31 @@ module("Component | Poll", function (hooks) {
   });
 
   test("does not render an empty ranked choice outcome to a non-staff voter on staff_only polls", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-        polls_votes: {
-          poll: [
-            { digest: "1f972d1df351de3ce35a787c89faad29", rank: 1 },
-            { digest: "d7ebc3a9beea2e680815a1e4f57d6db6", rank: 2 },
-          ],
-        },
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "ranked_choice",
-        status: "open",
-        results: "staff_only",
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "this", rank: 1 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "that", rank: 2 },
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+      polls_votes: {
+        poll: [
+          { digest: "1f972d1df351de3ce35a787c89faad29", rank: 1 },
+          { digest: "d7ebc3a9beea2e680815a1e4f57d6db6", rank: 2 },
         ],
-        voters: 1,
-        chart_type: "bar",
-        // no ranked_choice_outcome — the server withholds it from non-staff
-      }),
+      },
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "ranked_choice",
+      status: "open",
+      results: "staff_only",
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "this", rank: 1 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "that", rank: 2 },
+      ],
+      voters: 1,
+      chart_type: "bar",
+      // no ranked_choice_outcome — the server withholds it from non-staff
     });
 
     await render(
@@ -315,26 +314,24 @@ module("Component | Poll", function (hooks) {
   });
 
   test("can vote", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "regular",
-        status: "open",
-        results: "always",
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 0,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "regular",
+      status: "open",
+      results: "always",
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 0,
+      chart_type: "bar",
     });
 
     await render(
@@ -356,27 +353,25 @@ module("Component | Poll", function (hooks) {
   });
 
   test("cannot vote if not member of the right group", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "regular",
-        status: "open",
-        results: "always",
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 0,
-        chart_type: "bar",
-        groups: "foo",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "regular",
+      status: "open",
+      results: "always",
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 0,
+      chart_type: "bar",
+      groups: "foo",
     });
 
     await render(
@@ -396,31 +391,29 @@ module("Component | Poll", function (hooks) {
   });
 
   test("keeps the voting view after the poll component is re-rendered", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-        polls_votes: {
-          poll: ["1f972d1df351de3ce35a787c89faad29"],
-        },
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "multiple",
-        status: "open",
-        results: "always",
-        min: 1,
-        max: 2,
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 1,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+      polls_votes: {
+        poll: ["1f972d1df351de3ce35a787c89faad29"],
+      },
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "multiple",
+      status: "open",
+      results: "always",
+      min: 1,
+      max: 2,
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 1,
+      chart_type: "bar",
     });
 
     await render(
@@ -449,28 +442,26 @@ module("Component | Poll", function (hooks) {
   });
 
   test("keeps an uncommitted selection after the poll component is re-rendered", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "multiple",
-        status: "open",
-        results: "always",
-        min: 1,
-        max: 2,
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 0,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "multiple",
+      status: "open",
+      results: "always",
+      min: 1,
+      max: 2,
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 0,
+      chart_type: "bar",
     });
 
     await render(
@@ -499,32 +490,30 @@ module("Component | Poll", function (hooks) {
   });
 
   test("ignores a stale hidden-results toggle on a closed poll", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-        polls_votes: {
-          poll: ["1f972d1df351de3ce35a787c89faad29"],
-        },
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "multiple",
-        status: "closed",
-        results: "always",
-        min: 1,
-        max: 2,
-        showResultsToggle: false,
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 1,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+      polls_votes: {
+        poll: ["1f972d1df351de3ce35a787c89faad29"],
+      },
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "multiple",
+      status: "closed",
+      results: "always",
+      min: 1,
+      max: 2,
+      showResultsToggle: false,
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 1,
+      chart_type: "bar",
     });
 
     await render(
@@ -538,32 +527,30 @@ module("Component | Poll", function (hooks) {
   });
 
   test("does not mutate the saved vote when toggling an uncast option", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-        polls_votes: {
-          poll: ["1f972d1df351de3ce35a787c89faad29"],
-        },
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "multiple",
-        status: "open",
-        results: "always",
-        min: 1,
-        max: 2,
-        showResultsToggle: false,
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 1,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+      polls_votes: {
+        poll: ["1f972d1df351de3ce35a787c89faad29"],
+      },
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "multiple",
+      status: "open",
+      results: "always",
+      min: 1,
+      max: 2,
+      showResultsToggle: false,
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 1 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 1,
+      chart_type: "bar",
     });
 
     await render(
@@ -582,42 +569,40 @@ module("Component | Poll", function (hooks) {
   });
 
   test("keeps a ranked-choice selection after the poll component is re-rendered", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "ranked_choice",
+      status: "open",
+      results: "always",
+      options: [
+        {
+          id: "1f972d1df351de3ce35a787c89faad29",
+          html: "this",
+          votes: 0,
+          rank: 0,
         },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "ranked_choice",
-        status: "open",
-        results: "always",
-        options: [
-          {
-            id: "1f972d1df351de3ce35a787c89faad29",
-            html: "this",
-            votes: 0,
-            rank: 0,
-          },
-          {
-            id: "d7ebc3a9beea2e680815a1e4f57d6db6",
-            html: "that",
-            votes: 0,
-            rank: 0,
-          },
-          {
-            id: "6c986ebcde3d5822a6e91a695c388094",
-            html: "other",
-            votes: 0,
-            rank: 0,
-          },
-        ],
-        voters: 0,
-        chart_type: "bar",
-      }),
+        {
+          id: "d7ebc3a9beea2e680815a1e4f57d6db6",
+          html: "that",
+          votes: 0,
+          rank: 0,
+        },
+        {
+          id: "6c986ebcde3d5822a6e91a695c388094",
+          html: "other",
+          votes: 0,
+          rank: 0,
+        },
+      ],
+      voters: 0,
+      chart_type: "bar",
     });
 
     await render(
@@ -647,28 +632,26 @@ module("Component | Poll", function (hooks) {
   });
 
   test("keeps an uncommitted selection across a server poll refresh and re-render", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-      }),
-      poll: trackedObject({
-        name: "poll",
-        type: "multiple",
-        status: "open",
-        results: "always",
-        min: 1,
-        max: 2,
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 0,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "multiple",
+      status: "open",
+      results: "always",
+      min: 1,
+      max: 2,
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 0,
+      chart_type: "bar",
     });
 
     await render(
@@ -707,27 +690,25 @@ module("Component | Poll", function (hooks) {
   });
 
   test("voting on a multiple poll with no min attribute", async function (assert) {
-    this.setProperties({
-      post: EmberObject.create({
-        id: 42,
-        topic: {
-          archived: false,
-        },
-        user_id: 29,
-      }),
-      poll: EmberObject.create({
-        name: "poll",
-        type: "multiple",
-        status: "open",
-        results: "always",
-        max: 2,
-        options: [
-          { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
-          { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
-        ],
-        voters: 0,
-        chart_type: "bar",
-      }),
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = EmberObject.create({
+      name: "poll",
+      type: "multiple",
+      status: "open",
+      results: "always",
+      max: 2,
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "yes", votes: 0 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "no", votes: 0 },
+      ],
+      voters: 0,
+      chart_type: "bar",
     });
     await render(
       <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
@@ -1046,3 +1027,263 @@ module("Component | Poll", function (hooks) {
     assert.dom(".poll-buttons .amend-vote").exists();
   });
 });
+
+module("Component | Poll | ranked choice focus", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    this.post = EmberObject.create({
+      id: 42,
+      topic: { archived: false },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "ranked_choice",
+      status: "open",
+      results: "always",
+      options: [
+        {
+          id: "1f972d1df351de3ce35a787c89faad29",
+          html: "this",
+          votes: 0,
+          rank: 0,
+        },
+        {
+          id: "d7ebc3a9beea2e680815a1e4f57d6db6",
+          html: "that",
+          votes: 0,
+          rank: 0,
+        },
+        {
+          id: "6c986ebcde3d5822a6e91a695c388094",
+          html: "other",
+          votes: 0,
+          rank: 0,
+        },
+      ],
+      voters: 0,
+      chart_type: "bar",
+    });
+  });
+
+  const THIS =
+    ".ranked-choice-poll-option[data-poll-option-id='1f972d1df351de3ce35a787c89faad29']";
+
+  test("ranking an option keeps focus on that option's rank", async function (assert) {
+    await render(
+      <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+    );
+
+    await focus(`${THIS} button`);
+    await click(`${THIS} button`);
+    await click(".dropdown-menu__item:nth-child(2) button");
+
+    assert
+      .dom(`${THIS}[data-poll-option-rank='1']`)
+      .exists("the option is ranked");
+    assert.strictEqual(
+      document.activeElement.closest(".ranked-choice-poll-option")?.dataset
+        .pollOptionId,
+      "1f972d1df351de3ce35a787c89faad29",
+      "focus stays with the option that was ranked"
+    );
+  });
+
+  test("ranking an option keeps its row, rather than rebuilding it", async function (assert) {
+    await render(
+      <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+    );
+    const row = find(THIS);
+
+    await click(`${THIS} button`);
+    await click(".dropdown-menu__item:nth-child(2) button");
+
+    assert.strictEqual(find(THIS), row);
+    assert.dom(`${THIS}[data-poll-option-rank='1']`).exists();
+    assert.dom(`${THIS} button`).hasText("1");
+  });
+});
+
+module(
+  "Component | Poll | ranked choice with new select controls",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+      this.post = EmberObject.create({
+        id: 42,
+        topic: { archived: false },
+        user_id: 29,
+      });
+      this.poll = trackedObject({
+        name: "poll",
+        type: "ranked_choice",
+        status: "open",
+        results: "always",
+        options: [
+          {
+            id: "1f972d1df351de3ce35a787c89faad29",
+            html: "this",
+            votes: 0,
+            rank: 0,
+          },
+          {
+            id: "d7ebc3a9beea2e680815a1e4f57d6db6",
+            html: "that",
+            votes: 0,
+            rank: 0,
+          },
+          {
+            id: "6c986ebcde3d5822a6e91a695c388094",
+            html: "other",
+            votes: 0,
+            rank: 0,
+          },
+        ],
+        voters: 0,
+        chart_type: "bar",
+      });
+    });
+
+    const THIS = "1f972d1df351de3ce35a787c89faad29";
+    const THAT = "d7ebc3a9beea2e680815a1e4f57d6db6";
+
+    function rankOf(optionId) {
+      return `.ranked-choice-poll-option[data-poll-option-id='${optionId}'] .d-select`;
+    }
+
+    test("names each rank by its option and starts at Abstain", async function (assert) {
+      await render(
+        <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+      );
+
+      const [captionId] = dSelect(rankOf(THIS))
+        .root()
+        .getAttribute("aria-labelledby")
+        .split(" ");
+      assert.dom(`#${captionId}`).hasText("this");
+      assert.dSelect(rankOf(THIS)).hasValue(0);
+      assert
+        .dSelect(rankOf(THIS))
+        .hasLabel(i18n("poll.options.ranked_choice.abstain"));
+    });
+
+    test("lists Abstain, then each rank, describing both ends", async function (assert) {
+      await render(
+        <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+      );
+      const rank = dSelect(rankOf(THIS));
+      await rank.open();
+
+      assert
+        .dSelect(rank)
+        .hasOptions([0, 1, 2, 3])
+        .hasOptionNames([
+          i18n("poll.options.ranked_choice.abstain"),
+          "1",
+          "2",
+          "3",
+        ])
+        .hasOptionDescription(
+          1,
+          i18n("poll.options.ranked_choice.highest_priority")
+        )
+        .hasNoOptionDescription(2)
+        .hasOptionDescription(
+          3,
+          i18n("poll.options.ranked_choice.lowest_priority")
+        );
+    });
+
+    test("ranks an option, and back to Abstain, deciding whether the vote can be cast", async function (assert) {
+      await render(
+        <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+      );
+      await dSelect(rankOf(THIS)).select(1);
+
+      assert
+        .dom(
+          `.ranked-choice-poll-option[data-poll-option-id='${THIS}'][data-poll-option-rank='1']`
+        )
+        .exists();
+      assert.dSelect(rankOf(THAT)).hasValue(0, "the other options keep theirs");
+      assert.dom(".poll-buttons .cast-votes").isEnabled();
+
+      await dSelect(rankOf(THIS)).select(0);
+
+      assert.dSelect(rankOf(THIS)).hasValue(0);
+      assert.dom(".poll-buttons .cast-votes").isDisabled();
+    });
+
+    test("keeps the rank when Backspace is pressed on it", async function (assert) {
+      await render(
+        <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+      );
+      await dSelect(rankOf(THIS)).select(2);
+      await focus(rankOf(THIS));
+      await triggerKeyEvent(rankOf(THIS), "keydown", "Backspace");
+
+      assert.dSelect(rankOf(THIS)).hasValue(2);
+    });
+
+    test("lists each option as a list item without a tab stop of its own", async function (assert) {
+      await render(
+        <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+      );
+
+      assert
+        .dom(".ranked-choice-poll-options > li.ranked-choice-poll-option")
+        .exists({ count: 3 });
+      assert.dom(".ranked-choice-poll-option").doesNotHaveAttribute("tabindex");
+    });
+
+    test("styles a list item row as the row it replaces, not as a choice to click", async function (assert) {
+      await render(
+        <template>
+          <div class="poll-outer">
+            <Poll @poll={{this.poll}} @post={{this.post}} />
+          </div>
+        </template>
+      );
+      const row = find(
+        `.ranked-choice-poll-option[data-poll-option-id='${THIS}']`
+      );
+
+      assert.strictEqual(
+        getComputedStyle(row).fontSize,
+        getComputedStyle(row.parentElement).fontSize,
+        "the row keeps the poll's text size"
+      );
+      assert.notStrictEqual(
+        getComputedStyle(row).cursor,
+        "pointer",
+        "only the select inside the row is clickable"
+      );
+      assert.notStrictEqual(
+        getComputedStyle(row.querySelector(".option-text")).flexGrow,
+        "1",
+        "the option text doesn't stretch to fill the row"
+      );
+    });
+
+    test("keeps the login button's own look for anonymous users", async function (assert) {
+      this.owner.unregister("service:current-user");
+      await render(
+        <template>
+          <div class="poll-outer">
+            <Poll @poll={{this.poll}} @post={{this.post}} />
+          </div>
+        </template>
+      );
+      const button = find(".ranked-choice-poll-option .btn-default");
+
+      assert.notStrictEqual(
+        getComputedStyle(button).backgroundColor,
+        "rgba(0, 0, 0, 0)"
+      );
+      assert.notStrictEqual(getComputedStyle(button).borderStyle, "none");
+    });
+  }
+);

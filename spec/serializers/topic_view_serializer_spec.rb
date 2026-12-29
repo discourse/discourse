@@ -376,6 +376,97 @@ RSpec.describe TopicViewSerializer do
         expect(post[:raw]).to eq("hello my raw contents")
         expect(post).to be_present
       end
+
+      it "avoids preloading associations and skips pending_posts query for admins when count is zero" do
+        other_topic = Fabricate(:topic)
+        Fabricate(:post, topic: other_topic)
+        topic_view = TopicView.new(other_topic.id, admin)
+
+        queries =
+          track_sql_queries do
+            json =
+              TopicViewSerializer.new(topic_view, scope: Guardian.new(admin), root: false).as_json
+            expect(json[:queued_posts_count]).to eq(0)
+            expect(json[:pending_posts]).to eq([])
+          end
+
+        expect(
+          queries.select { |q| q.include?("reviewables") && q.include?("target_created_by_id") },
+        ).to be_empty
+        expect(
+          queries.select { |q| q.include?('"reviewables"."type" = \'ReviewableQueuedPost\'') }.size,
+        ).to eq(1)
+      end
+    end
+  end
+
+  describe "#slow_mode_enabled_until" do
+    it "skips the slow_mode_topic_timer query when slow mode is disabled" do
+      topic_without_slow_mode = Fabricate(:topic, slow_mode_seconds: 0)
+      Fabricate(:post, topic: topic_without_slow_mode)
+      topic_view = TopicView.new(topic_without_slow_mode.id, user)
+
+      queries =
+        track_sql_queries do
+          json = TopicViewSerializer.new(topic_view, scope: Guardian.new(user), root: false).as_json
+          expect(json[:slow_mode_enabled_until]).to be_nil
+        end.select do |q|
+          q.include?("topic_timers") &&
+            q.include?("status_type\" = #{TopicTimer.types[:clear_slow_mode]}")
+        end
+
+      expect(queries).to be_empty
+    end
+
+    it "returns execute_at when slow mode is enabled with a clear_slow_mode timer" do
+      slow_topic = Fabricate(:topic, slow_mode_seconds: 3600)
+      Fabricate(:post, topic: slow_topic)
+      execute_at = 2.hours.from_now.change(usec: 0)
+      Fabricate(
+        :topic_timer,
+        topic: slow_topic,
+        status_type: TopicTimer.types[:clear_slow_mode],
+        execute_at: execute_at,
+      )
+
+      json = serialize_topic(slow_topic, user)
+      expect(json[:slow_mode_enabled_until]).to eq(execute_at.as_json)
+    end
+
+    it "serializes allowed groups, cooked notice, restricted status, and moderator-only raw notice" do
+      visible_group = Fabricate(:group, visibility_level: Group.visibility_levels[:public])
+      secret_group = Fabricate(:group, visibility_level: Group.visibility_levels[:staff])
+      slow_topic = Fabricate(:topic, slow_mode_seconds: 3600)
+      Fabricate(:post, topic: slow_topic)
+      TopicSlowMode.create!(
+        topic: slow_topic,
+        allowed_group_ids: [visible_group.id, secret_group.id],
+        notice: "Read **carefully**.",
+      )
+
+      member_json = serialize_topic(slow_topic, user)
+      expect(member_json[:slow_mode_allowed_groups]).to eq(
+        [{ id: visible_group.id, name: visible_group.name }],
+      )
+      expect(member_json[:slow_mode_notice]).to include("<strong>carefully</strong>")
+      expect(member_json).not_to have_key(:slow_mode_notice_raw)
+      expect(member_json[:slow_mode_restricted]).to eq(true)
+      expect(member_json[:details]).not_to have_key(:can_create_post)
+
+      admin_json = serialize_topic(slow_topic, admin)
+      expect(admin_json[:slow_mode_allowed_groups]).to contain_exactly(
+        { id: visible_group.id, name: visible_group.name },
+        { id: secret_group.id, name: secret_group.name },
+      )
+      expect(admin_json[:slow_mode_notice_raw]).to eq("Read **carefully**.")
+      expect(admin_json[:slow_mode_restricted]).to eq(false)
+      expect(admin_json[:details][:can_create_post]).to eq(true)
+
+      disabled_json = serialize_topic(topic, admin)
+      expect(disabled_json).not_to have_key(:slow_mode_allowed_groups)
+      expect(disabled_json).not_to have_key(:slow_mode_notice)
+      expect(disabled_json).not_to have_key(:slow_mode_notice_raw)
+      expect(disabled_json).not_to have_key(:slow_mode_restricted)
     end
   end
 
@@ -713,6 +804,49 @@ RSpec.describe TopicViewSerializer do
         json = serialize_topic(topic, user)
         expect(json[:locale]).to eq("ja")
       end
+    end
+  end
+
+  describe "hoisted actions_summary invariants" do
+    it "matches the standalone post action summaries for staff and regular posts" do
+      multi_topic = Fabricate(:topic)
+      post1 = Fabricate(:post, topic: multi_topic, user: admin)
+      post2 = Fabricate(:post, topic: multi_topic, user: user)
+      post3 = Fabricate(:post, topic: multi_topic, user: admin)
+      PostActionCreator.like(user, post1)
+
+      guardian = Guardian.new(user)
+      topic_view = TopicView.new(multi_topic.id, user)
+
+      serializer = TopicViewSerializer.new(topic_view, scope: guardian, root: false)
+      serialized_posts = serializer.posts
+
+      topic_view.posts.each_with_index do |post, idx|
+        standalone = PostSerializer.new(post, scope: Guardian.new(user), root: false)
+        standalone.topic_view = topic_view
+        expect(serialized_posts[idx][:actions_summary]).to eq(standalone.actions_summary)
+      end
+    end
+  end
+
+  describe "skip_post_stream option" do
+    it "omits post_stream, timeline_lookup, and user_badges without serializing posts" do
+      Fabricate(:post, topic: topic, user: user)
+      topic_view = TopicView.new(topic.id, user)
+      serializer =
+        TopicViewSerializer.new(
+          topic_view,
+          scope: Guardian.new(user),
+          root: false,
+          skip_post_stream: true,
+        )
+
+      json = serializer.as_json
+
+      expect(json).not_to have_key(:post_stream)
+      expect(json).not_to have_key(:timeline_lookup)
+      expect(json).not_to have_key(:user_badges)
+      expect(json[:id]).to eq(topic.id)
     end
   end
 end

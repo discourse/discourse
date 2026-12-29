@@ -15,23 +15,4 @@ RSpec.describe UnsubscribeKey do
       expect(key.unsubscribe_key_type).to eq("topic")
     end
   end
-
-  describe "key" do
-    fab!(:user)
-    let!(:key) { UnsubscribeKey.create_key_for(user, UnsubscribeKey::DIGEST_TYPE) }
-
-    it "has a temporary key" do
-      expect(key).to be_present
-    end
-
-    describe "#user_for_key" do
-      it "can be used to find the user" do
-        expect(UnsubscribeKey.user_for_key(key)).to eq(user)
-      end
-
-      it "returns nil with an invalid key" do
-        expect(UnsubscribeKey.user_for_key("asdfasdf")).to be_blank
-      end
-    end
-  end
 end

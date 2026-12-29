@@ -54,6 +54,29 @@ RSpec.describe Admin::Config::CustomizeController do
     end
   end
 
+  describe "#popular_themes" do
+    it "lists the popular themes and components" do
+      get "/admin/config/customize/popular-themes.json"
+
+      expect(response.status).to eq(200)
+      popular = response.parsed_body["popular_themes"]
+      expect(popular.map { |entry| entry["name"] }).to include("Graceful", "Brand Header")
+      expect(popular.find { |entry| entry["id"] == "graceful" }).to include(
+        "remote_url" => "https://github.com/discourse/graceful",
+        "description" => I18n.t("popular_themes.graceful.description"),
+        "component" => false,
+      )
+    end
+
+    it "is only for administrators" do
+      sign_in(Fabricate(:moderator))
+
+      get "/admin/config/customize/popular-themes.json"
+
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#components" do
     fab!(:parent_theme_1, :theme)
     fab!(:parent_theme_2, :theme)
@@ -152,7 +175,15 @@ RSpec.describe Admin::Config::CustomizeController do
       )
     end
 
-    it "paginates the components list" do
+    it "paginates components with the same name in ID order" do
+      tied_components = [
+        used_component,
+        unused_component,
+        remote_component,
+        remote_component_with_update,
+      ]
+      tied_components.reverse_each { |component| component.update!(name: "Shared name") }
+
       stub_const(Admin::Config::CustomizeController, "PAGE_SIZE", 2) do
         components = []
 
@@ -173,12 +204,7 @@ RSpec.describe Admin::Config::CustomizeController do
         expect(response.parsed_body["components"].size).to eq(0)
         expect(response.parsed_body["has_more"]).to eq(false)
 
-        expect(components.map { |c| c["id"] }).to contain_exactly(
-          used_component.id,
-          unused_component.id,
-          remote_component.id,
-          remote_component_with_update.id,
-        )
+        expect(components.pluck("id")).to eq(tied_components.map(&:id).sort)
       end
     end
   end

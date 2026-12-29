@@ -1,4 +1,5 @@
 import type { ComponentLike } from "@glint/template";
+import BecomeAdminButton from "./become-admin/button.gts";
 import BlockDebugButton from "./block-debug/button.gts";
 import BundleAnalyzerButton from "./bundle-analyzer/button.gjs";
 import PluginOutletDebugButton from "./plugin-outlet-debug/button.gjs";
@@ -27,4 +28,5 @@ export const CORE_TOOLS: readonly DevTool[] = [
   { id: "verbose-localization", component: VerboseLocalizationButton },
   { id: "styleguide", component: StyleguideButton },
   { id: "bundle-analyzer", component: BundleAnalyzerButton },
+  { id: "become-admin", component: BecomeAdminButton },
 ];

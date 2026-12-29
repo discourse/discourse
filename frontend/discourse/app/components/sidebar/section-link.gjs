@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -9,9 +7,10 @@ import { LinkTo } from "@ember/routing";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
-import deprecated from "discourse/lib/deprecated";
+import onLongPress from "discourse/modifiers/on-long-press";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import SectionLabel from "./section-label.gjs";
 import SectionLinkPrefix from "./section-link-prefix.gjs";
 
 /**
@@ -68,6 +67,10 @@ export default class SectionLink extends Component {
   get wrapperClass() {
     let classNames = ["sidebar-section-link-wrapper"];
 
+    if (this.handlesLongPress) {
+      classNames.push("has-long-press-menu");
+    }
+
     if (this.hovering || this.hoverActionActive) {
       classNames.push("--hovering");
     }
@@ -80,14 +83,6 @@ export default class SectionLink extends Component {
 
     if (this.args.linkClass) {
       classNames.push(this.args.linkClass);
-    }
-
-    if (this.args.class) {
-      deprecated("SectionLink's @class arg has been renamed to @linkClass", {
-        id: "discourse.section-link-class-arg",
-        since: "3.2.0.beta4",
-      });
-      classNames.push(this.args.class);
     }
 
     if (this.args.href && this.args.href === this.args.exactUrlMatch?.value) {
@@ -159,6 +154,22 @@ export default class SectionLink extends Component {
     }
   }
 
+  get hasHoverIcon() {
+    return this.args.hoverType === "icon" || this.args.hoverType === "menu";
+  }
+
+  get hasContextMenu() {
+    return (
+      this.args.hoverType === "menu" &&
+      !!this.args.hoverValue &&
+      !!this.args.hoverAction
+    );
+  }
+
+  get handlesLongPress() {
+    return this.hasContextMenu && this.capabilities.touch;
+  }
+
   get shouldRenderHoverAction() {
     if (!this.args.hoverValue) {
       return false;
@@ -183,6 +194,20 @@ export default class SectionLink extends Component {
       return;
     }
     this.hovering = false;
+  }
+
+  @action
+  openContextMenu(event) {
+    if (this.hasContextMenu && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.runHoverAction(event);
+    }
+  }
+
+  @action
+  openLongPressMenu(_element, event) {
+    this.runHoverAction(event);
   }
 
   @action
@@ -233,6 +258,11 @@ export default class SectionLink extends Component {
         return;
       }
 
+      if (!this.sidebarState.canScrollDownToActiveLink) {
+        scrollUpToReveal(element);
+        return;
+      }
+
       if (isFullyScrolledIntoView(element)) {
         return;
       }
@@ -251,7 +281,18 @@ export default class SectionLink extends Component {
         data-list-item-name={{@linkName}}
         ...attributes
         {{didInsert this.maybeScrollIntoView}}
-        {{didUpdate this.revealActiveLink @scrollIntoView}}
+        {{didUpdate
+          this.revealActiveLink
+          @scrollIntoView
+          this.sidebarState.canScrollDownToActiveLink
+        }}
+        {{on "contextmenu" this.openContextMenu}}
+        {{onLongPress
+          null
+          this.openLongPressMenu
+          enabled=this.handlesLongPress
+          suppressLinkActivation=true
+        }}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}
       >
@@ -273,15 +314,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -317,7 +353,7 @@ export default class SectionLink extends Component {
                   type="button"
                   {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
+                  {{#if this.hasHoverIcon}}
                     {{dIcon @hoverValue class="hover-icon"}}
                   {{/if}}
                 </button>
@@ -343,15 +379,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -386,7 +417,7 @@ export default class SectionLink extends Component {
                   type="button"
                   {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
+                  {{#if this.hasHoverIcon}}
                     {{dIcon @hoverValue class="hover-icon"}}
                   {{/if}}
                 </button>
@@ -397,6 +428,28 @@ export default class SectionLink extends Component {
       </li>
     {{/if}}
   </template>
+}
+
+function scrollUpToReveal(element) {
+  let node = element.parentElement;
+
+  while (node && node !== document.body) {
+    const { overflowY } = getComputedStyle(node);
+
+    if (overflowY === "auto" || overflowY === "scroll") {
+      const bounds = node.getBoundingClientRect();
+      const scale = bounds.height / node.offsetHeight || 1;
+      const offset =
+        (element.getBoundingClientRect().top - bounds.top) / scale -
+        node.clientTop;
+
+      if (offset < 0) {
+        node.scrollTop += offset;
+      }
+    }
+
+    node = node.parentElement;
+  }
 }
 
 function isFullyScrolledIntoView(element) {

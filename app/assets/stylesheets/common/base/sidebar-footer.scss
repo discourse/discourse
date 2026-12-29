@@ -1,3 +1,11 @@
+@mixin sidebar-footer-action-highlight {
+  background: var(--d-sidebar-highlight-background);
+
+  .d-icon {
+    color: var(--d-sidebar-highlight-color);
+  }
+}
+
 .sidebar-footer-wrapper {
   box-sizing: border-box;
   background: var(--d-sidebar-background);
@@ -40,9 +48,15 @@
     color: var(--d-sidebar-link-color);
     padding: 0 0.5em;
 
-    &:hover,
-    &:focus {
+    &:focus-visible {
       background: var(--d-sidebar-highlight-background);
+    }
+
+    @media (hover: hover) {
+      &:hover,
+      &:focus {
+        background: var(--d-sidebar-highlight-background);
+      }
     }
   }
 
@@ -50,22 +64,29 @@
     margin-left: auto;
   }
 
-  .sidebar-footer-actions-button.btn {
+  .sidebar-footer-actions-button:is(.btn, .d-select__trigger) {
     background: transparent;
     border: none;
     padding: 0.25em 0.4em;
+
+    // A select trigger has no text line to give it a button's height.
+    &.d-select__trigger {
+      min-height: calc(1lh + 0.5em);
+      vertical-align: top;
+    }
 
     .d-icon {
       font-size: var(--font-down-1);
       color: var(--d-sidebar-link-icon-color);
     }
 
-    &:focus-visible,
-    &:hover {
-      background: var(--d-sidebar-highlight-background);
+    &:focus-visible {
+      @include sidebar-footer-action-highlight;
+    }
 
-      .d-icon {
-        color: var(--d-sidebar-highlight-color);
+    @media (hover: hover) {
+      &:hover {
+        @include sidebar-footer-action-highlight;
       }
     }
   }

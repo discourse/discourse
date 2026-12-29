@@ -77,6 +77,9 @@ lt:
           title: "Šriftų sistema"
         colors:
           title: "Spalvos"
+        design_variables:
+          type: "Tipas"
+          default: "Numatytasis"
         icons:
           title: "Piktogramos"
           full_list: "Peržiūrėkite visą nuostabių šriftų piktogramų sąrašą"
@@ -136,6 +139,11 @@ lt:
           footer: "Modalinė poraštė"
         header_icons:
           title: "Antraštės piktogramos"
+        pill:
+          neutral: "Rytoj"
+          danger: "Nepasiekiama"
+          locked: "Tik skaityti"
+          category_name: "Personalas"
         tooltips:
           description: "Aprašymas"
           header: "Viršus"

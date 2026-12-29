@@ -200,4 +200,102 @@ describe TopicViewSerializer do
       expect(json[:post_stream][:posts][0][:reaction_users_count]).to eq(1)
     end
   end
+
+  describe "preload query avoidance" do
+    fab!(:viewer, :user)
+    fab!(:post_1, :post)
+    fab!(:post_2) { Fabricate(:post, topic: post_1.topic) }
+
+    it "skips ignored_users and aggregate reaction queries when posts have no likes or reactions" do
+      posts = Post.where(id: [post_1.id, post_2.id]).to_a
+      fresh_viewer = User.find(viewer.id)
+
+      queries =
+        track_sql_queries do
+          result =
+            DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
+              posts,
+              fresh_viewer,
+            )
+          expect(result[:reactions]).to eq({ post_1.id => [], post_2.id => [] })
+          expect(result[:reaction_users_count]).to eq({ post_1.id => 0, post_2.id => 0 })
+        end
+
+      expect(queries.length).to eq(2)
+      expect(queries.any? { |q| q.include?("ignored_users") }).to eq(false)
+      expect(queries.any? { |q| q.include?("UNION ALL") }).to eq(false)
+      posts.each do |post|
+        expect(post.reaction_users_count).to eq(0)
+        expect(post.post_actions_with_reaction_users).to eq({})
+        expect(post.precomputed_reactions).to eq([])
+      end
+    end
+
+    it "skips reaction-user join query when posts only have likes" do
+      Fabricate(
+        :post_action,
+        post: post_1,
+        user: viewer,
+        post_action_type_id: PostActionType::LIKE_POST_ACTION_ID,
+      )
+      posts = Post.where(id: [post_1.id, post_2.id]).to_a
+      fresh_viewer = User.find(viewer.id)
+
+      queries =
+        track_sql_queries do
+          result =
+            DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
+              posts,
+              fresh_viewer,
+            )
+          expect(result[:reactions][post_1.id]).to eq(
+            [{ id: DiscourseReactions::Reaction.main_reaction_id, type: :emoji, count: 1 }],
+          )
+          expect(result[:reactions][post_2.id]).to eq([])
+          expect(result[:reaction_users_count][post_1.id]).to eq(1)
+        end
+
+      expect(
+        queries.grep(/LEFT JOIN discourse_reactions_reaction_users ON .*post_actions/),
+      ).to be_empty
+    end
+
+    it "skips likes queries when posts only have custom reactions" do
+      otter = Fabricate(:reaction, post: post_1, reaction_value: "otter")
+      Fabricate(:reaction_user, reaction: otter, user: viewer)
+      posts = Post.where(id: [post_1.id, post_2.id]).to_a
+      fresh_viewer = User.find(viewer.id)
+
+      queries =
+        track_sql_queries do
+          result =
+            DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
+              posts,
+              fresh_viewer,
+            )
+          expect(result[:reactions][post_1.id]).to eq([{ id: "otter", type: :emoji, count: 1 }])
+          expect(result[:reactions][post_2.id]).to eq([])
+          expect(result[:reaction_users_count][post_1.id]).to eq(1)
+        end
+
+      expect(
+        queries.grep(/NOT EXISTS|LEFT JOIN discourse_reactions_reaction_users ON .*post_actions/),
+      ).to be_empty
+    end
+
+    it "counts likes added after a post's actions were loaded" do
+      loaded_post = Post.includes(:post_actions, :reactions).find(post_1.id)
+      Fabricate(
+        :post_action,
+        post: post_1,
+        user: viewer,
+        post_action_type_id: PostActionType::LIKE_POST_ACTION_ID,
+      )
+
+      result =
+        DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions([loaded_post], nil)
+
+      expect(result[:reaction_users_count][loaded_post.id]).to eq(1)
+    end
+  end
 end

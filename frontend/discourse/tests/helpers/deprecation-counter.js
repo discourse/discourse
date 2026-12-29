@@ -70,6 +70,7 @@ export default class DeprecationCounter {
   #countsChanged = new Set();
   #instanceId = crypto.randomUUID();
   #stackCaptures = 0;
+  #idsCountedInTest = null;
 
   get hasDeprecations() {
     return this.counts.size > 0;
@@ -89,6 +90,32 @@ export default class DeprecationCounter {
 
   startEmberHandler() {
     registerDeprecationHandler(this.handleEmberDeprecation);
+  }
+
+  /**
+   * Fails every test that adds a deprecation to the report. Runs which must stay
+   * deprecation-free use it, so that a test which triggers a deprecation on
+   * purpose has to opt out with `skipCountingDeprecation` instead of quietly
+   * filling the report.
+   *
+   * @param {QUnit} qunit - The QUnit instance whose global hooks check each test.
+   */
+  failTestsThatCountDeprecations(qunit) {
+    this.#idsCountedInTest = new Set();
+
+    qunit.hooks.beforeEach(() => this.#idsCountedInTest.clear());
+    qunit.hooks.afterEach((assert) => {
+      for (const id of this.#idsCountedInTest) {
+        assert.pushResult({
+          result: false,
+          actual: id,
+          expected: undefined,
+          message: `The deprecation "${id}" was added to the deprecation report by this test. Remove the deprecated usage, or, if the test triggers it on purpose, call skipCountingDeprecation("${id}") before it and restoreCountingDeprecation("${id}") after it.`,
+        });
+      }
+
+      this.#idsCountedInTest.clear();
+    });
   }
 
   shouldCount(id) {
@@ -122,6 +149,7 @@ export default class DeprecationCounter {
   incrementCount(id, reportAtCallSite = false) {
     const existingCount = this.counts.get(id) || 0;
     this.counts.set(id, existingCount + 1);
+    this.#idsCountedInTest?.add(id);
 
     this.recordDetail(id, reportAtCallSite);
 
@@ -241,12 +269,14 @@ export default class DeprecationCounter {
 function captureStack() {
   const previousLimit = Error.stackTraceLimit;
 
-  // Browsers default to a handful of frames, which never reaches the caller.
-  Error.stackTraceLimit = MAX_STACK_FRAMES;
-  const { stack } = new Error();
-  Error.stackTraceLimit = previousLimit;
-
-  return stack || "";
+  try {
+    // Browsers default to a handful of frames, which never reaches the caller.
+    Error.stackTraceLimit = MAX_STACK_FRAMES;
+    const { stack } = new Error();
+    return stack || "";
+  } finally {
+    Error.stackTraceLimit = previousLimit;
+  }
 }
 
 function reportDeprecationToTestem(id, origin) {
@@ -264,13 +294,21 @@ function reportDeprecationDetailsToTestem(details) {
   });
 }
 
+/**
+ * Starts counting deprecations for a QUnit run or a system spec page.
+ *
+ * @param {Object} [options]
+ * @param {QUnit} [options.QUnit] - The QUnit instance, in QUnit runs.
+ * @param {string} [options.origin] - What the run tests, such as `core` or a plugin name.
+ * @returns {DeprecationCounter} The counter, so the run can enforce stricter rules on it.
+ */
 export function setupDeprecationCounter({ QUnit, origin } = {}) {
   const deprecationCounter = new DeprecationCounter();
 
   // for system specs
   if (isRailsTesting()) {
     deprecationCounter.start(origin, QUnit);
-    return;
+    return deprecationCounter;
   }
 
   if (QUnit) {
@@ -308,4 +346,6 @@ export function setupDeprecationCounter({ QUnit, origin } = {}) {
       }
     });
   }
+
+  return deprecationCounter;
 }

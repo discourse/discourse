@@ -352,14 +352,19 @@ module("Live | Unit | Lib | subtitles", function (hooks) {
     assert.strictEqual(job.pcm.byteLength, 8000 * 4);
   });
 
-  test("the worker is initialized with the chosen model's URL", async function (assert) {
-    this.manager.setEnabled(true, { modelBaseUrl: "https://models/ultra" });
+  test("the worker is initialized with the chosen model's URL and engine", async function (assert) {
+    this.manager.setEnabled(true, {
+      modelBaseUrl: "https://models/ultra",
+      engine: "parakeet",
+    });
     await this.manager.attach(1, 42, createFakeStream("s1"));
 
     const init = FakeWorker.instances[0].messages.find(
       (message) => message.type === "init"
     );
+    assert.strictEqual(init.config.engine, "parakeet");
     assert.strictEqual(init.config.modelBaseUrl, "https://models/ultra");
+    assert.strictEqual(init.config.cohereTokenizerUrl, undefined);
     assert.true(
       init.config.ortWasmBinaryUrl.endsWith(
         "stt/ort/ort-wasm-simd-threaded.asyncify.wasm"
@@ -367,18 +372,48 @@ module("Live | Unit | Lib | subtitles", function (hooks) {
     );
   });
 
+  test("Cohere models pass the cohere engine and tokenizer URL to the worker", async function (assert) {
+    this.manager.setEnabled(true, {
+      modelBaseUrl: "https://models/cohere-transcribe-2-nano-q4",
+      engine: "cohere",
+    });
+    await this.manager.attach(1, 42, createFakeStream("s1"));
+
+    const init = FakeWorker.instances[0].messages.find(
+      (message) => message.type === "init"
+    );
+    assert.strictEqual(init.config.engine, "cohere");
+    assert.strictEqual(
+      init.config.modelBaseUrl,
+      "https://models/cohere-transcribe-2-nano-q4"
+    );
+    assert.true(
+      init.config.cohereTokenizerUrl.endsWith("stt/cohere-tokenizer.json")
+    );
+  });
+
   test("switching models replaces the worker and keeps the taps", async function (assert) {
-    this.manager.setEnabled(true, { modelBaseUrl: "https://models/ultra" });
+    this.manager.setEnabled(true, {
+      modelBaseUrl: "https://models/ultra",
+      engine: "parakeet",
+    });
     await this.manager.attach(1, 42, createFakeStream("s1"));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    this.manager.setEnabled(true, { modelBaseUrl: "https://models/redux" });
+    this.manager.setEnabled(true, {
+      modelBaseUrl: "https://models/cohere-nano",
+      engine: "cohere",
+    });
 
     assert.true(FakeWorker.instances[0].terminated, "old worker terminated");
     assert.strictEqual(FakeWorker.instances.length, 2, "new worker started");
     assert.strictEqual(
       FakeWorker.instances[1].messages[0].config.modelBaseUrl,
-      "https://models/redux"
+      "https://models/cohere-nano"
+    );
+    assert.strictEqual(
+      FakeWorker.instances[1].messages[0].config.engine,
+      "cohere"
     );
     assert.false(FakeVad.instances[0].destroyed, "the tap survives");
 

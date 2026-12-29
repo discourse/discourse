@@ -1,9 +1,14 @@
 import Controller, { inject as controller } from "@ember/controller";
 import { computed, set } from "@ember/object";
+import moment from "moment";
 import { duration } from "discourse/lib/formatter";
+import I18n, { i18n } from "discourse-i18n";
 
 // should be kept in sync with 'UserSummary::MAX_BADGES'
 const MAX_BADGES = 6;
+const MAX_FEATURED_FAVORITE_BADGES = 2;
+const BADGE_SLOTS_WITH_FAVORITES = 4;
+const BADGE_SLOTS_WITHOUT_FAVORITES = 6;
 
 export default class UserSummaryController extends Controller {
   @controller("user") userController;
@@ -20,6 +25,40 @@ export default class UserSummaryController extends Controller {
   @computed("model.badges.length")
   get moreBadges() {
     return this.model?.badges?.length >= MAX_BADGES;
+  }
+
+  @computed("model.badges.[]")
+  get favoriteBadges() {
+    return (this.model?.badges ?? [])
+      .filter((badge) => badge.is_favorite)
+      .slice(0, MAX_FEATURED_FAVORITE_BADGES)
+      .map((badge) => ({ badge, earned: this.#earnedLabel(badge) }));
+  }
+
+  @computed("model.badges.[]", "user.badge_count")
+  get otherBadges() {
+    const favorites = this.favoriteBadges.map(({ badge }) => badge);
+    const others = (this.model?.badges ?? []).filter(
+      (badge) => !favorites.includes(badge)
+    );
+    const slots = favorites.length
+      ? BADGE_SLOTS_WITH_FAVORITES
+      : BADGE_SLOTS_WITHOUT_FAVORITES;
+    const hasMore =
+      (this.user?.badge_count ?? 0) > favorites.length + others.length ||
+      others.length > slots;
+
+    return others.slice(0, hasMore ? slots - 1 : slots);
+  }
+
+  @computed("favoriteBadges", "otherBadges", "user.badge_count")
+  get moreBadgesCount() {
+    return Math.max(
+      (this.user?.badge_count ?? 0) -
+        this.favoriteBadges.length -
+        this.otherBadges.length,
+      0
+    );
   }
 
   @computed("model.time_read")
@@ -52,5 +91,23 @@ export default class UserSummaryController extends Controller {
     return this.model?.recent_time_read > 0
       ? duration(this.model?.recent_time_read, { format: "medium" })
       : null;
+  }
+
+  #earnedLabel(badge) {
+    if (!badge.granted_at) {
+      return;
+    }
+
+    const date = moment(badge.granted_at).format(i18n("dates.timeline_date"));
+
+    if (badge.count > 1) {
+      return i18n("user.profile_badges.earned_times", {
+        count: badge.count,
+        number: I18n.toNumber(badge.count, { precision: 0 }),
+        date,
+      });
+    }
+
+    return i18n("user.profile_badges.earned_on", { date });
   }
 }

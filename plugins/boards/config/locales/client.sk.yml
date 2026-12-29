@@ -46,6 +46,7 @@ sk:
           other: "Vlastníci"
       manage:
         name: "Meno"
+        board_description: "Popis"
         slug: "Slug"
         constraint_categories: "Kategórie"
         constraint_tags: "Značky"
@@ -54,6 +55,8 @@ sk:
           column_title: "Názov"
           icon: "Ikona"
           color: "Farba"
+          color_palette: "Paleta farieb"
+          icon_search_placeholder: "Hľadať…"
           default_sort_priority: "Priorita"
           tag: "Značka"
           move_to_assigned_unassign: "Nepriradené"

@@ -1,8 +1,10 @@
-import { fillIn, render } from "@ember/test-helpers";
+import { fillIn, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import I18n from "discourse-i18n";
 
 module("Integration | Component | AdminAreaSettings", function (hooks) {
   hooks.beforeEach(function () {
@@ -81,5 +83,86 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
 
     await fillIn("#setting-filter", "num");
     assert.dom(".setting-label").exists({ count: 1 });
+  });
+
+  test("groups unsectioned plugin settings under Other at the bottom", async function (assert) {
+    const siteSettingsTranslations = I18n.lookup("admin.site_settings");
+    const sections = sinon.stub(siteSettingsTranslations, "sections").value({
+      ...siteSettingsTranslations.sections,
+      test_general: "General",
+      test_permissions: "Permissions",
+    });
+    const siteSettings = [
+      ["test_first_ungrouped"],
+      ["test_general_setting", "test_general"],
+      ["test_second_ungrouped", ""],
+      ["test_permissions_setting", "test_permissions"],
+    ].map(([setting, section]) => ({
+      setting,
+      section,
+      description: "",
+      type: "integer",
+      value: "0",
+      default: "0",
+    }));
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: siteSettings })
+    );
+
+    try {
+      const callback = () => {};
+      await render(
+        <template>
+          <AdminAreaSettings
+            @adminSettingsFilterChangedCallback={{callback}}
+            @plugin="test-plugin"
+          />
+        </template>
+      );
+
+      assert.deepEqual(
+        findAll(
+          ".admin-filtered-site-settings > .form-kit__section-header, .admin-filtered-site-settings > [data-setting]"
+        ).map(
+          (element) => element.dataset.setting ?? element.textContent.trim()
+        ),
+        [
+          "General",
+          "test_general_setting",
+          "Permissions",
+          "test_permissions_setting",
+          "Other",
+          "test_first_ungrouped",
+          "test_second_ungrouped",
+        ],
+        "named sections stay in order and Other contains the remaining settings"
+      );
+
+      await fillIn("#setting-filter", "ungrouped");
+      assert
+        .dom(".form-kit__section-title")
+        .doesNotExist("section headings are hidden while filtering");
+    } finally {
+      sections.restore();
+    }
+  });
+
+  test("renders an untitled list when every plugin setting is unsectioned", async function (assert) {
+    const callback = () => {};
+    await render(
+      <template>
+        <AdminAreaSettings
+          @adminSettingsFilterChangedCallback={{callback}}
+          @plugin="test-plugin"
+        />
+      </template>
+    );
+
+    assert
+      .dom(".admin-filtered-site-settings > [data-setting]")
+      .exists({ count: 2 }, "both settings render");
+    assert
+      .dom(".form-kit__section-title")
+      .doesNotExist("the list has no section heading");
   });
 });

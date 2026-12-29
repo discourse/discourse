@@ -45,13 +45,15 @@ module DiscourseId
         uri = URI("#{discourse_id_url}#{path}")
         use_ssl = Rails.env.production? || uri.scheme == "https"
 
-        request = Net::HTTP::Post.new(uri)
+        request = FinalDestination::HTTP::Post.new(uri)
         request.content_type = "application/json"
         request.body = body.to_json
 
         begin
           response =
-            Net::HTTP.start(uri.hostname, uri.port, use_ssl:) { |http| http.request(request) }
+            FinalDestination::HTTP.start(uri.hostname, uri.port, use_ssl:) do |http|
+              http.request(request)
+            end
         rescue StandardError => e
           error = "Request to '#{uri}' failed: #{e.message}."
           log_error(path, error)

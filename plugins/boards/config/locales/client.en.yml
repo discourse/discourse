@@ -6,10 +6,12 @@ en:
       nodes:
         "action:create_board_column": "Create board column"
         "action:create_board": "Create board"
+        "action:move_card_to_column": "Move card to column"
         "trigger:card_moved": "Card moved"
       node_descriptions:
         "action:create_board_column": "Create a column on a board with an optional icon, color, tag, and default sort"
         "action:create_board": "Create a board with access permissions and optional tag and category constraints"
+        "action:move_card_to_column": "Move a card within a board or add a topic to a column"
         "trigger:card_moved": "Fires when a card is moved from one column to another on a board"
       create_board_column:
         board_id: "Board"
@@ -32,12 +34,34 @@ en:
         actor_username: "Performed by user"
         acl: "Board access"
         acl_description: "Choose who can view, edit, and manage the board."
+      move_card_to_column:
+        board_id: "Board"
+        column_id: "Column"
+        column_id_description: "Use a dynamic column ID when the board is set dynamically."
+        source_type: "Move by"
+        source_type_card: "Card"
+        source_type_topic: "Topic"
+        topic_id: "Topic ID"
+        card_id: "Card ID"
+        constraint_fix: "Fix board constraints"
+        constraint_fix_description: "Change the topic's category or add a tag when needed to meet the board's rules."
+        actor_username: "Performed by user"
       card_moved:
         board_id: "Board"
         board_id_description: "Choose a board to limit this trigger, or leave blank for all boards."
         board_id_placeholder: "All boards"
     boards:
       filter_boards: "Filter boards"
+      command_center:
+        group: "Boards"
+        all_boards: "View all boards"
+        board_subtitle: "Board"
+        on_board: "Topic is on this board"
+        add_topic_to_board: "Add topic to board…"
+        select_board_placeholder: "Select a board…"
+        add_to_column: "Add topic to column"
+        remove_from_column: "Remove from column"
+        configure_board: "Configure board"
       filter_boards_no_results: "No boards match your search"
       status:
         all: "All"
@@ -45,6 +69,7 @@ en:
         archived: "Archived"
       topic_footer:
         add_to_board: "Add to board"
+        add_to_column: "Add to column"
         already_added: "Already added"
         no_boards: "No boards available"
       topic_pill:
@@ -82,6 +107,7 @@ en:
         move_left: "Move left"
         move_right: "Move right"
         column_controls: "Column controls"
+        card_actions: "Card actions"
         board_settings: "Board settings"
         confirm_delete_column: "Are you sure you want to delete this column? All cards in this column will be deleted and cannot be recovered. The underlying topics for topic cards will not be deleted."
         confirm_delete_column_with_cards: "Are you sure you want to delete this column? All %{count} cards in this column will be deleted and cannot be recovered. The underlying topics for topic cards will not be deleted."
@@ -105,6 +131,7 @@ en:
         title_placeholder: "Card title..."
         notes: "Notes"
         notes_placeholder: "Add notes..."
+        notes_files_unsupported: "Images and files can't be added to card notes."
         tags: "Tags"
         assigned_to: "Assigned to"
         view_topic: "View topic"
@@ -112,7 +139,9 @@ en:
         topic_reply_count:
           one: "%{count} reply"
           other: "%{count} replies"
-        topic_last_reply: "Last by %{username}"
+        topic_reply_summary:
+          one: "%{count} reply, last by %{username} on %{date}"
+          other: "%{count} replies, last by %{username} on %{date}"
         assign: "Assign"
         assign_card: "Assign Card"
         reassign: "Reassign"
@@ -145,6 +174,7 @@ en:
         confirm_delete: "Are you sure you want to delete this board? This cannot be undone."
         name: "Name"
         name_placeholder: "Input board title"
+        board_description: "Description"
         slug: "Slug"
         constrain_board_by: "Constrain board by"
         constraint_categories: "Categories"
@@ -190,6 +220,11 @@ en:
           column_title_required: "Column title or tag name is required"
           icon: "Icon"
           color: "Color"
+          color_palette: "Color palette"
+          name_and_style: "Column name and style"
+          choose_style: "Choose column icon and color"
+          choose_style_with_icon: "Choose column icon and color (currently the %{name} icon)"
+          icon_search_placeholder: "Search…"
           default_sort: "Default sort"
           default_sort_priority: "Priority"
           default_sort_recency: "Recency"
@@ -204,8 +239,6 @@ en:
           move_to_status_none: "Don't change"
           move_to_status_open: "Open"
           move_to_status_closed: "Closed"
-          show_advanced: "Show advanced options"
-          hide_advanced: "Hide advanced options"
     keyboard_shortcuts_help:
       boards:
         title: "Boards"

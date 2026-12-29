@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import { isEmpty } from "@ember/utils";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";

@@ -39,11 +39,13 @@ describe "Subscription products", allow_network: ["js.stripe.com"] do
   it "shows products on the products and allows deletion" do
     sign_in(admin)
 
-    product_subscriptions_page.visit_products.has_product?("Tomtom")
+    product_subscriptions_page.visit_products
+    expect(product_subscriptions_page).to have_product("Tomtom")
 
     product_subscriptions_page.click_trash_nth_row(1)
     dialog.click_yes
 
-    product_subscriptions_page.has_number_of_products?(0)
+    expect(product_subscriptions_page).to have_empty_state
+    expect(product_subscriptions_page).to have_number_of_products(0)
   end
 end

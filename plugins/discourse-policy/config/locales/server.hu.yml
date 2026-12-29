@@ -32,9 +32,3 @@ hu:
       visit_link_to_respond: "%{visit_topic_link} a válaszhoz."
       unsubscribe: "Változtasd meg a %{email_preferences_link} vagy a %{unsubscribe_link} értéket a leiratkozáshoz."
       your_policy_email_settings: "szabályzat szerinti e-mailek gyakorisági beállításai"
-  unsubscribe:
-    policy_emails:
-      select_title: "Szabályzatértesítési e-mailek gyakoriságának beállítása erre:"
-      never: Soha
-      when_away: Csak ha távol van
-      always: Mindig

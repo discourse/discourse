@@ -35,11 +35,11 @@ bg:
         resources:
           topic: "Тема"
           post: "Публикация"
-        topic_id: "Тема ID "
-        post_id: "Публикация ID "
+        topic_id: "ID на тема"
+        post_id: "ID на публикация"
       check_assignment:
         target_types:
           topic: "Тема"
           post: "Публикация"
-        topic_id: "Тема ID "
-        post_id: "Публикация ID "
+        topic_id: "ID на тема"
+        post_id: "ID на публикация"

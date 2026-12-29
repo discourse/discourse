@@ -100,6 +100,39 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
       end
     end
 
+    context "when the post is a whisper" do
+      fab!(:acting_user, :admin)
+      fab!(:whispering_user, :moderator)
+      let(:post) { Fabricate(:whisper, topic: topic, user: whispering_user) }
+
+      it "publishes the reaction change to staff and the whisper's author only" do
+        expect(messages.size).to eq(1)
+        expect(messages.first.user_ids).to contain_exactly(acting_user.id, whispering_user.id)
+        expect(messages.first.group_ids).to be_nil
+      end
+    end
+
+    context "when the post is a whisper in a private message" do
+      fab!(:acting_user, :admin)
+      fab!(:whispering_user, :moderator)
+      fab!(:unrelated_staff, :moderator)
+      fab!(:participant, :user)
+      fab!(:private_topic) do
+        Fabricate(:private_message_topic, user: whispering_user, recipient: acting_user)
+      end
+      fab!(:opening_post) { Fabricate(:post, topic: private_topic, user: whispering_user) }
+      let(:post) { Fabricate(:whisper, topic: private_topic, user: whispering_user) }
+
+      before { private_topic.allowed_users << participant }
+
+      it "publishes the reaction change only to staff who can see the private message" do
+        expect(messages.size).to eq(1)
+        expect(messages.first.user_ids).to contain_exactly(acting_user.id, whispering_user.id)
+        expect(messages.first.user_ids).not_to include(participant.id, unrelated_staff.id)
+        expect(messages.first.group_ids).to be_nil
+      end
+    end
+
     context "when the reaction can be toggled" do
       it { is_expected.to run_successfully }
 
@@ -112,6 +145,25 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
       it "publishes the changed reaction" do
         expect(messages.size).to eq(1)
         expect(messages.first.data).to include(post_id: post.id, reactions: [reaction])
+      end
+
+      it "publishes the new counts to the topic" do
+        Fabricate(:reaction_user, reaction: Fabricate(:reaction, post:, reaction_value: "hugs"))
+
+        topic_messages = MessageBus.track_publish("/topic/#{post.topic_id}") { result }
+        message = topic_messages.find { |m| m.data[:type] == :reactions_changed }
+
+        expect(message.data).to include(
+          id: post.id,
+          acting_user_id: acting_user.id,
+          reaction_users_count: 2,
+          reactions:
+            contain_exactly(
+              { id: "laughing", type: :emoji, count: 1 },
+              { id: "hugs", type: :emoji, count: 1 },
+            ),
+        )
+        expect(topic_messages.map { |m| m.data[:type] }).not_to include(:acted)
       end
     end
   end

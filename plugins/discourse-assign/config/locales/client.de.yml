@@ -7,6 +7,11 @@
 de:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            assign:
+              assign: "Themen oder Beiträge zuordnen bzw. die Zuordnung aufheben."
       site_settings:
         categories:
           discourse_assign: "Discourse Zuordnen"
@@ -91,7 +96,7 @@ de:
         help: "Thema mir selbst zuordnen"
       assign_mailer:
         never: "Nie"
-        different_users: "Nur wenn die zuordnende Person und die zugeordnete Person unterschiedliche Benutzer sind"
+        different_users: "Nur wenn die Zuweisung durch jemand anderen erfolgt"
         always: "Immer"
       reminders_frequency:
         description: "Intervall für das Erhalten von Erinnerungen an zugeordnete Themen"
@@ -108,6 +113,8 @@ de:
               assignable_levels:
                 title: "Wer kann für diese Gruppe Zuordnungen vornehmen"
     user:
+      email_level_when_assigned:
+        label: "Sende mir eine E-Mail, wenn mir ein Thema oder Beitrag zugewiesen wird"
       notification_level_when_assigned:
         label: "Bei Zuordnung"
         watch_topic: "Thema beobachten"
@@ -206,10 +213,15 @@ de:
       node_unavailable:
         requires_assign: "Erfordert die Aktivierung des Zuordnen-Plug-ins."
       nodes:
+        "action:assign_topic": "Thema oder Beitrag zuordnen"
+        "action:check_assignment": "Zuordnung prüfen"
         "trigger:assigned": "Zugeordnet"
         "trigger:unassigned": "Zuordnung aufgehoben"
       node_descriptions:
+        "action:assign_topic": "Ein Thema oder einen Beitrag zuordnen oder die Zuordnung aufheben"
+        "action:check_assignment": "Prüfen, ob ein Benutzer oder eine Gruppe einem Thema oder Beitrag zugeordnet ist"
         "trigger:assigned": "Wird ausgelöst, wenn ein Thema oder ein Beitrag zugeordnet wird"
+        "trigger:unassigned": "Wird ausgelöst, wenn die Zuordnung eines Themas oder Beitrags aufgehoben wird"
       assign_topic:
         resource: "Ressource"
         resources:
@@ -224,6 +236,7 @@ de:
         assignee: "Zugeordnete Person"
         replace_existing: "Bestehende Zuordnung ersetzen"
       check_assignment:
+        target_type: "Zieltyp"
         target_types:
           topic: "Thema"
           post: "Beitrag"

@@ -17,13 +17,12 @@ RSpec.describe "Data explorer query runner" do
 
     before { SiteSetting.discourse_ai_enabled = true }
 
-    it "hides the switch when AI queries are disabled" do
+    it "hides the switch when AI queries are disabled and toggles to manual when enabled" do
       SiteSetting.data_explorer_ai_queries_enabled = false
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
+      expect(query_runner).to have_query_name(query.name)
       expect(page).to have_no_css(".query-mode-switch")
-    end
 
-    it "shows the switch defaulted to AI and toggles to manual" do
       SiteSetting.data_explorer_ai_queries_enabled = true
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
       expect(page).to have_css(".query-mode-switch input[value='ai']:checked", visible: :all)
@@ -48,6 +47,7 @@ RSpec.describe "Data explorer query runner" do
 
       find(".back-button").click
       first("a[href='/admin/plugins/discourse-data-explorer/queries/#{query_b.id}']").click
+      expect(query_runner).to have_query_name(query_b.name)
       expect(page).to have_no_css(".query-results .result-header")
     end
   end
@@ -55,35 +55,25 @@ RSpec.describe "Data explorer query runner" do
   context "with the edit page layout" do
     fab!(:query) { Fabricate(:query, name: "Layout query", sql: "SELECT 1", user: admin) }
 
-    it "shows the SQL editor with Help in the action bar (no Edit toggle)" do
+    it "shows action bar controls, results export options, save prompt, and default query restrictions" do
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
 
-      expect(page).to have_no_css(".btn-edit-query")
       expect(page).to have_css(".query-action-bar__left .query-action-bar__help")
-      expect(page).to have_css(".query-action-bar__left .query-run-split__primary")
-    end
-
-    it "puts Discard on the left and Delete on the right of the action bar" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
-
+      expect(page).to have_css(
+        ".query-action-bar__left .query-run-split__primary",
+        text: I18n.t("js.explorer.run"),
+      )
       expect(page).to have_css(".query-action-bar__left .btn-discard-query[disabled]")
       expect(page).to have_css(".query-action-bar__right .btn-danger")
-      expect(page).to have_no_css(".btn-save-query")
-      expect(page).to have_no_css(".query-footer-actions")
-    end
+      expect(page).to have_no_css(".btn-edit-query, .btn-save-query, .query-footer-actions")
 
-    it "switches the Run button label to 'Save changes and run' when dirty" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
-
-      expect(page).to have_css(".query-run-split__primary", text: I18n.t("js.explorer.run"))
-
-      PageObjects::Components::AceEditor.new.set_input("SELECT 2")
+      PageObjects::Components::CodeEditor.new.set_input("SELECT 2")
 
       expect(page).to have_css(".query-run-split__primary", text: I18n.t("js.explorer.saverun"))
-    end
 
-    it "renders the chart/table toggle + Export-as dropdown in the action bar after results load" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
+      find(".query-action-bar__left .btn-discard-query").click
+      expect(page).to have_css(".query-action-bar__left .btn-discard-query[disabled]")
+
       find(".query-run-split__primary").click
 
       expect(page).to have_css(".query-action-bar__right .query-results-modes")
@@ -94,10 +84,9 @@ RSpec.describe "Data explorer query runner" do
       expect(page).to have_css(".query-result-export__results-json")
       expect(page).to have_css(".query-result-export__results-csv")
       expect(page).to have_css(".query-result-export__query-json")
-    end
 
-    it "hides Edit/Save/Discard on default queries" do
       visit("/admin/plugins/discourse-data-explorer/queries/-1")
+      expect(page).to have_css(".query-action-bar__left .query-run-split__primary")
 
       expect(page).to have_no_css(".btn-edit-query")
       expect(page).to have_no_css(".btn-save-query")
@@ -117,13 +106,11 @@ RSpec.describe "Data explorer query runner" do
     end
     fab!(:query_group_1) { Fabricate(:query_group, query: query_1, group: group) }
 
-    it "pre-fills the field with the default param" do
+    it "pre-fills the default param on the group report and allows editing the custom name" do
       query_runner.visit_group_report("group", query_1.id)
 
       expect(query_runner).to have_param_field("limit", "42")
-    end
 
-    it "allows to edit custom name" do
       query_runner.visit_admin_query(query_1.id).run_query.click_edit_name
       query_runner.fill_query_name("My custom name edited").click_save_and_run
 
@@ -142,23 +129,16 @@ RSpec.describe "Data explorer query runner" do
       )
     end
 
-    it "redirects /explorer/queries/:id to the new url format" do
+    it "redirects legacy /explorer urls to the new url format" do
       visit("/admin/plugins/explorer/queries/#{query_1.id}")
-
       expect(page).to have_current_path(
         "/admin/plugins/discourse-data-explorer/queries/#{query_1.id}",
       )
-    end
 
-    it "redirects /explorer/queries to the new url format" do
       visit("/admin/plugins/explorer/queries")
-
       expect(page).to have_current_path("/admin/plugins/discourse-data-explorer/queries")
-    end
 
-    it "redirects /explorer to the new url format" do
       visit("/admin/plugins/explorer")
-
       expect(page).to have_current_path("/admin/plugins/discourse-data-explorer/queries")
     end
   end
@@ -183,16 +163,11 @@ RSpec.describe "Data explorer query runner" do
       ORDER BY month
     SQL
 
-    let(:query_runner) { PageObjects::Pages::DataExplorerQueryRunner.new }
+    before { DiscourseDataExplorer::QueryRunner.invalidate(query.id) }
 
-    before do
-      DiscourseDataExplorer::QueryRunner.invalidate(query.id)
-      SiteSetting.data_explorer_enabled = true
-      sign_in admin
-    end
-
-    it "caches results and shows them on reload" do
+    it "caches results on reload and forces fresh execution with ?run=true" do
       query_runner.visit_admin_query(query.id)
+      expect(query_runner).to have_query_name(query.name)
       expect(query_runner).to have_no_result_header
 
       query_runner.run_query
@@ -208,6 +183,7 @@ RSpec.describe "Data explorer query runner" do
           end_date: "2025-03-31",
         },
       )
+      expect(query_runner).to have_query_name(query.name)
       expect(query_runner).to have_no_result_header
 
       query_runner.run_query
@@ -220,12 +196,6 @@ RSpec.describe "Data explorer query runner" do
       expect(query_runner).to have_result_header
       expect(query_runner).to have_result_row_count(4)
       expect(query_runner).to have_cached_result_notice
-    end
-
-    it "forces fresh execution with ?run=1 even when cache exists" do
-      query_runner.visit_admin_query(query.id)
-      query_runner.run_query
-      expect(query_runner).to have_result_header
 
       query_runner.visit_admin_query(query.id, query_string: "run=true")
       expect(query_runner).to have_result_header

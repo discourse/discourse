@@ -63,12 +63,14 @@
   transform-style: preserve-3d;
   border-radius: var(--rewind-border-radius);
   cursor: pointer;
-  animation-name: ambientMovement;
+
+  --sway-angle: 1deg;
+  animation-name: ambient-sway;
   animation-duration: 4000ms;
   animation-delay: calc(-4000ms * var(--rand));
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
-  transform: rotateZ(calc(var(--ambientAmount) * 10deg));
+  transform: rotateZ(var(--sway-angle));
   z-index: 1;
 
   @media screen and (width <= 625px) {
@@ -256,24 +258,4 @@
   100% {
     transform: scale(1);
   }
-}
-
-@keyframes ambientMovement {
-  0% {
-    --ambientAmount: 0.1;
-  }
-
-  50% {
-    --ambientAmount: -0.1;
-  }
-
-  100% {
-    --ambientAmount: 0.1;
-  }
-}
-
-@property --ambientAmount {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0.1;
 }

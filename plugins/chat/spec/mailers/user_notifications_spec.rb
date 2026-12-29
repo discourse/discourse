@@ -32,10 +32,11 @@ describe UserNotifications do
 
     if mention_klass
       notification_type = Notification.types[:chat_mention]
+      data = { chat_message_id: chat_message.id, chat_channel_id: chat_channel.id }.to_json
 
       Fabricate(
         :chat_mention_notification,
-        notification: Fabricate(:notification, user:, notification_type:),
+        notification: Fabricate(:notification, user:, notification_type:, data:),
         chat_mention: mention_klass.find_by(chat_message:),
       )
     end
@@ -139,9 +140,19 @@ describe UserNotifications do
         end
       end
 
-      it "sends an email even if the user has disabled chat emails" do
+      it "does not send an email if the user has disabled chat emails" do
         user.user_option.update!(chat_email_frequency: UserOption.chat_email_frequencies[:never])
-        chat_summary_email
+        no_chat_summary_email
+      end
+
+      it "lets the user unsubscribe" do
+        email = chat_summary_email
+        key = UnsubscribeKey.find_by!(user:, unsubscribe_key_type: "chat_summary").key
+        url = "#{Discourse.base_url}/email/unsubscribe/#{key}"
+
+        expect(email.header["List-Unsubscribe"].to_s).to eq("<#{url}>")
+        expect(email.html_part.body.to_s.scan(url).size).to eq(1)
+        expect(email.text_part.body.to_s.scan(url).size).to eq(1)
       end
 
       it "does not send an email if user can't chat" do
@@ -152,6 +163,15 @@ describe UserNotifications do
       it "does not send an email if the user has been seen recently" do
         user.update!(last_seen_at: 5.minutes.ago)
         no_chat_summary_email
+      end
+
+      it "does not send an email while the user has notifications paused" do
+        timing =
+          Fabricate(:do_not_disturb_timing, user:, starts_at: 1.hour.ago, ends_at: 1.hour.from_now)
+        no_chat_summary_email
+
+        timing.update!(ends_at: 1.minute.ago)
+        chat_summary_with_subject(:chat_channel_1, channel: followed_channel.name, count: 1)
       end
 
       it "does not send an email if the user has disabled all emails" do
@@ -679,6 +699,93 @@ describe UserNotifications do
           count: 1,
         ),
       )
+    end
+  end
+
+  describe "when user has a preferred locale" do
+    before do
+      SiteSetting.default_locale = "de"
+      SiteSetting.allowed_user_locales = "all"
+      user.update!(locale: "en")
+      followed_channel.add(user)
+    end
+
+    let!(:chat_mention) do
+      create_message(followed_channel, "hello @#{user.username}", Chat::UserMention)
+    end
+
+    it "renders the email in the user's preferred locale" do
+      email =
+        I18n.with_locale(:de) do
+          result = chat_summary_email
+          expect(I18n.locale).to eq(:de)
+          result
+        end
+
+      expect(email.header[:from].to_s).to include(
+        I18n.t("user_notifications.chat_summary.from", site_name:, locale: :en),
+      )
+      expect(email.subject).to eq(
+        I18n.t(
+          "user_notifications.chat_summary.subject.chat_channel_1",
+          site_name:,
+          channel: followed_channel.name,
+          count: 1,
+          locale: :en,
+        ),
+      )
+
+      html = email.html_part.body.to_s
+      expect(html).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :en),
+      )
+      expect(html).to include(
+        I18n.t("user_notifications.chat_summary.view_messages", count: 1, locale: :en),
+      )
+      expect(html).to include(
+        I18n.l(
+          UserOption.user_tzinfo(user.id).to_local(chat_mention.created_at),
+          format: :long,
+          locale: :en,
+        ),
+      )
+      expect(html).to include(
+        I18n.t("user_notifications.chat_summary.your_chat_settings", locale: :en),
+      )
+
+      text = email.text_part.body.to_s
+      expect(text).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :en),
+      )
+      expect(text).to include(
+        I18n.t("user_notifications.chat_summary.view_messages", count: 1, locale: :en),
+      )
+
+      rendered_html = Email::Renderer.new(email).html
+      expect(rendered_html).to include('lang="en"')
+    end
+
+    it "falls back to the site default locale when user locales are not allowed" do
+      SiteSetting.allowed_user_locales = ""
+
+      email = I18n.with_locale(:de) { chat_summary_email }
+
+      expect(email.subject).to eq(
+        I18n.t(
+          "user_notifications.chat_summary.subject.chat_channel_1",
+          site_name:,
+          channel: followed_channel.name,
+          count: 1,
+          locale: :de,
+        ),
+      )
+      expect(email.html_part.body.to_s).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :de),
+      )
+      expect(email.text_part.body.to_s).to include(
+        I18n.t("user_notifications.chat_summary.description", count: 1, locale: :de),
+      )
+      expect(Email::Renderer.new(email).html).to include('lang="de"')
     end
   end
 end

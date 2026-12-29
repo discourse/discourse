@@ -1,5 +1,4 @@
-import { array, concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AddCategoryTagClasses from "discourse/components/add-category-tag-classes";
@@ -21,6 +20,7 @@ import SelectedPosts from "discourse/components/selected-posts";
 import SharedDraftControls from "discourse/components/shared-draft-controls";
 import SignupCta from "discourse/components/signup-cta";
 import SlowModeInfo from "discourse/components/slow-mode-info";
+import SlowModeNotice from "discourse/components/slow-mode-notice";
 import TopicAdminMenu from "discourse/components/topic-admin-menu";
 import TopicCategory from "discourse/components/topic-category";
 import TopicContentLanguagePreferences from "discourse/components/topic-content-language-preferences";
@@ -41,12 +41,12 @@ import hideScrollableContent from "discourse/helpers/hide-scrollable-content";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
 import DButton from "discourse/ui-kit/d-button";
+import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCookText from "discourse/ui-kit/d-cook-text";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import booleanString from "../helpers/boolean-string.js";
 
 export default <template>
   {{#unless @controller.shouldRenderNestedView}}
@@ -59,8 +59,8 @@ export default <template>
 
   <DiscourseTopic
     @enteredAt={{@controller.enteredAt}}
-    @hasScrolled={{@controller.hasScrolled}}
     @multiSelect={{@controller.multiSelect}}
+    @setHasScrolled={{fn (mut @controller.hasScrolled)}}
     @topic={{@controller.model}}
   >
     <TopicSkipLinks
@@ -107,6 +107,7 @@ export default <template>
           <Nested
             @ancestorsTruncated={{nested.ancestorsTruncated}}
             @buffered={{nested.buffered}}
+            @cachedRootHeights={{nested.cachedRootHeights}}
             @cancelEditingTopic={{nested.cancelEditingTopic}}
             @canEditTags={{nested.canEditTags}}
             @changeNotice={{nested.changeNotice}}
@@ -142,6 +143,7 @@ export default <template>
             @recoverPost={{nested.recoverPost}}
             @replyToPost={{nested.replyToPost}}
             @rootNodes={{nested.rootNodes}}
+            @saveRootHeights={{nested.saveRootHeights}}
             @saveScrollPosition={{nested.saveScrollPosition}}
             @scrollAnchor={{nested.scrollAnchor}}
             @selectBelow={{nested.selectBelow}}
@@ -161,6 +163,7 @@ export default <template>
             @topic={{@controller.model}}
             @topicCategoryChanged={{nested.topicCategoryChanged}}
             @topicTagsChanged={{nested.topicTagsChanged}}
+            @totalRootCount={{nested.totalRootCount}}
             @unhidePost={{nested.unhidePost}}
             @unlockPost={{nested.unlockPost}}
             @viewFullThread={{nested.viewFullThread}}
@@ -185,7 +188,6 @@ export default <template>
 
           <span>
             <PluginOutlet
-              @connectorTagName="div"
               @name="topic-above-post-stream"
               @outletArgs={{lazyHash
                 model=@controller.model
@@ -204,15 +206,12 @@ export default <template>
             >
               {{#if @controller.editingTopic}}
                 <div class="edit-topic-title">
-                  <PrivateMessageGlyph
-                    @shouldShow={{@controller.model.isPrivateMessage}}
-                  />
-
                   <TopicTitleEditor
                     @buffered={{@controller.buffered}}
                     @bufferedTitle={{@controller.buffered.title}}
                     @isEditingLocalization={{@controller.editingTopicLocalization}}
                     @model={{@controller.model}}
+                    @onTranslationTitleChange={{@controller.updateTranslationTitle}}
                     @translationLocale={{@controller.translationLocale}}
                     @translationTitle={{@controller.translationTitle}}
                   />
@@ -246,9 +245,7 @@ export default <template>
                 <h1
                   {{! Prevent duplicating the topic title heading on screen readers when the header is displaying the title
                 in the header }}
-                  aria-hidden={{booleanString
-                    @controller.titleIsVisibleOnHeader
-                  }}
+                  aria-hidden={{if @controller.titleIsVisibleOnHeader "true"}}
                   data-topic-id={{@controller.model.id}}
                 >
                   {{#unless @controller.model.is_warning}}
@@ -300,6 +297,12 @@ export default <template>
 
               {{/if}}
             </TopicTitle>
+
+            <SlowModeNotice
+              @showTopicSlowModeUpdate={{routeAction "showTopicSlowModeUpdate"}}
+              @topic={{@controller.model}}
+              @user={{@controller.currentUser}}
+            />
 
             {{#if @controller.model.publishedPage}}
               <div class="published-page-notice">
@@ -369,17 +372,16 @@ export default <template>
               </div>
             {{/if}}
 
-            <PluginOutlet @connectorTagName="div" @name="above-timeline" />
+            <PluginOutlet @name="above-timeline" />
 
             <TopicNavigation
               class="topic-navigation"
               @jumpToDate={{@controller.jumpToDate}}
               @jumpToIndex={{@controller.jumpToIndex}}
               @topic={{@controller.model}}
-              as |info toggleProgressExpansion|
+              as |info toggleProgressExpansion footerSlot|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation"
                 @outletArgs={{lazyHash
                   topic=@controller.model
@@ -419,50 +421,71 @@ export default <template>
                   @toggleVisibility={{@controller.toggleVisibility}}
                 />
               {{else}}
-                <TopicProgress
-                  @jumpToPost={{@controller.jumpToPost}}
-                  @onExpandToggle={{toggleProgressExpansion}}
-                  @prevEvent={{info.prevEvent}}
-                  @topic={{@controller.model}}
+                <DConditionalInElement
+                  @append={{true}}
+                  @element={{footerSlot}}
+                  @inline={{not footerSlot}}
                 >
-                  <PluginOutlet
-                    @connectorTagName="div"
-                    @name="before-topic-progress"
-                    @outletArgs={{lazyHash
-                      model=@controller.model
-                      jumpToPost=@controller.jumpToPost
-                    }}
-                  />
-                  <TopicAdminMenu
-                    @convertToPrivateMessage={{@controller.convertToPrivateMessage}}
-                    @convertToPublicTopic={{@controller.convertToPublicTopic}}
-                    @deleteTopic={{@controller.deleteTopic}}
-                    @recoverTopic={{@controller.recoverTopic}}
-                    @resetBumpDate={{@controller.resetBumpDate}}
-                    @showChangeTimestamp={{routeAction "showChangeTimestamp"}}
-                    @showFeatureTopic={{routeAction "showFeatureTopic"}}
-                    @showTopicSlowModeUpdate={{routeAction
-                      "showTopicSlowModeUpdate"
-                    }}
-                    @showTopicTimerModal={{routeAction "showTopicTimerModal"}}
-                    @toggleArchived={{@controller.toggleArchived}}
-                    @toggleClosed={{@controller.toggleClosed}}
-                    @toggleMultiSelect={{@controller.toggleMultiSelect}}
-                    @toggleVisibility={{@controller.toggleVisibility}}
+                  <TopicProgress
+                    @footerSlot={{footerSlot}}
+                    @jumpToPost={{@controller.jumpToPost}}
+                    @onExpandToggle={{toggleProgressExpansion}}
+                    @prevEvent={{info.prevEvent}}
+                    @showNavigation={{info.withTopicProgress}}
                     @topic={{@controller.model}}
-                  />
-                  {{#if @controller.model.has_localized_content}}
-                    <TopicContentLanguagePreferences />
-                  {{/if}}
-                </TopicProgress>
+                  >
+                    <PluginOutlet
+                      @name="before-topic-progress"
+                      @outletArgs={{lazyHash
+                        model=@controller.model
+                        jumpToPost=@controller.jumpToPost
+                      }}
+                    />
+                    <TopicAdminMenu
+                      @convertToPrivateMessage={{@controller.convertToPrivateMessage}}
+                      @convertToPublicTopic={{@controller.convertToPublicTopic}}
+                      @deleteTopic={{@controller.deleteTopic}}
+                      @recoverTopic={{@controller.recoverTopic}}
+                      @resetBumpDate={{@controller.resetBumpDate}}
+                      @showChangeTimestamp={{routeAction "showChangeTimestamp"}}
+                      @showFeatureTopic={{routeAction "showFeatureTopic"}}
+                      @showTopicSlowModeUpdate={{routeAction
+                        "showTopicSlowModeUpdate"
+                      }}
+                      @showTopicTimerModal={{routeAction "showTopicTimerModal"}}
+                      @toggleArchived={{@controller.toggleArchived}}
+                      @toggleClosed={{@controller.toggleClosed}}
+                      @toggleMultiSelect={{@controller.toggleMultiSelect}}
+                      @toggleVisibility={{@controller.toggleVisibility}}
+                      @topic={{@controller.model}}
+                    />
+                    {{#if @controller.model.has_localized_content}}
+                      <TopicContentLanguagePreferences />
+                    {{/if}}
+                  </TopicProgress>
+                </DConditionalInElement>
               {{/if}}
 
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation-bottom"
                 @outletArgs={{lazyHash model=@controller.model}}
               />
             </TopicNavigation>
+
+            {{#if
+              (and
+                @controller.loadedAllPosts
+                @controller.currentUser
+                (not @controller.session.showSignupCta)
+              )
+            }}
+              <div class="topic-footer-presence">
+                <PluginOutlet
+                  @name="topic-footer-presence"
+                  @outletArgs={{lazyHash model=@controller.model}}
+                />
+              </div>
+            {{/if}}
 
             <div class="row">
               <section
@@ -473,7 +496,6 @@ export default <template>
                 <div class="posts-wrapper">
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="topic-above-posts"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -576,19 +598,22 @@ export default <template>
                                 <div class="post-body">
                                   <DCookText @rawText={{pending.raw}} />
                                 </div>
+                                <div class="reviewable-actions">
+                                  <PluginOutlet
+                                    @name="topic-additional-reviewable-actions"
+                                    @outletArgs={{lazyHash pending=pending}}
+                                  />
+                                  <DButton
+                                    class="btn-danger"
+                                    @action={{fn
+                                      @controller.deletePending
+                                      pending
+                                    }}
+                                    @icon="trash-can"
+                                    @label="review.delete"
+                                  />
+                                </div>
                               </div>
-                            </div>
-                            <div class="reviewable-actions">
-                              <PluginOutlet
-                                @name="topic-additional-reviewable-actions"
-                                @outletArgs={{lazyHash pending=pending}}
-                              />
-                              <DButton
-                                class="btn-danger"
-                                @action={{fn @controller.deletePending pending}}
-                                @icon="trash-can"
-                                @label="review.delete"
-                              />
                             </div>
                           </div>
                         {{/each}}
@@ -620,6 +645,9 @@ export default <template>
                     {{/if}}
 
                     <SlowModeInfo
+                      @showTopicSlowModeUpdate={{routeAction
+                        "showTopicSlowModeUpdate"
+                      }}
                       @topic={{@controller.model}}
                       @user={{@controller.currentUser}}
                     />
@@ -667,7 +695,6 @@ export default <template>
                 </DConditionalLoadingSpinner>
 
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="topic-area-bottom"
                   @outletArgs={{lazyHash model=@controller.model}}
                 />
@@ -683,7 +710,6 @@ export default <template>
               {{#if @controller.currentUser}}
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="topic-above-footer-buttons"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />
@@ -724,7 +750,6 @@ export default <template>
 
             <span>
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-above-suggested"
                 @outletArgs={{lazyHash model=@controller.model}}
               />

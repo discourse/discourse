@@ -6,7 +6,9 @@ import BadgeGrouping, {
 } from "discourse/models/badge-grouping";
 import type Category from "discourse/models/category";
 import type CategoryList from "discourse/models/category-list";
-import FormTemplate from "discourse/models/form-template";
+import FormTemplate, {
+  type FormTemplateTranslations,
+} from "discourse/models/form-template";
 import LivePostCounts from "discourse/models/live-post-counts";
 import LoginMethod, {
   clearAuthMethods,
@@ -242,8 +244,16 @@ FormTemplate.findById(83);
 expectTypeOf<
   Awaited<ReturnType<typeof FormTemplate.findById>>
 >().toEqualTypeOf<{
-  form_template: { id: number; name: string; template: string };
+  form_template: {
+    id: number;
+    name: string;
+    template: string;
+    field_translations?: FormTemplateTranslations;
+  };
 }>();
+expectTypeOf<FormTemplateTranslations[string]["choices"]>().toEqualTypeOf<
+  Record<string, string> | undefined
+>();
 
 /* ReviewableHistory: side-loaded with reviewables. */
 

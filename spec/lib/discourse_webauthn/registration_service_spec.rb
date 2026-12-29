@@ -153,6 +153,40 @@ RSpec.describe DiscourseWebauthn::RegistrationService do
     end
   end
 
+  context "when the attestation is larger than the maximum size" do
+    let(:attestation) do
+      Base64.strict_encode64(
+        CBOR.encode("fmt" => "none", "authData" => ("\x00".b * 37), "padding" => "x" * 5_000),
+      )
+    end
+
+    it "raises a MalformedAttestationError" do
+      expect(attestation.bytesize).to be > 4.kilobytes
+
+      expect { service.register_security_key }.to raise_error(
+        DiscourseWebauthn::MalformedAttestationError,
+        I18n.t("webauthn.validation.malformed_attestation_error"),
+      )
+    end
+  end
+
+  context "when the credential public key has an unknown key type" do
+    let(:attestation) do
+      auth_data =
+        OpenSSL::Digest::SHA256.digest(DiscourseWebauthn.rp_id) + "\x41".b + ("\x00".b * 4) +
+          ("\x00".b * 16) + "\x00\x00".b + "\xA1\x01\x18\x63".b
+
+      Base64.strict_encode64(CBOR.encode("fmt" => "none", "authData" => auth_data, "attStmt" => {}))
+    end
+
+    it "raises a MalformedAttestationError" do
+      expect { service.register_security_key }.to raise_error(
+        DiscourseWebauthn::MalformedAttestationError,
+        I18n.t("webauthn.validation.malformed_attestation_error"),
+      )
+    end
+  end
+
   context "when the user presence flag is false" do
     it "raises a UserPresenceError" do
       # simulate missing user presence by flipping first bit to 0

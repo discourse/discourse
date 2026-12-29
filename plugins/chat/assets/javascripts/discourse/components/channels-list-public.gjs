@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -65,7 +63,7 @@ export default class ChannelsListPublic extends Component {
           {{i18n "chat.my_threads.title"}}
         </span>
         {{#if this.hasUnreadThreads}}
-          <div class="c-unread-indicator">
+          <div class="c-unread-indicator d-new-indicator">
             <div class="c-unread-indicator__number">&nbsp;</div>
           </div>
         {{/if}}

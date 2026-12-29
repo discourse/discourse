@@ -28,6 +28,10 @@
     display: flex;
     cursor: pointer;
     grid-area: replyto;
+
+    .d-icon-reply {
+      transform: scaleX(-1);
+    }
   }
 }
 

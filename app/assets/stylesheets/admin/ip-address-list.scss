@@ -1,0 +1,89 @@
+.ip-address-list {
+  min-width: 0;
+  width: 100%;
+
+  &__control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background: var(--d-input-bg-color);
+    border: var(--d-input-border);
+    border-radius: var(--d-input-border-radius);
+
+    &:focus-within {
+      outline: 2px solid var(--d-input-focused-color);
+      outline-offset: -2px;
+    }
+
+    &.--invalid {
+      border-color: var(--danger);
+      outline-color: var(--danger);
+    }
+  }
+
+  &__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    max-height: 10em;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding-inline-start: var(--space-2);
+    border-radius: var(--d-border-radius);
+    background: var(--primary-low);
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+
+    &.--invalid {
+      background: var(--danger-low);
+      color: var(--danger);
+    }
+  }
+
+  &__remove.btn {
+    padding: var(--space-2);
+  }
+
+  input[type="text"].ip-address-list__input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    width: auto;
+    padding: var(--space-1) 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+
+  &__footer {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    font-size: var(--font-down-1);
+  }
+
+  &__count {
+    margin-inline-start: auto;
+    flex-shrink: 0;
+    color: var(--primary-high);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__error,
+  &__count.--over-limit {
+    color: var(--danger);
+    overflow-wrap: anywhere;
+  }
+}

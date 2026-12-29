@@ -21,7 +21,7 @@ export default <template>
           @filter="mentions"
         />
       {{/if}}
-      <PluginOutlet @connectorTagName="li" @name="group-activity-bottom" />
+      <PluginOutlet @name="group-activity-bottom" />
     </DHorizontalOverflowNav>
   </section>
   <section class="user-content" id="user-content">

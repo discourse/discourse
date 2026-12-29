@@ -100,8 +100,12 @@ export function buildKeymap(
   chainWithExisting("Shift-Enter", exitCode, insertHardBreak);
 
   const doubleSpaceHardBreak = (state, dispatch) => {
-    const { $from } = state.selection;
-    if ($from.parent.type.spec.code || inNode(state, schema.nodes.code_block)) {
+    const { $from, empty } = state.selection;
+    if (
+      !empty ||
+      $from.parent.type.spec.code ||
+      inNode(state, schema.nodes.code_block)
+    ) {
       return false;
     }
 
@@ -124,8 +128,7 @@ export function buildKeymap(
   const cellBreak = (state, dispatch) =>
     state.selection instanceof TextSelection &&
     !!cellAround(state.selection.$from) &&
-    ((state.selection.empty && doubleSpaceHardBreak(state, dispatch)) ||
-      insertHardBreak(state, dispatch));
+    (doubleSpaceHardBreak(state, dispatch) || insertHardBreak(state, dispatch));
   keys.Enter = keys.Enter ? chainCommands(cellBreak, keys.Enter) : cellBreak;
 
   chainWithExisting(
@@ -135,14 +138,16 @@ export function buildKeymap(
     splitListItem(schema.nodes.list_item)
   );
 
-  chainWithExisting("Mod-Shift-_", (state, dispatch) => {
-    dispatch?.(
-      state.tr
-        .replaceSelectionWith(schema.nodes.horizontal_rule.create())
-        .scrollIntoView()
-    );
-    return true;
-  });
+  if (schema.nodes.horizontal_rule) {
+    chainWithExisting("Mod-Shift-_", (state, dispatch) => {
+      dispatch?.(
+        state.tr
+          .replaceSelectionWith(schema.nodes.horizontal_rule.create())
+          .scrollIntoView()
+      );
+      return true;
+    });
+  }
 
   return keys;
 }

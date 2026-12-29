@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import ComposerTipCloseButton from "discourse/components/composer-tip-close-button";
 import DButton from "discourse/ui-kit/d-button";

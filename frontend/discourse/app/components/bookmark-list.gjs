@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -327,7 +325,7 @@ export default class BookmarkList extends Component {
                             href={{bookmark.bookmarkable_url}}
                             role="heading"
                           >
-                            {{bookmark.fancy_title}}
+                            {{bookmark.title}}
                           </a>
                         {{/if}}
                       </div>

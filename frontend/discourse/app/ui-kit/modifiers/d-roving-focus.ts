@@ -12,7 +12,9 @@ import {
   normalizeConfig,
 } from "./d-roving-focus/config.ts";
 import createRovingFocusDiagnostics from "./d-roving-focus/diagnostics.ts";
-import KeyboardRouter from "./d-roving-focus/keyboard.ts";
+import KeyboardRouter, {
+  type KeyboardContext,
+} from "./d-roving-focus/keyboard.ts";
 import ActiveDescendantStrategy from "./d-roving-focus/strategies/active-descendant.ts";
 import RovingTabindexStrategy from "./d-roving-focus/strategies/roving-tabindex.ts";
 import type {
@@ -202,6 +204,10 @@ export default class DRovingFocusModifier extends Modifier<DRovingFocusSignature
       });
     },
     reannounce: () => this.#activeStrategy?.reannounce() ?? false,
+    typeAhead: (key) => {
+      const context = this.#keyboardContext();
+      return context ? this.#keyboard.typeAhead(key, context) : false;
+    },
   });
 
   /** The callback already given the stable API, retained to avoid render-time churn. */
@@ -215,21 +221,10 @@ export default class DRovingFocusModifier extends Modifier<DRovingFocusSignature
    * @param event - The keydown from the container (focus mode) or the controller (active mode).
    */
   #handleKeydown = (event: KeyboardEvent): void => {
-    if (!this.#config || !this.#scope) {
-      return;
+    const context = this.#keyboardContext();
+    if (context) {
+      this.#keyboard.handle(event, context);
     }
-    this.#keyboard.handle(event, {
-      config: this.#config,
-      scope: this.#scope,
-      controller: this.#listenElement,
-      api: this.#api,
-      warnWindowed: DEBUG
-        ? () => this.#diagnostics!.warnWindowedTypeAhead()
-        : undefined,
-      current: (items) => this.#currentElement(items),
-      columnCount: () => this.#columnCount(),
-      activate: (item) => this.#setActive(item),
-    });
   };
 
   /**
@@ -458,6 +453,24 @@ export default class DRovingFocusModifier extends Modifier<DRovingFocusSignature
    *
    * @returns Every item the cursor may rest on.
    */
+  #keyboardContext(): KeyboardContext | null {
+    if (!this.#config || !this.#scope) {
+      return null;
+    }
+    return {
+      config: this.#config,
+      scope: this.#scope,
+      controller: this.#listenElement,
+      api: this.#api,
+      warnWindowed: DEBUG
+        ? () => this.#diagnostics!.warnWindowedTypeAhead()
+        : undefined,
+      current: (items) => this.#currentElement(items),
+      columnCount: () => this.#columnCount(),
+      activate: (item) => this.#setActive(item),
+    };
+  }
+
   #items(): HTMLElement[] {
     return this.#scope?.items() ?? [];
   }
@@ -605,7 +618,7 @@ export default class DRovingFocusModifier extends Modifier<DRovingFocusSignature
    */
   #cleanup(): void {
     this.#keyboard.destroy();
-    this.#activeStrategy?.disarmPendingSeed();
+    this.#activeStrategy?.stopObservingItems();
     this.#listenElement?.removeEventListener("keydown", this.#handleKeydown);
     this.#boundContainer?.removeEventListener(
       "mousedown",

@@ -12,8 +12,6 @@ module EmailControllerHelper
     # Sets instance variables in the `EmailController#unsubscribe`, which are later available in the view.
     # Don't forget to call super when extending this method.
     def prepare_unsubscribe_options(controller)
-      controller.instance_variable_set(:@digest_unsubscribe, false)
-      controller.instance_variable_set(:@watched_count, nil)
       controller.instance_variable_set(:@type, unsubscribe_key.unsubscribe_key_type)
 
       controller.instance_variable_set(:@user, key_owner)
@@ -38,16 +36,15 @@ module EmailControllerHelper
       end
 
       if params[:unsubscribe_all]
-        key_owner.user_option.update_columns(
-          email_digests: false,
-          email_level: UserOption.email_level_types[:never],
-          email_messages_level: UserOption.email_level_types[:never],
-          mailing_list_mode: false,
-        )
+        key_owner.user_option.unsubscribe_from_all!
         updated = true
       end
 
       updated
+    end
+
+    def one_click_params
+      { unsubscribe_all: true }
     end
 
     protected

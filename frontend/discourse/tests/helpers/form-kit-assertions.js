@@ -1,7 +1,9 @@
 import { capitalize } from "@ember/string";
 import { isBlank } from "@ember/utils";
 import QUnit from "qunit";
+import { codeEditorValue } from "discourse/tests/helpers/code-editor-helper";
 import { query } from "discourse/tests/helpers/qunit-helpers";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
 class FieldsetHelper {
   constructor(element, context, name) {
@@ -42,15 +44,36 @@ class FieldHelper {
     this.context = context;
   }
 
+  get dSelectElement() {
+    return this.element.querySelector(
+      ".form-kit__control-custom .d-select, .form-kit__control-select.d-select"
+    );
+  }
+
   get resolvedControlType() {
     const type = this.element.dataset.controlType;
 
-    if (type !== "custom") {
+    if (type !== "custom" && type !== "select") {
       return type;
     }
 
-    if (this.element.querySelector(".form-kit__control-custom .multi-select")) {
+    // A select field renders a DSelect, a select-kit multi-select or a native select.
+    if (this.dSelectElement) {
+      return this.dSelectElement.classList.contains("--multiple")
+        ? "d-select-multiple"
+        : "d-select";
+    }
+
+    if (
+      this.element.querySelector(
+        ".form-kit__control-custom .multi-select, .form-kit__control-select.multi-select"
+      )
+    ) {
       return "multi-select";
+    }
+
+    if (type === "select") {
+      return type;
     }
 
     if (
@@ -68,6 +91,13 @@ class FieldHelper {
     this.context.dom(this.element).exists(`field '${this.name}' exists`);
 
     switch (this.resolvedControlType) {
+      case "d-select":
+      case "d-select-multiple": {
+        return new DSelectDOM(this.dSelectElement).root.dataset.value;
+      }
+      case "multi-select": {
+        return this.element.querySelector(".select-kit-header")?.dataset?.value;
+      }
       case "image": {
         return this.element
           .querySelector(".form-kit__control-image a.lightbox")
@@ -82,6 +112,7 @@ class FieldHelper {
       case "input":
       case "input-number":
       case "input-text":
+      case "input-date":
       case "input-email":
         return this.element.querySelector(".form-kit__control-input").value;
       case "icon":
@@ -106,9 +137,9 @@ class FieldHelper {
         return this.element.querySelector(".form-kit__control-textarea").value;
       }
       case "code": {
-        return this.element.querySelector(
-          ".form-kit__control-code .ace_text-input"
-        ).value;
+        return codeEditorValue(
+          this.element.querySelector(".form-kit__control-code")
+        );
       }
       case "composer": {
         return this.element.querySelector(
@@ -116,7 +147,8 @@ class FieldHelper {
         ).value;
       }
       case "select": {
-        return this.element.querySelector(".form-kit__control-select").value;
+        return this.element.querySelector("select.form-kit__control-select")
+          .value;
       }
       case "color": {
         return this.element.querySelector(".form-kit__control-color-input-hex")
@@ -135,8 +167,14 @@ class FieldHelper {
           `Calendar is a complex type, value can't be check from UI components`
         );
       }
+      case "category-chooser":
       case "tag-chooser": {
-        return this.element.querySelector(".select-kit-header")?.dataset?.value;
+        const select = this.element.querySelector(
+          ".form-kit__control-tag-chooser.d-select, .form-kit__control-category-chooser.d-select"
+        );
+        return select
+          ? select.dataset.value
+          : this.element.querySelector(".select-kit-header")?.dataset?.value;
       }
     }
   }

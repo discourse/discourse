@@ -9,9 +9,8 @@ de:
     ideas:
       name: "Ideen"
       title: "Ideen"
-      description: "Hier können Mitglieder Ideen einreichen und für die abstimmen, die ihnen am besten gefallen."
+      description: "Sammle Ideen und lass Mitglieder für ihre Favoriten abstimmen."
   site_settings:
-    enable_ideas_category_type_setup: "Aktiviert die Option „Ideen“ als Kategorietyp bei der Einrichtung der Kategorieerstellung."
     topic_voting_enabled: 'Benutzern erlauben, für Themen zu stimmen?'
     topic_voting_enable_vote_limits: 'Begrenze die Anzahl der Stimmen pro Benutzer auf Basis der Vertrauensstufe'
     topic_voting_tl0_vote_limit: 'Wie viele aktive Stimmen sind für VS0-Benutzer erlaubt?'
@@ -71,3 +70,7 @@ de:
       name: "Visionär"
       description: "Erhalte 25 Stimmen zu deinem Thema"
       long_description: "Dieses Abzeichen erhältst du, wenn eines deiner Themen 25 Stimmen bekommt. :white_check_mark: Gib den Leuten, was sie wollen! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Über Themen abstimmen"

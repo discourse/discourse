@@ -27,7 +27,9 @@ RSpec.describe "request tracker" do
 
   context "when using an api key" do
     it "is counted as an API request" do
-      get "/u/#{api_key.user.username}.json", headers: { HTTP_API_KEY: api_key.key }
+      Scheduler::Defer.capture_later do
+        get "/u/#{api_key.user.username}.json", headers: { HTTP_API_KEY: api_key.key }
+      end
       expect(response.status).to eq(200)
 
       CachedCounting.flush
@@ -39,7 +41,9 @@ RSpec.describe "request tracker" do
 
   context "when using an user api key" do
     it "is counted as a user API request" do
-      get "/session/current.json", headers: { HTTP_USER_API_KEY: user_api_key.key }
+      Scheduler::Defer.capture_later do
+        get "/session/current.json", headers: { HTTP_USER_API_KEY: user_api_key.key }
+      end
       expect(response.status).to eq(200)
 
       CachedCounting.flush

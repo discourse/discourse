@@ -1,5 +1,3 @@
-import { array } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { LinkTo } from "@ember/routing";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DButton from "discourse/ui-kit/d-button";
@@ -8,7 +6,7 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <PluginOutlet @connectorTagName="div" @name="admin-email-templates-index">
+  <PluginOutlet @name="admin-email-templates-index">
     <DFilterControls
       @array={{@controller.shownTemplates}}
       @inputPlaceholder={{i18n

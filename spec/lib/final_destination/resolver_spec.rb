@@ -34,6 +34,28 @@ describe FinalDestination::Resolver do
     expect(alive_thread_count).to eq(start_thread_count + 1)
   end
 
+  it "counts the wait for another lookup against the timeout" do
+    slow_lookup_started = Queue.new
+    Addrinfo
+      .stubs(:getaddrinfo)
+      .with do |addr|
+        next false if addr != "slow.example.com"
+        slow_lookup_started << true
+        sleep 2
+      end
+      .returns(mock_response)
+
+    slow = Thread.new { FinalDestination::Resolver.lookup("slow.example.com", timeout: 5) }
+    slow_lookup_started.pop
+
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    expect { FinalDestination::Resolver.lookup("queued.example.com", timeout: 0.2) }.to raise_error(
+      Timeout::Error,
+    )
+    expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
+    expect(slow.value).to eq(%w[1.1.1.1 2.2.2.2])
+  end
+
   it "reads default query timeout from configuration" do
     GlobalSetting.stubs(:dns_query_timeout_secs).returns(123)
     expect(FinalDestination::Resolver.send(:default_dns_query_timeout)).to eq(123)
