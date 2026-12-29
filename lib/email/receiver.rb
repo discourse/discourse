@@ -389,7 +389,7 @@ module Email
 
         mail[field].each do |address_field|
           address_field.decoded
-          recipients << address_field.address.downcase
+          recipients << address_field.address&.downcase
         end
       end
 
@@ -983,7 +983,7 @@ module Email
         ].flat_map do |addresses|
             addresses
               .select(&:present?)
-              .uniq(&:downcase)
+              .uniq
               .first(SiteSetting.maximum_recipients_per_new_group_email)
           end
           .uniq
@@ -1267,7 +1267,7 @@ module Email
           mail = Mail.new(embedded_email_raw)
           Email::Validator.ensure_valid_address_lists!(mail)
 
-          if get_all_recipients(@mail).size + get_all_recipients(mail).size >
+          if (get_all_recipients(@mail) | get_all_recipients(mail)).size >
                SiteSetting.maximum_recipients_per_new_group_email
             %i[to cc bcc].each { |field| mail[field] = nil }
           end
@@ -1871,6 +1871,7 @@ module Email
       return if user_restriction_error(original_sender(sender))
 
       max_staged_users_post = nil
+      seen_emails = Set.new
 
       %i[to cc bcc].each do |d|
         next if mail_object[d].blank?
@@ -1880,6 +1881,7 @@ module Email
           email = address_field.address.downcase
           display_name = address_field.display_name.try(:to_s)
           next if !email.include?("@")
+          next if !seen_emails.add?(email)
 
           if should_invite?(email)
             user = User.find_by_email(email)
