@@ -434,7 +434,8 @@ module DiscourseMcp
 
       def self.check!(arguments, guardian:)
         raise Discourse::InvalidAccess if !guardian.can_create_group?
-        if arguments["allow_membership_requests"] && arguments["public_admission"]
+        if arguments["allow_membership_requests"] &&
+             User.where(username: Array(arguments["owner_usernames"])).none?
           raise ToolError, I18n.t("groups.errors.cant_allow_membership_requests")
         end
 
@@ -503,12 +504,28 @@ module DiscourseMcp
         ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
       end
 
-      def self.check!(arguments, guardian:)
+      def self.check!(arguments, guardian:, strict_permissions: false)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
-        guardian.ensure_can_edit!(group)
-        attributes = arguments.slice(*GroupUpdater.permitted_names(guardian, group:))
+        guardian.ensure_can_edit!(group) if !guardian.can_admin_group?(group)
+        permitted = GroupUpdater.permitted_names(guardian, group:)
+        if strict_permissions &&
+             (arguments.except("group_id", "update_existing_users").keys - permitted).present?
+          raise Discourse::InvalidAccess
+        end
+        attributes = arguments.slice(*permitted)
         raise ToolError, I18n.t("mcp.errors.group_update_required") if attributes.empty?
+        if strict_permissions
+          GroupUpdater.check_existing_users_confirmation!(
+            guardian,
+            group,
+            attributes,
+            update_existing_users: arguments["update_existing_users"],
+          )
+        end
         [group, attributes]
+      rescue GroupUpdater::ExistingUsersConfirmationRequired => error
+        raise ToolError,
+              I18n.t("mcp.errors.group_update_existing_users_required", count: error.user_count)
       end
 
       def self.update!(arguments, guardian:)

@@ -57,9 +57,7 @@ describe DiscourseAi::Agents::Tools::CreateGroup do
       request_tool,
     ]
     expect(approval_tools.map(&:mandatory_approval?)).to all(eq(true))
-    expect([create_tool, delete_tool, invite_tool].map(&:reviewable_by_moderator?)).to all(
-      eq(false),
-    )
+    expect(approval_tools.map(&:reviewable_by_moderator?)).to all(eq(false))
     expect(delete_tool.signature.dig(:json_schema, "properties").keys).to eq(%w[group_id])
     expect(members_tool.signature.dig(:json_schema, "properties").keys).not_to include(
       "user_emails",
@@ -76,11 +74,27 @@ describe DiscourseAi::Agents::Tools::CreateGroup do
         context: public_context,
       )
 
+    owned_group = Fabricate(:group, name: "mod_owned_group")
+    owned_group.add_owner(moderator)
+    owned_group.add(other_user)
+    category = Fabricate(:category)
+
     rejected = [
       public_call,
       tool(create_tool, moderator, { name: "mod_group" }),
+      tool(create_tool, admin, { name: "no_owner_req", allow_membership_requests: true }),
       tool(delete_tool, admin, { group_id: Group::AUTO_GROUPS[:staff] }),
       tool(update_tool, moderator, { group_id: public_group.id, full_name: "No Access" }),
+      tool(
+        update_tool,
+        moderator,
+        {
+          group_id: owned_group.id,
+          bio_raw: "ok",
+          automatic_membership_email_domains: "evil.example",
+        },
+      ),
+      tool(update_tool, admin, { group_id: owned_group.id, watching_category_ids: [category.id] }),
       tool(members_tool, admin, { group_id: public_group.id, action: "add" }),
       tool(
         request_tool,
@@ -91,6 +105,27 @@ describe DiscourseAi::Agents::Tools::CreateGroup do
 
     expect(create_tool.available_for_context?(public_context)).to eq(false)
     expect(rejected.map { it.validation_error&.dig(:status) }).to all(eq("error"))
+    # admins can update automatic groups (e.g. trust_level_1 bio)
+    expect(
+      tool(
+        update_tool,
+        admin,
+        { group_id: Group::AUTO_GROUPS[:trust_level_1], bio_raw: "TL1" },
+      ).validation_error,
+    ).to be_nil
+    # create with allow_membership_requests + public_admission + owner is valid
+    expect(
+      tool(
+        create_tool,
+        admin,
+        {
+          name: "owned_req_group",
+          allow_membership_requests: true,
+          public_admission: true,
+          owner_usernames: [admin.username],
+        },
+      ).validation_error,
+    ).to be_nil
   end
 
   it "runs approved group management writes and direct self-membership in private conversations" do

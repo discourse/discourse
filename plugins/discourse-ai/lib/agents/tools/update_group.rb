@@ -23,6 +23,11 @@ module DiscourseAi
 
         private
 
+        def check(arguments, guardian)
+          mcp_operation.check!(arguments, guardian:, strict_permissions: true)
+          nil
+        end
+
         def perform(arguments, guardian)
           mcp_operation.update!(arguments, guardian:)
         end

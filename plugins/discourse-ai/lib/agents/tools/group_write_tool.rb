@@ -9,6 +9,11 @@ module DiscourseAi
             (guardian.is_staff? && GroupUser.where(user_id: guardian.user.id, owner: true).exists?)
         end
 
+        # Group membership lists and requests may be restricted to admins or group owners.
+        def self.reviewable_by_moderator?
+          false
+        end
+
         def approval_parameters
           [group_label, *super].compact
         end
