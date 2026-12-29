@@ -37,6 +37,20 @@ import {
   enableRaiseOnDeprecation,
 } from "discourse/tests/helpers/raise-on-deprecation";
 
+/** Whether a logged deprecation with this id links to the upgrade topic on Meta. */
+function linksUpgradeTopic(id) {
+  // eslint-disable-next-line no-console
+  return console.warn
+    .getCalls()
+    .some(
+      ({ args }) =>
+        String(args[0]).includes(`[deprecation id: ${id}]`) &&
+        String(args[0]).includes(
+          "[info: https://meta.discourse.org/t/-/420984]"
+        )
+    );
+}
+
 // The build emits a frozen source, so these mirror it.
 function pluginOpts(name, opts) {
   const source = Object.freeze({ type: "plugin", name });
@@ -483,6 +497,7 @@ module("Unit | Utility | plugin-api", function (hooks) {
       );
 
       assert.true(this.counterStub.calledWith(ID), "triggers the deprecation");
+      assert.true(linksUpgradeTopic(ID), "links to the upgrade topic");
       assert.strictEqual(
         this.comboBoxPrototype().__skDeprecationProbe?.(),
         "patched",
@@ -683,7 +698,12 @@ module("Unit | Utility | plugin-api", function (hooks) {
       sinon.stub(DeprecationCounter.prototype, "incrementCount");
       this.fired = [];
       this.record = (message, options) =>
-        this.fired.push({ message, id: options?.id, source: options?.source });
+        this.fired.push({
+          message,
+          id: options?.id,
+          source: options?.source,
+          url: options?.url,
+        });
       registerUniversalDeprecationHandler(this.record);
       this.shippedMigrated = [...MIGRATED_SELECT_KIT_MODULES];
       MIGRATED_SELECT_KIT_MODULES.clear();
@@ -720,6 +740,11 @@ module("Unit | Utility | plugin-api", function (hooks) {
       assert.true(
         fired[0].message.includes('modifySelectKit("category-chooser")'),
         "the message names the registration"
+      );
+      assert.strictEqual(
+        fired[0].url,
+        "https://meta.discourse.org/t/-/420984",
+        "links to the upgrade topic"
       );
       assert.deepEqual(
         applyContentPluginApiCallbacks([], {
@@ -789,6 +814,7 @@ module("Unit | Utility | plugin-api", function (hooks) {
       });
 
       assert.true(this.counterStub.calledWith(DEPRECATION_ID));
+      assert.true(linksUpgradeTopic(DEPRECATION_ID));
     });
 
     test("modifyClass deprecates a patch on a retired subclass", function (assert) {
