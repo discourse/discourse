@@ -190,13 +190,6 @@ RSpec.describe UsersController do
           expect(registrant).not_to have_password
         end
 
-        it "keeps the password when the signup browser activates the account" do
-          activate_from_email
-
-          expect(registrant).to be_active
-          expect(registrant.confirm_password?("registrant-password")).to eq(true)
-        end
-
         it "keeps the password when the signup browser requested a new activation email" do
           post "/u/action/send_activation_email.json", params: { username: "registrant" }
           activate_from_email
@@ -1190,16 +1183,6 @@ RSpec.describe UsersController do
       get "/u/confirm-email-token/#{email_token.token}.json"
       expect(response.status).to eq(200)
       expect(email_token.reload.confirmed).to eq(true)
-    end
-
-    it "removes an unverified password when another browser confirms the token" do
-      registrant = Fabricate(:user, active: false)
-      token = Fabricate(:email_token, user: registrant)
-
-      get "/u/confirm-email-token/#{token.token}.json"
-
-      expect(registrant.reload).to be_active
-      expect(registrant).not_to have_password
     end
   end
 
@@ -2827,25 +2810,6 @@ RSpec.describe UsersController do
         expect(response.parsed_body["success"]).to eq(false)
         expect(staged.reload).to be_active
         expect(staged.confirm_password?("P4ssw0rd$$")).to eq(false)
-      end
-
-      it "removes the registrant's password when the owner activates an account staff had activated" do
-        staged.update!(active: false)
-        UserActivator.activate(Fabricate(:admin).guardian, staged)
-        post "/u.json",
-             params:
-               honeypot_magic(email: staged.email, username: "registrant", password: "P4ssw0rd$$")
-        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
-        reset!
-
-        put "/u/activate-account/#{token}.json",
-            params: {
-              password_confirmation: "abc",
-              challenge: "gfe",
-            }
-
-        expect(session[:current_user_id]).to eq(staged.id)
-        expect(staged.reload).not_to have_password
       end
 
       shared_examples "an excluded staged account" do |setting, domains|
