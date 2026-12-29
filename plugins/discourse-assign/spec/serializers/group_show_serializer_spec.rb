@@ -30,4 +30,10 @@ RSpec.describe GroupShowSerializer do
 
     expect(serializer.as_json[:group_show]).not_to have_key(:assignment_count)
   end
+
+  it "omits assignment count when the viewer cannot see the group's members" do
+    group.update!(members_visibility_level: Group.visibility_levels[:owners])
+
+    expect(serializer.as_json[:group_show]).not_to have_key(:assignment_count)
+  end
 end
