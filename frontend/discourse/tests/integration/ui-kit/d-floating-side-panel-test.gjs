@@ -14,6 +14,7 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DFloatingSidePanel from "discourse/ui-kit/d-floating-side-panel";
+import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 
 const PANEL = ".d-floating-side-panel";
 const noop = () => {};
@@ -439,6 +440,30 @@ module("Integration | ui-kit | DFloatingSidePanel", function (hooks) {
     isOpen.value = false;
     await rerender();
     assert.dom(".outside").isFocused();
+  });
+
+  test("leaves focus on content that takes it, and still gives it back", async function (assert) {
+    const isOpen = tracked(false);
+
+    await render(
+      <template>
+        <button class="opener" type="button"></button>
+        {{#if isOpen.value}}
+          <DFloatingSidePanel @onClose={{noop}} @title="Details" as |panel|>
+            <panel.Body><input class="search" {{dAutoFocus}} /></panel.Body>
+          </DFloatingSidePanel>
+        {{/if}}
+      </template>
+    );
+    await focus(".opener");
+
+    isOpen.value = true;
+    await settled();
+    assert.dom(".search").isFocused();
+
+    isOpen.value = false;
+    await settled();
+    assert.dom(".opener").isFocused();
   });
 
   test("is a modal sheet on mobile", async function (assert) {
