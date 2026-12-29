@@ -1385,6 +1385,14 @@ RSpec.describe Email::Receiver do
         end
       end
 
+      context "when the outer sender decodes to the group address with an unreadable name" do
+        let(:outer_from) { "=?utf-8?q?a=0Ab?= <team@=?utf-8?q?somesmtpaddress=2Ecom?=>" }
+
+        it "rejects the email" do
+          expect { author_email }.to raise_error(Email::Receiver::NoSenderDetectedError)
+        end
+      end
+
       context "when the domain of the outer sender starts with the group address" do
         let(:outer_from) { "#{group_address}.evil.example" }
 
