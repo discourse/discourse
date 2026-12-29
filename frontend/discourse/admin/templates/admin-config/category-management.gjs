@@ -1,5 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -43,10 +45,15 @@ export default class AdminConfigCategoryManagement extends Component {
       </:tabs>
 
       <:actions as |actions|>
-        <actions.Primary
-          @label="admin.config.category_management.create_category"
-          @route="newCategory.setup"
-        />
+        <PluginOutlet
+          @name="admin-category-management-create"
+          @outletArgs={{lazyHash actions=actions}}
+        >
+          <actions.Primary
+            @label="admin.config.category_management.create_category"
+            @route="newCategory.setup"
+          />
+        </PluginOutlet>
       </:actions>
     </DPageHeader>
 

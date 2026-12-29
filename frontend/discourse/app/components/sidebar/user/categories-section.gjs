@@ -3,6 +3,7 @@ import { service } from "@ember/service";
 import { debounce } from "discourse/lib/decorators";
 import { findActiveLink } from "discourse/lib/sidebar/active-link";
 import { hasDefaultSidebarCategories } from "discourse/lib/sidebar/helpers";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 import AllCategoriesSectionLink from "../common/all-categories-section-link.gjs";
@@ -72,11 +73,13 @@ export default class SidebarUserCategoriesSection extends CommonCategoriesSectio
     const actions = [];
 
     if (this.currentUser.can_create_category) {
-      actions.push({
-        id: "new-category",
-        action: () => this.createCategory(),
-        title: i18n("sidebar.sections.categories.header_action_new"),
-      });
+      actions.push(
+        applyValueTransformer("sidebar-category-create-action", {
+          id: "new-category",
+          action: () => this.createCategory(),
+          title: i18n("sidebar.sections.categories.header_action_new"),
+        })
+      );
     }
 
     actions.push({

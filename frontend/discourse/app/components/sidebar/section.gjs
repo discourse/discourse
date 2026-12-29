@@ -445,6 +445,7 @@ export default class SidebarSection extends Component {
                             this.handleHeaderActionClick
                             headerAction.action
                           }}
+                          @icon={{headerAction.icon}}
                           @translatedLabel={{headerAction.title}}
                         />
                       </dropdown.item>
