@@ -55,18 +55,8 @@ class UserAuthenticator
     @auth_result&.email_valid
   end
 
-<<<<<<< refs/backport/target
   def unstage!
-    @user.last_seen_at = nil
-=======
-<<<<<<< refs/backport/target
-=======
-  def unstage!(signup_email:)
-    if @user.email == signup_email && authenticated? && @auth_result.skip_email_validation
-      @user.skip_email_validation = true
-    end
     @user.active = false
->>>>>>> refs/backport/source
     @user.unstage!
   end
 

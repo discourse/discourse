@@ -737,7 +737,6 @@ class UsersController < ApplicationController
     if staged_user
       staged_user.with_lock do
         if staged_user.staged? && staged_user.email == email
-          staged_user.active = false
           UserAuthenticator.new(staged_user, server_session).unstage!
           create_user_from_params(staged_user, new_user_params)
         else
@@ -2110,17 +2109,10 @@ class UsersController < ApplicationController
 
   private
 
-<<<<<<< refs/backport/target
   def create_user_from_params(user, new_user_params)
     if new_user_params[:custom_fields]
       new_user_params[:custom_fields] = user.custom_fields.merge(new_user_params[:custom_fields])
     end
-=======
-  def create_user_from_params(user, new_user_params, signup_email: nil)
-    authentication = UserAuthenticator.new(user, server_session)
-    authentication.unstage!(signup_email:) if signup_email
-
->>>>>>> refs/backport/source
     user.attributes = new_user_params
 
     # Handle API approval and
