@@ -565,6 +565,54 @@ RSpec.describe DiscourseWorkflows::Executor do
       expect(code_2_step["input"].first["json"]).to include("topic_id" => topic.id)
     end
 
+    context "when an expression disposes the shared sandbox and onError asks to continue" do
+      def run_with_expression(expression)
+        graph =
+          build_workflow_graph do |g|
+            g.node "trigger-1", "trigger:topic_closed"
+            g.node "tags-1",
+                   "action:topic_tags",
+                   configuration: {
+                     "topic_id" => "={{ #{expression} }}",
+                     "tag_names" => tag.name,
+                     "onError" => "continueRegularOutput",
+                   }
+            g.node "code-1", "action:code", configuration: { "code" => "return $input.all();" }
+            g.chain "trigger-1", "tags-1", "code-1"
+          end
+        workflow =
+          Fabricate(:discourse_workflows_workflow, created_by: user, published: true, **graph)
+        described_class.new(workflow, "trigger-1", { topic_id: topic.id }).run
+      end
+
+      def expect_stopped_run(execution, message)
+        expect(execution.status).to eq("error")
+        expect(execution.error).to include(message)
+        expect(execution.execution_data.find_step(node_id: "code-1")).to be_nil
+      end
+
+      it "stops the run on a native stack overflow" do
+        expect_stopped_run(
+          run_with_expression("JSON.parse('['.repeat(100000) + ']'.repeat(100000))"),
+          "JavaScript sandbox stopped: RangeError: Maximum call stack size exceeded",
+        )
+      end
+
+      it "stops the run when memory runs out" do
+        expect_stopped_run(
+          run_with_expression("'x'.repeat(2 ** 29)"),
+          "JavaScript sandbox stopped: out of memory",
+        )
+      end
+
+      it "stops the run when an evaluation runs out of fuel" do
+        expect_stopped_run(
+          run_with_expression("(() => { while (true) {} })()"),
+          "all fuel consumed by JavaScript",
+        )
+      end
+    end
+
     it "routes error items through the error output when onError asks for an error branch" do
       graph =
         build_workflow_graph do |g|

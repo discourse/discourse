@@ -2142,7 +2142,22 @@ ca:
       deleted: "El tema ha estat suprimit"
       slow_mode_update:
         enable: "Activa"
-        remove: "Desactiva"
+        hours: "hores"
+        minutes: "minuts"
+        ends_options:
+          later_today: "Més tard avui"
+          tomorrow: "Demà"
+          next_week: "La setmana que ve"
+          next_month: "El mes que ve"
+      slow_mode_notice:
+        edit: "Edita"
+        units:
+          hours_label:
+            one: "%{count} hora"
+            other: "%{count} hores"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minuts"
       topic_status_update:
         title: "Temporitzador de tema"
         save: "Estableix el temporitzador"
@@ -4105,7 +4120,6 @@ ca:
           details: "Detalls"
           previous_value: "Previ"
           new_value: "Nou"
-          show: "Mostra"
           modal_title: "Detalls"
           no_previous: "No hi ha valor previ."
           deleted: "No hi ha valor. S'ha suprimit el registre."
@@ -4536,6 +4550,7 @@ ca:
         save: "desa"
         cancel: "cancel·la"
       site_settings:
+        no_category: "Sense categoria"
         nav_title: "Configuració"
         no_results: "Sense resultats"
         sections:

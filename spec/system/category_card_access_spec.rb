@@ -16,7 +16,14 @@ RSpec.describe "Category card access" do
   end
   fab!(:topic)
   fab!(:post_with_category_hashtag) do
-    Fabricate(:post, raw: "See the #private-category category", topic: topic, user: author)
+    raw = "See the #private-category category"
+    Fabricate(
+      :post,
+      raw: raw,
+      cooked: PrettyText.cook(raw, user_id: author.id),
+      topic: topic,
+      user: author,
+    )
   end
 
   let(:category_card) { PageObjects::Components::CategoryCard.new }

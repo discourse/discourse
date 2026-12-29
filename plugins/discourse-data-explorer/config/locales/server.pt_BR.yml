@@ -26,26 +26,47 @@ pt_BR:
         find_queries: "Foram encontrados exemplos de consultas para %{search}"
         run_sql: "Consulta SQL executada"
         submit_query: "Consulta gerada %{name} enviada"
+    tools:
+      catalog_names:
+        get_query: "Obter consulta do Data Explorer"
+        run_query: "Executar consulta do Data Explorer"
+        create_query: "Criar consulta do Data Explorer"
+        update_query: "Atualizar consulta do Data Explorer"
+        delete_query: "Excluir consulta do Data Explorer"
   discourse_data_explorer:
     admin_assistant:
-      generating: "Gerando e testando um rascunho de consulta"
-      create_summary: "Salvar esta consulta do Data Explorer?"
-      not_allowed: "Somente administradores podem criar consultas do Data Explorer."
+      generating: "Gerando e testando uma consulta"
+      not_allowed: "Somente administradores podem gerar consultas do Data Explorer."
       invalid_request: "O pedido de consulta está vazio ou é longo demais. Forneça uma descrição mais curta."
-      invalid_draft: "Esta referência ao rascunho de consulta é inválida, está indisponível ou expirou. Gere um novo rascunho."
-      incomplete_draft: "O rascunho de consulta gerado está sem nome ou sem SQL. Gere um novo rascunho."
-      requester_not_admin: "O administrador que solicitou esta consulta não tem mais acesso de administrador. Solicite um novo rascunho a partir de uma conta de administrador."
-      approval_required: "Salvar esta consulta requer aprovação humana."
-      draft_used: "Este rascunho de consulta já foi usado ou está sendo salvo. Gere um novo rascunho."
       generation_failed: "Não foi possível gerar a consulta. Tente novamente ou reformule seu pedido."
-      creation_failed: "Não foi possível salvar a consulta. Nenhuma consulta foi criada."
-      unavailable_prompt: "A criação de consultas do Data Explorer não está disponível nesta conversa. Motivo: %{reason} Quando uma pessoa administradora pedir para você criar uma consulta do Data Explorer, informe esse motivo. Não diga apenas que você não tem uma ferramenta nem encaminhe a pessoa para o Data Explorer sem explicar o porquê."
+      unavailable_prompt: "A geração de consultas do Data Explorer não está disponível nesta conversa. Motivo: %{reason} Quando um administrador pedir para você escrever uma consulta do Data Explorer, informe esse motivo. Não diga apenas que você não tem uma ferramenta nem encaminhe a pessoa para o Data Explorer sem explicar o porquê."
       availability:
-        available: "A criação de consultas do Data Explorer está disponível. Salvar requer aprovação explícita."
-        restricted: "A criação de consultas do Data Explorer não está disponível neste site."
-        disabled: "O Data Explorer ou o Discourse AI está desativado. Um administrador precisa ativar os plugins necessários antes de criar consultas."
-        generation_disabled: "A geração de consultas por IA está desativada. Um administrador precisa ativá-la antes de criar consultas pelo chat."
+        available: "A geração de consultas do Data Explorer está disponível. Salvar requer aprovação explícita."
+        restricted: "A geração de consultas do Data Explorer não está disponível neste site."
+        disabled: "O Data Explorer ou o Discourse AI está desativado. Um administrador precisa ativar os plugins necessários antes de gerar consultas."
+        generation_disabled: "A geração de consultas por IA está desativada. Um administrador precisa ativá-la antes de gerar consultas pelo chat."
         unconfigured: "O modelo de IA de geração de consultas do Data Explorer não está configurado ou não pode ser usado."
+    agent_tools:
+      not_allowed: "Você não tem permissão para fazer isso com consultas do Data Explorer."
+      approval_required: "Alterar uma consulta do Data Explorer requer a aprovação de uma pessoa."
+      database_error: "O Data Explorer não conseguiu concluir esta ação devido a um erro no banco de dados."
+      no_groups: "Nenhum (remove o acesso do grupo)"
+      legacy_request: "Este pedido foi feito antes de uma atualização do Data Explorer e não pode ser salvo. Rejeite-o e pergunte ao assistente novamente."
+      discourse_get_query:
+        help: "Ler uma consulta salva do Data Explorer"
+        summary: "Ler uma consulta do Data Explorer"
+      discourse_run_query:
+        help: "Executar uma consulta salva do Data Explorer"
+        summary: "Executou uma consulta do Data Explorer"
+      discourse_create_query:
+        help: "Salvar uma nova consulta do Data Explorer"
+        summary: "Salvar esta consulta do Data Explorer?"
+      discourse_update_query:
+        help: "Alterar uma consulta salva do Data Explorer"
+        summary: "Alterar esta consulta do Data Explorer?"
+      discourse_delete_query:
+        help: "Excluir uma consulta salva do Data Explorer"
+        summary: "Excluir esta consulta do Data Explorer?"
     mcp:
       query_failed: "Não foi possível executar a consulta: %{message}"
       query_not_found: "Consulta não encontrada"

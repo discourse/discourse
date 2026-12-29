@@ -59,28 +59,39 @@ class Users::OmniauthCallbacksController < ApplicationController
     raise Discourse::ReadOnly if @staff_writes_only_mode && !@auth_result.user&.staff?
 
     if user = @auth_result.user
-      unless pre_activation_blocked_message(user)
+      second_factor_payload = nil
+      user.with_lock do
+        next if pre_activation_blocked_message(user)
+
+        if !valid_managed_authenticator_association?(authenticator, user)
+          @auth_result.failed = true
+          @auth_result.failed_reason = I18n.t("login.omniauth_error.generic_without_provider")
+          next
+        end
+
         if SiteSetting.enforce_second_factor_on_external_auth &&
              user.requires_second_factor_for_login?
           unless access_blocked_message(user, before_activation: true)
-            start_login_second_factor!(
-              flow: SECOND_FACTOR_FLOW,
-              target_user: user,
-              callback_path: omniauth_second_factor_path,
-            ) do
-              {
-                auth_result: @auth_result.session_data,
-                origin: @origin,
-                sso_payload:,
-                account_snapshot: login_account_snapshot(user),
-                provider_identity: provider_identity(authenticator, auth, user),
-              }
-            end
+            second_factor_payload = {
+              auth_result: @auth_result.session_data,
+              origin: @origin,
+              sso_payload:,
+              account_snapshot: login_account_snapshot(user),
+              provider_identity: provider_identity(authenticator, auth, user),
+            }
           end
         else
           activate_account_from_provider(user)
           finish_login(user) unless access_blocked_message(user)
         end
+      end
+
+      if second_factor_payload
+        start_login_second_factor!(
+          flow: SECOND_FACTOR_FLOW,
+          target_user: user,
+          callback_path: omniauth_second_factor_path,
+        ) { second_factor_payload }
       end
     elsif invite_required?
       @auth_result.requires_invite = true
@@ -117,24 +128,32 @@ class Users::OmniauthCallbacksController < ApplicationController
     @auth_result = Auth::Result.from_session_data(payload.fetch(:auth_result), user:)
     @origin = @auth_result.destination_url = payload.fetch(:origin)
     # The provider may have been disabled since the first request.
-    self.class.find_authenticator(@auth_result.authenticator_name)
+    authenticator = self.class.find_authenticator(@auth_result.authenticator_name)
 
-    if message = pre_activation_blocked_message(user)
-      return render_json_error(message, status: :forbidden)
+    blocked_message = nil
+    user.with_lock do
+      if message = pre_activation_blocked_message(user)
+        blocked_message = message
+        next
+      end
+
+      if login_account_snapshot(user) != payload[:account_snapshot] ||
+           !valid_provider_identity?(user, payload[:provider_identity]) ||
+           !valid_managed_authenticator_association?(authenticator, user)
+        raise Discourse::InvalidAccess
+      end
+
+      activate_account_from_provider(user)
+
+      if message = access_blocked_message(user)
+        blocked_message = message
+        next
+      end
+
+      finish_login(user)
     end
 
-    if login_account_snapshot(user) != payload[:account_snapshot] ||
-         !valid_provider_identity?(user, payload[:provider_identity])
-      raise Discourse::InvalidAccess
-    end
-
-    activate_account_from_provider(user)
-
-    if message = access_blocked_message(user)
-      return render_json_error(message, status: :forbidden)
-    end
-
-    finish_login(user)
+    return render_json_error(blocked_message, status: :forbidden) if blocked_message
     return render_json_error(@auth_result.failed_reason) if @auth_result.failed?
     raise Discourse::InvalidAccess unless @auth_result.authenticated
 
@@ -347,7 +366,7 @@ class Users::OmniauthCallbacksController < ApplicationController
 
   def render_auth_result_failure
     flash[:error] = PrettyText.sanitize(@auth_result.failed_reason).html_safe
-    render "failure"
+    render "failure", formats: [:html]
   end
 
   def invite_required?
@@ -370,6 +389,21 @@ class Users::OmniauthCallbacksController < ApplicationController
       @auth_result.admin_not_allowed_from_ip_address = true
       I18n.t("login.admin_not_allowed_from_ip_address", username: user.username)
     end
+  end
+
+  def valid_managed_authenticator_association?(authenticator, user)
+    return true unless authenticator.is_a?(Auth::ManagedAuthenticator)
+    return true if authenticator.match_by_email && provider_verified_email?(user)
+
+    provider = @auth_result.extra_data
+    return false unless provider.is_a?(Hash)
+
+    provider = provider.with_indifferent_access
+    provider[:provider].present? && provider[:uid].present? &&
+      user.user_associated_accounts.exists?(
+        provider_name: provider[:provider],
+        provider_uid: provider[:uid],
+      )
   end
 
   def access_blocked_message(user, before_activation: false)
@@ -400,7 +434,22 @@ class Users::OmniauthCallbacksController < ApplicationController
       user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
     end
 
-    user.activate
+    provider = @auth_result.extra_data
+    associated_account_id =
+      if provider.is_a?(Hash)
+        provider = provider.with_indifferent_access
+        if provider[:provider].present? && provider[:uid].present?
+          user
+            .user_associated_accounts
+            .where(provider_name: provider[:provider], provider_uid: provider[:uid])
+            .pick(:id)
+        end
+      end
+
+    user.activate(
+      invalidate_unverified_password: true,
+      preserve_associated_account_id: associated_account_id,
+    )
   end
 
   def login_account_snapshot(user)
@@ -448,6 +497,9 @@ class Users::OmniauthCallbacksController < ApplicationController
     begin
       user.save! if @auth_result.apply_user_attributes!
       @auth_result.apply_associated_attributes!
+      if provider_verified_email?(user)
+        Invite.complete_private_topic_grants_for(user, email_verified: true)
+      end
     rescue ActiveRecord::RecordInvalid => e
       @auth_result.failed = true
       @auth_result.failed_reason = e.record.errors.full_messages.join(", ")

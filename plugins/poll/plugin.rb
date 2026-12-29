@@ -28,7 +28,9 @@ after_initialize do
   require_relative "app/models/poll"
   require_relative "app/serializers/poll_option_serializer"
   require_relative "app/serializers/poll_serializer"
-  require_relative "jobs/regular/close_poll"
+  reloadable_patch do
+    load "#{__dir__}/jobs/regular/close_poll.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
+  end
   require_relative "lib/poll"
   require_relative "lib/ranked_choice"
   require_relative "lib/polls_updater"
@@ -72,18 +74,20 @@ after_initialize do
     true
   end
 
-  NewPostManager.add_handler(1) do |manager|
-    post = Post.new(raw: manager.args[:raw])
+  reloadable_patch do
+    NewPostManager.add_handler(1) do |manager|
+      post = Post.new(raw: manager.args[:raw])
 
-    if !DiscoursePoll::PollsValidator.new(post).validate_polls
-      result = NewPostResult.new(:poll, false)
+      if !DiscoursePoll::PollsValidator.new(post).validate_polls
+        result = NewPostResult.new(:poll, false)
 
-      post.errors.full_messages.each { |message| result.add_error(message) }
+        post.errors.full_messages.each { |message| result.add_error(message) }
 
-      result
-    else
-      manager.args["is_poll"] = true
-      nil
+        result
+      else
+        manager.args["is_poll"] = true
+        nil
+      end
     end
   end
 

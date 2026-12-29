@@ -36,7 +36,6 @@ module Jobs
 
     def process_invitees(invitees)
       invitees = invitees.map(&:with_indifferent_access)
-      invitees = filter_out_unavailable_groups(invitees)
 
       max_bulk_invitees = SiteSetting.discourse_post_event_max_bulk_invitees
 
@@ -59,7 +58,7 @@ module Jobs
         users = User.where(username_lower: invitee["identifier"].downcase).pluck(:id)
       else
         group = Group.find_by(name: invitee["identifier"])
-        if group
+        if group && @guardian.can_see_group_and_members?(group)
           users = group.users.pluck(:id)
           @event.update_with_params!(
             raw_invitees: (@event.raw_invitees || []).push(group.name).uniq,
@@ -134,19 +133,6 @@ module Jobs
             logs: @logs.join("\n"),
           )
         end
-      end
-    end
-
-    def invitee_groups(invitees)
-      Group.where(name: invitees.map { |i| i[:identifier] })
-    end
-
-    def filter_out_unavailable_groups(invitees)
-      groups = invitee_groups(invitees)
-      invitees.filter do |i|
-        group = groups.find { |g| g.name === i[:identifier] }
-
-        !group || @guardian.can_see_group_and_members?(group)
       end
     end
   end

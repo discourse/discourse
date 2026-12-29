@@ -172,6 +172,7 @@ fr:
           descriptions:
             data_explorer:
               run_queries: "Exécutez des requêtes de l'explorateur de données. Limitez la clé d'API à un ensemble de requêtes en spécifiant des ID de requêtes."
+              manage_queries: "Créer, modifier et supprimer des requêtes Data Explorer, et exécuter n'importe quelle requête SQL en lecture seule sur l'ensemble de la base de données via l'aperçu des requêtes. Ne peut pas être restreint à des requêtes spécifiques."
     discourse_workflows:
       node_unavailable:
         requires_data_explorer: "Nécessite l'activation de l'extension Data Explorer"

@@ -24,6 +24,8 @@ module DiscourseWorkflows
     end
 
     def last_node(execution)
+      return workflow_failed if execution.error?
+
       WebhookResponse.new(
         body: last_node_body(execution),
         headers: response_headers,
@@ -33,6 +35,15 @@ module DiscourseWorkflows
     end
 
     private
+
+    def workflow_failed
+      WebhookResponse.new(
+        body: {
+          "error" => I18n.t("discourse_workflows.errors.workflow_failed"),
+        },
+        status_code: :unprocessable_entity,
+      )
+    end
 
     def immediate_body
       return nil if immediate_no_body?
@@ -55,8 +66,18 @@ module DiscourseWorkflows
     end
 
     def last_node_items(execution)
-      last_step = execution.execution_data&.last_step_with_status("success")
-      Array.wrap(last_step&.dig("output"))
+      last_step = execution.execution_data&.steps_array&.last
+      return [] if last_step&.dig("status") != Executor::Step::SUCCESS
+      return [] if last_step.dig("metadata", "handled_error")
+
+      items = primary_output_items(execution.execution_data, node_name: last_step["node_name"])
+      return items if !last_step.dig("metadata", "item_errors")
+
+      items.reject { |item| item.key?(Item::ERROR_KEY) }
+    end
+
+    def primary_output_items(execution_data, node_name:)
+      execution_data.run_data.dig(node_name, -1, "outputs", 0, "items") || []
     end
 
     def immediate_no_body?

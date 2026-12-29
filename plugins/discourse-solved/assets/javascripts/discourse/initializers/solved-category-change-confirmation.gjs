@@ -11,8 +11,7 @@ function solvedEnabled(categoryId, tags) {
 
   if (
     siteSettings.allow_solved_on_all_topics ||
-    Category.findById(categoryId)?.custom_fields?.enable_accepted_answers ===
-      "true"
+    Category.findById(categoryId)?.enable_accepted_answers
   ) {
     return true;
   }

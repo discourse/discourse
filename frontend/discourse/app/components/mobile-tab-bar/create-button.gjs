@@ -34,7 +34,7 @@ export default class MobileTabBarCreateButton extends Component {
   <template>
     {{#if this.isVisitor}}
       <DButton
-        class="btn-primary mobile-tab-bar__create mobile-tab-bar__login"
+        class="btn-default mobile-tab-bar__create mobile-tab-bar__login"
         @action={{routeAction "showLogin"}}
         @ariaLabel="log_in"
         @icon="user"
@@ -43,7 +43,7 @@ export default class MobileTabBarCreateButton extends Component {
       />
     {{else if this.onlyAction}}
       <DButton
-        class="btn-primary mobile-tab-bar__create"
+        class="btn-default mobile-tab-bar__create"
         @action={{fn this.run this.onlyAction null}}
         @icon="pencil"
         @translatedAriaLabel={{this.onlyAction.label}}
@@ -54,7 +54,7 @@ export default class MobileTabBarCreateButton extends Component {
         @icon="pencil"
         @identifier="mobile-tab-bar-create"
         @modalForMobile={{true}}
-        @triggerClass="btn-primary mobile-tab-bar__create"
+        @triggerClass="btn-default mobile-tab-bar__create"
       >
         <:content as |menu|>
           <DDropdownMenu as |dropdown|>

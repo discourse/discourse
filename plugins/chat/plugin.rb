@@ -183,12 +183,14 @@ after_initialize do
     WebHook.prepend Chat::OutgoingWebHookExtension
   end
 
-  Oneboxer.register_local_handler("chat/chat") do |url, route|
-    Chat::OneboxHandler.handle(url, route)
-  end
+  reloadable_patch do
+    Oneboxer.register_local_handler("chat/chat") do |url, route|
+      Chat::OneboxHandler.handle(url, route)
+    end
 
-  InlineOneboxer.register_local_handler("chat/chat") do |url, route|
-    Chat::InlineOneboxHandler.handle(url, route)
+    InlineOneboxer.register_local_handler("chat/chat") do |url, route|
+      Chat::InlineOneboxHandler.handle(url, route)
+    end
   end
 
   register_modifier(:onebox_previews) do |previews, urls, guardian, block|
@@ -524,9 +526,20 @@ after_initialize do
     next if chat_channel.nil?
 
     PresenceChannel::Config.new.tap do |config|
-      config.allowed_group_ids = chat_channel.allowed_group_ids
       config.allowed_user_ids = chat_channel.allowed_user_ids
-      config.public = !chat_channel.read_restricted?
+
+      if chat_channel.category_channel? && chat_channel.read_restricted?
+        config.allowed_group_ids = chat_channel.allowed_group_ids
+        config.publish_group_ids =
+          chat_channel.allowed_group_ids.map do |group_id|
+            Chat.restricted_category_message_bus_audience_id(group_id)
+          end
+        config.required_group_ids = Chat.message_bus_allowed_group_ids
+      elsif chat_channel.category_channel? && Chat.anonymous_public_channel_access_allowed?
+        config.public = true
+      elsif chat_channel.category_channel?
+        config.allowed_group_ids = Chat.message_bus_allowed_group_ids
+      end
     end
   end
 
@@ -664,9 +677,11 @@ after_initialize do
   )
 
   # Dark mode email styles
-  Email::Styles.register_plugin_style do |fragment|
-    fragment.css(".chat-summary-header").each { |element| element[:dm] = "header" }
-    fragment.css(".chat-summary-content").each { |element| element[:dm] = "body" }
+  reloadable_patch do
+    Email::Styles.register_plugin_style do |fragment|
+      fragment.css(".chat-summary-header").each { |element| element[:dm] = "header" }
+      fragment.css(".chat-summary-content").each { |element| element[:dm] = "body" }
+    end
   end
 
   register_email_unsubscribe_option("chat_summary", :chat_email_frequency)
@@ -767,7 +782,7 @@ after_initialize do
 
   # When we eventually allow secure_uploads in chat, this will need to be
   # removed. Depending on the channel, uploads may end up being secure.
-  UploadSecurity.register_custom_public_type("chat-composer")
+  reloadable_patch { UploadSecurity.register_custom_public_type("chat-composer") }
 
   if Rails.env.local?
     DiscoursePluginRegistry.discourse_dev_populate_reviewable_types.add DiscourseDev::ReviewableMessage
@@ -826,4 +841,12 @@ after_initialize do
     risk: :write,
     availability: -> { SiteSetting.chat_enabled },
   )
+
+  if defined?(DiscourseAi)
+    require_relative "lib/chat/agent_tools"
+    DiscourseAi.register_tools(
+      [Chat::AgentTools::ListChatChannels, Chat::AgentTools::GetChatMessages],
+      plugin: self,
+    )
+  end
 end

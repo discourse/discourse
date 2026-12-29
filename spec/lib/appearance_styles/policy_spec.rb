@@ -37,6 +37,17 @@ RSpec.describe AppearanceStyles::Policy do
       )
     end
 
+    it "applies icon contrast to sidebar unread dots" do
+      %w[
+        --d-sidebar-suffix-color
+        --d-sidebar-active-suffix-color
+        --d-sidebar-highlight-suffix-color
+      ].each do |name|
+        expect_valid(variables: { name => "light-dark(#909090, #fff)" })
+        expect_error({ variables: { name => "var(--secondary)" } }, "needs 3.0:1")
+      end
+    end
+
     it "places scoped variables on the selector core defines them on" do
       css = expect_valid(variables: { "--d-logo-height" => "3em" })
 

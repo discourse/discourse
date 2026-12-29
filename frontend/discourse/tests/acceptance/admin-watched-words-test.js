@@ -10,10 +10,15 @@ import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import pretender, {
   fixturesByUrl,
+  parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
+
+const NEW_WORDS =
+  ".watched-word-form [data-identifier='watched-words'][data-trigger]";
 
 acceptance("Admin - Watched Words", function (needs) {
   needs.user();
@@ -225,6 +230,178 @@ acceptance("Admin - Watched Words", function (needs) {
 
     assert.dom(".d-modal__body li .match").hasText("Hi");
     assert.dom(".d-modal__body li .replacement").hasText("hello");
+  });
+
+  test("watched words submit selected tags in the legacy shape and ask for regular expressions when they're on", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.watched_words_regular_expressions = true;
+    await visit("/admin/customize/watched_words/action/tag");
+    assert.dom(".watched-word-form .d-select").exists("renders DSelect");
+    assert
+      .dom(".watched-word-form .select-kit.tag-chooser")
+      .doesNotExist("replaces the legacy tag chooser");
+
+    await dSelect(NEW_WORDS).search("poutine");
+    await triggerKeyEvent("#watched-word", "keydown", "Enter");
+
+    const tags = dSelect(".watched-word-form .d-select-tag");
+    await tags.selectByName("monkey");
+    await tags.close();
+    let data;
+    pretender.post("/admin/customize/watched_words.json", (request) => {
+      data = parsePostData(request.requestBody);
+      return response({ words: [] });
+    });
+    await click(".watched-word-form .btn-primary");
+
+    assert.strictEqual(
+      data.replacement_tags["0.id"],
+      "1",
+      "submits the chosen tag id"
+    );
+    assert.strictEqual(
+      data.replacement_tags["0.name"],
+      "monkey",
+      "submits the chosen tag name"
+    );
+    assert
+      .dom("#watched-word")
+      .hasAttribute(
+        "placeholder",
+        i18n("admin.watched_words.form.placeholder_regexp")
+      );
+  });
+
+  test("adds words with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".show-words-checkbox");
+
+    assert
+      .dom("#watched-word")
+      .hasAttribute(
+        "placeholder",
+        i18n("admin.watched_words.form.placeholder")
+      );
+
+    const newWords = dSelect(NEW_WORDS);
+    await newWords.search("poutine");
+    await triggerKeyEvent("#watched-word", "keydown", "Enter");
+    await newWords.remove("poutine");
+    await newWords.open();
+
+    assert.strictEqual(
+      newWords.options().find((option) => !option.selected)?.label,
+      "poutine",
+      "a removed word stays to be picked again"
+    );
+
+    await newWords.select("poutine");
+    await newWords.close();
+    await newWords.search("cheese");
+    await triggerKeyEvent("#watched-word", "keydown", "Enter");
+
+    assert.dSelect(NEW_WORDS).hasValue("poutine,cheese");
+
+    await click(".watched-word-form .btn-primary");
+
+    const words = findAll(".watched-words-list .watched-word span").map(
+      (elem) => elem.innerText.trim()
+    );
+    assert.true(words.includes("poutine"), "has word 'poutine'");
+    assert.true(words.includes("cheese"), "has word 'cheese'");
+    assert.dSelect(NEW_WORDS).hasNoSelection("the form starts over");
+
+    await newWords.open();
+
+    assert.dSelect(newWords).hasOptions([], "a save starts the list over");
+  });
+
+  test("the new word field refuses a word the action already has or can't save", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const list = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    list.words.push({
+      id: 99,
+      word: "Fennel",
+      action: "block",
+      case_sensitive: true,
+    });
+    pretender.get("/admin/customize/watched_words.json", () => response(list));
+
+    await visit("/admin/customize/watched_words/action/block");
+    // The page's search hides the existing word from the list below the form.
+    await fillIn(".admin-controls .controls input[type=text]", "zzz");
+
+    const words = dSelect(NEW_WORDS);
+    await words.search("Liquorice");
+
+    assert
+      .dSelect(words)
+      .hasOptions([], "a word saved without case sensitivity matches any case");
+    assert
+      .dSelect(words)
+      .hasMessage("empty", i18n("admin.watched_words.form.exists"));
+
+    await words.search("Fennel");
+
+    assert
+      .dSelect(words)
+      .hasOptions([], "a case-sensitive word matches its own spelling");
+
+    await words.search("fennel");
+
+    assert.strictEqual(words.options().length, 1, "but not another case");
+
+    await words.search("liquorice2");
+
+    assert.strictEqual(words.options().length, 1);
+
+    await words.search("a".repeat(101));
+
+    assert.dSelect(words).hasOptions([], "offers no word past the limit");
+    assert
+      .dSelect(words)
+      .hasMessage(
+        "empty",
+        i18n("admin.watched_words.form.too_long", { max: 100 })
+      );
+
+    await words.search(`${"a".repeat(98)}***`);
+
+    assert.strictEqual(
+      words.options().length,
+      1,
+      "a run of wildcards counts once, as the server stores it"
+    );
+  });
+
+  test("the new word field is disabled while saving", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    pretender.post("/admin/customize/watched_words.json", async () => {
+      await held;
+      return response({
+        id: 1,
+        word: "poutine",
+        action: "block",
+        case_sensitive: false,
+      });
+    });
+
+    await visit("/admin/customize/watched_words/action/block");
+    await dSelect(NEW_WORDS).search("poutine");
+    await triggerKeyEvent("#watched-word", "keydown", "Enter");
+
+    const submitted = click(".watched-word-form .btn-primary");
+    await waitFor(".case-sensitivity-checkbox input:disabled");
+
+    assert.dSelect(NEW_WORDS).isDisabled();
+
+    release();
+    await submitted;
   });
 
   test("test modal - tag", async function (assert) {

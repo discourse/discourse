@@ -8,6 +8,14 @@ import { i18n } from "discourse-i18n";
 export default class BlogSchedule extends Component {
   @tracked busy = false;
 
+  // Rescheduling starts from the time already set.
+  get data() {
+    const { scheduledAt } = this.args.model;
+    return scheduledAt
+      ? { scheduled_at: moment(scheduledAt).format("YYYY-MM-DDTHH:mm") }
+      : {};
+  }
+
   @action
   async schedule(data) {
     this.busy = true;
@@ -30,7 +38,7 @@ export default class BlogSchedule extends Component {
         <p class="blog-schedule__notice">{{i18n
             "blog.panel.schedule_notice"
           }}</p>
-        <Form @onSubmit={{this.schedule}} as |form|>
+        <Form @data={{this.data}} @onSubmit={{this.schedule}} as |form|>
           <form.Field
             @description={{i18n "blog.panel.schedule_time_hint"}}
             @format="full"

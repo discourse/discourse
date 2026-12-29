@@ -3,6 +3,7 @@
 module DiscourseAi
   module AiModeration
     module ReviewQueue
+      ACTION_BATCH_SIZE = 250
       OUTCOMES = %w[not_spam spam other uncertain waiting].freeze
       REASONS = %w[
         fast_typer
@@ -59,6 +60,99 @@ module DiscourseAi
           "(#{AiReviewableSuggestion.outcome_sql}) = ?",
           outcome,
         )
+      end
+
+      def self.with_suggested_action(items)
+        items
+          .reorder(nil)
+          .left_joins(:ai_reviewable_suggestion)
+          .where("(#{AiReviewableSuggestion.outcome_sql}) NOT IN ('uncertain', 'waiting')")
+          .preload(
+            :ai_reviewable_suggestion,
+            :reviewable_scores,
+            :topic,
+            target_created_by: :user_stat,
+            target: [:user_stat, { topic: :category }],
+          )
+      end
+
+      def self.preload_action_topics(items)
+        # Checking whether a first post can be deleted checks its topic's category status.
+        topics =
+          items.filter_map do |item|
+            next unless item.target_type == "Post"
+            post = item.target
+            post.topic if post&.is_first_post?
+          end
+        Topic.preload_category_topic_status(topics)
+      end
+
+      def self.unavailable_items(items, guardian)
+        return enum_for(__method__, items, guardian) unless block_given?
+
+        with_suggested_action(items).find_in_batches(batch_size: ACTION_BATCH_SIZE) do |batch|
+          preload_action_topics(batch)
+          batch.each do |item|
+            yield item if ReviewableSuggestionPolicy.new(item, guardian).unavailable?
+          end
+        end
+      end
+
+      def self.unavailable_summary(guardian)
+        backfill = Jobs::ReviewableSuggestionsBackfill
+        if (progress = backfill.unavailable_progress)
+          return(
+            {
+              rescanning_unavailable: true,
+              rescanned: progress[:done],
+              rescan_total: progress[:total],
+            }
+          )
+        end
+
+        deferred = backfill.deferred_until
+        items = Reviewable.list_for(guardian.user, preload: false)
+        ready = 0
+        delayed = 0
+        retry_at = nil
+        unavailable_items(items, guardian) do |item|
+          if (expires_at = deferred[item.id])
+            delayed += 1
+            retry_at = expires_at if !retry_at || expires_at < retry_at
+          else
+            ready += 1
+          end
+        end
+        {
+          rescanning_unavailable: false,
+          unavailable: ready,
+          unavailable_deferred: delayed,
+          unavailable_retry_after: retry_at && [retry_at.to_i - Time.now.to_i, 1].max,
+        }
+      end
+
+      def self.eligible_page(items, guardian, offset:, limit:, modal_actions:)
+        # Availability depends on the viewer and current topic claims. Keep only the requested
+        # page while counting eligible suggestions in the same order as Reviewable.list_for.
+        rows = []
+        total = 0
+        with_suggested_action(items).find_in_batches(
+          batch_size: ACTION_BATCH_SIZE,
+          cursor: %i[score created_at id],
+          order: %i[desc desc asc],
+        ) do |batch|
+          preload_action_topics(batch)
+          claims = ReviewableClaimedTopic.claimed_hash(batch.filter_map(&:topic_id))
+          batch.each do |item|
+            policy = ReviewableSuggestionPolicy.new(item, guardian)
+            next if !policy.action || modal_actions.include?(policy.action.server_action)
+            next if policy.bulk_blocked_reason(claims)
+
+            rows << item if total >= offset && rows.size < limit
+            total += 1
+          end
+        end
+        [rows, total]
       end
 
       def self.counts(user, score_type = nil)

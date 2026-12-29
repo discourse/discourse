@@ -16,7 +16,6 @@ it:
     unassign_on_group_archive: "Quando un messaggio viene archiviato da un gruppo, annullare l'assegnazione (riassegnare se viene spostato nuovamente nella posta in arrivo)"
     reassign_on_open: "Quando viene riaperto un argomento, riassegna utenti/gruppi assegnati in precedenza"
     invite_on_assign: "Quando un messaggio personale viene assegnato a un utente o gruppo, invitalo ai MP se non è già un partecipante."
-    assign_mailer: "Quando inviare email di notifica per le assegnazioni"
     remind_assigns: "Ricorda agli utenti le assegnazioni in sospeso."
     remind_assigns_frequency: "Frequenza per ricordare agli utenti gli argomenti assegnati."
     pending_assign_reminder_threshold: "Numero di assegnazioni in sospeso che attivano una notifica di promemoria."

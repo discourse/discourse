@@ -315,7 +315,6 @@ cs:
         chat_channel_2: "[%{site_name}] Nové zprávy v %{channel_1} a %{channel_2}"
         chat_channel_and_dm: "[%{site_name}] Nové zprávy v %{channel} a od %{name}"
       unsubscribe: "Tento souhrn chatu je odeslán z %{site_link}, když jste pryč. Změňte %{email_preferences_link} nebo %{unsubscribe_link} pro odhlášení."
-      unsubscribe_no_link: "Tento souhrn chatu je odesílán ze stránky %{site_link}, když jste pryč. Změňte svůj %{email_preferences_link}."
       view_messages:
         one: "Zobrazit zprávu"
         few: "Zobrazit %{count} zprávy"
@@ -327,11 +326,6 @@ cs:
         many: "Zobrazit %{count} dalších zpráv"
         other: "Zobrazit %{count} dalších zpráv"
       your_chat_settings: "předvolby e-mailu chatu"
-  unsubscribe:
-    chat_summary:
-      select_title: "Nastavte souhrnné e-maily chatu na:"
-      never: Nikdy
-      when_away: Jen v nepřítomnosti
   category:
     cannot_delete:
       has_chat_channels: "Tuto kategorii nelze odstranit, protože obsahuje kanály chatu."

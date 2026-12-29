@@ -27,6 +27,20 @@ RSpec.describe Blog::BlogTheme::AttributesContract, type: :model do
     )
   end
 
+  it do
+    is_expected.to allow_values("", nil, "a" * 200).for(:description).with_message(
+      invalid_message,
+      against: :base,
+    )
+  end
+
+  it do
+    is_expected.not_to allow_value("a" * 201).for(:description).with_message(
+      invalid_message,
+      against: :base,
+    )
+  end
+
   it "accepts only six-digit hexadecimal colors" do
     Blog::BlogTheme::COLOR_FIELDS.each do |field|
       expect(described_class.new(**attributes)).to allow_value("09afAF").for(field).with_message(
@@ -74,10 +88,11 @@ RSpec.describe Blog::BlogTheme::AttributesContract, type: :model do
   end
 
   describe "#theme_attributes" do
-    it "returns every theme field, defaulting templates to the built-in ones" do
+    it "returns every theme field, defaulting the description and templates to blank" do
       expect(contract.theme_attributes).to eq(
         attributes.stringify_keys.merge(
-          Blog::BlogTheme::TEMPLATE_FIELDS.to_h { |field| [field, ""] },
+          "description" => "",
+          **Blog::BlogTheme::TEMPLATE_FIELDS.to_h { |field| [field, ""] },
         ),
       )
     end

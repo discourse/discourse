@@ -128,14 +128,17 @@ def escape_brackets(line)
 end
 
 def link_to_pull_request(line, repo_path)
-  line.gsub(/ \(\#(?<id>\d+)\)\z/, " ([\\k<id>](https://github.com/#{repo_path}/pull/\\k<id>))")
+  line.gsub(/ \(\#(?<id>\d+)\)\z/) do
+    id = Regexp.last_match[:id]
+    " ([#{id}](https://github.com/#{repo_path}/pull/#{id}))"
+  end
 end
 
 def split_comments(text)
   text = normalize_terms(text)
   terms = %w[FIX: FEATURE: UX: SECURITY: PERF: A11Y:]
   terms.each do |term|
-    text = text.gsub(/(#{term})+/i, term)
+    text = text.gsub(/(#{term})+/i) { term }
     text = newlines_at_term(text, term)
   end
   text.split("\n")

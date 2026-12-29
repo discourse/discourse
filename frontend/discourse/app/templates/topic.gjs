@@ -20,6 +20,7 @@ import SelectedPosts from "discourse/components/selected-posts";
 import SharedDraftControls from "discourse/components/shared-draft-controls";
 import SignupCta from "discourse/components/signup-cta";
 import SlowModeInfo from "discourse/components/slow-mode-info";
+import SlowModeNotice from "discourse/components/slow-mode-notice";
 import TopicAdminMenu from "discourse/components/topic-admin-menu";
 import TopicCategory from "discourse/components/topic-category";
 import TopicContentLanguagePreferences from "discourse/components/topic-content-language-preferences";
@@ -58,8 +59,8 @@ export default <template>
 
   <DiscourseTopic
     @enteredAt={{@controller.enteredAt}}
-    @hasScrolled={{@controller.hasScrolled}}
     @multiSelect={{@controller.multiSelect}}
+    @setHasScrolled={{fn (mut @controller.hasScrolled)}}
     @topic={{@controller.model}}
   >
     <TopicSkipLinks
@@ -297,6 +298,12 @@ export default <template>
               {{/if}}
             </TopicTitle>
 
+            <SlowModeNotice
+              @showTopicSlowModeUpdate={{routeAction "showTopicSlowModeUpdate"}}
+              @topic={{@controller.model}}
+              @user={{@controller.currentUser}}
+            />
+
             {{#if @controller.model.publishedPage}}
               <div class="published-page-notice">
                 <div class="details">
@@ -420,7 +427,6 @@ export default <template>
                   @inline={{not footerSlot}}
                 >
                   <TopicProgress
-                    @docked={{info.progressDocked}}
                     @footerSlot={{footerSlot}}
                     @jumpToPost={{@controller.jumpToPost}}
                     @onExpandToggle={{toggleProgressExpansion}}
@@ -592,19 +598,22 @@ export default <template>
                                 <div class="post-body">
                                   <DCookText @rawText={{pending.raw}} />
                                 </div>
+                                <div class="reviewable-actions">
+                                  <PluginOutlet
+                                    @name="topic-additional-reviewable-actions"
+                                    @outletArgs={{lazyHash pending=pending}}
+                                  />
+                                  <DButton
+                                    class="btn-danger"
+                                    @action={{fn
+                                      @controller.deletePending
+                                      pending
+                                    }}
+                                    @icon="trash-can"
+                                    @label="review.delete"
+                                  />
+                                </div>
                               </div>
-                            </div>
-                            <div class="reviewable-actions">
-                              <PluginOutlet
-                                @name="topic-additional-reviewable-actions"
-                                @outletArgs={{lazyHash pending=pending}}
-                              />
-                              <DButton
-                                class="btn-danger"
-                                @action={{fn @controller.deletePending pending}}
-                                @icon="trash-can"
-                                @label="review.delete"
-                              />
                             </div>
                           </div>
                         {{/each}}
@@ -636,6 +645,9 @@ export default <template>
                     {{/if}}
 
                     <SlowModeInfo
+                      @showTopicSlowModeUpdate={{routeAction
+                        "showTopicSlowModeUpdate"
+                      }}
                       @topic={{@controller.model}}
                       @user={{@controller.currentUser}}
                     />

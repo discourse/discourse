@@ -8,6 +8,7 @@ import Modifier from "ember-modifier";
 import DashboardReportEmptyState from "discourse/admin/components/dashboard/report-empty-state";
 import DashboardReportErrorState from "discourse/admin/components/dashboard/report-error-state";
 import DashboardSection from "discourse/admin/components/dashboard/section";
+import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
 import ManageReports from "discourse/admin/components/modal/manage-reports";
 import ManageReportsReorderable from "discourse/admin/components/modal/manage-reports-reorderable";
 import { lookupAdminDashboardReportRenderer } from "discourse/admin/lib/admin-dashboard-report-renderers";
@@ -15,7 +16,7 @@ import { loadDashboardReports } from "discourse/admin/lib/dashboard-reports-load
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import { isRateLimitError, popupAjaxError } from "discourse/lib/ajax-error";
 import { isTesting } from "discourse/lib/environment";
 import { isDocumentRTL } from "discourse/lib/text-direction";
 import { prefersReducedMotion } from "discourse/lib/utilities";
@@ -127,7 +128,7 @@ export default class DashboardReports extends Component {
   @service siteSettings;
 
   @tracked cards = [];
-  @tracked loading = false;
+  @tracked rateLimited = false;
 
   /** @type {{ key: string, rows: number, cols: number } | null} */
   @tracked liveResize = null;
@@ -156,6 +157,8 @@ export default class DashboardReports extends Component {
     return [innerCornerIsLeft ? "sw" : "se"];
   };
 
+  #lastRequest;
+
   constructor() {
     super(...arguments);
     this.loadPayloads();
@@ -180,6 +183,10 @@ export default class DashboardReports extends Component {
 
   get addTileVisible() {
     return this.canEdit && this.items.length < VISIBLE_CAP;
+  }
+
+  get loadingReports() {
+    return this.cards.some((card) => card.isLoading);
   }
 
   get effectiveCards() {
@@ -217,7 +224,19 @@ export default class DashboardReports extends Component {
 
   @action
   async loadPayloads() {
+    const { items, filters } = this;
+    if (
+      this.#lastRequest?.items === items &&
+      this.#lastRequest.filters.start_date === filters.start_date &&
+      this.#lastRequest.filters.end_date === filters.end_date
+    ) {
+      return;
+    }
+
+    const request = { items, filters };
+    this.#lastRequest = request;
     if (!this.items.length) {
+      this.rateLimited = false;
       this.cards = [];
       return;
     }
@@ -229,12 +248,15 @@ export default class DashboardReports extends Component {
       isLoading: true,
     }));
 
-    this.loading = true;
     try {
       const results = await loadDashboardReports({
         items: this.layoutItems,
-        filters: this.filters,
+        filters,
       });
+      if (this.isDestroying || request !== this.#lastRequest) {
+        return;
+      }
+      this.rateLimited = false;
       this.cards = this.items.map((item) => {
         const result = results.get(item.key);
         return {
@@ -245,6 +267,15 @@ export default class DashboardReports extends Component {
         };
       });
     } catch (e) {
+      if (this.isDestroying || request !== this.#lastRequest) {
+        return;
+      }
+      this.rateLimited = isRateLimitError(e);
+      if (this.rateLimited) {
+        this.#lastRequest = null;
+        this.cards = [];
+        return;
+      }
       this.cards = this.items.map((item) => ({
         ...item,
         payload: null,
@@ -252,8 +283,6 @@ export default class DashboardReports extends Component {
         isLoading: false,
       }));
       popupAjaxError(e);
-    } finally {
-      this.loading = false;
     }
   }
 
@@ -454,20 +483,27 @@ export default class DashboardReports extends Component {
       @headerAction={{if this.canEdit this.openReportsConfig}}
       @headerActionIcon={{if this.canEdit "gear"}}
       @headerActionLabel="admin.dashboard.reports_section.header_action"
-      @layout="grid"
+      @layout={{if this.rateLimited "column" "grid"}}
       @startDate={{@startDate}}
       @title={{i18n "admin.dashboard.sections.reports.title"}}
+      {{didUpdate this.loadPayloads @data @startDate @endDate}}
     >
       <:default>
         {{#if @fetchError}}
           <div class="db-section__error" role="alert">
             {{i18n "admin.dashboard.sections.reports.fetch_error"}}
           </div>
+        {{else if this.rateLimited}}
+          <DashboardSkeleton
+            @bodyOnly={{true}}
+            @id="reports"
+            @layout={{hash reports=this.items}}
+            @loading={{this.loadingReports}}
+            @retry={{this.loadPayloads}}
+            @title={{i18n "admin.dashboard.sections.reports.title"}}
+          />
         {{else}}
-          <div
-            class="db-reports"
-            {{didUpdate this.loadPayloads @data @startDate @endDate}}
-          >
+          <div class="db-reports">
             {{#each this.effectiveCards key="key" as |card|}}
               {{#if (eq card.key this.freeFollow.key)}}
                 <div

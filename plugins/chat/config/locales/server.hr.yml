@@ -94,6 +94,3 @@ hr:
     chat_summary:
       deleted_user: "Izbrisani korisnik"
       from: "%{site_name}"
-  unsubscribe:
-    chat_summary:
-      never: Nikad

@@ -2590,8 +2590,6 @@ sq:
       yourself_confirm:
         title: "Mos harruat të shtonit marrësit?"
         body: "Për momentin ky mesazh po ju dërgohet vetëm juve!"
-      slow_mode:
-        error: "Kjo temë është në modalitetin e ngadaltë. Ju tashmë keni postuar kohët e fundit; mund të postoni sërish në %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Personi të cilit po i dërgoni mesazhe, <b>%{usernames}</b>, nuk është parë këtu për një kohë shumë të gjatë – %{time_ago}. Ata mund të mos e marrin mesazhin tuaj. Ju mund të dëshironi të kërkoni metoda alternative për të kontaktuar %{usernames}."
         multiple: "Personat e mëposhtëm me të cilët po dërgoni mesazhe: <b>%{usernames}</b>, nuk janë parë këtu për një kohë shumë të gjatë – %{time_ago}. Ata mund të mos e marrin mesazhin tuaj. Ju mund të dëshironi të kërkoni mënyra alternative për t'i kontaktuar ata."
@@ -3135,27 +3133,40 @@ sq:
       jump_reply_button: "Shko te postimi"
       deleted: "Tema është fshirë"
       slow_mode_update:
-        select: "Përdoruesit mund të postojnë në këtë temë vetëm një herë në çdo:"
-        description: "Për të promovuar diskutim të menduar në diskutime me lëvizje të shpejtë ose të diskutueshme, përdoruesit duhet të presin para se të postojnë përsëri në këtë temë."
         enable: "Aktivizo"
         update: "Përditëso"
-        enabled_until: "Aktivizuar deri në:"
-        remove: "Çaktivizo"
-        hours: "Orët:"
-        minutes: "Minutat:"
-        seconds: "Sekonda:"
+        hours: "orë"
+        minutes: "minuta"
         durations:
           10_minutes: "10 minuta"
           15_minutes: "15 minuta"
           30_minutes: "30 minuta"
-          45_minutes: "45 minuta"
           1_hour: "1 orë"
           2_hours: "2 orë"
           4_hours: "4 orë"
           8_hours: "8 orë"
           12_hours: "12 orë"
           24_hours: "24 orë"
-          custom: "Kohëzgjatja e personalizuar"
+        ends_options:
+          later_today: "Më vonë sot"
+          tomorrow: "Nesër"
+          next_week: "Javën e ardhshme"
+          next_month: "Muajin  e ardhshëm"
+      slow_mode_notice:
+        edit: "Redaktoni"
+        units:
+          minute:
+            one: "minutë"
+            other: "%{count} minuta"
+          hour:
+            one: "orë"
+            other: "%{count} orë"
+          hours_label:
+            one: "%{count} orë"
+            other: "%{count} orë"
+          minutes_label:
+            one: "%{count} minutë"
+            other: "%{count} minuta"
       topic_status_update:
         title: "Kohëmatësi i temës"
         save: "Cakto kohëmatësin"
@@ -4733,7 +4744,6 @@ sq:
           details: "Detaje"
           previous_value: "I kaluar"
           new_value: "I Ri"
-          show: "Shfaq"
           modal_title: "Detaje"
           no_previous: "Nuk ka vlerë të kaluar."
           deleted: "Nuk ka vlerë të re. E dhëna u fshi."
@@ -5044,6 +5054,7 @@ sq:
         save: "ruaj"
         cancel: "anulo"
       site_settings:
+        no_category: "Pa kategori"
         nav_title: "Rregullimet"
         no_results: "Nuk u gjet asnjë rezultat."
         sections:

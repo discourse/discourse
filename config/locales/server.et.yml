@@ -538,16 +538,7 @@ et:
       title: "Teema Bänneriks"
   unsubscribe:
     unsubscribe: "Tühista tellimus"
-    mailing_list_mode: "Lülita postiloendi režiim välja"
     log_out: "Logi välja"
-    digest_frequency:
-      never: "mitte kunagi"
-      every_30_minutes: "iga pooltund"
-      every_hour: "iga tund"
-      daily: "iga päev"
-      weekly: "iga nädal"
-      every_month: "iga kuu"
-      every_six_months: "iga kuue kuu tagant"
   user_api_key:
     authorize: "Autoriseeri"
     deny: "Loobu"

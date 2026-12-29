@@ -15,7 +15,6 @@ module ::Blog
       *STORED_ATTRIBUTES.map(&:to_sym),
       :assets,
       :preset,
-      :description,
       :screenshot_light_url,
       :screenshot_dark_url,
       :preview_url,
@@ -36,10 +35,6 @@ module ::Blog
 
     def preset
       object["preset"] == true
-    end
-
-    def description
-      object["description"]
     end
 
     def include_description?

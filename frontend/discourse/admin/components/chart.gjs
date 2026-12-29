@@ -8,11 +8,18 @@ import loadChartJS, {
 // chartConfig - object
 export default class ChartComponent extends Component {
   renderChart = modifier((element) => {
-    this.loadAndInit(element);
-    return () => this.chart?.destroy();
+    const controller = new AbortController();
+    this.#loadAndInit(element, controller.signal);
+    return () => {
+      controller.abort();
+      this.#chart?.destroy();
+      this.#chart = null;
+    };
   });
 
-  async loadAndInit(element) {
+  #chart;
+
+  async #loadAndInit(element, signal) {
     const chartConfig = { ...this.args.chartConfig };
 
     const Chart = await loadChartJS();
@@ -25,7 +32,9 @@ export default class ChartComponent extends Component {
       ];
     }
 
-    this.chart = new Chart(element.getContext("2d"), chartConfig);
+    if (!signal.aborted) {
+      this.#chart = new Chart(element.getContext("2d"), chartConfig);
+    }
   }
 
   <template>

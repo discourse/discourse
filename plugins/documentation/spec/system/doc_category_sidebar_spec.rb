@@ -121,6 +121,102 @@ describe "Doc Category Sidebar" do
     end
   end
 
+  context "with mobile footer navigation", mobile: true do
+    include ThemeScreenshotMarker
+
+    let(:sidebar) { PageObjects::Components::DocCategorySidebar.new }
+    let(:tab_bar) { PageObjects::Components::MobileTabBar.new }
+    let(:menu) { PageObjects::Components::SidebarHeaderDropdown.new }
+    let(:topic_page) { PageObjects::Pages::Topic.new }
+
+    before { SiteSetting.mobile_footer_navigation = true }
+
+    it "shows the inherited index on the category list and hides it when reading an article" do
+      visit(documentation_subcategory.url)
+      expect(sidebar).to have_index_before_filters
+      screenshot_marker(label: "doc-mobile-index-list", only: :mobile)
+
+      sidebar.open_index
+      expect_docs_sidebar_to_be_correct
+      screenshot_marker(label: "doc-mobile-index-sheet", only: :mobile)
+      sidebar.click_section_link(documentation_topic.title)
+      expect(page).to have_current_path(documentation_topic.relative_url)
+      expect(topic_page).to have_post_number(1)
+      expect(menu).to be_hidden
+      expect(sidebar).to have_no_index_button
+
+      page.send_keys("=")
+      expect(sidebar).to have_category_section_link(documentation_category)
+      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
+      page.send_keys(:escape)
+      expect(menu).to be_hidden
+
+      page.go_back
+      expect(sidebar).to have_index_before_filters
+    end
+
+    it "switches between the index button and the docs sidebar on resize" do
+      visit(documentation_category.url)
+      expect(sidebar).to have_index_before_filters
+
+      resize_window(width: 812, height: 375) do
+        expect(sidebar).to be_visible
+        expect_docs_sidebar_to_be_correct
+      end
+
+      expect(sidebar).to have_index_before_filters
+      tab_bar.open_menu
+      expect(sidebar).to have_category_section_link(documentation_category)
+      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
+    end
+
+    it "moves keyboard focus into the index and returns it on Escape" do
+      visit(documentation_category.url)
+      sidebar.open_index_with_keyboard
+      expect(sidebar).to have_focused_index_link
+
+      page.send_keys(:escape)
+      expect(menu).to be_hidden
+      expect(sidebar).to have_focused_index_button
+
+      sidebar.open_index_with_keyboard
+      expect(sidebar).to have_focused_index_link
+      page.send_keys("=")
+      expect(sidebar).to have_category_section_link(documentation_category)
+      page.send_keys(:escape)
+      expect(menu).to be_hidden
+      expect(sidebar).to have_focused_index_button
+    end
+
+    it "keeps the forum menu separate from the category index" do
+      sign_in(admin)
+      visit(documentation_category.url)
+      expect(sidebar).to have_index_before_filters
+      screenshot_marker(label: "doc-mobile-index-tabs", only: :mobile)
+
+      tab_bar.open_menu
+      expect(sidebar).to have_category_section_link(documentation_category)
+      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
+      menu.click_outside
+      expect(menu).to be_hidden
+
+      sidebar.open_index
+      expect_docs_sidebar_to_be_correct
+    end
+
+    it "hides the index for ordinary categories and empty overrides" do
+      Fabricate(:documentation_index, category: documentation_subcategory, index_topic_id: -1)
+      Site.clear_cache
+      visit(documentation_subcategory.url)
+      expect(tab_bar).to be_visible
+      expect(sidebar).to have_no_index_button
+
+      visit(category.url)
+      expect(tab_bar).to be_visible
+      expect(sidebar).to have_no_index_button
+    end
+  end
+
   context "when using header dropdown navigation" do
     let(:sidebar_dropdown) { PageObjects::Components::SidebarHeaderDropdown.new }
 

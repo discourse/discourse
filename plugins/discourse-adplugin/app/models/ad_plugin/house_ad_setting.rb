@@ -80,7 +80,7 @@ module AdPlugin
       MessageBus.publish("/site/house-creatives/anonymous", settings_and_ads(for_anons: true))
       MessageBus.publish(
         "/site/house-creatives/logged-in",
-        settings_and_ads(for_anons: false),
+        {},
         group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
       )
     end

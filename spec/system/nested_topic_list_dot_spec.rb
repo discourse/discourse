@@ -36,4 +36,31 @@ RSpec.describe "Nested topic-list new-replies dot" do
     visit("/latest")
     expect(topic_list).to have_no_new_replies_dot(topic)
   end
+
+  it "clears the dot when the list is refetched after reading the topic elsewhere" do
+    visit("/latest")
+    expect(topic_list).to have_new_replies_dot(topic)
+
+    TopicUser.find_by(user: op_user, topic: topic).update!(last_visited_at: Time.zone.now)
+
+    find("#site-logo").click
+    expect(topic_list).to have_no_new_replies_dot(topic)
+  end
+
+  it "clears the dot when going back to a cached list of several pages" do
+    Fabricate.times(2, :topic, bumped_at: 1.day.ago)
+
+    stub_const(TopicQuery, "DEFAULT_PER_PAGE_COUNT", 2) do
+      visit("/latest")
+      expect(topic_list).to have_topics(count: 3)
+      expect(topic_list).to have_new_replies_dot(topic)
+
+      topic_list.click_topic_title(topic)
+      expect(page).to have_css(".nested-view")
+
+      page.go_back
+      expect(topic_list).to have_topics(count: 3)
+      expect(topic_list).to have_no_new_replies_dot(topic)
+    end
+  end
 end

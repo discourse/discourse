@@ -166,13 +166,12 @@ module DiscourseMcp
       end
       private_class_method :find_upload
 
-      # Video thumbnails are named after the video's sha1 and referenced by the same post.
+      # Video thumbnails are linked to their video and referenced by the same post.
       def self.video_thumbnail(post, upload, request_context)
         thumbnails =
-          PostUploads
-            .for_post(post)
-            .where("original_filename LIKE ?", "#{Upload.sanitize_sql_like(upload.sha1)}.%")
-            .reorder(id: :desc)
+          PostUploads.for_post(post).where(
+            id: VideoThumbnail.where(upload_id: upload.id).select(:thumbnail_upload_id),
+          )
         thumbnail = PostUploads.visible(thumbnails, request_context).first
         thumbnail if thumbnail && !PostUploads.secure?(thumbnail)
       end

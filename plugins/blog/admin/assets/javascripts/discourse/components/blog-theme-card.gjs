@@ -124,16 +124,24 @@ export default class BlogThemeCard extends Component {
               {{/unless}}
             {{else if this.titleIsPlain}}
               <span class="theme-card__title">{{@theme.name}}</span>
-              <p class="theme-card__description">{{i18n "blog.admin.revision"}}
-                {{@theme.revision}}</p>
+              {{#unless @theme.description}}
+                <p class="theme-card__description">{{i18n
+                    "blog.admin.revision"
+                  }}
+                  {{@theme.revision}}</p>
+              {{/unless}}
             {{else}}
               <LinkTo
                 class="theme-card__title"
                 @model={{@theme.id}}
                 @route="adminPlugins.show.discourse-blog-themes.edit"
               >{{@theme.name}}</LinkTo>
-              <p class="theme-card__description">{{i18n "blog.admin.revision"}}
-                {{@theme.revision}}</p>
+              {{#unless @theme.description}}
+                <p class="theme-card__description">{{i18n
+                    "blog.admin.revision"
+                  }}
+                  {{@theme.revision}}</p>
+              {{/unless}}
             {{/if}}
           </:title>
 

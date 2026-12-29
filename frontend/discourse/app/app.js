@@ -211,7 +211,7 @@ class Discourse extends Application {
     // between Glimmer and Classic components.
     normalizeEmberEventHandling(this);
 
-    if (Error.stackTraceLimit) {
+    if (Error.stackTraceLimit && !isTesting()) {
       // We need Errors to have full stack traces for `lib/source-identifier`
       Error.stackTraceLimit = Infinity;
     }

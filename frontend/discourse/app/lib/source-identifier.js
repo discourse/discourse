@@ -9,10 +9,18 @@ const BROWSER_EXTENSION_PROTOCOLS = [
 
 export default function identifySource(error) {
   if (!error || !error.stack) {
+    const previousLimit = Error.stackTraceLimit;
     try {
+      if (typeof previousLimit === "number") {
+        Error.stackTraceLimit = Infinity;
+      }
       throw new Error("Source identification error");
     } catch (e) {
       error = e;
+    } finally {
+      if (typeof previousLimit === "number") {
+        Error.stackTraceLimit = previousLimit;
+      }
     }
   }
 
@@ -65,6 +73,24 @@ export function getThemeInfo(id) {
     name,
     path: getURL(`/admin/customize/themes/${id}?safe_mode=no_themes`),
   };
+}
+
+/**
+ * Maps a plugin API's customization source to the shape `deprecated()` and its admin notice
+ * expect, which identify a theme by name and settings path rather than by id alone.
+ *
+ * @param {import("discourse/lib/customization-source").CustomizationSource} [source]
+ * @returns {{ type: string, name: string, id?: number, path?: string } | undefined} `undefined`
+ *   for core, so callers fall back to identifying the source from the stack.
+ */
+export function noticeSourceFor(source) {
+  if (source?.type === "plugin") {
+    return { type: "plugin", name: source.name };
+  }
+
+  if (source?.type === "theme") {
+    return { type: "theme", ...getThemeInfo(source.id) };
+  }
 }
 
 export function consolePrefix(error, source) {

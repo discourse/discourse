@@ -41,6 +41,7 @@ module ::Blog
                 :submitted_revision,
                 :approved_revision,
                 :published_revision,
+                :scheduler,
                 topic: :first_post,
                 draft_topic: :first_post,
               )

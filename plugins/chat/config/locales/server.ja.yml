@@ -254,17 +254,11 @@ ja:
         chat_channel_2: "[%{site_name}] %{channel_1} と%{channel_2} の新しいメッセージ"
         chat_channel_and_dm: "[%{site_name}] %{channel} に %{name} からの新しいメッセージがあります"
       unsubscribe: "このチャットの要約は、あなたが退席中のときに %{site_link} から送信されます。%{email_preferences_link} を変更するか、%{unsubscribe_link} から購読を停止します。"
-      unsubscribe_no_link: "このチャットの要約は、あなたが退席中のときに %{site_link} から送信されます。%{email_preferences_link} を変更します。"
       view_messages:
         other: "%{count} 件のメッセージを表示"
       view_more:
         other: "さらに %{count} 件のメッセージを表示"
       your_chat_settings: "チャットメールの設定"
-  unsubscribe:
-    chat_summary:
-      select_title: "チャット要約メールを設定する:"
-      never: なし
-      when_away: 退席中の時のみ
   category:
     cannot_delete:
       has_chat_channels: "このカテゴリにはチャットチャンネルがあるため削除できません。"

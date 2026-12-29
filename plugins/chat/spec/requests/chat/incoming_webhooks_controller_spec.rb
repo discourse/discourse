@@ -165,5 +165,19 @@ RSpec.describe Chat::IncomingWebhooksController do
       chat_webhook_event = Chat::WebhookEvent.last
       expect(chat_webhook_event.chat_message_id).to eq(Chat::Message.last.id)
     end
+
+    it "keeps restricted category hashtags raw in public channel webhook messages" do
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+
+      post "/chat/hooks/#{webhook.key}.json",
+           params: {
+             text: "Alert for ##{chat_channel.chatable.slug} and ##{private_category.slug}",
+           }
+
+      expect(response.status).to eq(200)
+      message = Chat::Message.last
+      expect(message.cooked).to include(chat_channel.chatable.name)
+      expect(message.cooked).not_to include(private_category.name)
+    end
   end
 end

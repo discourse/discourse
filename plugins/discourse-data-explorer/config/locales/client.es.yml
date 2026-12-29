@@ -172,6 +172,7 @@ es:
           descriptions:
             data_explorer:
               run_queries: "Ejecuta consultas del explorador de datos. Restringe la clave API a un conjunto de consultas especificando los ID de las mismas."
+              manage_queries: "Crear, editar y eliminar consultas del Explorador de datos, y ejecutar SQL arbitrario de solo lectura sobre toda la base de datos mediante la vista previa de consultas. No se puede restringir a consultas específicas."
     discourse_workflows:
       node_unavailable:
         requires_data_explorer: "Requiere que el plugin Data Explorer esté activado"

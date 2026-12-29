@@ -15,6 +15,8 @@ module Middleware
       @@cache_key_segments ||= {
         m: "key_is_mobile?",
         c: "key_is_crawler?",
+        cl: "key_is_crawler_layout?",
+        cd: "key_crawler_layout_decision",
         o: "key_is_old_browser?",
         d: "key_is_modern_mobile_device?",
         b: "key_has_brotli?",
@@ -150,6 +152,30 @@ module Middleware
         @is_crawler == :true
       end
       alias_method :key_is_crawler?, :is_crawler?
+
+      def key_is_crawler_layout?
+        @key_is_crawler_layout ||=
+          if @env[DISCOURSE_RENDER] == "desktop"
+            :false
+          elsif @env[DISCOURSE_RENDER] == "crawler" ||
+                CrawlerDetection.crawler_layout_request?(@request)
+            :true
+          else
+            :false
+          end
+
+        @key_is_crawler_layout == :true
+      end
+
+      def key_crawler_layout_decision
+        if CrawlerDetection.crawler_layout_blocked?(@request)
+          "blocked"
+        elsif CrawlerDetection.crawler_layout_request?(@request)
+          "crawler"
+        else
+          "browser"
+        end
+      end
       # rubocop:enable Lint/BooleanSymbol
 
       def key_is_modern_mobile_device?

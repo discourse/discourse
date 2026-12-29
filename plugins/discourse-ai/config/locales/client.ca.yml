@@ -39,16 +39,14 @@ ca:
               label: "Respon"
     discourse_ai:
       review_assessment:
+        show_details: "Detalls"
+        action: "Acció"
         outcome_spam: "Brossa"
         outcome_inappropriate: "Inapropiat"
       review_bulk:
         refresh: "Actualitza"
-        columns:
-          user: "Usuari"
-          reason: "Motiu"
-          created: "Creat"
-          status: "Estat"
       review_scan:
+        all: "Tots"
         pagination:
           previous: "Previ"
           next: "Següent"
@@ -295,7 +293,6 @@ ca:
           topic: "Tema"
           relevance: "Importància"
         activity:
-          views: "Vistes"
           posts: "Publicacions"
           topics: "Temes"
           neutral: "Neutre"

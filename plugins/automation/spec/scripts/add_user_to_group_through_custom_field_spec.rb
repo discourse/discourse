@@ -206,4 +206,30 @@ describe "AddUserToGroupThroughCustomField" do
       expect(missouri.users).to eq([user6])
     end
   end
+
+  context "with a custom field name containing SQL metacharacters" do
+    before do
+      automation
+        .fields
+        .find_by!(name: "custom_field_name")
+        .update_column(:metadata, { "value" => "O'Brien" })
+      UserCustomField.create!(
+        user_id: user_1.id,
+        name: "user_field_O'Brien",
+        value: target_group.full_name,
+      )
+      UserCustomField.create!(
+        user_id: user_2.id,
+        name: "user_field_#{user_field.id}",
+        value: target_group.full_name,
+      )
+    end
+
+    it "adds only the user with the matching custom field" do
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(true)
+      expect(user_2.reload.in_any_groups?([target_group.id])).to eq(false)
+    end
+  end
 end

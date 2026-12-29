@@ -145,6 +145,18 @@ module("Unit | Model | site", function (hooks) {
     );
   });
 
+  test("category lookups reject model instances in updateCategories", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const site = store.createRecord("site", { categories: [] });
+    const category = store.createRecord("category", { id: 5, name: "Five" });
+
+    assert.throws(
+      () => site.updateCategories([category]),
+      /pojo/,
+      "only plain objects are merged, as with updateCategory"
+    );
+  });
+
   test("sortedCategories returns categories sorted by topic counts and sorts child categories after parent", function (assert) {
     const store = getOwner(this).lookup("service:store");
     const site = store.createRecord("site", {

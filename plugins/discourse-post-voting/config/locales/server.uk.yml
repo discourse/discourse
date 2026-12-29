@@ -5,6 +5,25 @@
 # https://translate.discourse.org/
 
 uk:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Позначений коментар видалено співробітниками"
+      subject_template: "Позначений коментар видалено співробітниками"
+      comment_reference: "ваш коментар"
+      text_body_template: |
+        Вітаємо,
+
+        Це автоматичне повідомлення від %{site_name} , щоб повідомити вас, що %{comment_reference} було видалено.
+
+        %{flag_reason}
+
+        Цей коментар був позначений спільнотою, і співробітник вирішив видалити його.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Будь ласка, ознайомтеся з нашими [правилами спільноти](%{base_url}/guidelines) для отримання детальної інформації.Markdown
   post:
     post_voting:
       errors:
@@ -89,6 +108,7 @@ uk:
     comment:
       errors:
         post_voting_not_enabled: "Коментувати допис, який не належить до теми голосування, заборонено."
+        requires_approval: "Цей коментар потребує схвалення модератора та не був надісланий."
         not_permitted: "Коментування пов’язаних дописів заборонено."
         limit_exceeded: "Досягнуто ліміту %{limit} коментарів до публікації."
         perform: "Коментар до голосування за публікацію позначено з достатньо високим балом, щоб заглушити користувача."

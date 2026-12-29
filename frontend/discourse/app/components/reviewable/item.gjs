@@ -50,6 +50,13 @@ import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
+const ReviewableSummary = <template>
+  <PluginOutlet
+    @name="reviewable-item-summary"
+    @outletArgs={{lazyHash reviewable=@reviewable}}
+  />
+</template>;
+
 const PENALTY_TOAST_KEY = "reviewable-author-penalty";
 
 const fieldComponents = {
@@ -101,6 +108,7 @@ export function registerReviewableTypeLabel(reviewableType, labelKey) {
 }
 
 export default class ReviewableItem extends Component {
+  @service capabilities;
   @service dialog;
   @service modal;
   @service siteSettings;
@@ -868,6 +876,9 @@ export default class ReviewableItem extends Component {
                 {{/each}}
               </div>
             {{else}}
+              {{#if this.capabilities.viewport.sm}}
+                <ReviewableSummary @reviewable={{@reviewable}} />
+              {{/if}}
               <DAsyncContent
                 @asyncData={{this.resolveReviewableComponent}}
                 @context={{@reviewable.type}}
@@ -936,6 +947,10 @@ export default class ReviewableItem extends Component {
               />
             {{/if}}
           </div>
+
+          {{#unless (or this.editing this.capabilities.viewport.sm)}}
+            <ReviewableSummary @reviewable={{@reviewable}} />
+          {{/unless}}
         </div>
 
         <div class="review-item__aside">

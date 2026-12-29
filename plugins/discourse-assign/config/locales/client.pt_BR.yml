@@ -96,7 +96,7 @@ pt_BR:
         help: "Atribuir tópico a si"
       assign_mailer:
         never: "Nunca"
-        different_users: "Apenas se o(a) atribuidor(a) e destinatário(a) forem usuários(as) diferentes"
+        different_users: "Somente quando atribuído por outra pessoa"
         always: "Sempre"
       reminders_frequency:
         description: "Freqüência para receber lembretes de tópicos designados"
@@ -113,6 +113,8 @@ pt_BR:
               assignable_levels:
                 title: "Quem pode atribuir este grupo"
     user:
+      email_level_when_assigned:
+        label: "Enviar e-mail quando um tópico ou uma postagem for atribuído a mim"
       notification_level_when_assigned:
         label: "Ao atribuir"
         watch_topic: "Acompanhar tópico"

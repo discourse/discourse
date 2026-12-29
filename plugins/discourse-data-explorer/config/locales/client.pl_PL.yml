@@ -176,6 +176,7 @@ pl_PL:
           descriptions:
             data_explorer:
               run_queries: "Uruchamiaj zapytania eksploratora danych. Ogranicz klucz API do zestawu zapytań, określając identyfikatory zapytań."
+              manage_queries: "Twórz, edytuj i usuwaj zapytania Eksploratora danych oraz uruchamiaj dowolny plik SQL tylko do odczytu dla całej bazy danych, podglądając zapytania. Nie można ograniczyć się do określonych zapytań."
     discourse_workflows:
       node_unavailable:
         requires_data_explorer: "Wymaga włączenia wtyczki Eksplorator danych"

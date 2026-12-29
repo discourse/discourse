@@ -2913,8 +2913,6 @@ fi:
       yourself_confirm:
         title: "Unohditko lisätä vastaanottajia?"
         body: "Olet lähettämässä viestiä vain itsellesi!"
-      slow_mode:
-        error: "Tämä ketju on hitaassa tilassa. Lähetit viestin äskettäin; voit lähettää uuden %{timeLeft} kuluttua."
       user_not_seen_in_a_while:
         single: "Käyttäjää <b>%{usernames}</b>, jolle lähetät viestiä, ei ole nähty täällä pitkään aikaan – %{time_ago}. Hän ei ehkä saa viestiäsi. Voit halutessasi etsiä vaihtoehtoisia tapoja ottaa yhteyttä käyttäjään %{usernames}."
         multiple: "Seuraavia käyttäjiä, joille lähettä viestiä: <b>%{usernames}</b> ei ole nähty täällä pitkään aikaan – %{time_ago}. He eivät ehkä saa viestiäsi. Voit halutessasi etsiä vaihtoehtoisia tapoja ottaa yhteyttä heihin."
@@ -3500,27 +3498,43 @@ fi:
       jump_reply_button: "Siirry viestiin"
       deleted: "Tämä ketju on poistettu"
       slow_mode_update:
-        select: "Käyttäjän tulee odottaa ennen toisen viestin lähettämistä:"
-        description: "Jotta keskustelu kiivaasti etenevästä tai tulenarasta aiheesta olisi harkitumpaa, käyttäjien täytyy odottaa ennen kuin he lähettävät uuden viestin tähän ketjuun."
+        limit_groups_placeholder: "Valitse ryhmät…"
         enable: "Ota käyttöön"
         update: "Päivitä"
-        enabled_until: "Aktiivisena tähän asti:"
-        remove: "Poista käytöstä"
-        hours: "Tuntia:"
-        minutes: "Minuuttia:"
-        seconds: "Sekuntia:"
+        hours: "tuntia"
+        minutes: "minuuttia"
         durations:
           10_minutes: "10 minuuttia"
           15_minutes: "15 minuuttia"
           30_minutes: "30 minuuttia"
-          45_minutes: "45 minuuttia"
           1_hour: "1 tunti"
           2_hours: "2 tuntia"
           4_hours: "4 tuntia"
           8_hours: "8 tuntia"
           12_hours: "12 tuntia"
           24_hours: "24 tuntia"
-          custom: "Valitse kesto"
+          custom: "Mukautettu…"
+        ends_options:
+          later_today: "Myöhemmin tänään"
+          tomorrow: "Huomenna"
+          next_week: "Ensi viikko"
+          next_month: "Ensi kuussa"
+      slow_mode_notice:
+        edit: "Muokkaa"
+        ends_on: "Päättyy %{date}"
+        units:
+          minute:
+            one: "minuutti"
+            other: "%{count} minuuttia"
+          hour:
+            one: "tunti"
+            other: "%{count} tuntia"
+          hours_label:
+            one: "%{count} tunti"
+            other: "%{count} tuntia"
+          minutes_label:
+            one: "%{count} minuutti"
+            other: "%{count} minuuttia"
       topic_status_update:
         title: "Ketjun ajastin"
         save: "Aseta ajastin"
@@ -7033,7 +7047,6 @@ fi:
           details: "Tiedot"
           previous_value: "Edellinen"
           new_value: "Uusi"
-          show: "Näytä"
           modal_title: "Tiedot"
           no_previous: "Aikaisempaa arvoa ei ole."
           deleted: "Uutta arvoa ei ole. Tietue poistettiin."
@@ -7042,6 +7055,7 @@ fi:
           api_key_allowed_ips_none: "Ei valittu"
           actions:
             permanently_delete_post_revisions: "poista viestin revisiot pysyvästi"
+            create_user: "Luo käyttäjä"
             delete_user: "poista käyttäjä"
             change_trust_level: "muuta luottamustasoa"
             change_username: "muuta käyttäjätunnusta"
@@ -7779,6 +7793,7 @@ fi:
       site_settings:
         title: "Sivustoasetukset"
         description: "Määritä Discourse-sivustosi asetukset muokataksesi sen ulkoasua, toimintoja ja käyttökokemusta."
+        no_category: "Ei aluetta"
         discard:
           one: "Hylkää muutos"
           other: "Hylkää muutokset"

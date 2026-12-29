@@ -939,6 +939,14 @@ describe "MCP content access" do
         data: { group_id: group.id, group_name: group.name, inbox_count: 2 }.to_json,
       )
     private_notification = Fabricate(:private_message_notification, user:, topic: message.topic)
+    consolidated =
+      Fabricate(
+        :notification,
+        user:,
+        topic: nil,
+        notification_type: Notification.types[:liked_consolidated],
+        data: { original_post_id: message.id, topic_title: message.topic.title, count: 4 }.to_json,
+      )
     authorize
 
     call_tool("discourse_notification_list", { limit: 3 })
@@ -949,16 +957,47 @@ describe "MCP content access" do
     expect(response.body).not_to include(group.name)
 
     authorize("mcp:private-messages:read")
-    call_tool("discourse_notification_list", { limit: 3 })
+    call_tool("discourse_notification_list", { limit: 4 })
 
     expect(response.status).to eq(200)
     notifications = response.parsed_body.dig("result", "structuredContent", "notifications")
     expect(notifications.pluck("id")).to eq(
-      [private_notification.id, group_summary_notification.id, other_notification.id],
+      [
+        consolidated.id,
+        private_notification.id,
+        group_summary_notification.id,
+        other_notification.id,
+      ],
     )
     expect(
       notifications.find { |notification| notification["id"] == group_summary_notification.id },
     ).to include("data" => include("group_name" => group.name, "inbox_count" => 2))
+  end
+
+  it "uses the current public topic title for consolidated notifications" do
+    public_post = Fabricate(:post, topic: Fabricate(:topic, title: "Public discussion"))
+    notification =
+      Fabricate(
+        :notification,
+        user:,
+        topic: nil,
+        notification_type: Notification.types[:liked_consolidated],
+        data: { original_post_id: public_post.id, topic_title: message.topic.title }.to_json,
+      )
+    authorize
+
+    call_tool("discourse_notification_list", { limit: 1 })
+
+    expect(response.status).to eq(200)
+    expect(response.body).not_to include(message.topic.title)
+    expect(
+      response.parsed_body.dig("result", "structuredContent", "notifications"),
+    ).to contain_exactly(
+      a_hash_including(
+        "id" => notification.id,
+        "data" => include("topic_title" => public_post.topic.title),
+      ),
+    )
   end
 
   it "filters private-message bookmarks before the limit unless the read scope is granted" do

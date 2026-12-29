@@ -96,7 +96,6 @@ sv:
         help: "Tilldela ämne till dig själv"
       assign_mailer:
         never: "Aldrig"
-        different_users: "Enbart om tilldelare och tilldelad är olika användare"
         always: "Alltid"
       reminders_frequency:
         description: "Frekvens för att erhålla ämnespåminnelser"

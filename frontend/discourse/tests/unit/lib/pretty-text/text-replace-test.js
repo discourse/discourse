@@ -1,18 +1,9 @@
 import { setupTest } from "ember-qunit";
-import { textReplace } from "pretty-text/text-replace";
+import { applyReplacements, textReplace } from "pretty-text/text-replace";
 import { module, test } from "qunit";
 
 function buildState(...blocks) {
-  return {
-    tokens: blocks,
-    md: {
-      utils: {
-        arrayReplaceAt(src, pos, newElements) {
-          return [].concat(src.slice(0, pos), newElements, src.slice(pos + 1));
-        },
-      },
-    },
-  };
+  return { tokens: blocks };
 }
 
 function inline(...children) {
@@ -112,5 +103,27 @@ module("Unit | Pretty Text | Text Replace", function (hooks) {
       "</a>",
       "PLAIN",
     ]);
+  });
+
+  test("applyReplacements returns the original array when no indexes are mapped", function (assert) {
+    const children = [text("a"), text("b")];
+    const result = applyReplacements(children, new Map());
+
+    assert.strictEqual(result, children);
+  });
+
+  test("applyReplacements rebuilds mapped indexes in one pass", function (assert) {
+    const children = [text("a"), text("b"), text("c"), text("d")];
+    const replacements = new Map([
+      [1, [text("x"), text("y")]],
+      [3, []],
+    ]);
+
+    const result = applyReplacements(children, replacements);
+
+    assert.deepEqual(
+      result.map((token) => token.content),
+      ["a", "x", "y", "c"]
+    );
   });
 });

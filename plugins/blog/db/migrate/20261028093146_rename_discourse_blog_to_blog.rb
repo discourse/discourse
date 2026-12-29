@@ -95,7 +95,7 @@ class RenameDiscourseBlogToBlog < ActiveRecord::Migration[8.1]
   # rename the table's remaining objects that still embed its old name.
   # Index-backed constraints follow their indexes.
   def rename_table_objects(old_name, new_name)
-    rename = ->(name) { name.sub(old_name, new_name) }
+    rename = ->(name) { name.sub(old_name, new_name) } # rubocop:disable Discourse/NoDynamicGsubReplacement
     table = quote_table_name(new_name)
 
     DB

@@ -141,7 +141,7 @@ RSpec.describe DiscourseAi::Embeddings::SemanticSearch do
 
       context "when the post type is not visible" do
         it "returns an empty list" do
-          post.update!(post_type: Post.types[:whisper])
+          post.update_column(:post_type, Post.types[:whisper])
           insert_candidate(post.topic)
 
           posts = trigger_search(query)

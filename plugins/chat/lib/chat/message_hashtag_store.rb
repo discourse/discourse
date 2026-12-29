@@ -6,12 +6,12 @@ module Chat
     def self.relation = Chat::Message.where(deleted_at: nil)
     def self.raw_column = :message
     def self.cooked(message) = message.cooked
-    def self.hashtag_context = "chat-composer"
 
     def self.cook_options(message)
       Chat::Message.markdown_options(
         user_id: message.last_editor_id,
         hashtag_user_ids: message.hashtag_user_ids,
+        chat_channel: message.chat_channel,
       )
     end
 

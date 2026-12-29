@@ -115,7 +115,10 @@ describe "bin/qunit" do
     )
   end
 
-  it "allows running all plugin tests" do
+  it "runs all plugin tests with larger suites first" do
+    FileUtils.touch(
+      Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-test.js"),
+    )
     result = run("--target", "plugins")
     expect(result.status).to eq(0)
     expect(result.launched_server).to eq(false)
@@ -141,7 +144,8 @@ describe "bin/qunit" do
         "PLUGIN_TARGETS" => a_string_matching(/,/),
       ),
     )
-    expect(result.env["PLUGIN_TARGETS"].split(",")).to include(plugin_name, other_plugin_name)
+    targets = result.env["PLUGIN_TARGETS"].split(",")
+    expect(targets.index(other_plugin_name)).to be < targets.index(plugin_name)
   end
 
   it "allows running tests for multiple plugins" do

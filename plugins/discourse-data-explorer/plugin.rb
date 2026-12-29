@@ -220,6 +220,30 @@ after_initialize do
         actions: %w[discourse_data_explorer/query#run discourse_data_explorer/query#public_run],
         path_params: %i[id],
       },
+      manage_queries: {
+        actions: %w[
+          discourse_data_explorer/query#index
+          discourse_data_explorer/query#show
+          discourse_data_explorer/query#create
+          discourse_data_explorer/query#update
+          discourse_data_explorer/query#destroy
+          discourse_data_explorer/query#preview
+          discourse_data_explorer/query#schema
+          discourse_data_explorer/query#tags
+          discourse_data_explorer/query#groups
+          discourse_data_explorer/queries#index
+          discourse_data_explorer/queries#show
+          discourse_data_explorer/queries#create
+          discourse_data_explorer/queries#update
+          discourse_data_explorer/queries#destroy
+          discourse_data_explorer/queries#restore
+          discourse_data_explorer/query_group_relationships#show
+          discourse_data_explorer/query_group_relationships#create
+          discourse_data_explorer/query_group_relationships#update
+          discourse_data_explorer/query_group_relationships#destroy
+          discourse_data_explorer/query_related_resources#index
+        ],
+      },
     },
   )
 

@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { untrack } from "@glimmer/validator";
 import { action, get } from "@ember/object";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import BulkSelectToggle from "discourse/components/bulk-select-toggle";
@@ -25,6 +26,7 @@ import NavItem from "discourse/models/nav-item";
 import CategoriesAdminDropdown from "discourse/select-kit/components/categories-admin-dropdown";
 import TagCategoryAdminDropdown from "discourse/select-kit/components/tag-category-admin-dropdown";
 import DButton from "discourse/ui-kit/d-button";
+import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import dScrollEdges from "discourse/ui-kit/modifiers/d-scroll-edges";
 
 export default class DNavigation extends Component {
@@ -239,6 +241,20 @@ export default class DNavigation extends Component {
   }
 
   @action
+  resizeFilters([entry]) {
+    this.revealActiveFilter(entry.target);
+  }
+
+  @action
+  revealActiveFilter(strip) {
+    strip.querySelector('a[aria-current="page"]')?.scrollIntoView({
+      behavior: "instant",
+      block: "nearest",
+      inline: "center",
+    });
+  }
+
+  @action
   async changeTagNotificationLevel(notificationLevel) {
     const response = await this.args.tagNotification.update({
       notification_level: notificationLevel,
@@ -332,36 +348,44 @@ export default class DNavigation extends Component {
         {{! Within the thumb's reach, in the strip the tab bar keeps for a
           section's views; it's gone while the bar is hidden }}
         <MobileTabBarViews>
-          {{! Fades the edge with views past it, as the tabs do }}
-          <NavigationBar
-            @category={{@category}}
-            @countAsBadge={{true}}
-            @filterMode={{@filterMode}}
-            @navItems={{this.navItems}}
-            @tag={{@tag}}
-            {{dScrollEdges}}
+          <PluginOutlet
+            @name="before-mobile-navigation-bar"
+            @outletArgs={{lazyHash category=@category tag=@tag}}
           />
-          {{! Admins can fix category positions to reorder; others reorder
-            only once they're fixed }}
-          <NavigationOptionsMenu
-            @bulkSelectHelper={{@bulkSelectHelper}}
-            @canChangeCategorySettings={{and
-              @showCategoryAdmin
-              this.currentUser.admin
-            }}
-            @canReorderCategories={{and
-              @showCategoryAdmin
-              (or this.currentUser.admin this.fixedCategoryPositions)
-            }}
-            @dismissRead={{@dismissRead}}
-            @model={{@model}}
-            @reorderCategories={{@reorderCategories}}
-            @resetNew={{@resetNew}}
-            @showBulkSelect={{this.showBulkSelectInNavControls}}
-            @showDismissRead={{@showDismissRead}}
-            @showNewDismissCombo={{this.showNewDismissCombo}}
-            @showResetNew={{@showResetNew}}
-          />
+          <div class="mobile-tab-bar__view-group">
+            {{! Fades the edge with views past it, as the tabs do }}
+            <NavigationBar
+              @category={{@category}}
+              @countAsBadge={{true}}
+              @filterMode={{@filterMode}}
+              @navItems={{this.navItems}}
+              @tag={{@tag}}
+              {{dScrollEdges}}
+              {{dOnResize this.resizeFilters}}
+              {{didUpdate this.revealActiveFilter this.navItems}}
+            />
+            {{! Admins can fix category positions to reorder; others reorder
+              only once they're fixed }}
+            <NavigationOptionsMenu
+              @bulkSelectHelper={{@bulkSelectHelper}}
+              @canChangeCategorySettings={{and
+                @showCategoryAdmin
+                this.currentUser.admin
+              }}
+              @canReorderCategories={{and
+                @showCategoryAdmin
+                (or this.currentUser.admin this.fixedCategoryPositions)
+              }}
+              @dismissRead={{@dismissRead}}
+              @model={{@model}}
+              @reorderCategories={{@reorderCategories}}
+              @resetNew={{@resetNew}}
+              @showBulkSelect={{this.showBulkSelectInNavControls}}
+              @showDismissRead={{@showDismissRead}}
+              @showNewDismissCombo={{this.showNewDismissCombo}}
+              @showResetNew={{@showResetNew}}
+            />
+          </div>
         </MobileTabBarViews>
       {{else}}
         <NavigationBar

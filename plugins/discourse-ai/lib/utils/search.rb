@@ -151,7 +151,9 @@ module DiscourseAi
               end
               hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
             else
-              hidden_tags = DiscourseTagging.hidden_tag_names
+              tags = posts.flat_map { |post| post.topic.tags.to_a }
+              visible_ids = DiscourseTagging.visible_tag_ids(tags, Guardian.new)
+              hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
             end
           end
           format_results(posts, args: search_args, result_style: result_style) do |post|
@@ -186,8 +188,12 @@ module DiscourseAi
         }
 
         if SiteSetting.tagging_enabled && (!guardian || guardian.can_see_tags?(topic))
-          hidden_tags ||= DiscourseTagging.hidden_tag_names(guardian)
-          tag_names = visible_tag_names(topic.tags, hidden_tags)
+          tag_names =
+            if hidden_tags
+              visible_tag_names(topic.tags, hidden_tags)
+            else
+              topic.visible_tags(guardian || Guardian.new).map(&:name).presence&.join(", ")
+            end
           row[:tags] = tag_names if tag_names
         end
 

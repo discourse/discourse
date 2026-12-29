@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .d-modal.command-center-modal {
   --modal-max-width: 640px;
   overflow: hidden;
@@ -6,6 +8,12 @@
   .d-modal__container {
     padding: 0;
     overflow: hidden;
+  }
+
+  &.--quick-palette .d-modal__container {
+    @include viewport.until(sm) {
+      margin-top: 0;
+    }
   }
 
   .d-modal__body {
@@ -24,6 +32,9 @@
   min-height: 0;
 
   &__input-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     flex-shrink: 0;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--content-border-color);
@@ -33,6 +44,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    flex: 1 1 auto;
+    min-width: 0;
     width: 100%;
     min-height: 2.625rem;
     box-sizing: border-box;
@@ -81,6 +94,15 @@
     color: var(--primary-medium);
   }
 
+  &__close {
+    flex-shrink: 0;
+    color: var(--primary-high);
+
+    @include viewport.from(sm) {
+      display: none;
+    }
+  }
+
   &__input[type="text"] {
     flex: 1 1 6rem;
     min-width: 6rem;
@@ -112,6 +134,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-block: var(--space-2);
+
+    @include viewport.until(sm) {
+      max-height: none;
+    }
   }
 
   &__group {
@@ -273,6 +299,25 @@
     gap: var(--space-2);
     flex-shrink: 0;
     color: var(--primary-medium);
+  }
+
+  &__item-badge-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    padding: 0.1em var(--space-1);
+    border-radius: var(--token-radius-full, 9999px);
+    background-color: var(--primary-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-2);
+    font-weight: 600;
+    line-height: 1.2;
+
+    &.--highlight {
+      background-color: var(--tertiary);
+      color: var(--secondary);
+    }
   }
 
   &__item-active {

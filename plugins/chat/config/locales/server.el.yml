@@ -261,7 +261,6 @@ el:
         chat_channel_and_dm: "[%{site_name}] Νέα μηνύματα στο %{channel} και από %{name}"
         chat_channel_and_dm_improved: "Νέα μηνύματα στο %{channel} και από %{name}"
       unsubscribe: "Αυτή η σύνοψη συνομιλίας αποστέλλεται από %{site_link} όταν είστε μακριά. Αλλάξτε την %{email_preferences_link}, ή %{unsubscribe_link} για να απεγγραφείτε."
-      unsubscribe_no_link: "Αυτή η σύνοψη συνομιλίας αποστέλλεται από %{site_link} όταν είστε μακριά. Αλλάξτε την %{email_preferences_link}."
       view_messages:
         one: "Προβολή μηνύματος"
         other: "Προβολή %{count} μηνυμάτων"
@@ -269,11 +268,6 @@ el:
         one: "Προβολή %{count} ακόμα μηνύματος"
         other: "Προβολή %{count} ακόμα μηνυμάτων"
       your_chat_settings: "προτίμηση email συνομιλίας"
-  unsubscribe:
-    chat_summary:
-      select_title: "Ορίστε τα email σύνοψης συνομιλίας σε:"
-      never: Ποτέ
-      when_away: Μόνο όταν είμαι μακριά
   category:
     cannot_delete:
       has_chat_channels: "Δεν είναι δυνατή η διαγραφή αυτής της κατηγορίας επειδή έχει κανάλια συνομιλίας."

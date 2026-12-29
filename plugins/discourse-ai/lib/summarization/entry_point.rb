@@ -61,7 +61,10 @@ module DiscourseAi
           timezone = Time.find_zone(guardian.user.user_option.timezone) || Time.zone
           meta.merge(
             can_summarize_chat:
-              Strategies::ChatMessages.eligible?(channel, today: timezone.now.beginning_of_day),
+              DiscourseAi::Summarization::Strategies::ChatMessages.eligible?(
+                channel,
+                today: timezone.now.beginning_of_day,
+              ),
           )
         end
 

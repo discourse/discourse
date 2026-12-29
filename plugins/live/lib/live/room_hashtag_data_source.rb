@@ -31,6 +31,25 @@ module Live
       visible_rooms(guardian, Live::Room.where(id: ids)).map { |room| room_to_hashtag_item(room) }
     end
 
+    def self.visible_ids_for_group_sets(ids:, group_id_sets:)
+      return [] if ids.blank? || !SiteSetting.live_enabled?
+
+      allowed_group_ids = SiteSetting.live_allowed_groups_map
+      all_can_access =
+        group_id_sets.all? do |group_ids|
+          HashtagAudience.group_set_matches?(group_ids:, allowed_group_ids:)
+        end
+
+      return [] if !all_can_access && !Guardian.new.live_public_access?
+
+      scope = Live::Room.persistent.where(id: ids)
+      all_staff =
+        all_can_access &&
+          group_id_sets.all? { |group_ids| group_ids.include?(Group::AUTO_GROUPS[:staff]) }
+      scope = scope.public_rooms if !all_staff
+      scope.pluck(:id)
+    end
+
     def self.lookup(guardian, slugs)
       return [] if slugs.blank?
 

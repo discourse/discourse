@@ -25,7 +25,7 @@ module DiscourseUpdates
       # replace -commit_count with +commit_count
       if version_info.installed_describe =~ /-(\d+)-/
         version_info.installed_describe =
-          version_info.installed_describe.gsub(/-(\d+)-.*/, " +#{$1}")
+          version_info.installed_describe.gsub(/-(\d+)-.*/) { " +#{Regexp.last_match(1)}" }
       end
 
       if SiteSetting.version_checks?

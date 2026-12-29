@@ -485,6 +485,10 @@ class AsyncContentInlineError extends Component<AsyncContentInlineErrorSignature
   }
 
   <template>
-    <DFlashMessage role="alert" @flash={{this.errorMessage}} @type="error" />
+    <DFlashMessage
+      @announce={{true}}
+      @flash={{this.errorMessage}}
+      @type="error"
+    />
   </template>
 }

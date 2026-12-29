@@ -148,7 +148,7 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
   end
 
   it "includes plugin and Upcoming Changes guidance in both PM and chat prompts" do
-    topic = Fabricate(:private_message_topic, user: admin)
+    topic = Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
     channel = Fabricate(:direct_message_channel, users: [admin, Discourse.system_user])
     contexts = [
       DiscourseAi::Agents::BotContext.new(user: admin, topic: topic),

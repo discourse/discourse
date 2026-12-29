@@ -34,7 +34,7 @@ describe McpOauthTokensController do
     context "when login is required" do
       before { SiteSetting.login_required = true }
 
-      it "exchanges an authorization code without a browser session" do
+      it "exchanges an authorization code without a browser session or resource" do
         code =
           McpOauthAuthorizationCode.issue!(
             authorization:,
@@ -50,7 +50,6 @@ describe McpOauthTokensController do
                client_id: client.client_id,
                redirect_uri: client.redirect_uris.first,
                code_verifier: verifier,
-               resource: DiscourseMcp.resource_url,
              }
 
         expect(response.status).to eq(200)
@@ -63,16 +62,16 @@ describe McpOauthTokensController do
         expect(response.headers["Cache-Control"]).to include("no-store")
       end
 
-      it "refreshes tokens without a browser session" do
+      it "refreshes tokens without a browser session or resource" do
         refresh_token, = McpOauthRefreshToken.issue!(authorization:)
+        params = { grant_type: "refresh_token", refresh_token:, client_id: client.client_id }
 
-        post "/oauth2/mcp/token",
-             params: {
-               grant_type: "refresh_token",
-               refresh_token:,
-               client_id: client.client_id,
-               resource: DiscourseMcp.resource_url,
-             }
+        post "/oauth2/mcp/token", params: params.merge(resource: "https://other.example.com/mcp")
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body).to eq("error" => "invalid_grant")
+
+        post "/oauth2/mcp/token", params: params
 
         expect(response.status).to eq(200)
         expect(response.parsed_body).to include(

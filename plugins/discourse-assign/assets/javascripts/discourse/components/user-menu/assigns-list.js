@@ -3,6 +3,7 @@ import { set } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import UserMenuNotificationsList from "discourse/components/user-menu/notifications-list";
 import { arraySortedByProperties } from "discourse/lib/array-tools";
+import { cappedCountText } from "discourse/lib/capped-count";
 import { i18n } from "discourse-i18n";
 import UserMenuAssignsListEmptyState from "./assigns-list-empty-state.gjs";
 
@@ -49,9 +50,10 @@ export default class UserMenuAssignNotificationsList extends UserMenuNotificatio
   }
 
   get dismissConfirmationText() {
-    return i18n("notifications.dismiss_confirmation.body.assigns", {
-      count: this._unreadAssignedNotificationsCount,
-    });
+    return cappedCountText(
+      "notifications.dismiss_confirmation.body.assigns",
+      this._unreadAssignedNotificationsCount
+    );
   }
 
   async fetchItems() {

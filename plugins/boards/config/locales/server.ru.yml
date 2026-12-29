@@ -55,6 +55,8 @@ ru:
       topic_already_in_column: "У этой темы уже есть карточка в этом столбце."
       invalid_assignee: "Не удалось найти пользователя или группу с именем «%{name}»."
       topic_does_not_match_constraints: "Эта тема не соответствует ограничениям доски по категориям и тегам."
+      column_tags_not_applied: "Не удалось применить теги колонки к этой теме."
+      column_assignment_not_applied: "Не удалось применить назначение колонки к этой теме."
       topic_outside_column_retention_limit: "В столбце назначения хранятся только недавно активные темы, а эта тема выходит за пределы этого ограничения."
       unknown_tag_name: "Неизвестный тег: '%{tag_name}'"
       unknown_tag_names: "Неизвестные теги: %{tag_names}"

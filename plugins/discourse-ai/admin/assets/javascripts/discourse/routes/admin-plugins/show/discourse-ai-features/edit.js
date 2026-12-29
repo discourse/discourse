@@ -80,9 +80,24 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
     }
   }
 
-  setupController(controller, model) {
-    super.setupController(controller, model);
+  setupController(controller, model, transition) {
+    super.setupController(...arguments);
 
     controller.set("settings", model.feature_settings);
+
+    const from = transition.from;
+    // Saving refreshes the editor without changing where Back should go.
+    if (
+      from?.name === this.routeName &&
+      from.params.id === transition.to.params.id
+    ) {
+      return;
+    }
+
+    controller.reviewOrigin =
+      model.module_name === "review_queue" &&
+      ["review.index", "review.bulk"].includes(from?.name)
+        ? { route: from.name, query: from.queryParams }
+        : null;
   }
 }

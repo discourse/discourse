@@ -192,7 +192,7 @@ module BulkImport
                   break if (file_exists = File.exist?(path))
 
                   @settings[:path_replacements].each do |from, to|
-                    path = File.join(root_path, relative_path.sub(from, to), row["filename"])
+                    path = File.join(root_path, relative_path.sub(from) { to }, row["filename"])
                     break if (file_exists = File.exist?(path))
                   end
                 end

@@ -55,10 +55,40 @@ describe "Documentation simple mode" do
   end
 
   it "hides replies and shows them on toggle" do
+    extra_editors = Array.new(4) { Fabricate(:user) }
+    extra_editors.each_with_index do |editor, index|
+      documentation_topic.first_post.revise(
+        editor,
+        { raw: "Revision #{index + 1}" },
+        force_new_version: true,
+      )
+    end
+    tall_doc =
+      (1..25).map { |index| "Paragraph #{index} of updated documentation content." }.join("\n\n")
+    documentation_topic.first_post.revise(admin, { raw: tall_doc }, force_new_version: true)
+    documentation_topic.first_post.upsert_custom_fields(notice: { type: Post.notices[:new_user] })
+
     topic_page.visit_topic(documentation_topic)
 
     expect(page).to have_css("[data-post-number='1']")
-    expect(page).to have_css("[data-post-number='1'] .main-avatar img[width='24']")
+    expect(page).to have_no_css("[data-post-number='1'] .topic-avatar", visible: :visible)
+    expect(page).to have_no_css("[data-post-number='1'] .post-notice.new-user", visible: :visible)
+    expect(page).to have_css("[data-post-number='1'] .doc-simple-mode-editors", text: "edited this")
+    expect(page).to have_no_css(
+      "[data-post-number='1'] .topic-meta-data .names > :not(.doc-simple-mode-editors)",
+      visible: :visible,
+    )
+    expect(page).to have_css(
+      "[data-post-number='1'] .doc-simple-mode-editors__avatar-stack .doc-simple-mode-editors__avatar",
+      count: 4,
+    )
+    expect(page).to have_css("[data-post-number='1'] .doc-simple-mode-editors__more", text: "+2")
+
+    find("[data-post-number='1'] .doc-simple-mode-editors__more").click
+    expect(page).to have_css(".doc-simple-mode-editors-menu__item", count: 6)
+    expect(page).to have_css(".doc-simple-mode-editors-menu", text: admin.username)
+    find("[data-post-number='1'] .doc-simple-mode-editors__more").click
+
     expect(page).to have_no_css("[data-post-number='2']")
     expect(page).to have_no_css("[data-post-number='3']")
     expect(page).to have_no_css("[data-post-number='4']")
@@ -66,12 +96,33 @@ describe "Documentation simple mode" do
 
     expect(toggle).to have_show_comments_button(count: 3)
 
+    scroll_before = page.evaluate_script("window.scrollY")
     toggle.click_toggle
 
     expect(page).to have_css("[data-post-number='2']")
-    expect(page).to have_css("[data-post-number='2'] .main-avatar img[width='24']")
+    expect(page).to have_css("[data-post-number='2'] .main-avatar img[width='48']")
+    expect(page).to have_no_css("[data-post-number='2'] .doc-simple-mode-editors")
     expect(page).to have_css("[data-post-number='3']")
     expect(page).to have_css("[data-post-number='4']")
+
+    try_until_success do
+      metrics = page.evaluate_script(<<~JS)
+        (() => {
+          const toggleEl = document.querySelector(".doc-simple-mode-toggle");
+          const replyEl = document.querySelector("[data-post-number='2']");
+          return {
+            toggleTop: toggleEl.getBoundingClientRect().top,
+            replyTop: replyEl.getBoundingClientRect().top,
+            scrollY: window.scrollY,
+            viewportHeight: window.innerHeight,
+          };
+        })()
+      JS
+      expect(metrics["scrollY"]).to be >= scroll_before
+      expect(metrics["toggleTop"]).to be >= 0
+      expect(metrics["replyTop"]).to be > metrics["toggleTop"]
+      expect(metrics["replyTop"]).to be < metrics["viewportHeight"]
+    end
 
     expect(toggle).to have_hide_comments_button
 
@@ -149,6 +200,11 @@ describe "Documentation simple mode" do
     ).click
 
     expect(page).to have_css("h1 .fancy-title", text: documentation_topic_2.title)
+    expect(page).to have_css(
+      "[data-post-number='1'] .doc-simple-mode-editors",
+      text: "#{documentation_topic_2.first_post.user.username} created this",
+      normalize_ws: true,
+    )
     expect(page).to have_no_css("[data-post-number='2']")
     expect(toggle).to have_show_comments_button(count: 1)
   end
@@ -205,6 +261,7 @@ describe "Documentation simple mode" do
 
     topic_page.visit_topic(documentation_topic)
     expect(page).to have_css("[data-post-number='1'] .main-avatar img[width='48']")
+    expect(page).to have_no_css("[data-post-number='1'] .doc-simple-mode-editors")
     expect(page).to have_css("[data-post-number='2']")
     expect(toggle).to have_no_toggle
 

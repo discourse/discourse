@@ -49,6 +49,16 @@ class CategoryHashtagDataSource
     Category.secured(guardian).where(id: ids).map { |category| category_to_hashtag_item(category) }
   end
 
+  def self.visible_ids_for_group_sets(ids:, group_id_sets:)
+    return [] if ids.blank?
+
+    scope = Category.where(id: ids)
+    group_id_sets.each do |group_ids|
+      scope = scope.where(id: Category.readable_by_groups(group_ids).select(:id))
+    end
+    scope.pluck(:id)
+  end
+
   def self.lookup(guardian, slugs)
     user_categories =
       Category

@@ -581,19 +581,7 @@ sl:
     title: "Nastavitve e-pošte spremenjene!"
   unsubscribe:
     unsubscribe: "Odjavi"
-    mute_topic: "Utišaj vsa obvestila za to temo, %{link}"
     log_out: "Odjava"
-    submit: "Shrani nastavitve"
-    digest_frequency:
-      title: "Prejemate e-sporočila s povzetkom %{frequency}"
-      select_title: "Nastavi pogostost prejemanja e-sporočil na:"
-      never: "nikoli"
-      every_30_minutes: "vsakih 30 minut"
-      every_hour: "vsako uro"
-      daily: "dnevno"
-      weekly: "tedensko"
-      every_month: "vsak mesec"
-      every_six_months: "vsakih 6 mesecev"
   user_api_key:
     deny: "Prekliči"
     read: "prebrano"

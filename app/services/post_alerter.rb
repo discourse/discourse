@@ -87,7 +87,7 @@ class PostAlerter
   end
 
   def self.push_notification(user, payload, keep_excerpt: false)
-    return if user.do_not_disturb?
+    return if !user.active? || user.do_not_disturb?
 
     # This DiscourseEvent needs to be independent of the push_notification_filters for some use cases.
     # If the subscriber of this event wants to filter usage by push_notification_filters as well,
@@ -978,8 +978,48 @@ class PostAlerter
     return if topic_incoming_email.blank?
 
     group = Group.find_by_email(topic_incoming_email.to_addresses)
-    return post.topic.first_smtp_enabled_group if !group&.smtp_enabled
+    if !group&.smtp_enabled || !post.topic.allowed_groups.include?(group)
+      return post.topic.first_smtp_enabled_group
+    end
     group
+  end
+
+  def group_smtp_recipients(post, user_ids: nil)
+    topic_allowed_users =
+      post.topic.topic_allowed_users.includes(user: :user_option).order(:created_at)
+    topic_allowed_users = topic_allowed_users.where(user_id: user_ids) unless user_ids.nil?
+
+    topic_allowed_users_by_age =
+      topic_allowed_users.reject do |tau|
+        not_allowed?(tau.user, post) || tau.user.bot? ||
+          tau.user.user_option.email_messages_level == UserOption.email_level_types[:never] ||
+          !Guardian.new(tau.user).can_see_post?(post) ||
+          !EmailAddressValidator.valid_value?(tau.user.email)
+      end
+    return if topic_allowed_users_by_age.empty?
+
+    to_topic_allowed_user = topic_allowed_users_by_age.first
+    cc_topic_allowed_users = topic_allowed_users_by_age[1..-1]
+    to_address = to_topic_allowed_user.user.email
+    cc_addresses = cc_topic_allowed_users.map { |tau| tau.user.email }
+    email_addresses = [to_address, cc_addresses].flatten
+
+    if post.incoming_email.present?
+      cc_addresses = cc_addresses - post.incoming_email.cc_addresses_split
+      cc_topic_allowed_users =
+        cc_topic_allowed_users.reject do |tau|
+          post.incoming_email.cc_addresses_split.include?(tau.user.email)
+        end
+      return if post.incoming_email.cc_addresses_split.include?(to_address)
+      return { email_addresses: email_addresses } if post.incoming_email.is_auto_generated?
+    end
+
+    {
+      to_address: to_address,
+      cc_addresses: cc_addresses,
+      email_addresses: email_addresses,
+      user_ids: [to_topic_allowed_user, *cc_topic_allowed_users].map(&:user_id),
+    }
   end
 
   def email_using_group_smtp_if_configured(post)
@@ -987,48 +1027,14 @@ class PostAlerter
     group = group_notifying_via_smtp(post)
     return emails_to_skip_send if group.blank?
 
-    to_address = nil
-    cc_addresses = []
+    recipients = group_smtp_recipients(post)
+    return emails_to_skip_send if recipients.blank?
 
-    # We need to use topic_allowed_users here instead of directly_targeted_users
-    # because we want to make sure the to_address goes to the OP of the topic.
-    topic_allowed_users_by_age =
-      post
-        .topic
-        .topic_allowed_users
-        .includes(user: :user_option)
-        .order(:created_at)
-        .reject do |tau|
-          not_allowed?(tau.user, post) || tau.user.bot? ||
-            tau.user.user_option.email_messages_level == UserOption.email_level_types[:never]
-        end
-    return emails_to_skip_send if topic_allowed_users_by_age.empty?
+    to_address = recipients[:to_address]
+    return recipients[:email_addresses] if to_address.blank?
 
-    # This should usually be the OP of the topic, unless they are the one
-    # replying by email (they are excluded by not_allowed? then)
-    to_address = topic_allowed_users_by_age.first.user.email
-    cc_addresses = topic_allowed_users_by_age[1..-1].map { |tau| tau.user.email }
-    email_addresses = [to_address, cc_addresses].flatten
-
-    # If any of these email addresses were cc address on the
-    # incoming email for the target post, do not send them emails (they
-    # already have been notified by the CC on the email)
-    if post.incoming_email.present?
-      cc_addresses = cc_addresses - post.incoming_email.cc_addresses_split
-
-      # If the to address is one of the recently added CC addresses, then we
-      # need to bail early, because otherwise we are sending a notification
-      # email to the user who was just added by CC. In this case the OP probably
-      # replied and CC'd some people, and they are the only other topic users.
-      return if post.incoming_email.cc_addresses_split.include?(to_address)
-
-      # We don't want to create an email storm if someone emails the group and
-      # CC's 50 support addresses from various places, which all then respond
-      # with auto-responders saying they have received our email. Any auto-generated
-      # emails should not propagate notifications to anyone else, not even
-      # the regular topic user notifications.
-      return email_addresses.dup.uniq if post.incoming_email.is_auto_generated?
-    end
+    cc_addresses = recipients[:cc_addresses]
+    email_addresses = recipients[:email_addresses]
 
     # Send a single email using group SMTP settings to cut down on the
     # number of emails sent via SMTP, also to replicate how support systems
@@ -1043,6 +1049,7 @@ class PostAlerter
       post_id: post.id,
       email: to_address,
       cc_emails: cc_addresses,
+      recipient_user_ids: recipients[:user_ids],
     )
 
     # Add the group's email_username into the array, because it is used for

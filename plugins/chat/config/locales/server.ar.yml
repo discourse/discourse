@@ -412,7 +412,6 @@ ar:
         chat_channel_and_dm: "‎[%{site_name}] رسائل جديدة في‎ %{channel} ‎ومن‎ %{name}"
         chat_channel_and_dm_improved: "رسائل جديدة في %{channel} ومن %{name}"
       unsubscribe: "يتم إرسال ملخص الدردشة هذا من %{site_link} عندما تكون غائبًا. غيِّر %{email_preferences_link} أو %{unsubscribe_link} لإلغاء الاشتراك."
-      unsubscribe_no_link: "يتم إرسال ملخص الدردشة هذا من %{site_link} عندما تكون غائبًا. غيِّر %{email_preferences_link} لديك."
       view_messages:
         zero: "عرض %{count} رسائل"
         one: "عرض رسالة واحدة (%{count})"
@@ -428,11 +427,6 @@ ar:
         many: "عرض %{count} رسائل إضافية"
         other: "عرض %{count} رسائل إضافية"
       your_chat_settings: "تفضيلات البريد الإلكتروني للدردشة"
-  unsubscribe:
-    chat_summary:
-      select_title: "حدد إعدادات الرسائل إلكترونية التلخيصية للدردشة إلى:"
-      never: أبدًا
-      when_away: عندما أكون غائبًا فقط
   category:
     cannot_delete:
       has_chat_channels: "لا يمكن حذف هذه الفئة لأنها تحتوي قنوات دردشة."

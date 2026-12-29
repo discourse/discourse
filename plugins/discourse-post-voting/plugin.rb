@@ -93,23 +93,27 @@ after_initialize do
       .pluck(:votable_id, :created_at)
   end
 
-  TopicView.apply_custom_default_scope do |scope, topic_view|
-    if topic_view.topic.is_post_voting? &&
-         !topic_view.instance_variable_get(:@replies_to_post_number) &&
-         !topic_view.instance_variable_get(:@post_ids)
-      scope = scope.where(reply_to_post_number: nil)
+  reloadable_patch do
+    TopicView.apply_custom_default_scope do |scope, topic_view|
+      if topic_view.topic.is_post_voting? &&
+           !topic_view.instance_variable_get(:@replies_to_post_number) &&
+           !topic_view.instance_variable_get(:@post_ids)
+        scope = scope.where(reply_to_post_number: nil)
 
-      if topic_view.instance_variable_get(:@filter) != TopicView::ACTIVITY_FILTER
-        scope =
-          scope
-            .where.not(post_type: [Post.types[:whisper], Post.types[:small_action]])
-            .unscope(:order)
-            .order("CASE post_number WHEN 1 THEN 0 ELSE 1 END, qa_vote_count DESC, post_number ASC")
+        if topic_view.instance_variable_get(:@filter) != TopicView::ACTIVITY_FILTER
+          scope =
+            scope
+              .where.not(post_type: [Post.types[:whisper], Post.types[:small_action]])
+              .unscope(:order)
+              .order(
+                "CASE post_number WHEN 1 THEN 0 ELSE 1 END, qa_vote_count DESC, post_number ASC",
+              )
+        end
+
+        scope
+      else
+        scope
       end
-
-      scope
-    else
-      scope
     end
   end
 
@@ -131,85 +135,90 @@ after_initialize do
     )
   end
 
-  TopicView.on_preload do |topic_view|
-    next if !topic_view.topic.is_post_voting?
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      next if !topic_view.topic.is_post_voting?
 
-    topic_view.comments = {}
-    topic_view.comments_counts = {}
-    topic_view.posts_user_voted = {}
-    topic_view.comments_user_voted = {}
-    topic_view.posts_voted_on = []
+      topic_view.comments = {}
+      topic_view.comments_counts = {}
+      topic_view.posts_user_voted = {}
+      topic_view.comments_user_voted = {}
+      topic_view.posts_voted_on = []
 
-    post_ids = topic_view.posts.pluck(:id)
-    next if post_ids.blank?
+      post_ids = topic_view.posts.pluck(:id)
+      next if post_ids.blank?
 
-    post_ids_sql = post_ids.join(",")
+      post_ids_sql = post_ids.join(",")
 
-    comment_ids_sql = <<~SQL
-    SELECT
-      post_voting_comments.id
-    FROM post_voting_comments
-    INNER JOIN LATERAL (
-      SELECT 1
-      FROM (
-        SELECT
-          comments.id
-        FROM post_voting_comments comments
-        WHERE comments.post_id = post_voting_comments.post_id
-        AND comments.deleted_at IS NULL
-        ORDER BY comments.id ASC
-        LIMIT #{TopicView::PRELOAD_COMMENTS_COUNT}
-      ) X
-      WHERE X.id = post_voting_comments.id
-    ) Y ON true
-    WHERE post_voting_comments.post_id IN (#{post_ids_sql})
-    AND post_voting_comments.deleted_at IS NULL
-    SQL
+      comment_ids_sql = <<~SQL
+      SELECT
+        post_voting_comments.id
+      FROM post_voting_comments
+      INNER JOIN LATERAL (
+        SELECT 1
+        FROM (
+          SELECT
+            comments.id
+          FROM post_voting_comments comments
+          WHERE comments.post_id = post_voting_comments.post_id
+          AND comments.deleted_at IS NULL
+          ORDER BY comments.id ASC
+          LIMIT #{TopicView::PRELOAD_COMMENTS_COUNT}
+        ) X
+        WHERE X.id = post_voting_comments.id
+      ) Y ON true
+      WHERE post_voting_comments.post_id IN (#{post_ids_sql})
+      AND post_voting_comments.deleted_at IS NULL
+      SQL
 
-    PostVotingComment
-      .includes(:user)
-      .where("id IN (#{comment_ids_sql})")
-      .order(id: :asc)
-      .each do |comment|
-        topic_view.comments[comment.post_id] ||= []
-        topic_view.comments[comment.post_id] << comment
+      PostVotingComment
+        .includes(:user)
+        .where("id IN (#{comment_ids_sql})")
+        .order(id: :asc)
+        .each do |comment|
+          topic_view.comments[comment.post_id] ||= []
+          topic_view.comments[comment.post_id] << comment
+        end
+
+      topic_view.comments_counts = PostVotingComment.where(post_id: post_ids).group(:post_id).count
+
+      if topic_view.guardian.user
+        PostVotingVote
+          .where(user: topic_view.guardian.user, votable_type: "Post", votable_id: post_ids)
+          .pluck(:votable_id, :direction)
+          .each { |post_id, direction| topic_view.posts_user_voted[post_id] = direction }
+
+        PostVotingVote
+          .joins(
+            "INNER JOIN post_voting_comments comments ON comments.id = post_voting_votes.votable_id",
+          )
+          .where(user: topic_view.guardian.user, votable_type: "PostVotingComment")
+          .where("comments.post_id IN (?)", post_ids)
+          .pluck(:votable_id)
+          .each { |votable_id| topic_view.comments_user_voted[votable_id] = true }
       end
 
-    topic_view.comments_counts = PostVotingComment.where(post_id: post_ids).group(:post_id).count
-
-    if topic_view.guardian.user
-      PostVotingVote
-        .where(user: topic_view.guardian.user, votable_type: "Post", votable_id: post_ids)
-        .pluck(:votable_id, :direction)
-        .each { |post_id, direction| topic_view.posts_user_voted[post_id] = direction }
-
-      PostVotingVote
-        .joins(
-          "INNER JOIN post_voting_comments comments ON comments.id = post_voting_votes.votable_id",
-        )
-        .where(user: topic_view.guardian.user, votable_type: "PostVotingComment")
-        .where("comments.post_id IN (?)", post_ids)
-        .pluck(:votable_id)
-        .each { |votable_id| topic_view.comments_user_voted[votable_id] = true }
+      topic_view.posts_voted_on =
+        PostVotingVote.where(votable_type: "Post", votable_id: post_ids).distinct.pluck(:votable_id)
     end
-
-    topic_view.posts_voted_on =
-      PostVotingVote.where(votable_type: "Post", votable_id: post_ids).distinct.pluck(:votable_id)
   end
 
   add_permitted_post_create_param(:create_as_post_voting)
 
+  allow_new_queued_post_payload_attribute(:subtype)
+
   # TODO: Core should be exposing the following as proper plugin interfaces.
-  NewPostManager.add_plugin_payload_attribute(:subtype)
-  TopicSubtype.register(Topic::POST_VOTING_SUBTYPE)
+  reloadable_patch do
+    TopicSubtype.register(Topic::POST_VOTING_SUBTYPE)
 
-  NewPostManager.add_handler do |manager|
-    if !manager.args[:topic_id] && manager.args[:create_as_post_voting].to_s == "true" &&
-         (manager.args[:archetype].blank? || manager.args[:archetype] == Archetype.default)
-      manager.args[:subtype] = Topic::POST_VOTING_SUBTYPE
+    NewPostManager.add_handler do |manager|
+      if !manager.args[:topic_id] && manager.args[:create_as_post_voting].to_s == "true" &&
+           (manager.args[:archetype].blank? || manager.args[:archetype] == Archetype.default)
+        manager.args[:subtype] = Topic::POST_VOTING_SUBTYPE
+      end
+
+      false
     end
-
-    false
   end
 
   register_modifier(:topic_embed_import_create_args) do |args|

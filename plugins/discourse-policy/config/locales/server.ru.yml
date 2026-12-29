@@ -36,8 +36,5 @@ ru:
       unsubscribe: "Для отмены подписки измените %{email_preferences_link} или %{unsubscribe_link}."
       your_policy_email_settings: "настройки частоты писем о политиках"
   unsubscribe:
-    policy_emails:
-      select_title: "Частота писем с оповещениями о политиках:"
-      never: Никогда
-      when_away: Если вы находитесь офлайн
-      always: Всегда
+    types:
+      policy_email: "Не отправлять мне письма, когда политику нужно проверить"

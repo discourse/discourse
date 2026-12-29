@@ -7,6 +7,7 @@ module DiscourseAi
       # MCP tool's name and input schema.
       class McpTool < Tool
         LEGACY_NAME = nil
+        NO_ROOM = { status: "error", error: "no_room" }.freeze
 
         def self.name
           mcp_tool.identifier
@@ -18,6 +19,10 @@ module DiscourseAi
 
         def self.mcp_tool
           DiscourseMcp.registry.find(:tool, self::MCP_IDENTIFIER)
+        end
+
+        def self.available_on_site?
+          mcp_tool.available?
         end
 
         def self.mcp_parameters(*fields)
@@ -43,7 +48,19 @@ module DiscourseAi
           schema
         end
 
+        # The schema that model arguments must match. Usually the schema the model sees.
+        def self.arguments_schema
+          signature.fetch(:json_schema)
+        end
+
         private
+
+        # For fit_result when nothing whole fits. The fixed form is shorter than the
+        # guard's smallest limit, so the guard never cuts the original result instead.
+        def no_room(fits)
+          message = error_response(I18n.t("discourse_ai.ai_bot.mcp_tool.no_room"))
+          fits.call(message) ? message : NO_ROOM
+        end
 
         def mcp_operation
           self.class.mcp_tool.implementation
@@ -53,7 +70,7 @@ module DiscourseAi
         # but model calls reach the tool unchecked.
         def mcp_arguments
           arguments = parameters.to_h.deep_stringify_keys
-          schema = self.class.signature.fetch(:json_schema)
+          schema = self.class.arguments_schema
           errors = JSONSchemer.schema(schema).validate(arguments).first(5)
           if errors.any?
             # the schema library's own text names missing keys and expected types

@@ -46,30 +46,31 @@ class DiscoursePoll::PollsController < ::ApplicationController
   end
 
   def voters
-    post_id = params.require(:post_id)
+    post = Post.find_by(id: params.require(:post_id))
+    raise Discourse::InvalidParameters.new(:post_id) unless post
+    guardian.ensure_can_see!(post)
+
     poll_name = params.require(:poll_name)
     opts = params.permit(:limit, :page, :option_id)
 
-    poll = Poll.includes(:post).find_by(post_id: post_id, name: poll_name)
+    poll = Poll.find_by(post_id: post.id, name: poll_name)
 
-    if !poll
-      raise Discourse::InvalidParameters.new(:post_id) if !Post.where(id: post_id).exists?
-      raise Discourse::InvalidParameters.new(:poll_name)
-    end
-
-    guardian.ensure_can_see!(poll.post)
-
+    raise Discourse::InvalidParameters.new(:poll_name) unless poll
     raise Discourse::InvalidParameters.new(:poll_name) if !poll.can_see_voters?(current_user)
 
     render json: { voters: DiscoursePoll::Poll.serialized_voters(poll, opts) }
   end
 
   def grouped_poll_results
-    post_id = params.require(:post_id)
+    post = Post.find_by(id: params.require(:post_id))
+    raise Discourse::InvalidParameters.new(:post_id) unless post
+
+    return render_json_error(I18n.t("poll.user_cant_post_in_topic")) if !guardian.can_see?(post)
+
     poll_name = params.require(:poll_name)
     user_field_name = params.require(:user_field_name)
 
-    poll = Poll.find_by(post_id: post_id, name: poll_name)
+    poll = Poll.find_by(post_id: post.id, name: poll_name)
 
     if poll.nil?
       render json: { error: I18n.t("poll.errors.poll_not_found") }, status: :not_found
@@ -84,7 +85,7 @@ class DiscoursePoll::PollsController < ::ApplicationController
                  grouped_results:
                    DiscoursePoll::Poll.grouped_poll_results(
                      current_user,
-                     post_id,
+                     post.id,
                      poll_name,
                      user_field_name,
                    ),

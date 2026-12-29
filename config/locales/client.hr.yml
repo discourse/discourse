@@ -3050,8 +3050,6 @@ hr:
       yourself_confirm:
         title: "Jeste li zaboravili dodati primatelje?"
         body: "Trenutno će ova poruka biti poslana samo vama!"
-      slow_mode:
-        error: "Ova je tema u usporenom načinu rada. Već ste nedavno objavili; možete ponovo objaviti u %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Osoba kojoj šaljete poruku, <b>%{usernames}</b>, nije ovdje viđena jako dugo – %{time_ago}. Možda neće primiti vašu poruku. Možda ćete htjeti potražiti alternativne metode kontaktiranja %{usernames}."
         multiple: "Sljedeće osobe koje šaljete porukama: <b>%{usernames}</b>, nisu ovdje viđeni već dugo — %{time_ago}. Možda neće primiti vašu poruku. Možda ćete htjeti potražiti alternativne metode kontaktiranja s njima."
@@ -3678,27 +3676,46 @@ hr:
       jump_reply_button: "Idite na objavu"
       deleted: "Tema je obrisana."
       slow_mode_update:
-        select: "Korisnici mogu objavljivati u ovoj temi samo jednom svaki put:"
-        description: "Kako bi promovirali promišljenu raspravu u brzim pokretnim ili spornim raspravama, korisnici moraju pričekati prije ponovnog objavljivanja u ovoj temi."
+        limit_groups_placeholder: "Odaberite grupe"
         enable: "Omogući"
         update: "Ažuriraj"
-        enabled_until: "Omogućeno do:"
-        remove: "Onemogući"
-        hours: "Sati:"
-        minutes: "Minute:"
-        seconds: "Sekunde:"
+        hours: "sata"
+        minutes: "minute"
         durations:
           10_minutes: "10 minuta"
           15_minutes: "15 minuta"
           30_minutes: "30 minuta"
-          45_minutes: "45 minuta"
           1_hour: "1 sat"
           2_hours: "2 sata"
           4_hours: "4 sata"
           8_hours: "8 sati"
           12_hours: "12 sati"
           24_hours: "24 sata"
-          custom: "Prilagođeno trajanje"
+          custom: "Prilagođeno…"
+        ends_options:
+          later_today: "Kasnije danas"
+          tomorrow: "Sutra"
+          next_week: "Sljedeći tjedan"
+          next_month: "Sljedeći mjesec"
+      slow_mode_notice:
+        edit: "Uredi"
+        units:
+          minute:
+            one: "minuta"
+            few: "%{count} minuta"
+            other: "%{count} minuta"
+          hour:
+            one: "sat"
+            few: "%{count} sata"
+            other: "%{count} sata"
+          hours_label:
+            one: "%{count} sat"
+            few: "%{count} sata"
+            other: "%{count} sata"
+          minutes_label:
+            one: "%{count} minuta"
+            few: "%{count} minuta"
+            other: "%{count} minuta"
       topic_status_update:
         title: "Timer teme"
         save: "Postavi tajmer"
@@ -6887,7 +6904,6 @@ hr:
           details: "Detalji"
           previous_value: "Predhodno"
           new_value: "Novo"
-          show: "Pokaži"
           modal_title: "Detalji"
           no_previous: "Nema predhodne vrijednosti."
           deleted: "Nema nove vrijednosti. Zapis je obrisan."
@@ -7490,6 +7506,7 @@ hr:
         not_found: "Postavke nisu pronađene"
       site_settings:
         title: "Postavke web-mjesta"
+        no_category: "Nema kategorije"
         depends_on_notice:
           one: "Ova se postavka primjenjuje samo kada je omogućena opcija %{dependencyLinks}."
           few: "Ova se postavka primjenjuje samo kada je omogućena opcija %{dependencyLinks}."

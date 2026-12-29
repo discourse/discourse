@@ -1,4 +1,10 @@
-import { click, currentRouteName, fillIn, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentRouteName,
+  fillIn,
+  focus,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
@@ -10,6 +16,7 @@ import pretender, {
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("User Preferences - Account", function (needs) {
@@ -393,6 +400,128 @@ acceptance("User Preferences - Account", function (needs) {
     assert
       .dom(".avatar-choice--associated-account")
       .doesNotExist("provider choices require the same permission as uploads");
+  });
+
+  test("picks a flair, a title and a primary group with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.user_selected_primary_groups = true;
+    customUserProps = {
+      flair_group_id: null,
+      title: null,
+      primary_group_id: null,
+      groups: [
+        {
+          id: 44,
+          name: "ubuntu",
+          automatic: false,
+          title: "<b>Ubuntu</b> & friends",
+          flair_url: "rocket",
+          flair_bg_color: "cc0000",
+          flair_color: "ffffff",
+        },
+        {
+          id: 47,
+          name: "discourse",
+          automatic: false,
+          flair_url: "/images/discourse-logo-sketch-small.png",
+        },
+        { id: 50, name: "plain", automatic: false },
+      ],
+    };
+
+    let savedUserData;
+    pretender.put("/u/eviltrout.json", (request) => {
+      savedUserData = parsePostData(request.requestBody);
+      return response({ user: {} });
+    });
+
+    await visit("/u/eviltrout/preferences/account");
+
+    const FLAIR = "[data-identifier='flair-chooser'][data-trigger]";
+    const flair = dSelect(FLAIR);
+    assert
+      .dom(flair.combobox())
+      .hasAttribute(
+        "aria-labelledby",
+        document.querySelector(".pref-flair .control-label").id,
+        "the field's label names it"
+      )
+      .hasAttribute("placeholder", i18n("user.flair.none"));
+
+    await flair.open();
+
+    assert
+      .dSelect(flair)
+      .hasOptionIcon(44, "rocket", "an icon flair is drawn before its group");
+    assert
+      .dom(".avatar-flair", flair.optionIconElement(47))
+      .exists("an image flair is drawn before its group");
+    assert
+      .dSelect(flair)
+      .hasNoOption(50, "a group without flair isn't offered");
+
+    await flair.select(44);
+    // A focused typeahead shows its input in place of the selection.
+    await focus(".save-changes");
+
+    assert
+      .dSelect(flair)
+      .hasIcon("rocket", "the held flair is drawn in the field");
+
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.flair_group_id, "44", "saves the flair");
+
+    await flair.clear();
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.flair_group_id, "", "clears the flair");
+
+    const title = dSelect(".pref-title .d-select");
+    const primaryGroup = dSelect(".pref-primary-group .d-select");
+
+    assert
+      .dom(title.combobox())
+      .hasAria("labelledby", "user-title-label")
+      .hasAttribute("placeholder", i18n("user.title.none"));
+    assert
+      .dom(primaryGroup.combobox())
+      .hasAria("labelledby", "user-primary-group-label")
+      .hasAttribute("placeholder", i18n("user.primary_group.none"));
+
+    await title.open();
+    assert
+      .dom(title.optionElement("<b>Ubuntu</b> & friends"))
+      .hasText("<b>Ubuntu</b> & friends", "shows the title as written");
+    await title.select("<b>Ubuntu</b> & friends");
+    await primaryGroup.open();
+    assert
+      .dom(".d-group-option__name", primaryGroup.optionElement(47))
+      .hasText("discourse", "lists groups as the group picker does");
+    await primaryGroup.select(47);
+    await click(".save-changes");
+
+    assert.strictEqual(
+      savedUserData.title,
+      "<b>Ubuntu</b> & friends",
+      "saves the title as written"
+    );
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "47",
+      "saves the primary group"
+    );
+
+    await title.clear();
+    await primaryGroup.clear();
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.title, "", "clears the title");
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "",
+      "clears the primary group"
+    );
   });
 
   test("saves the selected primary group", async function (assert) {

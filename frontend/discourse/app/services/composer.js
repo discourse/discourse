@@ -15,8 +15,10 @@ import PostEnqueuedModal from "discourse/components/modal/post-enqueued";
 import TopicReplyChoiceDialog from "discourse/components/topic-reply-choice-dialog";
 import WrapAttributesModal from "discourse/components/wrap-attributes-modal";
 import {
-  cannotPostAgain,
-  durationTextFromSeconds,
+  canPostAgainAt,
+  formatCooldownTime,
+  isRestrictedBySlowMode,
+  remainingCooldownSeconds,
 } from "discourse/helpers/slow-mode";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
@@ -1402,33 +1404,26 @@ export default class ComposerService extends Service {
     }
 
     const topic = composer.topic;
-    const slowModePost =
-      topic && topic.slow_mode_seconds && topic.user_last_posted_at;
-    const notEditing = this.get("model.action") !== "edit";
+    const isReplyingToTopic = composer.replyingToTopic;
 
-    // Editing a topic in slow mode is directly handled by the backend.
-    if (slowModePost && notEditing) {
+    // Editing a post in slow mode is handled by the backend.
+    if (
+      topic &&
+      isReplyingToTopic &&
+      topic.slow_mode_seconds > 0 &&
+      !topic.closed &&
+      this.currentUser &&
+      !this.currentUser.staff
+    ) {
       if (
-        cannotPostAgain(
+        isRestrictedBySlowMode(topic, this.currentUser) ||
+        remainingCooldownSeconds(
           this.currentUser,
           topic.slow_mode_seconds,
           topic.user_last_posted_at
-        )
+        ) > 0
       ) {
-        const canPostAt = new moment(topic.user_last_posted_at).add(
-          topic.slow_mode_seconds,
-          "seconds"
-        );
-        const timeLeft = moment().diff(canPostAt, "seconds");
-        const message = i18n("composer.slow_mode.error", {
-          timeLeft: durationTextFromSeconds(timeLeft),
-        });
-
-        this.dialog.alert(message);
         return;
-      } else {
-        // Edge case where the user tries to post again immediately.
-        topic.set("user_last_posted_at", new Date().toISOString());
       }
     }
 
@@ -1538,6 +1533,35 @@ export default class ComposerService extends Service {
             result.payload.post_number,
             options
           );
+
+          const savedTopic = composer.topic;
+          if (
+            isReplyingToTopic &&
+            savedTopic?.slow_mode_seconds > 0 &&
+            this.currentUser &&
+            !this.currentUser.staff
+          ) {
+            const postedAt =
+              result.responseJson.post?.created_at || new Date().toISOString();
+            savedTopic.set("user_last_posted_at", postedAt);
+
+            const nextPostAt = canPostAgainAt(
+              postedAt,
+              savedTopic.slow_mode_seconds
+            );
+            this.toasts.success({
+              duration: "long",
+              data: {
+                icon: "hourglass-start",
+                title: i18n("composer.slow_mode.posted_toast_title"),
+                message: i18n("composer.slow_mode.posted_toast_message", {
+                  time: formatCooldownTime(nextPostAt, {
+                    timezone: this.currentUser?.user_option?.timezone,
+                  }),
+                }),
+              },
+            });
+          }
         }
 
         if (result.responseJson.route_to) {

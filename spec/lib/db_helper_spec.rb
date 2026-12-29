@@ -27,6 +27,60 @@ RSpec.describe DbHelper do
       expect(badge_attributes.except("query")).to eq(badge.attributes.except("query"))
     end
 
+    context "with unique index collisions" do
+      it "merges stale chat link rows that would collide after the remap" do
+        # chat_message_links ships in structure.sql with no foreign keys, so
+        # the rows can be inserted directly whether or not the chat plugin is
+        # loaded; message ids below are unused otherwise.
+        first_message_id = 999_999
+        DB.exec("DELETE FROM chat_message_links WHERE chat_message_id >= ?", first_message_id)
+        DB.exec(<<~SQL)
+          INSERT INTO chat_message_links (chat_message_id, url, created_at, updated_at)
+          VALUES (#{first_message_id}, 'https://oldbrand.example/', NOW(), NOW()),
+                 (#{first_message_id}, 'https://newbrand.example/', NOW(), NOW()),
+                 (#{first_message_id + 1}, 'https://oldbrand.example/', NOW(), NOW())
+        SQL
+
+        expect { DbHelper.remap("oldbrand.example", "newbrand.example") }.not_to raise_error
+
+        rows = DB.query_hash(<<~SQL, id: first_message_id)
+          SELECT chat_message_id, url
+            FROM chat_message_links
+           WHERE chat_message_id >= :id
+           ORDER BY chat_message_id, url
+        SQL
+        # The old-brand row of the first message collided with that message's
+        # existing new-brand row after the transform and was deleted; the
+        # lone old-brand row of the second message was renamed.
+        expect(rows).to eq(
+          [
+            { "chat_message_id" => first_message_id, "url" => "https://newbrand.example/" },
+            { "chat_message_id" => first_message_id + 1, "url" => "https://newbrand.example/" },
+          ],
+        )
+      end
+
+      it "still aborts, deleting nothing, when a collision happens outside the mergeable tables" do
+        Fabricate(:custom_emoji, name: "old-domain")
+        Fabricate(:custom_emoji, name: "new-domain")
+
+        # The raise itself is the discriminator: the merge path deletes the
+        # colliding row and completes without one. Querying afterward is not
+        # possible in the aborted transaction the violation leaves behind.
+        expect { DbHelper.remap("old-domain", "new-domain") }.to raise_error(PG::UniqueViolation)
+      end
+
+      it "does not delete a user whose username would collide with an existing account" do
+        Fabricate(:user, username: "oldbrand")
+        Fabricate(:user, username: "newbrand")
+
+        # Same discriminator as above: deleting through the unique username
+        # index (the first cut of this change) let remap finish instead of
+        # raising, taking the old-brand account's row with it.
+        expect { DbHelper.remap("oldbrand", "newbrand") }.to raise_error(PG::UniqueViolation)
+      end
+    end
+
     it "allows tables to be excluded from scanning" do
       post = Fabricate(:post, cooked: "test")
 

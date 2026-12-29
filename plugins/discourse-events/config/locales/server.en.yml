@@ -103,6 +103,23 @@ en:
     livestream_embeddable_chat_allowed_paths: "Allowed paths for the embeddable livestream chat."
     livestream_enable_modal_chat_on_mobile: "Show livestream chat in a modal on mobile."
 
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_events: "List events"
+    ai_bot:
+      tool_options:
+        discourse_calendar_event_list:
+          read_private:
+            name: "Read private"
+            description: "Include events the requester can see. The agent can use private results in shared conversations."
+      tool_summary:
+        discourse_calendar_event_list: "List events"
+      tool_help:
+        discourse_calendar_event_list: "List upcoming and ongoing events"
+      tool_description:
+        discourse_calendar_event_list: "Listed upcoming events"
+
   discourse_events:
     reminder:
       subjects:

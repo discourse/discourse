@@ -150,7 +150,7 @@ module ::Blog
 
     def self.read_attributes(files)
       manifest = read_manifest(files)
-      attributes = manifest.slice("name", *BlogTheme::COLOR_FIELDS)
+      attributes = manifest.slice(*BlogTheme::MANIFEST_FIELDS)
       attributes["css"] = read(files, "blog.css", BlogTheme::MAX_CODE_BYTES)
       attributes["javascript"] = read(files, "blog.js", BlogTheme::MAX_CODE_BYTES)
       return attributes if manifest["version"] == 1

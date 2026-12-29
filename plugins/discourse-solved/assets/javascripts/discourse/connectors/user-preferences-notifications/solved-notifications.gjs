@@ -13,7 +13,7 @@ export default class SolvedNotifications extends Component {
     }
 
     const solvedCategories = site.categories?.some(
-      (c) => c.custom_fields?.enable_accepted_answers === "true"
+      (c) => c.enable_accepted_answers
     );
 
     return solvedCategories || siteSettings.enable_solved_tags?.length > 0;

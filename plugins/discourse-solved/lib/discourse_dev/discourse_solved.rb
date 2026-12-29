@@ -17,21 +17,17 @@ module DiscourseDev
                 parent_category_id: nil,
               ),
             )
-          ::CategoryCustomField.create!(
-            category_id: solved_category.id,
-            name: ::DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
-            value: "true",
-          )
+          solved_category.enable_accepted_answers = true
+          solved_category.save!
           puts "discourse-solved enabled on category '#{solved_category.name}' (#{solved_category.id})."
         elsif type == :topic
           topics = ::Topic.where(id: records.pluck(:id))
 
           unless SiteSetting.allow_solved_on_all_topics
             solved_category_id =
-              ::CategoryCustomField
-                .where(name: ::DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD, value: "true")
-                .first
-                .category_id
+              ::DiscourseSolved::CategorySetting.where(enable_accepted_answers: true).pick(
+                :category_id,
+              )
 
             unless topics.exists?(category_id: solved_category_id)
               topics.last.update(category_id: solved_category_id)

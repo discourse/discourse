@@ -37,7 +37,16 @@ module PageObjects
       end
 
       def has_selected_category?(category)
-        has_css?(".house-ad-form .category-selector .formatted-selection", text: category.name)
+        if find(".house-ad-form :is(.category-selector, .d-select-category)").matches_css?(
+             ".d-select",
+             wait: 0,
+           )
+          PageObjects::Components::UiKit::DSelect.at(".house-ad-form .d-select-category").has_chip?(
+            category.id,
+          )
+        else
+          has_css?(".house-ad-form .category-selector .formatted-selection", text: category.name)
+        end
       end
 
       def click_delete

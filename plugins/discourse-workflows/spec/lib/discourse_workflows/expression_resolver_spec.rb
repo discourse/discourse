@@ -431,6 +431,19 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       expect(resolver.resolve("={{ $json.nonexistent.join(', ') }}")).to be_nil
     end
 
+    it "raises when an expression disposes the sandbox" do
+      expect {
+        resolver.resolve("={{ JSON.parse('['.repeat(100000) + ']'.repeat(100000)) }}")
+      }.to raise_error(DiscourseWorkflows::JsSandbox::SandboxTerminatedError)
+    end
+
+    it "raises when an expression runs out of memory" do
+      expect { resolver.resolve("={{ 'x'.repeat(2 ** 29) }}") }.to raise_error(
+        DiscourseWorkflows::JsSandbox::SandboxTerminatedError,
+        /out of memory/,
+      )
+    end
+
     it "works in template interpolation" do
       expect(resolver.resolve("=tags: {{ $json.tags.join(' | ') }}")).to eq("tags: bug | help")
     end
@@ -576,8 +589,8 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       resolver = described_class.new({ "$json" => { "a" => 1 } }, sandbox: sandbox)
 
       budget_state[
-        DiscourseWorkflows::SandboxBudget::CONTEXT_KEY
-      ] = DiscourseWorkflows::SandboxBudget::TOTAL_BUDGET_MS + 1
+        DiscourseWorkflows::SandboxBudget::FUEL_KEY
+      ] = DiscourseWorkflows::SandboxBudget::TOTAL_FUEL + 1
 
       expect { resolver.resolve("={{ $json.a }}") }.to raise_error(
         DiscourseWorkflows::JsSandbox::BudgetExceededError,
@@ -706,9 +719,9 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       expect(segments.first[:text]).to eq(user.username)
     end
 
-    it "returns an empty array and logs a warning on MiniRacer::Error" do
+    it "returns an empty array and logs a warning on QuickRacer::Error" do
       fake_resolver = instance_double(described_class)
-      allow(fake_resolver).to receive(:resolve_segments).and_raise(MiniRacer::Error.new("boom"))
+      allow(fake_resolver).to receive(:resolve_segments).and_raise(QuickRacer::Error.new("boom"))
       allow(fake_resolver).to receive(:dispose)
       allow(described_class).to receive(:new).and_return(fake_resolver)
       allow(Rails.logger).to receive(:warn)

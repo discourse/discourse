@@ -39,16 +39,14 @@ bs_BA:
               label: "Odgovori"
     discourse_ai:
       review_assessment:
+        show_details: "Details"
+        action: "Action"
         outcome_spam: "Spam"
         outcome_inappropriate: "Inappropriate"
       review_bulk:
         refresh: "Refresh"
-        columns:
-          user: "User"
-          reason: "Reason"
-          created: "Stvoreno"
-          status: "Status"
       review_scan:
+        all: "Sve"
         pagination:
           previous: "Previous"
           next: "Iduće"
@@ -284,7 +282,6 @@ bs_BA:
           topic: "Topic"
           relevance: "Bitnost"
         activity:
-          views: "Pregledi"
           posts: "Objave"
           topics: "Topics"
           participant_posts:

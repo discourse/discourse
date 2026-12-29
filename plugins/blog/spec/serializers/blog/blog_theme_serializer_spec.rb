@@ -16,11 +16,18 @@ RSpec.describe Blog::BlogThemeSerializer do
   before { enable_blog! }
 
   it "presents the stored draft with a preview link" do
-    expect(json.except("preview_url", "preset", "assets")).to eq(theme.except("assets"))
+    expect(json.except("preview_url", "preset", "assets")).to eq(
+      theme.except("assets", "description"),
+    )
     expect(json["assets"]).to eq([])
     expect(json["preset"]).to eq(false)
     expect(json).not_to include("description", "screenshot_light_url", "screenshot_dark_url")
     expect(json["preview_url"]).to start_with("https://blog.example.com/?blog_theme_preview=")
+  end
+
+  it "includes a description once the theme has one" do
+    draft["description"] = "A quiet reading layout."
+    expect(json["description"]).to eq("A quiet reading layout.")
   end
 
   it "links to a preview of the serialized revision" do
@@ -32,7 +39,9 @@ RSpec.describe Blog::BlogThemeSerializer do
     let(:theme) { activate_blog_theme(draft, user: admin) }
 
     it "includes the snapshot id" do
-      expect(json.except("preview_url", "preset", "assets")).to eq(theme.except("assets"))
+      expect(json.except("preview_url", "preset", "assets")).to eq(
+        theme.except("assets", "description"),
+      )
     end
   end
 

@@ -307,15 +307,18 @@ module Onebox
           return fragment.to_html
         end
 
-        iframes = fragment.css("iframe")
-        iframes.each do |iframe|
-          iframe.remove_attribute("style")
-          iframe["width"] = data[:width] || "100%"
-          iframe["height"] = data[:height] if data[:height].present?
-          iframe["scrolling"] = "no"
-          iframe["frameborder"] = "0"
-        end
-        iframes.to_html
+        fragment
+          .css("iframe")
+          .map do |source|
+            attributes = source.to_h.slice("src", "height", "title", "allowfullscreen")
+            iframe = fragment.document.create_element("iframe", attributes)
+            iframe["width"] = data[:width] || "100%"
+            iframe["height"] = data[:height] if data[:height].present?
+            iframe["scrolling"] = "no"
+            iframe["frameborder"] = "0"
+            iframe.to_html
+          end
+          .join
       end
     end
   end

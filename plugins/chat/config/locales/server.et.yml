@@ -44,6 +44,3 @@ et:
       chat_pm_body: "%{link}\n\n%{message}"
     notify_moderators:
       chat_pm_body: "%{link}\n\n%{message}"
-  unsubscribe:
-    chat_summary:
-      never: Mitte kunagi

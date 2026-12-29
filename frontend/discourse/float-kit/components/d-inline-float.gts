@@ -1,10 +1,7 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
-import { concat } from "@ember/helper";
 import DFloatBody from "discourse/float-kit/components/d-float-body";
+import DFloatModal from "discourse/float-kit/components/d-float-modal";
 import type FloatKitInstance from "discourse/float-kit/lib/float-kit-instance";
-import FloatKitNotifyPositioned from "discourse/float-kit/modifiers/notify-positioned";
-import DModal from "discourse/ui-kit/d-modal";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 interface DInlineFloatSignature {
   Args: {
@@ -35,8 +32,8 @@ interface DInlineFloatSignature {
 }
 
 /**
- * Renders an already-created float instance, choosing how to present it: a
- * full-screen modal on mobile when the instance opts into `modalForMobile`, and
+ * Renders an already-created float instance, choosing how to present it: a modal
+ * on mobile when the instance opts into `modalForMobile` (see `DFloatModal`), and
  * otherwise the standard positioned body (see `DFloatBody`). It only renders
  * while the instance is expanded. This is the render path for floats created
  * through the service API, whose trigger lives elsewhere (see `DHeadlessMenu`
@@ -46,22 +43,7 @@ interface DInlineFloatSignature {
 const DInlineFloat: TemplateOnlyComponent<DInlineFloatSignature> = <template>
   {{#if @instance.expanded}}
     {{#if @instance.renderInModal}}
-      <DModal
-        aria-label={{unless
-          @instance.options.ariaLabelledBy
-          @instance.options.ariaLabel
-        }}
-        aria-labelledby={{@instance.options.ariaLabelledBy}}
-        class={{dConcatClass
-          "fk-d-menu-modal"
-          (concat @instance.options.identifier "-content")
-        }}
-        data-content
-        data-identifier={{@instance.options.identifier}}
-        @closeModal={{@instance.close}}
-        @hideHeader={{true}}
-        {{FloatKitNotifyPositioned @instance}}
-      >
+      <DFloatModal @instance={{@instance}}>
         {{#if @instance.options.component}}
           <@instance.options.component
             @close={{@instance.close}}
@@ -70,7 +52,7 @@ const DInlineFloat: TemplateOnlyComponent<DInlineFloatSignature> = <template>
         {{else}}
           {{@instance.options.content}}
         {{/if}}
-      </DModal>
+      </DFloatModal>
     {{else}}
       <DFloatBody
         @inline={{@inline}}

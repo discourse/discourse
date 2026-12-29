@@ -54,12 +54,10 @@ RSpec.describe "AI Spam Configuration" do
       decision_model = Fabricate(:decision_model)
       visit "/admin/plugins/discourse-ai/ai-spam"
 
-      PageObjects::Components::SelectKit.new(
-        ".ai-spam__decision-model-selector",
-      ).select_row_by_value(decision_model.id)
-      llm_selector = PageObjects::Components::SelectKit.new(".ai-spam__llm-selector")
-      llm_selector.expand
-      llm_selector.select_row_by_index(0)
+      PageObjects::Components::AiSelect.new(".ai-spam__decision-model-selector").pick_value(
+        decision_model.id,
+      )
+      PageObjects::Components::AiSelect.new(".ai-spam__llm-selector").pick_none
       expect(page).to have_no_css(".ai-spam__agent-selector")
 
       find(".ai-spam__instructions-save").click

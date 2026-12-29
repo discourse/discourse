@@ -541,6 +541,44 @@ RSpec.describe NewPostManager do
     end
   end
 
+  describe "#enqueue" do
+    fab!(:category)
+    fab!(:user) { Fabricate(:user, trust_level: TrustLevel[2]) }
+    fab!(:staff_tag) { Fabricate(:tag, name: "enqueue-staff") }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [staff_tag],
+      )
+    end
+
+    it "rejects enqueueing a topic with a disallowed tag without leaking hidden tag names" do
+      other_category = Fabricate(:category)
+      other_category.update!(allowed_tags: [staff_tag.name])
+
+      manager =
+        NewPostManager.new(
+          user,
+          raw: "Queued topic body with restricted tag.",
+          title: "Queued topic with restricted tag",
+          category: category.id,
+          tags: [{ id: staff_tag.id }],
+        )
+
+      result = manager.enqueue(:needs_approval)
+
+      expect(result).not_to be_success
+      expect(result.reviewable).not_to be_persisted
+      expect(result.errors.full_messages.join).not_to include(staff_tag.name)
+    end
+  end
+
   describe "user needs approval?" do
     fab!(:user) { Fabricate(:user, trust_level: TrustLevel[0]) }
 
@@ -992,6 +1030,67 @@ RSpec.describe NewPostManager do
 
       result = manager.perform
       expect(result.action).to eq(:create_post)
+    end
+  end
+
+  describe "oversized raw handling" do
+    around do |example|
+      original_handlers = NewPostManager.sorted_handlers.dup
+      example.run
+    ensure
+      NewPostManager.sorted_handlers.replace(original_handlers)
+    end
+
+    it "rejects an oversized body before running handlers" do
+      handler_called = false
+      NewPostManager.add_handler(1) do |_manager|
+        handler_called = true
+        nil
+      end
+
+      result =
+        NewPostManager.new(
+          user,
+          raw: "a" * (SiteSetting.max_post_length + 1),
+          topic_id: topic.id,
+        ).perform
+
+      expect(result).not_to be_success
+      expect(result.errors.full_messages.first).to include(
+        "Body is limited to #{SiteSetting.max_post_length} characters",
+      )
+      expect(handler_called).to eq(false)
+    end
+
+    it "allows an admin to reply over max_post_length on a static doc topic" do
+      SiteSetting.guidelines_topic_id = topic.id
+      oversized = "The quick brown fox jumps over the lazy dog. " * 800
+
+      result = NewPostManager.new(Fabricate(:admin), raw: oversized, topic_id: topic.id).perform
+
+      expect(result).to be_success
+      expect(result.post).to be_persisted
+    end
+
+    it "does not leak private system messages through oversized blank replies" do
+      SiteSetting.max_post_length = 600
+      system_pm =
+        Fabricate(
+          :private_message_topic,
+          user: Discourse.system_user,
+          topic_allowed_users: [
+            Fabricate.build(:topic_allowed_user, user: Discourse.system_user),
+            Fabricate.build(:topic_allowed_user, user: Fabricate(:user)),
+          ],
+        )
+      outsider = Fabricate(:user, trust_level: TrustLevel[0])
+      blank_oversized = " " * 601
+
+      pm_result = NewPostManager.new(outsider, raw: blank_oversized, topic_id: system_pm.id).perform
+      missing_result = NewPostManager.new(outsider, raw: blank_oversized, topic_id: -1).perform
+
+      expect(pm_result).not_to be_success
+      expect(pm_result.errors.full_messages).to eq(missing_result.errors.full_messages)
     end
   end
 end

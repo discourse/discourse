@@ -6,7 +6,12 @@ module AdminDashboard
       CORE_PROVIDERS = [CoreReportProvider].freeze
 
       def self.providers
-        CORE_PROVIDERS + DiscoursePluginRegistry.admin_dashboard_report_sources
+        providers = DiscoursePluginRegistry.admin_dashboard_report_sources
+        # Plugin registrations survive Rails reloads, but their provider classes do not.
+        if Rails.application.config.enable_reloading
+          providers = providers.map { |provider| provider.name&.constantize || provider }
+        end
+        CORE_PROVIDERS + providers
       end
 
       def self.provider_for(source_name)

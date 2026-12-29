@@ -3,7 +3,13 @@
 class DiscourseSolved::AnswerController < ::ApplicationController
   requires_plugin DiscourseSolved::PLUGIN_NAME
 
-  before_action :limit_accepts
+  before_action :limit_accepts, only: %i[accept unaccept]
+
+  def show
+    topic = Topic.with_deleted.find(params.require(:topic_id))
+    guardian.ensure_can_see!(topic)
+    render_json_dump(DiscourseSolved::AcceptedAnswersHelper.serialize(topic, guardian))
+  end
 
   def accept
     DiscourseSolved::AcceptAnswer.call(params: { post_id: params[:id] }, guardian:) do

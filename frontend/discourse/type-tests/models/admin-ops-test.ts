@@ -60,11 +60,12 @@ expectTypeOf(dashboard).toExtend<EmberObject>();
 expectTypeOf(dashboard).not.toExtend<RestModel>();
 expectTypeOf(dashboard).not.toExtend<LegacyArrayLikeObject<unknown>>();
 expectTypeOf(AdminDashboard.fetch()).resolves.toEqualTypeOf<AdminDashboard>();
-AdminDashboard.fetch({
-  startDate: new Date("2026-09-28"),
-  endDate: new Date("2026-10-28"),
-});
-AdminDashboard.fetch({ startDate: new Date("2026-09-28") });
+expectTypeOf(
+  AdminDashboard.fetchSection("traffic", {
+    startDate: new Date("2026-09-28"),
+    endDate: new Date("2026-10-28"),
+  })
+).resolves.toEqualTypeOf<{ id: string; data: unknown }>();
 expectTypeOf(
   AdminDashboard.fetchProblems()
 ).resolves.toEqualTypeOf<AdminDashboard>();
@@ -73,8 +74,10 @@ expectTypeOf(dashboard.loaded).toEqualTypeOf<boolean | undefined>();
 // The general tab and the version check in the index payload were removed with the old dashboard.
 expectTypeOf(AdminDashboard).not.toHaveProperty("fetchGeneral");
 expectTypeOf(dashboard).not.toHaveProperty("version_check");
-expectTypeOf(dashboard.sections).toEqualTypeOf<
-  { id: string; data?: unknown; error?: boolean }[] | undefined
+expectTypeOf(dashboard.sections).toEqualTypeOf<{ id: string }[] | undefined>();
+expectTypeOf(dashboard.layout).toEqualTypeOf<
+  | { highlights?: string[]; reports?: { rows: number; cols: number }[] }
+  | undefined
 >();
 expectTypeOf(dashboard.configuration).toEqualTypeOf<
   { sections: { id: string; visible: boolean }[] } | undefined

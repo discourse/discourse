@@ -183,7 +183,6 @@ lt:
       email_frequency:
         description: "El. laišką jums atsiųsime tik tuo atveju, jei per pastarąsias 15 minučių jūsų nematėme."
         never: "Niekada"
-        title: "Praneškite man el. paštu, kai gausiu tiesioginę žinutę arba žinutę grupės pokalbyje."
         when_away: "Tik kai nepasiekiama"
       header_indicator_preference:
         title: "Rodyti veiklos indikatorių antraštėje"

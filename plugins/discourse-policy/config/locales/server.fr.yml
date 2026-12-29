@@ -36,8 +36,5 @@ fr:
       unsubscribe: "Modifiez vos %{email_preferences_link} ou %{unsubscribe_link} pour vous désabonner."
       your_policy_email_settings: "préférences de fréquence des e-mails liés aux politiques"
   unsubscribe:
-    policy_emails:
-      select_title: "Définissez la fréquence des e-mails d'alerte liés aux politiques sur :"
-      never: Jamais
-      when_away: Seulement en cas d'absence
-      always: Toujours
+    types:
+      policy_email: "Ne pas m'envoyer d'e-mail lorsqu'une politique nécessite mon examen"

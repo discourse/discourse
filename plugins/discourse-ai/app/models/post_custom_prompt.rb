@@ -4,10 +4,6 @@ class PostCustomPrompt < ActiveRecord::Base
   belongs_to :post
 end
 
-class ::Post
-  has_one :post_custom_prompt, dependent: :destroy
-end
-
 # == Schema Information
 #
 # Table name: post_custom_prompts

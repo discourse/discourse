@@ -306,7 +306,6 @@ nl:
         chat_channel_and_dm: "[%{site_name}] Nieuwe berichten in %{channel} en van %{name}"
         chat_channel_and_dm_improved: "Nieuwe berichten in %{channel} en van %{name}"
       unsubscribe: "Deze chatsamenvatting wordt verzonden van %{site_link} wanneer je afwezig bent. Wijzig je %{email_preferences_link}, of %{unsubscribe_link} om je af te melden."
-      unsubscribe_no_link: "Deze chatsamenvatting wordt verzonden van %{site_link} wanneer je afwezig bent. Wijzig je %{email_preferences_link}."
       view_messages:
         one: "Bericht weergeven"
         other: "%{count} berichten weergeven"
@@ -314,11 +313,6 @@ nl:
         one: "Nog %{count} bericht weergeven"
         other: "Nog %{count} berichten weergeven"
       your_chat_settings: "e-mailvoorkeur chat"
-  unsubscribe:
-    chat_summary:
-      select_title: "Stel de e-mails met chatsamenvattingen in op:"
-      never: Nooit
-      when_away: Alleen wanneer afwezig
   category:
     cannot_delete:
       has_chat_channels: "Kan deze categorie niet verwijderen omdat deze chatkanalen heeft."

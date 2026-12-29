@@ -3857,8 +3857,6 @@ ar:
       yourself_confirm:
         title: "هل نسيت إضافة المستلمين؟"
         body: "هذه الرسالة يتم إرسالها إليك فقط في الوقت الحالي!"
-      slow_mode:
-        error: "هذا الموضوع في الوضع البطيء. لقد نشرت بالفعل مؤخرًا؛ يمكنك النشر مرة أخرى بعد %{timeLeft}."
       user_not_seen_in_a_while:
         single: "لم يظهر الشخص الذي تراسله، <b>%{usernames}</b>، هنا منذ فترة طويلة جدًا - %{time_ago}. وقد لا يتلقَّى رسالتك. قد ترغب في البحث عن طرق بديلة للتواصل مع %{usernames}."
         multiple: "لم يظهر الأشخاص الذين تراسلهم، <b>%{usernames}</b>، هنا منذ فترة طويلة جدًا - %{time_ago}. وقد لا يتلقون رسالتك. قد ترغب في البحث عن طرق بديلة للتواصل معهم."
@@ -4955,29 +4953,59 @@ ar:
       deleted: "لقد تم حذف الموضوع"
       slow_mode_update:
         title: "الوضع البطيء"
-        select: "لا يمكن للمستخدمين النشر في هذا الموضوع إلا مرة كل:"
-        description: "لتعزيز المناقشة عميقة الفكر في المناقشات سريعة التطور أو المثيرة للجدل، يجب على المستخدمين الانتظار قبل النشر مرة أخرى في هذا الموضوع."
+        limit_groups_placeholder: "تحديد المجموعات…"
         enable: "تفعيل"
         update: "تحديث"
-        enabled_until: "مفعَّل حتى:"
-        remove: "إيقاف"
-        hours: "الساعات:"
-        minutes: "الدقائق:"
-        seconds: "الثواني:"
+        hours: "ساعات"
+        minutes: "دقائق"
         durations:
           10_minutes: "10 دقائق"
           15_minutes: "15 دقيقة"
           30_minutes: "30 دقيقة"
-          45_minutes: "45 دقيقة"
           1_hour: "ساعة واحدة"
           2_hours: "ساعتان"
           4_hours: "4 ساعات"
           8_hours: "8 ساعات"
           12_hours: "12 ساعة"
           24_hours: "24 ساعة"
-          custom: "المدة المخصَّصة"
+          custom: "مخصَّصة…"
+        ends_options:
+          later_today: "لاحقًا اليوم"
+          tomorrow: "غدًا"
+          next_week: "الأسبوع القادم"
+          next_month: "الشهر القادم"
       slow_mode_notice:
-        duration: "يُرجى الانتظار لمدة %{duration} بين المنشورات في هذا الموضوع"
+        edit: "تعديل"
+        ends_on: "ينتهي بعد %{date}"
+        units:
+          minute:
+            zero: "%{count} دقيقة"
+            one: "دقيقة واحدة"
+            two: "%{count} دقيقة"
+            few: "%{count} دقيقة"
+            many: "%{count} دقائق"
+            other: "%{count} دقيقة"
+          hour:
+            zero: "%{count} ساعة"
+            one: "ساعة واحدة"
+            two: "%{count} ساعة"
+            few: "%{count} ساعة"
+            many: "%{count} ساعات"
+            other: "%{count} ساعة"
+          hours_label:
+            zero: "%{count} ساعة"
+            one: "ساعة واحدة (%{count})"
+            two: "%{count} ساعة"
+            few: "%{count} ساعة"
+            many: "%{count} ساعات"
+            other: "%{count} ساعة"
+          minutes_label:
+            zero: "%{count} دقيقة"
+            one: "دقيقة واحدة (%{count})"
+            two: "%{count} دقيقة"
+            few: "%{count} دقيقة"
+            many: "%{count} دقائق"
+            other: "%{count} دقيقة"
       topic_status_update:
         title: "مؤقِّت الموضوع"
         save: "تعيين المؤقِّت"
@@ -9666,7 +9694,7 @@ ar:
           details: "التفاصيل"
           previous_value: "السابق"
           new_value: "جديد"
-          show: "إظهار"
+          show: "عرض التفاصيل"
           modal_title: "التفاصيل"
           no_previous: "لا توجد قيمة سابقة."
           deleted: "لا توجد قيمة جديدة. لقد تم حذف السجل."
@@ -9675,6 +9703,7 @@ ar:
           api_key_allowed_ips_none: "لا يوجد"
           actions:
             permanently_delete_post_revisions: "حذف مراجعات المنشور نهائيًا"
+            create_user: "إنشاء مستخدم"
             delete_user: "حذف المستخدم"
             change_trust_level: "تغيير مستوى الثقة"
             change_username: "تغيير اسم المستخدم"
@@ -10545,6 +10574,7 @@ ar:
       site_settings:
         title: "إعدادات الموقع"
         description: "ضبط الإعدادات لموقع Discourse الخاص بك لتخصيص مظهره ووظائفه وتجربة المستخدم"
+        no_category: "بلا فئة"
         depends_on_notice:
           zero: "تطبيق هذا الإعداد فقط عند تفعيل %{dependencyLinks}"
           one: "تطبيق هذا الإعداد فقط عند تفعيل %{dependencyLinks}"

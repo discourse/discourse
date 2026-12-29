@@ -245,20 +245,17 @@ zh_TW:
     discourse_ai:
       title: "AI"
       review_assessment:
-        custom_instructions: "自訂指令"
+        show_details: "詳細資訊"
+        action: "操作"
         outcome_not_spam: "非垃圾資訊"
         outcome_spam: "垃圾資訊"
         outcome_inappropriate: "不當內容"
       review_bulk:
         refresh: "重新整理"
-        columns:
-          user: "使用者"
-          reason: "原因"
-          created: "建立時間"
-          status: "狀態"
         status:
           applying: "套用中…"
       review_scan:
+        all: "所有"
         pagination:
           previous: "上一個"
           next: "下一步"
@@ -1091,7 +1088,6 @@ zh_TW:
         promote_to_tag:
           tag_name: "標記名稱"
         activity:
-          views: "觀看"
           posts: "新發表的貼文"
           topics: "主題"
           negative: "負面"

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "etc"
+
 module TurboTests
   # Opt-in diagnostics printed to the job log. Each RSpec process writes
   # per-example rows through TestTelemetry::Formatter
@@ -35,17 +37,18 @@ module TurboTests
     end
 
     def rspec_args(process_id)
-      ["--format", "TestTelemetry::Formatter", "--out", "#{DIR}/examples-#{process_id}.jsonl"]
+      ["--format", "TestTelemetry::Formatter", "--out", examples_path(process_id)]
+    end
+
+    def examples_path(process_id)
+      "#{DIR}/examples-#{process_id}.jsonl"
     end
 
     def env(process_id)
       { "DISCOURSE_TEST_TELEMETRY_PROCESS" => process_id.to_s }
     end
 
-    # `groups` holds the files given to each regular process, in order. The
-    # multisite process receives every file. Sizes are recorded runtimes, or
-    # file sizes when too few runtimes were recorded.
-    def record_start(seed:, files:, groups:, predicted_sizes:, runtime_log:)
+    def record_start(seed:, files:)
       safely do
         group("run") do
           line(
@@ -57,25 +60,18 @@ module TurboTests
             nprocessors: Etc.nprocessors,
             cgroup: CGROUP_FILES.to_h { [_1, read("/sys/fs/cgroup/#{_1}")] },
             env: ENV.select { |name, _| RECORDED_ENV.match?(name) },
-            runtime_log: runtime_log_digest(runtime_log),
             files: files.size,
-            predicted_by: predicted_sizes.values.any?(Float) ? "runtime" : "file_size",
           )
-          groups
-            .each
-            .with_index(1) do |group, process_id|
-              line(
-                manifest: process_id,
-                predicted: group.sum { predicted_sizes[_1] }.round(3),
-                files: group.map { |file| [file, predicted_sizes[file].round(3)] },
-              )
-            end
         end
       end
     end
 
-    def process_spawned(process_id, files:)
-      @processes[process_id.to_s] = { files:, spawned_at: self.class.now }
+    def process_spawned(process_id)
+      @processes[process_id.to_s] = { files: [], spawned_at: self.class.now }
+    end
+
+    def record_claim(process_id, file:)
+      @processes.fetch(process_id.to_s).fetch(:files) << file
     end
 
     def process_exited(process_id, status)
@@ -111,6 +107,8 @@ module TurboTests
 
         group("examples") do
           rows.each do |process_id, process_rows|
+            boot = process_rows.find { _1[:type] == "process" }
+            boot[:examples] ||= process_rows.count { _1[:type] == "example" } if boot
             process_rows.each { line(process: process_id, **_1) }
           end
         end
@@ -199,11 +197,6 @@ module TurboTests
       yield
     rescue StandardError => e
       STDERR.puts "Test telemetry failed: #{e.class}: #{e.message}"
-    end
-
-    def runtime_log_digest(path)
-      return unless path && File.exist?(path)
-      { bytes: File.size(path), sha256: Digest::SHA256.file(path).hexdigest }
     end
 
     def read(path)

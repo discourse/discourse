@@ -87,7 +87,6 @@ he:
         help: "הקצאת נושא לעצמך"
       assign_mailer:
         never: "לעולם לא"
-        different_users: "רק אם הצד המקצה או הצד שהוקצה אליו הם משתמשים שונים"
         always: "תמיד"
       reminders_frequency:
         description: "תדירות קבלת תזכורות לנושאים מוקצים"

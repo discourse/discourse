@@ -129,6 +129,10 @@
       }
     }
 
+    .sidebar-section-link-shortcut {
+      margin-inline-start: auto;
+    }
+
     .sidebar-section-link-content-text {
       @include sidebar-section-label;
       min-width: 0;
@@ -158,7 +162,7 @@
   }
 
   &.dropdown-menu__item .sidebar-section-link,
-  .dropdown-menu__item .sidebar-section-link {
+  .dropdown-menu__item & .sidebar-section-link {
     height: var(--d-sidebar-row-height);
     padding-inline: var(--d-sidebar-row-horizontal-padding);
     border-radius: var(--token-radius-normal);
