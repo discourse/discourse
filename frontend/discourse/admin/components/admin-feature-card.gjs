@@ -77,9 +77,16 @@ export default class AdminFeatureCard extends Component {
     return opensElsewhere(item, this.opens) && leavesAdmin(this.opens);
   }
 
+  // A shortcut to a feature of another section says so; one to a tab of a
+  // feature of its own section (What's new) is a card like the rest.
+  get livesElsewhere() {
+    const { item } = this.args;
+    return item.shortcut && Boolean(item.canonicalSection);
+  }
+
   <template>
     <div
-      class="admin-feature-card {{if @item.shortcut '--shortcut'}}"
+      class="admin-feature-card {{if this.livesElsewhere '--shortcut'}}"
       data-feature-id={{@item.id}}
       data-tab-id={{@tab.id}}
     >
@@ -120,7 +127,7 @@ export default class AdminFeatureCard extends Component {
         {{#unless @hideModeratorBadge}}
           <AdminFeatureModeratorBadge @item={{this.subject}} />
         {{/unless}}
-        {{#if (or @item.shortcut this.leavesAdmin)}}
+        {{#if (or this.livesElsewhere this.leavesAdmin)}}
           <span class="admin-feature-card__shortcut">{{dIcon
               "arrow-right"
             }}</span>

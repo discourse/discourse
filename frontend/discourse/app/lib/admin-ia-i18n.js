@@ -25,7 +25,8 @@ export function localizeAdminIaItem(item, sectionName) {
     name: lookup(`${path}.name`) ?? item.id,
     description: lookup(`${path}.description`) ?? "",
     ...item,
-    ...(item.shortcut &&
+    // A shortcut to a feature of its own section names none.
+    ...(item.canonicalSection &&
       sectionName && {
         canonicalSectionName: sectionName(item.canonicalSection),
       }),

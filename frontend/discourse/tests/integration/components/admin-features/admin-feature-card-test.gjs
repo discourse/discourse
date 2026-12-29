@@ -185,6 +185,27 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     );
   });
 
+  test("a shortcut within its own section is a card like the rest", async function (assert) {
+    const item = {
+      id: "whats-new",
+      name: "What's new",
+      icon: "gift",
+      shortcut: true,
+      canonicalItem: "updates",
+      canonicalTab: "what-s-new",
+    };
+
+    await render(
+      <template><AdminFeatureCard @item={{item}} @sectionId="site" /></template>
+    );
+
+    assert
+      .dom(".admin-feature-card__link")
+      .hasAttribute("href", "/admin/features/updates/what-s-new");
+    assert.dom(".admin-feature-card").doesNotHaveClass("--shortcut");
+    assert.dom(".admin-feature-card__shortcut").doesNotExist();
+  });
+
   test("skips a tab that only sets the feature up once it's on and set up", async function (assert) {
     this.currentUser.admin = true;
     addAdminFeature({

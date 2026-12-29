@@ -8600,12 +8600,6 @@ en:
           support: "Support"
           support_hosted: "Get help from the Discourse team"
           support_community: "Ask the Discourse community on Meta"
-          whats_new:
-            title: "What's new"
-            description: "New features and changes in recent Discourse releases."
-          upcoming_changes:
-            title: "Upcoming changes"
-            description: "Changes coming to your site, and when."
         recent_activity:
           title: "Recent activity"
           description: "Admin pages you've viewed lately, and the latest setting changes."
@@ -8891,6 +8885,12 @@ en:
             email_settings:
               name: "Email settings"
               description: "Sending, incoming mail and how emails look."
+            whats_new:
+              name: "What's new"
+              description: "New features and changes in recent Discourse releases."
+            upcoming_changes:
+              name: "Upcoming changes"
+              description: "Changes coming to your site, and when."
             updates:
               name: "Updates"
               description: "What's new in Discourse, what's coming, and when your site gets it."

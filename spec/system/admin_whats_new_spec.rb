@@ -50,7 +50,9 @@ describe "Admin What's New Page" do
     expect(sidebar.find_section_link("admin_ia_home")).to have_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
-    visit "/admin/features/updates/what-s-new"
+    visit "/admin/features/site"
+    find(".admin-feature-card[data-feature-id='whats-new'] .admin-feature-card__link").click
+    expect(page).to have_current_path("/admin/features/updates/what-s-new")
     expect(page).to have_css(".admin-feature-item__tab[data-tab-id='what-s-new'] a.active")
     expect(sidebar.find_section_link("admin_ia_home")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",

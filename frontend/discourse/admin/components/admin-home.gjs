@@ -22,6 +22,9 @@ const EXPLORE_LIMIT = 3;
 
 const homeKey = (name) => `admin.new_navigation.home.${name}`;
 
+// What's new and Upcoming changes read as their cards on Site details do.
+const cardKey = (name) => `admin.new_navigation.registry.items.${name}`;
+
 const WHATS_NEW_TAB = "what-s-new";
 
 const updatesUrl = (tabId) => `/admin/features/updates/${tabId}`;
@@ -35,8 +38,8 @@ function updatesCard(user, tabId, key, icon) {
   }
   return {
     url: updatesUrl(tabId),
-    title: i18n(homeKey(`${key}.title`)),
-    description: i18n(homeKey(`${key}.description`)),
+    title: i18n(cardKey(`${key}.name`)),
+    description: i18n(cardKey(`${key}.description`)),
     icon,
   };
 }

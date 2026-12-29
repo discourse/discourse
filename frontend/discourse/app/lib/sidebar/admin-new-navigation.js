@@ -11,6 +11,7 @@ import {
   adminIaHiddenItems,
   adminIaNavSidebar,
   findFeatureIn,
+  isOffSectionPage,
   openingTabId,
   settingAllows,
 } from "discourse/lib/admin-ia-sections";
@@ -28,7 +29,7 @@ import { i18n } from "discourse-i18n";
 // Home sits above Favorites (seeded with Dashboard and Review); then the
 // headings (Customize, Manage) link to pages of cards and features.
 // Account (Manage account: plan, subscription and billing) sits right under
-// Home (PM 420271 posts 230 and 232); Updates and Support are on Home only.
+// Home (PM 420271 posts 230 and 232); Updates and Support have no link.
 const PINNED = [
   { name: "admin_ia_home", key: "home", icon: "house" },
   {
@@ -137,7 +138,8 @@ export function moderatorFeatureLinks(router) {
 }
 
 // A link to a group's page of cards, highlighted on the pages of its
-// sections and their features (but not on hidden ones, e.g. Updates).
+// sections and their features (but not on ones without a card there, e.g.
+// Support).
 function groupLink(router, sections, groupId) {
   const group = adminIaGroups().find((g) => g.id === groupId);
   const section = sections.find((s) => s.id === groupId);
@@ -153,7 +155,7 @@ function groupLink(router, sections, groupId) {
     icon: section.icon,
     currentWhen: () =>
       ids.includes(activeSectionId(router.currentRoute)) &&
-      !adminIaHiddenItems().includes(activeItemId(router.currentRoute)),
+      !isOffSectionPage(activeItemId(router.currentRoute)),
   };
 }
 

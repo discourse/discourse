@@ -5,6 +5,7 @@ import {
   findAdminIaPage,
   findAdminIaSection,
   listedAdminIaSections,
+  shortcutPath,
   tabSettings,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
@@ -352,7 +353,11 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
 
     assert.strictEqual(livesIn.users, "Member experience");
-    assert.strictEqual(livesIn.updates, undefined, "Home covers Updates");
+    assert.strictEqual(
+      livesIn.updates,
+      undefined,
+      "Updates has no card of its own"
+    );
     assert.strictEqual(
       livesIn.dashboard,
       "Analytics",
@@ -417,7 +422,27 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       cards("analytics").includes("dashboard"),
       "Dashboard is Analytics' (a Favorite, not pinned)"
     );
-    assert.false(cards("site").includes("updates"), "on Home");
+    assert.deepEqual(
+      cards("site"),
+      [
+        "about-your-site",
+        "domain",
+        "localization",
+        "whats-new",
+        "upcoming-changes",
+      ],
+      "two of Updates' tabs have a card there, not Updates itself"
+    );
+    assert.deepEqual(
+      findAdminIaPage("site")
+        .items.filter((item) => item.shortcut)
+        .map((item) => [shortcutPath(item), item.canonicalSectionName]),
+      [
+        ["/admin/features/updates/what-s-new", undefined],
+        ["/admin/features/updates/upcoming-changes", undefined],
+      ],
+      "without the section they're already in"
+    );
 
     addAdminFeature({
       section: "monetization",

@@ -199,10 +199,27 @@ export function adminIaNavSidebar() {
   return coreMap().sidebar;
 }
 
-// Features that aren't on their section's page (Home covers Updates,
+// Features that have no card of their own on their section's page (Updates,
 // Manage account and Support).
 export function adminIaHiddenItems() {
   return coreMap().hidden;
+}
+
+/**
+ * Whether nothing on its section's page leads to a feature: it's hidden, and no
+ * shortcut there opens it (What's new opens Updates). The sidebar doesn't
+ * highlight that page for it.
+ *
+ * @param {string} itemId
+ * @returns {boolean}
+ */
+export function isOffSectionPage(itemId) {
+  return (
+    adminIaHiddenItems().includes(itemId) &&
+    !findFeatureIn(adminIaCoreSections(), itemId)?.section.items.some(
+      (item) => item.canonicalItem === itemId
+    )
+  );
 }
 
 const allItems = () =>

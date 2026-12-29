@@ -4,8 +4,8 @@ import { adminIaGroups } from "discourse/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
 import {
   adminIaCoreSections,
-  adminIaHiddenItems,
   findFeatureIn,
+  isOffSectionPage,
 } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import {
@@ -80,7 +80,7 @@ function scopeOf(favorite, current, router) {
 
   // A page of cards: a group's (Community) or one of its sections' (Branding).
   const [, id] = url.path.match(/^\/admin\/features\/([^/]+)$/) ?? [];
-  if (!id || adminIaHiddenItems().includes(current.page.itemId)) {
+  if (!id || isOffSectionPage(current.page.itemId)) {
     return;
   }
   const group = adminIaGroups().find((g) => g.id === id);

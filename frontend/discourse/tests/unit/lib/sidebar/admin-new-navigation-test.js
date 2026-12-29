@@ -320,7 +320,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
             l.routeModels?.[0]
           )
         ),
-      "Updates, Manage account and Support are on Home only"
+      "Updates, Manage account and Support have no link of their own"
     );
     assert.false(
       sections.flatMap((s) => s.links).some((l) => l.icon),
@@ -349,6 +349,10 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.true(link("members").currentWhen(), "Member experience");
     router.currentRoute = feature("categories");
     assert.true(link("community").currentWhen(), "Community");
+    router.currentRoute = feature("updates");
+    assert.true(link("site").currentWhen(), "What's new is on Site details");
+    router.currentRoute = feature("support");
+    assert.false(link("site").currentWhen(), "Support isn't");
   });
 
   test("Security is a card on Advanced, which highlights on its page", function (assert) {

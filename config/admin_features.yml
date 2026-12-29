@@ -990,6 +990,23 @@ features:
               - moderators_manage_categories
               - moderators_view_emails
               - moderators_change_trust_levels
+  # Updates' first two tabs, each with a card of its own on Site details.
+  - section: site
+    item:
+      id: whats-new
+      icon: gift
+      shortcut: true
+      canonical_item: updates
+      canonical_tab: what-s-new
+    tabs: []
+  - section: site
+    item:
+      id: upcoming-changes
+      icon: flask
+      shortcut: true
+      canonical_item: updates
+      canonical_tab: upcoming-changes
+    tabs: []
   - section: site
     item:
       id: updates
