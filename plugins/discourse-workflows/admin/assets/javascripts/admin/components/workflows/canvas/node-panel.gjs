@@ -2,6 +2,8 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
+import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DFloatingSidePanel from "discourse/ui-kit/d-floating-side-panel";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import I18n, { i18n } from "discourse-i18n";
@@ -148,6 +150,24 @@ export default class NodePanel extends Component {
     return !!this.selectedOperationNodeType;
   }
 
+  get title() {
+    if (this.showOperations) {
+      return this.selectedOperationPresenter.label;
+    }
+
+    return this.showCategoryNodes
+      ? this.selectedCategory.label
+      : i18n("discourse_workflows.add_node.title");
+  }
+
+  get goBack() {
+    if (this.showOperations) {
+      return this.backFromOperations;
+    }
+
+    return this.showCategoryNodes ? this.backToCategories : null;
+  }
+
   @action
   handleSearchInput(event) {
     this.selectedOperationNodeType = null;
@@ -200,68 +220,27 @@ export default class NodePanel extends Component {
     }
   }
 
-  @action
-  handleKeyDown(event) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      this.args.onClose?.();
-    }
-  }
-
   <template>
-    {{! eslint-disable ember/template-no-invalid-interactive }}
-    <div class="workflows-node-panel" {{on "keydown" this.handleKeyDown}}>
-      <div class="workflows-node-panel__header">
-        {{#if this.showOperations}}
-          <DButton
-            class="btn-transparent btn-small workflows-node-panel__back"
-            @action={{this.backFromOperations}}
-            @icon="chevron-left"
+    <DFloatingSidePanel
+      class="workflows-node-panel"
+      @fullHeight={{true}}
+      @onClose={{@onClose}}
+      @title={{this.title}}
+      as |panel|
+    >
+      <panel.Body class="workflows-node-panel__body">
+        <div class="workflows-node-panel__search">
+          <DFilterInput
+            class="workflows-node-panel__search-input"
+            placeholder={{i18n "discourse_workflows.add_node.search"}}
+            @filterAction={{this.handleSearchInput}}
+            @icons={{hash left="magnifying-glass"}}
+            @value={{@searchTerm}}
+            {{dAutoFocus}}
+            {{on "keydown" this.handleSearchKeyDown}}
           />
-          <span
-            class="workflows-node-panel__item-icon"
-            style={{this.selectedOperationPresenter.style}}
-          >
-            {{dIcon this.selectedOperationPresenter.icon}}
-          </span>
-          <span class="workflows-node-panel__title">
-            {{this.selectedOperationPresenter.label}}
-          </span>
-        {{else if this.showCategoryNodes}}
-          <DButton
-            class="btn-transparent btn-small workflows-node-panel__back"
-            @action={{this.backToCategories}}
-            @icon="chevron-left"
-          />
-          <span class="workflows-node-panel__title">
-            {{this.selectedCategory.label}}
-          </span>
-        {{else}}
-          <span class="workflows-node-panel__title">
-            {{i18n "discourse_workflows.add_node.title"}}
-          </span>
-        {{/if}}
-        <DButton
-          class="btn-transparent btn-small workflows-node-panel__close"
-          @action={{@onClose}}
-          @icon="xmark"
-        />
-      </div>
+        </div>
 
-      <div class="workflows-node-panel__search">
-        {{dIcon "magnifying-glass"}}
-        <input
-          class="workflows-node-panel__search-input"
-          placeholder={{i18n "discourse_workflows.add_node.search"}}
-          type="text"
-          value={{@searchTerm}}
-          {{dAutoFocus}}
-          {{on "input" this.handleSearchInput}}
-          {{on "keydown" this.handleSearchKeyDown}}
-        />
-      </div>
-
-      <div class="workflows-node-panel__list">
         {{#if this.showCategories}}
           {{#each this.categories as |category|}}
             <button
@@ -307,7 +286,17 @@ export default class NodePanel extends Component {
             />
           {{/each}}
         {{/if}}
-      </div>
-    </div>
+      </panel.Body>
+      {{#if this.goBack}}
+        <panel.Footer>
+          <DButton
+            class="btn-default workflows-node-panel__back"
+            @action={{this.goBack}}
+            @icon="chevron-left"
+            @label="back_button"
+          />
+        </panel.Footer>
+      {{/if}}
+    </DFloatingSidePanel>
   </template>
 }
