@@ -107,6 +107,16 @@ RSpec.describe HashtagAutocompleteService do
       )
     end
 
+    it "queries each data source once when a type is repeated" do
+      allow(TagHashtagDataSource).to receive(:lookup).and_call_original
+      allow(TagHashtagDataSource).to receive(:search).and_call_original
+
+      service.search("zzqnomatch", %w[tag tag tag])
+
+      expect(TagHashtagDataSource).to have_received(:lookup).once
+      expect(TagHashtagDataSource).to have_received(:search).twice
+    end
+
     it "respects the limit param" do
       expect(service.search("book", %w[tag category], limit: 1).map(&:text)).to eq(["great-books"])
     end
@@ -370,6 +380,14 @@ RSpec.describe HashtagAutocompleteService do
       category1.update!(read_restricted: true)
       result = service.lookup(%w[the-book-club great-books fiction-books], %w[category tag])
       expect(result[:category]).to eq([])
+    end
+
+    it "queries each data source once when a type is repeated" do
+      allow(TagHashtagDataSource).to receive(:lookup).and_call_original
+
+      service.lookup(%w[no-such-slug], %w[tag tag tag])
+
+      expect(TagHashtagDataSource).to have_received(:lookup).once
     end
 
     it "does not include tag the user cannot access" do

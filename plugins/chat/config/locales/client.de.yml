@@ -197,7 +197,7 @@ de:
       email_frequency:
         description: "Wir schicken dir nur dann eine E-Mail, wenn wir dich in den letzten 15 Minuten nicht gesehen haben."
         never: "Niemals"
-        title: "Mich per E-Mail benachrichtigen, wenn ich eine Chat-Direktnachricht oder eine Nachricht in einem Gruppenchat erhalte"
+        title: "Sende mir eine Zusammenfassung der verpassten Chat-Nachrichten per E-Mail"
         when_away: "Nur bei Abwesenheit"
       header_indicator_preference:
         title: "Aktivitätsindikator in der Kopfzeile anzeigen"

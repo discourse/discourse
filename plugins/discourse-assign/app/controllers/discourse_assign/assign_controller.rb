@@ -301,10 +301,8 @@ module DiscourseAssign
             SELECT assigned_to_id user_id, MAX(created_at) last_assigned
             FROM assignments
             WHERE assignments.assigned_to_type = 'User'
-              AND assignments.target_type = 'Topic'
-              AND assignments.active
             GROUP BY assigned_to_id
-            HAVING COUNT(*) < #{SiteSetting.max_assigned_topics}
+            HAVING COUNT(*) FILTER (WHERE assignments.active) < #{SiteSetting.max_assigned_topics}
           ) as X ON X.user_id = users.id
         SQL
         .joins(<<~SQL)

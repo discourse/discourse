@@ -94,8 +94,20 @@ module DesignWizard
       return if name.nil?
 
       base_scheme_id = ColorScheme::NAMES_TO_ID_MAP[name]
-      ColorScheme.find_by(base_scheme_id: base_scheme_id, via_wizard: true) ||
-        ColorScheme.base_color_schemes.find { |scheme| scheme.base_scheme_id == base_scheme_id }
+      materialized_schemes[base_scheme_id] || in_memory_schemes[base_scheme_id]
+    end
+
+    def materialized_schemes
+      @materialized_schemes ||=
+        ColorScheme
+          .includes(:color_scheme_colors)
+          .where(via_wizard: true, base_scheme_id: ColorScheme::NAMES_TO_ID_MAP.values)
+          .order(id: :desc)
+          .index_by(&:base_scheme_id)
+    end
+
+    def in_memory_schemes
+      @in_memory_schemes ||= ColorScheme.base_color_schemes.index_by(&:base_scheme_id)
     end
   end
 end

@@ -74,7 +74,6 @@ pt:
         help: "Atribuir tópico a si"
       assign_mailer:
         never: "Nunca"
-        different_users: "Apenas se o(a) atribuidor(a) e o(a) destinatário(a) forem usuários(as) diferentes"
         always: "Sempre"
       reminders_frequency:
         description: "Frequência de recebimento de lembretes de tópicos atribuídos"

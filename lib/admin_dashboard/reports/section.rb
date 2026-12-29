@@ -19,6 +19,10 @@ module AdminDashboard
         { items: items }
       end
 
+      def layout
+        visible_items.map { |record, _| { rows: record.rows, cols: record.cols } }
+      end
+
       private
 
       attr_reader :guardian

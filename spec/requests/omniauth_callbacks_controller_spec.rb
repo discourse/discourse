@@ -606,6 +606,7 @@ RSpec.describe Users::OmniauthCallbacksController do
 
       it "activates the user with a matching email" do
         user.update!(password: "securepassword", active: false, registration_ip_address: "1.1.1.1")
+        unverified_association = Fabricate(:user_associated_account, user:, provider_name: "github")
 
         user.reload
         expect(user.active).to eq(false)
@@ -618,6 +619,44 @@ RSpec.describe Users::OmniauthCallbacksController do
 
         # Delete the password, it may have been set by someone else
         expect(user.confirm_password?("securepassword")).to eq(false)
+        expect(UserAssociatedAccount.where(id: unverified_association.id)).not_to exist
+        expect(
+          UserAssociatedAccount.where(user:, provider_name: "google_oauth2", provider_uid: uid),
+        ).to exist
+      end
+
+      it "does not log in with an OAuth association removed during email verification" do
+        user.update!(active: false)
+        allow(PrettyText).to receive(:sanitize).and_return("Login failed")
+        Fabricate(
+          :user_associated_account,
+          user:,
+          provider_name: "google_oauth2",
+          provider_uid: uid,
+        )
+        OmniAuth.config.mock_auth[:google_oauth2][:extra][:raw_info][:email_verified] = false
+
+        allow(UserAssociatedAccount).to receive(
+          :find_or_initialize_by,
+        ).and_wrap_original do |lookup, *args, **kwargs|
+          association = lookup.call(*args, **kwargs)
+          token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+          EmailToken.confirm(
+            token.token,
+            scope: EmailToken.scopes[:email_login],
+            invalidate_unverified_password: true,
+          )
+          association
+        end
+
+        expect { get "/auth/google_oauth2/callback.json" }.not_to change {
+          UserAuthToken.where(user:).count
+        }
+
+        expect(user.reload).to be_active
+        expect(user.user_associated_accounts).to be_empty
+        expect(response).to have_http_status(:ok)
+        expect(cookies[:authentication_data]).to be_nil
       end
 
       it "authenticates an invited user without email tokens" do
@@ -632,6 +671,59 @@ RSpec.describe Users::OmniauthCallbacksController do
         expect(response.status).to eq(302)
 
         expect(invite.reload.invalidated_at).not_to eq(nil)
+      end
+
+      context "with a deferred PM grant from DiscourseConnect" do
+        fab!(:inviter, :admin)
+        fab!(:pm_invite) { Fabricate(:invite, email: "invitee@example.com", invited_by: inviter) }
+        fab!(:topic) { Fabricate(:private_message_topic, user: inviter) }
+        fab!(:user) { Fabricate(:active_user, email: pm_invite.email) }
+
+        before do
+          Fabricate(:single_sign_on_record, user: user, external_email: user.email)
+          Fabricate(
+            :invited_user,
+            invite: pm_invite,
+            user: user,
+            private_topic_grants_pending: true,
+          )
+          pm_invite.topics << topic
+        end
+
+        it "completes the PM grant when OAuth verifies the invited address" do
+          expect(user.reload).to be_email_confirmed
+
+          get "/auth/google_oauth2/callback.json"
+
+          expect(session[:current_user_id]).to eq(user.id)
+          expect(user.email_tokens.where(confirmed: true)).to be_empty
+          expect(pm_invite.reload.invalidated_at).to be_present
+          expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(true)
+        end
+
+        it "preserves the grant until OAuth verifies the invited address" do
+          SiteSetting.auth_overrides_email = false
+          UserAssociatedAccount.create!(
+            provider_name: "google_oauth2",
+            provider_uid: uid,
+            user: user,
+          )
+          mock_auth("other@example.com", nil, nil, uid)
+
+          get "/auth/google_oauth2/callback.json"
+
+          expect(session[:current_user_id]).to eq(user.id)
+          expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(false)
+          expect(pm_invite.reload).not_to be_link_valid
+
+          sign_out
+          mock_auth(user.email, nil, nil, uid)
+
+          get "/auth/google_oauth2/callback.json"
+
+          expect(session[:current_user_id]).to eq(user.id)
+          expect(TopicAllowedUser.exists?(topic: topic, user: user)).to eq(true)
+        end
       end
 
       it "updates name, username, and email when authentication overrides are enabled" do

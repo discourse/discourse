@@ -4,6 +4,7 @@ import { cloneJSON } from "discourse/lib/object";
 import topicFixtures from "discourse/tests/fixtures/topic";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const revisionResponse = {
@@ -311,6 +312,77 @@ acceptance("History Modal - deleting revisions", function (needs) {
     assert
       .dom(".history-modal .destroy-revision")
       .hasText(i18n("post.revisions.controls.destroy"));
+  });
+});
+
+acceptance("History Modal - new select controls", function (needs) {
+  const VISIBILITY = ".history-modal .revision-visibility__trigger";
+  let unlisted;
+
+  needs.user();
+  needs.settings({
+    can_permanently_delete: true,
+    enable_new_select_controls: true,
+  });
+  needs.hooks.beforeEach(() => (unlisted = false));
+  needs.pretender((server, helper) => {
+    const revision = () => helper.response({ ...revisionResponse, unlisted });
+
+    server.get("/posts/419/revisions/latest.json", revision);
+    server.get("/posts/419/revisions/2.json", revision);
+    server.put("/posts/419/revisions/2/unlist", () => {
+      unlisted = true;
+      return helper.response({});
+    });
+  });
+
+  test("shows the revision's visibility and saves a picked one", async function (assert) {
+    await visit("/t/internationalization-localization/280");
+    await click("article[data-post-id='419'] .edits button");
+
+    assert.dSelect(VISIBILITY).hasValue("listed");
+    const visibility = dSelect(VISIBILITY);
+    assert.true(
+      visibility
+        .accessibleName()
+        .includes(i18n("post.revisions.visibility_label")),
+      "the field is named by its label"
+    );
+
+    await visibility.open();
+
+    assert.strictEqual(
+      visibility.options().at(-1).label,
+      i18n("post.revisions.controls.destroy")
+    );
+    assert.true(
+      visibility
+        .option("hidden")
+        .description.includes(
+          i18n("post.revisions.visibility.hidden.description")
+        ),
+      "the hidden row describes itself"
+    );
+
+    await visibility.select("unlisted");
+
+    assert.dom(".history-modal .revision-details__unlisted").exists();
+
+    await visibility.open();
+    await visibility.select("delete");
+
+    assert.dom(".history-modal").doesNotExist();
+    assert.dom(".permanently-delete-confirm-modal__message").exists();
+  });
+
+  test("offers only the visibilities when revisions can't be deleted", async function (assert) {
+    this.siteSettings.can_permanently_delete = false;
+
+    await visit("/t/internationalization-localization/280");
+    await click("article[data-post-id='419'] .edits button");
+    await dSelect(VISIBILITY).open();
+
+    assert.dSelect(VISIBILITY).hasOptions(["listed", "unlisted", "hidden"]);
   });
 });
 

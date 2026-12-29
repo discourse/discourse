@@ -118,6 +118,8 @@ module Chat
     %i[allowed_user_ids allowed_group_ids chatable_url].each { |name| define_method(name) { nil } }
 
     def enqueue_channel_hashtag_remap
+      return if !public_channel? || trashed?
+
       old_ref = slug_before_last_save
       return if old_ref.blank? || old_ref.casecmp?(slug.to_s)
 

@@ -61,13 +61,17 @@ function stubActiveCallMedia(owner, roomId) {
   const liveWebrtc = owner.lookup("service:live-webrtc");
   const canToggleCamera = tracked(true);
   const localVideoKind = tracked(null);
+  const subtitlesAvailable = tracked(false);
   liveWebrtc.activeRoomId = roomId;
   sinon.stub(liveWebrtc, "canPublishCamera").returns(true);
   sinon.stub(liveWebrtc, "canPublishScreen").returns(true);
   sinon.stub(liveWebrtc, "canToggleCamera").get(() => canToggleCamera.value);
   sinon.stub(liveWebrtc, "localVideoKind").get(() => localVideoKind.value);
   sinon.stub(liveWebrtc, "screenShareSupported").get(() => true);
-  return { liveWebrtc, canToggleCamera, localVideoKind };
+  sinon
+    .stub(liveWebrtc, "subtitlesAvailable")
+    .get(() => subtitlesAvailable.value);
+  return { liveWebrtc, canToggleCamera, localVideoKind, subtitlesAvailable };
 }
 
 acceptance("Live | Command center", function (needs) {
@@ -247,6 +251,81 @@ acceptance("Live | Command center", function (needs) {
       "live-call",
       "surfaces Live call group first in commands mode"
     );
+  });
+
+  test("exposes captions and transcript recording actions when subtitles are available", async function (assert) {
+    await visit("/latest");
+    const owner = getOwner(this);
+    const { liveWebrtc, subtitlesAvailable } = stubActiveCallMedia(owner, 1);
+    const subtitlesEnabled = tracked(false);
+    const transcribing = tracked(false);
+    subtitlesAvailable.value = true;
+
+    sinon
+      .stub(liveWebrtc, "subtitlesEnabled")
+      .get(() => subtitlesEnabled.value);
+    sinon
+      .stub(liveWebrtc, "isTranscribingRoom")
+      .callsFake(() => transcribing.value);
+    const toggleSubtitlesSpy = sinon
+      .stub(liveWebrtc, "toggleSubtitles")
+      .callsFake(() => {
+        subtitlesEnabled.value = !subtitlesEnabled.value;
+      });
+    const toggleTranscriptSpy = sinon
+      .stub(liveWebrtc, "toggleTranscriptRecording")
+      .callsFake(() => {
+        transcribing.value = !transcribing.value;
+      });
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom('[data-command-id="live:call:toggle-captions"]')
+      .includesText(i18n("live.caption_settings.turn_on"));
+    assert
+      .dom(
+        '[data-command-id="live:call:toggle-captions"] .d-icon-closed-captioning'
+      )
+      .exists("shows the solid captions icon to turn captions on");
+    assert
+      .dom('[data-command-id="live:call:toggle-transcript"]')
+      .includesText(i18n("live.transcript.start"));
+    assert
+      .dom(
+        '[data-command-id="live:call:toggle-transcript"] .d-icon-far-file-lines'
+      )
+      .exists("shows the transcript icon to start recording");
+
+    await click('[data-command-id="live:call:toggle-captions"]');
+    assert.true(
+      toggleSubtitlesSpy.calledOnce,
+      "toggles captions when selected"
+    );
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom('[data-command-id="live:call:toggle-captions"]')
+      .includesText(i18n("live.caption_settings.turn_off"));
+    assert
+      .dom(
+        '[data-command-id="live:call:toggle-captions"] .d-icon-far-closed-captioning'
+      )
+      .exists("shows the outline captions icon to turn captions off");
+
+    await click('[data-command-id="live:call:toggle-transcript"]');
+    assert.true(
+      toggleTranscriptSpy.calledOnceWithExactly(1),
+      "toggles transcript recording for the active room"
+    );
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom('[data-command-id="live:call:toggle-transcript"]')
+      .includesText(i18n("live.transcript.stop"));
+    assert
+      .dom('[data-command-id="live:call:toggle-transcript"] .d-icon-stop')
+      .exists("shows the stop icon while recording a transcript");
   });
 
   test("executes media, view-switch, and leave actions from Command Center", async function (assert) {

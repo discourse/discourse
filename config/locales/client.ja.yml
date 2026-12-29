@@ -2895,8 +2895,6 @@ ja:
       yourself_confirm:
         title: "受信者を追加し忘れましたか？"
         body: "現時点では、このメッセージは自分にしか送信されません！"
-      slow_mode:
-        error: "このトピックは低速モードです。最近投稿したばかりです。%{timeLeft} してから投稿してください。"
       user_not_seen_in_a_while:
         single: "メッセージの送信先のユーザー (<b>%{usernames}</b>) は、かなり長い間ここにアクセスしていません - %{time_ago}。メッセージを受信しない可能性があります。%{usernames} には別の方法で連絡することをお勧めします。"
         multiple: "メッセージの送信先のユーザー (<b>%{usernames}</b>) は、かなり長い間ここにアクセスしていません - %{time_ago}。メッセージを受信しない可能性があります。別の方法で連絡することをお勧めします。"
@@ -3467,29 +3465,39 @@ ja:
       deleted: "トピックは削除されました"
       slow_mode_update:
         title: "低速モード"
-        select: "ユーザーはこのトピックに次の頻度でのみ投稿できます。"
-        description: "流れの速いディスカッションや論争になりがちなディスカッションで建設的な対話を奨励するため、このトピックへの投稿はしばらく待ってから行う必要があります。"
+        limit_groups_placeholder: "グループを選択…"
         enable: "有効化"
         update: "更新"
-        enabled_until: "有効期限:"
-        remove: "無効化"
-        hours: "時間:"
-        minutes: "分:"
-        seconds: "秒:"
+        hours: "時間"
+        minutes: "分"
         durations:
           10_minutes: "10 分間"
           15_minutes: "15分"
           30_minutes: "30 分"
-          45_minutes: "45分"
           1_hour: "１時間"
           2_hours: "２時間"
           4_hours: "4 時間"
           8_hours: "8 時間"
           12_hours: "12 時間"
           24_hours: "24 時間"
-          custom: "カスタム期間"
+          custom: "カスタム…"
+        ends_options:
+          later_today: "今日の後程"
+          tomorrow: "明日"
+          next_week: "来週"
+          next_month: "来月"
       slow_mode_notice:
-        duration: "このトピックでは次の投稿まで %{duration}お待ちください"
+        edit: "編集"
+        ends_on: "終了まで %{date}"
+        units:
+          minute:
+            other: "%{count} 分"
+          hour:
+            other: "%{count} 時間"
+          hours_label:
+            other: "%{count} 時間"
+          minutes_label:
+            other: "%{count} 分"
       topic_status_update:
         title: "トピックタイマー"
         save: "タイマーをセット"
@@ -7118,7 +7126,6 @@ ja:
           details: "詳細"
           previous_value: "変更前"
           new_value: "変更後"
-          show: "表示"
           modal_title: "詳細"
           no_previous: "変更前の値がありません。"
           deleted: "変更後の値がありません。レコードが削除されました。"
@@ -7127,6 +7134,7 @@ ja:
           api_key_allowed_ips_none: "なし"
           actions:
             permanently_delete_post_revisions: "投稿のリビジョンを永久に削除"
+            create_user: "ユーザーを作成"
             delete_user: "ユーザーの削除"
             change_trust_level: "信頼レベルの変更"
             change_username: "ユーザー名の変更"
@@ -7888,6 +7896,7 @@ ja:
       site_settings:
         title: "サイトの設定"
         description: "Discourse サイトの外観、機能、およびユーザーエクスペリエンスの設定をカスタマイズして構成します。"
+        no_category: "カテゴリなし"
         discard:
           other: "変更を破棄"
         save:

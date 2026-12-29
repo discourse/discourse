@@ -8,6 +8,7 @@ import {
   settled,
   triggerKeyEvent,
   visit,
+  waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
@@ -163,6 +164,9 @@ acceptance("Chat | Command center", function (needs) {
       )
     );
 
+    server.get("/chat/api/search", () =>
+      helper.response({ messages: [], meta: { has_more: false } })
+    );
     server.get("/chat/api/chatables", () =>
       helper.response({
         ...EMPTY_CHATABLES,
@@ -387,6 +391,9 @@ acceptance(
         helper.response(searchFixtures["search/query"])
       );
       server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+      server.get("/chat/api/search", () =>
+        helper.response({ messages: [], meta: { has_more: false } })
+      );
       server.get("/chat/api/me/channels", () => {
         channelsRequests++;
         if (channelsRequests === 1) {
@@ -486,6 +493,9 @@ acceptance("Chat | Command center entity quick actions", function (needs) {
     );
     server.get("/chat/api/me/channels", () =>
       helper.response(buildChannelsResponse())
+    );
+    server.get("/chat/api/search", () =>
+      helper.response({ messages: [], meta: { has_more: false } })
     );
 
     server.get("/chat/api/chatables", (request) => {
@@ -699,6 +709,9 @@ acceptance("Chat | Command center recents", function (needs) {
     );
     server.get("/search/query", () => helper.response(EMPTY_SEARCH));
     server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+    server.get("/chat/api/search", () =>
+      helper.response({ messages: [], meta: { has_more: false } })
+    );
 
     const channels = [
       ...Array.from({ length: 6 }, (_, index) =>
@@ -766,3 +779,202 @@ acceptance("Chat | Command center recents", function (needs) {
     );
   });
 });
+
+acceptance(
+  "Chat | Command center badges, global actions, channel context, and message search",
+  function (needs) {
+    let markAllReadCalled = false;
+
+    needs.user({ has_chat_enabled: true, staff: true });
+    needs.settings({
+      chat_enabled: true,
+      enable_public_channels: true,
+      chat_search_enabled: true,
+      enable_command_center: true,
+      enable_emoji: true,
+    });
+
+    needs.pretender((server, helper) => {
+      server.get("/u/search/users", () =>
+        helper.response({ users: [], groups: [] })
+      );
+      server.get("/search/query", () => helper.response(EMPTY_SEARCH));
+
+      const devChannel = buildPublicChannel(11, "Dev Chat", "dev-chat", {
+        id: 7,
+        color: "0088CC",
+        name: "dev",
+        read_restricted: true,
+      });
+      devChannel.threading_enabled = true;
+
+      const partyChannel = buildPublicChannel(12, "Party", "party", {
+        id: 1,
+        color: "0088CC",
+        name: "General",
+      });
+
+      server.get("/chat/api/me/channels", () => {
+        const res = buildChannelsResponse({
+          publicChannels: [devChannel, partyChannel],
+        });
+        res.tracking.channel_tracking[11] = {
+          unread_count: 2,
+          mention_count: 3,
+        };
+        res.tracking.channel_tracking[12] = {
+          unread_count: 5,
+          mention_count: 0,
+        };
+        return helper.response(res);
+      });
+
+      server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+      server.get("/chat/api/channels/11", () =>
+        helper.response({ channel: devChannel })
+      );
+      server.get("/chat/api/channels/11/messages", () =>
+        helper.response({
+          messages: [],
+          meta: { can_load_more_past: false, can_load_more_future: false },
+        })
+      );
+      server.post("/chat/api/channels/11/drafts", () => helper.response({}));
+      server.put("/chat/api/channels/read", () => {
+        markAllReadCalled = true;
+        return helper.response({ success: "OK" });
+      });
+      server.get("/chat/api/search", (request) => {
+        const query = request.queryParams.query;
+        const channelId = request.queryParams.channel_id;
+        return helper.response({
+          messages: [
+            {
+              id: 501,
+              message: `Found ${query}`,
+              excerpt: `Matched <a class="mention">@alice</a> &amp; &quot;${query}&quot;`,
+              chat_channel_id: channelId ? Number(channelId) : 11,
+              channel: devChannel,
+              user: { id: 2, username: "alice" },
+            },
+          ],
+          meta: {},
+        });
+      });
+    });
+
+    needs.hooks.beforeEach(() => {
+      markAllReadCalled = false;
+    });
+
+    test("renders channel mention/unread badges, global chat actions, active channel actions, and message search", async function (assert) {
+      await visit("/latest");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+      assert
+        .dom(
+          '[data-command-id="chat:channel:11"] .command-center__item-badge-count'
+        )
+        .hasText("3", "shows mention count badge on Dev Chat channel")
+        .hasClass("--highlight", "highlights mention badge");
+      assert
+        .dom(
+          '[data-command-id="chat:channel:12"] .command-center__item-badge-count'
+        )
+        .hasText("5", "shows unread count badge on Party channel")
+        .doesNotHaveClass(
+          "--highlight",
+          "does not highlight unread-only count"
+        );
+
+      await fillIn(".command-center__input", ">");
+      assert
+        .dom('[data-command-id="chat:browse-channels"]')
+        .exists("shows Browse chat channels action");
+      assert
+        .dom('[data-command-id="chat:create-channel"]')
+        .exists("shows Create chat channel action for staff");
+      assert
+        .dom('[data-command-id="chat:next-unread"]')
+        .doesNotExist("hides Next unread action outside an active channel");
+      assert
+        .dom('[data-command-id="chat:prev-unread"]')
+        .doesNotExist("hides Previous unread action outside an active channel");
+      assert
+        .dom('[data-command-id="chat:mark-all-read"]')
+        .exists("shows Mark all channels read global chat action");
+
+      await click('[data-command-id="chat:mark-all-read"]');
+      await waitUntil(() => markAllReadCalled);
+      assert.true(
+        markAllReadCalled,
+        "executes Mark all channels read API request"
+      );
+
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+      await fillIn(".command-center__input", "deployment");
+      await waitUntil(() => find('[data-command-id="chat:message:501"]'));
+      assert
+        .dom('[data-command-id="chat:message:501"]')
+        .exists("surfaces slow chat message search results")
+        .hasAttribute(
+          "href",
+          "/chat/c/dev-chat/11/501",
+          "links chat search results using chat_channel_id"
+        );
+      assert
+        .dom('[data-command-id="chat:message:501"] .command-center__item-label')
+        .hasText(
+          'Matched @alice & "deployment"',
+          "strips HTML tags and decodes entities in message excerpts"
+        );
+    });
+
+    test("surfaces active channel contextual actions and channel-scoped search", async function (assert) {
+      await visit("/chat/c/dev-chat/11");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+      assert
+        .dom('[data-group="contextual"] [data-command-id="chat:next-unread"]')
+        .exists("shows Next unread action inside an active channel");
+      assert
+        .dom('[data-group="contextual"] [data-command-id="chat:prev-unread"]')
+        .exists("shows Previous unread action inside an active channel");
+      assert
+        .dom(
+          '[data-group="contextual"] [data-command-id="chat:channel-threads"]'
+        )
+        .exists("shows View channel threads when threading is enabled");
+      assert
+        .dom('[data-group="contextual"] [data-command-id="chat:channel-pins"]')
+        .exists("shows View pinned messages contextual action");
+      assert
+        .dom(
+          '[data-group="contextual"] [data-command-id="chat:channel-settings"]'
+        )
+        .exists("shows Channel settings contextual action");
+      assert
+        .dom(
+          '[data-group="contextual"] [data-command-id="chat:channel-members"]'
+        )
+        .exists("shows View channel members for category channel");
+
+      await click('[data-command-id="chat:search-in-channel"]');
+      await fillIn(".command-center__input", "release");
+      await waitUntil(() =>
+        find('[data-command-id="chat:channel:11:message:501"]')
+      );
+      assert
+        .dom('[data-command-id="chat:channel:11:message:501"]')
+        .exists("renders channel-scoped message results inside submenu");
+      assert
+        .dom(
+          '[data-command-id="chat:channel:11:message:501"] .command-center__item-label'
+        )
+        .hasText(
+          'Matched @alice & "release"',
+          "strips HTML tags and decodes entities in channel-scoped excerpts"
+        );
+    });
+  }
+);

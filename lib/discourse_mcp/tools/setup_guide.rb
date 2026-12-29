@@ -63,7 +63,7 @@ module DiscourseMcp
 
         {
           guide_version: VERSION,
-          guide: File.read(GUIDE_PATH).gsub("{{base_url}}", Discourse.base_url),
+          guide: File.read(GUIDE_PATH).gsub("{{base_url}}") { Discourse.base_url },
           site: site_snapshot(guardian:, themes:, categories:, topics:),
         }
       end

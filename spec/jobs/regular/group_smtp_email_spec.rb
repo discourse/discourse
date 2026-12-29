@@ -30,10 +30,10 @@ RSpec.describe Jobs::GroupSmtpEmail do
     SiteSetting.reply_by_email_address = "test+%{reply_key}@test.com"
     SiteSetting.reply_by_email_enabled = true
     TopicAllowedGroup.create(group: group, topic: topic)
+    TopicAllowedUser.where(topic: topic).delete_all
     TopicAllowedUser.create(user: recipient_user, topic: topic)
     TopicAllowedUser.create(user: staged1, topic: topic)
     TopicAllowedUser.create(user: staged2, topic: topic)
-    TopicAllowedUser.create(user: normal_user, topic: topic)
   end
 
   it "keeps the registered recipient in To when there are no other recipients" do
@@ -42,6 +42,140 @@ RSpec.describe Jobs::GroupSmtpEmail do
     sent_mail = ActionMailer::Base.deliveries.last
     expect(sent_mail.to).to eq([recipient_user.email])
     expect(sent_mail.smtp_envelope_to).to eq([recipient_user.email])
+  end
+
+  def enqueued_job_args
+    PostAlerter.new.email_using_group_smtp_if_configured(post)
+    Jobs::GroupSmtpEmail.jobs.last["args"].first.with_indifferent_access
+  end
+
+  it "delivers an edited private post only to originally selected participants who still have access" do
+    TopicAllowedUser.create!(user: normal_user, topic: topic)
+    delayed_job_args = enqueued_job_args
+
+    TopicAllowedUser.find_by!(topic: topic, user: recipient_user).destroy!
+    newly_added_user = Fabricate(:user, email: "newly-added@test.com")
+    TopicAllowedUser.create!(user: newly_added_user, topic: topic)
+    post.update!(raw: "updated private post content")
+
+    job.execute(delayed_job_args)
+
+    sent_mail = ActionMailer::Base.deliveries.last
+    expect(sent_mail.to).to contain_exactly(staged1.email)
+    expect(sent_mail.cc).to contain_exactly(staged2.email)
+    expect(sent_mail.bcc).to contain_exactly(normal_user.email)
+    expect(sent_mail.smtp_envelope_to).to contain_exactly(
+      staged1.email,
+      staged2.email,
+      normal_user.email,
+    )
+    expect(sent_mail.encoded).to include(post.raw)
+  end
+
+  it "does not deliver after the queued post is converted to a whisper" do
+    delayed_job_args = enqueued_job_args
+
+    post.revise(
+      Fabricate(:admin),
+      post_type: Post.types[:whisper],
+      raw: "staff only whisper content",
+    )
+    expect(post.reload.post_type).to eq(Post.types[:whisper])
+    ActionMailer::Base.deliveries.clear
+
+    job.execute(delayed_job_args)
+
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "does not deliver a converted whisper even when the remaining participants can see whispers" do
+    TopicAllowedUser.create!(user: Fabricate(:admin, email: "staff@test.com"), topic: topic)
+    delayed_job_args = enqueued_job_args
+
+    post.revise(
+      Fabricate(:admin),
+      post_type: Post.types[:whisper],
+      raw: "staff only whisper content",
+    )
+    expect(post.reload.post_type).to eq(Post.types[:whisper])
+    ActionMailer::Base.deliveries.clear
+
+    job.execute(delayed_job_args)
+
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "does not deliver to participants who can no longer see the current post" do
+    delayed_job_args = enqueued_job_args
+    post.update!(hidden: true)
+    ActionMailer::Base.deliveries.clear
+
+    job.execute(delayed_job_args)
+
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "does not deliver when none of the originally selected participants are still allowed" do
+    delayed_job_args = enqueued_job_args
+
+    TopicAllowedUser.where(topic: topic).delete_all
+    TopicAllowedUser.create!(user: Fabricate(:user, email: "newly-added@test.com"), topic: topic)
+    post.update!(raw: "updated private post content")
+
+    job.execute(delayed_job_args)
+
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "uses an originally selected participant's current primary email address and masks it in To" do
+    delayed_job_args = enqueued_job_args
+    recipient_user.update!(email: "new-primary@test.com")
+
+    job.execute(delayed_job_args)
+
+    sent_mail = ActionMailer::Base.deliveries.last
+    expect(sent_mail.to).to contain_exactly(group.smtp_from_address)
+    expect(sent_mail.cc).to contain_exactly(staged1.email, staged2.email)
+    expect(sent_mail.bcc).to contain_exactly("new-primary@test.com")
+    expect(sent_mail.smtp_envelope_to).to contain_exactly(
+      "new-primary@test.com",
+      staged1.email,
+      staged2.email,
+    )
+  end
+
+  it "does not deliver to an originally selected participant who opted out of emails" do
+    delayed_job_args = enqueued_job_args
+    staged1.user_option.update!(email_messages_level: UserOption.email_level_types[:never])
+
+    job.execute(delayed_job_args)
+
+    sent_mail = ActionMailer::Base.deliveries.last
+    expect(sent_mail.to).to contain_exactly(group.smtp_from_address)
+    expect(sent_mail.cc).to contain_exactly(staged2.email)
+    expect(sent_mail.bcc).to contain_exactly(recipient_user.email)
+    expect(sent_mail.smtp_envelope_to).to contain_exactly(recipient_user.email, staged2.email)
+  end
+
+  it "does not deliver an old address-only job when its addresses no longer identify participants" do
+    recipient_user.update!(email: "changed@test.com")
+    staged1.update!(email: "staged1-changed@test.com")
+    staged2.update!(email: "staged2-changed@test.com")
+
+    job.execute(args)
+
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "does not deliver when the selected SMTP group is no longer allowed on the private message" do
+    delayed_job_args = enqueued_job_args
+    replacement_group = Fabricate(:smtp_group)
+    TopicAllowedGroup.create!(group: replacement_group, topic: topic)
+    TopicAllowedGroup.find_by!(group: group, topic: topic).destroy!
+
+    job.execute(delayed_job_args)
+
+    expect(ActionMailer::Base.deliveries).to be_empty
   end
 
   it "includes a 'reply above this line' message" do
@@ -79,6 +213,7 @@ RSpec.describe Jobs::GroupSmtpEmail do
   end
 
   it "includes the participants in the correct format (but not the recipient user), and does not have links for the staged users" do
+    TopicAllowedUser.create(user: normal_user, topic: topic)
     job.execute(args)
     email_log =
       EmailLog.find_by(post_id: post.id, topic_id: post.topic_id, user_id: recipient_user.id)
@@ -176,6 +311,55 @@ RSpec.describe Jobs::GroupSmtpEmail do
     last_email = ActionMailer::Base.deliveries.last
     expect(last_email.subject).to eq("Re: Help I need support")
     expect(last_email.cc).to match_array(%w[otherguy@test.com cormac@lit.com])
+  end
+
+  it "excludes a staged PM participant with a malformed persisted email address from delivery" do
+    malformed_email = "staged-bad@test.com<mailto:staged-bad@test.com"
+    staged_with_malformed_email = Fabricate(:staged, email: malformed_email)
+    expect(EmailAddressValidator.valid_value?(staged_with_malformed_email.reload.email)).to eq(
+      false,
+    )
+    TopicAllowedUser.create!(user: staged_with_malformed_email, topic: topic)
+
+    job.execute(enqueued_job_args)
+
+    sent_mail = ActionMailer::Base.deliveries.last
+    expect(sent_mail.to).to contain_exactly(group.smtp_from_address)
+    expect(sent_mail.cc).to contain_exactly(staged1.email, staged2.email)
+    expect(sent_mail.bcc).to contain_exactly(recipient_user.email)
+    expect(sent_mail.smtp_envelope_to).to contain_exactly(
+      recipient_user.email,
+      staged1.email,
+      staged2.email,
+    )
+  end
+
+  it "does not promote a staged PM participant with a malformed persisted email address to To when the original recipient is removed" do
+    malformed_email = "staged-bad@test.com<mailto:staged-bad@test.com"
+    staged_with_malformed_email = Fabricate(:staged, email: malformed_email)
+    expect(EmailAddressValidator.valid_value?(staged_with_malformed_email.reload.email)).to eq(
+      false,
+    )
+
+    TopicAllowedUser.where(topic: topic, user: [staged1, staged2]).update_all(
+      created_at: 2.minutes.from_now,
+    )
+    TopicAllowedUser.create!(
+      user: staged_with_malformed_email,
+      topic: topic,
+      created_at: 1.minute.from_now,
+    )
+
+    delayed_job_args = enqueued_job_args
+    TopicAllowedUser.find_by!(topic: topic, user: recipient_user).destroy!
+
+    job.execute(delayed_job_args)
+
+    sent_mail = ActionMailer::Base.deliveries.last
+    expect(sent_mail.to).to contain_exactly(staged1.email)
+    expect(sent_mail.cc).to contain_exactly(staged2.email)
+    expect(sent_mail.bcc).to be_blank
+    expect(sent_mail.smtp_envelope_to).to contain_exactly(staged1.email, staged2.email)
   end
 
   it "does not retry the job if the IncomingEmail record is not created because of an error" do

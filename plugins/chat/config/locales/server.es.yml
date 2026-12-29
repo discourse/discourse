@@ -393,7 +393,6 @@ es:
         chat_channel_and_dm: "[%{site_name}] Nuevos mensajes en %{channel} y desde %{name}"
         chat_channel_and_dm_improved: "Nuevos mensajes en %{channel} y de %{name}"
       unsubscribe: "Este resumen del chat se envía desde %{site_link} cuando estás fuera. Cambia tu %{email_preferences_link}, o %{unsubscribe_link} para darte de baja."
-      unsubscribe_no_link: "Este resumen del chat se envía desde %{site_link} cuando estás fuera. Cambia tu %{email_preferences_link}."
       view_messages:
         one: "Ver mensaje"
         other: "Ver %{count} mensajes"
@@ -402,10 +401,8 @@ es:
         other: "Ver %{count} mensajes más"
       your_chat_settings: "preferencia de correo electrónico del chat"
   unsubscribe:
-    chat_summary:
-      select_title: "Establece los correos electrónicos de resumen del chat:"
-      never: Nunca
-      when_away: Solo cuando estés ausente
+    types:
+      chat_summary: "No enviarme correos electrónicos de resumen del chat"
   category:
     cannot_delete:
       has_chat_channels: "No se puede eliminar esta categoría porque tiene canales de chat."

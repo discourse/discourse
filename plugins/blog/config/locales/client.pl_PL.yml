@@ -263,7 +263,7 @@ pl_PL:
         show_diff: Pokaż różnicę
         hide_diff: Ukryj różnice
         diff_error: Zmiana jest zbyt duża, aby wyświetlić ją jako różnicę. Zamiast tego użyj podglądu.
-        settings: Ustawień
+        settings: Ustawienia
         feedback:
           none: Brak jeszcze prywatnych opinii
           show: Pokaż opinie
@@ -368,6 +368,7 @@ pl_PL:
         kind_page: Strona
         tab_general: Ogólne
         tab_seo: SEO
+        tab_authors: Autorzy
         discard_confirm: Odrzucić niezapisane zmiany?
       blog_field: Blog
       blog_field_hint: Dopóki artykuł nie zostanie po raz pierwszy opublikowany, może zostać przeniesiony na inny blog.

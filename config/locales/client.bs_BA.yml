@@ -2132,7 +2132,18 @@ bs_BA:
       deleted: "Ova tema je obrisana"
       slow_mode_update:
         enable: "Omogući"
-        remove: "Onemogući"
+        ends_options:
+          later_today: "Na kraju dana"
+          tomorrow: "Sutra"
+          next_week: "Sljedeće sedmice"
+          next_month: "Sljedeći mjesec"
+      slow_mode_notice:
+        edit: "Izmijeni"
+        units:
+          hours_label:
+            one: "%{count} sat"
+            few: "%{count} sata"
+            other: "%{count} sata"
       topic_status_update:
         title: "Trajanje teme"
         save: "Podesi tajmer"
@@ -4124,7 +4135,6 @@ bs_BA:
           details: "Details"
           previous_value: "Previous"
           new_value: "New"
-          show: "Show"
           modal_title: "Details"
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
@@ -4552,6 +4562,7 @@ bs_BA:
         save: "save"
         cancel: "otkaži"
       site_settings:
+        no_category: "No category"
         nav_title: "Postavke"
         no_results: "No results found."
         sections:

@@ -455,6 +455,51 @@ RSpec.describe PostsFilter do
     )
   end
 
+  it "preserves phrase operators and placeholder characters for in-budget keyword filters" do
+    SearchIndexer.enable
+    adjacent_topic = Fabricate(:topic, user: user)
+    adjacent_post = Fabricate(:post, topic: adjacent_topic, raw: "zebra giraffe apples")
+    non_adjacent_topic = Fabricate(:topic, user: user)
+    Fabricate(:post, topic: non_adjacent_topic, raw: "zebra between giraffe")
+
+    expect(filtered_post_ids("keywords:zebra<->giraffe")).to contain_exactly(adjacent_post.id)
+    expect(filtered_post_ids("topic_keywords:zebra<->giraffe")).to contain_exactly(adjacent_post.id)
+    expect(filtered_post_ids("keywords:apples?")).to contain_exactly(adjacent_post.id)
+    expect(filtered_post_ids("topic_keywords:apples?")).to contain_exactly(adjacent_post.id)
+  end
+
+  it "bounds full text keyword filters by length and operand count" do
+    at_limit = "a" * Search::MAX_SEARCH_TERM_LENGTH
+    over_limit = "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)
+    too_many_operands =
+      (1..(Search::MAX_SEARCH_TERM_WORDS + 1)).map { |index| "k#{index}" }.join(",")
+
+    expect { filtered_post_ids("keywords:#{at_limit}") }.not_to raise_error
+    expect { filtered_post_ids("topic_keywords:#{at_limit}") }.not_to raise_error
+    expect { filtered_post_ids("keywords:#{over_limit}") }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect { filtered_post_ids("topic_keywords:#{over_limit}") }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect { filtered_post_ids("keywords:#{too_many_operands}") }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect { filtered_post_ids("topic_keywords:#{too_many_operands}") }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+
+    negated_at_limit =
+      (
+        %w[!cancel !draft] + (1..(Search::MAX_SEARCH_TERM_WORDS - 2)).map { |index| "k#{index}" }
+      ).join(",")
+    expect { filtered_post_ids("keywords:#{negated_at_limit}") }.not_to raise_error
+    expect { filtered_post_ids("topic_keywords:#{negated_at_limit}") }.not_to raise_error
+
+    queries = track_sql_queries { filtered_post_ids("keywords:alpha,beta") }
+    expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+  end
+
   it "tracks invalid filter fragments" do
     filter = described_class.new("invalidfilter tag:feature order:missing max_results:0")
 

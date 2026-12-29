@@ -363,12 +363,12 @@
     }
   }
 
-  .label-suffix {
-    color: var(--primary-medium);
+  .label-suffix,
+  .extra-hint {
+    color: var(--token-color-text-subtle);
   }
 
   .extra-hint {
-    color: var(--primary-low-mid);
     font-size: var(--font-down-1);
   }
 

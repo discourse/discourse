@@ -6,6 +6,8 @@ module PostVoting
       comment = PostVotingComment.new(attributes)
 
       ActiveRecord::Base.transaction do
+        Post.where(id: comment.post_id).lock.pick(:id) if comment.post_id.present?
+
         if comment.save
           create_commented_notification(comment)
 

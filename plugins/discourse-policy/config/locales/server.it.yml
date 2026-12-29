@@ -31,9 +31,3 @@ it:
       visit_link_to_respond: "%{visit_topic_link} per rispondere."
       unsubscribe: "Cambia %{email_preferences_link} o %{unsubscribe_link} per annullare l'iscrizione."
       your_policy_email_settings: "preferenza di frequenza delle e-mail sulle informative"
-  unsubscribe:
-    policy_emails:
-      select_title: "Imposta la frequenza delle e-mail sulle informative a:"
-      never: Mai
-      when_away: Solo quando non sono collegato
-      always: Sempre

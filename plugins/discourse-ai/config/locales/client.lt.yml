@@ -145,19 +145,16 @@ lt:
     discourse_ai:
       title: "AI"
       review_assessment:
-        custom_instructions: "Individualūs nurodymai"
+        show_details: "Detalės"
+        action: "Veiksmai"
         outcome_spam: "Šlamštas"
         outcome_inappropriate: "Nederamas"
       review_bulk:
         refresh: "Atnaujinti"
-        columns:
-          user: "Narys"
-          reason: "Priežastis"
-          created: "Sukurta"
-          status: "Statusas"
         status:
           applying: "Pritaikoma…"
       review_scan:
+        all: "Visi"
         pagination:
           previous: "Buvęs"
           next: "Kitas"
@@ -549,7 +546,6 @@ lt:
         promote_to_tag:
           tag_name: "Žymos pavadinimas"
         activity:
-          views: "Peržiūros"
           posts: "Pranešimai"
           topics: "Temos"
           neutral: "Neutrali"

@@ -19,6 +19,7 @@ const REDUCED = "reduced";
 const REDUCED_WIDTH_THRESHOLD = 500;
 
 export default class ChatMessageActionsDesktop extends Component {
+  @service currentUser;
   @service site;
 
   @tracked size = FULL;
@@ -112,6 +113,19 @@ export default class ChatMessageActionsDesktop extends Component {
     );
   }
 
+  @cached
+  get secondaryActions() {
+    return this.messageInteractor.secondaryActions;
+  }
+
+  get showToolbar() {
+    return (
+      this.site.desktopView &&
+      this.message?.persisted &&
+      (this.currentUser || this.secondaryActions.length > 0)
+    );
+  }
+
   get shouldRenderFavoriteReactions() {
     return (
       this.size === FULL &&
@@ -149,7 +163,7 @@ export default class ChatMessageActionsDesktop extends Component {
   }
 
   <template>
-    {{#if (and this.site.desktopView @message.persisted)}}
+    {{#if this.showToolbar}}
       <div
         class={{dConcatClass
           "chat-message-actions-container"
@@ -160,13 +174,7 @@ export default class ChatMessageActionsDesktop extends Component {
       >
         <div
           aria-label={{i18n "chat.message_actions"}}
-          class={{dConcatClass
-            "chat-message-actions"
-            (unless
-              this.messageInteractor.secondaryActions.length
-              "has-no-secondary-actions"
-            )
-          }}
+          class="chat-message-actions"
           role="toolbar"
           {{this.rovingToolbar this.size}}
         >
@@ -215,15 +223,23 @@ export default class ChatMessageActionsDesktop extends Component {
             />
           {{/if}}
 
-          {{#if
-            (and
-              this.messageInteractor.message
-              this.messageInteractor.secondaryActions.length
-            )
-          }}
+          {{#if (not this.currentUser)}}
+            {{#each this.secondaryActions key="id" as |button|}}
+              <DButton
+                class="btn-flat chat-message-actions__inline-action"
+                @action={{fn
+                  this.messageInteractor.handleSecondaryActions
+                  button.id
+                }}
+                @icon={{button.icon}}
+                @translatedAriaLabel={{button.name}}
+                @translatedTitle={{button.name}}
+              />
+            {{/each}}
+          {{else if this.secondaryActions.length}}
             <DropdownSelectBox
               class="more-buttons secondary-actions more-actions-chat"
-              @content={{this.messageInteractor.secondaryActions}}
+              @content={{this.secondaryActions}}
               @onChange={{this.messageInteractor.handleSecondaryActions}}
               @options={{hash
                 icon="ellipsis-vertical"

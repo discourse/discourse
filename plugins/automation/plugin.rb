@@ -108,14 +108,11 @@ end
 require_relative "lib/discourse_automation/engine"
 
 after_initialize do
-  Dir
-    .glob("./lib/discourse_automation/scripts/*.rb", base: __dir__)
-    .each { |file| require_relative file }
-  Dir
-    .glob("./lib/discourse_automation/triggers/*.rb", base: __dir__)
-    .each { |file| require_relative file }
-
   reloadable_patch do
+    Dir["#{__dir__}/lib/discourse_automation/{scripts,triggers}/*.rb"].each do |file|
+      silence_warnings { load file } # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+
     Post.prepend DiscourseAutomation::PostExtension
     Plugin::Instance.prepend DiscourseAutomation::PluginInstanceExtension
   end

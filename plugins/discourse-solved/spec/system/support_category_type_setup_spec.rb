@@ -32,10 +32,11 @@ RSpec.describe "Support Category Type Setup" do
     expect(SiteSetting.solved_enabled).to eq(true)
     expect(SiteSetting.show_filter_by_solved_status).to eq(true)
     category = Category.find_by(name: "Support")
-    expect(category.custom_fields["enable_accepted_answers"]).to eq("true")
-    expect(category.custom_fields["solved_topics_auto_close_hours"]).to eq("48")
-    expect(category.custom_fields["notify_on_staff_accept_solved"]).to eq("true")
-    expect(category.custom_fields["empty_box_on_unsolved"]).to eq("true")
+    expect(category.enable_accepted_answers?).to eq(true)
+    expect(category.solved_auto_close_hours).to eq(48)
+    expect(category.notify_on_staff_accept_solved?).to eq(true)
+    expect(category.empty_box_on_unsolved?).to eq(true)
+    expect(category.shared_issues_enabled?).to eq(true)
   end
 
   it "can add the support type via the selector while creating a category of another type" do
@@ -127,18 +128,18 @@ RSpec.describe "Support Category Type Setup" do
 
       expect(
         form
-          .field("custom_fields.solved_topics_auto_close_hours")
+          .field("category_type_settings.solved_topics_auto_close_hours")
           .component
           .find("input.relative-time-duration")
           .value,
       ).to eq("2")
-      expect(form.field("custom_fields.notify_on_staff_accept_solved").value).to be_truthy
-      expect(form.field("custom_fields.empty_box_on_unsolved").value).to be_truthy
+      expect(form.field("category_type_settings.notify_on_staff_accept_solved").value).to be_truthy
+      expect(form.field("category_type_settings.empty_box_on_unsolved").value).to be_truthy
 
-      form.field("custom_fields.notify_on_staff_accept_solved").toggle
-      form.field("custom_fields.empty_box_on_unsolved").toggle
+      form.field("category_type_settings.notify_on_staff_accept_solved").toggle
+      form.field("category_type_settings.empty_box_on_unsolved").toggle
       form
-        .field("custom_fields.solved_topics_auto_close_hours")
+        .field("category_type_settings.solved_topics_auto_close_hours")
         .component
         .find("input.relative-time-duration")
         .fill_in(with: "3")
@@ -148,9 +149,9 @@ RSpec.describe "Support Category Type Setup" do
       expect(toast).to have_success(I18n.t("js.saved"))
       category.reload
 
-      expect(category.custom_fields["notify_on_staff_accept_solved"]).to eq("false")
-      expect(category.custom_fields["empty_box_on_unsolved"]).to eq("false")
-      expect(category.custom_fields["solved_topics_auto_close_hours"]).to eq("72")
+      expect(category.notify_on_staff_accept_solved?).to eq(false)
+      expect(category.empty_box_on_unsolved?).to eq(false)
+      expect(category.solved_auto_close_hours).to eq(72)
       expect(SiteSetting.show_who_marked_solved).to eq(true)
     end
 
@@ -160,20 +161,20 @@ RSpec.describe "Support Category Type Setup" do
 
       visit("/c/#{category.slug}/edit/support")
 
-      expect(form).to have_field_with_name("custom_fields.notify_on_staff_accept_solved")
-      expect(form).to have_no_field_with_name("custom_fields.empty_box_on_unsolved")
+      expect(form).to have_field_with_name("category_type_settings.notify_on_staff_accept_solved")
+      expect(form).to have_no_field_with_name("category_type_settings.empty_box_on_unsolved")
     end
 
     it "edits the shared issue label and hides it when shared issues are disabled" do
       visit("/c/#{category.slug}/edit/support")
 
-      expect(form.field("custom_fields.enable_shared_issues").value).to be_truthy
+      expect(form.field("category_type_settings.shared_issues_enabled").value).to be_truthy
       expect(form).to have_field_with_name(shared_issue_field)
       expect(form.field(shared_issue_field)).to have_value("Me too")
 
-      form.field("custom_fields.enable_shared_issues").toggle
+      form.field("category_type_settings.shared_issues_enabled").toggle
       expect(form).to have_no_field_with_name(shared_issue_field)
-      form.field("custom_fields.enable_shared_issues").toggle
+      form.field("category_type_settings.shared_issues_enabled").toggle
       expect(form.field(shared_issue_field)).to have_value("Me too")
 
       form.field(shared_issue_field).fill_in("We have this too")

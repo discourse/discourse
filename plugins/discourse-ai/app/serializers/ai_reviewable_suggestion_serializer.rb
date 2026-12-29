@@ -84,17 +84,7 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
   end
 
   def blocked_reason
-    reason = policy.blocked_reason
-    return reason if reason
-    return unless policy.action
-    return if SiteSetting.reviewable_claiming == "disabled" || object.topic_id.blank?
-
-    claim = @options[:claimed_topics][object.topic_id]
-    if claim
-      "claimed_by_other" if claim.user_id != scope.user.id
-    elsif SiteSetting.reviewable_claiming == "required"
-      "must_claim"
-    end
+    policy.bulk_blocked_reason(@options[:claimed_topics])
   end
 
   def include_blocked_reason?

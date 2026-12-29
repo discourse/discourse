@@ -96,7 +96,6 @@ zh_TW:
         help: "將主題指派給自己"
       assign_mailer:
         never: "永不"
-        different_users: "僅限指派者與受指派者為不同使用者時"
         always: "一律"
       reminders_frequency:
         description: "接收已指派主題提醒的頻率"

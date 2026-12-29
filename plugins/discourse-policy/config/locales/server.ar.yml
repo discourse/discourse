@@ -34,9 +34,3 @@ ar:
       visit_link_to_respond: "%{visit_topic_link} للرد."
       unsubscribe: "قم بتغيير %{email_preferences_link}أو %{unsubscribe_link} لإلغاء الاشتراك."
       your_policy_email_settings: "تفضيل مدى تكرار الرسائل الإلكترونية للسياسة"
-  unsubscribe:
-    policy_emails:
-      select_title: "ضبط مدى تكرار الرسائل الإلكترونية لتنبيه السياسة على:"
-      never: أبدًا
-      when_away: عندما أكون غائبًا فقط
-      always: دائمًا

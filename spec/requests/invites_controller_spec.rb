@@ -1539,6 +1539,252 @@ RSpec.describe InvitesController do
       end
     end
 
+    context "when redeeming an invite link with another user's pending PM invite email" do
+      fab!(:inviter) { Fabricate(:user, trust_level: TrustLevel[2]) }
+      fab!(:victim_pm) { Fabricate(:private_message_topic, user: inviter) }
+      fab!(:pm_invite) { Fabricate(:invite, invited_by: inviter, email: "victim@example.com") }
+      fab!(:invite_link) do
+        Fabricate(
+          :invite,
+          invited_by: inviter,
+          email: nil,
+          max_redemptions_allowed: 10,
+          expires_at: 1.month.from_now,
+        )
+      end
+
+      before do
+        TopicInvite.create!(invite: pm_invite, topic: victim_pm)
+        Fabricate(:post, topic: victim_pm, user: inviter)
+        UsersController.any_instance.stubs(:honeypot_value).returns(nil)
+        UsersController.any_instance.stubs(:challenge_value).returns(nil)
+      end
+
+      it "does not grant the unverified new account access to the pending PM" do
+        put "/invites/show/#{invite_link.invite_key}.json",
+            params: {
+              email: "victim@example.com",
+              username: "attacker1",
+              password: "verysecurepassword",
+            }
+
+        expect(response.status).to eq(200)
+
+        attacker = User.find_by_email("victim@example.com")
+        expect(attacker).to be_present
+        expect(attacker.active).to eq(false)
+        expect(TopicAllowedUser.exists?(user_id: attacker.id, topic_id: victim_pm.id)).to eq(false)
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: attacker.username,
+              password: "verysecurepassword",
+              email: "attacker@example.com",
+            }
+        expect(response.status).to eq(403)
+        expect(attacker.reload.email).to eq(pm_invite.email)
+        expect(attacker).not_to be_active
+        expect(TopicAllowedUser.exists?(user: attacker, topic: victim_pm)).to eq(false)
+      end
+
+      it "completes the recorded PM grant when a general-link recipient verifies through password reset" do
+        put "/invites/show/#{invite_link.invite_key}.json",
+            params: {
+              email: pm_invite.email,
+              username: "invitee1",
+              password: "verysecurepassword",
+            }
+        expect(response.status).to eq(200)
+        invitee = User.find_by_email(pm_invite.email)
+        expect(invitee).not_to be_active
+        expect(invitee.invited_user.private_topic_grants_pending).to eq(false)
+        expect(pm_invite.reload).to be_redeemable
+        expect(TopicAllowedUser.exists?(user: invitee, topic: victim_pm)).to eq(false)
+
+        post "/session/forgot_password.json", params: { login: invitee.email }
+        expect(response.status).to eq(200)
+        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+        put "/u/password-reset/#{token}.json", params: { password: "anothersecurepassword" }
+        expect(response.status).to eq(200)
+        expect(pm_invite.reload.invalidated_at).to be_present
+
+        expect(invitee.reload).to be_active
+        get "/t/#{victim_pm.id}.json"
+        expect(response.status).to eq(200)
+        expect(pm_invite.reload).to be_redeemed
+      end
+    end
+
+    context "when redeeming an email-scoped PM invite" do
+      fab!(:inviter) { Fabricate(:user, trust_level: TrustLevel[2]) }
+      fab!(:invited_pm) { Fabricate(:private_message_topic, user: inviter) }
+      fab!(:email_invite) do
+        Fabricate(
+          :invite,
+          invited_by: inviter,
+          email: "invitee@example.com",
+          emailed_status: Invite.emailed_status_types[:sent],
+        )
+      end
+
+      before do
+        TopicInvite.create!(invite: email_invite, topic: invited_pm)
+        Fabricate(:post, topic: invited_pm, user: inviter)
+        UsersController.any_instance.stubs(:honeypot_value).returns(nil)
+        UsersController.any_instance.stubs(:challenge_value).returns(nil)
+      end
+
+      it "completes PM grants when a passwordless invitee sets their password through the emailed instructions" do
+        put "/invites/show/#{email_invite.invite_key}.json", params: { username: "invitee1" }
+        expect(response.status).to eq(200)
+        invitee = User.find_by_email(email_invite.email)
+        expect(invitee).not_to be_active
+        expect(invitee).not_to have_password
+        expect(TopicAllowedUser.exists?(user: invitee, topic: invited_pm)).to eq(false)
+        expect(Jobs::InvitePasswordInstructionsEmail.jobs.size).to eq(1)
+        invite_notifications =
+          invitee.notifications.where(
+            notification_type: Notification.types[:invited_to_topic],
+            topic: invited_pm,
+          )
+        expect(invite_notifications).to be_empty
+
+        Jobs::InvitePasswordInstructionsEmail.new.execute(username: invitee.username)
+        message = ActionMailer::Base.deliveries.last
+        token = (message.html_part || message).body.decoded[%r{/u/password-reset/([a-f0-9]+)}, 1]
+        expect(token).to be_present
+
+        put "/u/password-reset/#{token}.json", params: { password: "verysecurepassword" }
+        expect(response.status).to eq(200)
+        expect(invitee.reload).to be_active
+        expect(invitee.confirm_password?("verysecurepassword")).to eq(true)
+        expect(email_invite.reload.invalidated_at).to be_present
+        expect(invite_notifications.count).to eq(1)
+
+        get "/t/#{invited_pm.id}.json"
+        expect(response.status).to eq(200)
+      end
+
+      it "completes a consumed PM invite after email-link login without an invite token" do
+        SiteSetting.enable_local_logins_via_email = true
+        put "/invites/show/#{email_invite.invite_key}.json", params: { username: "invitee1" }
+        expect(response.status).to eq(200)
+        invitee = User.find_by_email(email_invite.email)
+        expect(invitee).not_to be_active
+        expect(email_invite.reload).to be_redeemed
+        expect(TopicAllowedUser.exists?(user: invitee, topic: invited_pm)).to eq(false)
+
+        post "/u/email-login.json", params: { login: invitee.email }
+        expect(response.status).to eq(200)
+        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+        post "/session/email-login/#{token}.json"
+        expect(response.status).to eq(200)
+        expect(invitee.reload).to be_active
+        expect(session[:current_user_id]).to eq(invitee.id)
+
+        get "/t/#{invited_pm.id}.json"
+        expect(response.status).to eq(200)
+      end
+
+      it "completes the accepted PM invite without redeeming unrelated invites on signup confirmation" do
+        group = Fabricate(:group)
+        group_invite = Fabricate(:invite, email: email_invite.email, invited_by: admin)
+        group_invite.groups << group
+        staff_invite =
+          Fabricate(:invite, email: email_invite.email, invited_by: admin, moderator: true)
+
+        put "/invites/show/#{email_invite.invite_key}.json",
+            params: {
+              username: "invitee1",
+              password: "verysecurepassword",
+            }
+        expect(response.status).to eq(200)
+        invitee = User.find_by_email(email_invite.email)
+        expect(invitee).not_to be_active
+        expect(TopicAllowedUser.exists?(user: invitee, topic: invited_pm)).to eq(false)
+
+        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+        put "/u/activate-account/#{token}.json"
+        expect(response.status).to eq(200)
+        expect(invitee.reload).to be_active
+        expect(group.users.exists?(invitee.id)).to eq(false)
+        expect(invitee).not_to be_moderator
+        expect(group_invite.reload).to be_redeemable
+        expect(staff_invite.reload).to be_redeemable
+
+        get "/t/#{invited_pm.id}.json"
+        expect(response.status).to eq(200)
+      end
+
+      it "completes PM grants after a password login attempt before email verification" do
+        password = "verysecurepassword"
+        put "/invites/show/#{email_invite.invite_key}.json",
+            params: {
+              username: "invitee1",
+              password:,
+            }
+        expect(response.status).to eq(200)
+        invitee = User.find_by_email(email_invite.email)
+        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+
+        post "/session.json", params: { login: invitee.username, password: }
+        expect(response.parsed_body["reason"]).to eq("not_activated")
+        expect(session[:current_user_id]).to be_nil
+
+        put "/u/activate-account/#{token}.json"
+        expect(response.status).to eq(200)
+        expect(invitee.reload).to be_active
+
+        get "/t/#{invited_pm.id}.json"
+        expect(response.status).to eq(200)
+
+        sign_out
+        expect { post "/session.json", params: { login: invitee.username, password: } }.to change {
+          email_invite.reload.link_valid?
+        }.from(true).to(false)
+        expect(session[:current_user_id]).to eq(invitee.id)
+      end
+
+      it "rejects an activation email change and withholds PM access for an undelivered invite" do
+        email_invite.update!(emailed_status: Invite.emailed_status_types[:not_required])
+
+        put "/invites/show/#{email_invite.invite_key}.json",
+            params: {
+              username: "invitee1",
+              password: "verysecurepassword",
+            }
+        expect(response.status).to eq(200)
+        invitee = User.find_by_email(email_invite.email)
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: invitee.username,
+              password: "verysecurepassword",
+              email: "attacker@example.com",
+            }
+        expect(response.status).to eq(403)
+        expect(invitee.reload.email).to eq(email_invite.email)
+        expect(invitee).not_to be_active
+        expect(TopicAllowedUser.exists?(user: invitee, topic: invited_pm)).to eq(false)
+      end
+
+      it "grants the verified new account access to the PM" do
+        put "/invites/show/#{email_invite.invite_key}.json",
+            params: {
+              email_token: email_invite.email_token,
+              username: "invitee1",
+              password: "verysecurepassword",
+            }
+
+        expect(response.status).to eq(200)
+
+        invitee = User.find_by_email("invitee@example.com")
+        expect(invitee).to be_present
+        expect(invitee.active).to eq(true)
+        expect(TopicAllowedUser.exists?(user_id: invitee.id, topic_id: invited_pm.id)).to eq(true)
+      end
+    end
+
     context "with an invalid invite" do
       it "redirects to the root" do
         put "/invites/show/doesntexist.json"
@@ -1714,6 +1960,53 @@ RSpec.describe InvitesController do
           user = User.find_by_email(authenticated_email)
           expect(user.name).to eq("First Last")
           expect(user.user_associated_accounts.first.provider_name).to eq("google_oauth2")
+        end
+
+        it "activates the OAuth recipient without accepting a separate group invite" do
+          group = Fabricate(:group)
+          group_invite = Fabricate(:invite, invited_by: admin, email: authenticated_email)
+          group_invite.groups << group
+          accepted_invite = Fabricate(:invite, email: authenticated_email)
+
+          put "/invites/show/#{accepted_invite.invite_key}.json"
+
+          expect(response.status).to eq(200)
+          user = User.find_by_email(authenticated_email)
+          expect(user).to be_active
+          expect(accepted_invite.redeemed_by_user?(user)).to eq(true)
+          expect(group.users.exists?(user.id)).to eq(false)
+          expect(group_invite.redeemed_by_user?(user)).to eq(false)
+        end
+
+        it "grants PM access when the authenticator verifies the scoped address without an invite token" do
+          invite.update!(email: authenticated_email)
+          invite.invited_by.change_trust_level!(TrustLevel[2])
+          topic = Fabricate(:private_message_topic, user: invite.invited_by)
+          TopicInvite.create!(invite: invite, topic: topic)
+
+          put "/invites/show/#{invite.invite_key}.json"
+
+          expect(response.status).to eq(200)
+          user = User.find_by_email(authenticated_email)
+          expect(user).to be_active
+          expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
+        end
+
+        it "grants PM access on OAuth general-link signup with an uppercase email address" do
+          pm_invite = Fabricate(:invite, invited_by: admin, email: authenticated_email)
+          topic = Fabricate(:private_message_topic, user: admin)
+          pm_invite.topics << topic
+          general_invite = Fabricate(:invite, email: nil)
+
+          put "/invites/show/#{general_invite.invite_key}.json",
+              params: {
+                email: authenticated_email.upcase,
+              }
+
+          expect(response.status).to eq(200)
+          user = User.find_by_email(authenticated_email)
+          expect(user).to be_active
+          expect(TopicAllowedUser.exists?(user: user, topic: topic)).to eq(true)
         end
 
         it "accepts external authentication when local logins are disabled after enabling codes" do
@@ -2024,7 +2317,7 @@ RSpec.describe InvitesController do
         expect(EmailToken.hash_token(job_args["email_token"])).to eq(tokens.first.token_hash)
       end
 
-      it "redeems pending email invites after email confirmation" do
+      it "keeps a separate email invite redeemable after confirming a general-link signup" do
         pending_email_invite =
           Fabricate(:invite, invited_by: Fabricate(:user), email: "target@example.com")
 
@@ -2042,10 +2335,12 @@ RSpec.describe InvitesController do
         expect(Invite.exists?(pending_email_invite.id)).to eq(true)
 
         email_token = Jobs::CriticalUserEmail.jobs.first["args"].first["email_token"]
-        EmailToken.confirm(email_token, scope: EmailToken.scopes[:signup])
+        expect(EmailToken.confirm(email_token, scope: EmailToken.scopes[:signup])).to eq(
+          invited_user,
+        )
 
-        expect(pending_email_invite.reload).to be_redeemed
-        expect(pending_email_invite.invited_users.first.user).to eq(invited_user)
+        expect(invited_user.reload).to be_active
+        expect(pending_email_invite.reload).to be_redeemable
       end
 
       it "does not automatically log in the user if their email matches an existing user's and shows an error" do

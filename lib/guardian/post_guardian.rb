@@ -572,7 +572,7 @@ module PostGuardian
     @visible_post_types ||= Topic.visible_post_types(@user)
   end
 
-  def can_create_post_in_topic?(topic)
+  def can_create_post_in_topic?(topic, ignore_slow_mode: false)
     if !SiteSetting.enable_system_message_replies? && topic&.subtype == "system_message"
       return false
     end
@@ -580,6 +580,7 @@ module PostGuardian
     is_pm = !!topic&.private_message?
     return false if is_pm && !can_see_topic?(topic)
     return false if !is_pm && SpamRule::AutoSilence.prevent_posting?(@user)
+    return false if !ignore_slow_mode && topic && !can_reply_in_slow_mode?(topic)
 
     !topic || !topic.category ||
       Category.post_create_allowed(self).where(id: topic.category_id).exists?

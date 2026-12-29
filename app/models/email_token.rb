@@ -48,14 +48,33 @@ class EmailToken < ActiveRecord::Base
     @token
   end
 
-  def self.confirm(token, scope: nil, skip_reviewable: false)
-    User.transaction do
+  def self.confirm(
+    token,
+    scope: nil,
+    skip_reviewable: false,
+    invalidate_unverified_password: false,
+    preserve_associated_account_id: nil
+  )
+    User.transaction(requires_new: true) do
       email_token = confirmable(token, scope: scope)
       return if email_token.blank?
 
+      user = email_token.user
+      user.lock!
+      email_token = confirmable(token, scope: scope)
+      return if email_token.blank?
+      if scope.in?([scopes[:signup], scopes[:email_login], scopes[:password_reset]]) &&
+           !user.user_emails.where(email: email_token.email).exists?
+        return
+      end
+
+      if invalidate_unverified_password && user.unverified_registration?
+        user.user_password&.destroy!
+        user.user_associated_accounts.where.not(id: preserve_associated_account_id).destroy_all
+      end
+
       email_token.update!(confirmed: true)
 
-      user = email_token.user
       user.send_welcome_message = !user.active?
       user.email = email_token.email
       user.active = true
@@ -64,7 +83,20 @@ class EmailToken < ActiveRecord::Base
       user.create_reviewable if !skip_reviewable
       user.set_automatic_groups
       DiscourseEvent.trigger(:user_confirmed_email, user, scope)
-      Invite.redeem_for_existing_user(user) if scope == EmailToken.scopes[:signup]
+      if scope == EmailToken.scopes[:signup] &&
+           !InviteRedeemer.redemption_in_progress_for?(user.email) &&
+           !InvitedUser.exists?(user_id: user.id)
+        Invite.redeem_for_existing_user(user)
+      elsif scope.in?(
+            [
+              EmailToken.scopes[:signup],
+              EmailToken.scopes[:password_reset],
+              EmailToken.scopes[:email_login],
+            ],
+          )
+        # Password reset invalidates the invite after confirmation, so finish grants here.
+        Invite.complete_private_topic_grants_for(user, email_verified: true)
+      end
 
       user.reload
     end

@@ -170,10 +170,16 @@
         max-width: 50%;
       }
 
-      p[data-placeholder]::before {
-        padding-top: 0;
-        line-height: inherit;
-        color: var(--primary-medium);
+      p[data-placeholder] {
+        position: relative;
+
+        &::before {
+          @include ellipsis;
+          inset-inline: 0;
+          padding: 0;
+          line-height: inherit;
+          color: var(--primary-medium);
+        }
       }
     }
   }

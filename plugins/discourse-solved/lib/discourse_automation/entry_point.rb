@@ -31,7 +31,7 @@ module DiscourseAutomation
 
       plugin.add_triggerable_to_scriptable(:first_accepted_solution, :send_pms)
 
-      DiscourseAutomation::Triggerable.add(:first_accepted_solution) do
+      plugin.add_automation_triggerable(:first_accepted_solution) do
         placeholder :post_url
 
         field :maximum_trust_level,

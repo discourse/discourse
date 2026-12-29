@@ -53,18 +53,16 @@ ug:
               label: "جاۋاب"
     discourse_ai:
       review_assessment:
+        show_details: "تەپسىلاتى"
+        action: "مەشغۇلات"
         outcome_spam: "ئەخلەت خەت"
         outcome_inappropriate: "نامۇۋاپىق"
       review_bulk:
         refresh: "يېڭىلا"
-        columns:
-          user: "ئىشلەتكۈچى"
-          reason: "سەۋەبى"
-          created: "قۇرغان ۋاقتى"
-          status: "ھالەت"
         status:
           applying: "قوللىنىۋاتىدۇ…"
       review_scan:
+        all: "ھەممىسى"
         pagination:
           previous: "ئالدىنقى"
           next: "كېيىنكى"
@@ -357,7 +355,6 @@ ug:
         views:
           list: "تىزىم"
         activity:
-          views: "كۆرۈلۈشى"
           posts: "يازما"
           topics: "تېما"
           negative: "سەلبىي"

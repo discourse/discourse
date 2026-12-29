@@ -6,7 +6,10 @@ declare module "pikaday" {
     getDate(): Date | null;
     setDate(date: Date | null, preventOnSelect?: boolean): void;
     setMinDate(date: Date | null): void;
+    setMaxDate(date: Date | null): void;
     gotoDate(date: Date): void;
+    prevMonth(): void;
+    nextMonth(): void;
     show(): void;
     hide(): void;
     isVisible(): boolean;

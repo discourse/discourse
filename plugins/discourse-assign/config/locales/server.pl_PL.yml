@@ -17,7 +17,7 @@ pl_PL:
     unassign_on_close: "Automatycznie anuluj przypisanie tematu po jego zamknięciu. UWAGA: nie zostanie utworzony żaden wpis śledzący."
     reassign_on_open: "Po otwarciu tematu ponownie przypisz wcześniej przypisanych użytkowników/grupy"
     invite_on_assign: "Gdy użytkownikowi lub grupie zostanie przypisana prywatna wiadomość, zaproś ich do prywatnej wiadomości, jeśli jeszcze nie są uczestnikami."
-    assign_mailer: "Kiedy wysłać powiadomienie e-mailem o zadaniach"
+    assign_mailer: "Domyślne ustawienie dla wiadomości e-mail wysyłanych użytkownikom na tematy i wpisy przypisane do nich. Użytkownicy mogą zmienić to ustawienie w swoich preferencjach e-mail."
     remind_assigns: "Przypomnij użytkownikom o oczekujących zadaniach."
     remind_assigns_frequency: "Częstotliwość przypominania użytkownikom o przypisanych tematach."
     pending_assign_reminder_threshold: "Liczba oczekujących zadań, które powodują wysłanie przypomnienia."
@@ -83,6 +83,9 @@ pl_PL:
       Jeśli jesteś zainteresowany, kliknij poniższy link:
 
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "Nie wysyłaj mi e-maili, gdy przydzielono mi temat lub wpis"
   pending_assigns_reminder:
     title: "Masz %{pending_assignments} oczekujących zadań"
     body: |

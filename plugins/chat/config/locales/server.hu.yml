@@ -285,7 +285,6 @@ hu:
         chat_channel_3_or_more: "[%{site_name}] Új üzenetek a(z) %{channel} és további %{count} csatornában"
         chat_channel_and_dm: "[%{site_name}] Új üzenetek itt: %{channel}, és tőle: %{name}"
       unsubscribe: "Ezt a csevegési összefoglalót %{site_link} küldi, amikor Ön távol van. A leiratkozáshoz módosítsa a %{email_preferences_link} vagy a %{unsubscribe_link} értéket."
-      unsubscribe_no_link: "Ezt a csevegési összefoglalót %{site_link} küldi, amikor Ön távol van. Itt tudja módosítani: %{email_preferences_link}."
       view_messages:
         one: "Üzenet megtekintése"
         other: "%{count} üzenet megtekintése"
@@ -293,11 +292,6 @@ hu:
         one: "%{count} további üzenet megtekintése"
         other: "%{count} további üzenet megtekintése"
       your_chat_settings: "csevegési e-mail-beállítás"
-  unsubscribe:
-    chat_summary:
-      select_title: "Csevegés összefoglaló e-mailek beállítása:"
-      never: Soha
-      when_away: Csak ha távol van
   category:
     cannot_delete:
       has_chat_channels: "Ezt a kategóriát nem lehet törölni, mert csevegőcsatornái vannak."

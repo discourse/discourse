@@ -16,15 +16,18 @@ class NginxTestProxy
     override = ENV["NGINX_BIN"]
     return override if override.present? && File.executable?(override)
 
-    ENV
-      .fetch("PATH", "")
-      .split(File::PATH_SEPARATOR)
+    search_dirs =
+      ENV.fetch("PATH", "").split(File::PATH_SEPARATOR) + %w[/usr/sbin /sbin /usr/local/sbin]
+    search_dirs
       .map { |path| File.join(path, "nginx") }
       .find { |path| File.file?(path) && File.executable?(path) }
   end
 
-  def initialize(upstream_port:)
+  def initialize(upstream_port:, public_path: nil, subfolder: nil, server_outlet_config: nil)
     @upstream_port = upstream_port
+    @public_path = public_path
+    @subfolder = subfolder
+    @server_outlet_config = server_outlet_config
   end
 
   def start
@@ -33,10 +36,14 @@ class NginxTestProxy
     FileUtils.mkdir_p(File.join(@tmpdir, "cache"))
     FileUtils.mkdir_p(File.join(@tmpdir, "outlets"))
     FileUtils.mkdir_p(File.join(@tmpdir, "outlets", "discourse"))
+    FileUtils.mkdir_p(File.join(@tmpdir, "outlets", "server"))
     File.write(
       File.join(@tmpdir, "outlets", "discourse", "test.conf"),
       "add_header X-Nginx-Discourse-Fallback true always;\n",
     )
+    if @server_outlet_config.present?
+      File.write(File.join(@tmpdir, "outlets", "server", "test.conf"), "#{@server_outlet_config}\n")
+    end
     File.write(sample_config_path, test_config)
     File.write(wrapper_config_path, wrapper_config)
 
@@ -77,8 +84,12 @@ class NginxTestProxy
     "http://127.0.0.1:#{port}"
   end
 
-  def get(path)
-    Net::HTTP.get_response(URI("#{url}#{path}"))
+  def get(path, headers: {})
+    request(Net::HTTP::Get, path: path, headers: headers)
+  end
+
+  def head(path)
+    request(Net::HTTP::Head, path: path, headers: {})
   end
 
   def access_log
@@ -88,19 +99,55 @@ class NginxTestProxy
 
   private
 
+  def request(request_class, path:, headers:)
+    uri = URI("#{url}#{path}")
+    http_request = request_class.new(uri)
+    headers.each { |name, value| http_request[name] = value }
+    Net::HTTP.start(uri.host, uri.port) { |http| http.request(http_request) }
+  end
+
   def test_config
-    File
-      .read(Rails.root.join("config/nginx.sample.conf"))
-      .gsub("server 127.0.0.1:3000;", "server 127.0.0.1:#{@upstream_port};")
-      .gsub("listen 80;", "listen 127.0.0.1:#{port};")
-      .gsub("/var/nginx/cache", File.join(@tmpdir, "cache"))
-      .gsub("/var/log/nginx/access.log", File.join(@tmpdir, "access.log"))
-      .gsub("/var/log/nginx/error.log", File.join(@tmpdir, "error.log"))
-      .gsub("/var/www/discourse/public", Rails.root.join("frontend/discourse/dist").to_s)
-      .gsub("conf.d/outlets/", File.join(@tmpdir, "outlets/"))
-      .lines
-      .map { |line| line.match?(/^\s*brotli/) ? "# #{line}" : line }
-      .join
+    config =
+      File
+        .read(Rails.root.join("config/nginx.sample.conf"))
+        .gsub("server 127.0.0.1:3000;", "server 127.0.0.1:#{@upstream_port};")
+        .gsub("listen 80;", "listen 127.0.0.1:#{port};")
+        .gsub("/var/nginx/cache", File.join(@tmpdir, "cache"))
+        .gsub("/var/log/nginx/access.log", File.join(@tmpdir, "access.log"))
+        .gsub("/var/log/nginx/error.log", File.join(@tmpdir, "error.log"))
+        .gsub(
+          "/var/www/discourse/public",
+          (@public_path || Rails.root.join("frontend/discourse/dist")).to_s,
+        )
+        .gsub("conf.d/outlets/", File.join(@tmpdir, "outlets/"))
+        .lines
+        .map { |line| line.match?(/^\s*brotli/) ? "# #{line}" : line }
+        .join
+
+    return config if @subfolder.nil?
+
+    apply_subfolder_rewrite(config)
+  end
+
+  def apply_subfolder_rewrite(config)
+    subfolder = @subfolder.strip.gsub(%r{\A/+|/+\z}, "")
+    raise ArgumentError, "subfolder cannot be blank" if subfolder.empty?
+
+    rewritten =
+      config.gsub(
+        "proxy_pass http://discourse;",
+        "rewrite ^/(.*)$ /#{subfolder}/$1 break;\n      proxy_pass http://discourse;",
+      )
+    raise "expected proxy_pass anchor in nginx.sample.conf" if rewritten == config
+
+    with_location =
+      rewritten.sub(
+        "etag off;",
+        "etag off;\n  location /#{subfolder} {\n    rewrite ^/#{subfolder}/?(.*)$ /$1;\n  }",
+      )
+    raise "expected etag off anchor in nginx.sample.conf" if with_location == rewritten
+
+    with_location
   end
 
   def wrapper_config

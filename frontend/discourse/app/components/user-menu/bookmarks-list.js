@@ -1,6 +1,7 @@
 import UserMenuBookmarksListEmptyState from "discourse/components/user-menu/bookmarks-list-empty-state";
 import UserMenuNotificationsList from "discourse/components/user-menu/notifications-list";
 import { ajax } from "discourse/lib/ajax";
+import { cappedCountText } from "discourse/lib/capped-count";
 import UserMenuBookmarkItem from "discourse/lib/user-menu/bookmark-item";
 import UserMenuNotificationItem from "discourse/lib/user-menu/notification-item";
 import Bookmark from "discourse/models/bookmark";
@@ -46,9 +47,10 @@ export default class UserMenuBookmarksList extends UserMenuNotificationsList {
   }
 
   get dismissConfirmationText() {
-    return i18n("notifications.dismiss_confirmation.body.bookmarks", {
-      count: this.#unreadBookmarkRemindersCount,
-    });
+    return cappedCountText(
+      "notifications.dismiss_confirmation.body.bookmarks",
+      this.#unreadBookmarkRemindersCount
+    );
   }
 
   async fetchItems() {

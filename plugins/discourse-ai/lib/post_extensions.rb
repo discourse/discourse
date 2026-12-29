@@ -5,6 +5,7 @@ module DiscourseAi
     extend ActiveSupport::Concern
 
     prepended do
+      has_one :post_custom_prompt, dependent: :destroy
       has_many :classification_results, as: :target
 
       has_many :sentiment_classifications,

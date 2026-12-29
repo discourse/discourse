@@ -10,6 +10,7 @@ import DButton from "discourse/ui-kit/d-button";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import Assignment from "./assignment.gjs";
 
@@ -202,13 +203,11 @@ export default class TopicAssignments extends Component {
                 @type="select"
                 as |field|
               >
-                <field.Control @includeNone={{false}} as |select|>
-                  {{#each this.statusOptions as |status|}}
-                    <select.Option
-                      @value={{status.id}}
-                    >{{status.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @includeNone={{false}}
+                  @options={{this.statusOptions}}
+                  @variant={{if (lt this.statusOptions.length 10) "static"}}
+                />
               </collection.Field>
             {{/if}}
             {{#if (and this.allowNotes assignment.showNote)}}
@@ -286,12 +285,25 @@ export default class TopicAssignments extends Component {
       </Form>
     {{else}}
       <div class="control-group target">
-        <label>{{i18n "discourse_assign.assign_modal.assignment_label"}}</label>
-        <ComboBox
-          @content={{this.assignmentOptions}}
-          @onChange={{this.selectAssignment}}
-          @value={{this.selectedAssignment.id}}
-        />
+        <label id="assignment-target-label">
+          {{~i18n "discourse_assign.assign_modal.assignment_label"~}}
+        </label>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="assignment-target-label"
+            @clearMode="never"
+            @onChange={{this.selectAssignment}}
+            @options={{this.assignmentOptions}}
+            @value={{this.selectedAssignment.id}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{this.assignmentOptions}}
+            @onChange={{this.selectAssignment}}
+            @value={{this.selectedAssignment.id}}
+          />
+        {{/if}}
       </div>
       <Assignment
         @assignment={{this.selectedAssignment}}

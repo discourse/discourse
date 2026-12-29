@@ -164,20 +164,17 @@ fi:
     discourse_ai:
       title: "Tekoäly"
       review_assessment:
-        custom_instructions: "Mukautetut ohjeet"
+        show_details: "Tiedot"
+        action: "Toiminto"
         outcome_not_spam: "Ei roskapostia"
         outcome_spam: "Roskaposti"
         outcome_inappropriate: "Sopimaton"
       review_bulk:
         refresh: "Päivitä"
-        columns:
-          user: "Käyttäjä"
-          reason: "Syy"
-          created: "Luotu"
-          status: "Tila"
       dsa_classification:
         suggest: "Ehdota tekoälyllä"
       review_scan:
+        all: "Kaikki"
         pagination:
           previous: "Edellinen"
           next: "Seuraava"
@@ -696,7 +693,6 @@ fi:
         views:
           list: "Luettelo"
         activity:
-          views: "Katseluita"
           posts: "Viestejä"
           topics: "Aiheet"
           negative: "Negatiivinen"

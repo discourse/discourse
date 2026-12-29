@@ -140,3 +140,40 @@ describe "API keys scoped to query#run" do
     expect(response.status).to eq(403)
   end
 end
+
+describe "API keys scoped to managing queries" do
+  before { SiteSetting.data_explorer_enabled = true }
+
+  fab!(:query) { DiscourseDataExplorer::Query.create!(name: "Query", sql: "SELECT 1") }
+  fab!(:admin)
+
+  let(:api_key) do
+    key = ApiKey.create!
+    ApiKeyScope.create!(resource: "data_explorer", action: "manage_queries", api_key_id: key.id)
+    key
+  end
+  let(:headers) { { "Api-Key" => api_key.key, "Api-Username" => admin.username } }
+
+  it "can edit and preview queries but not run saved ones" do
+    put "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json",
+        headers:,
+        params: {
+          query: {
+            sql: "SELECT 2",
+          },
+        }
+    expect(response.status).to eq(200)
+    expect(query.reload.sql).to eq("SELECT 2")
+
+    post "/admin/plugins/discourse-data-explorer/queries/preview.json",
+         headers:,
+         params: {
+           sql: "SELECT 1 AS preview_res",
+         }
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["columns"]).to eq(["preview_res"])
+
+    post "/admin/plugins/discourse-data-explorer/queries/#{query.id}/run.json", headers: headers
+    expect(response.status).to eq(403)
+  end
+end

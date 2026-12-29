@@ -2125,7 +2125,24 @@ sr:
       deleted: "Tema je obrisana"
       slow_mode_update:
         enable: "Omogući"
-        remove: "Onemogući"
+        durations:
+          2_hours: "2 sata"
+          4_hours: "4 sata"
+          8_hours: "8 sata"
+          12_hours: "12 sata"
+          24_hours: "24 sata"
+        ends_options:
+          later_today: "Kasnije ovog dana"
+          tomorrow: "Sutra"
+          next_week: "Sledeće sedmice"
+          next_month: "Naredni mesec"
+      slow_mode_notice:
+        edit: "Izmeni"
+        units:
+          hours_label:
+            one: "%{count} сат"
+            few: "%{count} сата"
+            other: "%{count} сати"
       topic_status_update:
         when: "Kada:"
       auto_close:
@@ -3572,7 +3589,6 @@ sr:
           details: "Detalji"
           previous_value: "Prethodno"
           new_value: "Novo"
-          show: "Prikaži"
           modal_title: "Detalji"
           no_previous: "Nema prethodne vrednosti."
           deleted: "Nema nove vrednosti. Zapis je obrisan."
@@ -3861,6 +3877,7 @@ sr:
         save: "sačuvaj"
         cancel: "otkaži"
       site_settings:
+        no_category: "Nema kategorije"
         nav_title: "Podešavanja"
         no_results: "Nema pronađenih rezultata."
         sections:

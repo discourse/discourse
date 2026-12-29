@@ -20,7 +20,12 @@ uk:
     patreon_verbose_log: 'увімкнути детальний журнал оплат Patreon'
     patreon_donation_prompt_enabled: "Увімкнути підказку про пожертвування?"
     patreon_donation_prompt_show_after_topics: "Показати запит на пожертвування після n тем"
+    patreon_api_version: "Версія API Patreon. Patreon виключив версію 1 — створіть новий клієнт OAuth версії 2 на Patreon та перейдіть на версію 2."
     patreon_donation_prompt_campaign_url: "URL-адреса кампанії з швидким пожертвуванням"
+  dashboard:
+    problem:
+      access_token_invalid: "Patreon відхилив токен доступу автора. Patreon припинив підтримку API версії 1, тому, якщо ваші облікові дані отримані з клієнта версії 1, <a href='https://www.patreon.com/portal/registration/register-clients'>створіть новий клієнт OAuth версії 2 на Patreon</a> та скопіюйте його ідентифікатор клієнта, секретний ключ клієнта, токен доступу автора та токен оновлення автора до <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon'>налаштувань сайту</a>. В іншому випадку скопіюйте нові токени автора з вашого існуючого клієнта Patreon."
+      patreon_api_v1_deprecated: "Ви використовуєте Patreon API версії 1, який Patreon виключив. Синхронізація та вхід у Patreon перестануть працювати. Будь ласка, <a href='https://www.patreon.com/portal/registration/register-clients'>створіть новий клієнт OAuth версії 2 на Patreon</a>, оновіть свої облікові дані та перейдіть на API версії 2 у <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon_api_version'>налаштуваннях сайту</a>."
   patreon:
     error:
       invalid_response: "Неправильна відповідь від API Patreon"

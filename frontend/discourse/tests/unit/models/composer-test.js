@@ -102,13 +102,15 @@ module("Unit | Model | composer", function (hooks) {
 
   test("missingReplyCharacters", function (assert) {
     this.siteSettings.min_first_post_length = 40;
+    const regularUser = User.create({ admin: false });
 
     const missingReplyCharacters = (
       val,
       isPM,
       isFirstPost,
       expected,
-      message
+      message,
+      opts = {}
     ) => {
       let action;
 
@@ -120,7 +122,12 @@ module("Unit | Model | composer", function (hooks) {
         action = REPLY;
       }
 
-      const composer = createComposer.call(this, { reply: val, action });
+      const composer = createComposer.call(this, {
+        reply: val,
+        action,
+        user: regularUser,
+        ...opts,
+      });
       assert.strictEqual(composer.missingReplyCharacters, expected, message);
     };
 
@@ -145,6 +152,38 @@ module("Unit | Model | composer", function (hooks) {
       this.siteSettings.min_personal_message_post_length - 2,
       "too short private message"
     );
+    missingReplyCharacters(
+      "hi",
+      false,
+      false,
+      -1,
+      "whisper reply only requires 1 character",
+      { whisper: true }
+    );
+    missingReplyCharacters(
+      "",
+      false,
+      false,
+      1,
+      "empty whisper reply still requires 1 character",
+      { whisper: true }
+    );
+    missingReplyCharacters(
+      "hi",
+      false,
+      false,
+      -1,
+      "admin reply only requires 1 character",
+      { user: User.create({ admin: true }) }
+    );
+    missingReplyCharacters(
+      "",
+      false,
+      true,
+      1,
+      "empty admin first post still requires 1 character",
+      { user: User.create({ admin: true }) }
+    );
 
     const link = "http://imgur.com/gallery/grxX8";
     this.siteSettings.topic_featured_link_enabled = true;
@@ -155,6 +194,7 @@ module("Unit | Model | composer", function (hooks) {
       featuredLink: link,
       action: CREATE_TOPIC,
       reply: link,
+      user: regularUser,
     });
 
     assert.strictEqual(
@@ -314,9 +354,92 @@ module("Unit | Model | composer", function (hooks) {
     const topic = store.createRecord("topic", { pm_with_non_human_user: true });
     const composer = createComposer.call(this, {
       topic,
+      user: User.create({ admin: false }),
     });
 
     assert.strictEqual(composer.minimumPostLength, 1);
+  });
+
+  test("minimumPostLength for whispers and admins", function (assert) {
+    this.siteSettings.min_post_length = 20;
+    this.siteSettings.min_first_post_length = 30;
+    this.siteSettings.min_personal_message_post_length = 10;
+
+    const store = getOwner(this).lookup("service:store");
+    const site = getOwner(this).lookup("service:site");
+    const moderator = User.create({ admin: false, moderator: true });
+    const admin = User.create({ admin: true });
+
+    const replyComposer = createComposer.call(this, {
+      action: REPLY,
+      user: moderator,
+    });
+    assert.strictEqual(
+      replyComposer.minimumPostLength,
+      20,
+      "non-admin regular reply uses min_post_length"
+    );
+
+    replyComposer.set("whisper", true);
+    assert.strictEqual(
+      replyComposer.minimumPostLength,
+      1,
+      "toggling whisper lowers minimumPostLength to 1"
+    );
+
+    replyComposer.set("whisper", false);
+    assert.strictEqual(
+      replyComposer.minimumPostLength,
+      20,
+      "toggling whisper off restores min_post_length"
+    );
+
+    const whisperPost = store.createRecord("post", {
+      id: 123,
+      post_type: site.post_types.whisper,
+    });
+    const editWhisperComposer = createComposer.call(this, {
+      action: EDIT,
+      post: whisperPost,
+      user: moderator,
+    });
+    assert.strictEqual(
+      editWhisperComposer.minimumPostLength,
+      1,
+      "editing a whisper post uses minimumPostLength of 1"
+    );
+
+    const newTopicAfterWhisperComposer = createComposer.call(this, {
+      action: CREATE_TOPIC,
+      post: whisperPost,
+      whisper: false,
+      user: moderator,
+    });
+    assert.strictEqual(
+      newTopicAfterWhisperComposer.minimumPostLength,
+      30,
+      "creating a new topic after a whisper still uses min_first_post_length"
+    );
+
+    const adminTopicComposer = createComposer.call(this, {
+      action: CREATE_TOPIC,
+      user: admin,
+    });
+    assert.strictEqual(
+      adminTopicComposer.minimumPostLength,
+      1,
+      "admin new topic uses minimumPostLength of 1"
+    );
+
+    const adminPmComposer = createComposer.call(this, {
+      action: PRIVATE_MESSAGE,
+      user: admin,
+    });
+    assert.strictEqual(
+      adminPmComposer.minimumPostLength,
+      1,
+      "admin private message uses minimumPostLength of 1"
+    );
   });
 
   test("editingFirstPost", function (assert) {

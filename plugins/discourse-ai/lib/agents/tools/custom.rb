@@ -42,6 +42,7 @@ module DiscourseAi
           if ai_tool&.script&.include?(AiTool::CUSTOM_CONTEXT_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_context = runner.has_custom_context?
+            runner.dispose
           end
 
           @has_custom_context
@@ -56,6 +57,7 @@ module DiscourseAi
           if ai_tool&.script&.include?(AiTool::CUSTOM_SYSTEM_MESSAGE_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_system_message = runner.has_custom_system_message?
+            runner.dispose
           end
 
           @has_custom_system_message
@@ -64,26 +66,24 @@ module DiscourseAi
         def self.system_message_for(context)
           return if !has_custom_system_message?
 
-          message =
-            AiTool
-              .find_by(id: tool_id)
-              &.runner({}, llm: nil, bot_user: nil, context:)
-              &.custom_system_message
+          runner = AiTool.find_by(id: tool_id)&.runner({}, llm: nil, bot_user: nil, context:)
+          message = runner&.custom_system_message
           message if message.is_a?(String)
+        ensure
+          runner&.dispose
         end
 
         def self.inject_prompt(prompt:, context:, agent:)
           return if !has_custom_context?
 
-          custom_context =
-            AiTool
-              .find_by(id: tool_id)
-              &.runner({}, llm: nil, bot_user: nil, context:)
-              &.custom_context
+          runner = AiTool.find_by(id: tool_id)&.runner({}, llm: nil, bot_user: nil, context:)
+          custom_context = runner&.custom_context
           return if custom_context.blank?
 
           last_message = prompt.messages.last
           last_message[:content] = "#{custom_context}\n\n#{last_message[:content]}"
+        ensure
+          runner&.dispose
         end
 
         def initialize(*args, **kwargs)
@@ -103,11 +103,11 @@ module DiscourseAi
           result =
             begin
               runner.invoke(progress_callback: callback)
-            rescue MiniRacer::RuntimeError => error
+            rescue QuickRacer::RuntimeError, QuickRacer::ScriptError => error
               @chain_next_response = true
               self.custom_raw = nil
               runner.custom_raw = nil
-              return { error: error.message }
+              return { error: error.try(:js_message) || error.message }
             end
 
           # IMPORTANT: Get custom_raw ONCE - calling it multiple times clears it!
@@ -138,6 +138,10 @@ module DiscourseAi
 
         def details
           runner.details
+        end
+
+        def dispose
+          @runner&.dispose
         end
 
         def chain_next_response?

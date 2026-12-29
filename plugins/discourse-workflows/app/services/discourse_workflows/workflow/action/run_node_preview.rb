@@ -21,7 +21,7 @@ module DiscourseWorkflows
            DiscourseWorkflows::JsSandbox::SandboxError,
            DiscourseWorkflows::JsSandbox::BudgetExceededError,
            DiscourseWorkflows::JsSandbox::PayloadTooLargeError,
-           MiniRacer::Error => e
+           QuickRacer::Error => e
       error_payload(e.message)
     rescue StandardError => e
       Discourse.warn_exception(e, message: "discourse-workflows: node preview failed")

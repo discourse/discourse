@@ -383,7 +383,7 @@ RSpec.describe DiscourseAssign::AssignController do
       expect(suggested_usernames).to contain_exactly(admin.username)
     end
 
-    it "uses active topic assignments rather than post assignments or inactive history" do
+    it "suggests users from post assignments and inactive history" do
       recent_assignee = assign_user_to_topic
       post_assignee = Fabricate(:user, groups: [allowed_group])
       inactive_assignee = Fabricate(:user, groups: [allowed_group])
@@ -397,7 +397,29 @@ RSpec.describe DiscourseAssign::AssignController do
 
       get "/assign/suggestions.json"
 
-      expect(suggested_usernames).to contain_exactly(admin.username, recent_assignee.username)
+      expect(suggested_usernames).to contain_exactly(
+        admin.username,
+        recent_assignee.username,
+        post_assignee.username,
+        inactive_assignee.username,
+      )
+    end
+
+    it "doesn't count inactive assignments towards the max assigns limit" do
+      SiteSetting.max_assigned_topics = 1
+      another_user = Fabricate(:user, groups: [allowed_group])
+      2.times do
+        Fabricate(
+          :topic_assignment,
+          assigned_to: another_user,
+          assigned_by_user: admin,
+          active: false,
+        )
+      end
+
+      get "/assign/suggestions.json"
+
+      expect(suggested_usernames).to contain_exactly(admin.username, another_user.username)
     end
 
     it "suggests the visible groups assignable on the target" do

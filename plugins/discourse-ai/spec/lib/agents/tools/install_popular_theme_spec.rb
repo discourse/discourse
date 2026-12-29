@@ -227,8 +227,12 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
   end
 
   context "with a core theme" do
+    fab!(:horizon) do
+      SystemThemesManager.sync_theme!("horizon")
+      Theme.horizon_theme
+    end
+
     let(:tool) { build_tool("horizon") }
-    let(:horizon) { Theme.horizon_theme }
     let(:plugin) { Plugin::Instance.new }
     let(:modifier) do
       proc do |decision, request|
@@ -237,10 +241,7 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
       end
     end
 
-    before do
-      SystemThemesManager.sync_theme!("horizon")
-      plugin.register_modifier(:admin_assistant_feature_access, &modifier)
-    end
+    before { plugin.register_modifier(:admin_assistant_feature_access, &modifier) }
 
     after do
       DiscoursePluginRegistry.unregister_modifier(

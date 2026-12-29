@@ -520,20 +520,11 @@ sw:
         remove: "Mada hii sio bango tena. Haitatokea tena juu ya kila ukurasa."
   unsubscribed:
     topic_description: "Kuendelea kupata taarifa za %{link}, tumia kidhibiti cha taarifa kilichopo chini au kulia kwa mada."
-    private_topic_description: "Kuendelea kupata taarifa, tumia kidhibiti cha taarifa kilichopo chini au kulia kwa mada."
   unsubscribe:
     unsubscribe: "Jitoe"
-    stop_watching_topic: "Acha kuangalia mada hii, %{link}"
-    mute_topic: "Nyamazisha taarifa zote za mada hii, %{link}"
     unwatch_category: "Acha kuangalia mada zote kwenye %{category}"
     different_user_description: "Umeingia kama mtu mwingine tofauti na mtu tuliyemtumia barua pepe. Tafadhali toka, au ingia kwenye hali-tumizi ya mtu asiyejulikana, na jaribu tena."
     log_out: "Toka"
-    digest_frequency:
-      never: "kamwe"
-      every_30_minutes: "kila dakika 30"
-      every_hour: "kila saa"
-      daily: "kila siku"
-      weekly: "kila wiki"
   user_api_key:
     authorize: "Idhini"
     deny: "Batili"

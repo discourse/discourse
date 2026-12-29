@@ -157,11 +157,6 @@ $live-widget-z: z("header") + 1;
     // matching note on .live-room-page__controls.
     align-items: stretch;
     gap: 0.35rem;
-
-    .--off,
-    .--active {
-      color: var(--tertiary);
-    }
   }
 
   &.--resizing {
@@ -577,11 +572,34 @@ html.discourse-touch .live-call-widget {
     // same way the combo wrapper stretches its caret.
     align-items: stretch;
     gap: 0.5em;
+  }
+}
 
-    .--off,
-    .--active {
-      color: var(--tertiary);
-    }
+.live-room-page__controls,
+.live-call-widget__controls {
+  .btn.btn-default.--active {
+    --d-button-default-bg-color: var(--tertiary-low);
+    --d-button-default-bg-color--hover: var(--tertiary);
+    --d-button-default-text-color: var(--tertiary);
+    --d-button-default-text-color--hover: var(--secondary);
+    --d-button-default-icon-color: var(--tertiary);
+    --d-button-default-icon-color--hover: var(--secondary);
+  }
+
+  .btn.btn-default.--off {
+    --d-button-default-bg-color: var(--danger-low);
+    --d-button-default-bg-color--hover: var(--danger);
+    --d-button-default-text-color: var(--danger);
+    --d-button-default-text-color--hover: var(--secondary);
+    --d-button-default-icon-color: var(--danger);
+    --d-button-default-icon-color--hover: var(--secondary);
+  }
+
+  .live-call-controls__combo-caret.btn-default.--recording {
+    --d-button-default-bg-color: var(--danger-low);
+    --d-button-default-bg-color--hover: var(--danger);
+    --d-button-default-icon-color: var(--danger);
+    --d-button-default-icon-color--hover: var(--secondary);
   }
 }
 
@@ -757,6 +775,16 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
     margin-inline: auto;
     height: auto;
     font-size: var(--font-up-2);
+  }
+
+  &.--compact {
+    align-self: stretch;
+    width: 100%;
+    font-size: var(--font-down-1);
+
+    .live-captions__line {
+      padding: 0.15em 0.5em;
+    }
   }
 }
 

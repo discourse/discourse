@@ -2707,8 +2707,6 @@ fa_IR:
       yourself_confirm:
         title: "آیا اضافه کردن دریافت‌کنندگان را فراموش کردید؟"
         body: "در حال حاضر این پیام فقط به خود شما ارسال می‌شود!"
-      slow_mode:
-        error: "این موضوع در حالت آهسته قرار دارد. شما اخیراً پستی ارسال کرده اید. می‌توانید دوباره بعد از %{timeLeft} پست کنید."
       user_not_seen_in_a_while:
         single: "شخصی که در حال ارسال پیام به او هستید، <b>%{usernames}</b>، مدت زیادی است که اینجا دیده نشده است - %{time_ago}. ممکن است پیام شما را دریافت نکند. ممکن است بخواهید به دنبال روش های جایگزین برای تماس با %{usernames} باشید."
         multiple: "افرادی که در حال ارسال پیام به آن‌ها هستید: <b>%{usernames}</b>، مدت زیادی است که اینجا دیده نشده‌اند - %{time_ago}. آن‌ها ممکن است پیام شما را دریافت نکنند. ممکن است بخواهید به دنبال روش های جایگزین برای تماس با آن‌ها باشید."
@@ -3263,27 +3261,43 @@ fa_IR:
       jump_reply_button: "پرش به پست"
       deleted: "موضوع پاک شده است"
       slow_mode_update:
-        select: "ارسال‌های مجاز، تنها یک پست است در هر:"
-        description: "برای ترویج بحث متفکرانه در بحث‌های پر کش‌مکش یا بحث‌های جنجالی، کاربران باید قبل از ارسال مجدد در این موضوع، منتظر بمانند."
+        limit_groups_placeholder: "انتخاب گروه‌ها"
         enable: "فعال کردن"
         update: "به روز رسانی"
-        enabled_until: "فعال تا:"
-        remove: "غیرفعال"
-        hours: "ساعت:"
-        minutes: "دقیقه:"
-        seconds: "ثانیه:"
+        hours: "ساعت"
+        minutes: "دقیقه"
         durations:
           10_minutes: "۱۰ دقیقه"
           15_minutes: "۱۵ دقیقه"
           30_minutes: "۳۰ دقیقه"
-          45_minutes: "۴۵ دقیقه"
           1_hour: "۱ ساعت"
           2_hours: "۲ ساعت"
           4_hours: "۴ ساعت"
           8_hours: "۸ ساعت"
           12_hours: "۱۲ ساعت"
           24_hours: "۲۴ ساعت"
-          custom: "مدت زمان سفارشی"
+          custom: "سفارشی…"
+        ends_options:
+          later_today: "بعد از امروز"
+          tomorrow: "فردا"
+          next_week: "هفته بعد"
+          next_month: "ماه بعد"
+      slow_mode_notice:
+        edit: "ویرایش"
+        ends_on: "به پایان می رسد بعد از %{date}"
+        units:
+          minute:
+            one: "دقیقه"
+            other: "%{count} دقیقه"
+          hour:
+            one: "ساعت"
+            other: "%{count} ساعت"
+          hours_label:
+            one: "%{count} ساعت"
+            other: "%{count} ساعت"
+          minutes_label:
+            one: "%{count} دقیقه"
+            other: "%{count} دقیقه"
       topic_status_update:
         title: "زمانسنج مبحث"
         save: "تنظیم زمان‌سنج"
@@ -6379,7 +6393,6 @@ fa_IR:
           details: "جزئیات"
           previous_value: "پیشین"
           new_value: "جدید"
-          show: "نمایش"
           modal_title: "جزئیات"
           no_previous: "هیچ مقدار قبلی وجود ندارد."
           deleted: "بدون مقدار جدید. رکورد حذف شد."

@@ -70,7 +70,7 @@ class DiscourseAi::Evals::PromptSingleTestRunner
         raise "No tool result provided for tool #{part.name}" if !proposed_result
 
         part.parameters.each do |key, value|
-          proposed_result = proposed_result.gsub("{{#{key}}}", value.to_s)
+          proposed_result = proposed_result.gsub("{{#{key}}}") { value.to_s }
         end
 
         break if max_tool_calls && ((max_tool_calls -= 1) < 0)

@@ -197,7 +197,7 @@ pt_BR:
       email_frequency:
         description: "Só enviaremos um e-mail mediante ausência nos últimos 15 minutos."
         never: "Nunca"
-        title: "Envie-me um e-mail quando eu receber uma mensagem de chat direta ou em grupo."
+        title: "Enviar por e-mail um resumo das mensagens de chat que perdi"
         when_away: "Só quando estiver ausente"
       header_indicator_preference:
         title: "Mostrar indicador de atividade no cabeçalho"

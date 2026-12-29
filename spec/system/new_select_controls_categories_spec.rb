@@ -1,0 +1,85 @@
+# frozen_string_literal: true
+
+describe "Category pickers with the new select controls" do
+  with_select_controls(true)
+
+  fab!(:admin)
+  fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+  fab!(:gardening) { Fabricate(:category, name: "Gardening") }
+  fab!(:cooking) { Fabricate(:category, name: "Cooking") }
+  fab!(:tomatoes) { Fabricate(:category, name: "Tomatoes", parent_category: gardening) }
+  fab!(:topic) { Fabricate(:topic, category: cooking, user: user) }
+  fab!(:post) { Fabricate(:post, topic: topic, user: user) }
+
+  def picker(selector)
+    PageObjects::Components::UiKit::DSelect.at(selector)
+  end
+
+  def top_breadcrumb
+    picker(".category-breadcrumb__category-selector")
+  end
+
+  it "routes to the picked categories" do
+    sign_in(user)
+    visit "/latest"
+
+    top_breadcrumb.select(gardening.id)
+    expect(page).to have_current_path(gardening.url)
+
+    picker(".category-breadcrumb__subcategory-selector").select("no-categories")
+    expect(page).to have_current_path("#{gardening.url}/none")
+
+    picker(".category-breadcrumb__subcategory-selector").select(tomatoes.id)
+    expect(page).to have_current_path(tomatoes.url)
+  end
+
+  context "when categories load lazily" do
+    before do
+      SiteSetting.lazy_load_categories_groups = "admins"
+      30.times { |i| Fabricate(:category, name: "Lazy category #{i}") }
+    end
+
+    it "reaches, searches and filters the categories of a long breadcrumb level" do
+      sign_in(admin)
+      visit "/latest"
+
+      top_breadcrumb.open
+      size =
+        try_until_success do
+          expect(top_breadcrumb.options).to be_present
+          top_breadcrumb.options.first.set_size
+        end
+      expect(size).to be > 30
+      try_until_success do
+        top_breadcrumb.scroll_listbox_to_bottom
+        expect(top_breadcrumb.options.map(&:position)).to include(size)
+      end
+      expect(top_breadcrumb).to have_no_footer
+
+      # Searching the top level reaches every category, subcategories included.
+      top_breadcrumb.search("Tomatoes")
+      expect(top_breadcrumb).to have_option(tomatoes.id)
+      top_breadcrumb.select(tomatoes.id)
+      expect(page).to have_current_path(tomatoes.url)
+
+      # A subcategory muted through its parent is left out.
+      peppers = Fabricate(:category, name: "Peppers", parent_category: gardening)
+      CategoryUser.create!(
+        user: admin,
+        category: gardening,
+        notification_level: CategoryUser.notification_levels[:muted],
+      )
+      CategoryUser.create!(
+        user: admin,
+        category: peppers,
+        notification_level: CategoryUser.notification_levels[:regular],
+      )
+      visit gardening.url
+
+      subcategories = picker(".category-breadcrumb__subcategory-selector")
+      subcategories.open
+      expect(subcategories).to have_option(peppers.id)
+      expect(subcategories).to have_no_option(tomatoes.id)
+    end
+  end
+end

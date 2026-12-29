@@ -691,6 +691,23 @@ class Plugin::Instance
     DiscoursePluginRegistry.groups_callback_for_users_search_controller_action[callback] = block
   end
 
+  def reloadable_patch(plugin = self)
+    if Rails.env.development? && defined?(ActiveSupport::Reloader)
+      unloaded = false
+      ActiveSupport::Reloader.before_class_unload { unloaded = true }
+      ActiveSupport::Reloader.to_prepare do
+        next if !unloaded
+
+        # reload the patch
+        yield plugin
+        unloaded = false
+      end
+    end
+
+    # apply the patch
+    yield plugin
+  end
+
   # Add validation method but check that the plugin is enabled
   def validate(klass, name, &block)
     class_name = klass.to_s.classify
@@ -1143,11 +1160,16 @@ class Plugin::Instance
 
     original_method_alias = "__original_#{method}__"
     return if klass.respond_to?(original_method_alias)
+    class_name = klass.name
     reloadable_patch do
+      klass = class_name.constantize
       klass.singleton_class.alias_method(original_method_alias, method)
       klass.define_singleton_method(method) do
         public_send(original_method_alias) |
-          DiscoursePluginRegistry.public_send(register_name).flatten
+          DiscoursePluginRegistry
+            .public_send(register_name)
+            .flatten
+            .map { |item| (item.is_a?(Module) && item.name&.safe_constantize) || item }
       end
     end
   end
@@ -1576,7 +1598,8 @@ class Plugin::Instance
   # section component must be registered via the JS
   # `api.registerAdminDashboardSection`.
   #
-  # @param id [String] unique section id. Matched against the persisted
+  # @param id [String] unique section id containing only ASCII
+  #   letters, digits, hyphens, and underscores. Matched against the persisted
   #   configuration and the client-side component registry.
   # @param enabled [Proc] optional gate evaluated when assembling the dashboard.
   #   Return false to omit the section (and hide it from the configure menu)
@@ -1590,8 +1613,14 @@ class Plugin::Instance
   #   core sections use. A setting inherits the section's own `enabled` gate
   #   rather than declaring its own.
   # @yield [start_date:, end_date:, current_user:] block returning the section's
-  #   data hash, run inside the dashboard's parallel section loader.
+  #   data hash for the section's dedicated dashboard request.
   def register_admin_dashboard_section(id:, enabled: nil, settings: nil, &loader)
+    section_id = id.to_s
+    if !section_id.match?(/\A[a-zA-Z0-9_-]+\z/)
+      raise ArgumentError,
+            "Dashboard section id must contain only ASCII letters, digits, hyphens, and underscores"
+    end
+
     settings&.each_value do |setting|
       if !setting.respond_to?(:permit) || !setting.respond_to?(:validate)
         raise ArgumentError, "#{setting} must respond to .permit and .validate"
@@ -1599,7 +1628,12 @@ class Plugin::Instance
     end
 
     DiscoursePluginRegistry.register_admin_dashboard_section(
-      { id: id.to_s, enabled: enabled, settings: settings&.transform_keys(&:to_s), loader: loader },
+      {
+        id: section_id,
+        enabled: enabled,
+        settings: settings&.transform_keys(&:to_s),
+        loader: loader,
+      },
       self,
     )
   end
@@ -2059,23 +2093,6 @@ class Plugin::Instance
       ensure_directory(path)
       File.open(path, "w") { |f| f.write(contents) }
     end
-  end
-
-  def reloadable_patch(plugin = self)
-    if Rails.env.development? && defined?(ActiveSupport::Reloader)
-      unloaded = false
-      ActiveSupport::Reloader.before_class_unload { unloaded = true }
-      ActiveSupport::Reloader.to_prepare do
-        next if !unloaded
-
-        # reload the patch
-        yield plugin
-        unloaded = false
-      end
-    end
-
-    # apply the patch
-    yield plugin
   end
 
   def valid_locale?(custom_locale)

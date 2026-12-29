@@ -96,7 +96,6 @@ zh_CN:
         help: "将话题指定给自己"
       assign_mailer:
         never: "永不"
-        different_users: "仅当指定者和受理人是不同的用户时"
         always: "始终"
       reminders_frequency:
         description: "接收指定话题提醒的频率"

@@ -1,5 +1,57 @@
 import { parseBBCodeTag } from "./bbcode-block.js";
 
+const ASTERISK = 0x2a;
+
+function closeTagPositions(state, closeTag) {
+  let cache = state.bbcodeInlineCloseTags;
+
+  if (!cache) {
+    cache = new Map();
+    state.bbcodeInlineCloseTags = cache;
+  }
+
+  let positions = cache.get(closeTag);
+
+  if (!positions) {
+    positions = [];
+    let i = state.src.indexOf("[/");
+
+    while (i !== -1) {
+      if (state.src.slice(i, i + closeTag.length).toLowerCase() === closeTag) {
+        positions.push(i);
+      }
+      i = state.src.indexOf("[/", i + 1);
+    }
+
+    cache.set(closeTag, positions);
+  }
+
+  return positions;
+}
+
+function findCloseTag(state, closeTag, from) {
+  const positions = closeTagPositions(state, closeTag);
+  const last = state.posMax - closeTag.length;
+
+  let lo = 0;
+  let hi = positions.length;
+
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (positions[mid] < from) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+
+  if (lo < positions.length && positions[lo] <= last) {
+    return positions[lo];
+  }
+
+  return -1;
+}
+
 function tokenizeBBCode(state, silent, ruler) {
   let pos = state.pos;
 
@@ -22,7 +74,7 @@ function tokenizeBBCode(state, silent, ruler) {
     return false;
   }
 
-  let rule, i;
+  let rule;
 
   rule = ruleInfo.rule;
 
@@ -33,30 +85,17 @@ function tokenizeBBCode(state, silent, ruler) {
       return false;
     }
 
-    let closeTag = "[/" + tagInfo.tag + "]";
-    let found = false;
+    const closeTag = "[/" + tagInfo.tag + "]";
+    const closePos = findCloseTag(state, closeTag, state.pos + tagInfo.length);
 
-    // Jump straight to candidate closing tags ("[/...") instead of inspecting
-    // every character. The previous scan was re-run for every unclosed tag,
-    // making cooking quadratic in the content length.
-    i = state.src.indexOf("[/", state.pos + tagInfo.length);
-
-    while (i !== -1 && i <= state.posMax - closeTag.length) {
-      if (state.src.slice(i, i + closeTag.length).toLowerCase() === closeTag) {
-        found = true;
-        break;
-      }
-      i = state.src.indexOf("[/", i + 1);
-    }
-
-    if (!found) {
+    if (closePos === -1) {
       return false;
     }
 
-    let content = state.src.slice(state.pos + tagInfo.length, i);
+    let content = state.src.slice(state.pos + tagInfo.length, closePos);
 
     if (rule.replace(state, tagInfo, content)) {
-      state.pos = i + closeTag.length;
+      state.pos = closePos + closeTag.length;
       return true;
     } else {
       return false;
@@ -74,6 +113,7 @@ function tokenizeBBCode(state, silent, ruler) {
 
     state.delimiters.push({
       bbInfo: tagInfo,
+      pos,
       marker: "bb" + tagInfo.tag,
       open: !tagInfo.closing,
       close: !!tagInfo.closing,
@@ -84,6 +124,50 @@ function tokenizeBBCode(state, silent, ruler) {
 
     state.pos = pos + tagInfo.length;
     return true;
+  }
+}
+
+// In **[u]f[/u]**oo, markdown-it sees the closing bracket as punctuation.
+// Look through the tags only when the same run of asterisks wraps both
+// and there are no inner delimiters for those asterisks to pair with.
+function allowEmphasisAroundUnderline({ delimiters, src }) {
+  for (let i = 1; i < delimiters.length - 2; i++) {
+    const open = delimiters[i];
+    const close = delimiters[i + 1];
+    if (
+      open.bbInfo?.tag !== "u" ||
+      !open.open ||
+      close.bbInfo?.tag !== "u" ||
+      !close.close
+    ) {
+      continue;
+    }
+
+    const left = delimiters[i - 1];
+    const right = delimiters[i + 2];
+    if (
+      left.marker !== ASTERISK ||
+      right.marker !== ASTERISK ||
+      left.length !== right.length ||
+      left.token !== open.token - 1 ||
+      right.token !== close.token + 1 ||
+      (left.open && right.close)
+    ) {
+      continue;
+    }
+
+    const text = src.slice(open.pos + open.bbInfo.length, close.pos);
+    if (
+      (!left.open && !/^[\p{L}\p{N}]/u.test(text)) ||
+      (!right.close && !/[\p{L}\p{N}\p{M}]$/u.test(text))
+    ) {
+      continue;
+    }
+
+    for (let n = 0; n < left.length; n++) {
+      delimiters[i - 1 - n].open = true;
+      delimiters[i + 2 + n].close = true;
+    }
   }
 }
 
@@ -169,6 +253,11 @@ export function setup(helper) {
 
     md.inline.ruler.push("bbcode-inline", (state, silent) =>
       tokenizeBBCode(state, silent, ruler)
+    );
+    md.inline.ruler2.before(
+      "balance_pairs",
+      "bbcode-underline-emphasis",
+      allowEmphasisAroundUnderline
     );
     md.inline.ruler2.before("fragments_join", "bbcode-inline", processBBCode);
 

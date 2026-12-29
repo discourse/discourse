@@ -51,15 +51,21 @@ after_initialize do
     },
   )
 
-  require_relative "jobs/scheduled/update_scores_for_ten_days"
-  require_relative "jobs/scheduled/update_scores_for_today"
-  require_relative "jobs/regular/recalculate_scores"
-  require_relative "jobs/regular/recalculate_leaderboard_scores"
-  require_relative "jobs/regular/generate_leaderboard_positions"
-  require_relative "jobs/regular/refresh_leaderboard_positions"
-  require_relative "jobs/regular/delete_leaderboard_positions"
-  require_relative "jobs/regular/update_stale_leaderboard_positions"
-  require_relative "jobs/regular/regenerate_leaderboard_positions"
+  reloadable_patch do
+    %w[
+      jobs/scheduled/update_scores_for_ten_days
+      jobs/scheduled/update_scores_for_today
+      jobs/regular/recalculate_scores
+      jobs/regular/recalculate_leaderboard_scores
+      jobs/regular/generate_leaderboard_positions
+      jobs/regular/refresh_leaderboard_positions
+      jobs/regular/delete_leaderboard_positions
+      jobs/regular/update_stale_leaderboard_positions
+      jobs/regular/regenerate_leaderboard_positions
+    ].each do |file|
+      load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+  end
   require_relative "lib/discourse_gamification/directory_integration"
   require_relative "lib/discourse_gamification/guardian_extension"
   require_relative "lib/discourse_gamification/scorables/scorable"

@@ -14,6 +14,15 @@
 # model) have different rules to invites that are considered an "invite link",
 # (email IS NULL) on the Invite model.
 class InviteRedeemer
+  class CurrentRedemption < ActiveSupport::CurrentAttributes
+    attribute :email
+  end
+  private_constant :CurrentRedemption
+
+  def self.redemption_in_progress_for?(email)
+    CurrentRedemption.email == email.to_s.strip.downcase
+  end
+
   attr_reader :invite,
               :email,
               :username,
@@ -24,6 +33,7 @@ class InviteRedeemer
               :session,
               :email_token,
               :email_verified,
+              :invalidate_unverified_password,
               :redeeming_user
 
   def initialize(
@@ -37,6 +47,7 @@ class InviteRedeemer
     session: nil,
     email_token: nil,
     email_verified: false,
+    invalidate_unverified_password: false,
     redeeming_user: nil
   )
     @invite = invite
@@ -48,16 +59,56 @@ class InviteRedeemer
     @session = session
     @email_token = email_token
     @email_verified = email_verified
+    @invalidate_unverified_password = invalidate_unverified_password
     @redeeming_user = redeeming_user
 
     ensure_email_is_present!(email)
   end
 
-  def redeem
-    Invite.transaction do
-      if can_redeem_invite? && mark_invite_redeemed
-        process_invitation
-        invited_user
+  def redeem(delete_duplicates: true)
+    @delete_duplicates = delete_duplicates
+    CurrentRedemption.set(email: email.strip.downcase) do
+      Invite.transaction do
+        if can_redeem_invite? && mark_invite_redeemed
+          process_invitation
+          invited_user
+        end
+      end
+    end
+  end
+
+  def consume_private_topic_grant(topic_invite_id)
+    invite.with_lock("FOR UPDATE NOWAIT") do
+      return if !invite.is_email_invite? || !invite.email_matches?(email) || !invite.redeemable?
+      return if !email_ownership_verified?
+
+      consume_private_topic_grants(invite.topic_invites.where(id: topic_invite_id), notify: false)
+    end
+  end
+
+  def complete_private_topic_grants
+    return if !redeeming_user&.active?
+
+    invite.with_lock do
+      return if !invite.is_email_invite? || !invite.email_matches?(redeeming_user.email)
+      return if invite.expired? || invite.deleted_at?
+      return if !email_ownership_verified?
+
+      if !invite.redeemed?
+        deferred_topics = invite.topic_invites.where(deferred_recipient_id: redeeming_user.id)
+        consume_private_topic_grants(deferred_topics, notify: true)
+        return
+      end
+
+      record = InvitedUser.find_by(invite_id: invite.id, user_id: redeeming_user.id)
+      return if record.blank?
+
+      record.with_lock do
+        return if !record.private_topic_grants_pending
+
+        # Keep completion and its marker atomic so retries cannot recreate removed grants.
+        add_to_private_topics_if_invited(invite.topic_invites, notify: true)
+        record.update!(private_topic_grants_pending: false)
       end
     end
   end
@@ -95,9 +146,13 @@ class InviteRedeemer
     ip_address: nil,
     session: nil,
     email_token: nil,
-    email_verified: false
+    email_verified: false,
+    invalidate_unverified_password: false
   )
     raise Discourse::SiteArchived if SiteSetting.site_archived
+
+    email_token =
+      (invite.email_token if email == invite.email && invite.email_token_matches?(email_token))
 
     if email_verified && username.present?
       available_username = username
@@ -112,74 +167,96 @@ class InviteRedeemer
       available_username = UserNameSuggester.suggest(email)
     end
 
+    verified_by_invite_token =
+      invite.emailed_status != Invite.emailed_status_types[:not_required] &&
+        email == invite.email && invite.email_token.present? && email_token == invite.email_token
+
     signup_email = email.strip.downcase
-    user = User.where(staged: true).with_email(signup_email).first || User.new
-    authenticator = UserAuthenticator.new(user, session, require_password: false)
-    authenticator.unstage!(signup_email:) if user.staged?
-
-    user.attributes = {
-      email: email,
-      username: available_username,
-      name: name.presence || (email_verified ? user.name : available_username),
-      active: false,
-      trust_level: SiteSetting.default_invitee_trust_level,
-      ip_address: ip_address,
-      registration_ip_address: ip_address,
-    }
-
-    if (!SiteSetting.must_approve_users && SiteSetting.invite_only) ||
-         (SiteSetting.must_approve_users? && EmailValidator.can_auto_approve_user?(user.email))
-      ReviewableUser.set_approved_fields!(user, Discourse.system_user)
-    end
-
-    user_fields = UserField.where(show_on_signup: true).includes(:user_field_options)
-    if user_custom_fields.present? && user_fields.present?
-      field_params = user_custom_fields || {}
-      fields = user.custom_fields
-
-      user_fields.each do |f|
-        field_params[f.id.to_s] = nil if field_params[f.id.to_s] === "false"
-        field_val = UserCreator.clean_custom_field_values(f, field_params[f.id.to_s])
-        fields["#{User::USER_FIELD_PREFIX}#{f.id}"] = field_val[
-          0...UserField.max_length
-        ] if field_val.present?
+    User.transaction do
+      user = User.where(staged: true).with_email(signup_email).first
+      if user
+        user.lock!
+        if !user.staged? || !user.user_emails.where(email: signup_email).exists?
+          raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
+        end
+        authenticator = UserAuthenticator.new(user, session, require_password: false)
+        if (
+             email_verified || verified_by_invite_token ||
+               authenticator.authenticated?(email: email)
+           ) && user.unverified_registration?
+          user.user_password&.destroy!
+          user.association(:user_password).reset
+          user
+            .user_associated_accounts
+            .where.not(id: authenticator.authenticated_associated_account_id(email: email))
+            .destroy_all
+        end
+        authenticator.unstage!(signup_email:)
       end
-      user.custom_fields = fields
+      user ||= User.new
+      authenticator ||= UserAuthenticator.new(user, session, require_password: false)
+
+      user.attributes = {
+        email: email,
+        username: available_username,
+        name: name.presence || (email_verified ? user.name : available_username),
+        active: false,
+        trust_level: SiteSetting.default_invitee_trust_level,
+        ip_address: ip_address,
+        registration_ip_address: ip_address,
+      }
+
+      if (!SiteSetting.must_approve_users && SiteSetting.invite_only) ||
+           (SiteSetting.must_approve_users? && EmailValidator.can_auto_approve_user?(user.email))
+        ReviewableUser.set_approved_fields!(user, Discourse.system_user)
+      end
+
+      user_fields = UserField.where(show_on_signup: true).includes(:user_field_options)
+      if user_custom_fields.present? && user_fields.present?
+        field_params = user_custom_fields || {}
+        fields = user.custom_fields
+
+        user_fields.each do |f|
+          field_params[f.id.to_s] = nil if field_params[f.id.to_s] === "false"
+          field_val = UserCreator.clean_custom_field_values(f, field_params[f.id.to_s])
+          fields["#{User::USER_FIELD_PREFIX}#{f.id}"] = field_val[
+            0...UserField.max_length
+          ] if field_val.present?
+        end
+        user.custom_fields = fields
+      end
+
+      if (invite.moderator? && invite.invited_by.staff?) ||
+           InviteRedeemer.admin_invite_grantable?(invite)
+        user.moderator = true
+      end
+
+      if password
+        user.password = password
+        user.password_required!
+      end
+
+      if !authenticator.has_authenticator? && !SiteSetting.enable_local_logins
+        raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
+      end
+
+      authenticator.start
+
+      if authenticator.email_valid? && !authenticator.authenticated?
+        raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
+      end
+
+      user.save!
+      if !authenticator.finish
+        raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
+      end
+
+      if email_verified || verified_by_invite_token
+        user.activate(invalidate_unverified_password: invalidate_unverified_password)
+      end
+
+      User.find(user.id)
     end
-
-    if (invite.moderator? && invite.invited_by.staff?) ||
-         InviteRedeemer.admin_invite_grantable?(invite)
-      user.moderator = true
-    end
-
-    if password
-      user.password = password
-      user.password_required!
-    end
-
-    if !authenticator.has_authenticator? && !SiteSetting.enable_local_logins
-      raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
-    end
-
-    authenticator.start
-
-    if authenticator.email_valid? && !authenticator.authenticated?
-      raise ActiveRecord::RecordNotSaved.new(I18n.t("login.incorrect_username_email_or_password"))
-    end
-
-    user.save!
-    authenticator.finish
-
-    if email_verified ||
-         (
-           invite.emailed_status != Invite.emailed_status_types[:not_required] &&
-             email == invite.email && invite.email_token.present? &&
-             email_token == invite.email_token
-         )
-      user.activate
-    end
-
-    User.find(user.id)
   end
 
   def self.admin_invite_grantable?(invite)
@@ -250,6 +327,7 @@ class InviteRedeemer
         ip_address: ip_address,
         session: session,
         email_token: email_token,
+        invalidate_unverified_password: invalidate_unverified_password,
         email_verified: email_verified,
       )
     invited_user.send_welcome_message = false
@@ -259,6 +337,7 @@ class InviteRedeemer
 
   def process_invitation
     add_to_private_topics_if_invited
+    delete_duplicate_invites
     add_user_to_groups
     send_welcome_message
     notify_invitee
@@ -303,32 +382,115 @@ class InviteRedeemer
       invite.save!
     end
 
-    delete_duplicate_invites if @invited_user_record.present?
-
     @invited_user_record.present?
   end
 
-  def add_to_private_topics_if_invited
+  def add_to_private_topics_if_invited(topic_invites = TopicInvite.all, notify: false)
     # Should not happen because of ensure_email_is_present!, but better to cover bases.
     return if email.blank?
 
-    TopicInvite
+    # User-supplied signup addresses must not grant access before confirmation.
+    unless email_ownership_verified?
+      record_deferred_private_topic_grants
+      return
+    end
+
+    topic_invites
       .includes(:topic, invite: :invited_by)
       .joins(:invite)
       .joins(:topic)
       .where("topics.archetype = ?", Archetype.private_message)
-      .where("invites.email = ?", email)
+      .where("invites.email = ?", Email.downcase(email))
       .find_each do |topic_invite|
-        next if topic_invite.invite_id != invite.id && !topic_invite.invite.redeemable?
+        if topic_invite.invite_id != invite.id
+          next if !email_verified && !invited_user.active?
+          next if !topic_invite.invite.redeemable?
+        end
 
         topic = topic_invite.topic
         inviter = topic_invite.invite.invited_by
         next if inviter.blank? || !inviter.guardian.can_invite_to?(topic)
 
+        if topic_invite.invite_id != invite.id
+          InviteRedeemer.new(
+            invite: topic_invite.invite,
+            email:,
+            redeeming_user: invited_user,
+            email_verified: true,
+          ).consume_private_topic_grant(topic_invite.id)
+          next
+        end
+
         if !TopicAllowedUser.exists?(user_id: invited_user.id, topic_id: topic.id)
           TopicAllowedUser.create!(user_id: invited_user.id, topic_id: topic.id)
+          notify_private_topic_invitee(topic, inviter) if notify
         end
       end
+  end
+
+  def consume_private_topic_grants(topic_invites, notify:)
+    return if !topic_invites.exists?
+
+    add_to_private_topics_if_invited(topic_invites, notify:)
+    topic_invites.delete_all
+
+    # Any remaining permissions must be accepted through the source invite itself.
+    if invite.admin? || invite.moderator? || invite.groups.exists? || invite.topic_invites.exists?
+      return
+    end
+
+    invite.invited_users.create!(user: invited_user, redeemed_at: Time.zone.now)
+    invite.increment!(:redemption_count)
+  end
+
+  def notify_private_topic_invitee(topic, inviter)
+    return if !invited_user.guardian.can_see?(topic)
+
+    topic.create_invite_notification!(invited_user, Notification.types[:invited_to_topic], inviter)
+  rescue Topic::NotAllowed
+    # A muted or ignored inviter should not prevent the recipient from confirming their email.
+    nil
+  end
+
+  def record_deferred_private_topic_grants
+    record_other_private_topic_grants
+    return if invite.is_invite_link? || !private_topic_invites.where(invite_id: invite.id).exists?
+
+    record =
+      @invited_user_record || InvitedUser.find_by(invite_id: invite.id, user_id: invited_user.id)
+    record&.update!(private_topic_grants_pending: true)
+  end
+
+  def record_other_private_topic_grants
+    Invite
+      .where(id: private_topic_invites.select(:invite_id))
+      .where.not(id: invite.id)
+      .find_each do |pm_invite|
+        pm_invite.with_lock("FOR UPDATE NOWAIT") do
+          next unless pm_invite.redeemable?
+
+          private_topic_invites.where(
+            invite_id: pm_invite.id,
+            deferred_recipient_id: nil,
+          ).update_all(deferred_recipient_id: invited_user.id)
+        end
+      end
+  end
+
+  def private_topic_invites
+    TopicInvite
+      .joins(:topic, :invite)
+      .where("topics.archetype = ?", Archetype.private_message)
+      .where("invites.email = ?", Email.downcase(email))
+  end
+
+  def email_ownership_verified?
+    return true if email_verified || invite.email_token_matches?(email_token)
+    return false if !invited_user.active? || !invited_user.email.casecmp?(email)
+    return true if invited_user.single_sign_on_record.nil?
+
+    # Provider activation can leave a different, unverified local address in place.
+    invited_user.email_tokens.where(email: email, confirmed: true).exists?
   end
 
   def add_user_to_groups
@@ -358,13 +520,16 @@ class InviteRedeemer
   end
 
   def delete_duplicate_invites
+    return if !@delete_duplicates || (invite.is_email_invite? && !email_ownership_verified?)
+
     # Should not happen because of ensure_email_is_present!, but better to cover bases.
     return if email.blank? || invite.is_invite_link?
+    return if !email_verified && !invited_user.active?
 
     Invite
       .where("invites.max_redemptions_allowed = 1")
       .joins("LEFT JOIN invited_users ON invites.id = invited_users.invite_id")
-      .where("invited_users.user_id IS NULL")
+      .where("invited_users.id IS NULL")
       .where("invites.email = ? AND invites.id != ?", email, invite.id)
       .delete_all
   end

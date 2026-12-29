@@ -254,6 +254,7 @@
     }
 
     .combo-box:not(#postTime),
+    .d-select:not(#postTime),
     .control-group,
     .multi-select {
       width: 100%;
@@ -261,6 +262,7 @@
 
       .d-date-input,
       input[type="number"],
+      .d-select,
       .select-kit {
         margin-bottom: 0;
       }
@@ -440,7 +442,7 @@
   .blurb {
     font-size: var(--font-0);
     line-height: var(--line-height-large);
-    color: var(--primary-medium);
+    color: var(--token-color-text-subtle);
 
     .date {
       color: var(--primary-high);
@@ -463,7 +465,7 @@
   }
 
   a.search-link.visited .topic-title {
-    color: var(--primary-medium);
+    color: var(--title-color--read);
   }
 
   .search-link {

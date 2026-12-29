@@ -93,7 +93,7 @@ acceptance("Blog review management", function (needs) {
       return response(204);
     });
     await visit(TOPIC_URL);
-    await click(".blog-publication-panel__menu-trigger");
+    await click(".blog-publication-panel__preview-menu-trigger");
     await click(".blog-publication-panel__share-for-review");
     assert
       .dom(".blog-reviews")
@@ -156,7 +156,7 @@ acceptance("Blog review management", function (needs) {
       },
     ];
     await visit(TOPIC_URL);
-    await click(".blog-publication-panel__menu-trigger");
+    await click(".blog-publication-panel__preview-menu-trigger");
     await click(".blog-publication-panel__share-for-review");
     assert
       .dom('[data-review-id="4"] .blog-reviews__status')

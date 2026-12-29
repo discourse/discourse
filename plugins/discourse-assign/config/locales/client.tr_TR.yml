@@ -89,7 +89,6 @@ tr_TR:
         help: "Konuyu kendinize atayın"
       assign_mailer:
         never: "Asla"
-        different_users: "Yalnızca atanan ve vekil kullanıcılar farklıysa"
         always: "Her zaman"
       reminders_frequency:
         description: "Atanan konu hatırlatıcılarını alma sıklığı"

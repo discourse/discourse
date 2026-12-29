@@ -17,7 +17,7 @@ es:
     unassign_on_close: "Desasignar automáticamente los temas cuando se cierren. NOTA: No se creará una publicación para avisar del cambio"
     reassign_on_open: "Cuando se abre un tema se reasignan los usuarios/grupos previamente asignados"
     invite_on_assign: "Cuando se asigna un mensaje personal a un usuario o grupo, invítale al MP si aún no es participante."
-    assign_mailer: "Cuándo enviar notificaciones por correo electrónico de asignaciones."
+    assign_mailer: "Valor por defecto de cuándo se envían correos electrónicos a los usuarios sobre los temas y publicaciones que se les han asignado. Los usuarios pueden cambiarlo en sus preferencias de correo electrónico."
     remind_assigns: "Recordar a los usuarios sobre asignaciones pendientes."
     remind_assigns_frequency: "Frecuencia para recordar a los usuarios sobre los temas asignados."
     pending_assign_reminder_threshold: "Número de asignaciones pendientes que activa una notificación de recordatorio."
@@ -82,6 +82,9 @@ es:
 
       Si te interesa, haz clic en el siguiente enlace:
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "No enviarme correos electrónicos cuando se me asigne un tema o una publicación"
   pending_assigns_reminder:
     title: "Tienes %{pending_assignments} asignaciones pendientes"
     body: |

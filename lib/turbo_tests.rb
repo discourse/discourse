@@ -2,25 +2,40 @@
 
 require "bundler/setup"
 
-require "open3"
 require "fileutils"
 require "json"
+require "open3"
+require "pg"
 require "rspec"
-require "rails"
-require File.expand_path("../../config/environment", __FILE__)
+require "active_support/core_ext/hash/keys"
+require "active_support/core_ext/object/blank"
 
 require "parallel_tests"
-require "parallel_tests/rspec/runner"
 
-require "./lib/turbo_tests/reporter"
-require "./lib/turbo_tests/runner"
-require "./lib/turbo_tests/telemetry"
-require "./lib/turbo_tests/json_rows_formatter"
-require "./lib/turbo_tests/documentation_formatter"
+module TurboTests
+  ROOT = Pathname.new(File.expand_path("..", __dir__))
+end
+
+require_relative "turbo_tests/base_formatter"
+require_relative "turbo_tests/flaky/failed_example"
+require_relative "turbo_tests/flaky/failures_logger_formatter"
+require_relative "turbo_tests/flaky/flaky_detector_formatter"
+require_relative "turbo_tests/flaky/manager"
+require_relative "turbo_tests/process_session"
+require_relative "turbo_tests/progress_formatter"
+require_relative "turbo_tests/reporter"
+require_relative "turbo_tests/runner"
+require_relative "turbo_tests/telemetry"
+require_relative "turbo_tests/verbose_formatter"
 
 RSpec.configure do |config|
   # this is an unusual config option because it is used by the formatter, not just the runner
   config.full_cause_backtrace = true
+  if ENV["DISCOURSE_INCLUDE_GEMS_IN_RSPEC_BACKTRACE"] != "1"
+    config.backtrace_exclusion_patterns += [
+      %r{\A#{Regexp.escape(TurboTests::ROOT.join("lib/turbo_tests").to_s)}/},
+    ]
+  end
 end
 
 module TurboTests

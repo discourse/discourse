@@ -1,5 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import {
+  blur,
   click,
   fillIn,
   focus,
@@ -92,6 +93,53 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert
       .dom(".date-picker")
       .hasAttribute("min", "", "the bound is dropped with the relative date");
+  });
+
+  test("commits a calendar date before the minimum as the minimum", async function (assert) {
+    const onChange = sinon.spy();
+    const min = moment("2025-06-10");
+
+    await render(
+      <template>
+        <DDateInput
+          @format="YYYY-MM-DD"
+          @onChange={{onChange}}
+          @relativeDate={{min}}
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+    await fillIn(".date-picker", "2025-06-01");
+
+    assert.deepEqual(
+      onChange.args.map(([day]) => day?.format("YYYY-MM-DD")),
+      ["2025-06-10"]
+    );
+    assert.dom(".date-picker").hasValue("2025-06-10");
+  });
+
+  test("commits a native date before the minimum as the minimum on blur", async function (assert) {
+    const onChange = sinon.spy();
+    const min = moment("2025-06-10");
+
+    await render(
+      <template>
+        <DDateInput
+          @onChange={{onChange}}
+          @relativeDate={{min}}
+          @useNativePicker={{true}}
+        />
+      </template>
+    );
+    await fillIn(".date-picker", "2025-06-01");
+    assert.true(onChange.notCalled, "typing doesn't report it");
+
+    await blur(".date-picker");
+    assert.deepEqual(
+      onChange.args.map(([day]) => day?.format("YYYY-MM-DD")),
+      ["2025-06-10"]
+    );
+    assert.dom(".date-picker").hasValue("2025-06-10");
   });
 
   test("clears the input for an empty or invalid date", async function (assert) {

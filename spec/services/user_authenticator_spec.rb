@@ -61,6 +61,29 @@ RSpec.describe UserAuthenticator do
       expect(group.usernames).not_to include(user.username)
     end
 
+    it "does not link an unverified provider after email activation" do
+      user = Fabricate(:user, email: "user53@discourse.org", active: false)
+      user.user_password.destroy!
+      session = { authentication: github_auth(false) }
+      activated = false
+      allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
+        if !activated
+          activated = true
+          token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
+          EmailToken.confirm(
+            token.token,
+            scope: EmailToken.scopes[:email_login],
+            invalidate_unverified_password: true,
+          )
+        end
+        lock.call(*args)
+      end
+
+      expect(UserAuthenticator.new(user, session).finish).to eq(false)
+      expect(UserAssociatedAccount.where(user:, provider_name: "github")).not_to exist
+      expect(user.reload).to be_active
+    end
+
     it "doesn't confirm email if it was changed" do
       user = Fabricate(:user, email: "changed@discourse.org")
 

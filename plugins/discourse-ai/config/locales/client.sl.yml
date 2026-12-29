@@ -39,16 +39,14 @@ sl:
               label: "Odgovori"
     discourse_ai:
       review_assessment:
+        show_details: "Podrobnosti"
+        action: "Dejanje"
         outcome_spam: "Neželeno"
         outcome_inappropriate: "Neprimerno"
       review_bulk:
         refresh: "Osveži"
-        columns:
-          user: "Uporabnik"
-          reason: "Razlog"
-          created: "Ustvarjeno"
-          status: "Status"
       review_scan:
+        all: "Vsi"
         pagination:
           previous: "Prejšnja"
           next: "Naprej"
@@ -306,7 +304,6 @@ sl:
           relevance: "Pomembnosti"
         primary_badge: "Primarna"
         activity:
-          views: "Ogledov"
           posts: "Prispevki"
           topics: "Tem"
           participant_posts:

@@ -38,15 +38,13 @@ sr:
               label: "Odgovori"
     discourse_ai:
       review_assessment:
+        show_details: "Detalji"
+        action: "Akcije"
         outcome_spam: "Nepoželjno"
       review_bulk:
         refresh: "Osveži"
-        columns:
-          user: "Korisnik"
-          reason: "Razlog"
-          created: "Napravljeno"
-          status: "Status"
       review_scan:
+        all: "Sve"
         pagination:
           previous: "Prethodno"
           next: "Dalje"
@@ -274,7 +272,6 @@ sr:
           relevance: "Relevantnost"
         primary_badge: "Primarna"
         activity:
-          views: "Pregledi"
           posts: "Poruka"
           topics: "Teme"
           top_topics: "Top teme"

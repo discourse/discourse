@@ -51,12 +51,12 @@
 
     .anon & {
       a.title:visited:not(.badge-notification) {
-        color: var(--primary-medium);
+        color: var(--title-color--read);
       }
     }
 
     a.title.visited:not(.badge-notification) {
-      color: var(--primary-medium);
+      color: var(--title-color--read);
     }
 
     .top-row {

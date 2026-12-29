@@ -160,10 +160,12 @@ after_initialize do
     end
   end
 
-  UserAvatar.register_custom_user_gravatar_email_hash(
-    DiscourseNarrativeBot::BOT_USER_ID,
-    "discobot@discourse.org",
-  )
+  reloadable_patch do
+    UserAvatar.register_custom_user_gravatar_email_hash(
+      DiscourseNarrativeBot::BOT_USER_ID,
+      "discobot@discourse.org",
+    )
+  end
 
   on(:system_message_sent) do |args|
     next if !SiteSetting.discourse_narrative_bot_enabled
@@ -204,5 +206,5 @@ after_initialize do
     profile.update!(bio_raw: new_bio)
   end
 
-  PostGuardian.prepend(DiscourseNarrativeBot::PostGuardianExtension)
+  reloadable_patch { PostGuardian.prepend(DiscourseNarrativeBot::PostGuardianExtension) }
 end

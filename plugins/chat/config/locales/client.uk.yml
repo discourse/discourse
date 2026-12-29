@@ -203,7 +203,6 @@ uk:
       email_frequency:
         description: "Ми надішлемо вам листа, якщо не бачили вас протягом останніх 15 хвилин."
         never: "Ніколи"
-        title: "Напишіть мені, коли мені надішлють пряме повідомлення в чаті або груповий чат"
         when_away: "Тільки коли офлайн"
       header_indicator_preference:
         title: "Показувати індикатор активності в заголовку"
@@ -928,8 +927,13 @@ uk:
       command_center:
         group: "Чат"
         channel_subtitle: "Канал чату"
+        dm_subtitle: "Приватне повідомлення"
         new_message: "Нове повідомлення в чаті"
+        toggle_drawer: "Перемикання панелі чату"
+        chat_with_user: "Спілкуйтеся з @%{username}"
         chat_with_group: "Чат з %{group}"
+        user_cannot_chat: "Чат недоступний для @%{username}."
+        group_cannot_chat: "Чат недоступний для %{group}."
     notifications:
       chat_invitation: "запросив вас приєднатися до каналу чату"
       chat_invitation_html: "<span>%{username}</span> <span>запросив вас приєднатися до каналу чату</span>"
@@ -993,6 +997,7 @@ uk:
           composer_bold: "%{shortcut} Жирний (лише в редакторі)"
           composer_italic: "%{shortcut} Курсив (лише в редакторі)"
           composer_code: "%{shortcut} Код (тільки в редакторі)"
+          composer_formatting_bar: "%{shortcut} Перемикання панелі форматування (лише для редактора текстів)"
           drawer_toggle: "%{shortcut} Перемикання панелі чату"
           drawer_close: "%{shortcut} Закрийте панель чату"
           mark_all_channels_read: "%{shortcut} Позначити всі канали як прочитані"

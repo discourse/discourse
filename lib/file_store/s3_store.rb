@@ -233,10 +233,9 @@ module FileStore
       return url if SiteSetting.Upload.s3_cdn_url.blank?
       schema = url[%r{\A(https?:)?//}, 1]
       folder = s3_bucket_folder_path.nil? ? "" : "#{s3_bucket_folder_path}/"
-      url.sub(
-        File.join("#{schema}#{absolute_base_url}", folder),
-        File.join(SiteSetting.Upload.s3_cdn_url, "/"),
-      )
+      url.sub(File.join("#{schema}#{absolute_base_url}", folder)) do
+        File.join(SiteSetting.Upload.s3_cdn_url, "/")
+      end
     end
 
     def signed_url_for_path(

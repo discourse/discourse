@@ -32,6 +32,11 @@ export default class AdminPluginsDiscourseSubscriptionsProductsShowPlansShowCont
     return this.model?.plan?.metadata?.group_name || "no-group";
   }
 
+  @computed("model.plan.metadata.group_name")
+  get heldGroupName() {
+    return this.model?.plan?.metadata?.group_name || null;
+  }
+
   @computed("model.groups")
   get availableGroups() {
     return [

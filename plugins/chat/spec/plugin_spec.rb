@@ -442,4 +442,59 @@ describe Chat do
       end
     end
   end
+
+  describe "chat-reply presence channel audience" do
+    fab!(:category)
+    fab!(:channel) { Fabricate(:category_channel, chatable: category) }
+
+    before do
+      SiteSetting.chat_enabled = true
+      SiteSetting.enable_public_channels = true
+      SiteSetting.chat_allowed_groups = "1|2|#{Group::AUTO_GROUPS[:trust_level_1]}"
+      PresenceChannel.clear_all!
+    end
+
+    after { PresenceChannel.clear_all! }
+
+    it "uses the chat audience for a public category channel" do
+      config = PresenceChannel.new("/chat-reply/#{channel.id}").config
+
+      expect(config.public).to eq(false)
+      expect(config.allowed_group_ids).to contain_exactly(*Chat.message_bus_allowed_group_ids)
+      expect(config.allowed_user_ids).to be_nil
+    end
+
+    it "maps everyone to a logged-in audience" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+
+      config = PresenceChannel.new("/chat-reply/#{channel.id}").config
+
+      expect(config.public).to eq(false)
+      expect(config.allowed_group_ids).to include(Group::AUTO_GROUPS[:trust_level_0])
+      expect(config.allowed_group_ids).not_to include(Group::AUTO_GROUPS[:anonymous_users])
+    end
+
+    it "intersects the category permissions with the chat audience for a read-restricted category channel" do
+      restricted_channel = Fabricate(:private_category_channel)
+      config = PresenceChannel.new("/chat-reply/#{restricted_channel.id}").config
+
+      expect(config.public).to eq(false)
+      expect(config.allowed_group_ids).to contain_exactly(*restricted_channel.allowed_group_ids)
+      expect(config.required_group_ids).to contain_exactly(*Chat.message_bus_allowed_group_ids)
+      expect(config.publish_group_ids).to contain_exactly(
+        *restricted_channel.allowed_group_ids.map do |group_id|
+          "chat-restricted-category-group-#{group_id}"
+        end,
+      )
+    end
+
+    it "keeps direct message channels limited to their participants" do
+      direct_message_channel = Fabricate(:direct_message_channel)
+      config = PresenceChannel.new("/chat-reply/#{direct_message_channel.id}").config
+
+      expect(config.public).to eq(false)
+      expect(config.allowed_group_ids).to be_nil
+      expect(config.allowed_user_ids).to contain_exactly(*direct_message_channel.chatable.user_ids)
+    end
+  end
 end

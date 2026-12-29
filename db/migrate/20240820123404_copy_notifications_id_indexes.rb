@@ -20,7 +20,7 @@ class CopyNotificationsIdIndexes < ActiveRecord::Migration[7.0]
     results.each do |res|
       indexname, indexdef = res["indexname"], res["indexdef"]
 
-      indexdef = indexdef.gsub(/\b#{indexname}\b/, "#{indexname}_bigint")
+      indexdef = indexdef.gsub(/\b#{indexname}\b/, "#{indexname}_bigint") # rubocop:disable Discourse/NoDynamicGsubReplacement
       indexdef =
         indexdef.gsub(
           /\bCREATE (UNIQUE )?INDEX\b/,

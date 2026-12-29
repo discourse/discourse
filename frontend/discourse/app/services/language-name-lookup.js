@@ -5,10 +5,27 @@ import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 export default class LanguageNameLookup extends Service {
   @service siteSettings;
 
+  /**
+   * The site's record for a locale. A locale the site doesn't know, such as one it once translated
+   * to, is named by its code.
+   *
+   * @param {string} locale
+   * @returns {{ value: string, name: string, localized_name: string, native_name: string }}
+   */
+  findLocale(locale) {
+    return (
+      this.siteSettings.available_locales.find(
+        ({ value }) => value === locale
+      ) ?? {
+        value: locale,
+        name: locale,
+        localized_name: locale,
+        native_name: locale,
+      }
+    );
+  }
+
   getLanguageName(locale) {
-    const name = this.siteSettings.available_locales.find(
-      ({ value }) => value === locale
-    )?.name;
-    return name || locale;
+    return this.findLocale(locale).name || locale;
   }
 }

@@ -1236,7 +1236,7 @@ RSpec.describe PostGuardian do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}|#{group.id}"
 
       regular_post = post
-      whisper_post = Fabricate(:post, post_type: Post.types[:whisper])
+      whisper_post = Fabricate(:whisper)
 
       anon_guardian = Guardian.new
       expect(anon_guardian.can_see?(regular_post)).to eq(true)
@@ -1247,7 +1247,7 @@ RSpec.describe PostGuardian do
       expect(regular_guardian.can_see?(regular_post)).to eq(true)
       expect(regular_guardian.can_see?(whisper_post)).to eq(false)
 
-      regular_whisper = Fabricate(:post, post_type: Post.types[:whisper], user: regular_user)
+      regular_whisper = Fabricate(:whisper, user: regular_user)
       expect(regular_guardian.can_see?(regular_whisper)).to eq(false)
 
       mod_guardian = Guardian.new(Fabricate(:moderator))
@@ -1586,9 +1586,8 @@ RSpec.describe PostGuardian do
       restricted = Fabricate(:private_category, group: group)
       private_post =
         Fabricate(
-          :post,
-          topic: Fabricate(:topic, category: restricted),
-          post_type: Post.types[:whisper],
+          :whisper,
+          topic: Fabricate(:topic_with_op, category: restricted),
           hidden: true,
           deleted_at: Time.current,
         )

@@ -2,7 +2,7 @@
 
 require "rotp"
 
-shared_examples "login scenarios" do
+describe "Login" do
   let(:login_form) { PageObjects::Pages::Login.new }
   let(:activate_account) { PageObjects::Pages::ActivateAccount.new }
   let(:user_preferences_security_page) { PageObjects::Pages::UserPreferencesSecurity.new }
@@ -451,16 +451,6 @@ shared_examples "login scenarios" do
 
       expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
-  end
-end
-
-describe "Login" do
-  context "when desktop" do
-    include_examples "login scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "login scenarios"
   end
 end
 

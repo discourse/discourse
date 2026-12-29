@@ -99,16 +99,14 @@ el:
               description: "Προαιρετικό προσαρμοσμένο μήνυμα για αποστολή στον συντάκτη"
     discourse_ai:
       review_assessment:
+        show_details: "Λεπτομέρειες"
+        action: "Ενέργεια"
         outcome_spam: "Ανεπιθύμητα"
         outcome_inappropriate: "Ανάρμοστο"
       review_bulk:
         refresh: "Ανανέωση"
-        columns:
-          user: "Χρήστης"
-          reason: "Αιτία"
-          created: "Δημιουργήθηκε"
-          status: "Κατάσταση"
       review_scan:
+        all: "Όλα"
         pagination:
           previous: "Προηγούμενο"
           next: "Επόμενο"
@@ -441,7 +439,6 @@ el:
         promote_to_tag:
           tag_name: "Όνομα ετικέτας"
         activity:
-          views: "Προβολές"
           posts: "Αναρτήσεις"
           topics: "Θέματα"
           neutral: "Ουδέτερο"

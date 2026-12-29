@@ -32,6 +32,3 @@ lv:
     chat_approval:
       default_approve_label: "Apstiprināt"
       default_deny_label: "Atteikt"
-  unsubscribe:
-    chat_summary:
-      never: Nekad

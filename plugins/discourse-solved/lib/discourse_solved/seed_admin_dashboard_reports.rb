@@ -18,7 +18,7 @@ module DiscourseSolved
 
     def self.solved_in_use?
       SiteSetting.allow_solved_on_all_topics ||
-        ::CategoryCustomField.where(name: "enable_accepted_answers", value: "true").exists?
+        DiscourseSolved::CategorySetting.where(enable_accepted_answers: true).exists?
     end
     private_class_method :solved_in_use?
   end

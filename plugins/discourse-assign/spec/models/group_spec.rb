@@ -6,7 +6,7 @@ RSpec.describe Group do
   before { SiteSetting.assign_enabled = true }
 
   describe "Tracking changes that could affect the allow assign on groups site setting" do
-    let(:removed_group_setting) { "3|4" }
+    let(:removed_group_setting) { "3|10" }
     let(:group_attribute) { group.id }
 
     it "removes the group from the setting when the group gets destroyed" do
@@ -26,7 +26,7 @@ RSpec.describe Group do
     end
 
     it "removes the group from the list when it is on the middle of the list" do
-      allowed_groups = "3|#{group_attribute}|4"
+      allowed_groups = "3|#{group_attribute}|10"
       SiteSetting.assign_allowed_on_groups = allowed_groups
 
       group.destroy!

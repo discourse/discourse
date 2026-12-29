@@ -11,38 +11,62 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
   let(:topic_list) { PageObjects::Components::TopicList.new }
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
+  def return_home
+    logo = PageObjects::Components::Logo.new
+    logo.link_visible? ? logo.click : visit("/")
+  end
+
   read_topics = (skip_examples & %i[topics topics:read]).empty?
   reply_to_topic = (skip_examples & %i[topics topics:reply]).empty?
   create_topic = (skip_examples & %i[topics topics:create]).empty?
   like_post = skip_examples.exclude?(:likes)
+  test_login = skip_examples.exclude?(:login)
+  test_profile = skip_examples.exclude?(:profile)
+  quick_search = (skip_examples & %i[search search:quick_search]).empty?
+  full_page_search = (skip_examples & %i[search search:full_page]).empty?
+  test_search = full_page_search || quick_search
+  topic_actions = read_topics || like_post || reply_to_topic
+  has_logged_in_steps = test_profile || topic_actions || create_topic || test_search
 
-  if skip_examples.exclude?(:login)
-    let(:login_form) { PageObjects::Pages::Login.new }
+  fab!(:profile_user, :user) if test_profile
 
-    it "logs in from the visible header login button" do
-      EmailToken.confirm(Fabricate(:email_token, user: active_user).token)
+  let(:login_form) { PageObjects::Pages::Login.new } if test_login
+  let(:user_menu) { PageObjects::Components::UserMenu.new } if test_profile
+  let(:search_page) { PageObjects::Pages::Search.new } if test_search
 
-      visit("/")
-      expect(page).to have_css("header .login-button", visible: true)
-      login_form.open_from_header
-      login_form.fill(username: active_user.username, password: "secure_password").click_login
-      expect(page).to have_css(".current-user", visible: true)
+  def run_search(full_page:, quick:)
+    visit(full_page ? "/search" : "/")
+
+    if full_page
+      search_page.type_in_search(topics.first.title)
+      search_page.click_search_button
+      expect(search_page).to have_search_result
+    end
+
+    if quick
+      return_home if full_page
+      search_page.click_search_icon
+      search_page.type_in_search_menu(topics.first.title)
+      search_page.click_search_menu_link
+      expect(search_page).to have_topic_title_for_first_search_result(topics.first.title)
     end
   end
 
-  it(
-    (
-      if read_topics
-        "loads the expected plugin scripts and browses topics as a guest"
-      else
-        "loads the expected plugin scripts as a guest"
-      end
-    ),
-  ) do
+  example_title =
+    if test_login || has_logged_in_steps
+      "supports core features as a guest and while logged in"
+    else
+      "loads the expected plugin scripts as a guest"
+    end
+
+  it example_title do
+    UserStat.where(user_id: profile_user.id).update_all(post_count: 1) if test_profile
+
     enabled_plugins = Discourse.plugins.filter(&:enabled?)
 
     visit("/")
     expect(page).to have_css("div.discourse-root", visible: :all) # Themes might hide it
+    expect(page).to have_css("header .login-button", visible: true) if test_login
 
     plugin_script_tags =
       page
@@ -66,30 +90,73 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       sidebar.find_section("categories").click_link(category.name)
       expect(topic_list).to have_topics(count: 3)
 
-      visit("/")
+      return_home
       expect(topic_list).to have_topics(count: 4)
       click_on(topics.first.title)
       expect(topic_page).to have_topic_title(topics.first.title)
       expect(page).to have_content(topics.first.first_post.raw)
     end
-  end
 
-  topic_actions = [
-    ("browses topics" if read_topics),
-    ("likes a post" if like_post),
-    ("replies in a topic" if reply_to_topic),
-  ].compact
+    default_welcome_banner = false
+    if test_search
+      with_search_indexer_enabled { topics.each { SearchIndexer.index(it, force: true) } }
+      if quick_search
+        default_welcome_banner =
+          SiteSetting.theme_site_settings[Theme.find_default.id][:enable_welcome_banner]
+        if default_welcome_banner
+          Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: false)
+        end
+      end
 
-  if topic_actions.any?
-    it "#{topic_actions.to_sentence} while logged in" do
+      run_search(full_page: full_page_search, quick: quick_search)
+
+      if quick_search && default_welcome_banner
+        Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: true)
+      end
+    end
+
+    if test_profile
+      visit("/u/#{profile_user.username}/summary")
+      expect(page).to have_content(profile_user.name)
+      expect(page).to have_content("Activity")
+    end
+
+    if test_login
+      active_user.activate
+      expect(page).to have_css("header .login-button", visible: true)
+      login_form.open_from_header
+      login_form.fill(username: active_user.username, password: "secure_password").click_login
+      expect(page).to have_css(".current-user", visible: true)
+    elsif has_logged_in_steps
       sign_in(active_user)
-      visit("/")
+      if test_profile
+        visit("/u/#{profile_user.username}/summary")
+      elsif topic_actions || create_topic
+        visit("/")
+      end
+    end
+
+    if test_profile
+      expect(page).to have_current_path("/u/#{profile_user.username}/summary")
+      expect(page).to have_content(profile_user.name)
+      expect(page).to have_css(
+        ".compose-pm[aria-label='#{I18n.t("js.user.private_message_user", username: profile_user.username)}']",
+      )
+
+      user_menu.open.click_profile_tab.click_summary
+      expect(page).to have_current_path("/u/#{active_user.username}/summary")
+      expect(page).to have_content(active_user.name)
+      expect(page).to have_content("Preferences")
+    end
+
+    if topic_actions
+      visit("/") if test_profile || read_topics || test_search
 
       if read_topics
         expect(topic_list).to have_topics(count: 4)
         sidebar.find_section("categories").click_link(category.name)
         expect(topic_list).to have_topics(count: 3)
-        visit("/")
+        return_home
         expect(topic_list).to have_topics(count: 4)
       end
 
@@ -109,97 +176,37 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         send_keys("This is a long enough reply.")
         expect(page).to have_css(".d-editor-preview p", visible: true)
         within(".save-or-cancel") { click_button("Reply") }
-        expect(page).to have_content("This is a long enough reply.")
+        expect(topic_page).to have_post_content(
+          post_number: 2,
+          content: "This is a long enough reply.",
+        )
       end
     end
-  end
 
-  if create_topic
-    it "creates a new topic from the topic list" do
-      sign_in(active_user)
-      visit("/")
+    if create_topic
+      if topic_actions
+        return_home
+      elsif test_profile || test_search
+        visit("/")
+      end
 
       find("#create-topic", visible: true).click
       composer.fill_title("This is a new topic")
       composer.fill_content("This is a long enough sentence.")
       expect(page).to have_css(".d-editor-preview p", visible: true)
       within(".save-or-cancel") { click_button("Create Topic") }
-      expect(page).to have_content("This is a new topic")
-      expect(page).to have_content("This is a long enough sentence.")
+      expect(topic_page).to have_topic_title("This is a new topic")
+      expect(topic_page).to have_post_content(
+        post_number: 1,
+        content: "This is a long enough sentence.",
+      )
     end
-  end
 
-  if skip_examples.exclude?(:profile)
-    describe "User profile" do
-      fab!(:user)
-      let(:user_menu) { PageObjects::Components::UserMenu.new }
-
-      before { UserStat.update_all(post_count: 1) }
-
-      it "sees a user's profile and Activity tab while logged out" do
-        visit("/u/#{user.username}/summary")
-        expect(page).to have_content(user.name)
-        expect(page).to have_content("Activity")
-      end
-
-      it "views another user's profile and then their own while logged in" do
-        sign_in(active_user)
-        visit("/u/#{user.username}/summary")
-        expect(page).to have_content(user.name)
-        expect(page).to have_css(
-          ".compose-pm[aria-label='#{I18n.t("js.user.private_message_user", username: user.username)}']",
-        )
-
-        user_menu.open.click_profile_tab.click_summary
-        expect(page).to have_current_path("/u/#{active_user.username}/summary")
-        expect(page).to have_content(active_user.name)
-        expect(page).to have_content("Preferences")
-      end
-    end
-  end
-
-  quick_search = (skip_examples & %i[search search:quick_search]).empty?
-  full_page_search = (skip_examples & %i[search search:full_page]).empty?
-  search_types = [("the full page" if full_page_search), ("quick search" if quick_search)].compact
-
-  if search_types.any?
-    describe "Search" do
-      let(:search_page) { PageObjects::Pages::Search.new }
-
-      before do
-        SearchIndexer.enable
-        topics.each { SearchIndexer.index(it, force: true) }
+    if test_search
+      if quick_search && default_welcome_banner
         Fabricate(:theme_site_setting_with_service, name: "enable_welcome_banner", value: false)
       end
-
-      after { SearchIndexer.disable }
-
-      search_flow =
-        proc do
-          visit(full_page_search ? "/search" : "/")
-
-          if full_page_search
-            search_page.type_in_search(topics.first.title)
-            search_page.click_search_button
-            expect(search_page).to have_search_result
-          end
-
-          if quick_search
-            visit("/") if full_page_search
-            search_page.click_search_icon
-            search_page.type_in_search_menu(topics.first.title)
-            search_page.click_search_menu_link
-            expect(search_page).to have_topic_title_for_first_search_result(topics.first.title)
-          end
-        end
-
-      it "searches using #{search_types.to_sentence} while logged out", &search_flow
-
-      context "while logged in" do
-        before { sign_in(active_user) }
-
-        it "searches using #{search_types.to_sentence}", &search_flow
-      end
+      run_search(full_page: full_page_search, quick: quick_search)
     end
   end
 end

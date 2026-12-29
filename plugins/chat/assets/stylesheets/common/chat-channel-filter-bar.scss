@@ -1,31 +1,61 @@
+@use "lib/viewport";
+
 .chat-channel__filter-bar {
   display: flex;
-  width: 100%;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--content-border-color);
-  background: var(--secondary);
-  padding: 0.25rem 0.67em;
-  box-sizing: border-box;
-  flex-direction: column;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--chat-header-offset);
+  gap: var(--space-1);
+}
 
-  > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem;
+.chat-channel__filter-input {
+  flex: 1 1 auto;
+}
+
+.chat-channel__filter-close {
+  @include viewport.until(sm) {
+    margin-right: -0.65em;
+  }
+}
+
+.chat-channel__filter-stepper {
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.chat-channel__filter-results {
+  position: absolute;
+  bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-2);
+  background: var(--primary-medium);
+  color: var(--secondary);
+  border-radius: var(--d-button-border-radius);
+  z-index: z("dropdown");
+
+  --d-button-transparent-text-color--hover: var(--secondary);
+  --d-button-transparent-icon-color: var(--secondary);
+
+  &.--results {
+    padding-right: 0;
   }
 
-  .filter-input-container {
-    margin-right: auto;
-    border-color: var(--primary-low);
-    width: 100%;
-    max-width: 320px;
+  &.--no-results {
+    // for parity with the result element which is a btn-small
+    font-size: var(--font-down-1-rem);
+    padding-block: 0.5em;
   }
 
-  .chat-channel__filter-position {
-    white-space: nowrap;
-    min-width: 40px;
-    text-align: center;
-    font-size: var(--font-down-1);
+  .btn .d-icon {
+    font-size: var(--font-down-2);
   }
+}
+
+.chat-channel__filter-position {
+  margin-right: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--font-down-1);
 }

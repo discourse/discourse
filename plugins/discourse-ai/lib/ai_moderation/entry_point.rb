@@ -43,7 +43,7 @@ module DiscourseAi
           end,
         ]
 
-        Reviewable.add_custom_filter(custom_filter)
+        plugin.add_custom_reviewable_filter(custom_filter)
       end
     end
   end

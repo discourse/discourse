@@ -18,6 +18,7 @@ pt_BR:
           trigger_blank: "O acionador não pode ficar em branco"
           script_missing_required_fields: "Script ausente nos campos obrigatórios: %{fields}"
           trigger_missing_required_fields: "Acionador ausente dos campos obrigatórios: %{fields}"
+          unresolved_bindings: "Esta automação está vinculada a uma conta que não pode mais ser usada e não poderá ser ativada até que uma substituta seja selecionada para: %{fields}"
       fields:
         required_field: O campo `%{name}` deve ser preenchido em `%{target}:%{target_name}`.
         invalid_field: O componente do campo "%{component}" não pode ser usado em "%{target}:%{target_name}".

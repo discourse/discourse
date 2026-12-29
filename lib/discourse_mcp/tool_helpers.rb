@@ -171,17 +171,19 @@ module DiscourseMcp
       action: nil,
       archetype: nil
     )
-      topic_id = draft_key.match(/\Atopic_(\d+)\z/)&.captures&.first
-      private_message_draft =
-        draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE) ||
-          action == PRIVATE_MESSAGE_DRAFT_ACTION || archetype == Archetype.private_message ||
-          (
-            topic_id &&
-              Topic.with_deleted.exists?(id: topic_id.to_i, archetype: Archetype.private_message)
-          )
-      return if !private_message_draft
+      return if !private_message_draft?(draft_key, action:, archetype:)
 
       request_context.ensure_scopes!("mcp:private-messages:#{access}")
+    end
+
+    def private_message_draft?(draft_key, action: nil, archetype: nil)
+      topic_id = draft_key.match(/\Atopic_(\d+)\z/)&.captures&.first
+      draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE) || action == PRIVATE_MESSAGE_DRAFT_ACTION ||
+        archetype == Archetype.private_message ||
+        (
+          topic_id.present? &&
+            Topic.with_deleted.exists?(id: topic_id.to_i, archetype: Archetype.private_message)
+        )
     end
 
     def ensure_private_message_stored_draft_scope!(draft, request_context, access:)

@@ -9,7 +9,15 @@ export default <template>
     @type="input"
     @validation="required"
     as |field|
-  ><field.Control @maxlength={{100}} /></@form.Field>
+  ><field.Control maxlength="100" /></@form.Field>
+  <@form.Field
+    @description={{i18n "blog.admin.theme_description_hint"}}
+    @format="full"
+    @name="description"
+    @title={{i18n "blog.admin.theme_description"}}
+    @type="input"
+    as |field|
+  ><field.Control maxlength="200" /></@form.Field>
   <@form.Row as |row|>
     <row.Col @size={{4}}>
       <@form.Field

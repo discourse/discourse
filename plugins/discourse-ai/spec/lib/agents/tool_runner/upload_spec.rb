@@ -22,6 +22,34 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
   let(:jpg) { plugin_file_from_fixtures("1x1.jpg") }
 
   describe "upload operations" do
+    describe "upload creation errors" do
+      let(:runner) do
+        create_tool(script: 'function invoke() { return upload.create("a.jpg", "eA=="); }').runner(
+          {},
+          llm: nil,
+          bot_user: bot_user,
+        )
+      end
+
+      it "hides and logs unexpected errors" do
+        UploadCreator.any_instance.stubs(:create_for).raises(Errno::ENOENT, "/secret/path")
+        Discourse.expects(:warn_exception).with(instance_of(Errno::ENOENT), anything)
+
+        expect(runner.invoke).to eq({ "error" => "An unexpected error occurred" })
+      end
+
+      it "returns validation errors" do
+        upload = Upload.new.tap { |record| record.errors.add(:base, "File is too big") }
+        UploadCreator
+          .any_instance
+          .stubs(:create_for)
+          .raises(ActiveRecord::RecordInvalid.new(upload))
+        Discourse.expects(:warn_exception).never
+
+        expect(runner.invoke).to eq({ "error" => "Validation failed: File is too big" })
+      end
+    end
+
     describe "upload base64 encoding" do
       let(:base64_script) { <<~JS }
         function invoke(params) {

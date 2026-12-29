@@ -148,6 +148,8 @@ en:
         themes: Themes
         themes_description: Keep multiple designs and iterate without changing the live blog. Readers see the last activated snapshot, not your draft edits or Git updates.
         theme_name: Theme name
+        theme_description: Description
+        theme_description_hint: Shown under the theme's name in the themes list.
         edit: Edit
         activate: Activate
         preview: Preview
@@ -202,7 +204,6 @@ en:
           draft: Not on the blog yet
           live: Live on the blog
           changes_pending: Live article is out of date
-          scheduled: "Publishes %{date}"
           unpublished: Removed from the blog
         last_updated: "Last updated %{age}"
         published_as: "Published on %{date}"
@@ -210,27 +211,30 @@ en:
         edits_since:
           one: "%{count} edit since"
           other: "%{count} edits since"
-        scheduled_revision: "Approved by %{user}"
+        scheduled_date: "MMM Do, h:mma"
+        scheduled_date_with_year: "MMM Do YYYY, h:mma"
+        scheduled_by: "Scheduled by %{user}"
+        scheduled_by_you: Scheduled by you
         scheduled_notice: Edits you make now are not included unless you reschedule
         last_published: "Last published %{date}"
         unpublished_notice: The public discussion stays open
         preview: Preview
+        preview_options: Preview link options
         share_for_review: Create preview link
-        share_for_review_hint: Collect private feedback on the draft
+        manage_preview_links: Manage preview links
         publish_changes: Publish changes
         publish_now: Publish now
         more_options: More publishing options
         schedule: Schedule…
-        schedule_hint: Pick a date and time
+        reschedule: Reschedule…
         schedule_title: Schedule publication
         schedule_notice: Schedules the article as it is now. Later edits are not included unless you reschedule.
         schedule_time: Publish at
         schedule_time_hint: Uses your local timezone. Choose a time at least one minute ahead.
         schedule_submit: Schedule
         submit: Submit for approval
-        submit_hint: Ask another publisher to sign off first
+        ask_for_approval: Ask for approval
         needs_approval: Needs approval
-        unpublish_hint: Remove from the blog; the discussion stays public
         cancel_schedule: Cancel schedule
         published: Published — the article is live on the blog.
         published_closed_links:
@@ -267,7 +271,6 @@ en:
             other: Show %{count} earlier responses
           hide_older: Hide earlier responses
           no_new: No new feedback since the last publish.
-          manage_links: Review links
         discussion:
           live: Live on the blog
           not_live: Not on the blog

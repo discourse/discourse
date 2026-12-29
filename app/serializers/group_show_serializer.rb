@@ -159,6 +159,7 @@ class GroupShowSerializer < BasicGroupSerializer
       GroupTagNotificationDefault
         .where(group_id: object.id)
         .joins(:tag)
+        .merge(DiscourseTagging.visible_tags(scope))
         .pluck(:notification_level, "tags.id", "tags.name", "tags.slug")
         .inject({}) do |h, (level, id, name, slug)|
           h[level] ||= []

@@ -56,6 +56,7 @@ acl_* @martin-brennan
 # UI Kit
 **/ui-kit/ @megothss
 *ui-kit* @megothss
+/app/assets/stylesheets/common/components/d-select.scss @megothss
 /frontend/discourse/app/ui-kit/d-access-control* @martin-brennan @megothss
 
 # JSON:API Kit

@@ -17,9 +17,9 @@ class AgentSetupController < ApplicationController
     markdown =
       File
         .read(GUIDE_PATH)
-        .gsub("{{base_url}}", Discourse.base_url)
-        .gsub("{{mcp_url}}", DiscourseMcp.resource_url)
-        .gsub("{{server_name}}", server_name)
+        .gsub("{{base_url}}") { Discourse.base_url }
+        .gsub("{{mcp_url}}") { DiscourseMcp.resource_url }
+        .gsub("{{server_name}}") { server_name }
 
     render plain: markdown, content_type: "text/markdown; charset=utf-8"
   end

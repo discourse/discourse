@@ -62,6 +62,13 @@ export default class AiModelsList extends Component {
     return this.types.includes(this.args.type) ? this.args.type : ALL;
   }
 
+  get showsDefaultLlmSelector() {
+    return (
+      this.args.llms.content.length > 0 &&
+      (this.selectedType === ALL || this.selectedType === "llm")
+    );
+  }
+
   get typeOptions() {
     return [
       { value: ALL, label: i18n("discourse_ai.models.filters.all") },
@@ -196,7 +203,7 @@ export default class AiModelsList extends Component {
           />
         </div>
 
-        {{#if (eq this.selectedType "llm")}}
+        {{#if this.showsDefaultLlmSelector}}
           <AiDefaultLlmSelector />
         {{/if}}
 

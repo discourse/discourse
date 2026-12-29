@@ -89,6 +89,12 @@ class SettingForm extends Component {
   </template>
 }
 
+const LOCALES = [
+  { id: "en", name: "English" },
+  { id: "fr", name: "French" },
+  { id: "ja", name: "Japanese" },
+];
+
 const HorizontalFormExample = <template>
   <div class="styleguide-horizontal-form__settings">
     <div class="form-kit__section-header">
@@ -128,11 +134,7 @@ const HorizontalFormExample = <template>
       @value="en"
       as |field|
     >
-      <field.Control as |select|>
-        <select.Option @value="en">English</select.Option>
-        <select.Option @value="fr">French</select.Option>
-        <select.Option @value="ja">Japanese</select.Option>
-      </field.Control>
+      <field.Control @options={{LOCALES}} @variant="static" />
     </SettingForm>
 
     <SettingForm

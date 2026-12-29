@@ -155,7 +155,7 @@ after_initialize do
   add_model_callback(Group, :before_update) do
     if name_changed?
       SiteSetting.assign_allowed_on_groups =
-        SiteSetting.assign_allowed_on_groups.gsub(name_was, name)
+        SiteSetting.assign_allowed_on_groups.gsub(name_was) { name }
     end
   end
 
@@ -181,204 +181,216 @@ after_initialize do
     DiscourseAssign::AssignmentPermissions::CATEGORY_ADDITIONAL_ASSIGN_ALLOWED_GROUPS,
   )
 
-  BookmarkQuery.on_preload do |bookmarks, _bookmark_query|
-    if SiteSetting.assign_enabled?
-      topics = Bookmark.select_type(bookmarks, "Topic").map(&:bookmarkable)
-      posts = Bookmark.select_type(bookmarks, "Post").map(&:bookmarkable)
+  reloadable_patch do
+    BookmarkQuery.on_preload do |bookmarks, _bookmark_query|
+      if SiteSetting.assign_enabled?
+        topics = Bookmark.select_type(bookmarks, "Topic").map(&:bookmarkable)
+        posts = Bookmark.select_type(bookmarks, "Post").map(&:bookmarkable)
+
+        assignments =
+          Assignment
+            .strict_loading
+            .active
+            .where(topic_id: topics.map(&:id).concat(posts.map(&:topic_id)).uniq)
+            .includes(:assigned_to)
+
+        topic_assignments, post_assignments = assignments.partition { it.target_type == "Topic" }
+        topic_assignments_map = topic_assignments.group_by(&:target_id)
+        post_assignments_map = post_assignments.index_by(&:target_id)
+
+        topics.each do |topic|
+          topic.preload_topic_assignments(topic_assignments_map.fetch(topic.id, []))
+          assignment = topic_assignments_map[topic.id]&.min_by(&:id)
+          # NOTE: preloading to `nil` is necessary to avoid N+1 queries
+          topic.preload_assigned_to(assignment&.assigned_to)
+          topic.preload_assignment_status(assignment&.status)
+        end
+
+        posts.each do |post|
+          assignment = post_assignments_map[post.id]
+          post.preload_assigned_to(assignment&.assigned_to)
+        end
+      end
+    end
+  end
+
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      if SiteSetting.assign_enabled
+        topic_view.instance_variable_set(:@posts, topic_view.posts.includes(:assignment))
+        topic_view.topic.preload_topic_assignments(
+          Assignment.where(target: topic_view.topic).order(:id).includes(:assigned_to).to_a,
+        )
+      end
+    end
+
+    TopicList.on_preload do |topics, topic_list|
+      next unless SiteSetting.assign_enabled?
+
+      can_assign = topic_list.current_user&.can_assign?
+      allowed_access = SiteSetting.assigns_public || can_assign
+
+      next if !allowed_access || topics.empty?
+
+      assignments =
+        Assignment.strict_loading.active.where(topic: topics).includes(:target, :assigned_to)
+      assignments_map = assignments.group_by(&:topic_id)
+
+      user_ids = assignments.filter(&:assigned_to_user?).map(&:assigned_to_id)
+      users_map = User.where(id: user_ids).select(UserLookup.lookup_columns).index_by(&:id)
+
+      group_ids = assignments.filter(&:assigned_to_group?).map(&:assigned_to_id)
+      groups_map = Group.where(id: group_ids).includes(:flair_upload).index_by(&:id)
+
+      topics.each do |topic|
+        topic.preload_topic_assignments(
+          Array(assignments_map[topic.id]).select do |assignment|
+            assignment.target_type == "Topic"
+          end,
+        )
+        if assignments = assignments_map[topic.id]
+          topic_assignments, post_assignments = assignments.partition { it.target_type == "Topic" }
+
+          direct_assignment = topic_assignments.find { it.target_id == topic.id }
+
+          indirectly_assigned_to = {}
+
+          post_assignments.each do |assignment|
+            next unless assignment.target
+
+            if assignment.assigned_to_user?
+              indirectly_assigned_to[assignment.target_id] = {
+                assigned_to: users_map[assignment.assigned_to_id],
+                post_number: assignment.target.post_number,
+              }
+            elsif assignment.assigned_to_group?
+              indirectly_assigned_to[assignment.target_id] = {
+                assigned_to: groups_map[assignment.assigned_to_id],
+                post_number: assignment.target.post_number,
+              }
+            end
+          end
+
+          assigned_to =
+            if direct_assignment&.assigned_to_user?
+              users_map[direct_assignment.assigned_to_id]
+            elsif direct_assignment&.assigned_to_group?
+              groups_map[direct_assignment.assigned_to_id]
+            end
+        end
+
+        # NOTE: preloading to `nil` is necessary to avoid N+1 queries
+        topic.preload_assigned_to(assigned_to)
+        topic.preload_assignment_status(direct_assignment&.status)
+        topic.preload_indirectly_assigned_to(indirectly_assigned_to)
+      end
+    end
+  end
+
+  reloadable_patch do
+    Search.on_preload do |results, search|
+      next unless SiteSetting.assign_enabled?
+
+      can_assign = search.guardian&.can_assign?
+      allowed_access = SiteSetting.assigns_public || can_assign
+
+      next if !allowed_access || results.posts.empty?
+
+      topics = results.posts.map(&:topic)
 
       assignments =
         Assignment
           .strict_loading
           .active
-          .where(topic_id: topics.map(&:id).concat(posts.map(&:topic_id)).uniq)
-          .includes(:assigned_to)
+          .where(topic: topics)
+          .includes(:assigned_to, :target)
+          .group_by(&:topic_id)
 
-      topic_assignments, post_assignments = assignments.partition { it.target_type == "Topic" }
-      topic_assignments_map = topic_assignments.group_by(&:target_id)
-      post_assignments_map = post_assignments.index_by(&:target_id)
+      results.posts.each do |post|
+        post.topic.preload_topic_assignments(
+          Array(assignments[post.topic_id]).select do |assignment|
+            assignment.target_type == "Topic"
+          end,
+        )
+        if topic_assignments = assignments[post.topic_id]
+          direct_assignment = topic_assignments.find { it.target_type == "Topic" }
+          indirect_assignments = topic_assignments.select { it.target_type == "Post" }
+        end
 
-      topics.each do |topic|
-        topic.preload_topic_assignments(topic_assignments_map.fetch(topic.id, []))
-        assignment = topic_assignments_map[topic.id]&.min_by(&:id)
+        if indirect_assignments.present?
+          indirect_assignment_map = {}
+
+          indirect_assignments.each do |assignment|
+            next unless assignment.target
+            indirect_assignment_map[assignment.target_id] = {
+              assigned_to: assignment.assigned_to,
+              post_number: assignment.target.post_number,
+            }
+          end
+        end
+
         # NOTE: preloading to `nil` is necessary to avoid N+1 queries
-        topic.preload_assigned_to(assignment&.assigned_to)
-        topic.preload_assignment_status(assignment&.status)
+        post.topic.preload_assigned_to(direct_assignment&.assigned_to)
+        post.topic.preload_assignment_status(direct_assignment&.status)
+        post.topic.preload_indirectly_assigned_to(indirect_assignment_map)
       end
-
-      posts.each do |post|
-        assignment = post_assignments_map[post.id]
-        post.preload_assigned_to(assignment&.assigned_to)
-      end
-    end
-  end
-
-  TopicView.on_preload do |topic_view|
-    if SiteSetting.assign_enabled
-      topic_view.instance_variable_set(:@posts, topic_view.posts.includes(:assignment))
-      topic_view.topic.preload_topic_assignments(
-        Assignment.where(target: topic_view.topic).order(:id).includes(:assigned_to).to_a,
-      )
-    end
-  end
-
-  TopicList.on_preload do |topics, topic_list|
-    next unless SiteSetting.assign_enabled?
-
-    can_assign = topic_list.current_user&.can_assign?
-    allowed_access = SiteSetting.assigns_public || can_assign
-
-    next if !allowed_access || topics.empty?
-
-    assignments =
-      Assignment.strict_loading.active.where(topic: topics).includes(:target, :assigned_to)
-    assignments_map = assignments.group_by(&:topic_id)
-
-    user_ids = assignments.filter(&:assigned_to_user?).map(&:assigned_to_id)
-    users_map = User.where(id: user_ids).select(UserLookup.lookup_columns).index_by(&:id)
-
-    group_ids = assignments.filter(&:assigned_to_group?).map(&:assigned_to_id)
-    groups_map = Group.where(id: group_ids).includes(:flair_upload).index_by(&:id)
-
-    topics.each do |topic|
-      topic.preload_topic_assignments(
-        Array(assignments_map[topic.id]).select { |assignment| assignment.target_type == "Topic" },
-      )
-      if assignments = assignments_map[topic.id]
-        topic_assignments, post_assignments = assignments.partition { it.target_type == "Topic" }
-
-        direct_assignment = topic_assignments.find { it.target_id == topic.id }
-
-        indirectly_assigned_to = {}
-
-        post_assignments.each do |assignment|
-          next unless assignment.target
-
-          if assignment.assigned_to_user?
-            indirectly_assigned_to[assignment.target_id] = {
-              assigned_to: users_map[assignment.assigned_to_id],
-              post_number: assignment.target.post_number,
-            }
-          elsif assignment.assigned_to_group?
-            indirectly_assigned_to[assignment.target_id] = {
-              assigned_to: groups_map[assignment.assigned_to_id],
-              post_number: assignment.target.post_number,
-            }
-          end
-        end
-
-        assigned_to =
-          if direct_assignment&.assigned_to_user?
-            users_map[direct_assignment.assigned_to_id]
-          elsif direct_assignment&.assigned_to_group?
-            groups_map[direct_assignment.assigned_to_id]
-          end
-      end
-
-      # NOTE: preloading to `nil` is necessary to avoid N+1 queries
-      topic.preload_assigned_to(assigned_to)
-      topic.preload_assignment_status(direct_assignment&.status)
-      topic.preload_indirectly_assigned_to(indirectly_assigned_to)
-    end
-  end
-
-  Search.on_preload do |results, search|
-    next unless SiteSetting.assign_enabled?
-
-    can_assign = search.guardian&.can_assign?
-    allowed_access = SiteSetting.assigns_public || can_assign
-
-    next if !allowed_access || results.posts.empty?
-
-    topics = results.posts.map(&:topic)
-
-    assignments =
-      Assignment
-        .strict_loading
-        .active
-        .where(topic: topics)
-        .includes(:assigned_to, :target)
-        .group_by(&:topic_id)
-
-    results.posts.each do |post|
-      post.topic.preload_topic_assignments(
-        Array(assignments[post.topic_id]).select { |assignment| assignment.target_type == "Topic" },
-      )
-      if topic_assignments = assignments[post.topic_id]
-        direct_assignment = topic_assignments.find { it.target_type == "Topic" }
-        indirect_assignments = topic_assignments.select { it.target_type == "Post" }
-      end
-
-      if indirect_assignments.present?
-        indirect_assignment_map = {}
-
-        indirect_assignments.each do |assignment|
-          next unless assignment.target
-          indirect_assignment_map[assignment.target_id] = {
-            assigned_to: assignment.assigned_to,
-            post_number: assignment.target.post_number,
-          }
-        end
-      end
-
-      # NOTE: preloading to `nil` is necessary to avoid N+1 queries
-      post.topic.preload_assigned_to(direct_assignment&.assigned_to)
-      post.topic.preload_assignment_status(direct_assignment&.status)
-      post.topic.preload_indirectly_assigned_to(indirect_assignment_map)
     end
   end
 
   # TopicQuery
-  TopicQuery.add_custom_filter(:assigned) do |results, topic_query|
-    name = topic_query.options[:assigned]
-    next results if name.blank?
+  reloadable_patch do
+    TopicQuery.add_custom_filter(:assigned) do |results, topic_query|
+      name = topic_query.options[:assigned]
+      next results if name.blank?
 
-    next results if !topic_query.guardian.can_assign_globally? && !SiteSetting.assigns_public
+      next results if !topic_query.guardian.can_assign_globally? && !SiteSetting.assigns_public
 
-    if name == "nobody"
-      next(
-        results.joins("LEFT JOIN assignments a ON a.topic_id = topics.id AND active").where(
-          "a.assigned_to_id IS NULL",
+      if name == "nobody"
+        next(
+          results.joins("LEFT JOIN assignments a ON a.topic_id = topics.id AND active").where(
+            "a.assigned_to_id IS NULL",
+          )
         )
-      )
-    end
+      end
 
-    next(results.where(id: Assignment.active.select(:topic_id))) if name == "*"
+      next(results.where(id: Assignment.active.select(:topic_id))) if name == "*"
 
-    user_id = topic_query.guardian.user.id if name == "me"
-    user_id ||= User.where(username_lower: name.downcase).pick(:id)
+      user_id = topic_query.guardian.user.id if name == "me"
+      user_id ||= User.where(username_lower: name.downcase).pick(:id)
 
-    if user_id
-      next(
-        results.where(
-          id:
-            Assignment
-              .active
-              .where(assigned_to_type: "User", assigned_to_id: user_id)
-              .select(:topic_id),
+      if user_id
+        next(
+          results.where(
+            id:
+              Assignment
+                .active
+                .where(assigned_to_type: "User", assigned_to_id: user_id)
+                .select(:topic_id),
+          )
         )
-      )
-    end
+      end
 
-    group_id =
-      Group
-        .visible_groups(topic_query.guardian.user)
-        .members_visible_groups(topic_query.guardian.user)
-        .where(name: name.downcase)
-        .pick(:id)
+      group_id =
+        Group
+          .visible_groups(topic_query.guardian.user)
+          .members_visible_groups(topic_query.guardian.user)
+          .where(name: name.downcase)
+          .pick(:id)
 
-    if group_id
-      next(
-        results.where(
-          id:
-            Assignment
-              .active
-              .where(assigned_to_type: "Group", assigned_to_id: group_id)
-              .select(:topic_id),
+      if group_id
+        next(
+          results.where(
+            id:
+              Assignment
+                .active
+                .where(assigned_to_type: "Group", assigned_to_id: group_id)
+                .select(:topic_id),
+          )
         )
-      )
-    end
+      end
 
-    next results
+      next results
+    end
   end
 
   add_to_class(:topic_query, :list_messages_assigned) do |user, ignored_assignment_ids = nil|
@@ -737,46 +749,48 @@ after_initialize do
   ) { DiscourseAssign::Helpers.build_indirectly_assigned_to(object.indirectly_assigned_to, object) }
 
   # TopicsBulkAction
-  TopicsBulkAction.register_operation("assign") do
-    raise Discourse::InvalidAccess if !guardian.can_assign?
+  reloadable_patch do
+    TopicsBulkAction.register_operation("assign") do
+      raise Discourse::InvalidAccess if !guardian.can_assign?
 
-    if SiteSetting.enable_assign_status && @operation[:status].present? &&
-         !Assignment.statuses.include?(@operation[:status])
-      assignment = Assignment.new(status: @operation[:status])
-      assignment.errors.add(:status, :invalid)
-      raise ActiveRecord::RecordInvalid, assignment
-    end
+      if SiteSetting.enable_assign_status && @operation[:status].present? &&
+           !Assignment.statuses.include?(@operation[:status])
+        assignment = Assignment.new(status: @operation[:status])
+        assignment.errors.add(:status, :invalid)
+        raise ActiveRecord::RecordInvalid, assignment
+      end
 
-    assign_to =
-      DiscourseAssign::AssigneeResolver.resolve!(
-        guardian,
-        username: @operation[:username],
-        group_name: @operation[:group_name],
-      )
-
-    topics.each do |topic|
-      next if !guardian.can_see?(topic)
-
-      result =
-        Assigner.new(topic, @user).assign(
-          assign_to,
-          status: @operation[:status].presence,
-          note: @operation[:note].presence,
+      assign_to =
+        DiscourseAssign::AssigneeResolver.resolve!(
+          guardian,
+          username: @operation[:username],
+          group_name: @operation[:group_name],
         )
 
-      if result[:success] || %i[already_assigned group_already_assigned].include?(result[:reason])
-        @changed_ids << topic.id
-      else
-        @errors[Assigner.failure_message(result[:reason], assign_to)] += 1
+      topics.each do |topic|
+        next if !guardian.can_see?(topic)
+
+        result =
+          Assigner.new(topic, @user).assign(
+            assign_to,
+            status: @operation[:status].presence,
+            note: @operation[:note].presence,
+          )
+
+        if result[:success] || %i[already_assigned group_already_assigned].include?(result[:reason])
+          @changed_ids << topic.id
+        else
+          @errors[Assigner.failure_message(result[:reason], assign_to)] += 1
+        end
       end
     end
-  end
 
-  TopicsBulkAction.register_operation("unassign") do
-    topics.each do |topic|
-      next if !guardian.can_see?(topic) || !guardian.can_assign?(topic)
+    TopicsBulkAction.register_operation("unassign") do
+      topics.each do |topic|
+        next if !guardian.can_see?(topic) || !guardian.can_assign?(topic)
 
-      Assigner.new(topic, @user).unassign
+        Assigner.new(topic, @user).unassign
+      end
     end
   end
 
@@ -1152,6 +1166,11 @@ after_initialize do
     if guardian.can_assign_globally?
       results << {
         name: "assigned:",
+        icon: "user-plus",
+        chip_merge: {
+          mode: "any",
+          standalone: %w[nobody *],
+        },
         description: I18n.t("discourse_assign.filter.description.assigned"),
         type: "username_group_list",
         extra_entries: [
@@ -1180,29 +1199,37 @@ after_initialize do
     results
   end
 
-  PostsFilter.add_filter("assigned_to") do |scope, filter_values, guardian|
-    if !SiteSetting.assign_enabled || !(guardian.can_assign? || SiteSetting.assigns_public)
-      raise Discourse::InvalidAccess.new(
-              "Assigns are not enabled or you do not have permission to see assigns.",
-            )
+  reloadable_patch do
+    PostsFilter.add_filter("assigned_to") do |scope, filter_values, guardian|
+      if !SiteSetting.assign_enabled || !(guardian.can_assign? || SiteSetting.assigns_public)
+        raise Discourse::InvalidAccess.new(
+                "Assigns are not enabled or you do not have permission to see assigns.",
+              )
+      end
+
+      names =
+        filter_values
+          .compact
+          .flat_map { |value| value.to_s.split(",") }
+          .map(&:strip)
+          .reject(&:blank?)
+      next scope if names.blank?
+
+      if names.include?("nobody")
+        next scope.where.not(topic_id: Assignment.active.select(:topic_id))
+      end
+
+      next scope.where(topic_id: Assignment.active.select(:topic_id)) if names.include?("*")
+
+      user_ids = User.where(username_lower: names.map(&:downcase)).select(:id)
+      scope.where(
+        topic_id:
+          Assignment
+            .active
+            .where(assigned_to_type: "User", assigned_to_id: user_ids)
+            .select(:topic_id),
+      )
     end
-
-    names =
-      filter_values.compact.flat_map { |value| value.to_s.split(",") }.map(&:strip).reject(&:blank?)
-    next scope if names.blank?
-
-    next scope.where.not(topic_id: Assignment.active.select(:topic_id)) if names.include?("nobody")
-
-    next scope.where(topic_id: Assignment.active.select(:topic_id)) if names.include?("*")
-
-    user_ids = User.where(username_lower: names.map(&:downcase)).select(:id)
-    scope.where(
-      topic_id:
-        Assignment
-          .active
-          .where(assigned_to_type: "User", assigned_to_id: user_ids)
-          .select(:topic_id),
-    )
   end
 
   register_search_advanced_filter(/in:assigned/) do |posts|

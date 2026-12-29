@@ -1,9 +1,13 @@
 @use "lib/viewport";
 
 :root {
-  --d-header-icon-color: var(--header_primary-low-mid);
-  --d-header-icon-color--hover: var(--header_primary);
-  --d-header-icon-color--active: var(--header_primary-medium);
+  --d-header-icon-color: color-mix(
+    in srgb,
+    var(--header_primary) 36%,
+    var(--header_background)
+  );
+  --d-header-icon-color--hover: var(--primary);
+  --d-header-icon-color--active: var(--primary);
   --d-header-icon-background--hover: var(--d-hover);
   --d-header-icon-background--active: var(--secondary);
 }
@@ -197,6 +201,21 @@
     }
   }
 
+  // A select trigger keeps the header icon's box instead of a form field's.
+  .icon.d-select__trigger {
+    box-sizing: content-box;
+    padding: 0.2143em;
+    font-size: inherit;
+    line-height: normal;
+    background: transparent;
+    border-color: transparent;
+    border-radius: var(--d-border-radius);
+
+    .d-select__leading-icon {
+      color: var(--d-header-icon-color);
+    }
+  }
+
   .drop-down-mode & {
     .active .icon,
     .header-color-scheme-toggle .-expanded {
@@ -253,7 +272,7 @@
   }
 
   .unread-notifications {
-    background-color: var(--tertiary-med-or-tertiary);
+    background-color: var(--d-unread-badge-background);
   }
 
   .unread-high-priority-notifications {
@@ -334,7 +353,7 @@
       font-size: var(--font-up-4);
       line-height: var(--line-height-large);
       display: inline-block;
-      color: var(--header_primary-low-mid);
+      color: var(--d-header-icon-color);
     }
   }
 }
@@ -510,6 +529,7 @@ $mobile-avatar-height: 1.532em;
       img {
         height: 100%;
         width: auto;
+        aspect-ratio: 1;
       }
     }
   }

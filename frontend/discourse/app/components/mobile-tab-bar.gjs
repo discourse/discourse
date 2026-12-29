@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -7,7 +8,6 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import CreateButton from "discourse/components/mobile-tab-bar/create-button";
 import MenuButton from "discourse/components/mobile-tab-bar/menu-button";
-import MoreTab from "discourse/components/mobile-tab-bar/more-tab";
 import Tab from "discourse/components/mobile-tab-bar/tab";
 import htmlClass from "discourse/helpers/html-class";
 import { routeWithin } from "discourse/lib/mobile-tab-bar";
@@ -15,7 +15,13 @@ import { SCROLLED_DOWN } from "discourse/services/scroll-direction";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
+import dScrollEdges from "discourse/ui-kit/modifiers/d-scroll-edges";
 import { i18n } from "discourse-i18n";
+
+// How many section tabs the row shows at once, plus the fraction of the next
+// one it leaves in sight as a scroll cue
+const VISIBLE_TAB_SLOTS = 4;
+const PEEK_SLOT_RATIO = 0.5;
 
 export default class MobileTabBar extends Component {
   @service capabilities;
@@ -24,14 +30,24 @@ export default class MobileTabBar extends Component {
   @service router;
   @service scrollDirection;
 
+  // Measured, so it rides along in the row's own style attribute; writing it
+  // through `element.style` would be wiped whenever that attribute is set again
+  @tracked tabSlot = 0;
+
   get isVisible() {
     return this.mobileTabBar.enabled && !this.composer.isOpen;
   }
 
   get tabsStyle() {
-    const { barTabs, moreTabs } = this.mobileTabBar.tabLayout;
-    const count = barTabs.length + (moreTabs.length ? 1 : 0);
-    return trustHTML(`--mobile-tab-bar-tab-count: ${count};`);
+    if (this.tabSlot <= 0) {
+      return null;
+    }
+
+    return trustHTML(
+      `--mobile-tab-bar-tab-slot: ${this.tabSlot}px; --mobile-tab-bar-fade-width: ${Math.round(
+        this.tabSlot * PEEK_SLOT_RATIO
+      )}px;`
+    );
   }
 
   get isTopic() {
@@ -61,32 +77,34 @@ export default class MobileTabBar extends Component {
   }
 
   @action
-  resizeTrack([entry]) {
-    this.followActiveTab(entry.target);
+  resizeTabs([entry]) {
+    this.sizeTabs(entry.target);
   }
 
-  // Moves the highlight under the current section's tab: instantly the first
-  // time, so it doesn't slide in from the edge, then sliding
+  // A tab and a half fills the row, so half of the next section stays in sight
+  // and the fade is exactly that half. Both scale with the row, which keeps the
+  // cue a consistent shape however wide it is: the icon sits in the middle of a
+  // tab, so a fixed sliver would only ever show a tab's padding.
   @action
-  followActiveTab(track) {
-    const tab = track.querySelector(".mobile-tab-bar__tab.--active");
-
-    if (!tab) {
-      return;
-    }
-
-    track.style.setProperty(
-      "--mobile-tab-bar-highlight-x",
-      `${tab.offsetLeft}px`
-    );
-    track.style.setProperty(
-      "--mobile-tab-bar-highlight-width",
-      `${tab.offsetWidth}px`
+  sizeTabs(row) {
+    const slot = Math.floor(
+      row.clientWidth / (VISIBLE_TAB_SLOTS + PEEK_SLOT_RATIO)
     );
 
-    if (!("sliding" in track.dataset)) {
-      requestAnimationFrame(() => (track.dataset.sliding = ""));
+    if (slot !== this.tabSlot) {
+      this.tabSlot = slot;
     }
+  }
+
+  // Brings the current section's tab into view when it's off the edge. Kept off
+  // the resize path, so resizing the row doesn't also scroll it.
+  @action
+  revealActiveTab(row) {
+    row.querySelector(".mobile-tab-bar__tab.--active")?.scrollIntoView({
+      behavior: "instant",
+      block: "nearest",
+      inline: "nearest",
+    });
   }
 
   <template>
@@ -102,11 +120,11 @@ export default class MobileTabBar extends Component {
         {{htmlClass "mobile-tab-bar-views-tucked"}}
       {{/if}}
 
-      {{#let this.mobileTabBar.tabLayout as |layout|}}
+      {{#let this.mobileTabBar.barTabs as |tabs|}}
         {{#if this.topicControlsTucked}}
           {{htmlClass
             (if
-              layout.barTabs.length
+              tabs.length
               "mobile-tab-bar-tucked"
               "mobile-tab-bar-actions-tucked"
             )
@@ -116,18 +134,17 @@ export default class MobileTabBar extends Component {
           aria-label={{i18n "mobile_tab_bar.label"}}
           class={{dConcatClass
             "mobile-tab-bar"
-            (unless layout.barTabs.length "--no-tabs")
+            (unless tabs.length "--no-tabs")
             (if this.capabilities.isAppWebview "--with-hub")
             (if this.isTopic "--topic")
             (if this.viewsTucked "--views-tucked")
             (if
               this.topicControlsTucked
-              (if layout.barTabs.length "--tucked" "--actions-tucked")
+              (if tabs.length "--tucked" "--actions-tucked")
             )
-            (unless this.mobileTabBar.hasActiveTab "--no-section")
           }}
         >
-          {{#unless layout.barTabs.length}}
+          {{#unless tabs.length}}
             <MenuButton />
           {{/unless}}
           <div
@@ -135,30 +152,25 @@ export default class MobileTabBar extends Component {
             {{didInsert this.registerViewsSlot}}
             {{willDestroy this.unregisterViewsSlot}}
           ></div>
-          {{#if layout.barTabs.length}}
+          {{#if tabs.length}}
             <div class="mobile-tab-bar__controls">
               <MenuButton />
-              <div class="mobile-tab-bar__tabs" style={{this.tabsStyle}}>
-                <div
-                  class="mobile-tab-bar__track"
-                  {{didInsert this.followActiveTab}}
-                  {{dOnResize this.resizeTrack}}
-                  {{didUpdate
-                    this.followActiveTab
-                    this.mobileTabBar.sectionTabKey
-                    layout.barTabs
-                  }}
-                >
-                  <span
-                    aria-hidden="true"
-                    class="mobile-tab-bar__highlight"
-                  ></span>
-                  {{#each layout.barTabs key="key" as |tab|}}
+              <div
+                class="mobile-tab-bar__tabs"
+                style={{this.tabsStyle}}
+                {{dScrollEdges}}
+                {{didInsert this.sizeTabs this.revealActiveTab}}
+                {{dOnResize this.resizeTabs}}
+                {{didUpdate
+                  this.revealActiveTab
+                  this.mobileTabBar.sectionTabKey
+                  tabs
+                }}
+              >
+                <div class="mobile-tab-bar__track">
+                  {{#each tabs key="key" as |tab|}}
                     <Tab @tab={{tab}} />
                   {{/each}}
-                  {{#if layout.moreTabs.length}}
-                    <MoreTab />
-                  {{/if}}
                 </div>
               </div>
               <CreateButton />

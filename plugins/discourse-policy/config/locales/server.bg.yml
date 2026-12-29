@@ -9,7 +9,3 @@ bg:
     unaccepted-policies:
       labels:
         topic_id: ID на тема
-  unsubscribe:
-    policy_emails:
-      never: Никога
-      always: Винаги

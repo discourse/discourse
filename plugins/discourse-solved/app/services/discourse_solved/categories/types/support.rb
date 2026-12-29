@@ -6,6 +6,8 @@ module DiscourseSolved
       class Support < ::Categories::Types::Base
         type_id :support
 
+        DEFAULT_AUTO_CLOSE_HOURS = 48
+
         class << self
           def enable_plugin
             SiteSetting.solved_enabled = true
@@ -20,41 +22,72 @@ module DiscourseSolved
           end
 
           def find_matches
-            Category
-              .joins(:_custom_fields)
-              .where(
-                "category_custom_fields.name = ?",
-                DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
-              )
-              .where("category_custom_fields.value = ?", "true")
+            Category.joins(:solved_category_setting).where(
+              discourse_solved_category_settings: {
+                enable_accepted_answers: true,
+              },
+            )
+          end
+
+          def read_category_settings(category)
+            setting = category.solved_setting
+            {
+              solved_topics_auto_close_hours: setting.auto_close_hours,
+              notify_on_staff_accept_solved: setting.notify_on_staff_accept_solved,
+              empty_box_on_unsolved: setting.empty_box_on_unsolved,
+              shared_issues_enabled: setting.shared_issues_enabled,
+            }
           end
 
           def configure_category(category, guardian:, configuration_values: {})
-            configuration_values.reverse_merge!(
-              DiscourseSolved::NOTIFY_ON_STAFF_ACCEPT_SOLVED_CUSTOM_FIELD => "true",
-              DiscourseSolved::EMPTY_BOX_ON_UNSOLVED_CUSTOM_FIELD => "true",
-              DiscourseSolved::SHARED_ISSUES_ENABLED_CUSTOM_FIELD => "true",
-            )
-            configuration_values.merge!(
-              DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD => "true",
-            )
-            configure_custom_fields(category, guardian:, configuration_values:)
+            values = normalize_configuration_values(configuration_values)
+            setting = category.solved_category_setting
+            setting = category.build_solved_category_setting if setting.nil? || setting.destroyed?
+            already_configured = setting.persisted? && setting.enable_accepted_answers?
 
-            # NOTE (martin) In future we may want to handle category_settings
-            # here.
-            #
-            # Maybe more things from plugins need to move into this dedicated
-            # model, but for now we do need a distinction between this and category
-            # custom fields, not sure if this will be used at all yet.
+            # Newly configured Support categories receive schema defaults for
+            # fields present in configuration_schema[:category_settings]; fields
+            # omitted from the schema (e.g., empty_box_on_unsolved under Horizon)
+            # keep their model defaults or stored values.
+            setting.enable_accepted_answers = true
 
-            DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache
+            configuration_schema[:category_settings].each do |field_name, config|
+              case field_name
+              when :solved_topics_auto_close_hours
+                raw =
+                  values.fetch(:solved_topics_auto_close_hours) do
+                    already_configured ? setting.auto_close_hours : config[:default]
+                  end
+                setting.auto_close_hours = raw.to_i.clamp(0, DiscourseSolved::MAX_AUTO_CLOSE_HOURS)
+              when :notify_on_staff_accept_solved
+                raw =
+                  values.fetch(:notify_on_staff_accept_solved) do
+                    already_configured ? setting.notify_on_staff_accept_solved : config[:default]
+                  end
+                setting.notify_on_staff_accept_solved = cast_boolean(raw)
+              when :empty_box_on_unsolved
+                raw =
+                  values.fetch(:empty_box_on_unsolved) do
+                    already_configured ? setting.empty_box_on_unsolved : config[:default]
+                  end
+                setting.empty_box_on_unsolved = cast_boolean(raw)
+              when :shared_issues_enabled
+                raw =
+                  values.fetch(:shared_issues_enabled) do
+                    already_configured ? setting.shared_issues_enabled : config[:default]
+                  end
+                setting.shared_issues_enabled = cast_boolean(raw)
+              end
+            end
+
+            setting.save! if setting.has_changes_to_save?
           end
 
           def unconfigure_category(category, guardian:)
-            category.custom_fields[DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD] = "false"
-            category.save!
+            setting = category.solved_category_setting
+            return if setting.nil? || !setting.enable_accepted_answers?
 
-            DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache
+            setting.update!(enable_accepted_answers: false)
           end
 
           def configuration_schema
@@ -78,17 +111,9 @@ module DiscourseSolved
                 prioritize_solved_topics_in_search: false,
                 show_who_marked_solved: false,
               },
-              category_custom_fields: {
-                DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD => {
-                  default: true,
-                  type: :bool,
-                  label: I18n.t("discourse_solved.category_type.allow_accepted_answers.label"),
-                  required: true,
-                  show_on_create: false,
-                  show_on_edit: false,
-                },
-                :solved_topics_auto_close_hours => {
-                  default: 48,
+              category_settings: {
+                solved_topics_auto_close_hours: {
+                  default: DEFAULT_AUTO_CLOSE_HOURS,
                   type: :integer,
                   subtype: :duration,
                   label:
@@ -100,7 +125,7 @@ module DiscourseSolved
                       "discourse_solved.category_type.solved_topics_auto_close_duration.description",
                     ),
                 },
-                DiscourseSolved::NOTIFY_ON_STAFF_ACCEPT_SOLVED_CUSTOM_FIELD => {
+                notify_on_staff_accept_solved: {
                   default: true,
                   type: :bool,
                   label:
@@ -115,9 +140,7 @@ module DiscourseSolved
             # so hide the toggle (and the field) when Horizon is the site's
             # default theme.
             unless default_theme_horizon?
-              schema[:category_custom_fields][
-                DiscourseSolved::EMPTY_BOX_ON_UNSOLVED_CUSTOM_FIELD
-              ] = {
+              schema[:category_settings][:empty_box_on_unsolved] = {
                 default: true,
                 type: :bool,
                 label: I18n.t("discourse_solved.category_type.empty_box_on_unsolved.label"),
@@ -125,9 +148,7 @@ module DiscourseSolved
             end
 
             if SiteSetting.enable_solved_shared_issues
-              schema[:category_custom_fields][
-                DiscourseSolved::SHARED_ISSUES_ENABLED_CUSTOM_FIELD
-              ] = {
+              schema[:category_settings][:shared_issues_enabled] = {
                 default: true,
                 type: :bool,
                 label: I18n.t("discourse_solved.category_type.enable_shared_issues.label"),
@@ -139,7 +160,7 @@ module DiscourseSolved
                 label: I18n.t("discourse_solved.category_type.shared_issue_label.label"),
                 description:
                   I18n.t("discourse_solved.category_type.shared_issue_label.description"),
-                depends_on: DiscourseSolved::SHARED_ISSUES_ENABLED_CUSTOM_FIELD,
+                depends_on: "shared_issues_enabled",
               }
             end
 
@@ -157,7 +178,18 @@ module DiscourseSolved
           private
 
           def default_theme_horizon?
-            SiteSetting.default_theme_id == Theme.horizon_theme.id
+            SiteSetting.default_theme_id == Theme::CORE_THEMES["horizon"]
+          end
+
+          def normalize_configuration_values(configuration_values)
+            return {} if configuration_values.blank?
+            return configuration_values if configuration_values.is_a?(ActionController::Parameters)
+
+            configuration_values.with_indifferent_access
+          end
+
+          def cast_boolean(value)
+            ActiveModel::Type::Boolean.new.cast(value) == true
           end
         end
       end

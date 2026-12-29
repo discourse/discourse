@@ -57,6 +57,7 @@ module DiscourseZendeskPlugin
     end
 
     def create_ticket(post)
+      return if post.blank? || post.user.blank? || post.whisper?
       zendesk_user_id = fetch_submitter(post.user)&.id
       if zendesk_user_id.present?
         ticket =
@@ -98,7 +99,7 @@ module DiscourseZendeskPlugin
     end
 
     def add_comment(post, ticket_id)
-      return if post.blank? || post.user.blank?
+      return if post.blank? || post.user.blank? || post.whisper?
       zendesk_user_id = fetch_submitter(post.user)&.id
 
       if zendesk_user_id.present?

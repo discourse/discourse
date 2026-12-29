@@ -3081,8 +3081,6 @@ sk:
       yourself_confirm:
         title: "Zabudli ste pridať príjemcov?"
         body: "Práve teraz sa táto správa posiela len vám!"
-      slow_mode:
-        error: "Téma je v pomalom režime. Už ste nedávno prispeli; môžete prispieť znovu o %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Osoba, ktorej posielate správu, <b>%{usernames}</b>, sa tu už veľmi dlho neobjavila - %{time_ago}. Je možné, že vašu správu nedostane. Možno budete chcieť hľadať alternatívne spôsoby kontaktovania %{usernames}."
         multiple: "Nasledujúce osoby, ktorým posielate správy: <b>%{usernames}</b>, sa tu už veľmi dlho neukázali - %{time_ago}. Je možné, že vašu správu nedostanú. Možno budete chcieť hľadať alternatívne spôsoby, ako ich kontaktovať."
@@ -3750,27 +3748,51 @@ sk:
       jump_reply_button: "Prejsť na príspevok"
       deleted: "Téma bola vymazaná"
       slow_mode_update:
-        select: "Používatelia môžu do tejto témy prispievať len raz:"
-        description: "Aby sa podporila premyslená diskusia v rýchlo sa rozvíjajúcich alebo sporných diskusiách, používatelia musia počkať, kým opäť prispejú do tejto témy."
+        limit_groups_placeholder: "Vyberte skupiny…"
         enable: "Zapnúť"
         update: "Aktualizovať"
-        enabled_until: "Povolené do:"
-        remove: "Vypnúť"
-        hours: "Hodín:"
-        minutes: "Minúty:"
-        seconds: "Sekundy:"
+        hours: "hodiny"
+        minutes: "minút"
         durations:
           10_minutes: "10 minút"
           15_minutes: "15 minút"
           30_minutes: "30 minút"
-          45_minutes: "45 minút"
           1_hour: "1 hodina"
           2_hours: "2 Hodín"
           4_hours: "4 Hodín"
           8_hours: "8 Hodín"
           12_hours: "12 Hodín"
           24_hours: "24 Hodín"
-          custom: "Vlastné trvanie"
+          custom: "Vlastné…"
+        ends_options:
+          later_today: "Neskôr dnes"
+          tomorrow: "Zajtra"
+          next_week: "Budúci týždeň"
+          next_month: "Budúci mesiac"
+      slow_mode_notice:
+        edit: "Upraviť"
+        ends_on: "Končí %{date}"
+        units:
+          minute:
+            one: "minúta"
+            few: "%{count} minúty"
+            many: "%{count} minút"
+            other: "%{count} minút"
+          hour:
+            one: "hodina"
+            few: "%{count} hodiny"
+            many: "%{count} hodín"
+            other: "%{count} hodín"
+          hours_label:
+            one: "%{count} hodina"
+            few: "%{count} hodiny"
+            many: "%{count} hodín"
+            other: "%{count} hodín"
+          minutes_label:
+            one: "%{count} minútu"
+            few: "%{count} minúty"
+            many: "%{count} minút"
+            other: "%{count} minút"
       topic_status_update:
         title: "Časovač tém"
         save: "Nastaviť časovač"
@@ -7461,7 +7483,6 @@ sk:
           details: "Detaily"
           previous_value: "Predchádzajúci"
           new_value: "Nový"
-          show: "Zobraziť"
           modal_title: "Detaily"
           no_previous: "Neexistuje predchádzajúca hodnota"
           deleted: "Žiadna nová hodnota. Záznam bol vymazaný."
@@ -7469,6 +7490,7 @@ sk:
           api_key_allowed_ips_none: "Žiadny"
           actions:
             permanently_delete_post_revisions: "natrvalo odstrániť revízie príspevkov"
+            create_user: "Vytvoriť používateľa"
             delete_user: "odstrániť používateľa"
             change_trust_level: "zmeniť stupeň dôvery"
             change_username: "zmeniť používateľské meno"
@@ -8230,6 +8252,7 @@ sk:
       site_settings:
         title: "Nastavenia stránky"
         description: "Konfigurujte nastavenia svojej stránky Discourse a prispôsobte jej vzhľad, funkcie a používateľské prostredie."
+        no_category: "Bez kategórie"
         discard:
           one: "Zahodiť zmenu"
           few: "Zahodenie zmien"

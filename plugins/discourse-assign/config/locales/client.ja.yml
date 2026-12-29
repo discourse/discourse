@@ -87,7 +87,6 @@ ja:
         help: "トピックを自分に割り当てる"
       assign_mailer:
         never: "割り当てない"
-        different_users: "割り当てユーザーと割り当てられたユーザーが異なるユーザーである場合のみ"
         always: "常時"
       reminders_frequency:
         description: "割り当てられたトピックのリマインダーを受け取る頻度"

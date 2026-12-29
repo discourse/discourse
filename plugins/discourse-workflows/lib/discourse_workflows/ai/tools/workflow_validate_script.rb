@@ -103,11 +103,11 @@ module DiscourseWorkflows
         end
 
         def self.syntax_error(code)
-          js = MiniRacer::Context.new(timeout: 100)
+          js = QuickRacer::Context.new(fuel: JsSandbox::FUEL)
           js.eval("new Function(#{code.to_json})")
           nil
-        rescue MiniRacer::Error => e
-          "JavaScript syntax error: #{e.message}"
+        rescue QuickRacer::Error => e
+          "JavaScript syntax error: #{e.try(:js_message) || e.message}"
         ensure
           js&.dispose
         end

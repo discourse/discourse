@@ -5,13 +5,17 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
 import CompareGroups from "discourse/admin/components/modal/compare-groups";
 import CompareGroupsReorderable from "discourse/admin/components/modal/compare-groups-reorderable";
+import DashboardFilterRequest, {
+  sameCategories,
+} from "discourse/admin/lib/dashboard-filter-request";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import Category from "discourse/models/category";
 import MultipleCategoriesSelector from "discourse/select-kit/components/multiple-categories-selector";
 import DButton from "discourse/ui-kit/d-button";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 
 const MAX_CATEGORIES = 10;
@@ -49,9 +53,7 @@ export default class WhosPosting extends Component {
   @tracked selectedCategories = [];
   @tracked selectedGroups = [];
 
-  /** @type {{ rows: MemberTypePosterRow[], total: number, category_ids: number[] | null | undefined, groups: string[] } | null} */
-  @tracked overridePosters = null;
-  @tracked loading = false;
+  filterRequest = new DashboardFilterRequest();
 
   constructor() {
     super(...arguments);
@@ -85,8 +87,15 @@ export default class WhosPosting extends Component {
     return query;
   }
 
+  /** @returns {{ rows: MemberTypePosterRow[], total: number } | null | undefined} */
   get posters() {
-    return this.overridePosters ?? this.args.posters;
+    const response = this.filterRequest.response;
+    return response
+      ? {
+          rows: response.report?.data ?? [],
+          total: response.report?.total ?? 0,
+        }
+      : this.args.posters;
   }
 
   get rows() {
@@ -128,17 +137,11 @@ export default class WhosPosting extends Component {
 
   @action
   onCategoriesClose() {
-    const ids = this.selectedCategories.map((c) => c.id);
-    const unchanged =
-      ids.length === this.appliedCategoryIds.length &&
-      ids.every((id) => this.appliedCategoryIds.includes(id));
-
-    // apply and save once the picker closes, not on every individual pick
-    if (unchanged) {
+    if (sameCategories(this.selectedCategories, this.appliedCategoryIds)) {
       return;
     }
 
-    this.appliedCategoryIds = ids;
+    this.appliedCategoryIds = this.selectedCategories.map((c) => c.id);
     this.refetch();
     this.#persist();
   }
@@ -168,20 +171,19 @@ export default class WhosPosting extends Component {
 
   @action
   onPeriodChange() {
-    const hasCustomSelection =
-      this.selectedCategories.length > 0 ||
-      !sameGroups(this.selectedGroups, DEFAULT_GROUPS);
-
-    if (!hasCustomSelection) {
-      this.overridePosters = null;
+    const posters = this.args.posters;
+    if (
+      sameCategories(this.selectedCategories, posters?.category_ids) &&
+      sameGroups(this.selectedGroups, posters?.groups ?? DEFAULT_GROUPS)
+    ) {
+      this.filterRequest.reset();
     } else {
       this.refetch();
     }
   }
 
-  async refetch() {
-    this.loading = true;
-
+  @action
+  refetch() {
     const data = {
       start_date: this.args.startDate?.toISOString().slice(0, 10),
       end_date: this.args.endDate?.toISOString().slice(0, 10),
@@ -193,24 +195,10 @@ export default class WhosPosting extends Component {
     }
     data.filters = filters;
 
-    try {
-      const response = await ajax(
-        "/admin/reports/posters_by_member_type.json",
-        { data }
-      );
-      const report = response?.report;
-      const rows = report?.data ?? [];
-      this.overridePosters = {
-        rows,
-        total: report?.total ?? 0,
-        category_ids: this.args.posters?.category_ids,
-        groups: this.selectedGroups,
-      };
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.loading = false;
-    }
+    return this.filterRequest.load(
+      "/admin/reports/posters_by_member_type.json",
+      data
+    );
   }
 
   #persist() {
@@ -252,20 +240,42 @@ export default class WhosPosting extends Component {
           {{i18n "admin.dashboard.sections.engagement.whos_posting.title"}}
         </LinkTo>
         <div class="db-whos-posting__filter">
-          <MultipleCategoriesSelector
-            @categories={{this.selectedCategories}}
-            @onChange={{this.onCategoriesChange}}
-            @onClose={{this.onCategoriesClose}}
-            @options={{hash
-              maximum=MAX_CATEGORIES
-              none="category.all"
-              showAncestorsInSelectedChoice=true
-            }}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectCategory
+              @maximum={{MAX_CATEGORIES}}
+              @maxVisibleChips={{2}}
+              @multiple={{true}}
+              @onChange={{this.onCategoriesChange}}
+              @onClose={{this.onCategoriesClose}}
+              @showAncestors={{true}}
+              @texts={{hash placeholder=(i18n "category.all")}}
+              @value={{this.selectedCategories}}
+            />
+          {{else}}
+            <MultipleCategoriesSelector
+              @categories={{this.selectedCategories}}
+              @onChange={{this.onCategoriesChange}}
+              @onClose={{this.onCategoriesClose}}
+              @options={{hash
+                maximum=MAX_CATEGORIES
+                none="category.all"
+                showAncestorsInSelectedChoice=true
+              }}
+            />
+          {{/if}}
         </div>
       </div>
 
-      {{#if this.hasData}}
+      {{#if this.filterRequest.rateLimited}}
+        <DashboardSkeleton
+          @loading={{this.filterRequest.loading}}
+          @retry={{this.refetch}}
+          @title={{i18n
+            "admin.dashboard.sections.engagement.whos_posting.title"
+          }}
+        />
+      {{else if this.hasData}}
         <div
           aria-label={{this.ariaLabel}}
           class="db-whos-posting__bars"

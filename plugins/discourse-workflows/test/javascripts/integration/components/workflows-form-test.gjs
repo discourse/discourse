@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import WorkflowsForm from "discourse/plugins/discourse-workflows/discourse/components/workflows-form";
 
@@ -118,6 +119,29 @@ module("Integration | Component | WorkflowsForm", function (hooks) {
     await render(<template><WorkflowsForm @model={{this.model}} /></template>);
 
     assert.dom('input[name="name"]').isFocused();
+  });
+
+  test("autofocuses a first field that is a select", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.model = {
+      data: { plan: "basic", name: "" },
+      fields: [
+        {
+          name: "plan",
+          title: "Plan",
+          type: "select",
+          options: [
+            { value: "basic", label: "Basic" },
+            { value: "pro", label: "Pro" },
+          ],
+        },
+        { name: "name", title: "Name", type: "input" },
+      ],
+    };
+
+    await render(<template><WorkflowsForm @model={{this.model}} /></template>);
+
+    assert.dom(dSelect("[data-name='plan'] .d-select").combobox()).isFocused();
   });
 
   test("renders the test mode banner", async function (assert) {

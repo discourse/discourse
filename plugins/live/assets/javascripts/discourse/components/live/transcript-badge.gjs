@@ -55,8 +55,8 @@ export default class LiveTranscriptBadge extends Component {
     if (this.selfTranscribing && this.liveWebrtc.subtitlesLoading) {
       const percent = this.liveWebrtc.subtitlesProgress;
       return percent !== null
-        ? i18n("live.subtitles.downloading", { percent })
-        : i18n("live.subtitles.loading");
+        ? i18n("live.caption_settings.downloading", { percent })
+        : i18n("live.caption_settings.loading");
     }
     return i18n("live.transcript.indicator");
   }

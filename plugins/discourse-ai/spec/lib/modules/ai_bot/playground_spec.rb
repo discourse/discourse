@@ -163,7 +163,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         expect(options.map { |option| option[:feature_name] }).to eq(
           %w[context_compression bot bot],
         )
-        expect(prompts[1].tool_choice).to eq("categories")
+        expect(prompts[1].tool_choice).to eq("discourse_category_list")
         expect(prompts.last.tool_choice).to be_nil
         expect(prompts.first.messages.last[:content]).to include(first_post.raw, large_result)
         expect(prompts.last.messages.map { |message| message[:content] }).to include(
@@ -521,6 +521,14 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
     context "when a script error follows streamCustomRaw" do
       include_examples "reporting tool script errors to the model", custom_output: "streamCustomRaw"
+    end
+
+    it "disposes the custom tool once the tool call finishes" do
+      DiscourseAi::Agents::Tools::Custom.any_instance.expects(:dispose).once
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "done"]) do
+        playground.reply_to(Fabricate(:post, raw: "Can you use the custom tool?"))
+      end
     end
 
     it "uses custom tool in conversation" do
@@ -1298,7 +1306,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         agent.update!(tools: ["ListCategories"])
         tool_call =
           DiscourseAi::Completions::ToolCall.new(
-            name: "categories",
+            name: "discourse_category_list",
             id: "categories",
             parameters: {
             },
@@ -1405,7 +1413,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         post =
           create_post(
             user: admin,
-            title: "My public topic",
+            topic_id: Fabricate(:topic_with_op).id,
             raw: "Hey @#{agent.user.username}, can you help me?",
             post_type: Post.types[:whisper],
           )
@@ -2029,7 +2037,13 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       agent = Fabricate(:ai_agent, tools: [["ListCategories", { "read_private" => true }, false]])
       agent_bot =
         DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
-      call = DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          name: "discourse_category_list",
+          parameters: {
+          },
+          id: "list",
+        )
 
       DiscourseAi::Completions::Llm.with_prepared_responses([[call], "Found it"]) do
         reply = described_class.new(agent_bot).reply_to(third_post, auto_set_title: false)

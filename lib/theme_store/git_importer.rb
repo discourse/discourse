@@ -118,11 +118,10 @@ class ThemeStore::GitImporter < ThemeStore::BaseImporter
   end
 
   def clone_args(url, config = {})
-    args = ["git"]
+    args = %w[git clone]
 
+    # clone options persist the network restrictions for later fetches
     config.each { |key, value| args.concat(["-c", "#{key}=#{value}"]) }
-
-    args << "clone"
 
     args.concat(["--single-branch", "-b", @branch]) if @branch.present?
 
