@@ -259,7 +259,7 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
     it "uses plain HTTP for the configured S3 endpoint on a custom port" do
       SiteSetting.s3_endpoint = "http://minio.local:9000"
-      SiteSetting.allowed_internal_hosts = "minio.local"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local")
       script = <<~JS
         function invoke(params) {
           return http.get("http://minio.local:9000/bucket/file.txt").body;
