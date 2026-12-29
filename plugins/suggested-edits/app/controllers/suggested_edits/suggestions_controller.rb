@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   class SuggestionsController < ::ApplicationController
     RENDERED_PREVIEW_MAX_PER_MINUTE = 30
     MAX_LISTED_SUGGESTIONS = 50
 
-    requires_plugin DiscourseSuggestedEdits::PLUGIN_NAME
+    requires_plugin SuggestedEdits::PLUGIN_NAME
     requires_login
     before_action :rate_limit_create!, only: :create
     before_action :rate_limit_revise!, only: :update
@@ -53,9 +53,7 @@ module DiscourseSuggestedEdits
     end
 
     def create
-      DiscourseSuggestedEdits::CreateSuggestion.call(
-        service_params.deep_merge(params: create_params),
-      ) do
+      SuggestedEdits::CreateSuggestion.call(service_params.deep_merge(params: create_params)) do
         on_success { |suggested_edit:| render_suggested_edit(suggested_edit, status: :created) }
         on_model_not_found(:post) { raise Discourse::NotFound }
         on_failed_policy(:can_suggest_edit) { raise Discourse::InvalidAccess }
@@ -79,9 +77,7 @@ module DiscourseSuggestedEdits
     end
 
     def update
-      DiscourseSuggestedEdits::ReviseSuggestion.call(
-        service_params.deep_merge(params: update_params),
-      ) do
+      SuggestedEdits::ReviseSuggestion.call(service_params.deep_merge(params: update_params)) do
         on_success { |suggested_edit:| render_suggested_edit(suggested_edit) }
         on_model_not_found(:suggested_edit) { raise Discourse::NotFound }
         on_failed_policy(:can_update_suggested_edit) { raise Discourse::InvalidAccess }
@@ -104,7 +100,7 @@ module DiscourseSuggestedEdits
     end
 
     def destroy
-      DiscourseSuggestedEdits::WithdrawSuggestion.call(
+      SuggestedEdits::WithdrawSuggestion.call(
         service_params.deep_merge(params: { suggestion_id: params[:id] }),
       ) do
         on_success { head :no_content }
@@ -120,9 +116,7 @@ module DiscourseSuggestedEdits
     end
 
     def apply
-      DiscourseSuggestedEdits::ApplySuggestion.call(
-        service_params.deep_merge(params: apply_params),
-      ) do
+      SuggestedEdits::ApplySuggestion.call(service_params.deep_merge(params: apply_params)) do
         on_success { head :no_content }
         on_model_not_found(:suggested_edit) { raise Discourse::NotFound }
         on_failed_policy(:can_apply_suggested_edit) { raise Discourse::InvalidAccess }
@@ -144,7 +138,7 @@ module DiscourseSuggestedEdits
     end
 
     def dismiss
-      DiscourseSuggestedEdits::DismissSuggestion.call(
+      SuggestedEdits::DismissSuggestion.call(
         service_params.deep_merge(params: { suggestion_id: params[:id] }),
       ) do
         on_success { head :no_content }
@@ -211,7 +205,7 @@ module DiscourseSuggestedEdits
     end
 
     def render_error(key, status)
-      render_json_error(I18n.t("discourse_suggested_edits.errors.#{key}"), status:)
+      render_json_error(I18n.t("suggested_edits.errors.#{key}"), status:)
     end
 
     def render_suggested_edit(suggested_edit, status: :ok, include_rendered_preview: false)

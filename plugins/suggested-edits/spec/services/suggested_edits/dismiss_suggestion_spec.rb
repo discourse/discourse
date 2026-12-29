@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseSuggestedEdits::DismissSuggestion do
+RSpec.describe SuggestedEdits::DismissSuggestion do
   describe described_class::Contract, type: :model do
     it { is_expected.to validate_presence_of(:suggestion_id) }
   end

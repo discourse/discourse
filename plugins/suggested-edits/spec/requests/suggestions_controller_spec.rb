@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseSuggestedEdits::SuggestionsController do
+RSpec.describe SuggestedEdits::SuggestionsController do
   fab!(:category)
   fab!(:tag)
   fab!(:suggest_group, :group)
@@ -30,7 +30,7 @@ RSpec.describe DiscourseSuggestedEdits::SuggestionsController do
         reason: reason,
       )
 
-    DiscourseSuggestedEdits::ChangeExtractor
+    SuggestedEdits::ChangeExtractor
       .call(original_raw: post.raw, new_raw: raw)
       .each { |change| Fabricate(:suggested_edit_change, suggested_edit: suggestion, **change) }
 
@@ -110,7 +110,7 @@ RSpec.describe DiscourseSuggestedEdits::SuggestionsController do
 
       expect(response.status).to eq(409)
       expect(response.parsed_body["errors"]).to contain_exactly(
-        I18n.t("discourse_suggested_edits.errors.post_changed"),
+        I18n.t("suggested_edits.errors.post_changed"),
       )
     end
 

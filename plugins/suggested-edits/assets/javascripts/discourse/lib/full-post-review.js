@@ -13,7 +13,7 @@ const SHORTCUTS = {
 };
 
 function t(key, options) {
-  return i18n(`discourse_suggested_edits.review.full_post.${key}`, options);
+  return i18n(`suggested_edits.review.full_post.${key}`, options);
 }
 
 /**
@@ -459,7 +459,7 @@ export default class FullPostReview {
         })
       );
       this.#a11y.announce(
-        i18n("discourse_suggested_edits.review.remaining", {
+        i18n("suggested_edits.review.remaining", {
           count: counts.remaining,
         })
       );

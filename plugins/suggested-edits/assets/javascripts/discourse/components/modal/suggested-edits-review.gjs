@@ -43,11 +43,11 @@ const VIEW_MODE_ICONS = {
   source: "code",
 };
 const RESOLVED_NOTICES = {
-  applied: "discourse_suggested_edits.review.resolved.applied",
-  dismissed: "discourse_suggested_edits.review.resolved.dismissed",
-  withdrawn: "discourse_suggested_edits.review.resolved.withdrawn",
+  applied: "suggested_edits.review.resolved.applied",
+  dismissed: "suggested_edits.review.resolved.dismissed",
+  withdrawn: "suggested_edits.review.resolved.withdrawn",
 };
-const store = new KeyValueStore("discourse_suggested_edits_");
+const store = new KeyValueStore("suggested_edits_");
 
 // Created once, as replacing an option also replaces its control and loses focus.
 class ViewModeOption {
@@ -57,7 +57,7 @@ class ViewModeOption {
     this.value = value;
     this.icon = VIEW_MODE_ICONS[value];
     this.label = i18n(
-      `discourse_suggested_edits.review.view_${value.replaceAll("-", "_")}`
+      `suggested_edits.review.view_${value.replaceAll("-", "_")}`
     );
     this.class = `${value}-mode`;
     this.#isDisabled = isDisabled;
@@ -448,9 +448,9 @@ export default class SuggestedEditsReviewModal extends Component {
     }
 
     return confirmSafely(this.dialog, {
-      message: i18n("discourse_suggested_edits.review.leave_confirm"),
-      cancelLabel: i18n("discourse_suggested_edits.review.keep_reviewing"),
-      confirmLabel: i18n("discourse_suggested_edits.review.leave"),
+      message: i18n("suggested_edits.review.leave_confirm"),
+      cancelLabel: i18n("suggested_edits.review.keep_reviewing"),
+      confirmLabel: i18n("suggested_edits.review.leave"),
     });
   }
 
@@ -464,11 +464,11 @@ export default class SuggestedEditsReviewModal extends Component {
     if (remaining > 0) {
       const confirmed = await confirmSafely(this.dialog, {
         message: I18n.messageFormat(
-          "discourse_suggested_edits.review.apply_undecided_MF",
+          "suggested_edits.review.apply_undecided_MF",
           { applied: applicable, undecided: remaining }
         ),
-        cancelLabel: i18n("discourse_suggested_edits.review.keep_reviewing"),
-        confirmLabel: i18n("discourse_suggested_edits.review.apply_changes", {
+        cancelLabel: i18n("suggested_edits.review.keep_reviewing"),
+        confirmLabel: i18n("suggested_edits.review.apply_changes", {
           count: applicable,
         }),
       });
@@ -502,7 +502,7 @@ export default class SuggestedEditsReviewModal extends Component {
 
       this.toasts.success({
         data: {
-          message: i18n("discourse_suggested_edits.review.applied_success"),
+          message: i18n("suggested_edits.review.applied_success"),
         },
         duration: "short",
       });
@@ -522,9 +522,9 @@ export default class SuggestedEditsReviewModal extends Component {
 
     const id = this.suggestion.id;
     const confirmed = await confirmSafely(this.dialog, {
-      message: i18n("discourse_suggested_edits.review.discard_confirm"),
+      message: i18n("suggested_edits.review.discard_confirm"),
       cancelLabel: i18n("cancel"),
-      confirmLabel: i18n("discourse_suggested_edits.review.discard"),
+      confirmLabel: i18n("suggested_edits.review.discard"),
       confirmClass: "btn-danger",
     });
     if (!confirmed || this.isDestroying || this.discardDisabled) {
@@ -540,7 +540,7 @@ export default class SuggestedEditsReviewModal extends Component {
 
       this.toasts.success({
         data: {
-          message: i18n("discourse_suggested_edits.review.discarded_success"),
+          message: i18n("suggested_edits.review.discarded_success"),
         },
         duration: "short",
       });
@@ -771,8 +771,8 @@ export default class SuggestedEditsReviewModal extends Component {
 
     return i18n(
       this.isStale
-        ? "discourse_suggested_edits.review.stale_warning"
-        : "discourse_suggested_edits.review.revised"
+        ? "suggested_edits.review.stale_warning"
+        : "suggested_edits.review.revised"
     );
   }
 
@@ -805,7 +805,7 @@ export default class SuggestedEditsReviewModal extends Component {
       }}
       @beforeClose={{this.confirmLosingDecisions}}
       @closeModal={{@closeModal}}
-      @title={{i18n "discourse_suggested_edits.modal.review_title"}}
+      @title={{i18n "suggested_edits.modal.review_title"}}
     >
       <:belowHeader>
         {{#if this.showFullPost}}
@@ -833,7 +833,7 @@ export default class SuggestedEditsReviewModal extends Component {
                   @action={{this.prevSuggestion}}
                   @disabled={{this.prevNavDisabled}}
                   @icon="chevron-left"
-                  @title="discourse_suggested_edits.review.previous"
+                  @title="suggested_edits.review.previous"
                 />
                 <span class="suggested-edits-review-modal__nav-label">
                   {{this.navLabel}}
@@ -843,12 +843,12 @@ export default class SuggestedEditsReviewModal extends Component {
                   @action={{this.nextSuggestion}}
                   @disabled={{this.nextNavDisabled}}
                   @icon="chevron-right"
-                  @title="discourse_suggested_edits.review.next"
+                  @title="suggested_edits.review.next"
                 />
               </span>
             {{/if}}
             <DSegmentedControl
-              aria-label={{i18n "discourse_suggested_edits.review.view_mode"}}
+              aria-label={{i18n "suggested_edits.review.view_mode"}}
               class="suggested-edits-review-modal__view-modes"
               @items={{this.viewModeOptions}}
               @name="suggested-edits-view-mode"
@@ -859,9 +859,7 @@ export default class SuggestedEditsReviewModal extends Component {
 
           {{#if this.suggestion.reason}}
             <p class="suggested-edits-review-modal__reason">
-              <strong>{{i18n
-                  "discourse_suggested_edits.review.reason"
-                }}:</strong>
+              <strong>{{i18n "suggested_edits.review.reason"}}:</strong>
               {{this.suggestion.reason}}
             </p>
           {{/if}}
@@ -882,13 +880,13 @@ export default class SuggestedEditsReviewModal extends Component {
             <div
               class="suggested-edits-review-modal__read-only-notice alert alert-info"
             >
-              {{i18n "discourse_suggested_edits.review.read_only"}}
+              {{i18n "suggested_edits.review.read_only"}}
             </div>
           {{else if this.needsOtherReviewer}}
             <div
               class="suggested-edits-review-modal__own-notice alert alert-info"
             >
-              {{i18n "discourse_suggested_edits.review.needs_other_reviewer"}}
+              {{i18n "suggested_edits.review.needs_other_reviewer"}}
             </div>
           {{/if}}
 
@@ -940,7 +938,7 @@ export default class SuggestedEditsReviewModal extends Component {
             </div>
           {{/if}}
         {{else}}
-          <p>{{i18n "discourse_suggested_edits.review.no_suggestions"}}</p>
+          <p>{{i18n "suggested_edits.review.no_suggestions"}}</p>
         {{/if}}
       </:body>
       <:aboveFooter>

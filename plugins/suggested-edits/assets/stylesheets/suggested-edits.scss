@@ -1026,20 +1026,26 @@
 }
 
 // Suggested Edit Reason (composer connector)
+.reply-to:has(.suggested-edit-reason) .composer-actions-trigger {
+  min-width: 0;
+}
+
 .suggested-edit-reason {
   display: inline-flex;
   align-items: center;
+  margin-inline-start: var(--space-2);
+  max-width: 50%;
 
   &__link {
     font-size: var(--font-down-1);
+    white-space: nowrap;
   }
 
-  &__input {
+  &__input[type="text"] {
     margin: 0;
     padding: var(--space-1) var(--space-2);
-    font-size: var(--font-down-1);
+    min-width: 0;
     width: 18rem;
-    max-width: 50vw;
   }
 }
 

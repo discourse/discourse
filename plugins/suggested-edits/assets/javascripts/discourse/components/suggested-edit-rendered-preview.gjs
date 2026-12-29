@@ -9,22 +9,18 @@ import { i18n } from "discourse-i18n";
 import openSuggestedEditLink from "../lib/open-suggested-edit-link.js";
 
 const UNAVAILABLE_MESSAGES = {
-  post_changed:
-    "discourse_suggested_edits.review.preview.unavailable.post_changed",
+  post_changed: "suggested_edits.review.preview.unavailable.post_changed",
   unsupported_post:
-    "discourse_suggested_edits.review.preview.unavailable.unsupported_post",
-  too_complex:
-    "discourse_suggested_edits.review.preview.unavailable.too_complex",
-  not_pending:
-    "discourse_suggested_edits.review.preview.unavailable.not_pending",
-  rate_limited:
-    "discourse_suggested_edits.review.preview.unavailable.rate_limited",
+    "suggested_edits.review.preview.unavailable.unsupported_post",
+  too_complex: "suggested_edits.review.preview.unavailable.too_complex",
+  not_pending: "suggested_edits.review.preview.unavailable.not_pending",
+  rate_limited: "suggested_edits.review.preview.unavailable.rate_limited",
 };
 
 export function unavailableNotice(reason) {
   return i18n(
     UNAVAILABLE_MESSAGES[reason] ??
-      "discourse_suggested_edits.review.preview.unavailable.error"
+      "suggested_edits.review.preview.unavailable.error"
   );
 }
 
@@ -116,7 +112,7 @@ export default class SuggestedEditRenderedPreview extends Component {
                 @label={{if
                   @loading
                   "loading"
-                  "discourse_suggested_edits.review.preview.retry"
+                  "suggested_edits.review.preview.retry"
                 }}
               />
             {{/if}}

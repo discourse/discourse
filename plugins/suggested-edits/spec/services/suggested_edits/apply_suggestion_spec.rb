@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseSuggestedEdits::ApplySuggestion do
+RSpec.describe SuggestedEdits::ApplySuggestion do
   describe described_class::Contract, type: :model do
     it { is_expected.to validate_presence_of(:suggestion_id) }
 
@@ -8,7 +8,7 @@ RSpec.describe DiscourseSuggestedEdits::ApplySuggestion do
       contract = described_class.new(suggestion_id: 1, accepted_change_ids: "1")
       expect(contract).not_to be_valid
       expect(contract.errors[:base]).to include(
-        I18n.t("discourse_suggested_edits.errors.invalid_selected_changes"),
+        I18n.t("suggested_edits.errors.invalid_selected_changes"),
       )
     end
 
@@ -146,7 +146,7 @@ RSpec.describe DiscourseSuggestedEdits::ApplySuggestion do
 
     context "when something changes between the checks and the edit" do
       def before_revising
-        allow(DiscourseSuggestedEdits::Action::ApplyChanges).to receive(
+        allow(SuggestedEdits::Action::ApplyChanges).to receive(
           :call,
         ).and_wrap_original do |original, **options|
           yield
@@ -219,13 +219,12 @@ RSpec.describe DiscourseSuggestedEdits::ApplySuggestion do
 
       it "explains that nothing would change" do
         post.update_columns(
-          edit_reason:
-            I18n.t("discourse_suggested_edits.applied_reason", username: reviewer.username),
+          edit_reason: I18n.t("suggested_edits.applied_reason", username: reviewer.username),
         )
 
         expect(result).to fail_a_step(:apply_changes)
         expect(result["result.step.apply_changes"].error).to eq(
-          I18n.t("discourse_suggested_edits.errors.no_changes"),
+          I18n.t("suggested_edits.errors.no_changes"),
         )
       end
     end
@@ -255,8 +254,7 @@ RSpec.describe DiscourseSuggestedEdits::ApplySuggestion do
         expect(post.reload).to have_attributes(
           raw: "Line one\nLine TWO\nLine three",
           last_editor_id: suggester.id,
-          edit_reason:
-            I18n.t("discourse_suggested_edits.applied_reason", username: reviewer.username),
+          edit_reason: I18n.t("suggested_edits.applied_reason", username: reviewer.username),
         )
         expect(suggestion.reload).to have_attributes(
           status: "applied",
@@ -350,10 +348,7 @@ RSpec.describe DiscourseSuggestedEdits::ApplySuggestion do
             raw: "Line one\nLine CUSTOM\nLine three",
             last_editor_id: reviewer.id,
             edit_reason:
-              I18n.t(
-                "discourse_suggested_edits.applied_reworded_reason",
-                username: suggester.username,
-              ),
+              I18n.t("suggested_edits.applied_reworded_reason", username: suggester.username),
           )
           expect(suggestion.edit_changes.first.reload.after_text).to eq("Line TWO\n")
         end

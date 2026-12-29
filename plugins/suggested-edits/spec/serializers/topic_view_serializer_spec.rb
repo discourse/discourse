@@ -41,7 +41,7 @@ RSpec.describe TopicViewSerializer do
   end
 
   it "takes the position to follow live updates from before it reads the counts" do
-    channel = DiscourseSuggestedEdits::Publisher.channel(first_post.topic)
+    channel = SuggestedEdits::Publisher.channel(first_post.topic)
     allow(MessageBus).to receive(:last_id).and_call_original
     allow(MessageBus).to receive(:last_id).with(channel).and_wrap_original do |original, *args|
       original.call(*args).tap { suggestion.withdrawn! }

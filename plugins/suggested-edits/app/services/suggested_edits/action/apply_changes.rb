@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class DiscourseSuggestedEdits::Action::ApplyChanges < Service::ActionBase
+class SuggestedEdits::Action::ApplyChanges < Service::ActionBase
   Conflict = Class.new(StandardError)
 
   option :suggested_edit
@@ -31,10 +31,10 @@ class DiscourseSuggestedEdits::Action::ApplyChanges < Service::ActionBase
 
     return false if !revised
 
-    DiscourseSuggestedEdits::Publisher.publish_post_update(post:, resolved_suggestions:)
+    SuggestedEdits::Publisher.publish_post_update(post:, resolved_suggestions:)
     true
   rescue Conflict
-    post.errors.add(:base, I18n.t("discourse_suggested_edits.errors.suggestion_changed"))
+    post.errors.add(:base, I18n.t("suggested_edits.errors.suggestion_changed"))
     false
   end
 
@@ -48,12 +48,9 @@ class DiscourseSuggestedEdits::Action::ApplyChanges < Service::ActionBase
 
   def edit_reason
     if reworded?
-      I18n.t(
-        "discourse_suggested_edits.applied_reworded_reason",
-        username: suggested_edit.user.username,
-      )
+      I18n.t("suggested_edits.applied_reworded_reason", username: suggested_edit.user.username)
     else
-      I18n.t("discourse_suggested_edits.applied_reason", username: guardian.user.username)
+      I18n.t("suggested_edits.applied_reason", username: guardian.user.username)
     end
   end
 

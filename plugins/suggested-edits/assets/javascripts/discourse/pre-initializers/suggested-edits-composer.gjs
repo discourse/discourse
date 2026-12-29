@@ -134,7 +134,7 @@ export default {
           if (model.reply?.trim() === meta.originalRaw?.trim()) {
             this.toasts.error({
               data: {
-                message: i18n("discourse_suggested_edits.composer.no_changes"),
+                message: i18n("suggested_edits.composer.no_changes"),
               },
               duration: "short",
             });
@@ -151,7 +151,7 @@ export default {
               });
               this.toasts.success({
                 data: {
-                  message: i18n("discourse_suggested_edits.toast.updated"),
+                  message: i18n("suggested_edits.toast.updated"),
                 },
                 duration: "short",
               });
@@ -170,7 +170,7 @@ export default {
               }
               this.toasts.success({
                 data: {
-                  message: i18n("discourse_suggested_edits.toast.created"),
+                  message: i18n("suggested_edits.toast.created"),
                 },
                 duration: "short",
               });

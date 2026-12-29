@@ -56,7 +56,7 @@ export default class SuggestedEditsBanners extends Component {
     const id = topic.own_pending_suggested_edit_id;
 
     this.dialog.yesNoConfirm({
-      message: i18n("discourse_suggested_edits.banner.withdraw_confirm"),
+      message: i18n("suggested_edits.banner.withdraw_confirm"),
       didConfirm: async () => {
         try {
           await deleteSuggestedEdit(id);
@@ -65,7 +65,7 @@ export default class SuggestedEditsBanners extends Component {
           }
           this.toasts.success({
             data: {
-              message: i18n("discourse_suggested_edits.toast.withdrawn"),
+              message: i18n("suggested_edits.toast.withdrawn"),
             },
             duration: "short",
           });
@@ -90,7 +90,7 @@ export default class SuggestedEditsBanners extends Component {
       <div class="suggested-edits-banner --own">
         <div class="suggested-edits-banner__content">
           <span class="suggested-edits-banner__text">
-            {{i18n "discourse_suggested_edits.banner.own_pending"}}
+            {{i18n "suggested_edits.banner.own_pending"}}
           </span>
         </div>
         <div class="suggested-edits-banner__actions">
@@ -98,13 +98,13 @@ export default class SuggestedEditsBanners extends Component {
             <DButton
               class="btn-default btn-small suggested-edits-banner__action"
               @action={{this.openRevise}}
-              @label="discourse_suggested_edits.banner.edit"
+              @label="suggested_edits.banner.edit"
             />
           {{/if}}
           <DButton
             class="btn-transparent --danger btn-small suggested-edits-banner__action"
             @action={{this.withdraw}}
-            @label="discourse_suggested_edits.banner.withdraw"
+            @label="suggested_edits.banner.withdraw"
           />
         </div>
       </div>
@@ -115,7 +115,7 @@ export default class SuggestedEditsBanners extends Component {
         <div class="suggested-edits-banner__content">
           <span class="suggested-edits-banner__text">
             {{i18n
-              "discourse_suggested_edits.banner.pending_review"
+              "suggested_edits.banner.pending_review"
               count=this.reviewCount
             }}
           </span>
@@ -124,7 +124,7 @@ export default class SuggestedEditsBanners extends Component {
           <DButton
             class="btn-primary btn-small suggested-edits-banner__action"
             @action={{this.openReview}}
-            @label="discourse_suggested_edits.banner.review"
+            @label="suggested_edits.banner.review"
           />
         </div>
       </div>

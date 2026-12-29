@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseSuggestedEdits::RenderedPreview do
+RSpec.describe SuggestedEdits::RenderedPreview do
   fab!(:suggester, :user)
   fab!(:post) do
     Fabricate(:post, raw: "Intro paragraph.\n\nOriginal sentence here.\n\nOutro paragraph.")
@@ -18,7 +18,7 @@ RSpec.describe DiscourseSuggestedEdits::RenderedPreview do
         base_post_version: post.version,
       )
 
-    DiscourseSuggestedEdits::ChangeExtractor
+    SuggestedEdits::ChangeExtractor
       .call(original_raw: post.raw, new_raw: raw)
       .each { |change| suggestion.edit_changes.create!(change) }
 
@@ -932,7 +932,7 @@ RSpec.describe DiscourseSuggestedEdits::RenderedPreview do
       node = document(full_post).element_children.last
       expect(node["data-suggested-edit-item"]).to eq("1")
       expect(node["data-suggested-edit-variant"]).to eq("diff")
-      expect(node.text).to include(I18n.t("discourse_suggested_edits.full_post.no_visible_change"))
+      expect(node.text).to include(I18n.t("suggested_edits.full_post.no_visible_change"))
     end
 
     it "keeps changes that are too complex to place, with the text they would save" do
@@ -941,7 +941,7 @@ RSpec.describe DiscourseSuggestedEdits::RenderedPreview do
 
         expect(full_post[:items].size).to eq(2)
         expect(variant(full_post, 1, "diff").text).to include(
-          I18n.t("discourse_suggested_edits.full_post.too_complex"),
+          I18n.t("suggested_edits.full_post.too_complex"),
         )
         expect(variant(full_post, 1, "after").css("pre").text).to eq("<b>Third</b>.")
       end

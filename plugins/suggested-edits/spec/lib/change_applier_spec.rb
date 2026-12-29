@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseSuggestedEdits::ChangeApplier do
+RSpec.describe SuggestedEdits::ChangeApplier do
   def change(start_offset:, before_text: "", after_text: "new")
     SuggestedEditChange.new(position: 0, start_offset:, before_text:, after_text:)
   end

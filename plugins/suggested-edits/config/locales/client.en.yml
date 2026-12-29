@@ -4,19 +4,21 @@ en:
       api:
         scopes:
           descriptions:
-            discourse_suggested_edits:
+            suggested_edits:
               suggest_edits: "Suggest edits on posts (list, view, create, update, withdraw)."
       site_settings:
         categories:
-          discourse_suggested_edits: "Suggested edits"
+          suggested_edits: "Suggested edits"
   js:
-    discourse_suggested_edits:
+    suggested_edits:
       suggest_edit_title: "Suggest an edit to this post"
       composer:
         action_title: "Suggesting an edit"
         save_label: "Submit suggestion"
         no_changes: "No changes were made to the post."
         add_reason: "Add reason"
+        edit_reason: "Edit reason"
+        done_editing_reason: "Done editing reason"
         reason_placeholder: "Why are you suggesting this edit?"
       modal:
         review_title: "Review suggested edit"

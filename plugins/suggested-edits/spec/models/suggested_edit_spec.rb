@@ -29,7 +29,7 @@ RSpec.describe SuggestedEdit do
 
       expect(duplicate).not_to be_valid
       expect(duplicate.errors.full_messages).to include(
-        I18n.t("discourse_suggested_edits.errors.already_pending"),
+        I18n.t("suggested_edits.errors.already_pending"),
       )
     end
   end

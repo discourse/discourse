@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
-  class WithdrawSuggestion
+module SuggestedEdits
+  class DismissSuggestion
     include Service::Base
 
     params do
@@ -15,9 +15,9 @@ module DiscourseSuggestedEdits
 
     transaction do
       step :lock_records
-      policy :can_update_suggested_edit
-      policy :suggestion_is_pending
-      step :withdraw
+      policy :can_review_suggested_edit
+      policy :suggestion_is_unresolved
+      step :dismiss
     end
 
     step :publish_update
@@ -32,24 +32,24 @@ module DiscourseSuggestedEdits
       guardian.can_see?(suggested_edit.post)
     end
 
-    def can_update_suggested_edit(guardian:, suggested_edit:)
-      guardian.can_update_suggested_edit?(suggested_edit)
+    def can_review_suggested_edit(guardian:, suggested_edit:)
+      guardian.can_review_suggested_edit?(suggested_edit)
     end
 
     def lock_records(suggested_edit:)
       suggested_edit.lock_with_post!
     end
 
-    def suggestion_is_pending(suggested_edit:)
-      suggested_edit.pending?
+    def suggestion_is_unresolved(suggested_edit:)
+      suggested_edit.pending? || suggested_edit.stale?
     end
 
-    def withdraw(suggested_edit:)
-      suggested_edit.update!(status: :withdrawn)
+    def dismiss(suggested_edit:)
+      suggested_edit.update!(status: :dismissed)
     end
 
     def publish_update(suggested_edit:)
-      DiscourseSuggestedEdits::Publisher.publish_post_update(
+      SuggestedEdits::Publisher.publish_post_update(
         post: suggested_edit.post,
         resolved_suggestions: {
           suggested_edit.id => suggested_edit.user_id,

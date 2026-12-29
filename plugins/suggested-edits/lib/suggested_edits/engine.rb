@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   class Engine < ::Rails::Engine
-    engine_name DiscourseSuggestedEdits::PLUGIN_NAME
-    isolate_namespace DiscourseSuggestedEdits
+    engine_name SuggestedEdits::PLUGIN_NAME
+    isolate_namespace SuggestedEdits
     config.autoload_paths << File.join(config.root, "lib")
   end
 end

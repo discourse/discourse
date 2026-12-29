@@ -54,8 +54,8 @@ export default class SuggestedEditChangeItem extends Component {
 
     return i18n(
       this.args.renderedPreview.unavailableReason === "no_visible_change"
-        ? "discourse_suggested_edits.review.preview.no_visible_change"
-        : "discourse_suggested_edits.review.preview.source_fallback"
+        ? "suggested_edits.review.preview.no_visible_change"
+        : "suggested_edits.review.preview.source_fallback"
     );
   }
 
@@ -154,7 +154,7 @@ export default class SuggestedEditChangeItem extends Component {
   <template>
     <div
       aria-label={{i18n
-        "discourse_suggested_edits.review.change_label"
+        "suggested_edits.review.change_label"
         number=this.changeNumber
       }}
       class={{dConcatClass
@@ -186,7 +186,7 @@ export default class SuggestedEditChangeItem extends Component {
                 @action={{this.expandBefore}}
                 @disabled={{@disabled}}
                 @icon="chevron-up"
-                @label="discourse_suggested_edits.review.expand_above"
+                @label="suggested_edits.review.expand_above"
               />
             </div>
           {{/if}}
@@ -195,7 +195,7 @@ export default class SuggestedEditChangeItem extends Component {
             <div class="suggested-edit-change-item__editor">
               <textarea
                 aria-label={{i18n
-                  "discourse_suggested_edits.review.edit_label"
+                  "suggested_edits.review.edit_label"
                   number=this.changeNumber
                 }}
                 class="suggested-edit-change-item__editor-textarea"
@@ -206,19 +206,19 @@ export default class SuggestedEditChangeItem extends Component {
                   class="btn-primary btn-small suggested-edit-change-item__save-edit"
                   @action={{this.saveEdit}}
                   @icon="check"
-                  @label="discourse_suggested_edits.review.save_edit"
+                  @label="suggested_edits.review.save_edit"
                 />
                 <DButton
                   class="btn-default btn-small suggested-edit-change-item__cancel-edit"
                   @action={{this.cancelEdit}}
-                  @label="discourse_suggested_edits.review.cancel_edit"
+                  @label="suggested_edits.review.cancel_edit"
                 />
               </div>
             </div>
           {{else if this.isEdited}}
             <div class="suggested-edit-change-item__diff">
               <span class="suggested-edit-change-item__edited-badge">
-                {{i18n "discourse_suggested_edits.review.edited"}}
+                {{i18n "suggested_edits.review.edited"}}
               </span>
               <pre
                 class="suggested-edit-change-item__edited-text"
@@ -276,7 +276,7 @@ export default class SuggestedEditChangeItem extends Component {
                 @action={{this.expandAfter}}
                 @disabled={{@disabled}}
                 @icon="chevron-down"
-                @label="discourse_suggested_edits.review.expand_below"
+                @label="suggested_edits.review.expand_below"
               />
             </div>
           {{/if}}
@@ -291,7 +291,7 @@ export default class SuggestedEditChangeItem extends Component {
               @ariaPressed={{this.isAccepted}}
               @disabled={{@disabled}}
               @icon="check"
-              @label="discourse_suggested_edits.review.accept"
+              @label="suggested_edits.review.accept"
             />
             {{#if @canReword}}
               <DButton
@@ -299,7 +299,7 @@ export default class SuggestedEditChangeItem extends Component {
                 @action={{this.startEdit}}
                 @disabled={{this.editDisabled}}
                 @icon="pencil"
-                @label="discourse_suggested_edits.review.edit"
+                @label="suggested_edits.review.edit"
               />
             {{/if}}
             <DButton
@@ -308,7 +308,7 @@ export default class SuggestedEditChangeItem extends Component {
               @ariaPressed={{this.isRejected}}
               @disabled={{@disabled}}
               @icon="xmark"
-              @label="discourse_suggested_edits.review.reject"
+              @label="suggested_edits.review.reject"
             />
           </div>
         </div>

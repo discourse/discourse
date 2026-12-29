@@ -41,7 +41,7 @@ class SuggestedEditSerializer < ApplicationSerializer
   end
 
   def rendered_preview
-    DiscourseSuggestedEdits::RenderedPreview.call(object)
+    SuggestedEdits::RenderedPreview.call(object)
   end
 
   def include_rendered_preview?

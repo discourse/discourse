@@ -1,4 +1,4 @@
-discourse_suggested_edits:
+suggested_edits:
   suggested_edits_enabled:
     default: false
     client: true

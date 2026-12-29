@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class DiscourseSuggestedEdits::Action::MarkOutdatedAsStale < Service::ActionBase
+class SuggestedEdits::Action::MarkOutdatedAsStale < Service::ActionBase
   option :post
 
   def call
@@ -9,7 +9,7 @@ class DiscourseSuggestedEdits::Action::MarkOutdatedAsStale < Service::ActionBase
     stale_suggestions = SuggestedEdit.transaction { mark_as_stale }
     return if stale_suggestions.blank?
 
-    DiscourseSuggestedEdits::Publisher.publish_post_update(
+    SuggestedEdits::Publisher.publish_post_update(
       post: post,
       resolved_suggestions: stale_suggestions,
     )

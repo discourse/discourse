@@ -252,9 +252,7 @@ export default class SuggestedEditFullPost extends Component {
       {{this.setupView}}
     >
       <ol
-        aria-label={{i18n
-          "discourse_suggested_edits.review.full_post.changes_label"
-        }}
+        aria-label={{i18n "suggested_edits.review.full_post.changes_label"}}
         class="suggested-edit-full-post__gutter"
       >
         {{#each this.gutterItems key="index" as |item|}}
@@ -286,9 +284,7 @@ export default class SuggestedEditFullPost extends Component {
       </ol>
 
       <div
-        aria-label={{i18n
-          "discourse_suggested_edits.review.full_post.post_label"
-        }}
+        aria-label={{i18n "suggested_edits.review.full_post.post_label"}}
         class="suggested-edit-full-post__content cooked"
         role="group"
         tabindex="-1"

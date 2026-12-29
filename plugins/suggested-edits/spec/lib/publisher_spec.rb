@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseSuggestedEdits::Publisher do
+RSpec.describe SuggestedEdits::Publisher do
   fab!(:category)
   fab!(:tag)
   fab!(:review_group, :group)

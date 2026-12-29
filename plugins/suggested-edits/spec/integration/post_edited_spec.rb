@@ -21,7 +21,7 @@ RSpec.describe "Suggested edits post edit hook" do
         base_post_version: post.version,
       )
 
-    DiscourseSuggestedEdits::ChangeExtractor
+    SuggestedEdits::ChangeExtractor
       .call(original_raw: post.raw, new_raw: raw)
       .each { |change| suggestion.edit_changes.create!(change) }
 

@@ -41,14 +41,13 @@ class SuggestedEdit < ActiveRecord::Base
   def based_on?(post)
     return false if post.version != base_post_version
 
-    DiscourseSuggestedEdits::ChangeApplier.call(raw: post.raw, changes: edit_changes.to_a) ==
-      raw_suggestion
-  rescue DiscourseSuggestedEdits::ChangeApplier::MismatchError
+    SuggestedEdits::ChangeApplier.call(raw: post.raw, changes: edit_changes.to_a) == raw_suggestion
+  rescue SuggestedEdits::ChangeApplier::MismatchError
     false
   end
 
   def raw_with(changes)
-    DiscourseSuggestedEdits::ChangeApplier.call(raw: post.raw, changes: changes)
+    SuggestedEdits::ChangeApplier.call(raw: post.raw, changes: changes)
   end
 
   # Applying a suggestion also updates the post's other suggestions, so the post
@@ -61,10 +60,7 @@ class SuggestedEdit < ActiveRecord::Base
   def replace_changes!
     edit_changes.delete_all
     edit_changes.insert_all!(
-      DiscourseSuggestedEdits::ChangeExtractor.call(
-        original_raw: post.raw,
-        new_raw: raw_suggestion,
-      ),
+      SuggestedEdits::ChangeExtractor.call(original_raw: post.raw, new_raw: raw_suggestion),
     )
     edit_changes.reset
   end
@@ -77,7 +73,7 @@ class SuggestedEdit < ActiveRecord::Base
 
     return unless relation.exists?
 
-    errors.add(:base, I18n.t("discourse_suggested_edits.errors.already_pending"))
+    errors.add(:base, I18n.t("suggested_edits.errors.already_pending"))
   end
 end
 

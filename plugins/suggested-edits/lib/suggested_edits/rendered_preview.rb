@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   class RenderedPreview
     UNAVAILABLE_POST_CHANGED = "post_changed"
     UNAVAILABLE_UNSUPPORTED_POST = "unsupported_post"

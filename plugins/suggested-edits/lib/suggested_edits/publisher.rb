@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   module Publisher
     module_function
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseSuggestedEdits::GuardianExtensions do
+RSpec.describe SuggestedEdits::GuardianExtensions do
   fab!(:category)
   fab!(:tag)
   fab!(:suggest_group, :group)

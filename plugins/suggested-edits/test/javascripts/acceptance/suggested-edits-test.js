@@ -1,4 +1,11 @@
-import { click, fillIn, find, settled, visit } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  settled,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import topicFixtures from "discourse/tests/fixtures/topic";
@@ -6,6 +13,7 @@ import {
   acceptance,
   publishToMessageBus,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const TOPIC_URL = "/t/internationalization-localization/280";
 const CHANNEL = "/suggested-edits/topic/280";
@@ -14,7 +22,7 @@ const SUGGEST_EDIT = "#post_1 .post-action-menu__suggest-edit";
 const EDITOR = "#reply-control .d-editor-input";
 const SUBMIT = "#reply-control .save-or-cancel .create";
 
-acceptance("Discourse Suggested Edits", function (needs) {
+acceptance("Suggested Edits", function (needs) {
   let created;
   let draftSaves;
   let finishCreating;
@@ -109,6 +117,35 @@ acceptance("Discourse Suggested Edits", function (needs) {
     assert.strictEqual(draftSaves, 0, "no draft was saved");
     assert.dom(EDITOR).doesNotExist("the composer closes");
     assert.dom(".suggested-edits-banner.--own").exists();
+  });
+
+  test("collapsing the reason keeps the text and returns focus without closing the composer", async function (assert) {
+    await visit(TOPIC_URL);
+    await click(SUGGEST_EDIT);
+    await click(".suggested-edit-reason__link");
+    await fillIn(".suggested-edit-reason__input", "Typo");
+    await click(".suggested-edit-reason__close");
+    assert
+      .dom(".suggested-edit-reason__link")
+      .isFocused("focus returns to the reason button")
+      .hasText(
+        i18n("suggested_edits.composer.edit_reason"),
+        "the reason can be edited"
+      );
+
+    await click(".suggested-edit-reason__link");
+    assert
+      .dom(".suggested-edit-reason__input")
+      .hasValue("Typo", "the reason is preserved");
+    await fillIn(".suggested-edit-reason__input", "");
+    await triggerKeyEvent(".suggested-edit-reason__input", "keydown", "Escape");
+    assert
+      .dom(".suggested-edit-reason__link")
+      .isFocused("Escape only closes the reason field")
+      .hasText(
+        i18n("suggested_edits.composer.add_reason"),
+        "the reason was cleared"
+      );
   });
 
   test("asks before discarding a changed suggestion", async function (assert) {

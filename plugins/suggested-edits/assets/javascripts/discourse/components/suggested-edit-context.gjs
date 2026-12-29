@@ -69,8 +69,8 @@ export default class SuggestedEditContext extends Component {
             @icon={{if @expanded "chevron-up" "chevron-down"}}
             @label={{if
               @expanded
-              "discourse_suggested_edits.review.collapse_context"
-              "discourse_suggested_edits.review.expand_context"
+              "suggested_edits.review.collapse_context"
+              "suggested_edits.review.expand_context"
             }}
           />
         </div>

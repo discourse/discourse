@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   # Shows the whole post once, with every change in place as three variants: its
   # diff, the published blocks and the suggested blocks. Changes that can't be
   # shown independently share one item.
@@ -255,7 +255,7 @@ module DiscourseSuggestedEdits
     end
 
     def source_html(reason, content)
-      notice = I18n.t("discourse_suggested_edits.full_post.#{reason}")
+      notice = I18n.t("suggested_edits.full_post.#{reason}")
       "<div class=\"suggested-edit-full-post__source\"><p>#{CGI.escapeHTML(notice)}</p>#{content}</div>"
     end
 

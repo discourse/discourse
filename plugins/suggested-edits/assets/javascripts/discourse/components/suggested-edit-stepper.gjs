@@ -114,9 +114,7 @@ export default class SuggestedEditStepper extends Component {
     {{! The keys belong to the controls and text inside. }}
     {{! eslint-disable ember/template-no-invalid-interactive }}
     <section
-      aria-label={{i18n
-        "discourse_suggested_edits.review.full_post.stepper_label"
-      }}
+      aria-label={{i18n "suggested_edits.review.full_post.stepper_label"}}
       class={{dConcatClass
         "suggested-edit-stepper"
         (if @review.isEditing "--editing")
@@ -150,7 +148,7 @@ export default class SuggestedEditStepper extends Component {
                 class="btn-flat suggested-edit-stepper__previous"
                 @action={{fn @review.step -1}}
                 @icon="chevron-up"
-                @title="discourse_suggested_edits.review.full_post.previous"
+                @title="suggested_edits.review.full_post.previous"
               />
             </DShortcut>
             <DShortcut @keys="j" as |shortcut|>
@@ -159,16 +157,14 @@ export default class SuggestedEditStepper extends Component {
                 class="btn-flat suggested-edit-stepper__next"
                 @action={{fn @review.step 1}}
                 @icon="chevron-down"
-                @title="discourse_suggested_edits.review.full_post.next"
+                @title="suggested_edits.review.full_post.next"
               />
             </DShortcut>
           </div>
 
           <button
             class="suggested-edit-stepper__position"
-            title={{i18n
-              "discourse_suggested_edits.review.full_post.show_item"
-            }}
+            title={{i18n "suggested_edits.review.full_post.show_item"}}
             type="button"
             {{on "click" @review.reveal}}
           >
@@ -179,7 +175,7 @@ export default class SuggestedEditStepper extends Component {
                   (if (eq @review.away "above") "chevron-up" "chevron-down")
                 }}
                 {{i18n
-                  "discourse_suggested_edits.review.full_post.return_to_item"
+                  "suggested_edits.review.full_post.return_to_item"
                   number=item.number
                 }}
               </span>
@@ -202,7 +198,7 @@ export default class SuggestedEditStepper extends Component {
                     class="suggested-edit-stepper__finish"
                     @action={{@review.finish}}
                     @display="link"
-                    @label="discourse_suggested_edits.review.full_post.back_to_finished"
+                    @label="suggested_edits.review.full_post.back_to_finished"
                   />
                 {{/if}}
               {{else if this.canUndo}}
@@ -214,12 +210,12 @@ export default class SuggestedEditStepper extends Component {
                     @action={{@review.undo}}
                     @disabled={{@disabled}}
                     @display="link"
-                    @label="discourse_suggested_edits.review.full_post.undo"
+                    @label="suggested_edits.review.full_post.undo"
                   />
                 </DShortcut>
               {{else}}
                 {{i18n
-                  "discourse_suggested_edits.review.full_post.position"
+                  "suggested_edits.review.full_post.position"
                   number=item.number
                   total=@review.items.length
                 }}
@@ -238,7 +234,7 @@ export default class SuggestedEditStepper extends Component {
                   @disabled={{@disabled}}
                   @forwardEvent={{true}}
                   @icon="xmark"
-                  @label="discourse_suggested_edits.review.reject"
+                  @label="suggested_edits.review.reject"
                 ><shortcut.Kbd /></DButton>
               </DShortcut>
               {{#if @canReword}}
@@ -250,7 +246,7 @@ export default class SuggestedEditStepper extends Component {
                     @disabled={{@disabled}}
                     @forwardEvent={{true}}
                     @icon="pencil"
-                    @label="discourse_suggested_edits.review.edit"
+                    @label="suggested_edits.review.edit"
                   ><shortcut.Kbd /></DButton>
                 </DShortcut>
               {{/if}}
@@ -263,7 +259,7 @@ export default class SuggestedEditStepper extends Component {
                   @disabled={{@disabled}}
                   @forwardEvent={{true}}
                   @icon="check"
-                  @label="discourse_suggested_edits.review.accept"
+                  @label="suggested_edits.review.accept"
                 ><shortcut.Kbd /></DButton>
               </DShortcut>
             </div>
@@ -273,19 +269,17 @@ export default class SuggestedEditStepper extends Component {
         <span class="suggested-edit-badge --complete">{{dIcon "check"}}</span>
         <div class="suggested-edit-stepper__summary">
           <strong class="suggested-edit-stepper__title" tabindex="-1">{{i18n
-              "discourse_suggested_edits.review.full_post.complete"
+              "suggested_edits.review.full_post.complete"
             }}</strong>
           <span class="suggested-edit-stepper__detail">
             {{#let @review.counts as |counts|}}
               {{i18n
-                "discourse_suggested_edits.review.full_post.complete_counts"
+                "suggested_edits.review.full_post.complete_counts"
                 accepted=counts.accepted
                 rejected=counts.rejected
               }}
               {{#unless counts.accepted}}
-                {{i18n
-                  "discourse_suggested_edits.review.full_post.nothing_to_apply"
-                }}
+                {{i18n "suggested_edits.review.full_post.nothing_to_apply"}}
               {{/unless}}
             {{/let}}
           </span>
@@ -298,7 +292,7 @@ export default class SuggestedEditStepper extends Component {
                 class="btn-default suggested-edit-stepper__undo"
                 @action={{@review.undo}}
                 @disabled={{@disabled}}
-                @label="discourse_suggested_edits.review.full_post.undo"
+                @label="suggested_edits.review.full_post.undo"
               />
             </DShortcut>
           {{/if}}
@@ -306,7 +300,7 @@ export default class SuggestedEditStepper extends Component {
             class="btn-default suggested-edit-stepper__look-through"
             @action={{this.lookThrough}}
             @forwardEvent={{true}}
-            @label="discourse_suggested_edits.review.full_post.look_through"
+            @label="suggested_edits.review.full_post.look_through"
           />
         </div>
       {{/if}}

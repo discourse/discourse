@@ -22,7 +22,7 @@ export default class SuggestedEditsReviewFooter extends Component {
   }
 
   get remainingLabel() {
-    return i18n("discourse_suggested_edits.review.remaining", {
+    return i18n("suggested_edits.review.remaining", {
       count: this.remaining,
     });
   }
@@ -30,15 +30,15 @@ export default class SuggestedEditsReviewFooter extends Component {
   get acceptAllLabel() {
     const { counts } = this.args;
     return counts && counts.remaining < counts.total
-      ? "discourse_suggested_edits.review.accept_remaining"
-      : "discourse_suggested_edits.review.accept_all";
+      ? "suggested_edits.review.accept_remaining"
+      : "suggested_edits.review.accept_all";
   }
 
   get applyLabel() {
     const count = this.args.counts?.applicable;
     return count
-      ? i18n("discourse_suggested_edits.review.apply_changes", { count })
-      : i18n("discourse_suggested_edits.review.apply");
+      ? i18n("suggested_edits.review.apply_changes", { count })
+      : i18n("suggested_edits.review.apply");
   }
 
   @action
@@ -51,10 +51,10 @@ export default class SuggestedEditsReviewFooter extends Component {
     <div class="suggested-edits-review-footer" ...attributes>
       {{#if this.isCompact}}
         <DMenu
-          @ariaLabel={{i18n "discourse_suggested_edits.review.more_actions"}}
+          @ariaLabel={{i18n "suggested_edits.review.more_actions"}}
           @icon="ellipsis"
           @identifier="suggested-edits-more-actions"
-          @title={{i18n "discourse_suggested_edits.review.more_actions"}}
+          @title={{i18n "suggested_edits.review.more_actions"}}
           @triggerClass="btn-default suggested-edits-review-footer__more"
         >
           <:content as |menu|>
@@ -76,7 +76,7 @@ export default class SuggestedEditsReviewFooter extends Component {
                   @action={{fn this.closeMenuAnd menu @onDiscard}}
                   @disabled={{@discardDisabled}}
                   @icon="trash-can"
-                  @label="discourse_suggested_edits.review.discard"
+                  @label="suggested_edits.review.discard"
                 />
               </dropdown.item>
             </DDropdownMenu>
@@ -88,7 +88,7 @@ export default class SuggestedEditsReviewFooter extends Component {
           @action={{@onDiscard}}
           @disabled={{@discardDisabled}}
           @icon="trash-can"
-          @label="discourse_suggested_edits.review.discard"
+          @label="suggested_edits.review.discard"
         />
       {{/if}}
 
@@ -98,7 +98,7 @@ export default class SuggestedEditsReviewFooter extends Component {
             class="btn-transparent suggested-edits-review-footer__remaining"
             @action={{@onNextUndecided}}
             @disabled={{@isEditing}}
-            @title="discourse_suggested_edits.review.next_undecided"
+            @title="suggested_edits.review.next_undecided"
             @translatedLabel={{this.remainingLabel}}
           />
         {{else}}

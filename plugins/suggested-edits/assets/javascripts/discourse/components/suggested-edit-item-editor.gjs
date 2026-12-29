@@ -24,7 +24,7 @@ export default class SuggestedEditItemEditor extends Component {
       isFirst: index === 0,
       partLabel:
         drafts.length > 1 &&
-        i18n("discourse_suggested_edits.review.full_post.edit_part", {
+        i18n("suggested_edits.review.full_post.edit_part", {
           part: index + 1,
           total: drafts.length,
         }),
@@ -50,7 +50,7 @@ export default class SuggestedEditItemEditor extends Component {
             class="suggested-edit-badge --selected"
           >{{@item.number}}</span>
           <strong>{{i18n
-              "discourse_suggested_edits.review.full_post.editing"
+              "suggested_edits.review.full_post.editing"
               number=@item.number
             }}</strong>
           <span
@@ -81,12 +81,12 @@ export default class SuggestedEditItemEditor extends Component {
             class="btn-primary suggested-edit-item-editor__save"
             @action={{@review.saveEdit}}
             @disabled={{@disabled}}
-            @label="discourse_suggested_edits.review.full_post.save_edit"
+            @label="suggested_edits.review.full_post.save_edit"
           />
           <DButton
             class="btn-default suggested-edit-item-editor__cancel"
             @action={{@onCancel}}
-            @label="discourse_suggested_edits.review.cancel_edit"
+            @label="suggested_edits.review.cancel_edit"
           />
         </div>
       </div>

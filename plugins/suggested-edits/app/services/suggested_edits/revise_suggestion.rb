@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class DiscourseSuggestedEdits::ReviseSuggestion
+class SuggestedEdits::ReviseSuggestion
   include Service::Base
 
   params do
@@ -47,7 +47,7 @@ class DiscourseSuggestedEdits::ReviseSuggestion
   end
 
   def validate_payload(params:)
-    payload = DiscourseSuggestedEdits::PayloadValidator.new(raw: params.raw, reason: params.reason)
+    payload = SuggestedEdits::PayloadValidator.new(raw: params.raw, reason: params.reason)
     return if payload.valid?
 
     fail!(payload.errors.full_messages.first)
@@ -60,19 +60,19 @@ class DiscourseSuggestedEdits::ReviseSuggestion
   def ensure_pending(suggested_edit:)
     return if suggested_edit.pending?
 
-    fail!(I18n.t("discourse_suggested_edits.errors.not_pending"))
+    fail!(I18n.t("suggested_edits.errors.not_pending"))
   end
 
   def ensure_post_unchanged(suggested_edit:, params:)
     return if params.original_text.blank? || params.original_text == suggested_edit.post.raw
 
-    fail!(I18n.t("discourse_suggested_edits.errors.post_changed"))
+    fail!(I18n.t("suggested_edits.errors.post_changed"))
   end
 
   def ensure_raw_changed(suggested_edit:, params:)
     return if params.raw.strip != suggested_edit.post.raw.strip
 
-    fail!(I18n.t("discourse_suggested_edits.errors.no_changes"))
+    fail!(I18n.t("suggested_edits.errors.no_changes"))
   end
 
   def replace_suggestion(suggested_edit:, params:)
@@ -90,6 +90,6 @@ class DiscourseSuggestedEdits::ReviseSuggestion
   end
 
   def publish_update(suggested_edit:)
-    DiscourseSuggestedEdits::Publisher.publish_post_update(post: suggested_edit.post)
+    SuggestedEdits::Publisher.publish_post_update(post: suggested_edit.post)
   end
 end

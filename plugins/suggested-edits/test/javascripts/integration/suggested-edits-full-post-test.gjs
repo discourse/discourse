@@ -23,7 +23,7 @@ import SuggestedEditsReviewModal from "discourse/plugins/suggested-edits/discour
 
 const CREATED_AT = "2026-11-12T10:00:00.000Z";
 const VIEW_MODE_KEY = "suggested-edits-view-mode";
-const viewModeStore = new KeyValueStore("discourse_suggested_edits_");
+const viewModeStore = new KeyValueStore("suggested_edits_");
 
 const ACCEPT = ".suggested-edit-stepper__accept";
 const REJECT = ".suggested-edit-stepper__reject";

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   # What a topic page shows about the suggestions for its first post.
   class TopicSummary
     attr_reader :message_bus_last_id, :pending_count, :own_pending_id

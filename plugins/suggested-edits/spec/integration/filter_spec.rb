@@ -64,7 +64,7 @@ RSpec.describe "Suggested edits filters" do
       expect(option).to be_present
       expect(option).to include(
         name: "with:suggested-edits",
-        description: I18n.t("discourse_suggested_edits.filter.description"),
+        description: I18n.t("suggested_edits.filter.description"),
         type: "text",
       )
     end

@@ -8,7 +8,7 @@ en:
     suggested_edits_max_creates_per_minute: "Maximum suggested edit creations per user per minute"
     suggested_edits_max_revisions_per_minute: "Maximum suggested edit revisions per user per minute"
     suggested_edits_silent_accept: "Do not bump topics when suggested edits are accepted"
-  discourse_suggested_edits:
+  suggested_edits:
     filter:
       description: "Topics with pending suggested edits"
     applied_reason: "Edit approved by @%{username}"

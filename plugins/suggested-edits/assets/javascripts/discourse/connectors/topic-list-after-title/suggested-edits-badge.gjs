@@ -15,7 +15,7 @@ export default class SuggestedEditsBadge extends Component {
   }
 
   get titleText() {
-    return i18n("discourse_suggested_edits.badge.title", {
+    return i18n("suggested_edits.badge.title", {
       count: this.count,
     });
   }

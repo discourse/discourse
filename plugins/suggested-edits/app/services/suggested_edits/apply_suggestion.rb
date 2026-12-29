@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class DiscourseSuggestedEdits::ApplySuggestion
+class SuggestedEdits::ApplySuggestion
   include Service::Base
 
   params do
@@ -25,9 +25,9 @@ class DiscourseSuggestedEdits::ApplySuggestion
     def accepted_change_ids_are_present
       raw_value = @attributes["accepted_change_ids"]&.value_before_type_cast
       if !raw_value.is_a?(Array)
-        errors.add(:base, I18n.t("discourse_suggested_edits.errors.invalid_selected_changes"))
+        errors.add(:base, I18n.t("suggested_edits.errors.invalid_selected_changes"))
       elsif raw_value.empty?
-        errors.add(:base, I18n.t("discourse_suggested_edits.errors.no_selected_changes"))
+        errors.add(:base, I18n.t("suggested_edits.errors.no_selected_changes"))
       end
     end
 
@@ -35,7 +35,7 @@ class DiscourseSuggestedEdits::ApplySuggestion
       return if change_overrides.blank?
       return if change_overrides.is_a?(Hash) && change_overrides.values.all?(String)
 
-      errors.add(:base, I18n.t("discourse_suggested_edits.errors.invalid_selected_changes"))
+      errors.add(:base, I18n.t("suggested_edits.errors.invalid_selected_changes"))
     end
   end
 
@@ -76,7 +76,7 @@ class DiscourseSuggestedEdits::ApplySuggestion
   end
 
   def mark_outdated_as_stale(suggested_edit:)
-    DiscourseSuggestedEdits::Action::MarkOutdatedAsStale.call(post: suggested_edit.post)
+    SuggestedEdits::Action::MarkOutdatedAsStale.call(post: suggested_edit.post)
     suggested_edit.reload
   end
 
@@ -102,7 +102,7 @@ class DiscourseSuggestedEdits::ApplySuggestion
 
   def apply_changes(suggested_edit:, accepted_changes:, guardian:)
     applied =
-      DiscourseSuggestedEdits::Action::ApplyChanges.call(
+      SuggestedEdits::Action::ApplyChanges.call(
         suggested_edit:,
         changes: accepted_changes,
         guardian:,
@@ -111,8 +111,7 @@ class DiscourseSuggestedEdits::ApplySuggestion
 
     # Revising also normalizes whitespace, so it can turn out to change nothing.
     fail!(
-      suggested_edit.post.errors.full_messages.first ||
-        I18n.t("discourse_suggested_edits.errors.no_changes"),
+      suggested_edit.post.errors.full_messages.first || I18n.t("suggested_edits.errors.no_changes"),
     )
   end
 end

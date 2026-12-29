@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   # Lists the runs of consecutive blocks that differ between two versions, as
   # positions in the first one.
   module BlockDiff

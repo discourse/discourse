@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   module GuardianExtensions
     def can_suggest_edit?(post)
       return false unless SiteSetting.suggested_edits_enabled

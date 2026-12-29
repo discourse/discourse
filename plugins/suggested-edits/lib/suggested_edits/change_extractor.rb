@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   class ChangeExtractor
     def self.call(original_raw:, new_raw:)
       new(original_raw:, new_raw:).call

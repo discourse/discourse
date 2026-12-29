@@ -50,12 +50,12 @@ function initializePlugin(api) {
   api.customizeComposerText({
     actionTitle(model) {
       if (model.action === SUGGEST_EDIT_ACTION) {
-        return i18n("discourse_suggested_edits.composer.action_title");
+        return i18n("suggested_edits.composer.action_title");
       }
     },
     saveLabel(model) {
       if (model.action === SUGGEST_EDIT_ACTION) {
-        return "discourse_suggested_edits.composer.save_label";
+        return "suggested_edits.composer.save_label";
       }
     },
   });

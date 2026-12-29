@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module DiscourseSuggestedEdits
+module SuggestedEdits
   class UserMerger
     def self.merge(source_user, target_user)
       clashing_post_ids =

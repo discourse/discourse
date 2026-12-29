@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
+import DTextField from "discourse/ui-kit/d-text-field";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 import { SUGGEST_EDIT_ACTION } from "discourse/plugins/suggested-edits/discourse/lib/suggested-edits-api";
@@ -9,7 +10,7 @@ import { SUGGEST_EDIT_ACTION } from "discourse/plugins/suggested-edits/discourse
 const MAX_REASON_LENGTH = 1000;
 
 export default class SuggestedEditReason extends Component {
-  @tracked inputRequestedFor = null;
+  #inputState = tracked(null);
 
   get model() {
     return this.args.outletArgs.model;
@@ -19,51 +20,61 @@ export default class SuggestedEditReason extends Component {
     return this.model?.action === SUGGEST_EDIT_ACTION;
   }
 
-  get inputRequested() {
-    return this.inputRequestedFor === this.model;
+  get inputState() {
+    const state = this.#inputState.value;
+    return state?.model === this.model ? state : null;
   }
 
   get showInput() {
-    return this.inputRequested || Boolean(this.reason);
-  }
-
-  get reason() {
-    return this.model?.metaData?.reason || "";
+    return this.inputState?.open ?? Boolean(this.model.metaData.originalReason);
   }
 
   @action
-  showReasonInput() {
-    this.inputRequestedFor = this.model;
+  toggleInput() {
+    this.#inputState.value = { model: this.model, open: !this.showInput };
   }
 
   @action
-  onInput(event) {
-    this.model.metaData.reason = event.target.value;
+  onKeyDown(event) {
+    if (event.key === "Escape" && !event.isComposing) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.toggleInput();
+    }
   }
 
   <template>
     {{#if this.shouldRender}}
       <span class="suggested-edit-reason">
         {{#if this.showInput}}
-          <input
-            aria-label={{i18n "discourse_suggested_edits.review.reason"}}
+          <DTextField
+            aria-label={{i18n "suggested_edits.review.reason"}}
             class="suggested-edit-reason__input"
-            maxlength={{MAX_REASON_LENGTH}}
-            placeholder={{i18n
-              "discourse_suggested_edits.composer.reason_placeholder"
-            }}
-            type="text"
-            value={{this.reason}}
-            {{on "input" this.onInput}}
-            {{(if this.inputRequested dAutoFocus)}}
+            @maxLength={{MAX_REASON_LENGTH}}
+            @placeholderKey="suggested_edits.composer.reason_placeholder"
+            @value={{this.model.metaData.reason}}
+            {{on "keydown" this.onKeyDown}}
+            {{(if this.inputState dAutoFocus)}}
+          />
+          <DButton
+            class="suggested-edit-reason__close btn-transparent btn-small"
+            @action={{this.toggleInput}}
+            @ariaLabel="suggested_edits.composer.done_editing_reason"
+            @icon="check"
+            @title="suggested_edits.composer.done_editing_reason"
           />
         {{else}}
           <DButton
             class="suggested-edit-reason__link"
-            @action={{this.showReasonInput}}
+            @action={{this.toggleInput}}
             @display="link"
-            @icon="pen-to-square"
-            @label="discourse_suggested_edits.composer.add_reason"
+            @icon="suggested-edits"
+            @label={{if
+              this.model.metaData.reason
+              "suggested_edits.composer.edit_reason"
+              "suggested_edits.composer.add_reason"
+            }}
+            {{(if this.inputState dAutoFocus)}}
           />
         {{/if}}
       </span>

@@ -13,25 +13,25 @@ register_asset "stylesheets/suggested-edits.scss"
 
 register_svg_icon "pen-to-square"
 
-module ::DiscourseSuggestedEdits
+module ::SuggestedEdits
   PLUGIN_NAME = "suggested-edits"
 end
 
-require_relative "lib/discourse_suggested_edits/engine"
+require_relative "lib/suggested_edits/engine"
 
 after_initialize do
-  DiscourseSuggestedEdits::RegisterFilters.register(self)
+  SuggestedEdits::RegisterFilters.register(self)
 
   add_api_key_scope(
-    :discourse_suggested_edits,
+    :suggested_edits,
     {
       suggest_edits: {
         actions: %w[
-          discourse_suggested_edits/suggestions#index
-          discourse_suggested_edits/suggestions#show
-          discourse_suggested_edits/suggestions#create
-          discourse_suggested_edits/suggestions#update
-          discourse_suggested_edits/suggestions#destroy
+          suggested_edits/suggestions#index
+          suggested_edits/suggestions#show
+          suggested_edits/suggestions#create
+          suggested_edits/suggestions#update
+          suggested_edits/suggestions#destroy
         ],
       },
     },
@@ -40,7 +40,7 @@ after_initialize do
   reloadable_patch do
     Post.has_many :suggested_edits, dependent: :destroy
     User.has_many :suggested_edits, dependent: :destroy
-    Guardian.prepend(DiscourseSuggestedEdits::GuardianExtensions)
+    Guardian.prepend(SuggestedEdits::GuardianExtensions)
     Topic.attr_writer :suggested_edit_count
 
     TopicList.on_preload do |topics, topic_list|
@@ -57,7 +57,7 @@ after_initialize do
   end
 
   add_to_class(:topic_view, :suggested_edits_summary) do
-    @suggested_edits_summary ||= DiscourseSuggestedEdits::TopicSummary.new(self)
+    @suggested_edits_summary ||= SuggestedEdits::TopicSummary.new(self)
   end
 
   add_to_serializer(
@@ -98,14 +98,14 @@ after_initialize do
     next unless post.post_number == 1
     next if revisor&.opts&.dig(:suggested_edit)
 
-    DiscourseSuggestedEdits::Action::MarkOutdatedAsStale.call(post: post)
+    SuggestedEdits::Action::MarkOutdatedAsStale.call(post: post)
   end
 
   # Not `on`, which is skipped while the plugin is disabled: suggestions made
   # before then would be destroyed with the source user.
   # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
   DiscourseEvent.on(:merging_users) do |source_user, target_user|
-    DiscourseSuggestedEdits::UserMerger.merge(source_user, target_user)
+    SuggestedEdits::UserMerger.merge(source_user, target_user)
   end
   # rubocop:enable Discourse/Plugins/UsePluginInstanceOn
 end

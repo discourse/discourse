@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class DiscourseSuggestedEdits::CreateSuggestion
+class SuggestedEdits::CreateSuggestion
   include Service::Base
 
   params do
@@ -41,7 +41,7 @@ class DiscourseSuggestedEdits::CreateSuggestion
   end
 
   def validate_payload(params:)
-    payload = DiscourseSuggestedEdits::PayloadValidator.new(raw: params.raw, reason: params.reason)
+    payload = SuggestedEdits::PayloadValidator.new(raw: params.raw, reason: params.reason)
     return if payload.valid?
 
     fail!(payload.errors.full_messages.first)
@@ -54,13 +54,13 @@ class DiscourseSuggestedEdits::CreateSuggestion
   def ensure_post_unchanged(post:, params:)
     return if params.original_text.blank? || params.original_text == post.raw
 
-    fail!(I18n.t("discourse_suggested_edits.errors.post_changed"))
+    fail!(I18n.t("suggested_edits.errors.post_changed"))
   end
 
   def ensure_raw_changed(post:, params:)
     return if params.raw.strip != post.raw.strip
 
-    fail!(I18n.t("discourse_suggested_edits.errors.no_changes"))
+    fail!(I18n.t("suggested_edits.errors.no_changes"))
   end
 
   def create_suggested_edit(post:, guardian:, params:)
@@ -79,6 +79,6 @@ class DiscourseSuggestedEdits::CreateSuggestion
   end
 
   def publish_update(post:)
-    DiscourseSuggestedEdits::Publisher.publish_post_update(post: post)
+    SuggestedEdits::Publisher.publish_post_update(post: post)
   end
 end

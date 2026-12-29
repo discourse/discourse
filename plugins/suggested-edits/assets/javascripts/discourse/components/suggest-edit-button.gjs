@@ -22,8 +22,8 @@ export default class SuggestEditButton extends Component {
       class="post-action-menu__suggest-edit suggest-edit"
       ...attributes
       @action={{this.openSuggestEdit}}
-      @icon="pen-to-square"
-      @title="discourse_suggested_edits.suggest_edit_title"
+      @icon="suggested-edits"
+      @title="suggested_edits.suggest_edit_title"
     />
   </template>
 }

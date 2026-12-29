@@ -142,7 +142,7 @@ const CANCEL = ".dialog-footer .btn:first-child";
 const CONFIRM = ".dialog-footer .btn:last-child";
 
 const VIEW_MODE_KEY = "suggested-edits-view-mode";
-const viewModeStore = new KeyValueStore("discourse_suggested_edits_");
+const viewModeStore = new KeyValueStore("suggested_edits_");
 const RENDERED_PREVIEW_TIMEOUT =
   SuggestedEditsReviewModal.RENDERED_PREVIEW_TIMEOUT;
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-DiscourseSuggestedEdits::Engine.routes.draw do
+SuggestedEdits::Engine.routes.draw do
   get "/suggestions" => "suggestions#index"
   post "/suggestions" => "suggestions#create"
   get "/suggestions/:id" => "suggestions#show"
@@ -10,4 +10,4 @@ DiscourseSuggestedEdits::Engine.routes.draw do
   put "/suggestions/:id/dismiss" => "suggestions#dismiss"
 end
 
-Discourse::Application.routes.draw { mount DiscourseSuggestedEdits::Engine, at: "/suggested-edits" }
+Discourse::Application.routes.draw { mount SuggestedEdits::Engine, at: "/suggested-edits" }

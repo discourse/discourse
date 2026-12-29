@@ -36,7 +36,7 @@ RSpec.describe "Suggested Edits" do
     composer.create
 
     expect(composer).to be_closed
-    expect(toasts).to have_success(I18n.t("js.discourse_suggested_edits.toast.created"))
+    expect(toasts).to have_success(I18n.t("js.suggested_edits.toast.created"))
     expect(suggested_edits_page).to have_own_banner
 
     suggested_edits_page.click_own_banner_edit
