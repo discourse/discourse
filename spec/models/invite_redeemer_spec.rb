@@ -375,7 +375,8 @@ RSpec.describe InviteRedeemer do
     end
 
     it "removes an unverified OAuth account when accepting an emailed invite" do
-      staged_user = Fabricate(:staged, email: "invited@example.com", active: false)
+      staged_user =
+        Fabricate(:staged, email: "invited@example.com", active: false, last_seen_at: 1.year.ago)
       association = Fabricate(:user_associated_account, user: staged_user, provider_name: "github")
       invite =
         Fabricate(

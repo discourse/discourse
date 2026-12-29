@@ -103,6 +103,46 @@ RSpec.describe FinishInstallationController do
            }
       expect(response.status).to eq(400)
     end
+
+    context "when the developer email is registered" do
+      before do
+        post "/finish-installation/register",
+             params: {
+               email: "robin@example.com",
+               username: "eviltrout",
+               password: "disismypasswordokay",
+             }
+      end
+
+      let(:admin) { User.find_by_email("robin@example.com") }
+
+      def activate_from_email
+        UsersController.any_instance.stubs(:honeypot_or_challenge_fails?).returns(false)
+        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+        put "/u/activate-account/#{token}.json"
+      end
+
+      it "keeps the password when the same browser activates the account" do
+        activate_from_email
+
+        expect(admin).to be_active
+        expect(admin.confirm_password?("disismypasswordokay")).to eq(true)
+      end
+
+      it "removes the password when another browser repeats the registration and activates the account" do
+        reset!
+        post "/finish-installation/register",
+             params: {
+               email: "robin@example.com",
+               username: "robin",
+               password: "ownerchosenpassword",
+             }
+        activate_from_email
+
+        expect(admin).to be_active
+        expect(admin).not_to have_password
+      end
+    end
   end
 
   describe "#confirm_email" do

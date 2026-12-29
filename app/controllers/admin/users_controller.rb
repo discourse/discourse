@@ -327,7 +327,7 @@ class Admin::UsersController < Admin::StaffController
     if !@user.email_tokens.active.exists?
       @user.email_tokens.create!(email: @user.email, scope: EmailToken.scopes[:signup])
     end
-    @user.activate
+    @user.activate(keep_password: true)
     StaffActionLogger.new(current_user).log_user_activate(@user, I18n.t("user.activated_by_staff"))
     render json: success_json
   end
