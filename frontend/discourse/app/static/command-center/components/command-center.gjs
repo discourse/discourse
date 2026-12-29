@@ -690,7 +690,7 @@ export default class CommandCenter extends Component {
       event.preventDefault();
       event.stopPropagation();
       if (!this.activeSubMenu && this.query.trim()) {
-        this.#lockOrder();
+        this.#lockOrder({ userInitiated: true });
       }
       if (items.length > 0) {
         this.activeIndex = (this.clampedActiveIndex + 1) % items.length;
@@ -704,7 +704,7 @@ export default class CommandCenter extends Component {
       event.preventDefault();
       event.stopPropagation();
       if (!this.activeSubMenu && this.query.trim()) {
-        this.#lockOrder();
+        this.#lockOrder({ userInitiated: true });
       }
       if (items.length > 0) {
         this.activeIndex =
@@ -887,7 +887,7 @@ export default class CommandCenter extends Component {
     }
 
     if (!this.activeSubMenu && this.query.trim()) {
-      this.#lockOrder();
+      this.#lockOrder({ userInitiated: true });
     }
 
     const itemElement = target.closest(
@@ -1173,12 +1173,28 @@ export default class CommandCenter extends Component {
     }
   }
 
-  #captureLockedLayout() {
+  #captureLockedLayout({ includeLowPriority = false } = {}) {
+    const previouslyLocked = new Set(this.#lockedLayout?.groupOrder || []);
     const groups = this.groupedResults;
     const groupOrder = [];
     const itemOrderByGroup = new Map();
 
     for (const group of groups) {
+      if (group.key === "search") {
+        continue;
+      }
+
+      const isLowPriority =
+        group.items.length > 0 &&
+        group.items.every((item) => Boolean(item.lowPriority));
+      if (
+        isLowPriority &&
+        !includeLowPriority &&
+        !previouslyLocked.has(group.key)
+      ) {
+        continue;
+      }
+
       groupOrder.push(group.key);
       const itemMap = new Map();
       group.items.forEach((item, index) => {
@@ -1205,24 +1221,42 @@ export default class CommandCenter extends Component {
     return items;
   }
 
-  #lockOrder({ flushPendingSlow = true } = {}) {
+  #lockOrder({ flushPendingSlow = true, userInitiated = false } = {}) {
     this.#cancelOrderLockTimer();
 
-    if (!this.#orderLocked && this.flatItems.length > 0) {
-      this.#orderLocked = true;
-      this.#lockedLayout = this.#captureLockedLayout();
+    const needsLockCapture =
+      !this.#orderLocked ||
+      (userInitiated &&
+        this.groupedResults.some(
+          (group) =>
+            group.key !== "search" &&
+            !this.#lockedLayout?.groupOrder.includes(group.key)
+        ));
 
-      if (!this.#selectedItemId && this.activeItem?.id) {
-        this.#selectedItemId = this.activeItem.id;
+    if (needsLockCapture && this.flatItems.length > 0) {
+      const layout = this.#captureLockedLayout({
+        includeLowPriority: userInitiated,
+      });
+
+      if (layout.groupOrder.length > 0) {
+        this.#orderLocked = true;
+        this.#lockedLayout = layout;
+
+        if (!this.#selectedItemId && this.activeItem?.id) {
+          this.#selectedItemId = this.activeItem.id;
+        }
       }
     }
 
     if (flushPendingSlow && this.#pendingSlowUpdates.length > 0) {
       const updates = this.#pendingSlowUpdates.splice(0);
       for (const update of updates) {
-        if (this.flatItems.length > 0 && !this.#orderLocked) {
-          this.#orderLocked = true;
-          this.#lockedLayout = this.#captureLockedLayout();
+        if (!this.#orderLocked && this.flatItems.length > 0) {
+          const layout = this.#captureLockedLayout();
+          if (layout.groupOrder.length > 0) {
+            this.#orderLocked = true;
+            this.#lockedLayout = layout;
+          }
         }
         this.#asyncItemsByProvider.set(update.providerId, update.items);
       }
