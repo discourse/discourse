@@ -1,3 +1,4 @@
+import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
@@ -20,6 +21,19 @@ export default class FKControlTextarea extends FKBaseControl {
     return this.args.autoResize ? DExpandingTextArea : dElement("textarea");
   }
 
+  @cached
+  get _reportWidth() {
+    const { onControlWidthChange } = this.args;
+    let lastWidth;
+
+    return (width) => {
+      if (width !== lastWidth) {
+        lastWidth = width;
+        onControlWidthChange?.(width);
+      }
+    };
+  }
+
   @action
   handleInput(event) {
     this.args.field.set(event.target.value);
@@ -27,7 +41,7 @@ export default class FKControlTextarea extends FKBaseControl {
 
   @action
   handleResize([{ target }]) {
-    this.args.onControlWidthChange(target.offsetWidth);
+    this._reportWidth(target.offsetWidth);
   }
 
   /**

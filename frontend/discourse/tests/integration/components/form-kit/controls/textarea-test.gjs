@@ -1,8 +1,10 @@
+import { tracked } from "@glimmer/tracking";
 import { find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 
 module(
   "Integration | Component | FormKit | Controls | Textarea",
@@ -59,6 +61,51 @@ module(
         "reports the rendered width"
       );
       assert.dom(textarea).hasClass("--no-resize", "disables manual resizing");
+    });
+
+    test("reports the initial width and ignores height-only changes", async function (assert) {
+      const widths = [];
+      const onWidthChange = (width) => widths.push(width);
+      const listener = tracked(onWidthChange);
+
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field @name="foo" @title="Foo" @type="textarea" as |field|>
+              <field.Control @onControlWidthChange={{listener.value}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      const textarea = find(".form-kit__control-textarea");
+      const initial = textarea.offsetWidth;
+      await waitUntil(() => widths.length > 0);
+      textarea.style.height = "234px";
+      await settledAfterFrame();
+      assert.deepEqual(
+        widths,
+        [initial],
+        "height alone does not change the width"
+      );
+
+      textarea.style.setProperty("width", "250px", "important");
+      await waitUntil(() => widths.at(-1) !== initial);
+      assert.deepEqual(
+        widths,
+        [initial, textarea.offsetWidth],
+        "a new width is reported once"
+      );
+
+      listener.value = undefined;
+      await settled();
+      listener.value = onWidthChange;
+      await waitUntil(() => widths.length === 3);
+      assert.strictEqual(
+        widths.at(-1),
+        textarea.offsetWidth,
+        "reconnecting reports the current width"
+      );
     });
 
     test("when disabled", async function (assert) {
