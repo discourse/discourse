@@ -799,6 +799,23 @@ en:
           close_deep: "Close third sheet"
         toasts:
           title: "Toasts"
+          service: "Toasts service"
+          show_default: "Show default toast"
+          show_success: "Show success toast"
+          show_warning: "Show warning toast"
+          show_info: "Show info toast"
+          show_error: "Show error toast"
+          custom: "custom component"
+          show_custom: "Show toast"
+          custom_message: "My custom component with foo: %{foo}"
+          example_title: "Title"
+          example_message: "Message"
+          ok: "Ok"
+          closing: "Closing toast:%{title}"
+          cancelled: "Cancelled toast"
+          model_props: "Model props for default:"
+          with_action: "With an action"
+          with_cancel: "With a cancel"
         font_scale:
           title: "Font System"
         colors:

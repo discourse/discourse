@@ -8,15 +8,33 @@ import DButton from "discourse/ui-kit/d-button";
 import DIconGridPicker from "discourse/ui-kit/d-icon-grid-picker";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
+import { i18n } from "discourse-i18n";
 import StyleguideComponent from "discourse/plugins/styleguide/discourse/components/styleguide/component";
 import Controls from "discourse/plugins/styleguide/discourse/components/styleguide/controls";
 import Row from "discourse/plugins/styleguide/discourse/components/styleguide/controls/row";
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example";
 
+const themes = [
+  { name: "default", label: "styleguide.sections.toasts.show_default" },
+  { name: "success", label: "styleguide.sections.toasts.show_success" },
+  { name: "warning", label: "styleguide.sections.toasts.show_warning" },
+  { name: "info", label: "styleguide.sections.toasts.show_info" },
+  { name: "error", label: "styleguide.sections.toasts.show_error" },
+];
+
+const ToggleRow = <template>
+  <Row @name={{@name}}>
+    <DToggleSwitch
+      aria-label={{@name}}
+      @state={{@state}}
+      {{on "click" (fn @onChange (not @state))}}
+    />
+  </Row>
+</template>;
+
 const ToastCustomComponent = <template>
   <div class="my-custom-component" ...attributes>
-    My custom component with foo:
-    {{@data.foo}}
+    {{i18n "styleguide.sections.toasts.custom_message" foo=@data.foo}}
   </div>
 </template>;
 
@@ -33,8 +51,8 @@ function exampleButton(label, message) {
 export default class Toasts extends Component {
   @service toasts;
 
-  @tracked title = "Title";
-  @tracked message = "Message";
+  @tracked title = i18n("styleguide.sections.toasts.example_title");
+  @tracked message = i18n("styleguide.sections.toasts.example_message");
   @tracked duration = TOAST.options.duration;
   @tracked autoClose = TOAST.options.autoClose;
   @tracked showProgressBar = TOAST.options.showProgressBar;
@@ -66,11 +84,17 @@ export default class Toasts extends Component {
     const data = { title, message, icon };
 
     if (this.action) {
-      data.action = exampleButton("Ok", `Closing toast:${title}`);
+      data.action = exampleButton(
+        i18n("styleguide.sections.toasts.ok"),
+        i18n("styleguide.sections.toasts.closing", { title })
+      );
     }
 
     if (this.cancel) {
-      data.cancel = exampleButton("Cancel", "Cancelled toast");
+      data.cancel = exampleButton(
+        i18n("cancel"),
+        i18n("styleguide.sections.toasts.cancelled")
+      );
     }
 
     this.toasts[theme]({
@@ -80,95 +104,39 @@ export default class Toasts extends Component {
     });
   }
 
-  @action
-  toggleAction() {
-    this.action = !this.action;
-  }
-
-  @action
-  toggleCancel() {
-    this.cancel = !this.cancel;
-  }
-
-  @action
-  toggleAutoClose() {
-    this.autoClose = !this.autoClose;
-  }
-
-  @action
-  toggleShowProgressBar() {
-    this.showProgressBar = !this.showProgressBar;
-  }
-
   <template>
-    <StyleguideExample @title="Toasts service">
-      <StyleguideComponent @tag="default">
-        <:actions>
-          <DButton
-            @action={{fn this.showToast "default"}}
-            @translatedLabel="Show default toast"
-          />
-        </:actions>
-      </StyleguideComponent>
+    <StyleguideExample @title={{i18n "styleguide.sections.toasts.service"}}>
+      {{#each themes as |theme|}}
+        <StyleguideComponent @tag={{theme.name}}>
+          <:actions>
+            <DButton
+              @action={{fn this.showToast theme.name}}
+              @label={{theme.label}}
+            />
+          </:actions>
+        </StyleguideComponent>
+      {{/each}}
 
-      <StyleguideComponent @tag="success">
-        <:actions>
-          <DButton
-            @action={{fn this.showToast "success"}}
-            @translatedLabel="Show success toast"
-          />
-        </:actions>
-      </StyleguideComponent>
-
-      <StyleguideComponent @tag="warning">
-        <:actions>
-          <DButton
-            @action={{fn this.showToast "warning"}}
-            @translatedLabel="Show warning toast"
-          />
-        </:actions>
-      </StyleguideComponent>
-
-      <StyleguideComponent @tag="info">
-        <:actions>
-          <DButton
-            @action={{fn this.showToast "info"}}
-            @translatedLabel="Show info toast"
-          />
-        </:actions>
-      </StyleguideComponent>
-
-      <StyleguideComponent @tag="error">
-        <:actions>
-          <DButton
-            @action={{fn this.showToast "error"}}
-            @translatedLabel="Show error toast"
-          />
-        </:actions>
-      </StyleguideComponent>
-
-      <StyleguideComponent @tag="custom component">
+      <StyleguideComponent @tag={{i18n "styleguide.sections.toasts.custom"}}>
         <:actions>
           <DButton
             @action={{this.showCustomComponentToast}}
-            @translatedLabel="Show toast"
+            @label="styleguide.sections.toasts.show_custom"
           />
         </:actions>
       </StyleguideComponent>
 
       <Controls>
-        <Row @name="[@options.autoClose]">
-          <DToggleSwitch
-            @state={{this.autoClose}}
-            {{on "click" this.toggleAutoClose}}
-          />
-        </Row>
-        <Row @name="[@options.showProgressBar]">
-          <DToggleSwitch
-            @state={{this.showProgressBar}}
-            {{on "click" this.toggleShowProgressBar}}
-          />
-        </Row>
+        <ToggleRow
+          @name="[@options.autoClose]"
+          @onChange={{fn (mut this.autoClose)}}
+          @state={{this.autoClose}}
+        />
+        <ToggleRow
+          @name="[@options.showProgressBar]"
+          @onChange={{fn (mut this.showProgressBar)}}
+          @state={{this.showProgressBar}}
+        />
         {{#if this.autoClose}}
           <Row @name="[@options.duration]">
             <DNativeSelect
@@ -186,16 +154,18 @@ export default class Toasts extends Component {
         {{/if}}
         <Row @name="[@options.class]">
           <input
+            aria-label="[@options.class]"
             type="text"
             value={{this.class}}
             {{on "input" (withEventValue (fn (mut this.class)))}}
           />
         </Row>
         <Row>
-          <b>Model props for default:</b>
+          <b>{{i18n "styleguide.sections.toasts.model_props"}}</b>
         </Row>
         <Row @name="[@options.data.title]">
           <input
+            aria-label="[@options.data.title]"
             type="text"
             value={{this.title}}
             {{on "input" (withEventValue (fn (mut this.title)))}}
@@ -203,6 +173,7 @@ export default class Toasts extends Component {
         </Row>
         <Row @name="[@options.data.message]">
           <input
+            aria-label="[@options.data.message]"
             type="text"
             value={{this.message}}
             {{on "input" (withEventValue (fn (mut this.message)))}}
@@ -214,18 +185,16 @@ export default class Toasts extends Component {
             @value={{this.icon}}
           />
         </Row>
-        <Row @name="With an action">
-          <DToggleSwitch
-            @state={{this.action}}
-            {{on "click" this.toggleAction}}
-          />
-        </Row>
-        <Row @name="With a cancel">
-          <DToggleSwitch
-            @state={{this.cancel}}
-            {{on "click" this.toggleCancel}}
-          />
-        </Row>
+        <ToggleRow
+          @name={{i18n "styleguide.sections.toasts.with_action"}}
+          @onChange={{fn (mut this.action)}}
+          @state={{this.action}}
+        />
+        <ToggleRow
+          @name={{i18n "styleguide.sections.toasts.with_cancel"}}
+          @onChange={{fn (mut this.cancel)}}
+          @state={{this.cancel}}
+        />
       </Controls>
     </StyleguideExample>
   </template>
