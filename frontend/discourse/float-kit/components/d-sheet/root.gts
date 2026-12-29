@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { untrack } from "@glimmer/validator";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
@@ -81,17 +81,8 @@ export default class Root extends Component<{
   syncConfiguration = modifier(
     (
       _element: HTMLDivElement,
-      [sheet]: [Controller],
-      options: Pick<
-        RootArgs,
-        | "defaultActiveDetent"
-        | "activeDetent"
-        | "onActiveDetentChange"
-        | "onSafeToUnmountChange"
-        | "role"
-      >
+      [sheet, configuration]: [Controller, Root["configuration"]]
     ) => {
-      const configuration = { ...options };
       untrack(() => sheet.configure(configuration));
     }
   );
@@ -193,6 +184,17 @@ export default class Root extends Component<{
     return this.args.sheetRole !== undefined
       ? this.args.sheetRole
       : this.args.role;
+  }
+
+  @cached
+  get configuration() {
+    return {
+      defaultActiveDetent: this.args.defaultActiveDetent,
+      activeDetent: this.args.activeDetent,
+      onActiveDetentChange: this.args.onActiveDetentChange,
+      onSafeToUnmountChange: this.args.onSafeToUnmountChange,
+      role: this.sheetRole,
+    };
   }
 
   get stackId() {
@@ -444,11 +446,7 @@ export default class Root extends Component<{
     this.sheet.id = guidFor(this);
 
     this.sheet.configure({
-      defaultActiveDetent: this.args.defaultActiveDetent,
-      activeDetent: this.args.activeDetent,
-      onActiveDetentChange: this.args.onActiveDetentChange,
-      onSafeToUnmountChange: this.args.onSafeToUnmountChange,
-      role: this.sheetRole,
+      ...this.configuration,
       inertOutside: this.args.inertOutside,
       sheetStackRegistry: this.sheetStackRegistry,
       sheetRegistry: this.sheetRegistry,
@@ -475,14 +473,7 @@ export default class Root extends Component<{
       {{this.syncPresented this.effectivePresented}}
       {{this.syncComponentId @componentId}}
       {{this.syncStackTarget @forComponent}}
-      {{this.syncConfiguration
-        this.sheet
-        defaultActiveDetent=@defaultActiveDetent
-        activeDetent=@activeDetent
-        onActiveDetentChange=@onActiveDetentChange
-        onSafeToUnmountChange=@onSafeToUnmountChange
-        role=this.sheetRole
-      }}
+      {{this.syncConfiguration this.sheet this.configuration}}
       {{this.syncViewConfiguration this.sheet this.viewConfigurationProvider}}
       {{this.remountView this.sheet this.sheet.shouldFlushView}}
       {{this.registerRootElement this.sheet}}
