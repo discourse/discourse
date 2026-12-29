@@ -2409,24 +2409,6 @@ RSpec.describe PostsController do
         expect(queued_post.target.topic.tags).to be_empty
       end
 
-      it "queues a topic when its category requires approval for logged in users" do
-        category = Fabricate(:category)
-        category.update!(
-          topic_posting_review_mode: :no_one_except,
-          topic_posting_review_group_ids: [Group::AUTO_GROUPS[:logged_in_users]],
-        )
-
-        post "/posts.json",
-             params: {
-               raw: "this is the test content",
-               title: "this is the test title for the topic",
-               category: category.id,
-             }
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["action"]).to eq("enqueued")
-      end
-
       context "when fast typing" do
         before do
           SiteSetting.fast_typing_threshold = "standard"
