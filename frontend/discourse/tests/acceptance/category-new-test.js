@@ -12,6 +12,7 @@ import { test } from "qunit";
 import sinon from "sinon";
 import { AUTO_GROUPS, CATEGORY_TEXT_COLORS } from "discourse/lib/constants";
 import { cloneJSON } from "discourse/lib/object";
+import { registerOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import DiscourseURL from "discourse/lib/url";
 import PermissionType from "discourse/models/permission-type";
 import pretender, {
@@ -24,6 +25,7 @@ import {
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 function previewColor() {
@@ -435,6 +437,67 @@ acceptance("Category type setup page", function (needs) {
         "Discussion",
         "removing the type restores the previous default"
       );
+  });
+
+  test("the new select controls pick and remove types, keeping discussion", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/new-category");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await click(".category-show-advanced-tabs-toggle");
+
+    const types = dSelect(".category-type-selector");
+    assert
+      .dSelect(types)
+      .hasLockedValue("discussion", "the discussion type can't be removed");
+
+    await types.open();
+    assert
+      .dom(types.optionDescriptionElement("ideas"))
+      .hasText("Share ideas", "each type explains itself");
+    assert
+      .dom(".d-icon-circle-question", types.optionElement("support"))
+      .exists("a type with an icon shows it");
+    assert
+      .dom("img.emoji[src*='bulb']", types.optionElement("ideas"))
+      .exists("a type with only an emoji shows the emoji");
+    await types.select("ideas");
+    assert
+      .dom("input.category-name")
+      .hasValue("Ideas", "adding a type replaces the default");
+
+    await types.remove("ideas");
+    assert
+      .dSelect(types)
+      .hasChips(["discussion"], "removing the type leaves discussion");
+    assert
+      .dom("input.category-name")
+      .hasValue(
+        "Discussion",
+        "removing the type restores the previous default"
+      );
+  });
+
+  test("the new select controls keep the types when a change is vetoed", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    registerOnBeforeCategoryTypesChange(() => false);
+    await visit("/new-category");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await click(".category-show-advanced-tabs-toggle");
+
+    const types = dSelect(".category-type-selector");
+    await types.open();
+    await types.select("ideas");
+
+    assert
+      .dSelect(types)
+      .hasChips(["discussion"], "the vetoed type isn't added");
+    assert
+      .dom("input.category-name")
+      .hasValue("Discussion", "the defaults stay as they were");
   });
 
   test("the icon and color follow the selected card through to save", async function (assert) {

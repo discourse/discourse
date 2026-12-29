@@ -205,11 +205,17 @@ body.doc-simple-mode {
   }
 
   .topic-post[data-post-number="1"] {
-    > article > .row > .topic-avatar {
+    > article > .row > .topic-avatar,
+    > article > .row > .post-notice.new-user,
+    > article > .row > .post-notice.returning-user {
       display: none;
     }
 
     > article > .row > .topic-body {
+      > .topic-meta-data > .names > :not(.doc-simple-mode-editors) {
+        display: none;
+      }
+
       @include viewport.from(sm) {
         width: calc(
           var(--topic-body-width) + var(--topic-avatar-width) +

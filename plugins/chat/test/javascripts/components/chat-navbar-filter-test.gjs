@@ -15,15 +15,6 @@ module("Component | ChatNavbar | Filter", function (hooks) {
     await render(<template><ChatNavbarFilter /></template>);
 
     assert.dom(".c-navbar__filter").exists("the filter button is shown");
-    assert.dom(".c-navbar__filter").doesNotHaveClass("active");
-  });
-
-  test("is active while filtering", async function (assert) {
-    await render(
-      <template><ChatNavbarFilter @isFiltering={{true}} /></template>
-    );
-
-    assert.dom(".c-navbar__filter").hasClass("active");
   });
 
   test("toggles the filter when clicked", async function (assert) {

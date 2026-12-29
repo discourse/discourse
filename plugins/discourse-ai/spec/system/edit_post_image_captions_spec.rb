@@ -174,36 +174,7 @@ describe "Edit AI post image captions" do
     expect(captions).to have_original_rich_image_controls(alt: "first cat")
   end
 
-  it "shows locale-specific captions and original-locale fallback", :aggregate_failures do
-    SiteSetting.allowed_user_locales = "all"
-    SiteSetting.content_localization_enabled = true
-    SiteSetting.content_localization_allowed_groups = Group::AUTO_GROUPS[:admins]
-    SiteSetting.content_localization_supported_locales = "en|ja"
-    admin.update!(locale: "ja")
-    admin.user_option.update!(automatically_translate: true)
-    Fabricate(:topic_localization, topic: cat_topic, locale: "ja", fancy_title: "猫についての話題")
-    create_japanese_localization(second_post)
-    seed_english_descriptions
-    seed_image_caption(second_post, first_cat_upload, japanese_first_cat_caption, locale: "ja")
-    seed_image_caption(second_post, second_cat_upload, japanese_second_cat_caption, locale: "ja")
-    process_description_cooked(post_id: second_post.id, locale: "ja")
-
-    sign_in(admin)
-    topic_page.visit_topic(cat_topic)
-
-    expect(captions).to have_image_caption(
-      second_post,
-      image: 2,
-      description: japanese_second_cat_caption,
-    )
-
-    admin.user_option.update!(automatically_translate: false)
-    topic_page.visit_topic(cat_topic)
-
-    expect(captions).to have_image_caption(second_post, image: 2, description: second_cat_caption)
-  end
-
-  it "lets the user edit a translated image caption", :aggregate_failures do
+  it "shows, edits, and falls back from locale-specific image captions", :aggregate_failures do
     SiteSetting.allowed_user_locales = "all"
     SiteSetting.content_localization_enabled = true
     SiteSetting.content_localization_allowed_groups = Group::AUTO_GROUPS[:admins]

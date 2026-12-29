@@ -127,12 +127,12 @@ h6 code {
 }
 
 .hljs-deletion {
-  background: var(--danger-low);
+  background: var(--highlight-danger);
   color: var(--hljs-deletion);
 }
 
 .hljs-addition {
-  background: var(--success-low);
+  background: var(--highlight-success);
   color: var(--hljs-addition);
 }
 

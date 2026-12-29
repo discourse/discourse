@@ -710,6 +710,10 @@ export default class DVirtualizer<T> extends Modifier<
       measureElement: (element) => {
         if (element instanceof HTMLElement) {
           this.#pendingMeasure.add(element);
+          // Rows sit at estimated offsets until they are measured, so taller ones stick out
+          // below a list sized from the estimates. Clipped, they can't make it show a
+          // scrollbar that narrows them while they are measured. Off again before paint.
+          this.#sizer()?.classList.add("--measuring");
           this.#scheduleFlush();
         }
       },
@@ -901,6 +905,7 @@ export default class DVirtualizer<T> extends Modifier<
     // resync forces the browser to apply the height clamp, and pushes that
     // position into the engine before anything can be published.
     const grew = this.#applySizerHeight();
+    this.#sizer()?.classList.remove("--measuring");
     this.#resyncScrollOffset();
 
     const returnToEnd = this.#returnToEnd;

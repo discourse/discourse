@@ -306,7 +306,7 @@ module(
       const pressed = findAll(OPTION_SELECTOR).find(
         (option) => Number(option.dataset.index) > 20
       );
-      const icon = pressed.querySelector(".d-select__option-selected-icon");
+      const icon = pressed.querySelector(".d-select__option-marker");
 
       // The press moves the cursor, so its old row leaves before the click lands.
       await triggerEvent(icon, "mousedown");

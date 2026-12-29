@@ -2,6 +2,7 @@ import {
   click,
   currentURL,
   fillIn,
+  find,
   triggerKeyEvent,
   visit,
   waitUntil,
@@ -12,6 +13,7 @@ import topicFixtures from "discourse/tests/fixtures/topic";
 import {
   acceptance,
   metaModifier,
+  publishToMessageBus,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import aiHelperPrompts from "../fixtures/ai-helper-prompts.js";
@@ -345,3 +347,121 @@ acceptance(
     });
   }
 );
+
+acceptance("Discourse AI - Command Center Ask AI discovery", function (needs) {
+  let discoveryQueries;
+  let lastRequestId;
+
+  needs.settings({
+    enable_command_center: true,
+    discourse_ai_enabled: true,
+    ai_bot_enabled: false,
+    ai_ask_ai_enabled: true,
+    ai_ask_ai_agent: "-41",
+  });
+
+  needs.user({
+    admin: true,
+    can_use_ask_ai: true,
+  });
+
+  needs.hooks.beforeEach(() => {
+    discoveryQueries = [];
+    lastRequestId = null;
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+    server.get("/search/query", () => helper.response({}));
+    server.post("/discourse-ai/discoveries/reply", (request) => {
+      const data = helper.parsePostData(request.requestBody);
+      discoveryQueries.push(data.query);
+      lastRequestId = data.request_id;
+      return helper.response({ request_id: data.request_id });
+    });
+  });
+
+  test("streams Ask AI discovery inline inside Command Center and re-queries on Enter", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "thumbnails");
+
+    await waitUntil(() =>
+      document.querySelector(
+        '[data-group="search"] [data-command-id="discourse-ai:ask:thumbnails"]'
+      )
+    );
+    assert
+      .dom(
+        '[data-group="search"] [data-command-id="discourse-ai:ask:thumbnails"] .command-center__item-arrow'
+      )
+      .exists("shows drilldown arrow on Ask AI search item");
+    assert
+      .dom(
+        '[data-command-id="discourse-ai:ask:thumbnails"] mark.command-center__highlight'
+      )
+      .doesNotExist("does not highlight echoed query in Ask AI row");
+
+    find('[data-command-id="discourse-ai:ask:thumbnails"]').dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true })
+    );
+    await waitUntil(() => discoveryQueries.length === 1);
+    await publishToMessageBus("/discourse-ai/discoveries", {
+      request_id: lastRequestId,
+      query: "thumbnails",
+      ai_discover_reply: "Video thumbnails answer.",
+      answerable: true,
+      done: true,
+    });
+    assert.deepEqual(
+      discoveryQueries,
+      ["thumbnails"],
+      "sends discovery request for selected query"
+    );
+    assert
+      .dom(".command-center__panel .ai-search-discoveries")
+      .exists("renders AI search discovery inline inside Command Center")
+      .includesText("Video thumbnails answer.");
+    assert
+      .dom(".ai-search-discoveries__default-preference")
+      .doesNotExist("hides Make Ask AI default toggle inside Command Center");
+
+    await fillIn(".command-center__input", "backups");
+    find(".command-center__input").dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+    await waitUntil(() => discoveryQueries.length === 2);
+    await publishToMessageBus("/discourse-ai/discoveries", {
+      request_id: lastRequestId,
+      query: "backups",
+      ai_discover_reply: "Backups answer.",
+      answerable: true,
+      done: true,
+    });
+    assert.deepEqual(
+      discoveryQueries,
+      ["thumbnails", "backups"],
+      "triggers a new discovery request when pressing Enter in the panel"
+    );
+    assert
+      .dom(".command-center__panel .ai-search-discoveries")
+      .includesText("Backups answer.");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert
+      .dom(".command-center__panel")
+      .doesNotExist("closes discovery panel on Escape");
+    assert
+      .dom(".command-center__input")
+      .hasValue("thumbnails", "restores prior query on Escape");
+    assert
+      .dom('[data-command-id="discourse-ai:ask:thumbnails"]')
+      .exists("restores Command Center search results");
+  });
+});

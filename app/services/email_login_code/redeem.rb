@@ -173,7 +173,7 @@ class EmailLoginCode::Redeem
   end
 
   def activate_user(user:, existing_user:, params:)
-    user.activate(params.email, invalidate_unverified_password: true)
+    user.activate(params.email)
     fail!("activation failed") if !user.active?
     if existing_user.blank? && params.password.present? && !user.has_password?
       user.password = params.password

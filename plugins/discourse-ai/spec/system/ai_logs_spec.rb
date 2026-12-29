@@ -88,9 +88,42 @@ RSpec.describe "AI logs admin page" do
     expect(page).to have_css(".ai-log-detail-modal__metadata-stop-reason", text: "length")
   end
 
-  it "applies outcome, feature, and ID filters" do
+  it "applies filters, persists filter drawer state across reloads, and clears active filters" do
     Fabricate(:ai_api_audit_log, feature_name: "other-feature")
     ai_logs_page.visit
+    expect(ai_logs_page).to have_log(log)
+    expect(ai_logs_page).to have_expanded_filter_dropdowns
+
+    find(".d-filter-controls__toggle-filters").click
+    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
+
+    page.refresh
+    expect(page).to have_css(".ai-logs .d-filter-controls__toggle-filters")
+    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
+
+    find(".d-filter-controls__toggle-filters").click
+    expect(page).to have_css(".ai-logs .d-filter-controls__dropdown", count: 2)
+
+    ai_logs_page.select_model(llm_model.display_name)
+    expect(page).to have_css(".ai-logs__filters--drawer-active")
+    expect(ai_logs_page).to have_no_tinted_filter_toggle
+
+    find(".d-filter-controls__toggle-filters").click
+    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
+    expect(ai_logs_page).to have_tinted_filter_toggle
+
+    find(".d-filter-controls__toggle-filters").click
+    expect(page).to have_css(".ai-logs .d-filter-controls__dropdown", count: 2)
+    expect(ai_logs_page).to have_no_tinted_filter_toggle
+
+    ai_logs_page.select_period(I18n.t("js.discourse_ai.logs.periods.day"))
+    expect(page).to have_current_path(/model=#{llm_model.id}/, url: true)
+    expect(page).to have_current_path(/period=day/, url: true)
+
+    ai_logs_page.clear_filters
+    expect(page).to have_current_path(%r{/ai-logs$}, url: true)
+    expect(page).to have_css(".d-filter-controls__input:focus")
+    expect(ai_logs_page).to have_log(log)
 
     ai_logs_page.select_outcome(I18n.t("js.discourse_ai.logs.failed"))
     expect(ai_logs_page).to have_no_log(log)
@@ -110,6 +143,18 @@ RSpec.describe "AI logs admin page" do
     expect(page).to have_current_path(/period=day/, url: true)
 
     ai_logs_page.select_feature(log.feature_name)
+    expect(ai_logs_page).to have_log(log)
+
+    ai_logs_page.clear_filters
+    expect(page).to have_current_path(%r{/ai-logs$}, url: true)
+    expect(ai_logs_page).to have_log(log)
+
+    ai_logs_page.select_period(I18n.t("js.discourse_ai.logs.periods.day"))
+    ai_logs_page.select_model(llm_model.display_name)
+    ai_logs_page.search(log.id)
+    ai_logs_page.clear_filters
+    expect(page).to have_current_path(%r{/ai-logs$}, url: true)
+    expect(page).to have_css(".d-filter-controls__input:focus")
     expect(ai_logs_page).to have_log(log)
   end
 
@@ -139,11 +184,47 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page).to have_log(log)
   end
 
-  it "searches logs by username and typed ID prefixes" do
+  it "searches logs by username, typed ID prefixes, and @-prefixed autocomplete while keeping focus" do
     topic_log = Fabricate(:ai_api_audit_log, topic_id: 424_242)
     user_log = Fabricate(:ai_api_audit_log, user: admin)
 
     ai_logs_page.visit
+
+    search_input = find("input[placeholder='#{I18n.t("js.discourse_ai.logs.search_placeholder")}']")
+    search_input.click
+    search_input.send_keys("@#{admin.username}")
+    expect(page).to have_css(".autocomplete.ac-user .username")
+
+    search_input.send_keys(" ")
+    expect(page).to have_no_css(".autocomplete.ac-user")
+
+    # the mention context is gone, so the next search token must not reopen it
+    search_input.send_keys("topic:")
+    expect(page).to have_no_css(".autocomplete.ac-user")
+
+    search_input.fill_in(with: "")
+    search_input.send_keys("123")
+
+    expect(search_input.value).to eq("123")
+    expect(page.evaluate_script("document.activeElement.placeholder")).to eq(
+      I18n.t("js.discourse_ai.logs.search_placeholder"),
+    )
+
+    # the debounced search fires and the URL updates; focus must stay in the box
+    expect(page).to have_current_path(/search=123/, url: true)
+    expect(page.evaluate_script("document.activeElement.placeholder")).to eq(
+      I18n.t("js.discourse_ai.logs.search_placeholder"),
+    )
+    expect(page.evaluate_script("document.activeElement.value")).to eq("123")
+
+    search_input.fill_in(with: "")
+    search_input.send_keys("@#{admin.username}")
+    within(".autocomplete.ac-user") { find(".username", text: admin.username).click }
+
+    expect(page).to have_current_path(/search=%40#{Regexp.escape(admin.username)}/, url: true)
+    expect(page.evaluate_script("document.activeElement.value")).to eq("@#{admin.username} ")
+    expect(ai_logs_page).to have_log(user_log)
+    expect(ai_logs_page).to have_no_log(log)
 
     ai_logs_page.search(log.id)
     expect(ai_logs_page).to have_log(log)
@@ -173,71 +254,10 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page).to have_no_log(log)
   end
 
-  it "suggests and inserts a user picked from an @-prefixed search" do
-    user_log = Fabricate(:ai_api_audit_log, user: admin)
-
-    ai_logs_page.visit
-
-    search_input = find("input[placeholder='#{I18n.t("js.discourse_ai.logs.search_placeholder")}']")
-    search_input.click
-    search_input.send_keys("@#{admin.username}")
-
-    within(".autocomplete.ac-user") { find(".username", text: admin.username).click }
-
-    expect(page).to have_current_path(/search=%40#{Regexp.escape(admin.username)}/, url: true)
-    expect(page.evaluate_script("document.activeElement.value")).to eq("@#{admin.username} ")
-    expect(ai_logs_page).to have_log(user_log)
-    expect(ai_logs_page).to have_no_log(log)
-  end
-
-  it "closes the user picker at a token boundary and keeps focus while searching live" do
-    ai_logs_page.visit
-
-    search_input = find("input[placeholder='#{I18n.t("js.discourse_ai.logs.search_placeholder")}']")
-    search_input.click
-    search_input.send_keys("@#{admin.username}")
-    expect(page).to have_css(".autocomplete.ac-user .username")
-
-    search_input.send_keys(" ")
-    expect(page).to have_no_css(".autocomplete.ac-user")
-
-    # the mention context is gone, so the next search token must not reopen it
-    search_input.send_keys("topic:")
-    expect(page).to have_no_css(".autocomplete.ac-user")
-
-    search_input.fill_in(with: "")
-    search_input.send_keys("123")
-
-    expect(search_input.value).to eq("123")
-    expect(page.evaluate_script("document.activeElement.placeholder")).to eq(
-      I18n.t("js.discourse_ai.logs.search_placeholder"),
-    )
-
-    # the debounced search fires and the URL updates; focus must stay in the box
-    expect(page).to have_current_path(/search=123/, url: true)
-    expect(page.evaluate_script("document.activeElement.placeholder")).to eq(
-      I18n.t("js.discourse_ai.logs.search_placeholder"),
-    )
-    expect(page.evaluate_script("document.activeElement.value")).to eq("123")
-  end
-
-  it "remembers whether the filter drawer is collapsed across reloads" do
-    ai_logs_page.visit
-    expect(ai_logs_page).to have_log(log)
-    expect(ai_logs_page).to have_expanded_filter_dropdowns
-
-    find(".d-filter-controls__toggle-filters").click
-    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
-
-    page.refresh
-    expect(page).to have_css(".ai-logs .d-filter-controls__toggle-filters")
-    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
-
-    find(".d-filter-controls__toggle-filters").click
-    expect(page).to have_css(".ai-logs .d-filter-controls__dropdown", count: 2)
-  end
-
-  it "restores model and period filters from the URL" do
+  it "filters by a seeded model and restores model, period, and feature filters from the URL" do
+    seeded_model = Fabricate(:seeded_model, id: -1)
+    seeded_log =
+      Fabricate(:ai_api_audit_log, llm_model: seeded_model, language_model: seeded_model.name)
     other_model = Fabricate(:llm_model)
     other_log =
       Fabricate(
@@ -247,18 +267,6 @@ RSpec.describe "AI logs admin page" do
         feature_name: "url-feature",
         created_at: 10.minutes.ago,
       )
-
-    ai_logs_page.visit("model=#{other_model.id}&period=hour&feature=url-feature")
-
-    expect(ai_logs_page).to have_log(other_log)
-    expect(ai_logs_page).to have_no_log(log)
-    expect(ai_logs_page.feature_filter_value).to eq("url-feature")
-  end
-
-  it "filters by a seeded model from selection and a shareable URL" do
-    seeded_model = Fabricate(:seeded_model, id: -1)
-    seeded_log =
-      Fabricate(:ai_api_audit_log, llm_model: seeded_model, language_model: seeded_model.name)
 
     ai_logs_page.visit
     ai_logs_page.select_model(seeded_model.display_name)
@@ -272,43 +280,12 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page.filter_value(:model)).to eq("-1")
     expect(ai_logs_page).to have_log(seeded_log)
     expect(ai_logs_page).to have_no_log(log)
-  end
 
-  it "flags active filters behind a collapsed drawer and lets admins clear them" do
-    ai_logs_page.visit
-    expect(ai_logs_page).to have_log(log)
-    unless ai_logs_page.has_expanded_filter_dropdowns?
-      find(".d-filter-controls__toggle-filters").click
-    end
+    ai_logs_page.visit("model=#{other_model.id}&period=hour&feature=url-feature")
 
-    ai_logs_page.select_model(llm_model.display_name)
-    expect(page).to have_css(".ai-logs__filters--drawer-active")
-    expect(ai_logs_page).to have_no_tinted_filter_toggle
-
-    find(".d-filter-controls__toggle-filters").click
-    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
-    expect(ai_logs_page).to have_tinted_filter_toggle
-
-    find(".d-filter-controls__toggle-filters").click
-    expect(page).to have_css(".ai-logs .d-filter-controls__dropdown", count: 2)
-    expect(ai_logs_page).to have_no_tinted_filter_toggle
-
-    ai_logs_page.select_period(I18n.t("js.discourse_ai.logs.periods.day"))
-    expect(page).to have_current_path(/model=#{llm_model.id}/, url: true)
-    expect(page).to have_current_path(/period=day/, url: true)
-
-    ai_logs_page.clear_filters
-    expect(page).to have_current_path(%r{/ai-logs$}, url: true)
-    expect(page).to have_css(".d-filter-controls__input:focus")
-    expect(ai_logs_page).to have_log(log)
-
-    ai_logs_page.select_period(I18n.t("js.discourse_ai.logs.periods.day"))
-    ai_logs_page.select_model(llm_model.display_name)
-    ai_logs_page.search(log.id)
-    ai_logs_page.clear_filters
-    expect(page).to have_current_path(%r{/ai-logs$}, url: true)
-    expect(page).to have_css(".d-filter-controls__input:focus")
-    expect(ai_logs_page).to have_log(log)
+    expect(ai_logs_page).to have_log(other_log)
+    expect(ai_logs_page).to have_no_log(log)
+    expect(ai_logs_page.feature_filter_value).to eq("url-feature")
   end
 
   it "lets an admin inspect a raw log and open retention configuration" do

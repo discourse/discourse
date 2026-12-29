@@ -206,6 +206,50 @@ $z-layers: (
   }
 }
 
+@function oklch-max-chroma($color, $lightness) {
+  $low: 0;
+  $high: 0.4;
+
+  @for $i from 1 through 12 {
+    $chroma: ($low + $high) * 0.5;
+    $candidate: color.change(
+      $color,
+      $lightness: $lightness,
+      $chroma: $chroma,
+      $space: oklch
+    );
+
+    @if color.is-in-gamut($candidate, $space: rgb) {
+      $low: $chroma;
+    } @else {
+      $high: $chroma;
+    }
+  }
+
+  @return $low;
+}
+
+@function oklch-shade($color, $lightness, $strength) {
+  $chroma: math.min(
+    oklch-max-chroma($color, $lightness) * $strength,
+    color.channel($color, "chroma", $space: oklch)
+  );
+  $shade: color.change(
+    $color,
+    $lightness: $lightness,
+    $chroma: $chroma,
+    $space: oklch
+  );
+
+  @return color.to-gamut(color.to-space($shade, rgb), $method: clip);
+}
+
+@function oklch-step($color, $from, $step, $strength) {
+  $lightness: color.channel($from, "lightness", $space: oklch) + $step;
+
+  @return oklch-shade($color, math.clamp(0%, $lightness, 100%), $strength);
+}
+
 @function dark-light-choose($light-theme-result, $dark-theme-result) {
   @if is-light-color-scheme() {
     @return $light-theme-result;

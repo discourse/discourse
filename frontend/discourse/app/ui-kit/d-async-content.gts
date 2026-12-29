@@ -327,13 +327,7 @@ export default class DAsyncContent<T> extends Component<
     signal: AbortSignal,
     delay: number
   ): Promise<T> {
-    let resolve!: (value: T | PromiseLike<T>) => void;
-    let reject!: (reason?: unknown) => void;
-
-    const promise = new Promise<T>((resolveFn, rejectFn) => {
-      resolve = resolveFn;
-      reject = rejectFn;
-    });
+    const { promise, resolve, reject } = Promise.withResolvers<T>();
 
     this.#pendingResolve = resolve;
     this.#pendingReject = reject;
@@ -485,6 +479,10 @@ class AsyncContentInlineError extends Component<AsyncContentInlineErrorSignature
   }
 
   <template>
-    <DFlashMessage role="alert" @flash={{this.errorMessage}} @type="error" />
+    <DFlashMessage
+      @announce={{true}}
+      @flash={{this.errorMessage}}
+      @type="error"
+    />
   </template>
 }

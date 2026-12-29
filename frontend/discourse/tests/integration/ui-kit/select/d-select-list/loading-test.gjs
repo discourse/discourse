@@ -180,22 +180,27 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
     function recordPaintedHeaders() {
       const frames = [];
       let recording = true;
+      const current = () =>
+        ["query", "pending", "skeleton"]
+          .map((key) => find(`.test-${key}`)?.textContent.trim())
+          .join("|");
       const sample = () => {
         if (!recording) {
           return;
         }
-        const frame = ["query", "pending", "skeleton"]
-          .map((key) => find(`.test-${key}`)?.textContent.trim())
-          .join("|");
+        const frame = current();
         if (find(".test-skeleton") && frames.at(-1) !== frame) {
           frames.push(frame);
         }
         requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
+      /** Waits until a painted frame has shown the header as it reads now. */
+      const untilPainted = () => waitUntil(() => frames.at(-1) === current());
       return {
+        untilPainted,
         async stop() {
-          await new Promise((resolve) => requestAnimationFrame(resolve));
+          await untilPainted();
           recording = false;
           return frames;
         },
@@ -215,6 +220,28 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       return { answers, load };
     }
 
+    test("DSelectList clips a skeleton taller than its cap, with no scrollbar", async function (assert) {
+      const { answers, load } = heldRequests();
+      render(
+        <template>
+          <DSelectList @load={{load}} @texts={{hash ariaLabel="Fruit"}} />
+        </template>
+      );
+      await waitUntil(() => answers.length === 1);
+      const list = find(".d-select__listbox.--loading");
+      assert.true(
+        list.scrollHeight > list.clientHeight,
+        "the bars overflow the list's cap"
+      );
+      assert.strictEqual(
+        list.offsetWidth - list.clientWidth,
+        0,
+        "no scrollbar takes the bars' room"
+      );
+      answers[0].resolve([]);
+      await settled();
+    });
+
     test("DSelectList state counts a first page's placeholders as showing", async function (assert) {
       const { answers, load } = heldRequests();
       const frames = recordPaintedHeaders();
@@ -232,9 +259,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         </template>
       );
       await waitUntil(() => answers.length === 1);
-      // Two painted frames while the first page loads.
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Wait until a frame paints the header while the first page loads.
+      await frames.untilPainted();
       answers[0].resolve([{ id: 1, name: "One" }]);
       await settled();
 
@@ -275,9 +301,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       answers[0].resolve({ options: heldRecords, hasMore: true });
       await waitUntil(() => answers.length === 2);
       const frames = recordPaintedHeaders();
-      // Two painted frames while the next page loads behind the hidden rows.
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Wait until a frame paints the header while the next page loads.
+      await frames.untilPainted();
       answers[1].resolve({
         options: [{ id: 3, name: "Three" }],
         hasMore: false,
@@ -648,7 +673,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
       assert.strictEqual(rows().length, 3, "the held row is left out");
       assert
-        .dom(".d-select.--list .d-select__option-selected-icon")
+        .dom(".d-select.--list .d-select__option-marker")
         .doesNotExist(
           "no row carries a marker that could only ever read unselected"
         );

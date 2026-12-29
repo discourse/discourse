@@ -1,5 +1,8 @@
 import Component from "@glimmer/component";
-import DButton from "discourse/ui-kit/d-button";
+import { cached } from "@glimmer/tracking";
+import AdminPostMenu from "discourse/components/admin-post-menu";
+import DMenu from "discourse/float-kit/components/d-menu";
+import { i18n } from "discourse-i18n";
 
 export default class PostMenuAdminButton extends Component {
   static shouldRender(args, context) {
@@ -11,16 +14,26 @@ export default class PostMenuAdminButton extends Component {
     );
   }
 
+  @cached
+  get menuData() {
+    return { ...this.args.buttonActions, post: this.args.post };
+  }
+
   <template>
-    <DButton
+    <DMenu
       class="post-action-menu__admin show-post-admin-menu"
       ...attributes
-      @action={{@buttonActions.openAdminMenu}}
-      @ariaLabel="post.controls.admin"
-      @forwardEvent={{true}}
+      @ariaLabel={{i18n "post.controls.admin"}}
+      @autofocus={{true}}
       @icon="wrench"
-      @label={{if @showLabel "post.controls.admin_action"}}
-      @title="post.controls.admin"
-    />
+      @identifier="admin-post-menu"
+      @label={{if @showLabel (i18n "post.controls.admin_action")}}
+      @modalForMobile={{true}}
+      @title={{i18n "post.controls.admin"}}
+    >
+      <:content as |menu|>
+        <AdminPostMenu @close={{menu.close}} @data={{this.menuData}} />
+      </:content>
+    </DMenu>
   </template>
 }

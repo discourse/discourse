@@ -33,12 +33,23 @@ import DMultiSelect from "discourse/ui-kit/d-multi-select";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dEmoji from "discourse/ui-kit/helpers/d-emoji";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import I18n, { i18n } from "discourse-i18n";
 
 const DISCUSSION_TYPE_ID = "discussion";
 const RICH_EDITOR_MODE = USER_OPTION_COMPOSITION_MODES.rich;
+
+/**
+ * The discussion type can't be removed, so it is locked while held.
+ *
+ * @param {string[]} typeIds - The held category type ids.
+ * @returns {string[]} The held ids that can't be removed.
+ */
+function lockedCategoryTypeIds(typeIds) {
+  return typeIds?.includes(DISCUSSION_TYPE_ID) ? [DISCUSSION_TYPE_ID] : [];
+}
 
 export default class UpsertCategoryGeneral extends Component {
   @service router;
@@ -214,6 +225,15 @@ export default class UpsertCategoryGeneral extends Component {
     );
   }
 
+  /**
+   * The types the select offers. Discussion is always held and locked, so it isn't listed.
+   *
+   * @returns {Array<object>} Every category type except discussion.
+   */
+  get selectableCategoryTypes() {
+    return this.categoryTypes.filter((type) => type.id !== DISCUSSION_TYPE_ID);
+  }
+
   @bind
   mapCategoryTypeIdsToTypes(ids) {
     if (!ids?.length) {
@@ -305,6 +325,20 @@ export default class UpsertCategoryGeneral extends Component {
     const previousPermissions = this.#permissionDefaults.permissions;
     await field.set(nextTypes.map((type) => type.id));
     await this.#updateTypeDefaults(previousPermissions);
+  }
+
+  /**
+   * Applies the picked types through the same path as the old dropdown, so the registered
+   * change callbacks can still refuse the change.
+   *
+   * @param {object} field - The form field holding the type ids.
+   * @param {string[]} _ids - The picked type ids.
+   * @param {Array<object>} types - The picked types.
+   * @returns {Promise<void>} Resolves once the change is applied or refused.
+   */
+  @action
+  onChangeCategoryTypeIds(field, _ids, types) {
+    return this.onChangeCategoryTypes(field, types);
   }
 
   @action
@@ -451,55 +485,111 @@ export default class UpsertCategoryGeneral extends Component {
         as |field|
       >
         <field.Control>
-          <DMultiSelect
-            class="category-type-selector"
-            id={{field.id}}
-            @contentClass="category-type-selector__content"
-            @loadFn={{this.loadTypes}}
-            @noResultsLabel={{i18n "category.category_types_no_results"}}
-            @onChange={{fn this.onChangeCategoryTypes field}}
-            @onRegisterDMenuApi={{this.onRegisterTypeSelectorDMenuApi}}
-            @selection={{this.mapCategoryTypeIdsToTypes field.value}}
-          >
-            <:result as |type|>
-              <div
-                class={{dConcatClass
-                  "category-type-selector__result"
-                  (unless (availableCategoryType type) "--unavailable")
-                  (concat "--category-type-" type.id)
-                }}
-              >
-                <div class="category-type-selector__name">
-                  <span class="category-type-selector__icon">
-                    {{#if type.svg_icon}}
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="category-type-selector"
+              @contentClass="category-type-selector__content"
+              @describedBy={{field.describedBy}}
+              @descriptionField="description"
+              @id={{field.id}}
+              @lockedValues={{lockedCategoryTypeIds field.value}}
+              @multiple={{true}}
+              @onChange={{fn this.onChangeCategoryTypeIds field}}
+              @options={{this.selectableCategoryTypes}}
+              @texts={{hash
+                ariaLabel=field.title
+                noResults=(i18n "category.category_types_no_results")
+              }}
+              @value={{field.value}}
+              @valueRecords={{this.mapCategoryTypeIdsToTypes field.value}}
+            >
+              <:option as |option|>
+                {{#let option.record as |type|}}
+                  {{! Drawn here because the select draws only icon IDs, and a type may have just an emoji. }}
+                  <span class="d-select__glyph category-type-selector__icon">
+                    {{~#if type.svg_icon~}}
                       {{dIcon type.svg_icon}}
-                    {{else}}
+                    {{~else~}}
                       {{dEmoji type.icon alt="" skipTitle=true}}
-                    {{/if}}
+                    {{~/if~}}
                   </span>
-
-                  {{type.name}}
-
-                  {{#unless (availableCategoryType type)}}
-                    <span class="category-type-selector__result-badge">
-                      <PluginOutlet
-                        @name="category-type-selector-result-badge"
-                        @outletArgs={{lazyHash type=type}}
-                      >
-                        {{unavailableBadgeText type}}
-                      </PluginOutlet>
+                  {{~#let (availableCategoryType type) as |available|~}}
+                    <span
+                      class={{dConcatClass
+                        "category-type-selector__result"
+                        (unless available "--unavailable")
+                        (concat "--category-type-" type.id)
+                      }}
+                    >
+                      {{~option.label}}
+                      {{#unless available}}
+                        <span class="category-type-selector__result-badge">
+                          <PluginOutlet
+                            @name="category-type-selector-result-badge"
+                            @outletArgs={{lazyHash type=type}}
+                          >
+                            {{unavailableBadgeText type}}
+                          </PluginOutlet>
+                        </span>
+                      {{/unless}}
                     </span>
-                  {{/unless}}
+                  {{~/let~}}
+                {{/let}}
+              </:option>
+            </DSelect>
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <DMultiSelect
+              class="category-type-selector"
+              id={{field.id}}
+              @contentClass="category-type-selector__content"
+              @loadFn={{this.loadTypes}}
+              @noResultsLabel={{i18n "category.category_types_no_results"}}
+              @onChange={{fn this.onChangeCategoryTypes field}}
+              @onRegisterDMenuApi={{this.onRegisterTypeSelectorDMenuApi}}
+              @selection={{this.mapCategoryTypeIdsToTypes field.value}}
+            >
+              <:result as |type|>
+                <div
+                  class={{dConcatClass
+                    "category-type-selector__result"
+                    (unless (availableCategoryType type) "--unavailable")
+                    (concat "--category-type-" type.id)
+                  }}
+                >
+                  <div class="category-type-selector__name">
+                    <span class="category-type-selector__icon">
+                      {{#if type.svg_icon}}
+                        {{dIcon type.svg_icon}}
+                      {{else}}
+                        {{dEmoji type.icon alt="" skipTitle=true}}
+                      {{/if}}
+                    </span>
+
+                    {{type.name}}
+
+                    {{#unless (availableCategoryType type)}}
+                      <span class="category-type-selector__result-badge">
+                        <PluginOutlet
+                          @name="category-type-selector-result-badge"
+                          @outletArgs={{lazyHash type=type}}
+                        >
+                          {{unavailableBadgeText type}}
+                        </PluginOutlet>
+                      </span>
+                    {{/unless}}
+                  </div>
+                  <div class="category-type-selector__description">
+                    {{type.description}}
+                  </div>
                 </div>
-                <div class="category-type-selector__description">
-                  {{type.description}}
-                </div>
-              </div>
-            </:result>
-            <:selection as |type|>
-              {{type.name}}
-            </:selection>
-          </DMultiSelect>
+              </:result>
+              <:selection as |type|>
+                {{type.name}}
+              </:selection>
+            </DMultiSelect>
+          {{/if}}
         </field.Control>
       </@form.Field>
     {{/if}}

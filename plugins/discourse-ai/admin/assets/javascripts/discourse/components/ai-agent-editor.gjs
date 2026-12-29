@@ -937,14 +937,12 @@ export default class AgentEditor extends Component {
                   >
                     <:contextCost>
                       <AiAgentToolCost
-                        @discoverySettings={{unless
-                          data.system
-                          @agents.resultSetMeta.settings.tool_discovery
-                        }}
+                        @discoverySettings={{@agents.resultSetMeta.settings.tool_discovery}}
                         @forcedTools={{data.forcedTools}}
                         @mcpServers={{selectedMcpServers}}
                         @subagentTool={{subagentTool}}
                         @tools={{selectedTools}}
+                        @upfrontTools={{@model.upfront_tools}}
                       />
                     </:contextCost>
                   </AiAgentToolSummary>

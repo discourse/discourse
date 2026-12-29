@@ -199,7 +199,10 @@ export default {
       });
 
       api.addTrackedPostProperties("doc_editors");
-      api.renderInOutlet("post-meta-data-poster-name", DocSimpleModeEditors);
+      api.renderBeforeWrapperOutlet(
+        "post-meta-data-poster-name",
+        DocSimpleModeEditors
+      );
       api.renderAfterWrapperOutlet("post-links", DocSimpleModeToggle);
     });
   },

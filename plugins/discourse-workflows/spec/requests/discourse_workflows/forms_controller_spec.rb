@@ -106,6 +106,25 @@ RSpec.describe DiscourseWorkflows::FormsController do
       expect(execution.execution_data.context_data["__resume_token"]).to be_present
     end
 
+    it "allows more submissions than other executions and rejects those over the form limit" do
+      RateLimiter.enable
+      SiteSetting.discourse_workflows_max_executions_per_minute = 1
+      SiteSetting.discourse_workflows_max_executions_per_minute_per_workflow = 1
+      SiteSetting.discourse_workflows_max_form_submissions_per_minute_per_workflow = 2
+      params = { resume_token: initial_resume_token, form_data: { name: "Test User" } }
+
+      2.times do
+        post form_path, params: params, headers: origin_headers
+        expect(response).to have_http_status(:ok)
+      end
+
+      post form_path, params: params, headers: origin_headers
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("discourse_workflows.errors.form_rate_limited")],
+      )
+    end
+
     context "with a dropdown field" do
       before do
         update_workflow_node(workflow, "trigger-1") do |node|

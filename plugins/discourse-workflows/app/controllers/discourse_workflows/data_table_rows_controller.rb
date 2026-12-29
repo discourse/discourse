@@ -4,6 +4,8 @@ module DiscourseWorkflows
   class DataTableRowsController < ::Admin::AdminController
     requires_plugin DiscourseWorkflows::PLUGIN_NAME
 
+    skip_before_action :check_xhr, :preload_json, only: [:export]
+
     def index
       DiscourseWorkflows::DataTableRow::Get.call(
         service_params.deep_merge(params: { data_table_id: params[:data_table_id] }),
@@ -21,6 +23,19 @@ module DiscourseWorkflows
         on_model_not_found(:data_table) { raise Discourse::NotFound }
         on_failed_policy(:can_manage_workflows) { raise Discourse::InvalidAccess }
         on_model_errors(:query) { |model| render_invalid_model(model) }
+      end
+    end
+
+    def export
+      DiscourseWorkflows::DataTableRow::Get.call(
+        service_params.deep_merge(options: { export_csv: true }),
+      ) do |result|
+        on_success { |query_result:| stream_csv(query_result) }
+        on_failure { head :unprocessable_entity }
+        on_failed_contract { head :bad_request }
+        on_model_not_found(:data_table) { raise Discourse::NotFound }
+        on_failed_policy(:can_manage_workflows) { raise Discourse::InvalidAccess }
+        on_model_errors(:query) { head :bad_request }
       end
     end
 
@@ -130,6 +145,13 @@ module DiscourseWorkflows
     end
 
     private
+
+    def stream_csv(exporter)
+      headers["Cache-Control"] = "no-store"
+      headers["X-Accel-Buffering"] = "no"
+      send_file_headers!(filename: exporter.filename, type: "text/csv; charset=utf-8")
+      self.response_body = exporter
+    end
 
     def render_storage_limit_exceeded
       render json:

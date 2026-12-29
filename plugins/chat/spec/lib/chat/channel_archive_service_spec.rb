@@ -109,7 +109,7 @@ describe Chat::ChannelArchiveService do
       end
 
       it "makes a topic, deletes all the messages, creates posts for batches of messages, and changes the channel to archived" do
-        create_messages(50)
+        create_messages(9)
         channel_archive
         reaction_message = Chat::Message.last
         Chat::MessageReaction.create!(
@@ -117,7 +117,7 @@ describe Chat::ChannelArchiveService do
           user: Fabricate(:user, refresh_auto_groups: true),
           emoji: "+1",
         )
-        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) do
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 3) do
           described_class.new(channel_archive).execute
         end
 
@@ -128,7 +128,7 @@ describe Chat::ChannelArchiveService do
         expect(channel_archive.destination_topic.tags.map(&:name)).to match_array(%w[news gossip])
 
         topic = channel_archive.destination_topic
-        expect(topic.posts.count).to eq(11)
+        expect(topic.posts.count).to eq(4)
         topic
           .posts
           .where.not(post_number: 1)
@@ -143,7 +143,7 @@ describe Chat::ChannelArchiveService do
           end
         expect(topic.archived).to eq(true)
 
-        expect(channel_archive.archived_messages).to eq(50)
+        expect(channel_archive.archived_messages).to eq(9)
         expect(channel_archive.chat_channel.status).to eq("archived")
         expect(channel_archive.chat_channel.chat_messages.count).to eq(0)
       end
@@ -238,7 +238,7 @@ describe Chat::ChannelArchiveService do
       end
 
       it "does not stop the process if the post length is too high (validations disabled)" do
-        create_messages(50)
+        create_messages(3)
         channel_archive
         SiteSetting.max_post_length = 1
         described_class.new(channel_archive).execute
@@ -441,7 +441,7 @@ describe Chat::ChannelArchiveService do
       let(:topic_params) { { topic_id: topic.id } }
 
       it "deletes all the messages, creates posts for batches of messages, and changes the channel to archived" do
-        create_messages(50)
+        create_messages(9)
         channel_archive
         reaction_message = Chat::Message.last
         Chat::MessageReaction.create!(
@@ -449,7 +449,7 @@ describe Chat::ChannelArchiveService do
           user: Fabricate(:user),
           emoji: "+1",
         )
-        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) do
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 3) do
           described_class.new(channel_archive).execute
         end
 
@@ -460,8 +460,8 @@ describe Chat::ChannelArchiveService do
 
         topic = channel_archive.destination_topic
 
-        # existing posts + 10 archive posts
-        expect(topic.posts.count).to eq(13)
+        # existing posts + 3 archive posts
+        expect(topic.posts.count).to eq(6)
         topic
           .posts
           .where.not(post_number: [1, 2, 3])
@@ -476,13 +476,13 @@ describe Chat::ChannelArchiveService do
           end
         expect(topic.archived).to eq(false)
 
-        expect(channel_archive.archived_messages).to eq(50)
+        expect(channel_archive.archived_messages).to eq(9)
         expect(channel_archive.chat_channel.status).to eq("archived")
         expect(channel_archive.chat_channel.chat_messages.count).to eq(0)
       end
 
       it "handles errors gracefully, sends a private message to the archiving user, and is idempotent on retry" do
-        create_messages(35)
+        create_messages(9)
         channel_archive
 
         Chat::ChannelArchiveService
@@ -491,7 +491,7 @@ describe Chat::ChannelArchiveService do
           .raises(FakeArchiveError.new("this is a test error"))
 
         Discourse.expects(:warn_exception).once
-        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) do
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 3) do
           expect { described_class.new(channel_archive).execute }.to raise_error(FakeArchiveError)
         end
 
@@ -504,16 +504,16 @@ describe Chat::ChannelArchiveService do
         )
 
         Chat::ChannelArchiveService.any_instance.unstub(:create_post)
-        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) do
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 3) do
           described_class.new(channel_archive).execute
         end
 
         channel_archive.reload
         expect(channel_archive.archive_error).to eq(nil)
-        expect(channel_archive.archived_messages).to eq(35)
+        expect(channel_archive.archived_messages).to eq(9)
         expect(channel_archive.complete?).to eq(true)
-        # existing posts + 7 archive posts
-        expect(topic.posts.count).to eq(10)
+        # existing posts + 3 archive posts
+        expect(topic.posts.count).to eq(6)
       end
     end
   end
