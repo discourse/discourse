@@ -238,8 +238,9 @@ export interface DSelectSignature {
     /** Marks the control invalid (`aria-invalid`), for a form that owns the validation. */
     invalid?: boolean;
     /**
-     * How many placeholder rows the loading skeleton shows. By default a reload mirrors the rows
-     * it replaces, so the panel keeps its size.
+     * How many placeholder rows the loading skeleton shows before anything has loaded, such as
+     * the most results a search returns. A reload always mirrors the rows it replaces, so the
+     * panel keeps its size.
      */
     skeletonCount?: number;
     /**
@@ -1050,6 +1051,7 @@ export default class DSelect extends Component<DSelectSignature> {
               footer=(and (has-block "footer") (not @suppressFooter))
             }}
             @filterInput={{this.interaction.filterInput}}
+            @holdsLoading={{true}}
             @host={{this.host}}
             @label={{this.presenter.ariaLabelText}}
             @labelledBy={{this.presenter.ariaLabelledBy}}

@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import {
+  click,
   render,
   settled,
   setupOnerror,
@@ -321,6 +322,26 @@ module(
         assert
           .dSelect(allowed)
           .hasNoCreateOption("the call site alone is not enough");
+      });
+
+      test("before anything loads, the skeleton draws as many bars as a search returns", async function (assert) {
+        this.siteSettings.max_tag_search_results = 3;
+        pretender.get(
+          "/tags/filter/search",
+          () => response({ results: ROWS }),
+          300
+        );
+        const onChange = () => {};
+        await render(
+          <template>
+            <DSelectTag @multiple={{true}} @onChange={{onChange}} />
+          </template>
+        );
+
+        const opening = click("[role='combobox']");
+        await dSelect().waitForLoadingList();
+        assert.dSelect().hasSkeletonRows(3);
+        await opening;
       });
 
       test("the site tag limit caps by default and false lifts it", async function (assert) {
