@@ -12,7 +12,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Reads selected posts from a topic using selection_mode: latest, earliest, post_ids, around_post, or usernames. Personal messages are not included.",
+              "Reads selected posts from a topic using selection_mode: latest, earliest, post_ids, around_post, or usernames (note: usernames preserves the opening post unless replies_only is true). Personal messages are not included.",
             json_schema: mcp_json_schema,
           }
         end

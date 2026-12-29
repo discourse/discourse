@@ -117,14 +117,25 @@ module DiscourseAi
             end
           end
 
-          posts.each do |post|
+          budget = [(llm.max_prompt_tokens * 0.3).to_i, 20_000].min
+          first_omitted_post_number = nil
+          last_included_post_number = nil
+
+          posts.each_with_index do |post, index|
             author =
               if SiteSetting.enable_names?
                 "#{post.user&.name}(#{post.username})"
               else
                 post.username
               end
-            content << "\n\n#{author} said:\n\n#{post.raw}"
+            chunk = "\n\n#{author} said:\n\n#{post.raw}"
+            if index > 0 && llm.tokenizer.size(content + chunk) > budget
+              first_omitted_post_number = post.post_number
+              break
+            end
+
+            content << chunk
+            last_included_post_number = post.post_number
           end
 
           truncated_content =
@@ -134,7 +145,11 @@ module DiscourseAi
           result[:post_numbers] = post_numbers if post_numbers.present?
           if post_numbers.blank? &&
                (parameters[:post_limit].present? || parameters[:start_post_number].present?)
-            result[:has_more] = has_more
+            next_start =
+              first_omitted_post_number ||
+                (has_more && last_included_post_number ? last_included_post_number + 1 : nil)
+            result[:has_more] = next_start.present?
+            result[:next_start_post_number] = next_start if next_start
           end
           result
         end

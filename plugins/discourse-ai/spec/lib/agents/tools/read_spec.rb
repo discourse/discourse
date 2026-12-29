@@ -189,6 +189,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
       expect(page1[:content]).to include(post1.raw)
       expect(page1[:content]).not_to include(post2.raw)
       expect(page1[:has_more]).to eq(true)
+      expect(page1[:next_start_post_number]).to eq(post2.post_number)
 
       page2 =
         described_class.new(
@@ -198,6 +199,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
         ).invoke
       expect(page2[:content]).to include(post2.raw)
       expect(page2[:has_more]).to eq(false)
+      expect(page2).not_to have_key(:next_start_post_number)
 
       SiteSetting.tagging_enabled = true
       SiteSetting.pm_tags_allowed_for_groups = ""
@@ -242,6 +244,18 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
           :content
         ],
       ).to include(whisper.raw)
+
+      allow(llm).to receive(:max_prompt_tokens).and_return(100)
+      post1.update!(raw: "long opening post " * 60)
+      budget_page =
+        described_class.new(
+          { topic_id: topic_with_tags.id, start_post_number: 1, post_limit: 2 },
+          bot_user:,
+          llm:,
+        ).invoke
+      expect(budget_page[:content]).not_to include(post2.raw)
+      expect(budget_page[:has_more]).to eq(true)
+      expect(budget_page[:next_start_post_number]).to eq(post2.post_number)
     end
   end
 end
