@@ -26,7 +26,10 @@ module(
     }
 
     function setupScroll(controller, progress = [0, 0.5, 1]) {
-      controller.scrollContainer = { scrollTop: 0 };
+      controller.scrollContainer = {
+        scrollTop: 0,
+        style: document.createElement("div").style,
+      };
       controller.dimensions = {
         ...sheetDimensions([100]),
         ...scrollDimensions(progress),
