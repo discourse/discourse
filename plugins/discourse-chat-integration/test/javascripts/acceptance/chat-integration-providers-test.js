@@ -1,11 +1,11 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, find, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const PROVIDERS = "/admin/plugins/discourse-chat-integration/providers";
 
 acceptance("Chat Integration | providers", function (needs) {
-  let enabled;
+  let enabled, setups;
 
   const provider = (name) => ({
     name,
@@ -16,7 +16,10 @@ acceptance("Chat Integration | providers", function (needs) {
   });
 
   needs.user();
-  needs.hooks.beforeEach(() => (enabled = new Set(["teams"])));
+  needs.hooks.beforeEach(() => {
+    enabled = new Set(["teams"]);
+    setups = 0;
+  });
 
   needs.pretender((server, helper) => {
     server.get("/admin/plugins/discourse-chat-integration.json", () =>
@@ -36,6 +39,7 @@ acceptance("Chat Integration | providers", function (needs) {
     server.post(
       "/admin/plugins/discourse-chat-integration/setup-provider",
       ({ requestBody }) => {
+        setups++;
         enabled.add(new URLSearchParams(requestBody).get("provider[name]"));
         return helper.response({ success: "OK" });
       }
@@ -76,6 +80,20 @@ acceptance("Chat Integration | providers", function (needs) {
 
     assert.dom(".dialog-content").doesNotExist();
     assert.strictEqual(currentURL(), `${PROVIDERS}/discord`);
+  });
+
+  test("a double-click sets a provider up once", async function (assert) {
+    enabled.clear();
+    await visit(PROVIDERS);
+
+    const button = find(".chat-integration-popular-provider-setup.--discord");
+    button.click();
+    button.click();
+    await settled();
+
+    assert.strictEqual(setups, 1);
+    assert.strictEqual(currentURL(), `${PROVIDERS}/discord`);
+    assert.dom(".dialog-body").doesNotExist("nothing went wrong");
   });
 
   test("switching off the provider on its page goes to the next one", async function (assert) {
