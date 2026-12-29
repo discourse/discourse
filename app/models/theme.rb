@@ -1278,13 +1278,13 @@ class Theme < ActiveRecord::Base
     setting_row.save!
   end
 
-  def js_tests_compiler
+  def baked_js_tests_with_digest
     tests_tree =
       theme_fields_to_tree(
         theme_fields.where(target_id: Theme.targets[:tests_js]).order(name: :asc),
       )
 
-    return if tests_tree.blank?
+    return nil, nil if tests_tree.blank?
 
     migrations_tree =
       theme_fields_to_tree(
@@ -1295,14 +1295,15 @@ class Theme < ActiveRecord::Base
     compiler.append_tree(load_all_extra_js)
     compiler.append_tree(migrations_tree)
     compiler.append_tree(tests_tree)
-    compiler
-  end
 
-  def baked_js_tests_with_digest
-    compiler = js_tests_compiler
-    return nil, nil if compiler.nil?
+    content = compiler.content
 
-    [compiler.content_with_source_map, compiler.digest]
+    if compiler.source_map
+      content +=
+        "\n//# sourceMappingURL=data:application/json;base64,#{Base64.strict_encode64(compiler.source_map)}\n"
+    end
+
+    [content, Digest::SHA1.hexdigest(content)]
   end
 
   def repository_url

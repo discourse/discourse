@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 class SystemThemesManager
-  def self.sync!(only: nil)
-    Theme::CORE_THEMES.keys.each { |theme_name| sync_theme!(theme_name, only: only) }
+  def self.sync!
+    Theme::CORE_THEMES.keys.each { |theme_name| sync_theme!(theme_name) }
   end
 
-  def self.sync_theme!(theme_name, only: nil)
+  def self.sync_theme!(theme_name)
     theme_id = Theme::CORE_THEMES[theme_name]
     raise Discourse::InvalidParameters unless theme_id
 
@@ -24,7 +24,6 @@ class SystemThemesManager
         theme_id: theme_id,
         allow_out_of_sequence_migration: !is_initial_install,
         before_save: before_save,
-        only: only,
       )
 
     theme.update_column(:enabled, true) unless theme.enabled?

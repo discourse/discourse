@@ -2,9 +2,7 @@
 
 theme_exists = Theme.exists?
 
-SystemThemesManager.sync!(
-  only: (%w[about.json settings.yml settings.yaml screenshots] if Rails.env.test?),
-)
+SystemThemesManager.sync!
 
 # we can not guess what to do if customization already started, so skip it
 if !theme_exists

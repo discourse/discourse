@@ -5,7 +5,7 @@ module QunitHelper
     theme = Theme.find_by(id: request.env[:resolved_theme_id])
     return "" if theme.blank?
 
-    digest = theme.js_tests_compiler&.digest
+    _, digest = theme.baked_js_tests_with_digest
     src =
       "#{GlobalSetting.cdn_url}" \
         "#{Discourse.base_path}" \
