@@ -46,6 +46,7 @@ module DiscourseAi
                     :turn_token_budget,
                     :tool_invocation_counts,
                     :completion_limit_reached,
+                    :incomplete_reason,
                     :user_turn_count,
                     :protected_message_count,
                     :history_snapshot,

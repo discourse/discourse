@@ -183,6 +183,10 @@ module DiscourseAi
           )
         end
 
+        def incomplete_reason
+          nil
+        end
+
         def final_log_update(log)
           # for people that need to override
         end
@@ -293,7 +297,7 @@ module DiscourseAi
           log.completion_state =
             if !@visible_output
               AiApiAuditLog::CompletionState::EMPTY
-            elsif output_limit_reached?
+            elsif output_limit_reached? || incomplete_reason
               AiApiAuditLog::CompletionState::TRUNCATED
             else
               AiApiAuditLog::CompletionState::COMPLETE
