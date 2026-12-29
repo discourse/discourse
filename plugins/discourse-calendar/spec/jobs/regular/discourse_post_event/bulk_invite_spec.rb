@@ -226,6 +226,27 @@ describe Jobs::DiscoursePostEventBulkInvite do
               invitee_klass.statuses[:interested],
             )
           end
+
+          it "keeps multiline identifiers and attendances inside the log block" do
+            breakout = "\n```\ntext\n```"
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(
+              event_id: post_event_1.id,
+              invitees: [
+                { "identifier" => "missing#{breakout}", "attendance" => "going" },
+                { "identifier" => invitee_3.username, "attendance" => "bogus#{breakout}" },
+              ],
+              current_user_id: user_1.id,
+            )
+
+            message =
+              Topic.private_messages.find_by!(subtype: TopicSubtype.system_message).first_post
+            log_blocks = Nokogiri::HTML5.fragment(message.cooked).css("pre code")
+
+            expect(log_blocks.sole.text.lines).to match(
+              [include("'missing #{breakout.squish}'"), include("'bogus #{breakout.squish}'")],
+            )
+          end
         end
       end
     end
