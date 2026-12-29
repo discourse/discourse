@@ -77,6 +77,11 @@
     }
   }
 
+  .d-modal__subtitle-text {
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1-rem);
+  }
+
   .d-modal__body {
     padding: 0;
   }
