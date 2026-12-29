@@ -265,7 +265,6 @@ export function sanitize(
   });
 
   return result
-    .replace(/\[removed\]/g, "")
     .replace(IFRAME_REGEXP, "")
     .replace(/&(?![#\w]+;)/g, "&amp;")
     .replace(/&#39;/g, "'")
