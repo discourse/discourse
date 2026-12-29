@@ -22,6 +22,7 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
@@ -1904,7 +1905,7 @@ module(
         .doesNotExist("the caption leaves with the skeleton");
     });
 
-    test("the loading status takes a skeleton row's place so the panel keeps its height", async function (assert) {
+    test("the loading status takes a skeleton row's place, and the list area keeps its height", async function (assert) {
       const rows = [
         { id: 1, name: "One" },
         { id: 2, name: "Two" },
@@ -1928,7 +1929,8 @@ module(
       );
       await click("[role='combobox']");
       await waitFor("[role='option']");
-      const before = find(".d-select__panel").offsetHeight;
+      await settledAfterFrame();
+      const before = find(".d-select__panel > .d-virtual-list").offsetHeight;
 
       const typing = fillIn("[role='combobox']", "x");
       await waitFor(".d-select__skeleton");
@@ -1938,10 +1940,10 @@ module(
         3,
         "the caption stands in for one of the four rows"
       );
-      const during = find(".d-select__panel").offsetHeight;
+      const during = find(".d-select__listbox.--loading").offsetHeight;
       assert.true(
         Math.abs(during - before) <= 1,
-        `the panel keeps its height (${before}px before, ${during}px while loading)`
+        `the list area keeps its height (${before}px before, ${during}px while loading)`
       );
 
       resolveLoad([]);

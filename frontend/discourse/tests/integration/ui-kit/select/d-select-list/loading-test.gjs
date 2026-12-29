@@ -220,6 +220,28 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       return { answers, load };
     }
 
+    test("DSelectList clips a skeleton taller than its cap, with no scrollbar", async function (assert) {
+      const { answers, load } = heldRequests();
+      render(
+        <template>
+          <DSelectList @load={{load}} @texts={{hash ariaLabel="Fruit"}} />
+        </template>
+      );
+      await waitUntil(() => answers.length === 1);
+      const list = find(".d-select__listbox.--loading");
+      assert.true(
+        list.scrollHeight > list.clientHeight,
+        "the bars overflow the list's cap"
+      );
+      assert.strictEqual(
+        list.offsetWidth - list.clientWidth,
+        0,
+        "no scrollbar takes the bars' room"
+      );
+      answers[0].resolve([]);
+      await settled();
+    });
+
     test("DSelectList state counts a first page's placeholders as showing", async function (assert) {
       const { answers, load } = heldRequests();
       const frames = recordPaintedHeaders();

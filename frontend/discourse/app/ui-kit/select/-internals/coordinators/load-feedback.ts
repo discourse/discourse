@@ -81,16 +81,18 @@ export default class LoadFeedbackTracker {
   }
 
   /**
-   * Distinct-keyed placeholder rows for the loading skeleton (`@skeletonCount` overrides). A
-   * loading caption takes one placeholder's place, so the panel keeps its height.
+   * Distinct-keyed placeholder rows for the loading skeleton. A loading caption takes one
+   * placeholder's place, so the panel keeps its height, except on a first load whose count the
+   * call site set with `@skeletonCount`.
    */
   get skeletonRows(): Array<{ key: number }> {
-    let count = this.#getSkeletonCountArg();
-    if (count === undefined) {
-      count = this.#skeletonCount;
-      if (this.#engine.config.loadingStatus) {
-        count = Math.max(count - 1, 1);
-      }
+    const set = this.#getSkeletonCountArg();
+    let count = this.#skeletonCount;
+    if (
+      this.#engine.config.loadingStatus &&
+      (set === undefined || this.#mirrors)
+    ) {
+      count = Math.max(count - 1, 1);
     }
     return Array.from({ length: count }, (_, key) => ({ key }));
   }
@@ -142,18 +144,23 @@ export default class LoadFeedbackTracker {
   }
 
   /**
-   * A first load fills the viewport. A reload mirrors the outgoing row count so the panel keeps
-   * its size, never fewer than one so an empty list doesn't go blank.
+   * A first load shows `@skeletonCount` rows, or fills the viewport. A reload mirrors the outgoing
+   * row count so the panel keeps its size, never fewer than one so an empty list doesn't go blank.
    */
   get #skeletonCount(): number {
     const lastCount = this.#lastRenderedRowCount.value;
     if (lastCount == null) {
-      return FULL_SKELETON_COUNT;
+      return this.#getSkeletonCountArg() ?? FULL_SKELETON_COUNT;
     }
     return Math.min(
       Math.max(lastCount, MIN_RELOAD_SKELETON_COUNT),
       FULL_SKELETON_COUNT
     );
+  }
+
+  /** Whether the skeleton mirrors a list it replaces. */
+  get #mirrors(): boolean {
+    return this.#lastRenderedRowCount.value != null;
   }
 
   /**
