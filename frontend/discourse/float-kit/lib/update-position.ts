@@ -13,6 +13,7 @@ import {
   offset,
   type Padding,
   type Placement,
+  platform,
   shift,
   size,
   type Strategy,
@@ -122,6 +123,11 @@ export async function updatePosition(
   );
 
   content.dataset.strategy = options.strategy || "absolute";
+
+  // The positioning pass resolves off a promise, after the float's content has rendered and
+  // measured itself. Content that sizes itself from the float, such as a windowed list, would
+  // otherwise measure at the float's own width and correct itself a frame later.
+  matchTriggerSize(content.style, options, triggerWidth(trigger, content));
 
   const result = await computePosition(trigger, content, {
     // `options.placement` may be the `"center"` sentinel, but that path is handled
@@ -337,20 +343,47 @@ function buildMatchSizeMiddleware(options: PositioningOptions) {
   if (options.matchTriggerWidth || options.matchTriggerMinWidth) {
     return size({
       apply({ rects, elements }: SizeApplyState) {
-        const { style } = elements.floating;
-
-        if (options.matchTriggerWidth) {
-          matchWidth(style, "width", rects.reference.width);
-        }
-
-        if (options.matchTriggerMinWidth) {
-          matchWidth(style, "minWidth", rects.reference.width);
-        }
+        matchTriggerSize(
+          elements.floating.style,
+          options,
+          rects.reference.width
+        );
       },
     });
   }
 
   return null;
+}
+
+/** Applies the trigger's width to a float, as its `matchTriggerWidth` options ask. */
+function matchTriggerSize(
+  style: CSSStyleDeclaration,
+  options: PositioningOptions,
+  width: number
+) {
+  if (options.matchTriggerWidth) {
+    matchWidth(style, "width", width);
+  }
+
+  if (options.matchTriggerMinWidth) {
+    matchWidth(style, "minWidth", width);
+  }
+}
+
+/**
+ * The trigger's width as the positioning pass reads it: its rendered width, divided by the scale
+ * of the float's offset parent. Reading it the same way keeps the pass from writing a slightly
+ * different width afterwards.
+ */
+function triggerWidth(trigger: FloatKitTrigger, content: HTMLElement): number {
+  // floating-ui's DOM platform answers these synchronously. Its types allow promises because
+  // other platforms may need them.
+  const offsetParent = platform.getOffsetParent(content) as Element | Window;
+  const scale =
+    offsetParent instanceof HTMLElement
+      ? (platform.getScale(offsetParent) as { x: number }).x
+      : 1;
+  return trigger.getBoundingClientRect().width / scale;
 }
 
 /**

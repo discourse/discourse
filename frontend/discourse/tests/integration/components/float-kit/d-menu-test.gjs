@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
+import { schedule } from "@ember/runloop";
 import {
   click,
   find,
@@ -318,6 +319,50 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.true(positioned.length > 0, "opening positions the float");
     assert.dom(positioned[0]).hasClass("fk-d-menu", "the content is passed");
   });
+
+  for (const option of ["matchTriggerWidth", "matchTriggerMinWidth"]) {
+    test(`@${option} sizes the menu before its content first lays out`, async function (assert) {
+      const minWidth = option === "matchTriggerMinWidth";
+      const widths = [];
+      // Content that sizes itself from the menu, such as a windowed list, measures after render.
+      const widen = modifier((element) => {
+        element.style.width = "480px";
+      });
+      const recordWidth = modifier((element) => {
+        schedule("afterRender", () =>
+          widths.push(element.closest(".fk-d-menu").offsetWidth)
+        );
+      });
+
+      await render(
+        <template>
+          <DMenu
+            @inline={{true}}
+            @label="label"
+            @matchTriggerMinWidth={{minWidth}}
+            @matchTriggerWidth={{not minWidth}}
+            {{widen}}
+          >
+            <:content>
+              <span {{recordWidth}}>content</span>
+            </:content>
+          </DMenu>
+        </template>
+      );
+      await open();
+
+      assert.strictEqual(
+        find(".fk-d-menu__trigger").offsetWidth,
+        480,
+        "the trigger is wider than the content alone"
+      );
+      assert.strictEqual(
+        widths[0],
+        find(".fk-d-menu__trigger").offsetWidth,
+        `the content's first layout already has the trigger's width (saw ${widths[0]}px)`
+      );
+    });
+  }
 
   test("@onPositioned fires when the menu renders as a mobile modal", async function (assert) {
     forceMobile();
