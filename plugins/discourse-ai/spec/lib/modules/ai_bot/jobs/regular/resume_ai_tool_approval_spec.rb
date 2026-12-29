@@ -43,6 +43,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       payload: {
         agent_name: ai_agent.name,
         llm_model_id: llm_model.id,
+        visibility_user_id: requester.id,
       },
     )
   end
@@ -148,6 +149,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       next_reviewable = ReviewableAiToolAction.order(:id).last
       next_approval_post = topic.posts.order(:post_number).last
       expect(next_reviewable).to be_pending
+      expect(next_reviewable.payload["visibility_user_id"]).to eq(requester.id)
       expect(next_approval_post.id).to eq(approval_post.id)
       expect(next_approval_post.raw).to include(
         "data-ai-tool-approval-reviewable-id='#{reviewable.id}'",
@@ -205,8 +207,6 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       expect(reviewable.reload.payload["continuation_started_at"]).to be_nil
     end
 
-<<<<<<< refs/backport/target
-=======
     it "skips continuation when the recorded visibility user cannot see the post" do
       stranger = Fabricate(:user)
       reviewable.update!(payload: reviewable.payload.merge("visibility_user_id" => stranger.id))
@@ -305,7 +305,6 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       expect(flagged_post_reviewable.reload).to be_pending
     end
 
->>>>>>> refs/backport/source
     it "skips continuation when the agent is no longer available to the requester" do
       reviewable.perform(admin, :reject, post_id: approval_post.id)
       ai_agent.update!(allowed_group_ids: [Group::AUTO_GROUPS[:admins]])
