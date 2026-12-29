@@ -6,11 +6,12 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
   renderSheet,
+  skipSheetAnimations,
   testControlledSheet,
   testSheetDismissal,
   testSheetEscape,
+  useSheetUnmountClock,
   waitForSheetOpen,
-  waitForSheetUnmount,
   withWebKitThemeColor,
 } from "discourse/tests/helpers/d-sheet-helper";
 
@@ -37,6 +38,7 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
   });
 
   test("opens by default with @defaultPresented", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DCard @defaultPresented={{true}} as |card|>
@@ -109,6 +111,7 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
   });
 
   test("yielded actions open and close through the root lifecycle", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DCard as |card|>
@@ -128,9 +131,10 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
 
     assert.dom(".d-card").exists("the yielded present action opens the card");
 
+    const finishUnmount = useSheetUnmountClock();
     await click(".dismiss-btn");
     await assertSheetCollapsed(assert);
-    await waitForSheetUnmount();
+    await finishUnmount();
 
     assert
       .dom(".d-card")

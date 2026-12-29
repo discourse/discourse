@@ -18,8 +18,9 @@ import { forceMobile } from "discourse/lib/mobile";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
+  skipSheetAnimations,
+  useSheetUnmountClock,
   waitForSheetOpen,
-  waitForSheetUnmount,
 } from "discourse/tests/helpers/d-sheet-helper";
 
 const FRONT_TOAST = ".d-toast__inner-content[data-front='true']";
@@ -48,6 +49,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("an incoming toast leaves focus in the current input", async function (assert) {
+    skipSheetAnimations();
     const toasts = this.owner.lookup("service:toasts");
     await render(
       <template>
@@ -63,12 +65,14 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .dom("input")
       .isFocused("typing can continue while the toast is visible");
 
+    const finishUnmount = useSheetUnmountClock();
     await finishProgress();
-    await waitForSheetUnmount();
+    await finishUnmount();
     assert.dom("input").isFocused("auto-close leaves the input focused");
   });
 
   test("a custom body can auto-close without rendering a progress bar", async function (assert) {
+    skipSheetAnimations();
     const Body = <template>
       <div ...attributes>{{@data.message}}</div>
     </template>;
@@ -155,6 +159,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("closing the front toast brings an older notification back into view", async function (assert) {
+    skipSheetAnimations();
     function stackOrder() {
       return findAll(".d-toast")
         .sort((a, b) => getComputedStyle(a).zIndex - getComputedStyle(b).zIndex)
@@ -186,7 +191,9 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .dom(FRONT_TOAST)
       .includesText("Fourth", "the newest notification is in front");
 
+    const finishUnmount = useSheetUnmountClock();
     await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
+    await finishUnmount();
     await waitFor(".oldest[data-d-sheet~='staging-none']", { timeout: 5000 });
     assert.deepEqual(
       stackOrder(),
@@ -213,6 +220,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("a covered toast action can only receive focus once it reaches the front", async function (assert) {
+    skipSheetAnimations();
     const toasts = this.owner.lookup("service:toasts");
     toasts.show({
       autoClose: false,

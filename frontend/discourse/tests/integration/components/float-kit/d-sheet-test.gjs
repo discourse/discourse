@@ -14,8 +14,9 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetOpen,
   setupSheetLayout,
+  skipSheetAnimations,
+  useSheetUnmountClock,
   waitForSheetOpen,
-  waitForSheetUnmount,
 } from "discourse/tests/helpers/d-sheet-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 
@@ -325,6 +326,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("updates a controlled active detent while open", async function (assert) {
+    skipSheetAnimations();
     const activeDetent = tracked(1);
     const detents = ["30vh", "60vh"];
     const changes = [];
@@ -361,6 +363,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("uses the latest default active detent on first presentation", async function (assert) {
+    skipSheetAnimations();
     const defaultActiveDetent = tracked(1);
     const detents = ["30vh"];
     const layers = this.owner.lookup("service:sheet-layer-store");
@@ -401,6 +404,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("controlled swipe-out reports dismissed presentation", async function (assert) {
+    skipSheetAnimations();
     const presentedChanges = [];
 
     const onPresentedChange = (presented) => {
@@ -440,6 +444,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("remaps to the closest detent when detents change", async function (assert) {
+    skipSheetAnimations();
     const detents = tracked(["30vh"]);
 
     await render(
@@ -585,6 +590,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("a cancelled touch releases the sheet gesture", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DSheet.Root @defaultPresented={{true}} as |sheet|>
@@ -747,6 +753,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("view options return to defaults when args become undefined", async function (assert) {
+    skipSheetAnimations();
     const swipe = tracked(false);
     const tracks = tracked("right");
     const onClickOutside = tracked({ dismiss: false });
@@ -833,8 +840,9 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
     onClickOutside.value = undefined;
     await settled();
+    const finishUnmount = useSheetUnmountClock();
     await click(".outside-click-target");
-    await waitForSheetUnmount();
+    await finishUnmount();
 
     assert
       .dom("[data-d-sheet~='view']")
@@ -876,16 +884,19 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   }
 
   test("header close button dismisses the sheet", async function (assert) {
+    skipSheetAnimations();
     await openSheetWithHeader();
     assert.dom("[data-d-sheet~='view']").exists("the sheet opens");
 
+    const finishUnmount = useSheetUnmountClock();
     await click(".header-close");
-    await waitForSheetUnmount();
+    await finishUnmount();
 
     assert.dom("[data-d-sheet~='view']").doesNotExist("the sheet closes");
   });
 
   test("header close button updates a controlled root", async function (assert) {
+    skipSheetAnimations();
     const presented = tracked(false);
     const changes = [];
 
@@ -897,8 +908,9 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     await openSheetWithHeader({ presented, onPresentedChange });
     assert.true(presented.value, "the controlled root opens");
 
+    const finishUnmount = useSheetUnmountClock();
     await click(".header-close");
-    await waitForSheetUnmount();
+    await finishUnmount();
 
     assert.false(presented.value, "the controlled root is dismissed");
     assert.deepEqual(

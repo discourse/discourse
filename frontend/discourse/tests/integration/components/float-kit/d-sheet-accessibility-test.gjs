@@ -13,6 +13,7 @@ import registerSheetLayer from "discourse/float-kit/modifiers/register-sheet-lay
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetOpen,
+  skipSheetAnimations,
   waitForSheetOpen,
 } from "discourse/tests/helpers/d-sheet-helper";
 
@@ -44,6 +45,7 @@ module(
   "Integration | Component | FloatKit | DSheet | Accessibility",
   function (hooks) {
     setupRenderingTest(hooks);
+    hooks.beforeEach(skipSheetAnimations);
 
     test("the view references only its mounted title and description", async function (assert) {
       const showTitle = tracked(true);

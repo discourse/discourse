@@ -16,6 +16,7 @@ import {
   assertSheetCollapsed,
   renderSheet,
   setupSheetLayout,
+  skipSheetAnimations,
   testControlledSheet,
   testSheetDismissal,
   testSheetEscape,
@@ -28,6 +29,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   setupSheetLayout(hooks);
 
   test("opens when trigger is clicked", async function (assert) {
+    skipSheetAnimations();
     await renderSheet(DBottomSheet);
 
     assert.dom(".bottom-sheet__view").doesNotExist("the sheet starts closed");
@@ -63,6 +65,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   });
 
   test("opens and closes with other sheet roots mounted", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DBottomSheet as |bs|>
@@ -161,6 +164,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   });
 
   test("@expandable shows expandable sheet", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DBottomSheet @expandable={{true}} as |bs|>
@@ -192,6 +196,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   });
 
   test("an expanded sheet reopens at its initial height", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DBottomSheet @expandable={{true}} as |bs|>
@@ -268,6 +273,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   });
 
   test("a non-expandable sheet allows scrolling at its only detent", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DBottomSheet @defaultPresented={{true}} as |bs|>
@@ -302,6 +308,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   });
 
   test("a short scroll area keeps the sheet at its natural height", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DBottomSheet @defaultPresented={{true}} as |bs|>
@@ -323,6 +330,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
   });
 
   test("the list accepts the next swipe as soon as the sheet reaches full height", async function (assert) {
+    skipSheetAnimations();
     await render(
       <template>
         <DBottomSheet

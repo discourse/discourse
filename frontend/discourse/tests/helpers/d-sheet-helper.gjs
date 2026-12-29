@@ -4,8 +4,10 @@ import {
   find,
   getRootElement,
   render,
+  settled,
   triggerKeyEvent,
   waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import sinon from "sinon";
 import { capabilities } from "discourse/services/capabilities";
@@ -13,6 +15,15 @@ import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 
 const VIEW = "[data-d-sheet~='view']";
 const OPEN_VIEW = `${VIEW}[data-d-sheet~='staging-none']:not([data-d-sheet~='closed'])`;
+const CLOSED_VIEW = `${VIEW}[data-d-sheet~='closed']`;
+
+export function skipSheetAnimations() {
+  sinon
+    .stub(window, "matchMedia")
+    .callThrough()
+    .withArgs("(prefers-reduced-motion: reduce)")
+    .returns({ matches: true });
+}
 
 export function setupSheetLayout(hooks) {
   let transform;
@@ -78,20 +89,34 @@ export function assertSheetOpen(assert, message) {
 }
 
 export async function assertSheetCollapsed(assert) {
-  const view = await waitFor(`${VIEW}[data-d-sheet~='closed']`, {
-    timeout: 3000,
-  });
+  const view = await waitFor(CLOSED_VIEW, { timeout: 3000 });
   const { width, height } = view.getBoundingClientRect();
   assert.true(width <= 1, "the pending sheet width is collapsed");
   assert.true(height <= 1, "the pending sheet height is collapsed");
 }
 
-export function waitForSheetUnmount() {
-  return waitFor(VIEW, { count: 0, timeout: 5000 });
+export function useSheetUnmountClock() {
+  // Keep the exit frames and input events on real time. Advance only after collapse.
+  const clock = sinon.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout"],
+    shouldAdvanceTime: true,
+  });
+
+  return async () => {
+    try {
+      const view = await waitFor(CLOSED_VIEW, { timeout: 3000 });
+      clock.tick(3000);
+      await settled();
+      await waitUntil(() => !view.isConnected);
+    } finally {
+      clock.restore();
+    }
+  };
 }
 
 export function testControlledSheet(Preset, selector) {
   return async function (assert) {
+    skipSheetAnimations();
     const presented = tracked(false);
     const changes = [];
     await renderSheet(Preset, {
@@ -111,11 +136,12 @@ export function testControlledSheet(Preset, selector) {
     assert.true(presented.value, "the trigger requests presentation");
     assert.dom(selector).exists();
 
+    const finishUnmount = useSheetUnmountClock();
     await click(".dismiss-sheet");
     await assertSheetCollapsed(assert);
     assert.false(presented.value, "the controlled state is dismissed");
 
-    await waitForSheetUnmount();
+    await finishUnmount();
 
     assert.false(presented.value, "the sheet stays dismissed after unmount");
     assert.dom(selector).doesNotExist();
@@ -125,10 +151,12 @@ export function testControlledSheet(Preset, selector) {
 
 export function testSheetDismissal(Preset, selector) {
   return async function (assert) {
+    skipSheetAnimations();
     await renderSheet(Preset, { onClosed: () => assert.step("closed") });
 
     await click(".open-sheet");
     await waitForSheetOpen();
+    const finishUnmount = useSheetUnmountClock();
     await click(".dismiss-sheet");
     await assertSheetCollapsed(assert);
 
@@ -140,7 +168,7 @@ export function testSheetDismissal(Preset, selector) {
     assert.dom(".dismiss-sheet").isNotFocused();
     assert.verifySteps([], "the callback waits until unmount is safe");
 
-    await waitForSheetUnmount();
+    await finishUnmount();
 
     assert.dom(selector).doesNotExist();
     assert.verifySteps(["closed"], "the sheet calls @onClosed once");
@@ -149,15 +177,17 @@ export function testSheetDismissal(Preset, selector) {
 
 export function testSheetEscape(Preset, selector) {
   return async function (assert) {
+    skipSheetAnimations();
     await renderSheet(Preset);
     await click(".open-sheet");
     await waitForSheetOpen();
 
     assert.dom(selector).exists();
 
+    const finishUnmount = useSheetUnmountClock();
     await triggerKeyEvent(document, "keydown", "Escape");
     await assertSheetCollapsed(assert);
-    await waitForSheetUnmount();
+    await finishUnmount();
 
     assert.dom(selector).doesNotExist("Escape closes the sheet");
   };

@@ -15,9 +15,11 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
   renderSheet,
+  skipSheetAnimations,
   testControlledSheet,
   testSheetDismissal,
   testSheetEscape,
+  useSheetUnmountClock,
   waitForSheetOpen,
 } from "discourse/tests/helpers/d-sheet-helper";
 
@@ -84,6 +86,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
   setupRenderingTest(hooks);
 
   test("opens when trigger is clicked", async function (assert) {
+    skipSheetAnimations();
     await renderSheet(DStack);
 
     assert.dom(".d-stack__view").doesNotExist("the stack starts closed");
@@ -152,6 +155,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
   });
 
   test("nested stack opens on top of parent", async function (assert) {
+    skipSheetAnimations();
     await openParentStack();
 
     assert
@@ -167,6 +171,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
   });
 
   test("nested stack registers its component ID", async function (assert) {
+    skipSheetAnimations();
     const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
     await openParentStack({
       componentId: "registered-parent-stack",
@@ -199,9 +204,13 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
       "the nested component ID resolves through sheet-layer-store"
     );
 
+    const finishUnmount = useSheetUnmountClock();
     await click(".close-nested");
-    await waitFor(".d-stack__view", { count: 1, timeout: 5000 });
+    await finishUnmount();
 
+    assert
+      .dom(".d-stack__view")
+      .exists({ count: 1 }, "only the parent remains");
     assert.notStrictEqual(
       nestedRoot.sheet,
       previousController,
@@ -286,6 +295,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     assert.dom(".d-stack__view").exists({ count: 2 }, "both stacks are open");
 
     const nestedView = find(".close-nested").closest(".d-stack__view");
+    const finishUnmount = useSheetUnmountClock();
     await click(".close-nested");
     await assertSheetCollapsed(assert);
 
@@ -301,7 +311,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
       "the parent remains open"
     );
 
-    await waitFor(".d-stack__view", { count: 1, timeout: 5000 });
+    await finishUnmount();
 
     assert
       .dom(".d-stack__view")
