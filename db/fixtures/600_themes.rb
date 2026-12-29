@@ -2,7 +2,11 @@
 
 theme_exists = Theme.exists?
 
-SystemThemesManager.sync!
+if Rails.env.test? && ENV["SKIP_CORE_THEME_SYNC"] == "1"
+  SystemThemesManager.seed_test_themes!
+else
+  SystemThemesManager.sync!
+end
 
 # we can not guess what to do if customization already started, so skip it
 if !theme_exists

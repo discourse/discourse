@@ -9,48 +9,12 @@ task "plugin:list_official" do
 end
 
 task "plugin:install_all_official" do
-  skip = Set.new(%w[customer-flair poll])
-
-  STDERR.puts "Allowing write to all repos!" if ENV["GIT_WRITE"]
-
-  promises = []
-  failures = []
-
-  Plugin::Metadata::OFFICIAL_PLUGINS.each do |name|
-    next if skip.include? name
-
-    repo = "https://github.com/discourse/#{name}"
-    dir = repo.split("/").last
-    path = File.expand_path("plugins/" + dir)
-
-    if Dir.exist? path
-      STDOUT.puts "Skipping #{dir} cause it already exists!"
-      next
-    end
-
-    if ENV["GIT_WRITE"]
-      repo = repo.gsub("https://github.com/", "git@github.com:")
-      repo += ".git"
-    end
-
-    promises << Concurrent::Promise.execute do
-      attempts ||= 1
-      STDOUT.puts("Cloning '#{repo}' to '#{path}'...")
-      system("git clone --quiet #{repo} #{path}", exception: true)
-    rescue StandardError
-      if attempts == 3
-        failures << repo
-        abort
-      end
-
-      STDOUT.puts "Failed to clone #{repo}... trying again..."
-      attempts += 1
-      retry
-    end
-  end
-
-  Concurrent::Promise.zip(*promises).value!
-  failures.each { |repo| STDOUT.puts "Failed to clone #{repo}" } if failures.present?
+  system(
+    RbConfig.ruby,
+    "--disable=gems",
+    File.expand_path("../../script/install_official_plugins.rb", __dir__),
+    exception: true,
+  )
 end
 
 desc "install plugin"

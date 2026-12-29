@@ -26,14 +26,25 @@ end
 if should_setup
   run "rm -rf #{DATA}"
   run "mkdir -p #{DATA}"
-  run "#{BIN}/initdb -D #{DATA}"
 
-  run "echo fsync = off >> #{DATA}/postgresql.conf"
-  run "echo synchronous_commit = off >> #{DATA}/postgresql.conf"
-  run "echo full_page_writes = off >> #{DATA}/postgresql.conf"
-  run "echo wal_level = minimal >> #{DATA}/postgresql.conf"
-  run "echo max_wal_senders = 0 >> #{DATA}/postgresql.conf"
-  run "echo shared_buffers = 500MB >> #{DATA}/postgresql.conf"
+  initdb_args = ["#{BIN}/initdb", "-D", DATA]
+  if IO.popen(["#{BIN}/initdb", "--help"], &:read).include?("--no-data-checksums")
+    initdb_args << "--no-data-checksums"
+  end
+  run(*initdb_args)
+
+  File.open("#{DATA}/postgresql.conf", "a") { |f| f.write(<<~CONF) }
+    fsync = off
+    synchronous_commit = off
+    full_page_writes = off
+    wal_level = minimal
+    max_wal_senders = 0
+    shared_buffers = 500MB
+    jit = off
+    autovacuum = off
+    track_counts = off
+    work_mem = 64MB
+    CONF
 end
 
 if should_exec

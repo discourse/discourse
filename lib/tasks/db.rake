@@ -140,7 +140,8 @@ def execute_db_migration
     Rake::Task["db:seed"].invoke
   end
 
-  if !Discourse.skip_post_deployment_migrations? && ENV["SKIP_OPTIMIZE_ICONS"] != "1"
+  if !Discourse.skip_post_deployment_migrations? && ENV["SKIP_OPTIMIZE_ICONS"] != "1" &&
+       !Rails.env.test?
     SiteIconManager.ensure_optimized!
   end
 end

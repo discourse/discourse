@@ -291,7 +291,7 @@ RSpec.describe DiscourseWorkflows::Nodes::AiAgent::V1 do
     end
 
     it "raises when an upload does not exist" do
-      missing_id = Upload.maximum(:id).to_i + 1
+      missing_id = [Upload.maximum(:id).to_i, 0].max + 1
 
       expect_not_sent(missing_id, "Upload #{missing_id} was not found")
     end

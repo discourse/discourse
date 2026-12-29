@@ -26,7 +26,7 @@
     "typescript": "7.1.0-dev.20260930.4"
   },
   "scripts": {
-    "prepare": "pnpm types:generate",
+    "prepare": "test \"$SKIP_TYPES_GENERATE\" = \"1\" || pnpm types:generate",
     "dev": "bin/dev",
     "lint": "concurrently \"pnpm:lint:*(!fix)\" --names \"lint:\"",
     "lint:fix": "concurrently \"pnpm:lint:*:fix\" --names \"fix:\"",

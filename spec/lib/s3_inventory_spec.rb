@@ -80,12 +80,14 @@ RSpec.describe S3Inventory do
     it "displays missing uploads correctly" do
       output = capture_stdout { inventory.backfill_etags_and_list_missing }
 
-      expect(output).to eq(<<~TEXT)
-        #{screenshot_urls.join("\n")}
-        #{@upload_1.url}
-        #{@no_etag.url}
-        #{missing_count} of #{inventory_count} uploads are missing
-      TEXT
+      expect(output).to eq(
+        [
+          *screenshot_urls,
+          @upload_1.url,
+          @no_etag.url,
+          "#{missing_count} of #{inventory_count} uploads are missing",
+        ].join("\n") + "\n",
+      )
       expect(Discourse.stats.get("missing_s3_uploads")).to eq(missing_count)
     end
 
@@ -98,16 +100,18 @@ RSpec.describe S3Inventory do
 
       output = capture_stdout { inventory.backfill_etags_and_list_missing }
 
-      expect(output).to eq(<<~TEXT)
-        #{screenshot_urls.join("\n")}
-        #{upload_with_differing_tag_1.url} has different etag
-        #{upload_with_differing_tag_2.url} has different etag
-        #{@upload_1.url}
-        #{@no_etag.url}
-        #{missing_count + 2} of #{inventory_count} uploads are missing
-        2 of these are caused by differing etags
-        Null the etag column and re-run for automatic backfill
-      TEXT
+      expect(output).to eq(
+        [
+          *screenshot_urls,
+          "#{upload_with_differing_tag_1.url} has different etag",
+          "#{upload_with_differing_tag_2.url} has different etag",
+          @upload_1.url,
+          @no_etag.url,
+          "#{missing_count + 2} of #{inventory_count} uploads are missing",
+          "2 of these are caused by differing etags",
+          "Null the etag column and re-run for automatic backfill",
+        ].join("\n") + "\n",
+      )
 
       expect(Discourse.stats.get("missing_s3_uploads")).to eq(missing_count + 2)
     end
@@ -247,12 +251,14 @@ RSpec.describe S3Inventory do
         end
       end
 
-    expect(output).to eq(<<~TEXT)
-      #{screenshot_urls.join("\n")}
-      #{upload.url}
-      #{no_etag.url}
-      #{missing_count} of #{inventory_count} uploads are missing
-    TEXT
+    expect(output).to eq(
+      [
+        *screenshot_urls,
+        upload.url,
+        no_etag.url,
+        "#{missing_count} of #{inventory_count} uploads are missing",
+      ].join("\n") + "\n",
+    )
     expect(Discourse.stats.get("missing_s3_uploads")).to eq(missing_count)
   end
 end

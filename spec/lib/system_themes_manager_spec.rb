@@ -44,4 +44,37 @@ RSpec.describe SystemThemesManager do
     expect(Theme.horizon_theme.color_scheme).to eq(nil)
     expect(Theme.horizon_theme.dark_color_scheme).to eq(nil)
   end
+
+  describe ".seed_test_themes!" do
+    it "seeds core themes and palettes without importing fields, and supports full sync afterwards" do
+      Theme.delete_all
+      ThemeModifierSet.where(theme_id: Theme::CORE_THEMES.values).delete_all
+      ColorScheme.where(theme_id: Theme::CORE_THEMES.values).delete_all
+
+      expect { SystemThemesManager.seed_test_themes! }.to change { Theme.system.count }.by(
+        Theme::CORE_THEMES.size,
+      )
+
+      horizon = Theme.horizon_theme
+      expect(horizon.enabled).to be true
+      expect(horizon.color_scheme.name).to eq("Horizon")
+      expect(horizon.dark_color_scheme.name).to eq("Horizon Dark")
+      expect(horizon.color_schemes.count).to eq(12)
+      expect(horizon.theme_modifier_set.serialize_topic_excerpts).to be true
+      expect(ThemeField.where(theme_id: Theme::CORE_THEMES.values)).to be_empty
+
+      seeded_modifiers = horizon.theme_modifier_set.attributes.except("id", "theme_id")
+
+      expect { SystemThemesManager.seed_test_themes! }.not_to change {
+        [Theme.count, ColorScheme.count]
+      }
+
+      SystemThemesManager.sync_theme!("horizon")
+      expect(ThemeField.where(theme_id: horizon.id)).to be_present
+      expect(ThemeSettingsMigration.where(theme_id: horizon.id)).to be_present
+      expect(horizon.reload.theme_modifier_set.attributes.except("id", "theme_id")).to eq(
+        seeded_modifiers,
+      )
+    end
+  end
 end

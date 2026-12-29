@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "open3"
 require "securerandom"
+require "socket"
 require "tmpdir"
 
 class TemporaryDb
@@ -72,7 +74,7 @@ class TemporaryDb
 
       # Fallback: check if pg_ctl is on PATH (e.g. Fedora system packages install to /usr/bin)
       pg_ctl = `which pg_ctl 2>/dev/null`.strip
-      return @pg_bin_path = File.dirname(pg_ctl) if pg_ctl.present?
+      return @pg_bin_path = File.dirname(pg_ctl) if !pg_ctl.empty?
     end
 
     raise "Cannot find pg_ctl for PostgreSQL #{@versions.first}–#{@versions.last}. " \
