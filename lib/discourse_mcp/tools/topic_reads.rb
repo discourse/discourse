@@ -164,23 +164,49 @@ module DiscourseMcp
         include_deleted: true,
         include_whispers: true
       )
-        topic_view =
-          TopicView.new(
-            topic,
-            user,
-            post_number:,
-            limit:,
-            include_suggested: false,
-            include_related: false,
+        if include_deleted && include_whispers
+          topic_view =
+            TopicView.new(
+              topic,
+              user,
+              post_number:,
+              limit:,
+              include_suggested: false,
+              include_related: false,
+            )
+          return(
+            posts_visible_to_guardian(
+              topic_view.posts,
+              topic,
+              topic_view.guardian,
+              include_deleted:,
+              include_whispers:,
+            ).first(limit)
           )
+        end
+
+        topic_view =
+          TopicView.new(topic, user, limit: 1, include_suggested: false, include_related: false)
         guardian = topic_view.guardian
-        posts_visible_to_guardian(
-          topic_view.posts,
-          topic,
-          guardian,
-          include_deleted:,
-          include_whispers:,
-        ).first(limit)
+        scope = guardian.filter_hidden_posts(topic_view.filtered_posts, category: topic.category)
+        scope = scope.where(deleted_at: nil) if !include_deleted
+        scope = scope.where.not(post_type: Post.types[:whisper]) if !include_whispers
+
+        before_limit = limit == 1 ? 0 : [limit / 4, 1].max
+        before_scope = scope.where("posts.post_number < ?", post_number).reorder(sort_order: :desc)
+        before_ids = before_limit > 0 ? before_scope.limit(before_limit).pluck(:id).reverse : []
+        after_ids =
+          scope
+            .where("posts.post_number >= ?", post_number)
+            .reorder(sort_order: :asc)
+            .limit(limit - before_ids.length)
+            .pluck(:id)
+        if before_ids.length + after_ids.length < limit
+          before_ids = before_scope.limit(limit - after_ids.length).pluck(:id).reverse
+        end
+        selected_ids = before_ids + after_ids
+
+        posts_for_ids(topic, selected_ids, user, guardian, include_deleted:, include_whispers:)
       end
       private_class_method :around_posts
 

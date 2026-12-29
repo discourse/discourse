@@ -256,6 +256,38 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
       expect(budget_page[:content]).not_to include(post2.raw)
       expect(budget_page[:has_more]).to eq(true)
       expect(budget_page[:next_start_post_number]).to eq(post2.post_number)
+
+      # explicit post_numbers still includes later requested posts instead of silently dropping them
+      allow(llm).to receive(:max_prompt_tokens).and_return(1000)
+      post1.update!(raw: "short opening post")
+      post2.update!(raw: "answer token " * 200)
+      explicit =
+        described_class.new(
+          { topic_id: topic_with_tags.id, post_numbers: [1, 2] },
+          bot_user:,
+          llm:,
+        ).invoke
+      expect(explicit[:content]).to include("short opening post", "answer token")
+
+      # fit_result shrinks a paged response at post boundaries and updates next_start_post_number
+      allow(llm).to receive(:max_prompt_tokens).and_return(20_000)
+      paged_tool =
+        described_class.new(
+          { topic_id: topic_with_tags.id, start_post_number: 1, post_limit: 2 },
+          bot_user:,
+          llm:,
+        )
+      paged_result = paged_tool.invoke
+      fitted = paged_tool.fit_result(paged_result.deep_dup, ->(v) { v[:content].length < 200 })
+      expect(fitted[:content]).to include("short opening post")
+      expect(fitted[:content]).not_to include("answer token")
+      expect(fitted[:has_more]).to eq(true)
+      expect(fitted[:next_start_post_number]).to eq(post2.post_number)
+
+      # when not even the first post fits past the header, return no_room instead of advancing
+      header_only =
+        paged_tool.fit_result(paged_result.deep_dup, ->(v) { v[:content].to_s.length < 30 })
+      expect(header_only).to include(status: "error")
     end
   end
 end

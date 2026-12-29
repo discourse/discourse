@@ -117,9 +117,15 @@ module DiscourseAi
             end
           end
 
+          header = content.dup
+          paging =
+            post_numbers.blank? &&
+              (parameters[:post_limit].present? || parameters[:start_post_number].present?)
           budget = [(llm.max_prompt_tokens * 0.3).to_i, 20_000].min
           first_omitted_post_number = nil
           last_included_post_number = nil
+          included_chunks = []
+          first_post_prefix = nil
 
           posts.each_with_index do |post, index|
             author =
@@ -128,13 +134,18 @@ module DiscourseAi
               else
                 post.username
               end
-            chunk = "\n\n#{author} said:\n\n#{post.raw}"
-            if index > 0 && llm.tokenizer.size(content + chunk) > budget
+            prefix = "\n\n#{author} said:\n\n"
+            chunk = "#{prefix}#{post.raw}"
+            if paging && index > 0 && llm.tokenizer.size(content + chunk) > budget
               first_omitted_post_number = post.post_number
               break
             end
 
             content << chunk
+            if paging
+              first_post_prefix ||= prefix
+              included_chunks << [post.post_number, chunk]
+            end
             last_included_post_number = post.post_number
           end
 
@@ -143,15 +154,62 @@ module DiscourseAi
 
           result = { topic_id: topic_id, content: truncated_content }
           result[:post_numbers] = post_numbers if post_numbers.present?
-          if post_numbers.blank? &&
-               (parameters[:post_limit].present? || parameters[:start_post_number].present?)
-            next_start =
+          if paging
+            @paged_header = header
+            @paged_first_prefix = first_post_prefix
+            @paged_chunks = included_chunks
+            @paged_tail_next =
               first_omitted_post_number ||
                 (has_more && last_included_post_number ? last_included_post_number + 1 : nil)
-            result[:has_more] = next_start.present?
-            result[:next_start_post_number] = next_start if next_start
+            result[:has_more] = @paged_tail_next.present?
+            result[:next_start_post_number] = @paged_tail_next if @paged_tail_next
           end
           result
+        end
+
+        def fit_result(result, fits)
+          return nil if @paged_chunks.blank?
+
+          page_of =
+            lambda do |count|
+              kept = @paged_chunks.first(count)
+              candidate = result.dup
+              candidate[:content] = (@paged_header + kept.map(&:last).join).squish
+              next_start =
+                count < @paged_chunks.length ? @paged_chunks[count].first : @paged_tail_next
+              candidate[:has_more] = next_start.present?
+              if next_start
+                candidate[:next_start_post_number] = next_start
+              else
+                candidate.delete(:next_start_post_number)
+              end
+              candidate
+            end
+
+          low = 1
+          high = @paged_chunks.length
+          while low < high
+            count = (low + high + 1) / 2
+            fits.call(page_of.call(count)) ? low = count : high = count - 1
+          end
+          fitted = page_of.call(low)
+          return fitted if fits.call(fitted)
+
+          # First post alone exceeds the guard limit; trim its text if any body content fits.
+          base = page_of.call(1)
+          full_text = base[:content]
+          min_length = (@paged_header + @paged_first_prefix.to_s).squish.length + 2
+          return no_room(fits) if full_text.length < min_length
+
+          low = min_length
+          high = full_text.length - 1
+          while low < high
+            length = (low + high + 1) / 2
+            base[:content] = full_text[0, length]
+            fits.call(base) ? low = length : high = length - 1
+          end
+          base[:content] = full_text[0, low]
+          fits.call(base) ? base : no_room(fits)
         end
 
         protected
