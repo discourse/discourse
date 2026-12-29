@@ -221,6 +221,10 @@ describe "Post translations" do
     it "should only show the languages listed in the site setting and default locale and a none value" do
       visit("/latest")
       page.find("#create-topic").click
+      expect(post_language_selector.component).to have_no_css(
+        ".toolbar-popup-menu-options__trigger-label",
+      )
+
       post_language_selector.expand
       expect(post_language_selector).to have_content("English") # default locale
       expect(post_language_selector).to have_content("French (Français)")
@@ -265,33 +269,6 @@ describe "Post translations" do
     end
     let(:translation_preview) { PageObjects::Components::DEditorOriginalTranslationPreview.new }
 
-    it "shows raw markdown toggle only on Original tab" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-
-      expect(composer).to be_opened
-      expect(translation_preview).to have_raw_toggle
-      expect(translation_preview.original_tab_active?).to be true
-
-      translation_preview.click_translation_tab
-      expect(translation_preview.translation_tab_active?).to be true
-      expect(translation_preview).to have_no_raw_toggle
-    end
-
-    it "displays rendered HTML by default" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-
-      expect(composer).to be_opened
-      expect(translation_preview.original_tab_active?).to be true
-      expect(translation_preview).to have_rendered_content
-      expect(translation_preview).to have_no_raw_markdown_content
-    end
-
     it "displays raw markdown when toggle is enabled" do
       topic_page.visit_topic(topic)
       topic_page.click_post_action_button(markdown_post.post_number, :show_more)
@@ -309,37 +286,34 @@ describe "Post translations" do
       expect(raw_content).to include("*italic*")
     end
 
-    it "resets raw markdown view when switching tabs" do
+    it "shows rendered content by default and resets the Original tab's markdown toggle after switching tabs" do
       topic_page.visit_topic(topic)
       topic_page.click_post_action_button(post, :show_more)
       topic_page.click_post_action_button(post, :add_translation)
       find(".update-translations-menu__add .post-action-menu__add-translation").click
 
       expect(composer).to be_opened
+      expect(translation_preview.original_tab_active?).to be true
+      expect(translation_preview).to have_raw_toggle
+      expect(translation_preview).to have_rendered_content
+      expect(translation_preview).to have_no_raw_markdown_content
+
       translation_preview.raw_toggle.toggle
       expect(translation_preview).to have_raw_markdown_content
 
+      translation_preview.raw_toggle.toggle
+      expect(translation_preview).to have_rendered_content
+      expect(translation_preview).to have_no_raw_markdown_content
+
+      translation_preview.raw_toggle.toggle
+      expect(translation_preview).to have_raw_markdown_content
       translation_preview.click_translation_tab
+      expect(translation_preview.translation_tab_active?).to be true
       expect(translation_preview).to have_no_raw_toggle
 
       translation_preview.click_original_tab
       expect(translation_preview).to have_raw_toggle
       expect(translation_preview.raw_toggle).to be_unchecked
-      expect(translation_preview).to have_rendered_content
-    end
-
-    it "maintains raw markdown state while on Original tab" do
-      topic_page.visit_topic(topic)
-      topic_page.click_post_action_button(post, :show_more)
-      topic_page.click_post_action_button(post, :add_translation)
-      find(".update-translations-menu__add .post-action-menu__add-translation").click
-
-      expect(composer).to be_opened
-      translation_preview.raw_toggle.toggle
-      expect(translation_preview).to have_raw_markdown_content
-
-      translation_preview.raw_toggle.toggle
-      expect(translation_preview).to have_no_raw_markdown_content
       expect(translation_preview).to have_rendered_content
     end
   end

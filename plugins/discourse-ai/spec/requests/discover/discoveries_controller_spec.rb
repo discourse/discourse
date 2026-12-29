@@ -57,6 +57,8 @@ RSpec.describe DiscourseAi::Discover::DiscoveriesController do
     let(:context) { "Discourse is an open-source discussion platform." }
 
     context "when the user is allowed to discover" do
+      include_context "with AI bot enabled"
+
       before do
         SiteSetting.ai_discover_agent = ai_agent.id
         group.add(user)

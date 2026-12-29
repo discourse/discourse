@@ -13,6 +13,8 @@ RSpec.describe StaticController do
 
     context "with local store" do
       it "returns the default favicon if favicon has not been configured" do
+        Upload.find(SiteIconManager::SKETCH_LOGO_ID).optimized_images.delete_all
+
         get "/favicon/proxied"
 
         expect(response.status).to eq(200)

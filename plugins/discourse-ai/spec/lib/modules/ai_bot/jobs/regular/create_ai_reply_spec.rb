@@ -5,6 +5,8 @@ RSpec.describe Jobs::CreateAiReply do
 
   fab!(:gpt_35_bot) { Fabricate(:llm_model, name: "gpt-3.5-turbo") }
 
+  include_context "with AI bot enabled"
+
   before do
     enable_current_plugin
     SiteSetting.ai_bot_enabled = true

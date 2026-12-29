@@ -15,63 +15,8 @@ RSpec.configure do |config|
   end
 
   if ENV["CI"]
-    class SpecTimeoutError < StandardError
-    end
-
-    mutex = Mutex.new
-    condition_variable = ConditionVariable.new
-    test_running = false
-    is_waiting = false
-
-    backtrace_logger =
-      Thread.new do
-        loop do
-          mutex.synchronize do
-            is_waiting = true
-            condition_variable.wait(mutex)
-            is_waiting = false
-          end
-
-          sleep PER_SPEC_TIMEOUT_SECONDS - 1
-
-          if mutex.synchronize { test_running }
-            puts "::group::[#{Process.pid}] Threads backtraces 1 second before timeout"
-
-            Thread.list.each do |thread|
-              puts "\n"
-              thread.backtrace.each { |line| puts line }
-              puts "\n"
-            end
-
-            puts "::endgroup::"
-          end
-        rescue StandardError => e
-          puts "Error in backtrace logger: #{e}"
-        end
-      end
-
-    config.around do |example_procsy|
-      Timeout.timeout(
-        PER_SPEC_TIMEOUT_SECONDS,
-        SpecTimeoutError,
-        "Spec timed out after #{PER_SPEC_TIMEOUT_SECONDS} seconds",
-      ) do
-        mutex.synchronize do
-          test_running = true
-          condition_variable.signal
-        end
-
-        example_procsy.run
-      rescue SpecTimeoutError
-        puts "--- Potential timeout example ---"
-        puts example_procsy.example.metadata
-        puts "---"
-      ensure
-        mutex.synchronize { test_running = false }
-        backtrace_logger.wakeup
-        sleep 0.01 while !mutex.synchronize { is_waiting }
-      end
-    end
+    require_relative "../helpers/ci_example_timeout"
+    CiExampleTimeout.install(config, seconds: PER_SPEC_TIMEOUT_SECONDS)
 
     # This is a monkey patch for the `Capybara.using_session` method in `capybara`. For some
     # unknown reasons on Github Actions, we are seeing system tests failing intermittently with the error
@@ -82,22 +27,24 @@ RSpec.configure do |config|
     # this workaround for now where we will retry the block once before raising the error.
     #
     # Potentially related: https://bugs.ruby-lang.org/issues/20172
-    module Capybara
-      class << self
-        def using_session_with_localhost_resolution(name, &block)
-          attempts = 0
-          _using_session(name, &block)
-        rescue Socket::ResolutionError
-          puts "Socket::ResolutionError error encountered... Current thread count: #{Thread.list.size}"
-          attempts += 1
-          attempts <= 1 ? retry : raise
+    if defined?(Capybara) && Capybara.respond_to?(:using_session)
+      module Capybara
+        class << self
+          def using_session_with_localhost_resolution(name, &block)
+            attempts = 0
+            _using_session(name, &block)
+          rescue Socket::ResolutionError
+            puts "Socket::ResolutionError error encountered... Current thread count: #{Thread.list.size}"
+            attempts += 1
+            attempts <= 1 ? retry : raise
+          end
         end
       end
-    end
 
-    Capybara.singleton_class.class_eval do
-      alias_method :_using_session, :using_session
-      alias_method :using_session, :using_session_with_localhost_resolution
+      Capybara.singleton_class.class_eval do
+        alias_method :_using_session, :using_session
+        alias_method :using_session, :using_session_with_localhost_resolution
+      end
     end
   end
 

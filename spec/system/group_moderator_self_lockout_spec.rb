@@ -75,6 +75,7 @@ describe "Group moderator self-lockout warning" do
       visibility_chooser.select_row_by_value(Group.visibility_levels[:staff])
       group_page.click_save
 
+      expect(group_page).to have_saved
       expect(dialog).to be_closed
       expect(group.reload.visibility_level).to eq(Group.visibility_levels[:staff])
     end
@@ -92,6 +93,7 @@ describe "Group moderator self-lockout warning" do
       visibility_chooser.select_row_by_value(Group.visibility_levels[:owners])
       group_page.click_save
 
+      expect(group_page).to have_saved
       expect(dialog).to be_closed
       expect(group.reload.visibility_level).to eq(Group.visibility_levels[:owners])
     end

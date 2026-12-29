@@ -22,6 +22,7 @@ RSpec.describe "Admin editing objects type" do
     end
 
     let(:admin_customize_themes_page) { PageObjects::Pages::AdminCustomizeThemes.new }
+    let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
     before { objects_setting }
 
@@ -63,6 +64,7 @@ RSpec.describe "Admin editing objects type" do
 
     it "should allow admin to edit the theme setting of objects type" do
       visit("/admin/customize/themes/#{theme.id}")
+      sidebar.click_header_toggle
 
       expect(admin_customize_themes_page).to have_no_overriden_setting("objects_setting")
 

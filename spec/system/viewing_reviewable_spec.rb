@@ -22,12 +22,6 @@ describe "Viewing reviewable item" do
   end
 
   describe "when the reviewable item is a flagged post" do
-    it "shows the new reviewable UI" do
-      review_page.visit_reviewable(reviewable_flagged_post)
-
-      expect(page).to have_selector(".review-container")
-    end
-
     it "shows the reviewable item with badges stating the flag reason and count" do
       _spam_reviewable_score =
         Fabricate(
@@ -110,11 +104,17 @@ describe "Viewing reviewable item" do
       # TODO: Add test for watched words highlighting
     end
 
-    it "allows to add notes and persists them when toggle tabs" do
+    it "shows the flagged user email in Insights and keeps notes when switching tabs" do
       review_page.visit_reviewable(reviewable_flagged_post)
+      expect(page).to have_selector(".review-container")
+
       review_page.click_timeline_tab
       review_note_form.add_note("This is a review note.")
+      expect(page).to have_text("This is a review note.")
+
       review_page.click_insights_tab
+      expect(page).to have_text("flagged@example.com")
+
       review_page.click_timeline_tab
       expect(page).to have_text("This is a review note.")
     end
@@ -142,13 +142,6 @@ describe "Viewing reviewable item" do
 
       expect(dialog).to be_closed
       expect(page).to have_current_path("/")
-    end
-
-    it "displays the flagged user's email address in user activity" do
-      review_page.visit_reviewable(reviewable_flagged_post)
-      review_page.click_insights_tab
-
-      expect(page).to have_text("flagged@example.com")
     end
 
     describe "Moderation history" do
@@ -216,21 +209,6 @@ describe "Viewing reviewable item" do
           .returns("ip-81-2-69-142.example.com")
       end
 
-      it "shows IP lookup information when insights tab is viewed" do
-        review_page.visit_reviewable(reviewable_flagged_post)
-        review_page.click_insights_tab
-
-        expect(review_page).to have_ip_lookup_info
-      end
-
-      it "displays IP location, hostname, and organization when available" do
-        review_page.visit_reviewable(reviewable_flagged_post)
-        review_page.click_insights_tab
-
-        expect(review_page).to have_ip_location("London, England, United Kingdom")
-        expect(review_page).to have_ip_hostname("ip-81-2-69-142.example.com")
-      end
-
       it "shows other accounts link when there are multiple accounts with same IP" do
         other_user_1 = Fabricate(:user, ip_address: "81.2.69.142")
         other_user_2 = Fabricate(:user, ip_address: "81.2.69.142")
@@ -252,7 +230,7 @@ describe "Viewing reviewable item" do
         expect(review_page).to have_account_in_modal(other_user.username)
       end
 
-      it "shows correct IP when navigating between reviewables" do
+      it "shows IP location and hostname in Insights and updates the hostname on navigation" do
         other_reviewable =
           Fabricate(
             :reviewable_flagged_post,
@@ -268,6 +246,8 @@ describe "Viewing reviewable item" do
         review_page.visit_reviewable(reviewable_flagged_post)
         review_page.click_insights_tab
 
+        expect(review_page).to have_ip_lookup_info
+        expect(review_page).to have_ip_location("London, England, United Kingdom")
         expect(review_page).to have_ip_hostname("ip-81-2-69-142.example.com")
 
         review_page.visit_reviewable(other_reviewable)

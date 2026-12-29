@@ -25,10 +25,12 @@ RSpec.describe "Shortcuts | full page" do
   end
 
   context "when pressing Esc" do
-    fab!(:message) { Fabricate(:chat_message, chat_channel: channel_1, use_service: true) }
+    fab!(:message) { Fabricate(:chat_message, chat_channel: channel_1) }
     fab!(:pin) { Fabricate(:chat_pinned_message, chat_message: message, user: current_user) }
 
     before { SiteSetting.chat_pinned_messages = true }
+
+    before { channel_1.update_last_message_id! }
 
     it "closes the pinned messages list" do
       chat.visit_channel(channel_1)
@@ -50,6 +52,7 @@ RSpec.describe "Shortcuts | full page" do
       it "doesn't show the link to /chat/search" do
         visit("/")
 
+        expect(page).to have_css('.sidebar-section[data-section-name="community"]')
         expect(page).to have_no_selector(".sidebar-section[data-section-name=\"chat-search\"]")
       end
     end

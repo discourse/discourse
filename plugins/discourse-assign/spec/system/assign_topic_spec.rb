@@ -5,8 +5,13 @@ describe "Assign | Assigning topics" do
   let(:assign_modal) { PageObjects::Modals::Assign.new }
   fab!(:admin1, :admin)
   fab!(:admin2, :admin)
+  fab!(:searchable_admin, :admin)
   fab!(:topic)
   fab!(:post) { Fabricate(:post, topic: topic) }
+
+  fab!(:previous_assignment) do
+    Fabricate(:topic_assignment, assigned_to: admin2, assigned_by_user: admin1, active: false)
+  end
 
   before do
     SiteSetting.assign_enabled = true
@@ -36,32 +41,32 @@ describe "Assign | Assigning topics" do
       expect(page).to have_no_css("#topic .assigned-to")
     end
 
-    it "can submit form with shortcut from texatea" do
+    it "can submit the form with a shortcut from the textarea" do
       visit "/t/#{topic.id}"
 
       topic_page.click_assign_topic
-      assign_modal.assignee = admin2
+      assign_modal.assignee = searchable_admin
 
       find("body").send_keys(:tab)
       find("body").send_keys(:control, :enter)
 
       expect(assign_modal).to be_closed
 
-      expect(topic_page).to have_assigned(user: admin2, at_post: 2)
-      expect(find("#topic .assigned-to")).to have_content(admin2.username)
+      expect(topic_page).to have_assigned(user: searchable_admin, at_post: 2)
+      expect(find("#topic .assigned-to")).to have_content(searchable_admin.username)
     end
 
     it "can assign using keyboard navigation" do
       visit "/t/#{topic.id}"
 
       topic_page.click_assign_topic
-      assign_modal.select_assignee_with_keyboard(admin2)
+      assign_modal.select_assignee_with_keyboard(searchable_admin)
       assign_modal.confirm
 
       expect(assign_modal).to be_closed
 
-      expect(topic_page).to have_assigned(user: admin2, at_post: 2)
-      expect(find("#topic .assigned-to")).to have_content(admin2.username)
+      expect(topic_page).to have_assigned(user: searchable_admin, at_post: 2)
+      expect(find("#topic .assigned-to")).to have_content(searchable_admin.username)
     end
 
     context "when prioritize_full_name_in_ux setting is enabled" do
@@ -109,27 +114,7 @@ describe "Assign | Assigning topics" do
     context "when unassign_on_close is set to true" do
       before { SiteSetting.unassign_on_close = true }
 
-      it "unassigns the topic on close" do
-        visit "/t/#{topic.id}"
-
-        topic_page.click_assign_topic
-        assign_modal.assignee = admin2
-        assign_modal.confirm
-
-        expect(assign_modal).to be_closed
-        expect(topic_page).to have_assigned(user: admin2, at_post: 2)
-
-        find(".timeline-controls .toggle-admin-menu").click
-        find(".topic-admin-close").click
-
-        expect(find("#post_3")).to have_content(
-          I18n.t("js.action_codes.closed.enabled", when: "just now"),
-        )
-        expect(page).to have_no_css("#post_4")
-        expect(page).to have_no_css("#topic .assigned-to")
-      end
-
-      it "can assign the previous assignee" do
+      it "unassigns on close and lets staff assign the previous assignee" do
         visit "/t/#{topic.id}"
 
         topic_page.click_assign_topic
@@ -151,10 +136,9 @@ describe "Assign | Assigning topics" do
         topic_page.click_assign_topic
         assign_modal.assignee = admin2
         assign_modal.confirm
-
-        expect(page).to have_no_css("#post_4")
 
         expect(find("#topic .assigned-to")).to have_content(admin2.username)
+        expect(page).to have_no_css("#post_4")
       end
 
       context "when reassign_on_open is set to true" do

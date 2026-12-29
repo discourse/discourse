@@ -22,7 +22,6 @@ describe "Discourse Connect Provider" do
     sso, sig = build_discourse_connect_payload(return_url)
     EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
-    visit "/"
     visit "/session/sso_provider?sso=#{CGI.escape(sso)}&sig=#{sig}"
     expect(page).to have_current_path("/login")
 
@@ -43,7 +42,6 @@ describe "Discourse Connect Provider" do
       sso, sig = build_discourse_connect_payload(return_url)
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
-      visit "/"
       visit "/session/sso_provider?sso=#{CGI.escape(sso)}&sig=#{sig}"
       expect(page).to have_current_path("/login")
 

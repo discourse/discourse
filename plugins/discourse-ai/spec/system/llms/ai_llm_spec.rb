@@ -77,6 +77,9 @@ RSpec.describe "Managing LLM configurations" do
 
     form.field("max_output_tokens").fill_in(2001)
     form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(
+      I18n.t("js.discourse_ai.llms.saved"),
+    )
 
     # should go to llm list and see the llms correctly configured
     page.go_back
@@ -117,6 +120,7 @@ RSpec.describe "Managing LLM configurations" do
       find("[data-llm-id='none'] button").click()
       form.field("provider").select("vllm")
 
+      expect(form).to have_field_with_name("url")
       expect(form).to have_field_with_name("provider_params.disable_system_prompt")
       expect(form).to have_field_with_name("provider_params.disable_native_tools")
 
@@ -145,24 +149,12 @@ RSpec.describe "Managing LLM configurations" do
     fab!(:llm_model_1) { Fabricate(:llm_model, name: "claude-2") }
     fab!(:group_1, :group)
 
-    before { Fabricate(:llm_quota, group: group_1, llm_model: llm_model_1, max_tokens: 1000) }
+    fab!(:quota) { Fabricate(:llm_quota, group: group_1, llm_model: llm_model_1, max_tokens: 1000) }
 
-    it "prefills the quotas form" do
+    it "shows the existing quota, adds another one and removes quotas down to none" do
       visit "/admin/plugins/discourse-ai/ai-llms/#{llm_model_1.id}/edit"
-
       expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)
-    end
 
-    it "can remove a quota" do
-      visit "/admin/plugins/discourse-ai/ai-llms/#{llm_model_1.id}/edit"
-
-      find(".ai-llm-quotas__delete-btn").click
-
-      expect(page).to have_no_selector(".ai-llm-quotas__item", text: group_1.name)
-    end
-
-    it "can add a quota" do
-      visit "/admin/plugins/discourse-ai/ai-llms/#{llm_model_1.id}/edit"
       find(".ai-llm-editor__add-quota-btn").click
       select_kit = PageObjects::Components::SelectKit.new(".group-chooser")
       select_kit.expand
@@ -171,7 +163,16 @@ RSpec.describe "Managing LLM configurations" do
       form.field("max_tokens").fill_in(2000)
       form.submit
 
-      expect(page).to have_selector(".ai-llm-quotas__item", text: Group.find(1).name)
+      new_group_name = Group.find(1).name
+      expect(page).to have_selector(".ai-llm-quotas__item", text: new_group_name)
+      expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)
+
+      find(".ai-llm-quotas__item", text: group_1.name).find(".ai-llm-quotas__delete-btn").click
+      expect(page).to have_no_selector(".ai-llm-quotas__item", text: group_1.name)
+      expect(page).to have_selector(".ai-llm-quotas__item", text: new_group_name)
+
+      find(".ai-llm-quotas__delete-btn").click
+      expect(page).to have_no_selector(".ai-llm-quotas__item")
     end
   end
 

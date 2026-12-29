@@ -224,15 +224,16 @@ describe "Composer Form Templates" do
   end
 
   describe "discard draft modal" do
-    it "does not show the modal if there is no draft on a topic without a template" do
+    it "shows the editor and preview and only confirms discard after typing" do
       category_page.visit(category_no_template)
       category_page.new_topic_button.click
+      expect(composer).to have_composer_input
+      expect(composer).to have_composer_preview
+      expect(composer).to have_composer_preview_toggle
+
       composer.discard
       expect(composer).to be_closed
-    end
 
-    it "shows the modal if there is a draft on a topic without a template" do
-      category_page.visit(category_no_template)
       category_page.new_topic_button.click
       composer.fill_content("abc")
       composer.discard
@@ -240,47 +241,38 @@ describe "Composer Form Templates" do
       expect(composer).to have_discard_draft_modal
     end
 
-    it "does not show the modal if there is no draft on a topic with a topic template" do
+    it "shows the topic template and only confirms discard after changing it" do
       category_page.visit(category_topic_template)
       category_page.new_topic_button.click
+      expect(composer).to have_composer_input
+      expect(composer).to have_content(category_topic_template.topic_template)
+
       composer.discard
       expect(composer).to be_closed
-    end
 
-    it "shows the modal if there is a draft on a topic with a topic template" do
-      category_page.visit(category_topic_template)
       category_page.new_topic_button.click
+      expect(composer).to have_content(category_topic_template.topic_template)
       composer.append_content(" some more content")
       composer.discard
       expect(composer).to be_opened
       expect(composer).to have_discard_draft_modal
     end
 
-    it "does not show the modal if on a topic with a form template" do
-      category_page.visit(category_with_template_1)
-      category_page.new_topic_button.click
-      composer.discard
-      expect(composer).to be_closed
-    end
-
     context "when the default category has a topic template" do
-      let(:default_category) { Fabricate(:category) }
+      fab!(:default_category) { Fabricate(:category, topic_template: "Testing") }
 
-      before do
-        default_category.update!(topic_template: "Testing")
-        SiteSetting.default_composer_category = default_category.id
-      end
+      before { SiteSetting.default_composer_category = default_category.id }
 
-      it "does not show the modal if there is no draft" do
+      it "only confirms discard after changing the default category's topic template" do
         category_page.visit(default_category)
         category_page.new_topic_button.click
+        expect(composer).to have_content(default_category.topic_template)
+
         composer.discard
         expect(composer).to be_closed
-      end
 
-      it "shows the modal if there is a draft" do
-        category_page.visit(default_category)
         category_page.new_topic_button.click
+        expect(composer).to have_content(default_category.topic_template)
         composer.append_content(" some more content")
         composer.discard
         expect(composer).to be_opened
@@ -289,47 +281,13 @@ describe "Composer Form Templates" do
     end
   end
 
-  it "shows a textarea when no form template is assigned to the category" do
-    category_page.visit(category_no_template)
-    category_page.new_topic_button.click
-    expect(composer).to have_composer_input
-  end
-
-  it "shows a textarea filled in with topic template when a topic template is assigned to the category" do
-    category_page.visit(category_topic_template)
-    category_page.new_topic_button.click
-    expect(composer).to have_composer_input
-    expect(composer).to have_content(category_topic_template.topic_template)
-  end
-
-  it "shows a form when a form template is assigned to the category" do
-    category_page.visit(category_with_template_1)
-    category_page.new_topic_button.click
-    expect(composer).to have_no_composer_input
-    expect(composer).to have_form_template
-    expect(composer).to have_form_template_field("input")
-  end
-
-  it "shows the preview when a category without a form template is selected" do
-    category_page.visit(category_no_template)
-    category_page.new_topic_button.click
-    expect(composer).to have_composer_preview
-    expect(composer).to have_composer_preview_toggle
-  end
-
   it "hides the preview when a category with a form template is selected" do
     SiteSetting.show_preview_for_form_templates = false
     category_page.visit(category_with_template_1)
     category_page.new_topic_button.click
+    expect(composer).to have_form_template
     expect(composer).to have_no_composer_preview
     expect(composer).to have_no_composer_preview_toggle
-  end
-
-  it "shows the preview when a category with a form template is selected" do
-    category_page.visit(category_with_template_1)
-    category_page.new_topic_button.click
-    expect(composer).to have_composer_preview
-    expect(composer).to have_composer_preview_toggle
   end
 
   it "shows the correct template when switching categories" do
@@ -351,30 +309,14 @@ describe "Composer Form Templates" do
     expect(composer).to have_form_template_field("checkbox")
   end
 
-  it "does not show form template chooser when a category only has form template" do
-    category_page.visit(category_with_template_1)
-    category_page.new_topic_button.click
-    expect(composer).to have_no_form_template_chooser
-  end
-
-  it "shows form template chooser when a category has multiple form templates" do
+  it "shows the template options and updates the form when choosing a template or switching categories" do
     category_page.visit(category_with_multiple_templates_1)
     category_page.new_topic_button.click
+
     expect(composer).to have_form_template_chooser
-  end
-
-  it "updates the form template when a different template is selected" do
-    category_page.visit(category_with_multiple_templates_1)
-    category_page.new_topic_button.click
     expect(composer).to have_form_template_field("input")
-    form_template_chooser.select_row_by_name(form_template_2.name)
-    expect(composer).to have_form_template_field("checkbox")
-  end
+    expect(form_template_chooser).to have_selected_name(form_template_1.name)
 
-  it "shows the correct template options when switching categories" do
-    category_page.visit(category_with_multiple_templates_1)
-    category_page.new_topic_button.click
-    expect(composer).to have_form_template_chooser
     form_template_chooser.expand
     expect(form_template_chooser).to have_selected_choice_name(form_template_1.name)
     expect(form_template_chooser).to have_option_name(form_template_2.name)
@@ -382,13 +324,13 @@ describe "Composer Form Templates" do
     form_template_chooser.expand
     expect(form_template_chooser).to have_selected_choice_name(form_template_3.name)
     expect(form_template_chooser).to have_option_name(form_template_4.name)
-  end
 
-  it "shows the correct template name in the dropdown header after switching templates" do
-    category_page.visit(category_with_multiple_templates_1)
-    category_page.new_topic_button.click
+    composer.switch_category(category_with_multiple_templates_1.name)
+    expect(composer).to have_form_template_field("input")
     expect(form_template_chooser).to have_selected_name(form_template_1.name)
     form_template_chooser.select_row_by_name(form_template_2.name)
+
+    expect(composer).to have_form_template_field("checkbox")
     expect(form_template_chooser).to have_selected_name(form_template_2.name)
   end
 
@@ -410,11 +352,23 @@ describe "Composer Form Templates" do
     expect(composer.preview).to have_css(".image-wrapper")
   end
 
-  it "forms a post when template fields are filled in" do
+  it "shows the only form template and preview, discards it unchanged, then publishes the completed form" do
     topic_title = "A topic about Batman"
 
     category_page.visit(category_with_template_1)
     category_page.new_topic_button.click
+    expect(composer).to have_form_template
+    expect(composer).to have_form_template_field("input")
+    expect(composer).to have_no_composer_input
+    expect(composer).to have_no_form_template_chooser
+    expect(composer).to have_composer_preview
+    expect(composer).to have_composer_preview_toggle
+
+    composer.discard
+    expect(composer).to be_closed
+
+    category_page.new_topic_button.click
+    expect(composer).to have_form_template
     composer.fill_title(topic_title)
     composer.fill_form_template_field("input", "Bruce Wayne")
     composer.create
@@ -432,22 +386,39 @@ describe "Composer Form Templates" do
     )
   end
 
-  it "creates a post with an upload field" do
-    topic_title = "Bruce Wayne's Medication"
-
+  it "publishes one attachment and lets the user replace an attachment in a new single-file field" do
     category_page.visit(category_with_upload_template)
     category_page.new_topic_button.click
     attach_file "prescription-uploader",
-                "#{Rails.root.join("spec/fixtures/images/logo.png")}",
+                Rails.root.join("spec/fixtures/images/logo.png"),
                 make_visible: true
 
     expect(page).to have_css(".d-editor-preview img[alt='logo.png']")
-
-    composer.fill_title(topic_title)
+    composer.fill_title("Medication for Bruce Wayne")
     composer.fill_form_template_field("input", "Bruce Wayne")
     composer.create
 
+    expect(topic_page).to have_topic_title("Medication for Bruce Wayne")
     expect(page).to have_css("#{topic_page.post_by_number_selector(1)} .cooked img[alt='logo.png']")
+
+    page.go_back
+    category_page.new_topic_button.click
+    expect(composer).to have_form_template
+    expect(page).to have_no_css(".form-template-field__uploaded-files")
+
+    attach_file "prescription-uploader",
+                Rails.root.join("spec/fixtures/images/logo.png"),
+                make_visible: true
+    expect(page).to have_css(".form-template-field__uploaded-files li", text: "logo.png")
+    composer.fill_title("Peter Parker's Medication")
+    attach_file "prescription-uploader",
+                Rails.root.join("spec/fixtures/images/logo.jpg"),
+                make_visible: true
+
+    expect(page).to have_css(".form-template-field__uploaded-files li", text: "logo.jpg")
+    expect(page).to have_css(".form-template-field__uploaded-files li", count: 1)
+    expect(page).to have_css(".d-editor-preview img[alt='logo.jpg']")
+    expect(page).to have_no_css(".d-editor-preview img[alt='logo.png']")
   end
 
   it "doesn't allow uploading an invalid file type" do
@@ -491,22 +462,6 @@ describe "Composer Form Templates" do
     expect(page).to have_css(
       "#{topic_page.post_by_number_selector(1)} .cooked .video-placeholder-container",
     )
-  end
-
-  it "overrides uploaded file if allow_multiple false" do
-    topic_title = "Peter Parker's Medication"
-
-    category_page.visit(category_with_upload_template)
-    category_page.new_topic_button.click
-    attach_file "prescription-uploader",
-                "#{Rails.root.join("spec/fixtures/images/logo.png")}",
-                make_visible: true
-    composer.fill_title(topic_title)
-    attach_file "prescription-uploader",
-                "#{Rails.root.join("spec/fixtures/images/fake.jpg")}",
-                make_visible: true
-
-    expect(page).to have_css(".form-template-field__uploaded-files li", count: 1)
   end
 
   it "shows labels and descriptions when a form template is assigned to the category" do
@@ -607,34 +562,27 @@ describe "Composer Form Templates" do
       )
     end
 
-    it "shows the correct tag group descriptions" do
+    it "keeps the form's tag choices and the composer's tags in sync in both directions" do
       category_page.visit(category_with_tagchooser_template)
       category_page.new_topic_button.click
+      mini_tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
 
       expect(page).to have_css("[name='1']", text: tag3.name.upcase)
       expect(page).to have_css("[name='2']", text: tag4.name.upcase)
+
+      mini_tag_chooser.select_row_by_name(tag1.name)
+      expect(page).to have_select("1", selected: tag1.description)
+
+      mini_tag_chooser.unselect_by_name(tag1.name)
+      expect(mini_tag_chooser).to have_no_selection
+      expect(page).to have_select("1", selected: [])
 
       find(:select, "1").find(:option, tag1.description).select_option
       find(:select, "2").find(:option, tag2.description).select_option
 
       expect(page).to have_select("1", selected: tag1.description)
       expect(page).to have_select("2", selected: tag2.description)
-
-      mini_tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
       expect(mini_tag_chooser).to have_selected_name("#{tag1.name},#{tag2.name}")
-    end
-
-    it "updates form when selecting tags in the composer" do
-      category_page.visit(category_with_tagchooser_template)
-      category_page.new_topic_button.click
-      mini_tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
-      mini_tag_chooser.select_row_by_name(tag1.name)
-
-      expect(page).to have_select("1", selected: tag1.description)
-
-      mini_tag_chooser.unselect_by_name(tag1.name)
-
-      expect(mini_tag_chooser).to have_no_selection
     end
   end
 

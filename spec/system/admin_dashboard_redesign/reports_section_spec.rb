@@ -123,6 +123,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
     page.visit("/admin")
+    expect(dashboard).to have_card("core_report:signups")
     expect(dashboard).to have_no_label_for("core_report:signups")
   end
 

@@ -47,11 +47,10 @@ describe "Reviewables" do
       it "should open a modal when suspending a user" do
         visit("/review")
 
-        select_kit =
+        agree_dropdown =
           PageObjects::Components::SelectKit.new(".dropdown-select-box.post-agree-and-hide")
-        select_kit.expand
-
-        select_kit.select_row_by_value("post-agree_and_suspend")
+        agree_dropdown.expand
+        agree_dropdown.select_row_by_value("post-agree_and_suspend")
 
         expect(review_page).to have_css(
           "#discourse-modal-title",
@@ -62,9 +61,10 @@ describe "Reviewables" do
       it "should show a toast when disagreeing with a flag flag" do
         visit("/review")
 
-        select_kit = PageObjects::Components::SelectKit.new(".dropdown-select-box.post-disagree")
-        select_kit.expand
-        select_kit.select_row_by_value("post-disagree")
+        disagree_dropdown =
+          PageObjects::Components::SelectKit.new(".dropdown-select-box.post-disagree")
+        disagree_dropdown.expand
+        disagree_dropdown.select_row_by_value("post-disagree")
 
         expect(toasts).to have_success(I18n.t("reviewables.actions.disagree.complete"))
       end

@@ -27,6 +27,7 @@ RSpec.describe "User AI preferences" do
         user.user_option.update!(ai_search_discoveries: true)
         user_preferences_ai_page.visit(user)
 
+        expect(user_preferences_ai_page).to have_ai_preference("pref-ai-search-discoveries")
         expect(user_preferences_ai_page).to have_ai_preference_checked("pref-ai-search-discoveries")
 
         user_preferences_ai_page.toggle_setting("pref-ai-search-discoveries")

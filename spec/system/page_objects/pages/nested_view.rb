@@ -19,7 +19,7 @@ module PageObjects
 
       def reload_with_pending_pagination
         # Capybara's refresh waits for AJAX to settle, but pagination is intentionally held open.
-        page.driver.with_playwright_page(&:reload)
+        page.execute_script("window.location.reload()")
         self
       end
 
@@ -273,10 +273,10 @@ module PageObjects
       def user_scroll_by(distance:)
         start_position = current_scroll_position
 
-        page.driver.with_playwright_page do |playwright_page|
-          viewport = playwright_page.viewport_size
-          playwright_page.mouse.move(viewport[:width] * 0.65, viewport[:height] * 0.5)
-          playwright_page.mouse.wheel(0, distance)
+        page.driver.with_browser_page do |browser_page|
+          viewport = browser_page.viewport_size
+          browser_page.mouse.move(viewport[:width] * 0.65, viewport[:height] * 0.5)
+          browser_page.mouse.wheel(0, distance)
         end
 
         page.evaluate_async_script(<<~JS, start_position)
@@ -478,24 +478,6 @@ module PageObjects
           ),
         ).click
         self
-      end
-
-      def trigger_replies_toggle(post)
-        page.evaluate_script(<<~JS)
-          (() => {
-            const button = document.querySelector(
-              "[data-post-number='#{post.post_number}'] .nested-post__expand-replies"
-            );
-            document
-              .querySelectorAll(".nested-view__roots .nested-post [data-post-number]")
-              .forEach((article) =>
-                (article.closest(".nested-post") || article).getBoundingClientRect()
-              );
-            const scrollY = window.scrollY;
-            button.click();
-            return scrollY;
-          })()
-        JS
       end
 
       def scroll_post_near_top(post, offset: 80)

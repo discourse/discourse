@@ -2,19 +2,17 @@
 
 RSpec.describe "Admin AI features configuration" do
   fab!(:admin)
-  fab!(:llm_model)
-  fab!(:summarization_agent, :ai_agent)
+  fab!(:default_llm, :fake_model)
   fab!(:group_1, :group)
   fab!(:group_2, :group)
+  fab!(:summarization_agent) { Fabricate(:ai_agent, allowed_group_ids: [group_1.id, group_2.id]) }
   let(:page_header) { PageObjects::Components::DPageHeader.new }
   let(:form) { PageObjects::Components::FormKit.new("form") }
   let(:ai_features_page) { PageObjects::Pages::AdminAiFeatures.new }
 
   before do
     enable_current_plugin
-    summarization_agent.allowed_group_ids = [group_1.id, group_2.id]
-    summarization_agent.save!
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = default_llm.id
     SiteSetting.ai_summarization_enabled = true
     SiteSetting.ai_summarization_agent = summarization_agent.id
     sign_in(admin)

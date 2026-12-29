@@ -23,7 +23,29 @@ describe "bin/qunit" do
     Dir.glob("#{Rails.root.join("frontend/discourse/tests/integration/**/*-test.js")}").first
   end
 
-  let(:chat_test_file) { Dir.glob("#{Rails.root.join("plugins/chat/test/**/*-test.js")}").first }
+  let(:plugin_directory) { "qunit-cli-spec-#{Process.pid}" }
+  let(:plugin_name) { "qunit-cli-spec-plugin-#{Process.pid}" }
+  let(:other_plugin_name) { "qunit-cli-spec-other-#{Process.pid}" }
+  let(:plugin_test_file) do
+    Rails.root.join("plugins", plugin_directory, "test/javascripts/unit/example-test.js").to_s
+  end
+
+  def create_plugin(directory, name)
+    plugin_path = Rails.root.join("plugins", directory)
+    FileUtils.mkdir_p(plugin_path.join("test/javascripts/unit"))
+    File.write(plugin_path.join("plugin.rb"), "# name: #{name}\n")
+    FileUtils.touch(plugin_path.join("test/javascripts/unit/example-test.js"))
+  end
+
+  before do
+    create_plugin(plugin_directory, plugin_name)
+    create_plugin(other_plugin_name, other_plugin_name)
+  end
+
+  after do
+    FileUtils.rm_rf(Rails.root.join("plugins", plugin_directory))
+    FileUtils.rm_rf(Rails.root.join("plugins", other_plugin_name))
+  end
 
   let(:default_watchdog_env) do
     {
@@ -89,7 +111,10 @@ describe "bin/qunit" do
     )
   end
 
-  it "allows running all plugin tests" do
+  it "runs all plugin tests with larger suites first" do
+    FileUtils.touch(
+      Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-test.js"),
+    )
     result = run("--target", "plugins")
     expect(result.status).to eq(0)
     expect(result.launched_server).to eq(false)
@@ -115,6 +140,8 @@ describe "bin/qunit" do
         "PLUGIN_TARGETS" => a_string_matching(/,/),
       ),
     )
+    targets = result.env["PLUGIN_TARGETS"].split(",")
+    expect(targets.index(other_plugin_name)).to be < targets.index(plugin_name)
   end
 
   it "allows running tests for multiple plugins" do
@@ -146,7 +173,7 @@ describe "bin/qunit" do
   end
 
   it "allows running specific plugin test file" do
-    result = run(chat_test_file)
+    result = run(plugin_test_file)
     expect(result.status).to eq(0)
     expect(result.launched_server).to eq(false)
 
@@ -156,12 +183,9 @@ describe "bin/qunit" do
         "ember",
         "exam",
         "--query",
-        "target=chat&testem=1",
+        "target=#{plugin_name}&testem=1",
         "--file-path",
-        chat_test_file.sub(
-          "#{Rails.root.join("plugins/chat/test/javascripts/")}",
-          "discourse/plugins/chat/",
-        ),
+        "discourse/plugins/#{plugin_name}/unit/example-test.js",
         "--random",
         a_string_matching(/\A[a-zA-Z0-9]{8}\z/),
         "--path",
@@ -178,7 +202,7 @@ describe "bin/qunit" do
   end
 
   it "prevents running files from multiple targets" do
-    result = run(core_test_file, chat_test_file)
+    result = run(core_test_file, plugin_test_file)
     expect(result.status).to eq(1)
     expect(result.out).to include(
       "Error: Cannot mix multiple plugin/core targets when running specific files",
@@ -247,18 +271,25 @@ describe "bin/qunit" do
     expect(result.err).to include("--browser-inactivity-timeout must be greater than 0")
   end
 
-  it "asks for Playwright's Chromium to be installed when it is missing" do
+  it "asks for Chromium to be installed when it is missing" do
     Dir.mktmpdir do |dir|
       _out, err, status =
         Open3.capture3(
-          { "PLAYWRIGHT_BROWSERS_PATH" => dir },
+          {
+            "XDG_CACHE_HOME" => dir,
+            "MINI_CAPYBARA_BROWSER_CACHE" => nil,
+            "MINI_CAPYBARA_BROWSER_IMAGE_CACHE" => dir,
+            "CHROMIUM_PATH" => nil,
+            "GITHUB_ACTIONS" => nil,
+            "TESTEM_DEFAULT_BROWSER" => nil,
+          },
           "bin/qunit",
           core_test_file,
           chdir: Rails.root.to_s,
         )
 
       expect(status.exitstatus).to eq(1)
-      expect(err).to include("Run `pnpm playwright-install`")
+      expect(err).to include("Run `script/test-chromium --install`")
     end
   end
 end

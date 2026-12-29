@@ -60,6 +60,7 @@ describe "Post history with tag changes" do
 
     # verify legacy format
     post_history_modal.click_previous_revision
+    expect(post_history_modal).to have_deleted_tag(tag1.name)
     expect(post_history_modal.deleted_tags).to contain_exactly(tag1.name)
     expect(post_history_modal.inserted_tags).to contain_exactly(tag2.name, tag3.name)
   end

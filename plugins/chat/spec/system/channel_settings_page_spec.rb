@@ -9,7 +9,7 @@ RSpec.describe "Channel - Info - Settings page" do
   let(:channel_settings_page) { PageObjects::Pages::ChatChannelSettings.new }
 
   before do
-    chat_system_bootstrap
+    chat_system_bootstrap(current_user)
     sign_in(current_user)
   end
 
@@ -67,15 +67,10 @@ RSpec.describe "Channel - Info - Settings page" do
   context "as regular user of channel" do
     before { channel_1.add(current_user) }
 
-    it "shows settings page" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
-    end
-
     it "shows channel info" do
       chat_page.visit_channel_settings(channel_1)
 
+      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
       expect(page.find(".badge-category__name")).to have_content(channel_1.chatable.name)
       expect(page.find(".c-channel-settings__name")).to have_content(channel_1.title)
       expect(page.find(".c-channel-settings__slug")).to have_content(channel_1.slug)
@@ -273,12 +268,6 @@ RSpec.describe "Channel - Info - Settings page" do
       expect(page).to have_selector(".chat-channel-title .d-icon-d-chat")
     end
 
-    it "shows settings page" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
-    end
-
     it "can change auto join setting" do
       chat_page.visit_channel_settings(channel_1)
 
@@ -290,7 +279,7 @@ RSpec.describe "Channel - Info - Settings page" do
       }.to change { channel_1.reload.auto_join_users }.from(false).to(true)
     end
 
-    it "can change allow channel wide mentions" do
+    it "can disable channel-wide mentions and enable threading" do
       chat_page.visit_channel_settings(channel_1)
 
       expect {
@@ -300,6 +289,15 @@ RSpec.describe "Channel - Info - Settings page" do
 
         expect(toasts).to have_success(I18n.t("js.saved"))
       }.to change { channel_1.reload.allow_channel_wide_mentions }.from(true).to(false)
+
+      toasts.close_button.click
+      expect(toasts).to have_no_message
+
+      expect {
+        PageObjects::Components::DToggleSwitch.new(".c-channel-settings__threading-switch").toggle
+
+        expect(toasts).to have_success(I18n.t("js.saved"))
+      }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
     end
 
     it "can close channel" do
@@ -313,31 +311,16 @@ RSpec.describe "Channel - Info - Settings page" do
       }.to change { channel_1.reload.status }.from("open").to("closed")
     end
 
-    it "can enable threading" do
-      chat_page.visit_channel_settings(channel_1)
-
-      expect {
-        PageObjects::Components::DToggleSwitch.new(".c-channel-settings__threading-switch").toggle
-
-        expect(toasts).to have_success(I18n.t("js.saved"))
-      }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
-    end
-
     it "can delete channel" do
       chat_page.visit_channel_settings(channel_1)
 
       click_button(I18n.t("js.chat.channel_settings.delete_channel"))
+      fill_in("channel-delete-confirm-name", with: channel_1.title + "wrong")
+      expect(page).to have_button("chat-confirm-delete-channel", disabled: true)
+
       fill_in("channel-delete-confirm-name", with: channel_1.title)
       find_button("chat-confirm-delete-channel", disabled: false).click
       expect(page).to have_content(I18n.t("js.chat.channel_delete.process_started"))
-    end
-
-    it "doesn’t delete when confirmation is wrong" do
-      chat_page.visit_channel_settings(channel_1)
-      find(".delete-btn").click
-      fill_in("channel-delete-confirm-name", with: channel_1.title + "wrong")
-
-      expect(page).to have_button("chat-confirm-delete-channel", disabled: true)
     end
   end
 end

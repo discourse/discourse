@@ -13,16 +13,8 @@ RSpec.describe "Chat channel sidebar context menu" do
     sign_in(current_user)
   end
 
-  context "when navigating to channel settings" do
-    it "opens the channel settings page" do
-      chat_page.visit_channel(channel_1)
-      chat_sidebar_page.open_channel_settings(channel_1)
-      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
-    end
-  end
-
-  context "when starring toggling starred channel" do
-    it "stars and unstars a channel" do
+  context "when using the channel menu" do
+    it "toggles the star and opens settings from the regular channel list" do
       chat_page.visit_channel(channel_1)
       chat_sidebar_page.toggle_star_channel(channel_1)
 
@@ -35,6 +27,9 @@ RSpec.describe "Chat channel sidebar context menu" do
 
       expect(chat_sidebar_page).to have_no_starred_channels_section
       expect(channel_1.membership_for(current_user).starred).to be_falsy
+
+      chat_sidebar_page.open_channel_settings(channel_1)
+      expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
     end
   end
 
@@ -107,22 +102,16 @@ RSpec.describe "Chat channel sidebar context menu" do
   end
 
   context "when changing notification settings" do
-    it "changes notification level to never" do
+    it "switches notifications to never and back to mentions" do
       chat_page.visit_channel(channel_1)
+      membership = channel_1.membership_for(current_user)
 
-      chat_sidebar_page.open_notification_settings(channel_1)
-      chat_sidebar_page.set_notification_level("never")
+      %w[never mention].each do |level|
+        chat_sidebar_page.open_notification_settings(channel_1)
+        chat_sidebar_page.set_notification_level(level)
 
-      expect(channel_1.membership_for(current_user).reload.notification_level).to eq("never")
-    end
-
-    it "changes notification level to mention" do
-      chat_page.visit_channel(channel_1)
-
-      chat_sidebar_page.open_notification_settings(channel_1)
-      chat_sidebar_page.set_notification_level("mention")
-
-      expect(channel_1.membership_for(current_user).reload.notification_level).to eq("mention")
+        expect(membership.reload.notification_level).to eq(level)
+      end
     end
 
     it "changes notification level to always" do

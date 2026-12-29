@@ -418,6 +418,8 @@ RSpec.describe SessionController do
       end
 
       context "when timezone param is provided" do
+        let(:user) { Fabricate(:user, timezone: nil) }
+
         it "sets the user_option timezone for the user" do
           post "/session/email-login/#{email_token.token}.json",
                params: {
@@ -1348,7 +1350,7 @@ RSpec.describe SessionController do
   end
 
   describe "#become" do
-    let!(:user) { Fabricate(:user) }
+    fab!(:user)
 
     describe "when in production mode" do
       before { Rails.env.stubs(:production?).returns(true) }
@@ -1421,8 +1423,6 @@ RSpec.describe SessionController do
       SiteSetting.discourse_connect_url = @sso_url
       SiteSetting.discourse_connect_secret = @sso_secret
       SiteSetting.enable_discourse_connect = true
-
-      Fabricate(:admin)
     end
 
     let(:headers) { { host: Discourse.current_hostname } }
@@ -2054,7 +2054,7 @@ RSpec.describe SessionController do
     end
 
     context "when an invitation is used" do
-      let(:invite) { Fabricate(:invite, email: invite_email, invited_by: Fabricate(:admin)) }
+      let(:invite) { Fabricate(:invite, email: invite_email, invited_by: admin) }
       let(:invite_email) { nil }
 
       def login_with_sso(email: "bob@bob.com", require_activation: false)
@@ -3621,6 +3621,8 @@ RSpec.describe SessionController do
         end
 
         context "when timezone param is provided" do
+          let(:user) { Fabricate(:user, timezone: nil) }
+
           it "sets the user_option timezone for the user" do
             post "/session.json",
                  params: {
@@ -4807,7 +4809,9 @@ RSpec.describe SessionController do
     end
 
     context "when logged in" do
-      let!(:user) { sign_in(Fabricate(:user)) }
+      fab!(:user)
+
+      before { sign_in(user) }
 
       it "returns the JSON for the user" do
         get "/session/current.json"

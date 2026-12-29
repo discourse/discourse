@@ -16,18 +16,10 @@ RSpec.describe "Signup with captcha" do
       SiteSetting.hcaptcha_secret_key = "0x0000000000000000000000000000000000000000"
     end
 
-    it "displays the hCaptcha widget on signup page" do
+    it "loads only the hCaptcha container and iframe on signup" do
       signup_page.open
       expect(captcha).to have_hcaptcha_container
-    end
-
-    it "loads the hCaptcha iframe" do
-      signup_page.open
       expect(captcha).to have_hcaptcha_widget
-    end
-
-    it "does not display reCaptcha container" do
-      signup_page.open
       expect(captcha).to have_no_recaptcha_container
     end
 
@@ -72,6 +64,7 @@ RSpec.describe "Signup with captcha" do
 
       it "does not display any captcha widget" do
         signup_page.open
+        expect(signup_page).to be_open
         expect(captcha).to have_no_hcaptcha_container
         expect(captcha).to have_no_recaptcha_container
       end
@@ -85,18 +78,10 @@ RSpec.describe "Signup with captcha" do
       SiteSetting.recaptcha_secret_key = "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe"
     end
 
-    it "displays the reCaptcha widget on signup page" do
+    it "loads only the reCaptcha container and iframe on signup" do
       signup_page.open
       expect(captcha).to have_recaptcha_container
-    end
-
-    it "loads the reCaptcha iframe" do
-      signup_page.open
       expect(captcha).to have_recaptcha_widget
-    end
-
-    it "does not display hCaptcha container" do
-      signup_page.open
       expect(captcha).to have_no_hcaptcha_container
     end
   end
@@ -106,6 +91,7 @@ RSpec.describe "Signup with captcha" do
 
     it "does not display any captcha widget" do
       signup_page.open
+      expect(signup_page).to be_open
       expect(captcha).to have_no_hcaptcha_container
       expect(captcha).to have_no_recaptcha_container
     end

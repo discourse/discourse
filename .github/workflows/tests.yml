@@ -21,8 +21,8 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}tests-${{ format('{0}-{1}', github.head_ref || github.run_number, github.job) }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -33,20 +33,14 @@ env:
 jobs:
   build:
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
-    name: ${{ (matrix.target == 'core-plugins' && 'plugins (core)') || (matrix.target == 'official-plugins' && 'plugins (official)') || (matrix.target == 'chat' && 'plugins (chat)') || matrix.target }} ${{ matrix.build_type }}
-    runs-on: >-
-      ${{
-        github.repository_owner == 'discourse' && (
-          matrix.build_type == 'system' && (matrix.target == 'core' || matrix.target == 'core-plugins' || matrix.target == 'official-plugins')
-          && 'cdck-linux-16-core'
-          || 'cdck-linux-8-core'
-        )
-        || 'ubuntu-latest'
-      }}
-    container: discourse/discourse_test:release
+    name: ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
+    runs-on: ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
+    container:
+      image: discourse/discourse_test:release
+      options: --tmpfs /tmp:exec,mode=1777,size=4g
     services:
       minio:
-        image: ${{ matrix.build_type == 'system' && matrix.target == 'core' && 'bitnami/minio@sha256:50cec18ac4184af4671a78aedd5554942c8ae105d51a465fa82037949046da01' || '' }}
+        image: ${{ matrix.core_shard && 'bitnami/minio@sha256:50cec18ac4184af4671a78aedd5554942c8ae105d51a465fa82037949046da01' || '' }}
         env:
           MINIO_ROOT_USER: minioadmin
           MINIO_ROOT_PASSWORD: minioadmin
@@ -54,7 +48,7 @@ jobs:
           MINIO_DOMAIN: minio.local
     timeout-minutes: >-
       ${{
-        matrix.build_type == 'system' && (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'core')
+        matrix.build_type == 'system' && matrix.target != 'chat' && matrix.target != 'themes'
         && 30
         || 20
       }}
@@ -65,21 +59,21 @@ jobs:
 
     env:
       RAILS_ENV: test
+      RUBY_YJIT_ENABLE: "1"
       PGUSER: discourse
       PGPASSWORD: discourse
       USES_PARALLEL_DATABASES: ${{ matrix.build_type == 'backend' || matrix.build_type == 'system' }}
       CAPYBARA_DEFAULT_MAX_WAIT_TIME: 20
-      S3_SYSTEM_TEST_ENDPOINT: ${{ matrix.build_type == 'system' && matrix.target == 'core' && 'http://minio.local:9000' || '' }}
+      S3_SYSTEM_TEST_ENDPOINT: ${{ matrix.core_shard && 'http://minio.local:9000' || '' }}
       S3_SYSTEM_TEST_BUCKET: discoursetest
       S3_SYSTEM_TEST_ACCESS_KEY_ID: minioadmin
       S3_SYSTEM_TEST_SECRET_ACCESS_KEY: minioadmin
       DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS: ${{ (matrix.build_type == 'system' || matrix.build_type == 'backend') && '1' }}
-      CHEAP_SOURCE_MAPS: "1"
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
-      LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat') && '1' || '0' }}
+      DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
+      LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard || matrix.target == 'themes') && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
-      PLAYWRIGHT_BROWSERS_PATH: /home/discourse/.cache/ms-playwright
 
     strategy:
       fail-fast: false
@@ -88,22 +82,33 @@ jobs:
         include:
           - target: core
             build_type: backend
+            runner: cdck-linux-16-core
           - target: core
             build_type: frontend
-          - target: core
+          - target: core-1
             build_type: system
+            label: core (1/2)
+            core_shard: 1
+          - target: core-2
+            build_type: system
+            label: core (2/2)
+            core_shard: 2
           - target: plugins
             build_type: backend
+            runner: cdck-linux-16-core
           - target: plugins
             build_type: frontend
+            label: plugins and themes
           - target: core-plugins
             build_type: system
+            label: plugins (core)
+            runner: cdck-linux-16-core
           - target: chat
             build_type: system
+            label: plugins (chat)
           - target: official-plugins
             build_type: system
-          - target: themes
-            build_type: frontend
+            label: plugins (official)
           - target: themes
             build_type: system
 
@@ -111,19 +116,19 @@ jobs:
       - name: Set working directory owner
         run: chown root:root .
 
-      - name: Set PARALLEL_TEST_PROCESSORS for system tests
-        if: matrix.build_type == 'system'
+      - name: Set RSpec worker counts
+        if: matrix.build_type != 'frontend'
         run: |
-          echo "PARALLEL_TEST_PROCESSORS=$(($(nproc) / 2 + 2))" >> $GITHUB_ENV
+          cores=$(nproc)
+          workers=$cores
+          if [[ "${{ matrix.build_type }}" == system ]] && (( cores >= 16 )); then
+            workers=$((cores - 2))
+          fi
+          echo "PARALLEL_TEST_PROCESSORS=$workers" >> "$GITHUB_ENV"
 
       - name: Set QUNIT_PARALLEL for QUnit tests
         if: matrix.build_type == 'frontend'
-        run: |
-          if [ "${{ matrix.target }}" = "themes" ]; then
-            echo "QUNIT_PARALLEL=2" >> $GITHUB_ENV
-          else
-            echo "QUNIT_PARALLEL=$(($(nproc) / 2))" >> $GITHUB_ENV
-          fi
+        run: echo "QUNIT_PARALLEL=$(nproc)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
         timeout-minutes: 5
@@ -134,6 +139,10 @@ jobs:
           GIT_HTTP_LOW_SPEED_LIMIT: 1000
           GIT_HTTP_LOW_SPEED_TIME: 30
 
+      - name: Log Ruby version and YJIT status
+        run: |
+          LD_PRELOAD="$RUBY_ALLOCATOR" ruby --disable=gems -v -e 'puts "YJIT enabled: #{defined?(RubyVM::YJIT) ? RubyVM::YJIT.enabled? : false}"'
+
       - name: Setup Git
         run: |
           git config --global user.email "ci@ci.invalid"
@@ -142,33 +151,39 @@ jobs:
       - name: Start redis
         run: redis-server /etc/redis/redis.conf --daemonize yes --logfile ""
 
-      - name: Start Postgres
-        run: |
-          chown -R postgres /var/run/postgresql
-          sudo -E -u postgres script/start_test_db.rb
-          sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
-
       - name: Symlink vendor/bundle from image
         run: |
           ln -s /var/www/discourse/vendor/bundle vendor/bundle
 
-      - name: Setup gems
-        run: |
-          bundle config --local path vendor/bundle
-          bundle config --local deployment true
-          bundle config --local without development
-          bundle install --jobs $(($(nproc) - 1))
-          bundle clean
+      - parallel:
+          - name: Start Postgres and create databases
+            run: |
+              chown -R postgres /var/run/postgresql
+              sudo -E -u postgres script/start_test_db.rb
+              sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
+              createdb discourse_test
+              if [[ "${{ matrix.build_type }}" == backend ]]; then
+                createdb discourse_test_multisite
+                createdb discourse_checks
+              fi
 
-      - name: pnpm install
-        run: pnpm install --frozen-lockfile
+          - name: Setup gems
+            run: |
+              bundle config --local path vendor/bundle
+              bundle config --local deployment true
+              bundle config --local without development
+              bundle install --jobs $(($(nproc) - 1))
+              bundle clean
+
+          - name: pnpm install
+            run: pnpm install --frozen-lockfile --store-dir /home/discourse/.local/share/pnpm/store
 
       - name: Checkout official plugins
         if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
         run: bin/rake plugin:install_all_official
 
       - name: Symlinking plugin gems from image
-        if: matrix.target == 'plugins' || matrix.target == 'core-plugins' || matrix.target == 'official-plugins'
+        if: env.LOAD_PLUGINS == '1'
         run: |
           for dir in /var/www/discourse/plugins/*/gems; do
             plugin_name=$(basename "$(dirname "$dir")")
@@ -189,34 +204,67 @@ jobs:
         if: (matrix.target == 'official-plugins' || matrix.target == 'plugins') && (github.ref_name != 'main' && github.base_ref != 'main')
         run: LOAD_PLUGINS=0 bin/rake plugin:pull_compatible_all
 
-      - name: Checkout official themes
-        if: matrix.target == 'themes'
-        run: bin/rake themes:clone_all_official themes:pull_compatible_all
-
       - name: Add hosts to /etc/hosts, otherwise Chrome cannot reach minio
-        if: matrix.build_type == 'system' && matrix.target == 'core'
+        if: matrix.core_shard
         run: |
           minio_ip="$(getent ahostsv4 minio | awk 'NR == 1 { print $1 }')"
           echo "$minio_ip minio.local discoursetest.minio.local" | sudo tee -a /etc/hosts
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://minio.local:9000/minio/health/ready
 
-      - name: Create databases
-        run: bin/rake db:create
+      - name: Link fonts before parallel Rails boots
+        run: ln -sfn "$(bundle exec ruby -rdiscourse_fonts -e 'print DiscourseFonts.path_for_fonts')" public/fonts
 
       - parallel:
-          - name: Migrate database
-            run: bin/rake db:migrate
+          - name: Prepare test databases
+            env:
+              RAISE_SEED_ERRORS: "1"
+            run: |
+              if [[ "${{ matrix.build_type }}" != backend ]]; then
+                export SKIP_MULTISITE=1
+              fi
+              if [[ "${{ matrix.build_type }}" == frontend ]]; then
+                bin/rake db:migrate
+              else
+                bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
+              fi
 
-          - name: Create and migrate parallel databases
-            if: env.USES_PARALLEL_DATABASES == 'true'
-            run: bin/rake parallel:create parallel:migrate
+          - name: Ember Build
+            if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
+            run: script/assemble_ember_build.rb
+
+          - name: Checkout official themes
+            if: matrix.target == 'themes' || (matrix.build_type == 'frontend' && matrix.target == 'plugins')
+            env:
+              LOAD_PLUGINS: "0"
+              SKIP_DB_AND_REDIS: "1"
+            run: bin/rake themes:clone_all_official themes:pull_compatible_all
+
+          - name: Prepare Chromium
+            if: matrix.build_type != 'backend'
+            run: script/test-chromium --install --headless-shell
+
+          - name: Check SKIP_DB_AND_REDIS bootability
+            if: matrix.build_type == 'backend'
+            run: |
+              if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner "puts 'booted successfully'"); then
+                echo
+                echo "---------------------------------------------"
+                echo
+                echo "::error::SKIP_DB_AND_REDIS boot failed. Make sure the database is not being accessed during the Rails boot process."
+                echo "To reproduce locally, run \`SKIP_DB_AND_REDIS=1 RAILS_DB='nonexistent' bin/rails runner \"puts 'booted successfully'\"\`."
+                echo
+                exit 1
+              fi
 
           - name: Check Annotations
-            if: matrix.build_type == 'backend' && (matrix.target == 'core' || matrix.target == 'plugins')
+            if: matrix.build_type == 'backend'
             env:
               LOAD_PLUGINS: ""
+              RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11000"
+              DISCOURSE_REDIS_PORT: "6381"
             run: |
+              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
               directories=""
               if [ "${{ matrix.target }}" = "core" ]; then
                 directories="app/models"
@@ -241,17 +289,12 @@ jobs:
           - name: Check structure dump
             if: matrix.build_type == 'backend' && matrix.target == 'core'
             env:
+              RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11001"
-            run: bin/rake db:check_structure_dump
-
-      - name: Fetch turbo_rspec_runtime.log cache
-        uses: actions/cache@v6
-        id: test-runtime-cache
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
-        with:
-          path: tmp/turbo_rspec_runtime.log
-          key: rspec-runtime-${{ matrix.build_type }}-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: rspec-runtime-${{ matrix.build_type }}-${{ matrix.target }}-
+              DISCOURSE_REDIS_PORT: "6382"
+            run: |
+              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+              bin/rake db:check_structure_dump
 
       - name: Check Zeitwerk reloading
         if: matrix.build_type == 'backend'
@@ -266,32 +309,9 @@ jobs:
             exit 1
           fi
 
-      - name: Check SKIP_DB_AND_REDIS bootability
-        if: matrix.build_type == 'backend'
-        run: |
-          if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner "puts 'booted successfully'"); then
-            echo
-            echo "---------------------------------------------"
-            echo
-            echo "::error::SKIP_DB_AND_REDIS boot failed. Make sure the database is not being accessed during the Rails boot process."
-            echo "To reproduce locally, run \`SKIP_DB_AND_REDIS=1 RAILS_DB='nonexistent' bin/rails runner \"puts 'booted successfully'\"\`."
-            echo
-            exit 1
-          fi
-
-      - name: Install playwright
-        if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
-        run: pnpm playwright-install
-
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core'
-        env:
-          LD_PRELOAD: /usr/lib/libjemalloc.so.1
-        run: bin/turbo_rspec --use-runtime-info --format=progress
-
-      - name: Ember Build
-        if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
-        run: script/assemble_ember_build.rb
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress
 
       - name: Prepare Chrome environment for QUnit
         if: matrix.build_type == 'frontend'
@@ -312,18 +332,27 @@ jobs:
 
       - name: Plugins RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'plugins'
-        env:
-          LD_PRELOAD: /usr/lib/libjemalloc.so.1
         run: |
-          bin/rake plugin:turbo_spec['*','--format=progress --use-runtime-info']
+          LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
 
       - name: Plugins QUnit
+        id: plugins-qunit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
         run: bin/rake 'plugin:qunit[*]'
 
       - name: Theme QUnit
-        if: matrix.build_type == 'frontend' && matrix.target == 'themes'
-        run: DISCOURSE_DEV_DB=discourse_test bin/rake themes:qunit_all_official
+        if: ${{ !cancelled() && (steps.plugins-qunit.outcome == 'success' || steps.plugins-qunit.outcome == 'failure') }}
+        env:
+          LOAD_PLUGINS: "0"
+          RAISE_SEED_ERRORS: "1"
+          RAILS_DB: discourse_theme_test
+          DISCOURSE_DEV_DB: discourse_theme_test
+          DISCOURSE_REDIS_PORT: "6381"
+          QUNIT_PARALLEL: 2
+        run: |
+          createdb "$RAILS_DB"
+          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+          bin/rake db:migrate themes:qunit_all_official
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'
@@ -332,41 +361,41 @@ jobs:
           path: ./frontend/discourse/test-execution-*.json
 
       - name: Core System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'core'
+        if: matrix.core_shard
         env:
-          LD_PRELOAD: /usr/lib/libjemalloc.so.1
           CHECKOUT_TIMEOUT: 10
-        run: RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation spec/system
+        run: |
+          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb')
+          half=$(( (${#files[@]} + 1) / 2 ))
+          offset=$(( (${{ matrix.core_shard }} - 1) * half ))
+          (( offset < ${#files[@]} ))
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${files[@]:offset:half}"
 
       - name: Core Plugins System Tests
         if: matrix.build_type == 'system' && matrix.target == 'core-plugins'
         env:
-          LD_PRELOAD: /usr/lib/libjemalloc.so.1
           CHECKOUT_TIMEOUT: 10
         run: |
-          RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --use-runtime-info --format documentation plugins/*/spec/system
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --verbose plugins/*/spec/system
 
       - name: Official Plugins System Tests
         if: matrix.build_type == 'system' && matrix.target == 'official-plugins'
         env:
-          LD_PRELOAD: /usr/lib/libjemalloc.so.1
           CHECKOUT_TIMEOUT: 10
         run: |
-          RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --use-runtime-info --format documentation plugins/*/spec/system
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose plugins/*/spec/system
 
       - name: Chat System Tests
         if: matrix.build_type == 'system' && matrix.target == 'chat'
         env:
-          LD_PRELOAD: /usr/lib/libjemalloc.so.1
           CHECKOUT_TIMEOUT: 10
-        run: RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation plugins/chat/spec/system
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose plugins/chat/spec/system
 
       - name: Theme System Tests
         if: matrix.build_type == 'system' && matrix.target == 'themes'
         env:
-          LD_PRELOAD: /usr/lib/libjemalloc.so.1
           CHECKOUT_TIMEOUT: 10
-        run: RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --format documentation tmp/themes/*/spec/system themes/*/spec/system
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Upload failed system test artifacts
         uses: actions/upload-artifact@v7
@@ -377,6 +406,7 @@ jobs:
           path: |
             tmp/capybara/*.png
             tmp/capybara/*.zip
+            tmp/capybara/*-trace.json
             tmp/capybara/*.webm
 
       - name: Check for flaky tests report

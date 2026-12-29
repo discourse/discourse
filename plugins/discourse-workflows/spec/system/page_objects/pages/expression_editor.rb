@@ -40,6 +40,11 @@ module PageObjects
           cm_content.text
         end
 
+        def clear_editor
+          cm_content.send_keys([:control, "a"], :backspace)
+          self
+        end
+
         def trigger_autocomplete
           cm_content.send_keys([:control, " "])
           self

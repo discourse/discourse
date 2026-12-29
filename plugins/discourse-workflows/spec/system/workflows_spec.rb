@@ -56,6 +56,7 @@ RSpec.describe "Discourse Workflows" do
     workflows_page.visit_index
 
     expect(workflows_page).to have_failed_workflow(failed_workflow)
+    expect(workflows_page).to have_workflow(recovered_workflow.name)
     expect(workflows_page).to have_no_failed_workflow(recovered_workflow)
   end
 

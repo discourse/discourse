@@ -5,8 +5,9 @@ RSpec.describe "AI bot conversation creation" do
   fab!(:other_user, :user)
   fab!(:llm_model) { Fabricate(:llm_model, name: "gpt-4") }
 
+  include_context "with AI bot enabled"
+
   before do
-    enable_current_plugin
     toggle_enabled_bots(bots: [llm_model])
     SiteSetting.ai_bot_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
     SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:staff]

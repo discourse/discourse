@@ -34,7 +34,7 @@ describe "Unified new topic list" do
     context "when unified new is enabled" do
       before { SiteSetting.enable_unified_new = true }
 
-      it "shows all new topics and replies by default" do
+      it "switches between all new items, topics, and replies, and updates their counts live" do
         visit("/new")
 
         expect(topic_list).to have_topics(count: 6)
@@ -53,6 +53,64 @@ describe "Unified new topic list" do
         expect(tabs_toggle.all_tab).to be_active
         expect(tabs_toggle.replies_tab).to be_inactive
         expect(tabs_toggle.topics_tab).to be_inactive
+
+        tabs_toggle.topics_tab.click
+
+        expect(topic_list).to have_topics(count: 3)
+        [new_topic, new_topic_in_category, new_topic_with_tag].each do |topic|
+          expect(topic_list).to have_topic(topic)
+        end
+
+        expect(tabs_toggle.all_tab).to be_inactive
+        expect(tabs_toggle.replies_tab).to be_inactive
+        expect(tabs_toggle.topics_tab).to be_active
+
+        expect(tabs_toggle.replies_tab).to have_count(3)
+        expect(tabs_toggle.topics_tab).to have_count(3)
+
+        expect(page).to have_current_path("/new?subset=topics")
+
+        tabs_toggle.all_tab.click
+
+        expect(tabs_toggle.all_tab).to be_active
+        expect(topic_list).to have_topics(count: 6)
+        expect(page).to have_current_path("/new")
+
+        tabs_toggle.replies_tab.click
+
+        expect(topic_list).to have_topics(count: 3)
+        [new_reply, new_reply_in_category, new_reply_with_tag].each do |topic|
+          expect(topic_list).to have_topic(topic)
+        end
+
+        expect(tabs_toggle.all_tab).to be_inactive
+        expect(tabs_toggle.replies_tab).to be_active
+        expect(tabs_toggle.topics_tab).to be_inactive
+
+        expect(tabs_toggle.replies_tab).to have_count(3)
+        expect(tabs_toggle.topics_tab).to have_count(3)
+
+        expect(page).to have_current_path("/new?subset=replies")
+
+        tabs_toggle.all_tab.click
+
+        expect(tabs_toggle.all_tab).to be_active
+        expect(tabs_toggle.replies_tab).to be_inactive
+        expect(topic_list).to have_topics(count: 6)
+        expect(page).to have_current_path("/new")
+
+        expect(tabs_toggle.replies_tab).to have_count(3)
+        expect(tabs_toggle.topics_tab).to have_count(3)
+
+        TopicUser.update_last_read(user, new_reply_in_category.id, 2, 1, 1)
+
+        expect(tabs_toggle.replies_tab).to have_count(2)
+        expect(tabs_toggle.topics_tab).to have_count(3)
+
+        TopicUser.update_last_read(user, new_topic.id, 1, 1, 1)
+
+        expect(tabs_toggle.replies_tab).to have_count(2)
+        expect(tabs_toggle.topics_tab).to have_count(2)
       end
 
       it "respects the subset query param and activates the appropriate tab" do
@@ -69,79 +127,8 @@ describe "Unified new topic list" do
         expect(tabs_toggle.topics_tab).to be_inactive
       end
 
-      it "shows only new topics when the user switches to the Topics tab" do
-        visit("/new")
-        tabs_toggle.topics_tab.click
-
-        expect(topic_list).to have_topics(count: 3)
-        [new_topic, new_topic_in_category, new_topic_with_tag].each do |topic|
-          expect(topic_list).to have_topic(topic)
-        end
-
-        expect(tabs_toggle.all_tab).to be_inactive
-        expect(tabs_toggle.replies_tab).to be_inactive
-        expect(tabs_toggle.topics_tab).to be_active
-
-        expect(tabs_toggle.replies_tab).to have_count(3)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        expect(page).to have_current_path("/new?subset=topics")
-      end
-
-      it "shows only topics with new replies when the user switches to the Replies tab" do
-        visit("/new")
-        tabs_toggle.replies_tab.click
-
-        expect(topic_list).to have_topics(count: 3)
-        [new_reply, new_reply_in_category, new_reply_with_tag].each do |topic|
-          expect(topic_list).to have_topic(topic)
-        end
-
-        expect(tabs_toggle.all_tab).to be_inactive
-        expect(tabs_toggle.replies_tab).to be_active
-        expect(tabs_toggle.topics_tab).to be_inactive
-
-        expect(tabs_toggle.replies_tab).to have_count(3)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        expect(page).to have_current_path("/new?subset=replies")
-      end
-
-      it "strips out the subset query params when switching back to the All tab from any of the other tabs" do
-        visit("/new")
-        tabs_toggle.replies_tab.click
-
-        expect(tabs_toggle.all_tab).to be_inactive
-        expect(tabs_toggle.replies_tab).to be_active
-
-        expect(page).to have_current_path("/new?subset=replies")
-
-        tabs_toggle.all_tab.click
-
-        expect(tabs_toggle.all_tab).to be_active
-        expect(tabs_toggle.replies_tab).to be_inactive
-        expect(page).to have_current_path("/new")
-      end
-
-      it "live-updates the counts shown on the tabs" do
-        visit("/new")
-
-        expect(tabs_toggle.replies_tab).to have_count(3)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        TopicUser.update_last_read(user, new_reply_in_category.id, 2, 1, 1)
-
-        expect(tabs_toggle.replies_tab).to have_count(2)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        TopicUser.update_last_read(user, new_topic.id, 1, 1, 1)
-
-        expect(tabs_toggle.replies_tab).to have_count(2)
-        expect(tabs_toggle.topics_tab).to have_count(2)
-      end
-
       context "when the /new topic list is scoped to a category" do
-        it "shows new topics and replies in the category" do
+        it "lets the user switch between new topics and replies in the category" do
           visit("/c/#{category.slug}/#{category.id}/l/new")
           expect(topic_list).to have_topics(count: 2)
           expect(topic_list).to have_topic(new_reply_in_category)
@@ -153,10 +140,7 @@ describe "Unified new topic list" do
 
           expect(tabs_toggle.replies_tab).to have_count(1)
           expect(tabs_toggle.topics_tab).to have_count(1)
-        end
 
-        it "shows only new topics in the category when the user switches to the Topics tab" do
-          visit("/c/#{category.slug}/#{category.id}/l/new")
           tabs_toggle.topics_tab.click
 
           expect(topic_list).to have_topics(count: 1)
@@ -172,10 +156,12 @@ describe "Unified new topic list" do
           expect(page).to have_current_path(
             "/c/#{category.slug}/#{category.id}/l/new?subset=topics",
           )
-        end
 
-        it "shows only topics with new replies in the category when the user switches to the Replies tab" do
-          visit("/c/#{category.slug}/#{category.id}/l/new")
+          tabs_toggle.all_tab.click
+
+          expect(tabs_toggle.all_tab).to be_active
+          expect(topic_list).to have_topics(count: 2)
+
           tabs_toggle.replies_tab.click
 
           expect(topic_list).to have_topics(count: 1)
@@ -223,7 +209,7 @@ describe "Unified new topic list" do
       end
 
       context "when the /new topic list is scoped to a tag" do
-        it "shows new topics and replies with the tag" do
+        it "lets the user switch between new topics and replies with the tag" do
           visit("/tag/#{tag.slug}/#{tag.id}/l/new")
           expect(topic_list).to have_topics(count: 2)
           [new_reply_with_tag, new_topic_with_tag].each do |topic|
@@ -236,10 +222,7 @@ describe "Unified new topic list" do
 
           expect(tabs_toggle.replies_tab).to have_count(1)
           expect(tabs_toggle.topics_tab).to have_count(1)
-        end
 
-        it "shows only new topics with the tag when the user switches to the Topics tab" do
-          visit("/tag/#{tag.slug}/#{tag.id}/l/new")
           tabs_toggle.topics_tab.click
 
           expect(topic_list).to have_topics(count: 1)
@@ -253,10 +236,11 @@ describe "Unified new topic list" do
           expect(tabs_toggle.topics_tab).to have_count(1)
 
           expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}/l/new?subset=topics")
-        end
 
-        it "shows only topics with new replies with the tag when the user switches to the Replies tab" do
-          visit("/tag/#{tag.slug}/#{tag.id}/l/new")
+          tabs_toggle.all_tab.click
+
+          expect(tabs_toggle.all_tab).to be_active
+          expect(topic_list).to have_topics(count: 2)
 
           tabs_toggle.replies_tab.click
 
@@ -325,18 +309,14 @@ describe "Unified new topic list" do
         end
       end
 
-      it "shows All, Topics, and Replies tabs" do
-        visit("/new")
+      it "shows all tabs and offers to browse replies when there are no new topics" do
+        visit("/new?subset=topics")
 
         expect(tabs_toggle).to be_rendered
         expect(tabs_toggle.all_tab).to be_visible
         expect(tabs_toggle.replies_tab).to be_visible
         expect(tabs_toggle.topics_tab).to be_visible
-      end
-
-      it "shows a CTA to show replies when on the new topics tab" do
-        visit("/new?subset=topics")
-
+        expect(tabs_toggle.topics_tab).to be_active
         expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_replies"))
         empty_state.click_cta
 
@@ -354,18 +334,14 @@ describe "Unified new topic list" do
         end
       end
 
-      it "shows All, Topics, and Replies tabs" do
-        visit("/new")
+      it "shows all tabs and offers to browse topics when there are no new replies" do
+        visit("/new?subset=replies")
 
         expect(tabs_toggle).to be_rendered
         expect(tabs_toggle.all_tab).to be_visible
         expect(tabs_toggle.replies_tab).to be_visible
         expect(tabs_toggle.topics_tab).to be_visible
-      end
-
-      it "shows a CTA to show topics when on the new replies tab" do
-        visit("/new?subset=replies")
-
+        expect(tabs_toggle.replies_tab).to be_active
         expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_topics"))
         empty_state.click_cta
 
@@ -387,18 +363,14 @@ describe "Unified new topic list" do
         end
       end
 
-      it "shows All, Topics, and Replies tabs" do
-        visit("/new")
+      it "shows all tabs and offers to browse topics when there are no new replies" do
+        visit("/new?subset=replies")
 
         expect(tabs_toggle).to be_rendered
         expect(tabs_toggle.all_tab).to be_visible
         expect(tabs_toggle.replies_tab).to be_visible
         expect(tabs_toggle.topics_tab).to be_visible
-      end
-
-      it "shows a CTA to show topics when on the new replies tab" do
-        visit("/new?subset=replies")
-
+        expect(tabs_toggle.replies_tab).to be_active
         expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_topics"))
         empty_state.click_cta
 
@@ -416,18 +388,14 @@ describe "Unified new topic list" do
         end
       end
 
-      it "shows All, Topics, and Replies tabs" do
-        visit("/new")
+      it "shows all tabs and offers to browse replies when there are no new topics" do
+        visit("/new?subset=topics")
 
         expect(tabs_toggle).to be_rendered
         expect(tabs_toggle.all_tab).to be_visible
         expect(tabs_toggle.replies_tab).to be_visible
         expect(tabs_toggle.topics_tab).to be_visible
-      end
-
-      it "shows a CTA to show replies when on the new topics tab" do
-        visit("/new?subset=topics")
-
+        expect(tabs_toggle.topics_tab).to be_active
         expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_replies"))
         empty_state.click_cta
 

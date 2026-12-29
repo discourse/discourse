@@ -34,6 +34,10 @@ module PageObjects
         page.has_css?("#{topic_list_item_class(topic)}[data-test-was-highlighted]")
       end
 
+      def has_no_highlighted_topic?(topic)
+        page.has_no_css?("#{topic_list_item_class(topic)}[data-test-was-highlighted]")
+      end
+
       def has_topic_checkbox?(topic)
         page.has_css?("#{topic_list_item_class(topic)} input#bulk-select-#{topic.id}")
       end
@@ -88,6 +92,10 @@ module PageObjects
 
       def visit_topic(topic)
         find("#{topic_list_item_class(topic)} a.raw-topic-link").click
+      end
+
+      def scroll_to_topic_at_index(index)
+        page.scroll_to(all(TOPIC_LIST_ITEM_SELECTOR)[index], align: :top)
       end
 
       def scroll_page_down(amount: 50)
