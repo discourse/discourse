@@ -19,6 +19,24 @@ module("Unit | Lib | float-kit | outlet animation config", function () {
     assert.strictEqual(staticStyles.get("color"), "red");
   });
 
+  test("numeric outlet styles include zero", function (assert) {
+    const { staticStyles } = normalizeOutletAnimationConfig({
+      opacity: 0,
+      zIndex: 2,
+    });
+
+    assert.strictEqual(
+      staticStyles.get("opacity"),
+      "0",
+      "zero remains transparent"
+    );
+    assert.strictEqual(
+      staticStyles.get("z-index"),
+      "2",
+      "numbers become CSS values"
+    );
+  });
+
   test("combines explicit and property transforms", function (assert) {
     const { templates } = normalizeOutletAnimationConfig({
       transform: ({ progress }) => `rotate(${progress}deg)`,

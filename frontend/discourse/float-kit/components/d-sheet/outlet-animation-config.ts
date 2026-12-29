@@ -59,7 +59,8 @@ export function normalizeOutletAnimationConfig(
 
   const properties = animationProperties(config);
 
-  for (const [property, value] of Object.entries(properties)) {
+  for (const [property, input] of Object.entries(properties)) {
+    const value = typeof input === "number" ? String(input) : input;
     if (!value || property === "willChange") {
       continue;
     }
