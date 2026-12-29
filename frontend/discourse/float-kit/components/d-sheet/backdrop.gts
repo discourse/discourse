@@ -6,12 +6,15 @@ import { modifier } from "ember-modifier";
 import type ThemeColorManager from "discourse/float-kit/services/theme-color-manager";
 import { capabilities } from "discourse/services/capabilities";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
+import { createTweenFunction } from "./animation.ts";
 import type Controller from "./controller.ts";
 import Outlet from "./outlet.gts";
 import { animationProperties } from "./outlet-animation-config.ts";
-import type { OutletArgs } from "./types.ts";
-
-type Opacity = (event: { progress: number }) => number;
+import type {
+  AnimationProperties,
+  AnimationTemplate,
+  OutletArgs,
+} from "./types.ts";
 
 const DEFAULT_BACKDROP_TRAVEL_ANIMATION = {
   opacity: ({ progress }: { progress: number }) =>
@@ -42,7 +45,7 @@ export default class Backdrop extends Component<{
   syncThemeColorDimming = modifier(
     (
       backdropElement: HTMLDivElement,
-      [sheet, opacityFn]: [Controller, Opacity | null]
+      [sheet, opacityFn]: [Controller, AnimationTemplate | null]
     ) => {
       if (!opacityFn) {
         return;
@@ -62,14 +65,17 @@ export default class Backdrop extends Component<{
         });
 
       const unregisterTravelAnimation = sheet.registerTravelAnimation({
-        callback: (progress: number) => {
-          const opacity = opacityFn({ progress });
-          this.#themeColorDimmingAlpha = opacity;
+        callback: (progress, tween = createTweenFunction(progress)) => {
+          const opacity = opacityFn({ progress, tween });
           backdropElement.style.setProperty("opacity", String(opacity));
+          this.#themeColorDimmingAlpha =
+            typeof opacity === "number"
+              ? opacity
+              : Number(window.getComputedStyle(backdropElement).opacity);
           if (overlay) {
             this.themeColorManager.updateThemeColorDimmingOverlayAlphaValue(
               overlay,
-              opacity
+              this.#themeColorDimmingAlpha
             );
           }
         },
@@ -84,7 +90,7 @@ export default class Backdrop extends Component<{
   #themeColorDimmingAlpha = 0;
 
   @cached
-  get _travelAnimation() {
+  get _travelAnimation(): AnimationProperties {
     const merged = {
       ...DEFAULT_BACKDROP_TRAVEL_ANIMATION,
       ...animationProperties(this.args.travelAnimation),
