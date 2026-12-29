@@ -11,14 +11,18 @@ export type ScrollGestureTrap = boolean | Partial<Record<Axis | Edge, boolean>>;
 export default class GestureTrapHandler {
   @tracked xTrap = false;
   @tracked yTrap = false;
-  @tracked keyboardVisible = false;
   declare view: DScrollView;
+  #keyboardVisible = tracked(false);
   #startSpyElement: Element | null = null;
   #endSpyElement: Element | null = null;
   #observer: IntersectionObserver | null = null;
 
   constructor(view: DScrollView) {
     this.view = view;
+  }
+
+  get keyboardVisible() {
+    return this.#keyboardVisible.value;
   }
 
   get needsObserver() {
@@ -50,11 +54,8 @@ export default class GestureTrapHandler {
     const nestedPreventionContainer = this.view.viewElement?.matches(
       '[data-d-scroll~="scroll-container"]:not([data-d-scroll~="swipe-trap-incapable"]) *, [data-d-sheet~="view"] *'
     );
-    const nextKeyboardVisible =
+    this.#keyboardVisible.value =
       isKeyboardVisible() && !nestedPreventionContainer;
-    if (this.keyboardVisible !== nextKeyboardVisible) {
-      this.keyboardVisible = nextKeyboardVisible;
-    }
   }
 
   setup() {
@@ -137,9 +138,7 @@ export default class GestureTrapHandler {
     this.#observer?.disconnect();
     this.#observer = null;
 
-    if (this.keyboardVisible) {
-      this.keyboardVisible = false;
-    }
+    this.#keyboardVisible.value = false;
   }
 
   cleanup() {

@@ -94,7 +94,10 @@ export default class DScrollView extends Component<{
 
       return () => {
         if (this.viewElement === element) {
-          this.#resetScrollingState();
+          this.#clearScrollEndTimeout();
+          this.#isScrolling = false;
+          this.#restoreRepaintStyles();
+          this.keyboardHandler.cleanup();
           this.viewElement = null;
         }
 
@@ -187,9 +190,6 @@ export default class DScrollView extends Component<{
 
     registerDestructor(this, () => {
       controller.unregisterViewOwner(this);
-      this.#resetScrollingState();
-      this.#restoreRepaintStyles();
-      this.keyboardHandler.cleanup();
       this.safeAreaHandler.cleanup();
       this.gestureTrapHandler.cleanup();
     });
@@ -425,11 +425,6 @@ export default class DScrollView extends Component<{
       clearTimeout(this.#scrollEndTimeout);
       this.#scrollEndTimeout = null;
     }
-  }
-
-  #resetScrollingState() {
-    this.#clearScrollEndTimeout();
-    this.#isScrolling = false;
   }
 
   #restoreRepaintStyles() {

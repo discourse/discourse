@@ -315,6 +315,57 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     );
   });
 
+  test("replacing Content cancels a focus scroll waiting for the keyboard", async function (assert) {
+    const showContent = tracked(true);
+    let height = window.innerHeight;
+    sinon.stub(window.visualViewport, "height").get(() => height);
+    await render(
+      <template>
+        <this.ScrollRoot as |scroll|>
+          <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
+            {{#if showContent.value}}
+              <DSheet.Scroll.Content @controller={{scroll}}>
+                <input data-test-field />
+              </DSheet.Scroll.Content>
+            {{/if}}
+          </DSheet.Scroll.View>
+        </this.ScrollRoot>
+      </template>
+    );
+
+    sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const inputElement = find("[data-test-field]");
+    sinon
+      .stub(inputElement, "getBoundingClientRect")
+      .returns({ top: 70, bottom: 95 });
+    sinon
+      .stub(find(SCROLL_CONTAINER), "getBoundingClientRect")
+      .returns({ top: 0, bottom: 100 });
+    inputElement.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    showContent.value = false;
+    await settled();
+    showContent.value = true;
+    await settled();
+
+    const port = find(SCROLL_CONTAINER);
+    Object.defineProperty(port, "scrollHeight", {
+      value: port.clientHeight + 500,
+    });
+    const scrollBy = sinon.spy(port, "scrollBy");
+    height -= 300;
+    window.visualViewport.dispatchEvent(new Event("resize"));
+    await settled();
+
+    assert.false(scrollBy.called, "the new port ignores the previous field");
+    assert
+      .dom(port)
+      .hasAttribute(
+        "data-d-scroll",
+        /trap-y/,
+        "the new port detects the keyboard"
+      );
+  });
+
   test("View measures the user-agent scrollbar thickness", async function (assert) {
     document.body.style.removeProperty(SCROLLBAR_THICKNESS);
 
