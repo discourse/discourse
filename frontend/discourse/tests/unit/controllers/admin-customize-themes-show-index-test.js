@@ -147,7 +147,8 @@ module(
       assert.true(
         this.owner
           .lookup("service:dialog")
-          .message.includes("Cannot load translations")
+          .message.toString()
+          .includes("Cannot load translations")
       );
     });
   }

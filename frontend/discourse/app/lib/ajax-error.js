@@ -158,6 +158,6 @@ export function popupAjaxError(error) {
   if (errorInfo.html) {
     dialog.alert({ message: trustHTML(errorInfo.message) });
   } else {
-    dialog.alert({ message: trustHTML(sanitize(errorInfo.message)) });
+    dialog.alert(trustHTML(sanitize(errorInfo.message)));
   }
 }
