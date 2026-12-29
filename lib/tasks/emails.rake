@@ -307,6 +307,8 @@ task "emails:fix_mailman_users" => :environment do
       next if ie.post.blank?
 
       mail = Mail.new(ie.raw)
+      next if !Email::Receiver.sent_by_trusted_mailing_list?(mail)
+
       email, name = Email::Receiver.extract_email_address_and_name_from_mailman(mail)
 
       if email.blank? || email == ie.user.email
