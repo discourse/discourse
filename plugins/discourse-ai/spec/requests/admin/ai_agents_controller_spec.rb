@@ -649,6 +649,18 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(catalog_tools.fetch("ListReports")).not_to have_key("unavailable")
     end
 
+    it "lists the tools each agent loads upfront for the cost estimate" do
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      assistant_id = DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::AdminAssistant]
+      agents = response.parsed_body["ai_agents"].index_by { |agent| agent["id"] }
+      expect(agents[assistant_id]["upfront_tools"]).to include(
+        "SearchSettings",
+        "ListUpcomingChanges",
+      )
+      expect(agents[ai_agent.id]["upfront_tools"]).to eq([])
+    end
+
     it "offers uploaded document search in the tool catalog" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 

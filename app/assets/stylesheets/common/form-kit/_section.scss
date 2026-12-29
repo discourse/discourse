@@ -50,11 +50,11 @@
   box-sizing: border-box;
 
   &.emphasis-success {
-    border-color: var(--success-medium);
+    border-color: var(--success);
   }
 
   &.emphasis-error {
-    border-color: var(--danger-medium);
+    border-color: var(--danger);
   }
 
   &.emphasis-warning {
