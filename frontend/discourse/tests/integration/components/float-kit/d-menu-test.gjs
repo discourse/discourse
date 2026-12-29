@@ -11,6 +11,7 @@ import {
   settled,
   triggerEvent,
   triggerKeyEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
@@ -21,6 +22,7 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import DMenus from "discourse/float-kit/components/d-menus";
 import DTooltips from "discourse/float-kit/components/d-tooltips";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
+import { waitForPaint } from "discourse/lib/animation-utils";
 import { getLockState } from "discourse/lib/body-scroll-lock";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -820,8 +822,11 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       <template>
         <DMenu
           @constrainHeightToViewport={{true}}
+          @crossAxisShift={{false}}
           @inline={{true}}
           @label="label"
+          @placement="bottom-start"
+          @visibilityOptimizer="none"
         >
           <:content>
             <div style="height: 3000px">tall content</div>
@@ -831,9 +836,24 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     );
     await open();
 
+    const content = find(".fk-d-menu__inner-content");
     assert.true(
-      find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
-      "the content gets a max-height in pixels"
+      content.style.maxHeight.endsWith("px"),
+      "the initial height is capped"
+    );
+
+    // Floating UI observes the trigger first and reattaches the menu on the next frame.
+    await waitForPaint();
+    await waitForPaint();
+    const initialHeight = content.offsetHeight;
+
+    find(".fk-d-menu__trigger").style.transform = "translateY(40px)";
+    find(".fk-d-menu.-content").style.width = "300px";
+    await waitUntil(() => content.offsetHeight !== initialHeight);
+    assert.strictEqual(
+      content.offsetHeight,
+      initialHeight - 40,
+      "the menu shrinks by the distance the trigger moved"
     );
   });
 

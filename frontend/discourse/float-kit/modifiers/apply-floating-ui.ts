@@ -1,5 +1,6 @@
 import { registerDestructor } from "@ember/destroyable";
 import type Owner from "@ember/owner";
+import { cancel, next } from "@ember/runloop";
 import { waitForPromise } from "@ember/test-waiters";
 import { autoUpdate } from "@floating-ui/dom";
 import Modifier, { type ArgsFor } from "ember-modifier";
@@ -9,7 +10,6 @@ import {
   type PositioningOptions,
   updatePosition,
 } from "discourse/float-kit/lib/update-position";
-import { bind } from "discourse/lib/decorators";
 
 interface FloatKitApplyFloatingUiSignature {
   Element: HTMLElement;
@@ -31,6 +31,8 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
   declare instance: FloatKitInstance;
   declare options: PositioningOptions;
   declare cleanup?: () => void;
+
+  #pendingUpdate?: ReturnType<typeof next>;
 
   constructor(owner: Owner, args: ArgsFor<FloatKitApplyFloatingUiSignature>) {
     super(owner, args);
@@ -56,20 +58,32 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
     }
 
     if (this.options.autoUpdate) {
+      // autoUpdate positions once synchronously. Later calls can come from the
+      // float's own ResizeObserver, where changing its height would cause a loop.
+      let initial = true;
       this.cleanup = autoUpdate(
         trigger,
         element,
-        this.update,
+        () => {
+          if (initial || !this.options.constrainHeightToViewport) {
+            this.update();
+          } else {
+            this.#pendingUpdate ??= next(() => {
+              this.#pendingUpdate = undefined;
+              this.update();
+            });
+          }
+        },
         typeof this.options.autoUpdate === "object"
           ? this.options.autoUpdate
           : {}
       );
+      initial = false;
     } else {
       this.update();
     }
   }
 
-  @bind
   async update() {
     if (this.instance.triggerElement?.isConnected === false) {
       return;
@@ -86,5 +100,7 @@ export default class FloatKitApplyFloatingUi extends Modifier<FloatKitApplyFloat
 
   teardown() {
     this.cleanup?.();
+    cancel(this.#pendingUpdate);
+    this.#pendingUpdate = undefined;
   }
 }
