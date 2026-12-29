@@ -4040,10 +4040,6 @@ security:
     type: list
     list_type: compact
     admin_tab: security/settings
-  allowed_internal_hosts:
-    default: ""
-    type: list
-    admin_tab: security/settings
   allowed_onebox_iframes:
     default: "*"
     type: list

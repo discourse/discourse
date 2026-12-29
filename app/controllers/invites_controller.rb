@@ -452,6 +452,7 @@ class InvitesController < ApplicationController
         Auth::SessionConfirmation.mark_fresh_login!(request, user)
       end
 
+      session[SessionController::ACTIVATE_USER_KEY] = user.id if !redeeming_user && !user.active?
       user.update_timezone_if_missing(params[:timezone])
       post_process_invite(user)
       create_topic_invite_notifications(invite, user)

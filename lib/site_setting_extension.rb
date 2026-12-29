@@ -756,9 +756,10 @@ module SiteSettingExtension
       refresh_theme_site_settings! if refresh_theme_site_settings
 
       if clear_caches
+        expire_theme_cache = refresh_theme_site_settings && ThemeSiteSetting.can_access_db?
         clear_cache!(
-          expire_theme_site_setting_cache:
-            ThemeSiteSetting.can_access_db? && refresh_theme_site_settings,
+          expire_theme_site_setting_cache: expire_theme_cache,
+          theme_ids: expire_theme_cache ? theme_site_settings.keys : nil,
         )
       end
     end
@@ -1126,11 +1127,11 @@ module SiteSettingExtension
 
   protected
 
-  def clear_cache!(expire_theme_site_setting_cache: false)
+  def clear_cache!(expire_theme_site_setting_cache: false, theme_ids: nil)
     client_settings_hashes.delete(provider.current_site)
     client_settings_jsons.delete(provider.current_site)
     @parsed_settings_cache&.delete(provider.current_site)
-    Theme.expire_site_setting_cache! if expire_theme_site_setting_cache
+    Theme.expire_site_setting_cache!(theme_ids:) if expire_theme_site_setting_cache
     Site.clear_anon_cache!
   end
 

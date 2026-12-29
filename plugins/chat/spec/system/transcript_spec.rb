@@ -24,11 +24,12 @@ RSpec.describe "Quoting chat message transcripts" do
     messages = Array.wrap(messages)
     messages.each { |message| channel_page.messages.select(message) }
     channel_page.selection_management.copy
-    expect(PageObjects::Components::Toasts.new).to have_success(
-      I18n.t("js.chat.quote.copy_success"),
-    )
+    toasts = PageObjects::Components::Toasts.new
+    expect(toasts).to have_success(I18n.t("js.chat.quote.copy_success"))
     clipboard_text = cdp.read_clipboard
     expect(clipboard_text.chomp).to eq(generate_transcript(messages, current_user))
+    toasts.close_button.click
+    expect(toasts).to have_no_message
     clipboard_text
   end
 
@@ -43,16 +44,24 @@ RSpec.describe "Quoting chat message transcripts" do
   describe "copying quote transcripts with the clipboard" do
     before { cdp.allow_clipboard }
 
-    context "when quoting a single message into a topic" do
+    context "when quoting single and multiple messages into topics and chat" do
       fab!(:post_1, :post)
       fab!(:message_1) { Fabricate(:chat_message, chat_channel: chat_channel_1) }
+      fab!(:message_2) { Fabricate(:chat_message, chat_channel: chat_channel_1) }
 
-      it "quotes the message" do
+      it "quotes messages into chat and topics" do
         chat_page.visit_channel(chat_channel_1)
 
-        clip_text = copy_messages_to_clipboard(message_1)
+        single_clip = copy_messages_to_clipboard(message_1)
+        channel_page.selection_management.cancel
+        channel_page.send_message(single_clip)
+
+        expect(page).to have_css(".chat-message", count: 3)
+        expect(page).to have_css(".chat-transcript")
+
+        multi_clip = copy_messages_to_clipboard([message_1, message_2])
         topic_page.visit_topic_and_open_composer(post_1.topic)
-        topic_page.fill_in_composer("This is a new post!\n\n" + clip_text)
+        topic_page.fill_in_composer("This is a new post!\n\n" + single_clip)
 
         within(".d-editor-preview") { expect(page).to have_css(".chat-transcript") }
 
@@ -61,19 +70,9 @@ RSpec.describe "Quoting chat message transcripts" do
 
         expect(page).to have_css(selector)
         within(selector) { expect(page).to have_css(".chat-transcript") }
-      end
-    end
 
-    context "when quoting multiple messages into a topic" do
-      fab!(:post_1, :post)
-      fab!(:message_1) { Fabricate(:chat_message, chat_channel: chat_channel_1) }
-      fab!(:message_2) { Fabricate(:chat_message, chat_channel: chat_channel_1) }
-
-      it "quotes the messages" do
-        chat_page.visit_channel(chat_channel_1)
-        clip_text = copy_messages_to_clipboard([message_1, message_2])
-        topic_page.visit_topic_and_open_composer(post_1.topic)
-        topic_page.fill_in_composer("This is a new post!\n\n" + clip_text)
+        topic_page.click_reply_button
+        topic_page.fill_in_composer("This is a new post!\n\n" + multi_clip)
 
         expect(page).to have_css(".d-editor-preview .chat-transcript", count: 2)
         expect(page).to have_css(
@@ -83,7 +82,7 @@ RSpec.describe "Quoting chat message transcripts" do
 
         topic_page.send_reply
 
-        selector = topic_page.post_by_number_selector(2)
+        selector = topic_page.post_by_number_selector(3)
         expect(page).to have_css("#{selector} .chat-transcript", count: 2)
       end
     end
@@ -112,35 +111,27 @@ RSpec.describe "Quoting chat message transcripts" do
         end
       end
     end
-
-    context "when quoting a message in another message" do
-      fab!(:message_1) { Fabricate(:chat_message, chat_channel: chat_channel_1) }
-
-      it "quotes the message" do
-        chat_page.visit_channel(chat_channel_1)
-
-        clip_text = copy_messages_to_clipboard(message_1)
-        channel_page.selection_management.cancel
-        channel_page.send_message(clip_text)
-
-        expect(page).to have_css(".chat-message", count: 2)
-        expect(page).to have_css(".chat-transcript")
-      end
-    end
   end
 
-  context "when viewing a transcript from several users in a post" do
+  context "when viewing transcripts in posts" do
     fab!(:other_user, :user)
     fab!(:message_1) { Fabricate(:chat_message, chat_channel: chat_channel_1, user: current_user) }
     fab!(:message_2) { Fabricate(:chat_message, chat_channel: chat_channel_1, user: other_user) }
+    fab!(:thread) do
+      Fabricate(:chat_thread, channel: chat_channel_1, title: "Ideas", with_replies: 2)
+    end
 
     let(:user_card) { PageObjects::Components::UserCard.new }
 
     fab!(:post_1) do
       Fabricate(:post, raw: generate_transcript([message_1, message_2], current_user))
     end
+    fab!(:thread_post) do
+      chat_channel_1.update!(threading_enabled: true)
+      Fabricate(:post, raw: generate_transcript(thread.original_message, current_user))
+    end
 
-    it "groups the messages with timestamp links and opens the user's card from their name" do
+    it "groups multi-user messages with user card links and shows threads expanded with header" do
       topic_page.visit_topic(post_1.topic)
 
       within(topic_page.post_by_number_selector(1)) do
@@ -158,21 +149,8 @@ RSpec.describe "Quoting chat message transcripts" do
 
       expect(user_card).to be_showing_user(other_user.username)
       expect(page).to have_current_path(%r{/t/[^/]+/#{post_1.topic.id}})
-    end
-  end
 
-  context "when viewing a transcript of a thread in a post" do
-    fab!(:thread) do
-      Fabricate(:chat_thread, channel: chat_channel_1, title: "Ideas", with_replies: 2)
-    end
-
-    fab!(:post_1) do
-      chat_channel_1.update!(threading_enabled: true)
-      Fabricate(:post, raw: generate_transcript(thread.original_message, current_user))
-    end
-
-    it "shows the thread expanded, titled in the header" do
-      topic_page.visit_topic(post_1.topic)
+      topic_page.visit_topic(thread_post.topic)
 
       within(topic_page.post_by_number_selector(1)) do
         expect(page).to have_no_css(".chat-transcript details")

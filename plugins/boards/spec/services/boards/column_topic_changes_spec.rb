@@ -29,5 +29,17 @@ RSpec.describe Boards::ColumnTopicChanges do
       expect(topic.reload.category).to eq(original_category)
       expect(topic.tags).to contain_exactly(tag)
     end
+
+    it "keeps a sibling column's tag implicit when the destination only allows its child" do
+      editor = Fabricate(:trust_level_4)
+      Fabricate(:boards_column, board:, tag: parent)
+      column.update!(tag:)
+      topic.tags = [parent]
+
+      changes = described_class.new(topic:, column:, guardian: editor.guardian)
+
+      expect(changes.tag_selection).to be_valid
+      expect(changes.tag_ids).to contain_exactly(tag.id, parent.id)
+    end
   end
 end
