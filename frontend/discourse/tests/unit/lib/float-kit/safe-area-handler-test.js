@@ -115,6 +115,33 @@ module("Unit | Lib | float-kit | safe-area-handler", function (hooks) {
     assert.true(listen.calledOnce, "cleanup cancels the pending listener");
   });
 
+  test("panning the visual viewport moves both content insets", function (assert) {
+    const updateSpacerHeights = sinon.spy();
+    const handler = new SafeAreaHandler({
+      args: { safeArea: "visual-viewport" },
+      controller: {
+        contentElement: document.createElement("div"),
+        startSpacerElement: document.createElement("div"),
+        endSpacerElement: document.createElement("div"),
+        updateSpacerHeights,
+      },
+      viewElement: document.createElement("div"),
+    });
+    sinon
+      .stub(handler, "getViewBoundsWithBorder")
+      .returns({ top: 10, bottom: 750 });
+    sinon
+      .stub(handler, "getVisualViewportBounds")
+      .returns({ top: 70, bottom: 550 });
+
+    handler.update({ scrollBehavior: "instant" });
+
+    assert.true(
+      updateSpacerHeights.calledOnceWithExactly(60, 200),
+      "the first and last items can reach the visible bounds at 70 and 550"
+    );
+  });
+
   test("predicts safe-area bounds at a sheet's resting detent", function (assert) {
     const viewportHeight = window.innerHeight;
     const viewElement = document.createElement("div");

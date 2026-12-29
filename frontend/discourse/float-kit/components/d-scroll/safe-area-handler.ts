@@ -257,7 +257,7 @@ export default class SafeAreaHandler {
       safeArea === undefined || safeArea === "visual-viewport"
         ? this.getVisualViewportBounds()
         : { top: 0, bottom: window.innerHeight };
-    const startSpacerHeight = Math.max(-(viewBounds.top + viewport.top), 0);
+    const startSpacerHeight = Math.max(viewport.top - viewBounds.top, 0);
     const endSpacerHeight = Math.max(viewBounds.bottom - viewport.bottom, 0);
 
     if (
