@@ -21,6 +21,8 @@ module DiscourseAi
       }.freeze
 
       def self.outcome(log)
+        return "failed" if log.completion_state == AiApiAuditLog::CompletionState::FAILED
+
         successful =
           if log.response_status.nil?
             log.response_tokens.to_i > 0

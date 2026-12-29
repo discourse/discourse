@@ -27,6 +27,9 @@ module DiscourseAi
       class ResumeTokenNotFound < ProtocolError
       end
 
+      class IncompleteResponse < ProtocolError
+      end
+
       class InvalidToolResults < ProtocolError
       end
 
@@ -119,6 +122,7 @@ module DiscourseAi
         )
         run_single_completion_round!(&event_blk)
       rescue DiscourseAi::Completions::ContextPreparation::Error,
+             IncompleteResponse,
              LlmCreditAllocation::CreditLimitExceeded,
              LlmQuotaUsage::QuotaExceededError => error
         cancelled =
@@ -136,6 +140,7 @@ module DiscourseAi
             preserve_failed_resume! if resumable_failure
             raise
           end
+          @prompt.push_model_response(error.message) if error.is_a?(IncompleteResponse)
           @accumulated_reply << "\n\n#{error.message}"
           persist_reply_post!(preparation_failed: true)
         end
@@ -583,7 +588,25 @@ module DiscourseAi
         if !reservation
           raise DiscourseAi::Completions::ContextPreparation::Error.new("turn_budget_exhausted")
         end
-        @bot.llm.generate(@prompt, **generation_options, work_generation_admitted: true, &block)
+        incomplete_reason = nil
+        result =
+          @bot.llm.generate(
+            @prompt,
+            **generation_options,
+            work_generation_admitted: true,
+            on_incomplete: ->(reason) { incomplete_reason = reason },
+            &block
+          )
+        return result unless incomplete_reason
+
+        text = DiscourseAi::Completions::Llm.text_from_response(result)
+        if incomplete_reason != :truncated || text.blank?
+          raise IncompleteResponse, I18n.t("discourse_ai.ai_bot.reply_incomplete")
+        end
+
+        notice = "\n\n#{I18n.t("discourse_ai.ai_bot.reply_truncated")}"
+        block.call(notice)
+        text + notice
       ensure
         @work_budget.release_output(reservation)
         @completion_count = @execution_state.completion_count
@@ -658,13 +681,18 @@ module DiscourseAi
         end
       end
 
-      def serialize_tool_calls(tool_calls)
+      def serialize_tool_calls(tool_calls, for_resume: false)
         tool_calls.map do |call|
+          data = call.provider_data
+          # Replay items belong to the server-side conversation, not the client tool.
+          if !for_resume && (responses = data[:open_ai_responses])
+            data = data.merge(open_ai_responses: responses.except(:preceding_items))
+          end
           {
             id: call.id,
             name: call.name,
             parameters: call.parameters,
-            provider_data: call.provider_data.presence,
+            provider_data: data.presence,
           }.compact
         end
       end
@@ -809,7 +837,7 @@ module DiscourseAi
           },
           accumulated_reply: @accumulated_reply,
           expected_tool_calls:
-            serialize_tool_calls(tool_calls).map do |call|
+            serialize_tool_calls(tool_calls, for_resume: true).map do |call|
               call.merge(@pending_tool_messages[call[:id].to_s] || {})
             end,
           temperature: @temperature,
@@ -957,6 +985,9 @@ module DiscourseAi
       end
 
       def persist_reply_post!(preparation_failed: false)
+        if @accumulated_reply.blank?
+          raise IncompleteResponse, I18n.t("discourse_ai.ai_bot.reply_incomplete")
+        end
         @history_snapshot.verify! if !preparation_failed
         raise_not_allowed! if !bot_membership_current?
         has_checkpoint =
