@@ -1997,6 +1997,7 @@ RSpec.describe Admin::UsersController do
         expect(json["success"]).to eq("OK")
         reg_user.reload
         expect(reg_user.active).to eq(true)
+        expect(reg_user).to have_password
       end
 
       it "confirms email even when the tokens are expired" do

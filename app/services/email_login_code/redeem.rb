@@ -133,7 +133,7 @@ class EmailLoginCode::Redeem
   end
 
   def activate_user(user:, params:)
-    user.activate(params.email, invalidate_unverified_password: true)
+    user.activate(params.email)
     fail!("activation failed") if !user.active?
     user.send_welcome_message = true
   end

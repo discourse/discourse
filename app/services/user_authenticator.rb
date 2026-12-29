@@ -19,6 +19,7 @@ class UserAuthenticator
   def start
     if authenticated?
       @user.active = true
+      @user.verified_associated_account_id = authenticated_associated_account_id
       @auth_result.apply_user_attributes!
     end
 
@@ -52,6 +53,11 @@ class UserAuthenticator
 
   def email_valid?
     @auth_result&.email_valid
+  end
+
+  def unstage!
+    @user.active = false
+    @user.unstage!
   end
 
   def authenticated?(email: @user.email)

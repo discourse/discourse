@@ -444,6 +444,7 @@ class InvitesController < ApplicationController
         log_on_user(user, replay_anonymous_action: true)
       end
 
+      session[SessionController::ACTIVATE_USER_KEY] = user.id if !redeeming_user && !user.active?
       user.update_timezone_if_missing(params[:timezone])
       post_process_invite(user)
       create_topic_invite_notifications(invite, user)

@@ -27,7 +27,8 @@ class User::Action::CreateFromVerifiedEmail < Service::ActionBase
   private
 
   def create_user(user, username)
-    user.unstage! if user.staged?
+    user.active = false
+    user.unstage!
 
     user.attributes = {
       email: email,
