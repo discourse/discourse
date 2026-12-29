@@ -26,6 +26,7 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
     assert.dom(".ai-agent-tool-cost summary").includesText("6 tools");
   });
 
+  // parity: plugin-ai.agents.edit.tool-cost
   test("counts the agent's upfront tools in the starting cost", async function (assert) {
     const tools = [
       { id: "Read", name: "Read", tokenCount: 74 },
