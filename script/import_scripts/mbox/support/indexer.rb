@@ -68,8 +68,7 @@ module ImportScripts::Mbox
         msg_id = receiver.message_id
         parsed_email = receiver.mail
 
-        from_email, from_display_name =
-          receiver.parse_from_field(parsed_email, trust_original_sender: true)
+        from_email, from_display_name = receiver.parse_from_field(parsed_email)
 
         if @settings.fix_mailman_via_addresses
           # Detect cases like this and attempt to get actual sender from other headers:

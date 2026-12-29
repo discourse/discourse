@@ -148,8 +148,6 @@ RSpec.describe Email::Processor do
     before { user.update!(silenced_till: 1.day.from_now) }
 
     it "does not send the rejection to an address other than the one whose account was checked" do
-      Fabricate(:group, incoming_email: "attacker@example.com")
-
       Email::Processor.process!(mail_with_relayed_sender)
 
       expect(IncomingEmail.last.from_address).to eq("discourse@bar.com")

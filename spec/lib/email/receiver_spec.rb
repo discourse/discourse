@@ -631,10 +631,7 @@ RSpec.describe Email::Receiver do
     fab!(:group) { Fabricate(:group, incoming_email: "team@bar.com") }
     fab!(:victim) { Fabricate(:user, email: "victim@bar.com") }
 
-    before do
-      SiteSetting.email_in_authserv_id = "mx.example.com"
-      group.update!(incoming_email: "team@bar.com|attacker@example.com")
-    end
+    before { SiteSetting.email_in_authserv_id = "mx.example.com" }
 
     let(:mail) { Mail.new(<<~EMAIL) }
         From: Attacker <attacker@example.com>
@@ -992,10 +989,7 @@ RSpec.describe Email::Receiver do
     end
 
     describe "reply-to header" do
-      before do
-        SiteSetting.block_auto_generated_emails = false
-        group.update!(incoming_email: "team@bar.com|westernsupport@test.mailinglist.com")
-      end
+      before { SiteSetting.block_auto_generated_emails = false }
 
       it "extracts address and uses it for comparison" do
         expect { process(:reply_to_whitespaces) }.to change(Topic, :count).by(1)
@@ -1036,23 +1030,6 @@ RSpec.describe Email::Receiver do
         incoming = IncomingEmail.find_by(message_id: "3848c3m98r439c348mc349@test.mailinglist.com")
         expect(incoming.from_address).to eq("westernsupport@test.mailinglist.com")
         expect(User.last.email).to eq("westernsupport@test.mailinglist.com")
-      end
-
-      it "uses the from address if it does not belong to a group or category" do
-        group.update!(incoming_email: "team@bar.com")
-
-        expect { process(:reply_to_different_to_from) }.to change(Topic, :count).by(1)
-
-        expect(Topic.last.user.email).to eq("westernsupport@test.mailinglist.com")
-      end
-
-      it "uses the first from address if there are several and one belongs to a group" do
-        mail = Mail.new(email(:reply_to_different_to_from))
-        mail.from = %w[westernsupport@test.mailinglist.com someone@example.com]
-
-        expect { Email::Receiver.new(mail.to_s).process! }.to change(Topic, :count).by(1)
-
-        expect(Topic.last.user.email).to eq("westernsupport@test.mailinglist.com")
       end
     end
 
@@ -2079,7 +2056,6 @@ RSpec.describe Email::Receiver do
 
       it "enqueues the post when the sender address is taken from a header the Authentication-Results verdict does not cover" do
         SiteSetting.email_in_authserv_id = "example.com"
-        category.update!(email_in: "category@bar.com|westernsupport@test.mailinglist.com")
 
         expect { Email::Receiver.new(dmarc_pass_other_from_email).process! }.to change {
           ReviewableQueuedPost.count
@@ -2695,8 +2671,6 @@ RSpec.describe Email::Receiver do
   describe "mailman mirror" do
     fab!(:category, :mailinglist_mirror_category)
 
-    before { category.update!(email_in: "list@example.com|list@ml.example.com") }
-
     it "uses 'from' email address" do
       expect { process(:mailman_1) }.to change { Topic.count }
       user = Topic.last.user
@@ -2723,14 +2697,6 @@ RSpec.describe Email::Receiver do
       user = Topic.last.user
       expect(user.email).to eq("some@one.com")
       expect(user.name).to eq("Some")
-    end
-
-    it "uses 'from' email address if it does not belong to a group or category" do
-      category.update!(email_in: "list@example.com")
-
-      expect { process(:mailman_2) }.to change { Topic.count }
-
-      expect(Topic.last.user.email).to eq("list@ml.example.com")
     end
   end
 
@@ -2834,7 +2800,6 @@ RSpec.describe Email::Receiver do
 
     it "allows a reply command from a substituted author on a mailing list mirror" do
       SiteSetting.email_in_authserv_id = "example.com"
-      category.update!(email_in: "list@example.com|list@ml.example.com")
       author = Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true)
       topic =
         Fabricate(:topic, category: category, user: Fabricate(:user, refresh_auto_groups: true))
@@ -2846,7 +2811,7 @@ RSpec.describe Email::Receiver do
         X-Original-From: Bob <bob@bar.com>
         Reply-To: Bob <bob@bar.com>
         Authentication-Results: example.com; dmarc=pass
-        To: list@example.com
+        To: #{category.email_in}
         Subject: Re: #{topic.title}
         In-Reply-To: <mirror-target@example.com>
         References: <mirror-target@example.com>
@@ -2866,7 +2831,6 @@ RSpec.describe Email::Receiver do
 
     it "routes to a mailing list mirror when another destination is rejected as a private message" do
       SiteSetting.email_in_authserv_id = "example.com"
-      category.update!(email_in: "list@example.com|list@ml.example.com")
       Fabricate(:group, incoming_email: "team@bar.com")
       Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true)
 
@@ -2875,7 +2839,7 @@ RSpec.describe Email::Receiver do
         X-Original-From: Bob <bob@bar.com>
         Reply-To: Bob <bob@bar.com>
         Authentication-Results: example.com; dmarc=pass
-        To: team@bar.com, list@example.com
+        To: team@bar.com, #{category.email_in}
         Subject: Cross-posted mailing list message
         Date: Fri, 15 Jan 2016 00:12:43 +0100
         Message-ID: <cross-posted-mirror@example.com>
@@ -4068,6 +4032,45 @@ RSpec.describe Email::Receiver do
         )
 
         expect { process(:reply_user_not_matching_but_known) }.to change { topic.posts.count }
+      end
+
+      context "when other headers name a user copied on an earlier email" do
+        fab!(:copied_user) { Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true) }
+
+        let(:mail) do
+          mail = Mail.new(email(:reply_user_matching))
+          mail.reply_to = copied_user.email
+          mail[:x_original_from] = copied_user.email
+          mail
+        end
+
+        before do
+          Fabricate(
+            :incoming_email,
+            to_addresses: "reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com",
+            cc_addresses: copied_user.email,
+            topic: topic,
+            post: post,
+            user: user,
+          )
+        end
+
+        it "posts the reply as the sender in the From header" do
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(topic.posts.last.user).to eq(user)
+        end
+
+        it "posts as the sender in the From header when also sent to a category" do
+          SiteSetting.email_in = true
+          SiteSetting.email_in_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+          category.update!(email_in: "category@bar.com")
+          mail.to = ["category@bar.com", *mail.to]
+
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(Post.last.user).to eq(user)
+        end
       end
 
       it "re-enables user's PM email notifications when user replies to a private topic" do

@@ -823,7 +823,7 @@ module Email
       reply.split(reply_above_line_regex)[0]
     end
 
-    def parse_from_field(mail, process_forwarded_emails: true, trust_original_sender: false)
+    def parse_from_field(mail, process_forwarded_emails: true)
       if email_log.present?
         email = email_log.to_address || email_log.user&.email
         return email, email_log.user&.username
@@ -850,9 +850,7 @@ module Email
       from_header_address, from_header_name =
         Email::Receiver.extract_email_address_and_name(mail[:from])
 
-      if !trust_original_sender && !Email::Receiver.sent_by_group_or_category?(mail)
-        return from_header_address, from_header_name
-      end
+      return from_header_address, from_header_name if destinations.any?(PostReplyKey)
 
       # extract proper sender when using mailman mailing list
       if mail[:x_mailman_version].present?
@@ -877,13 +875,6 @@ module Email
       [from_header_address, from_header_name]
     rescue StandardError
       nil
-    end
-
-    def self.sent_by_group_or_category?(mail)
-      return false unless mail.from in [sender_address]
-
-      Group.find_by_email(sender_address).present? ||
-        Category.find_by_email(sender_address).present?
     end
 
     def self.extract_email_address_and_name_from_mailman(mail)
