@@ -223,20 +223,9 @@ html:has(
   grid-row: 2;
 }
 
-[data-d-scroll~="start-spacer"][data-d-scroll~="axis-x"] {
-  width: 0;
-  height: 1px;
-  grid-column: 2;
-}
-
 [data-d-scroll~="end-spacer"][data-d-scroll~="axis-y"] {
   width: 1px;
   grid-row: 6;
-}
-
-[data-d-scroll~="end-spacer"][data-d-scroll~="axis-x"] {
-  height: 1px;
-  grid-column: 6;
 }
 
 [data-d-scroll~="start-spacer"][data-d-scroll~="page-scroll"],

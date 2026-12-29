@@ -289,7 +289,12 @@ module(
       await settled();
       axis.value = "x";
       await settled();
-      assert.dom(start).doesNotExist("horizontal scrolling removes spacers");
+      assert
+        .dom(start)
+        .doesNotExist("horizontal scrolling removes the start spacer");
+      assert
+        .dom(end)
+        .doesNotExist("horizontal scrolling removes the end spacer");
 
       axis.value = "y";
       await settled();
