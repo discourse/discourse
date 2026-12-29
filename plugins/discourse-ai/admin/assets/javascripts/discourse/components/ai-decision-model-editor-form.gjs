@@ -366,7 +366,6 @@ export default class AiDecisionModelEditorForm extends Component {
         {{#if this.testResult.success}}
           <form.Alert
             class="ai-decision-model-editor__test-result"
-            @icon="check"
             @type="success"
           >
             {{i18n
@@ -377,7 +376,6 @@ export default class AiDecisionModelEditorForm extends Component {
         {{else}}
           <form.Alert
             class="ai-decision-model-editor__test-result"
-            @icon="xmark"
             @type="error"
           >
             {{this.testResult.error}}
