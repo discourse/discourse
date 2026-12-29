@@ -520,12 +520,7 @@ class SessionController < ApplicationController
       return render(json: @second_factor_failure_payload)
     end
 
-    if user =
-         EmailToken.confirm(
-           token,
-           scope: EmailToken.scopes[:email_login],
-           invalidate_unverified_password: true,
-         )
+    if user = EmailToken.confirm(token, scope: EmailToken.scopes[:email_login])
       if @staff_writes_only_mode
         raise Discourse::ReadOnly unless user.staff?
       elsif @readonly_mode

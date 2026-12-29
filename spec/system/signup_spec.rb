@@ -230,7 +230,7 @@ describe "Signup" do
 
         user = User.find_by(username: "john")
         user.update!(approved: true)
-        EmailToken.confirm(Fabricate(:email_token, user: user).token)
+        EmailToken.confirm(Fabricate(:email_token, user: user).token, keep_password: true)
 
         login_page.click_login
 
@@ -252,7 +252,7 @@ describe "Signup" do
         expect(page).to have_current_path("/u/account-created")
 
         user = User.find_by(username: "john")
-        EmailToken.confirm(Fabricate(:email_token, user:).token)
+        EmailToken.confirm(Fabricate(:email_token, user:).token, keep_password: true)
         click_logo
         expect(page).to have_current_path("/")
         login_page.open_from_header
