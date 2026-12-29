@@ -148,11 +148,20 @@ describe DiscourseAi::Agents::Tools::CreateWebhook do
         {
           payload_url: "https://hooks.example.test/new",
           content_type: "application/json",
+          secret: "signing-secret-value-123",
           event_type_ids: [event_type.id],
         },
       )
     expect(Reviewable.viewable_by(moderator).exists?(id: create_review.id)).to eq(false)
+    serialized =
+      ReviewableAiToolActionSerializer.new(
+        create_review,
+        scope: Guardian.new(admin),
+        root: false,
+      ).as_json
+    expect(serialized[:tool_parameters]["secret"]).to eq("[FILTERED]")
     create_review.perform(approver, :approve)
+    expect(create_review.target.reload.tool_parameters["secret"]).to eq("[FILTERED]")
     created = WebHook.find_by!(payload_url: "https://hooks.example.test/new")
 
     update_review = approval(update_tool.name, { webhook_id: created.id, active: true })

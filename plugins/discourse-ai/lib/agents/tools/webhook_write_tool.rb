@@ -30,11 +30,15 @@ module DiscourseAi
           false
         end
 
+        def self.redacted_approval_parameters
+          %w[secret]
+        end
+
         def approval_parameters
           entries =
             super.map do |param|
-              if param[:label] == "secret"
-                { label: "secret", value: parameters[:secret].present? ? "[FILTERED]" : "cleared" }
+              if param[:label] == "secret" && param[:value].blank?
+                { label: "secret", value: "cleared" }
               else
                 param
               end
