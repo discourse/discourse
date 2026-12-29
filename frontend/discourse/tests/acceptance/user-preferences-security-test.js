@@ -198,6 +198,30 @@ acceptance("User Preferences - Security", function (needs) {
       .exists("lets a non-admin owner revoke the API key");
   });
 
+  test("Viewing Passkeys - describes when a key was added and last used", async function (assert) {
+    this.siteSettings.enable_passkeys = true;
+
+    updateCurrentUser({
+      user_passkeys: [
+        {
+          id: 1,
+          name: "Password Manager",
+          last_used: moment().subtract(4, "minutes").toISOString(),
+          created_at: "2023-10-09T12:00:00.000Z",
+        },
+      ],
+    });
+
+    await visit("/u/eviltrout/preferences/security");
+
+    assert
+      .dom(".row-passkey__created-date")
+      .hasText("Added on Oct 9, 2023", "an older date reads as a date");
+    assert
+      .dom(".row-passkey__used-date")
+      .hasText("Last used 4 mins ago", "a recent date reads as elapsed time");
+  });
+
   test("Viewing Passkeys - user has a key", async function (assert) {
     this.siteSettings.enable_passkeys = true;
 

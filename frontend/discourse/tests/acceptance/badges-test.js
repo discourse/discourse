@@ -178,6 +178,33 @@ acceptance("Badges - recent grants feed", function (needs) {
   });
 });
 
+acceptance("Badges - grant dates", function (needs) {
+  needs.user();
+
+  needs.pretender((server, helper) => {
+    server.get("/user_badges.json", () => {
+      const payload = cloneJSON(badgesFixtures["/user_badges.json"]);
+      payload.user_badges = payload.user_badges.slice(0, 2);
+      payload.user_badges[0].granted_at = moment()
+        .subtract(4, "minutes")
+        .toISOString();
+      payload.user_badges[1].granted_at = "2014-07-15T12:00:00.000Z";
+      return helper.response(payload);
+    });
+  });
+
+  test("describes recent and older grants as past events", async function (assert) {
+    await visit("/badges/9/autobiographer");
+
+    assert
+      .dom(".badge-info:nth-child(1) .granted-on")
+      .hasText("Granted 4 mins ago", "a recent grant reads as elapsed time");
+    assert
+      .dom(".badge-info:nth-child(2) .granted-on")
+      .hasText("Granted on Jul 15, 2014", "an older grant reads as a date");
+  });
+});
+
 acceptance("Badges - favorites", function (needs) {
   needs.user();
   needs.settings({ max_favorite_badges: 1 });
