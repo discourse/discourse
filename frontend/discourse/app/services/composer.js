@@ -1600,19 +1600,19 @@ export default class ComposerService extends Service {
       .catch((error) => {
         composer.set("disableDrafts", false);
         if (error) {
-          const message =
-            typeof error === "string" ? error : extractError(error);
           this.appEvents.one("composer:will-open", () => {
             if (
               _composerSaveErrorCallbacks.length === 0 ||
               !_composerSaveErrorCallbacks
                 .map((c) => {
-                  return c.call(this, message);
+                  return c.call(this, error);
                 })
                 .some((i) => {
                   return i;
                 })
             ) {
+              const message =
+                typeof error === "string" ? error : extractError(error);
               this.dialog.alert({ message: trustHTML(sanitize(message)) });
             }
           });
