@@ -48,6 +48,7 @@
     { "path": "plugins/poll" },
     { "path": "plugins/spoiler-alert" },
     { "path": "plugins/styleguide" },
+    { "path": "plugins/suggested-edits" },
     { "path": "themes/concord" },
     { "path": "themes/horizon" }
   ],
