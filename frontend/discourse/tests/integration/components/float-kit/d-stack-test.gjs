@@ -382,6 +382,54 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
       );
   });
 
+  test("an external outlet follows a stack that mounts later or remounts", async function (assert) {
+    const stackId = "external-outlet-stack";
+    const registry = this.owner.lookup("service:sheet-stack-registry");
+    const stackingAnimation = { opacity: [1, 0] };
+
+    await render(
+      <template>
+        <DSheet.Stack.Outlet
+          class="external-outlet"
+          @forComponent={{stackId}}
+          @stackingAnimation={{stackingAnimation}}
+        >
+          Main content
+        </DSheet.Stack.Outlet>
+      </template>
+    );
+
+    registry.registerStack({ id: stackId });
+    await rerender();
+    registry.stacks.get(stackId).aggregatedStackingCallback(0.25);
+    assert
+      .dom(".external-outlet")
+      .hasStyle(
+        { opacity: "0.75" },
+        "the outlet animates when its stack becomes available"
+      );
+
+    registry.unregisterStack(stackId);
+    await rerender();
+    assert
+      .dom(".external-outlet")
+      .hasStyle(
+        { opacity: "1" },
+        "removing the stack restores the original opacity"
+      );
+
+    registry.registerStack({ id: stackId });
+    await rerender();
+    registry.stacks.get(stackId).aggregatedStackingCallback(0.5);
+    assert
+      .dom(".external-outlet")
+      .hasStyle(
+        { opacity: "0.5" },
+        "the replacement stack controls the same outlet"
+      );
+    registry.unregisterStack(stackId);
+  });
+
   test("keeps stack outlet animation registration stable while staging changes", async function (assert) {
     const stackId = "stable-animation-stack";
     const stackingAnimation = { opacity: [1, 0] };

@@ -23,15 +23,11 @@ export default class SheetStackOutlet extends Component<{
 }> {
   @service declare sheetStackRegistry: SheetStackRegistry;
 
-  get stackId() {
-    return this.args.stackId ?? this.args.forComponent;
-  }
-
   @cached
   get animationTarget() {
-    const stackId = this.stackId;
+    const stackId = this.args.stackId ?? this.args.forComponent;
 
-    if (!stackId) {
+    if (!stackId || !this.sheetStackRegistry.stacks.has(stackId)) {
       return null;
     }
 
@@ -44,7 +40,8 @@ export default class SheetStackOutlet extends Component<{
   }
 
   get isAnimating() {
-    return this.sheetStackRegistry.isAnimating(this.stackId!);
+    const stackId = this.animationTarget?.stackId;
+    return Boolean(stackId && this.sheetStackRegistry.isAnimating(stackId));
   }
 
   <template>
