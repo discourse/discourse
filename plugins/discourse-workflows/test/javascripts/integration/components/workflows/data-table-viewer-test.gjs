@@ -7,19 +7,38 @@ import {
   render,
   settled,
   triggerKeyEvent,
+  waitFor,
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import DataTableViewer from "discourse/plugins/discourse-workflows/admin/components/workflows/data-table/viewer";
 
 const BASE_PATH = "/admin/plugins/discourse-workflows/data-tables/1";
-const CELL_INPUT = ".workflows-data-table-viewer__cell-input";
-const CELL_VALUE = ".workflows-data-table-viewer__cell-value";
+const VIEWER = ".workflows-data-table-viewer__";
+const CELL_INPUT = `${VIEWER}cell-input`;
+const CELL_VALUE = `${VIEWER}cell-value`;
+
+function renderViewerWithModal() {
+  return render(
+    <template>
+      <DataTableViewer @dataTableId={{1}} />
+      <ModalContainer />
+    </template>
+  );
+}
+
+async function columnAction(name, action) {
+  await click(`th[data-column="${name}"] ${VIEWER}col-menu`);
+  await waitFor(`${VIEWER}${action}`);
+  await click(`${VIEWER}${action}`);
+}
 
 module("Integration | Component | DataTableViewer", function (hooks) {
   setupRenderingTest(hooks);
@@ -34,15 +53,20 @@ module("Integration | Component | DataTableViewer", function (hooks) {
           id: 1,
           name: "Contacts",
           columns: [
+            { name: "id", type: "number", reserved: true },
             { name: "first", type: "string" },
             { name: "second", type: "string" },
+            { name: "active", type: "boolean" },
+            { name: "created_at", type: "date", reserved: true },
+            { name: "updated_at", type: "date", reserved: true },
           ],
         },
       })
     );
-    pretender.get(`${BASE_PATH}/rows.json`, () =>
-      response({ rows: [this.row], count: 1 })
-    );
+    pretender.get(`${BASE_PATH}/rows.json`, (request) => {
+      this.params = new URL(request.url, location.origin).searchParams;
+      return response({ rows: [this.row], count: 1 });
+    });
     pretender.put(`${BASE_PATH}/rows/1.json`, async (request) => {
       const { data } = parsePostData(request.requestBody);
       this.savedData.push(data);
@@ -50,6 +74,199 @@ module("Integration | Component | DataTableViewer", function (hooks) {
       this.row = { ...this.row, ...data };
       return response({ row: this.row });
     });
+  });
+
+  test("sorts by a system column, reverses the sort and clears it", async function (assert) {
+    await render(<template><DataTableViewer @dataTableId={{1}} /></template>);
+    await click(`tbody ${VIEWER}checkbox`);
+    await columnAction("created_at", "sort-desc");
+    const header = 'th[data-column="created_at"]';
+    assert.dom(header).hasAttribute("aria-sort", "descending");
+    assert.dom(`tbody ${VIEWER}checkbox`).isNotChecked();
+    assert.strictEqual(this.params.get("sort_by"), "created_at");
+    assert.strictEqual(this.params.get("sort_direction"), "desc");
+
+    await click(`${VIEWER}toggle-sort`);
+    assert.dom(header).hasAttribute("aria-sort", "ascending");
+    assert.strictEqual(this.params.get("sort_direction"), "asc");
+    await click(`${VIEWER}clear-sort`);
+    assert.dom(header).doesNotHaveAttribute("aria-sort");
+    assert.dom(`${VIEWER}query`).doesNotExist();
+    assert.false(this.params.has("sort_by"));
+  });
+
+  test("combines filters and a sort for the grid and CSV, edits a filter and clears the view", async function (assert) {
+    await renderViewerWithModal();
+    await columnAction("second", "filter-column");
+    await formKit().field("value").fillIn("A & B");
+    await formKit().submit();
+    assert.dom(`${VIEWER}edit-filter`).includesText("A & B");
+    await click(`${VIEWER}edit-filter`);
+    await formKit().field("value").fillIn("B + C");
+    await formKit().submit();
+    await columnAction("first", "filter-column");
+    await formKit().field("value").fillIn("Ada");
+    await formKit().submit();
+    await columnAction("first", "sort-asc");
+    assert.deepEqual(this.params.getAll("filter[filters][][columnName]"), [
+      "second",
+      "first",
+    ]);
+    assert.deepEqual(this.params.getAll("filter[filters][][value]"), [
+      "B + C",
+      "Ada",
+    ]);
+    assert.strictEqual(this.params.get("filter[type]"), "and");
+    assert.strictEqual(this.params.get("sort_by"), "first");
+    assert
+      .dom(`${VIEWER}export`)
+      .hasAttribute("href", `${BASE_PATH}/rows.csv?${this.params}`);
+    await click(`${VIEWER}remove-filter`);
+    assert.deepEqual(this.params.getAll("filter[filters][][columnName]"), [
+      "first",
+    ]);
+    await click(`${VIEWER}clear-all`);
+    assert.dom(`${VIEWER}query`).doesNotExist();
+    assert.strictEqual(this.params.size, 0);
+  });
+
+  test("changes the value control by column type and matches whole UTC days", async function (assert) {
+    await renderViewerWithModal();
+    await columnAction("id", "filter-column");
+    assert.dom('input[name="value"]').hasAttribute("type", "number");
+    await formKit().field("operator").select("lte");
+    await fillIn('input[name="value"]', "0");
+    await formKit().submit();
+    assert.strictEqual(this.params.get("filter[filters][][value]"), "0");
+
+    await click(`${VIEWER}edit-filter`);
+    await formKit().field("columnName").select("active");
+    await formKit().field("operator").select("false");
+    assert.dom('input[name="value"]').doesNotExist();
+    await formKit().submit();
+    assert.strictEqual(this.params.get("filter[filters][][value]"), "false");
+
+    await click(`${VIEWER}edit-filter`);
+    await formKit().field("columnName").select("created_at");
+    await fillIn('input[name="value"]', "2024-02-29");
+    await formKit().submit();
+    assert.deepEqual(this.params.getAll("filter[filters][][condition]"), [
+      "gte",
+      "lt",
+    ]);
+    assert.deepEqual(
+      this.params
+        .getAll("filter[filters][][value]")
+        .map((value) => new Date(value).toISOString()),
+      ["2024-02-29T00:00:00.000Z", "2024-03-01T00:00:00.000Z"]
+    );
+  });
+
+  test("a null filter omits the value and can be removed when nothing matches", async function (assert) {
+    await renderViewerWithModal();
+    pretender.get(`${BASE_PATH}/rows.json`, (request) => {
+      this.params = new URL(request.url, location.origin).searchParams;
+      if (this.params.has("filter[type]")) {
+        return response({ rows: [], count: 0 });
+      }
+      return response({ rows: [this.row], count: 1 });
+    });
+    await columnAction("first", "filter-column");
+    await formKit().field("operator").select("empty");
+    await formKit().submit();
+    assert.strictEqual(this.params.get("filter[filters][][condition]"), "eq");
+    assert.false(this.params.has("filter[filters][][value]"));
+    assert.dom(`${VIEWER}empty`).exists();
+    assert.dom(`${VIEWER}row`).doesNotExist();
+    await click(`${VIEWER}remove-filter`);
+    assert.dom(`${VIEWER}row`).exists();
+    assert.dom(`${VIEWER}empty`).doesNotExist();
+  });
+
+  test("keeps sorted rows in place during edits until refreshed", async function (assert) {
+    await render(<template><DataTableViewer @dataTableId={{1}} /></template>);
+    await columnAction("first", "sort-asc");
+    await click(CELL_VALUE);
+    await fillIn(CELL_INPUT, "Zoe");
+    await blur(CELL_INPUT);
+    assert.dom(CELL_VALUE).hasText("Zoe");
+    await click(`${VIEWER}refresh`);
+    assert.dom(`${VIEWER}refresh`).doesNotExist();
+    assert.strictEqual(this.params.get("sort_by"), "first");
+  });
+
+  test("links to a full CSV export when no rows are selected", async function (assert) {
+    await render(<template><DataTableViewer @dataTableId={{1}} /></template>);
+
+    const link = `${VIEWER}export`;
+    assert
+      .dom(link)
+      .hasClass("raw-link", "bypasses client-side routing for the download");
+    assert
+      .dom(link)
+      .hasAttribute(
+        "href",
+        `${BASE_PATH}/rows.csv`,
+        "downloads all rows for this table"
+      );
+    await click("tbody .workflows-data-table-viewer__checkbox");
+    assert
+      .dom(link)
+      .doesNotExist("does not imply the selection will be exported");
+  });
+
+  test("edits multiline text with Shift+Enter and saves with Enter", async function (assert) {
+    this.row.first = "First line\nSecond line";
+    await render(<template><DataTableViewer @dataTableId={{1}} /></template>);
+
+    await click(CELL_VALUE);
+    assert
+      .dom(`textarea${CELL_INPUT}`)
+      .hasValue(this.row.first, "keeps line breaks when editing");
+    await triggerKeyEvent(CELL_INPUT, "keydown", "Enter", { shiftKey: true });
+    assert.dom(CELL_INPUT).isFocused("Shift+Enter keeps the editor open");
+    await fillIn(CELL_INPUT, "First line\nUpdated line");
+    await triggerKeyEvent(CELL_INPUT, "keydown", "Enter");
+    assert.deepEqual(
+      this.savedData,
+      [{ first: "First line\nUpdated line" }],
+      "sends the complete value"
+    );
+  });
+
+  test("scrolls a wide table horizontally without losing the row id", async function (assert) {
+    this.row.first = "x".repeat(1000);
+    await render(
+      <template>
+        <div style="width: 500px">
+          <DataTableViewer @dataTableId={{1}} />
+        </div>
+      </template>
+    );
+
+    const scroller = find(`${VIEWER}scroll`);
+    const back = `${VIEWER}scroll-back`;
+    const forward = `${VIEWER}scroll-forward`;
+    const rowId = find(`tbody ${VIEWER}cell.--id`);
+    const start = rowId.getBoundingClientRect().left;
+    await waitUntil(() => find(forward));
+    assert.dom(back).isDisabled("starts at the first column");
+    assert.true(
+      find(CELL_VALUE).offsetWidth < scroller.clientWidth,
+      "long unbroken text wraps inside a column"
+    );
+    await click(forward);
+    await waitUntil(() => !find(back).disabled);
+    assert.true(scroller.scrollLeft > 0, "reveals later columns");
+    assert.true(
+      Math.abs(rowId.getBoundingClientRect().left - start) < 1,
+      "keeps the ID in view"
+    );
+    await click(back);
+    await waitUntil(() => scroller.scrollLeft === 0 && find(back).disabled);
+    assert
+      .dom(forward)
+      .isEnabled("can move forward again after returning to the start");
   });
 
   test("saves edits made to successive cells of a row", async function (assert) {
