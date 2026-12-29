@@ -21,12 +21,14 @@ require_relative "turbo_tests/flaky/failed_example"
 require_relative "turbo_tests/flaky/failures_logger_formatter"
 require_relative "turbo_tests/flaky/flaky_detector_formatter"
 require_relative "turbo_tests/flaky/manager"
+require_relative "turbo_tests/prefork"
 require_relative "turbo_tests/process_session"
 require_relative "turbo_tests/progress_formatter"
 require_relative "turbo_tests/reporter"
 require_relative "turbo_tests/runner"
 require_relative "turbo_tests/telemetry"
 require_relative "turbo_tests/verbose_formatter"
+require_relative "turbo_tests/worker_redis"
 
 RSpec.configure do |config|
   # this is an unusual config option because it is used by the formatter, not just the runner

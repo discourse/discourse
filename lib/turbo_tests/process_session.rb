@@ -60,22 +60,30 @@ module TurboTests
 
     private_class_method :groups_for, :signal
 
+    def self.attach(pid)
+      new(pid:)
+    end
+
     attr_reader :pid
 
-    def initialize(command:, env:, redirects: {})
-      # Only the command should load Bundler and any helpers in RUBYOPT.
+    def initialize(command: nil, env: nil, redirects: {}, pid: nil)
       @pid =
-        Process.spawn(
-          env,
-          RbConfig.ruby,
-          "--disable=gems,rubyopt",
-          "-e",
-          "Process.setsid; exec(*ARGV)",
-          "--",
-          *command,
-          in: File::NULL,
-          **redirects,
-        )
+        if pid
+          pid
+        else
+          # Only the command should load Bundler and any helpers in RUBYOPT.
+          Process.spawn(
+            env,
+            RbConfig.ruby,
+            "--disable=gems,rubyopt",
+            "-e",
+            "Process.setsid; exec(*ARGV)",
+            "--",
+            *command,
+            in: File::NULL,
+            **redirects,
+          )
+        end
       @waiter = Process.detach(@pid)
       @stopped = false
     end

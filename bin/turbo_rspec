@@ -144,6 +144,7 @@ success =
     profile: profile,
     retry_and_log_flaky_tests: retry_and_log_flaky_tests,
     ordered: ordered,
+    prefork: requires.empty?,
   ).run
 
 exit(success ? 0 : 1)

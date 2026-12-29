@@ -25,27 +25,11 @@ end
 
 # Parallel spec system
 if ENV["RAILS_ENV"] == "test" && ENV["TEST_ENV_NUMBER"]
-  if ENV["TEST_ENV_NUMBER"] == ""
-    n = 1
-  else
-    n = ENV["TEST_ENV_NUMBER"].to_i
-  end
+  n = ENV["TEST_ENV_NUMBER"].empty? ? 1 : ENV["TEST_ENV_NUMBER"].to_i
 
-  port = 10_000 + n
+  require_relative "../lib/turbo_tests/worker_redis"
+  redis = TurboTests::WorkerRedis.start(n:)
 
-  `rm -rf tmp/test_data_#{n} && mkdir -p tmp/test_data_#{n}/redis`
-  pid =
-    Process.spawn(
-      { "LD_PRELOAD" => nil },
-      "redis-server --dir tmp/test_data_#{n}/redis --port #{port}",
-      out: "/dev/null",
-    )
-
-  ENV["DISCOURSE_REDIS_PORT"] = port.to_s
+  ENV["DISCOURSE_REDIS_PORT"] = redis.port.to_s
   ENV["RAILS_DB"] = "discourse_test_#{n}"
-
-  at_exit do
-    Process.kill("SIGTERM", pid)
-    Process.wait
-  end
 end

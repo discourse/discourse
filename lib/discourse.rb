@@ -1123,8 +1123,8 @@ module Discourse
     # it may cause issues if bg threads in a v8 isolate randomly stop
     # working due to fork
     begin
-      # Skip warmup in development mode - it makes boot take ~2s longer
-      PrettyText.cook("warm up **pretty text**") if !Rails.env.development?
+      # Skip warmup in development and test - it makes boot take ~1-2s longer
+      PrettyText.cook("warm up **pretty text**") if !Rails.env.local?
     rescue => e
       Rails.logger.error("Failed to warm up pretty text: #{e}\n#{e.backtrace.join("\n")}")
     end

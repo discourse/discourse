@@ -121,6 +121,26 @@ RSpec.describe GlobalSetting do
       end
     end
   end
+
+  describe ".reset_redis_config!" do
+    it "clears the cached redis port so updated DISCOURSE_REDIS_PORT takes effect" do
+      original_port = ENV["DISCOURSE_REDIS_PORT"]
+      begin
+        ENV["DISCOURSE_REDIS_PORT"] = "16380"
+        GlobalSetting.reset_redis_config!
+        expect(GlobalSetting.redis_port).to eq("16380")
+        expect(GlobalSetting.redis_config[:port]).to eq("16380")
+
+        ENV["DISCOURSE_REDIS_PORT"] = "16381"
+        GlobalSetting.reset_redis_config!
+        expect(GlobalSetting.redis_port).to eq("16381")
+        expect(GlobalSetting.redis_config[:port]).to eq("16381")
+      ensure
+        ENV["DISCOURSE_REDIS_PORT"] = original_port
+        GlobalSetting.reset_redis_config!
+      end
+    end
+  end
 end
 
 RSpec.describe GlobalSetting::EnvProvider do

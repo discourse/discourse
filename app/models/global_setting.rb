@@ -181,6 +181,7 @@ class GlobalSetting
   def self.reset_redis_config!
     @config = nil
     @message_bus_config = nil
+    @redis_port_cache = nil
   end
 
   def self.get_redis_replica_host

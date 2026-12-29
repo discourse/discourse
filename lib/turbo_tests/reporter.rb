@@ -28,6 +28,7 @@ module TurboTests
 
     def initialize(start_time:, max_timings_count:)
       @formatters = []
+      @outputs = []
       @pending_examples = []
       @failed_examples = []
       @all_examples = []
@@ -40,6 +41,7 @@ module TurboTests
 
     def add(name, outputs)
       outputs.each do |output|
+        @outputs << output if !@outputs.include?(output)
         formatter_class =
           case name
           when "p", "progress"
@@ -129,6 +131,16 @@ module TurboTests
 
     def add_formatter(formatter)
       @formatters << formatter
+    end
+
+    def flush_outputs
+      @outputs.each { |output| output.flush if output.respond_to?(:flush) && !output.closed? }
+    end
+
+    def file_outputs
+      @outputs.select do |output|
+        output.is_a?(IO) && output != STDOUT && output != STDERR && !output.closed?
+      end
     end
 
     protected

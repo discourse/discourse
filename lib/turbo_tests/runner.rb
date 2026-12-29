@@ -26,12 +26,14 @@ module TurboTests
       fail_fast:,
       profile:,
       retry_and_log_flaky_tests:,
-      ordered:
+      ordered:,
+      prefork: true
     )
       @reporter = reporter
       @selectors = files.map { |selector| relative_path(selector) }
       @seed = seed
       @ordered = ordered
+      @prefork = prefork
       @fail_fast = fail_fast
       @profile = profile
       @retry_and_log_flaky_tests = retry_and_log_flaky_tests && !ordered
@@ -47,7 +49,6 @@ module TurboTests
       ids, startup_error = resolve_workers(files)
       prepare_queues(files:, ids:) unless startup_error
 
-      previous_signals = install_signal_handlers
       @telemetry&.record_start(seed: @seed, files: files)
       if @retry_and_log_flaky_tests
         Flaky::Manager.remove_flaky_tests
@@ -58,14 +59,27 @@ module TurboTests
       if startup_error
         infrastructure_error(startup_error)
       else
-        ids.each do |worker_id|
-          start_worker(worker_id)
-          break if @error
+        prefork = @prefork && Prefork.enabled?(ordered: @ordered, worker_count: ids.size)
+        if prefork
+          begin
+            Prefork.boot_environment!
+            @reporter.flush_outputs
+            Prefork.prepare_for_fork!
+          rescue StandardError, ScriptError => error
+            infrastructure_error(
+              "Could not preboot Rails for RSpec workers: #{error.class}: #{error.message}",
+            )
+          end
         end
-        handle_events
-        stop_workers
-        if !@error && !@interrupted && !@stopped_on_failure && unfinished_work?
-          infrastructure_error("RSpec workers finished with unclaimed work.")
+
+        if !@error
+          start_workers(ids, prefork:)
+          previous_signals = install_signal_handlers
+          handle_events
+          stop_workers
+          if !@error && !@interrupted && !@stopped_on_failure && unfinished_work?
+            infrastructure_error("RSpec workers finished with unclaimed work.")
+          end
         end
       end
       incomplete_run = report_incomplete
@@ -163,33 +177,82 @@ module TurboTests
       [[*@available.shift(files.size), "multisite"], nil]
     end
 
+    def start_workers(ids, prefork:)
+      if prefork
+        start_preforked_workers(ids)
+      else
+        ids.each do |worker_id|
+          start_worker(worker_id)
+          break if @error
+        end
+      end
+    end
+
+    def start_preforked_workers(ids)
+      spawned = []
+      open_channels = []
+      reporter_ios = @reporter.file_outputs
+
+      ids.each do |worker_id|
+        channel, child_channel = UNIXSocket.pair
+        pid =
+          Prefork.fork_worker(
+            worker_id:,
+            env: worker_env(worker_id),
+            channel:,
+            child_channel:,
+            close_ios: open_channels + reporter_ios,
+          )
+        open_channels << channel
+        spawned << [worker_id, channel, pid]
+      rescue SystemCallError => error
+        channel&.close
+        infrastructure_error("Could not start RSpec worker #{worker_id}: #{error.message}")
+        break
+      ensure
+        child_channel&.close
+      end
+    ensure
+      spawned.each do |worker_id, channel, pid|
+        attach_worker(worker_id:, channel:, process: ProcessSession.attach(pid))
+      end
+    end
+
     def start_worker(worker_id)
       channel, child_channel = UNIXSocket.pair
-      env = {
-        "TEST_ENV_NUMBER" => (worker_id unless @ordered || worker_id == "multisite"),
-        "RSPEC_SILENCE_FILTER_ANNOUNCEMENTS" => "1",
-      }
-      env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
-      env.merge!(@telemetry.env(worker_id)) if @telemetry
       process =
         ProcessSession.new(
-          env: env,
+          env: worker_env(worker_id),
           command: [RbConfig.ruby, File.join(__dir__, "worker.rb")],
           redirects: {
             3 => child_channel,
           },
         )
 
-      worker =
-        WorkerConnection.new(id: worker_id, file_order: [], channel: channel, process: process)
-      @workers << worker
-      @telemetry&.process_spawned(worker_id)
-      worker.reader = Thread.new { read_events(worker) }
+      attach_worker(worker_id:, channel:, process:)
     rescue SystemCallError => error
       channel&.close
       infrastructure_error("Could not start RSpec worker #{worker_id}: #{error.message}")
     ensure
       child_channel&.close
+    end
+
+    def worker_env(worker_id)
+      env = {
+        "TEST_ENV_NUMBER" => (worker_id unless @ordered || worker_id == "multisite"),
+        "RSPEC_SILENCE_FILTER_ANNOUNCEMENTS" => "1",
+      }
+      env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
+      env.merge!(@telemetry.env(worker_id)) if @telemetry
+      env
+    end
+
+    def attach_worker(worker_id:, channel:, process:)
+      worker =
+        WorkerConnection.new(id: worker_id, file_order: [], channel: channel, process: process)
+      @workers << worker
+      @telemetry&.process_spawned(worker_id)
+      worker.reader = Thread.new { read_events(worker) }
     end
 
     def read_events(worker)
