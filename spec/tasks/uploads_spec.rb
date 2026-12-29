@@ -206,20 +206,6 @@ RSpec.describe "tasks/uploads" do
             eq(true),
           )
         end
-
-        it "matches the security of optimized videos to their original uploads" do
-          SiteSetting.authorized_extensions += "|mp4"
-          post_3.topic.update!(archetype: "private_message", category: nil)
-          public_video = Fabricate(:optimized_video, upload: upload_1).optimized_upload
-          private_video = Fabricate(:optimized_video, upload: upload_2).optimized_upload
-          public_video.update!(secure: true)
-          [public_video, private_video].each { |upload| stub_upload(upload) }
-
-          invoke_task
-
-          expect(public_video.reload.secure).to eq(false)
-          expect(private_video.reload.secure).to eq(true)
-        end
       end
     end
   end

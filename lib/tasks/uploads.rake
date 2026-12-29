@@ -752,10 +752,6 @@ task "uploads:secure_upload_analyse_and_update" => :environment do
     # Also do this AFTER upload transaction complete so we don't end up with any
     # errors leaving access control in a bad state
     adjust_access_controls(all_upload_ids_changed)
-
-    Upload
-      .where(id: OptimizedVideo.select(:upload_id))
-      .find_each { |upload| upload.sync_optimized_videos_secure_status(upload.secure?) }
   end
   puts "", "", "Done!"
 end
