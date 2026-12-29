@@ -131,13 +131,13 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
       @kindTexts={{this.kindTexts}}
       @labelField="localized_name"
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{@onChange}}
       @options={{this.locales}}
-      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{this.value}}
       @valueField="value"

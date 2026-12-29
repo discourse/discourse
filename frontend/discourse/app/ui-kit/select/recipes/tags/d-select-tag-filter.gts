@@ -385,12 +385,12 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{this.lockedKeys}}
+      @markerIcon={{@markerIcon}}
       @maxLoaded={{this.siteSettings.max_tags_in_filter_list}}
       @maxVisibleChips={{@maxVisibleChips}}
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
       @searchIcon="magnifying-glass"
-      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selection}}

@@ -4,6 +4,7 @@ import Service from "@ember/service";
 import { clearRender, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { polyfillPromiseWithResolvers } from "discourse/polyfills";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
@@ -15,10 +16,14 @@ const OUTPUT = ".live-voice-settings__output-select";
 const NOISE_SUPPRESSION = ".live-voice-settings__noise-suppression-select";
 const QUALITY = ".live-voice-settings__quality-select";
 
-/** Runs `callback` as on Safari before 17.4, which has no `Promise.withResolvers`. */
-async function withoutPromiseWithResolvers(callback) {
+/**
+ * Runs `callback` as on Safari before 17.4, where core's polyfill supplies
+ * `Promise.withResolvers` in place of a native method.
+ */
+async function withPolyfilledPromiseWithResolvers(callback) {
   const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
   delete Promise.withResolvers;
+  polyfillPromiseWithResolvers();
   try {
     await callback();
   } finally {
@@ -94,10 +99,10 @@ module("Integration | Component | LiveVoiceSettingsModal", function (hooks) {
       .resolves(new MediaStream());
   });
 
-  test("renders on browsers without Promise.withResolvers", async function (assert) {
+  test("renders on browsers without a native Promise.withResolvers", async function (assert) {
     this.listing.resolve();
 
-    await withoutPromiseWithResolvers(() =>
+    await withPolyfilledPromiseWithResolvers(() =>
       render(<template><LiveVoiceSettingsModal @inline={{true}} /></template>)
     );
 

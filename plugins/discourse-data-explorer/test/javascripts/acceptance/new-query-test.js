@@ -7,6 +7,7 @@ import {
   publishToMessageBus,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 acceptance("New Query", function (needs) {
   needs.user();
@@ -189,6 +190,29 @@ acceptance("New Query", function (needs) {
     );
 
     await groups.selectRowByValue(41);
+    await fillIn(".query-new__manual-form [data-name='name'] input", "foo");
+    await click(".query-new__manual-form .btn-primary");
+
+    assert.deepEqual(
+      createParams.getAll("query[group_ids][]"),
+      ["41"],
+      "the selected groups are sent with the new query"
+    );
+  });
+
+  test("group access can be granted with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/plugins/discourse-data-explorer/queries/new");
+
+    const groups = dSelect(
+      ".query-new__manual-form [data-name='groupIds'] .query-group-select"
+    );
+    await groups.open();
+    assert
+      .dSelect(groups)
+      .hasOptions([41], "groups that cannot be granted access are not offered");
+
+    await groups.select(41);
     await fillIn(".query-new__manual-form [data-name='name'] input", "foo");
     await click(".query-new__manual-form .btn-primary");
 
@@ -463,6 +487,17 @@ acceptance("New Query - AI", function (needs) {
     assert
       .dom(".query-new__sql-editor .code-editor")
       .exists("the SQL is available behind its own tab");
+  });
+
+  test("offers only grantable groups for a generated query with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await generate("show me a value");
+
+    const groups = dSelect(".query-new__fields .query-group-select");
+    await groups.open();
+    assert
+      .dSelect(groups)
+      .hasOptions([41], "groups that cannot be granted access are not offered");
   });
 
   test("group access can be granted before saving a generated query", async function (assert) {
