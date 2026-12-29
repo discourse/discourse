@@ -99,6 +99,9 @@ module Email
     class MaxMimePartsExceededError < ProcessingError
     end
 
+    class MaxRecipientsExceededError < ProcessingError
+    end
+
     attr_reader :incoming_email
     attr_reader :raw_email
     attr_reader :mail
@@ -114,6 +117,8 @@ module Email
     # Bound the total number of MIME parts so a wide message can't monopolise
     # the mail worker.
     MAX_MIME_PARTS = 1_000
+
+    MAX_RECIPIENTS = 100
 
     def self.formats
       @formats ||= Enum.new(plaintext: 1, markdown: 2)
@@ -139,6 +144,9 @@ module Email
     end
 
     def process!
+      Email::Validator.ensure_valid_address_lists!(@mail)
+      ensure_bounded_recipient_list!
+
       return if is_blocked?
 
       id_hash = Digest::SHA1.hexdigest(@message_id)
@@ -148,7 +156,7 @@ module Email
         # do not create a new `IncomingEmail` record to avoid double ups.
         return if @incoming_email = IncomingEmail.find_by(message_id: @message_id)
 
-        Email::Validator.ensure_valid!(@mail)
+        Email::Validator.ensure_valid_date!(@mail)
 
         @from_email, @from_display_name, @from_email_substituted = parse_from_field(@mail)
         @from_user = User.find_by_email(@from_email)
@@ -411,11 +419,10 @@ module Email
     end
 
     def bounce_key
-      @bounce_key ||=
-        begin
-          verp = all_destinations.select { |to| to[/\+verp-\h{32}@/] }.first
-          verp && verp[/\+verp-(\h{32})@/, 1]
-        end
+      return @bounce_key if defined?(@bounce_key)
+
+      verp = all_destinations.select { |to| to[/\+verp-\h{32}@/] }.first
+      @bounce_key = verp && verp[/\+verp-(\h{32})@/, 1]
     end
 
     def email_log
@@ -927,11 +934,19 @@ module Email
     end
 
     def all_destinations
-      @all_destinations ||= [
+      @all_destinations ||= raw_destinations.uniq.lazy
+    end
+
+    def raw_destinations
+      @raw_destinations ||= [
         @mail.destinations,
         [@mail[:x_forwarded_to]].flatten.compact.map(&:decoded),
         [@mail[:delivered_to]].flatten.compact.map(&:decoded),
-      ].flatten.select(&:present?).uniq.lazy
+      ].flatten.select(&:present?)
+    end
+
+    def ensure_bounded_recipient_list!
+      raise MaxRecipientsExceededError if raw_destinations.size > MAX_RECIPIENTS
     end
 
     def destinations
@@ -1204,6 +1219,11 @@ module Email
         if embedded_email_raw.present?
           mail = Mail.new(embedded_email_raw)
           Email::Validator.ensure_valid_address_lists!(mail)
+
+          if raw_destinations.size + mail.destinations.size > MAX_RECIPIENTS
+            %i[to cc bcc].each { |field| mail[field] = nil }
+          end
+
           mail
         else
           nil
