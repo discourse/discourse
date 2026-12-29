@@ -127,6 +127,7 @@ RSpec.describe "Discourse Workflows" do
   end
 
   # parity: plugin-workflows.workflows.creates-workflow-condition-node
+  # parity: plugin-workflows.new.unsaved
   it "creates a workflow with condition node" do
     workflows_page.visit_index.click_create_first_workflow
     expect(editor_page).to have_empty_state_add_node

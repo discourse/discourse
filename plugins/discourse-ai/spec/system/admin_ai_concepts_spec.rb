@@ -309,6 +309,7 @@ describe "Admin AI concepts" do
     )
   end
 
+  # parity: plugin-ai.concepts.activity
   it "explores the concept activity treemap, details inspector, and group zoom" do
     SiteSetting.inferred_concepts_enabled = true
     model_name = DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment)

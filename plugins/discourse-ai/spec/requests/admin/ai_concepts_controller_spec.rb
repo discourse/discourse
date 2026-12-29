@@ -611,6 +611,7 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(response.parsed_body.dig("report", "data", "concepts")).to eq([])
     end
 
+    # parity: plugin-ai.concepts.activity.access.admin-only
     it "is an admin-only report" do
       sign_in(Fabricate(:moderator))
 
@@ -708,6 +709,7 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(concept_row(child_concept.id)["views"]).to eq(4)
     end
 
+    # parity: plugin-ai.concepts.activity.on-dashboard
     it "can be mounted on the admin dashboard with preset filters" do
       provider = DiscourseAi::InferredConcepts::ActivityDashboardProvider
       identifier = provider.identifier_for({ "group" => group.id, "metric" => "posts" })
