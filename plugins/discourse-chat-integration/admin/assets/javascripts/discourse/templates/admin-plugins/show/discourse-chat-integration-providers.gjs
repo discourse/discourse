@@ -128,7 +128,15 @@ export default class DiscourseChatIntegrationProviders extends Component {
 
   @action
   async navigateToProvider(provider) {
-    await this.router.refresh();
+    try {
+      await this.router.refresh();
+    } catch (error) {
+      // the list redirects to the first provider, which aborts the refresh
+      if (error?.name !== "TransitionAborted") {
+        throw error;
+      }
+    }
+
     this.router.transitionTo(
       "adminPlugins.show.discourse-chat-integration-providers.show",
       provider.name

@@ -497,18 +497,21 @@ acceptance("Chat Integration - new admin navigation", function (needs) {
   });
 
   test("a double-click sets a provider up once", async function (assert) {
+    const discord = { name: "discord", id: "discord", channels: [] };
+    let isSetUp = false;
     pretender.get(
       "/admin/plugins/discourse-chat-integration/providers.json",
       () =>
         jsonResponse({
-          enabled_providers: [],
-          disabled_providers: [{ name: "discord", id: "discord" }],
+          enabled_providers: isSetUp ? [discord] : [],
+          disabled_providers: isSetUp ? [] : [discord],
         })
     );
     pretender.post(
       "/admin/plugins/discourse-chat-integration/setup-provider",
       () => {
         assert.step("set up");
+        isSetUp = true;
         return jsonResponse({});
       }
     );
@@ -520,6 +523,7 @@ acceptance("Chat Integration - new admin navigation", function (needs) {
     await settled();
 
     assert.verifySteps(["set up"]);
+    assert.dom(".dialog-body").doesNotExist();
   });
 
   test("Slack's setup form leads its settings", async function (assert) {
