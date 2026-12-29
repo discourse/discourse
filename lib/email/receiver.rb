@@ -815,6 +815,8 @@ module Email
         end
       end
 
+      return from_header_address, from_header_name if destinations.any?(PostReplyKey)
+
       # extract proper sender when using mailman mailing list
       if mail[:x_mailman_version].present?
         address, name = Email::Receiver.extract_email_address_and_name_from_mailman(mail)
