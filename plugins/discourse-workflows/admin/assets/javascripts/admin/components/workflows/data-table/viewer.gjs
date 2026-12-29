@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { get } from "@ember/helper";
 import { action } from "@ember/object";
+import { trackedSet } from "@ember/reactive/collections";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import { ajax } from "discourse/lib/ajax";
@@ -48,6 +49,7 @@ export default class DataTableViewer extends Component {
   @tracked totalCount = 0;
   @tracked loadingRows = false;
   @tracked view = { filters: [], sort: null };
+  @tracked pendingView = null;
   @tracked needsRefresh = false;
   @tracked selectedRowIds = new Set();
   @tracked editingColumnIndex = null;
@@ -67,7 +69,7 @@ export default class DataTableViewer extends Component {
 
   #scroller;
   #requestId = 0;
-  #pendingSaves = new Set();
+  #pendingSaves = trackedSet();
 
   constructor() {
     super(...arguments);
@@ -79,13 +81,19 @@ export default class DataTableViewer extends Component {
   }
 
   get exportUrl() {
-    return getURL(`${this.apiBasePath}/rows.csv${queryString(this.view)}`);
+    return getURL(
+      `${this.apiBasePath}/rows.csv${queryString(this.currentView)}`
+    );
+  }
+
+  get currentView() {
+    return this.pendingView ?? this.view;
   }
 
   get exportAction() {
-    return attachmentDownloadStrategy() === "native"
-      ? undefined
-      : this.exportCsv;
+    if (this.#pendingSaves.size || attachmentDownloadStrategy() !== "native") {
+      return this.exportCsv;
+    }
   }
 
   get canLoadMore() {
@@ -93,7 +101,9 @@ export default class DataTableViewer extends Component {
   }
 
   get hasQuery() {
-    return this.view.filters.length > 0 || Boolean(this.view.sort);
+    return (
+      this.currentView.filters.length > 0 || Boolean(this.currentView.sort)
+    );
   }
 
   get rowCountLabel() {
@@ -140,7 +150,7 @@ export default class DataTableViewer extends Component {
         columnName,
         filter,
         onApply: (nextFilter) => {
-          const { filters } = this.view;
+          const { filters } = this.currentView;
           return this.updateView({
             filters: filter
               ? filters.map((item) => (item === filter ? nextFilter : item))
@@ -153,7 +163,8 @@ export default class DataTableViewer extends Component {
 
   @action
   updateView(changes) {
-    return this.#loadRows({ view: { ...this.view, ...changes } });
+    this.pendingView = { ...this.currentView, ...changes };
+    return this.#loadRows();
   }
 
   @action
@@ -163,8 +174,17 @@ export default class DataTableViewer extends Component {
 
   @action
   async exportCsv() {
+    const url = this.exportUrl;
+    const saves = await Promise.allSettled(this.#pendingSaves);
+    if (saves.some((save) => save.status === "rejected")) {
+      return;
+    }
+    if (attachmentDownloadStrategy() === "native") {
+      window.location.assign(url);
+      return;
+    }
     try {
-      await downloadBlob(this.exportUrl);
+      await downloadBlob(url);
     } catch {
       this.dialog.alert(i18n("generic_error"));
     }
@@ -400,12 +420,23 @@ export default class DataTableViewer extends Component {
       return;
     }
     try {
-      await ajax(`${this.apiBasePath}/columns/${oldName}/rename.json`, {
-        type: "PATCH",
-        data: { name: newName },
+      const result = await ajax(
+        `${this.apiBasePath}/columns/${oldName}/rename.json`,
+        {
+          type: "PATCH",
+          data: { name: newName },
+        }
+      );
+      this.dataTable = result.data_table;
+      this.rows = this.rows.map((row) => {
+        if (!Object.hasOwn(row, oldName)) {
+          return row;
+        }
+        const { [oldName]: value, ...rest } = row;
+        return { ...rest, [newName]: value };
       });
       this.#changeColumn(oldName, newName);
-      await this.#loadRows({ includeTable: true });
+      await this.#loadRows();
     } catch (e) {
       popupAjaxError(e);
     }
@@ -427,9 +458,10 @@ export default class DataTableViewer extends Component {
   }
 
   #usesColumn(name) {
-    return (
-      this.view.sort?.columnName === name ||
-      this.view.filters.some((filter) => filter.columnName === name)
+    return [this.view, this.pendingView].some(
+      (view) =>
+        view?.sort?.columnName === name ||
+        view?.filters.some((filter) => filter.columnName === name)
     );
   }
 
@@ -440,29 +472,33 @@ export default class DataTableViewer extends Component {
       }
       return newName ? { ...item, columnName: newName } : null;
     };
-    this.view = {
-      sort: update(this.view.sort),
-      filters: this.view.filters.map(update).filter(Boolean),
-    };
+    const updateView = ({ sort, filters }) => ({
+      sort: update(sort),
+      filters: filters.map(update).filter(Boolean),
+    });
+    this.view = updateView(this.view);
+    if (this.pendingView) {
+      this.pendingView = updateView(this.pendingView);
+    }
   }
 
-  async #loadRows({
-    view = this.view,
-    append = false,
-    includeTable = false,
-  } = {}) {
+  async #loadRows({ append = false, includeTable = false } = {}) {
     const requestId = ++this.#requestId;
+    const view = this.currentView;
     this.loadingRows = true;
     try {
       if (this.#pendingSaves.size) {
         await Promise.allSettled(this.#pendingSaves);
+      }
+      if (append && this.needsRefresh) {
+        return;
       }
       const query = queryString(view, append ? this.rows.length : 0);
       const [result, metadata] = await Promise.all([
         ajax(`${this.apiBasePath}/rows.json${query}`),
         includeTable && ajax(`${this.apiBasePath}.json`),
       ]);
-      if (requestId !== this.#requestId) {
+      if (requestId !== this.#requestId || (append && this.needsRefresh)) {
         return;
       }
       if (metadata) {
@@ -485,6 +521,7 @@ export default class DataTableViewer extends Component {
       }
     } finally {
       if (requestId === this.#requestId) {
+        this.pendingView = null;
         this.loadingRows = false;
       }
     }
@@ -539,8 +576,9 @@ export default class DataTableViewer extends Component {
               @action={{this.exportAction}}
               @href={{this.exportUrl}}
               @icon="download"
+              @immediate={{true}}
               @label={{if
-                this.view.filters.length
+                this.currentView.filters.length
                 "discourse_workflows.data_tables.export_filtered_csv"
                 "discourse_workflows.data_tables.export_csv"
               }}
@@ -565,12 +603,12 @@ export default class DataTableViewer extends Component {
         </div>
         {{#if this.hasQuery}}
           <QueryBar
-            @filters={{this.view.filters}}
+            @filters={{this.currentView.filters}}
             @needsRefresh={{this.needsRefresh}}
             @onChange={{this.updateView}}
             @onEditFilter={{this.openFilter}}
             @onRefresh={{this.refresh}}
-            @sort={{this.view.sort}}
+            @sort={{this.currentView.sort}}
           />
         {{/if}}
       </div>

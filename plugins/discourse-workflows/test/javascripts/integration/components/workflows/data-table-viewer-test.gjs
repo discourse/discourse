@@ -1,3 +1,4 @@
+import { next } from "@ember/runloop";
 import {
   blur,
   click,
@@ -11,13 +12,20 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import {
+  disableLoadMoreObserver,
+  enableLoadMoreObserver,
+} from "discourse/ui-kit/d-load-more";
 import DataTableViewer from "discourse/plugins/discourse-workflows/admin/components/workflows/data-table/viewer";
 
 const BASE_PATH = "/admin/plugins/discourse-workflows/data-tables/1";
@@ -63,8 +71,9 @@ module("Integration | Component | DataTableViewer", function (hooks) {
         },
       })
     );
-    pretender.get(`${BASE_PATH}/rows.json`, (request) => {
+    pretender.get(`${BASE_PATH}/rows.json`, async (request) => {
       this.params = new URL(request.url, location.origin).searchParams;
+      await this.pendingRows;
       return response({ rows: [this.row], count: 1 });
     });
     pretender.put(`${BASE_PATH}/rows/1.json`, async (request) => {
@@ -130,6 +139,91 @@ module("Integration | Component | DataTableViewer", function (hooks) {
     assert.strictEqual(this.params.size, 0);
   });
 
+  test("removing two filters before the first request finishes clears both", async function (assert) {
+    await renderViewerWithModal();
+    for (const column of ["first", "second"]) {
+      await columnAction(column, "filter-column");
+      await formKit().field("value").fillIn("Ada");
+      await formKit().submit();
+    }
+
+    const pending = Promise.withResolvers();
+    this.pendingRows = pending.promise;
+    find(`${VIEWER}remove-filter`).click();
+    await waitFor(`${VIEWER}scroll[aria-busy]`);
+    const firstRequest = this.params;
+    findAll(`${VIEWER}remove-filter`).at(-1).click();
+    await waitUntil(() => this.params !== firstRequest);
+    pending.resolve();
+    await settled();
+    assert.dom(`${VIEWER}query`).doesNotExist();
+  });
+
+  test("keeps the renamed column when a sort replaces the row reload", async function (assert) {
+    await renderViewerWithModal();
+    await columnAction("second", "sort-asc");
+    pretender.patch(`${BASE_PATH}/columns/first/rename.json`, () =>
+      response({
+        data_table: {
+          id: 1,
+          name: "Contacts",
+          columns: [
+            { name: "renamed", type: "string" },
+            { name: "second", type: "string" },
+          ],
+        },
+      })
+    );
+    const pending = Promise.withResolvers();
+    this.pendingRows = pending.promise;
+    this.row = { id: 1, renamed: "Ada" };
+    await click(`${VIEWER}col-name`);
+    await fillIn(`${VIEWER}col-name-input`, "renamed");
+    find(`${VIEWER}col-name-input`).blur();
+    await waitFor(`${VIEWER}scroll[aria-busy]`);
+    assert
+      .dom(CELL_VALUE)
+      .hasText("a", "keeps the value while the rows reload");
+    find(`${VIEWER}toggle-sort`).click();
+    await waitUntil(() => this.params.get("sort_direction") === "desc");
+    pending.resolve();
+    await settled();
+    assert.dom('th[data-column="renamed"]').exists();
+    assert.dom(CELL_VALUE).hasText("Ada");
+  });
+
+  test("does not append a page when a pending edit changes the sort order", async function (assert) {
+    const observations = stubIntersectionObserver();
+    const save = Promise.withResolvers();
+    this.pendingSave = save.promise;
+    pretender.get(`${BASE_PATH}/rows.json`, (request) => {
+      const offset = new URL(request.url, location.origin).searchParams.get(
+        "offset"
+      );
+      return response({ rows: [offset ? { id: 2 } : this.row], count: 2 });
+    });
+    await renderViewerWithModal();
+    await columnAction("first", "sort-asc");
+    await click(CELL_VALUE);
+    await fillIn(CELL_INPUT, "Zoe");
+    find(CELL_INPUT).blur();
+    await waitUntil(() => this.savedData.length === 1);
+    enableLoadMoreObserver();
+    try {
+      const loading = observations
+        .findLast(({ element }) => element.matches(".load-more-sentinel"))
+        .trigger();
+      await waitFor(`${VIEWER}scroll[aria-busy]`);
+      save.resolve();
+      await loading;
+      assert.dom(`${VIEWER}refresh`).exists();
+      assert.dom(`${VIEWER}row`).exists({ count: 1 });
+    } finally {
+      save.resolve();
+      disableLoadMoreObserver();
+    }
+  });
+
   test("changes the value control by column type and matches whole UTC days", async function (assert) {
     await renderViewerWithModal();
     await columnAction("id", "filter-column");
@@ -193,6 +287,29 @@ module("Integration | Component | DataTableViewer", function (hooks) {
     await click(`${VIEWER}refresh`);
     assert.dom(`${VIEWER}refresh`).doesNotExist();
     assert.strictEqual(this.params.get("sort_by"), "first");
+  });
+
+  test("exports only after the last cell edit is saved", async function (assert) {
+    const save = Promise.withResolvers();
+    this.pendingSave = save.promise;
+    await renderViewerWithModal();
+    sinon.stub(capabilities, "isPwa").value(true);
+    sinon.stub(HTMLAnchorElement.prototype, "click");
+    const download = sinon.stub(window, "fetch").callsFake(async () => {
+      assert.strictEqual(this.row.first, "Zoe");
+      return new Response("Zoe");
+    });
+    await click(CELL_VALUE);
+    await fillIn(CELL_INPUT, "Zoe");
+    find(CELL_INPUT).blur();
+    await waitUntil(() => this.savedData.length === 1);
+    find(`${VIEWER}export`).dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true })
+    );
+    await new Promise((resolve) => next(resolve));
+    save.resolve();
+    await settled();
+    assert.true(download.calledOnce);
   });
 
   test("links to a full CSV export when no rows are selected", async function (assert) {
