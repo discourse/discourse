@@ -53,7 +53,6 @@ export default class SheetLayerStore extends Service {
 
   willDestroy(): void {
     super.willDestroy();
-    this.#cancelInertUpdate();
     this.cleanupInert();
     this.#cleanupGlobalListeners();
   }
@@ -203,6 +202,7 @@ export default class SheetLayerStore extends Service {
 
   /** Restore the elements made inert by this store. */
   cleanupInert(): void {
+    this.#cancelInertUpdate();
     this.#boundary?.cleanup();
     this.#boundary = undefined;
   }

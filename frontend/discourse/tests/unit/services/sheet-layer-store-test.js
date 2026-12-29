@@ -350,6 +350,21 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       assert.verifySteps(["recover"], "a finished request is not replayed");
     });
 
+    test("cleanup cancels a pending focus recovery", function (assert) {
+      const outside = document.createElement("button");
+      view.before(outside);
+      store.flushInertOutside();
+      assert.true(outside.inert, "the modal initially covers the button");
+
+      run(() => {
+        store.recalculateInertOutside({ recoverFocus: true });
+        store.cleanupInert();
+      });
+
+      assert.false(outside.inert, "the button stays interactive after render");
+      assert.false(sheet.executeAutoFocusOnPresent.called, "focus stays put");
+    });
+
     test("a replacement sheet does not inherit pending focus recovery", function (assert) {
       run(() => {
         store.recalculateInertOutside({ recoverFocus: true });
