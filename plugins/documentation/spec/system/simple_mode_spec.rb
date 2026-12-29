@@ -78,6 +78,8 @@ describe "Documentation simple mode" do
       "[data-post-number='1'] .topic-meta-data .names > :not(.doc-simple-mode-editors)",
       visible: :visible,
     )
+    # hidden rather than replaced, so other plugins can still use the wrapper outlet
+    expect(page).to have_css("[data-post-number='1'] .names > .first", visible: :hidden)
     expect(page).to have_css(
       "[data-post-number='1'] .doc-simple-mode-editors__avatar-stack .doc-simple-mode-editors__avatar",
       count: 4,
