@@ -36,7 +36,10 @@ RSpec.describe "Suggested edits when users are removed" do
     end
 
     it "withdraws a suggestion when the target already has a pending one on the same post" do
-      kept = Fabricate(:suggested_edit, post: post, user: target_user)
+      upload = Fabricate(:upload)
+      raw = "An image ![image](#{upload.short_url})"
+      suggestion.update!(raw_suggestion: raw)
+      kept = Fabricate(:suggested_edit, post: post, user: target_user, raw_suggestion: raw)
 
       messages =
         MessageBus.track_publish("/suggested-edits/topic/#{post.topic_id}") do
@@ -47,6 +50,7 @@ RSpec.describe "Suggested edits when users are removed" do
 
       expect(suggestion.reload).to have_attributes(user_id: target_user.id, status: "withdrawn")
       expect(kept.reload).to be_pending
+      expect(upload.upload_references.pluck(:target_id)).to eq([kept.id])
     end
   end
 end

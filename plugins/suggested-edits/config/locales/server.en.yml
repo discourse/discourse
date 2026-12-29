@@ -19,6 +19,7 @@ en:
     errors:
       no_changes: "The suggestion must differ from the original post."
       no_selected_changes: "Select at least one valid change to apply."
+      cannot_apply_as_written: "This suggestion can no longer be applied as written."
       invalid_selected_changes: "One or more selected changes are invalid."
       not_pending: "This suggested edit is no longer pending."
       already_pending: "You already have a pending suggested edit for this post."

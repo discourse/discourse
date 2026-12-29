@@ -31,10 +31,7 @@ module SuggestedEdits
           .pluck(:id, :post_id)
           .to_h
 
-      SuggestedEdit.where(id: clashing.keys).update_all(
-        status: SuggestedEdit.statuses[:withdrawn],
-        updated_at: Time.zone.now,
-      )
+      SuggestedEdit.resolve_pending!(clashing.keys, status: :withdrawn)
       clashing.values
     end
     private_class_method :withdraw_clashing

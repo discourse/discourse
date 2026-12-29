@@ -26,10 +26,7 @@ class SuggestedEdits::Action::MarkOutdatedAsStale < Service::ActionBase
     return if !current_post
 
     outdated = pending_suggestions.includes(:edit_changes).reject { it.based_on?(current_post) }
-    pending_suggestions.where(id: outdated).update_all(
-      status: SuggestedEdit.statuses[:stale],
-      updated_at: Time.zone.now,
-    )
+    SuggestedEdit.resolve_pending!(outdated.map(&:id), status: :stale)
     outdated.to_h { [it.id, it.user_id] }
   end
 end

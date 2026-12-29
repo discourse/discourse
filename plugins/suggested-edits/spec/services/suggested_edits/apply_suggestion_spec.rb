@@ -144,6 +144,23 @@ RSpec.describe SuggestedEdits::ApplySuggestion do
       it { is_expected.to fail_a_policy(:suggestion_is_pending) }
     end
 
+    context "when the suggester has since been silenced" do
+      before { suggester.update!(silenced_till: 1.day.from_now) }
+
+      it "rejects the suggestion as written" do
+        expect { result }.not_to change { post.reload.raw }
+        expect(result).to fail_a_step(:apply_changes)
+        expect(suggestion.reload).to be_pending
+      end
+
+      it "allows a reworded edit attributed to the reviewer" do
+        params[:change_overrides] = { accepted_change_ids.first.to_s => "Line CUSTOM\n" }
+
+        expect(result).to run_successfully
+        expect(post.reload.last_editor_id).to eq(reviewer.id)
+      end
+    end
+
     context "when something changes between the checks and the edit" do
       def before_revising
         allow(SuggestedEdits::Action::ApplyChanges).to receive(
@@ -169,6 +186,13 @@ RSpec.describe SuggestedEdits::ApplySuggestion do
 
         expect_nothing_applied
         expect(suggestion.reload).to be_withdrawn
+      end
+
+      it "does not credit a suggester silenced during review" do
+        before_revising { suggester.update!(silenced_till: 1.day.from_now) }
+
+        expect_nothing_applied
+        expect(suggestion.reload).to be_pending
       end
 
       it "does not apply a suggestion that was revised" do
@@ -244,6 +268,30 @@ RSpec.describe SuggestedEdits::ApplySuggestion do
       end
     end
 
+    context "when the reviewer has reached the daily edit limit" do
+      before do
+        RateLimiter.enable
+        SiteSetting.max_edits_per_day = 1
+        reviewer.update!(trust_level: TrustLevel[1])
+        EditRateLimiter.new(reviewer).performed!
+      end
+
+      it "allows approval as written" do
+        suggester.update!(trust_level: TrustLevel[1])
+        EditRateLimiter.new(suggester).performed!
+
+        expect(result).to run_successfully
+      end
+
+      it "blocks a reworded edit" do
+        params[:change_overrides] = { accepted_change_ids.first.to_s => "Line CUSTOM\n" }
+
+        expect { result }.to raise_error(RateLimiter::LimitExceeded)
+        expect(suggestion.reload).to be_pending
+        expect(post.reload.raw).to eq("Line one\nLine two\nLine three\n")
+      end
+    end
+
     context "when everything is valid" do
       let(:messages) { MessageBus.track_publish("/suggested-edits/topic/#{topic.id}") { result } }
 
@@ -265,6 +313,31 @@ RSpec.describe SuggestedEdits::ApplySuggestion do
           { type: "suggested_edits_changed", pending_count: 0 },
           { type: "suggested_edit_resolved", suggestion_id: suggestion.id },
         )
+      end
+
+      it "preserves the suggester's reply draft and attachments" do
+        upload = Fabricate(:upload, user: suggester)
+        data = { reply: "Draft reply ![image](#{upload.short_url})" }.to_json
+        Draft.set(suggester, topic.draft_key, 0, data)
+
+        expect(result).to run_successfully
+        expect(Draft.get(suggester, topic.draft_key, 0)).to eq(data)
+        draft = Draft.find_by!(user: suggester, draft_key: topic.draft_key)
+        expect(draft.upload_references.pluck(:upload_id)).to eq([upload.id])
+      end
+
+      it "links accepted uploads to the post and releases both applied and stale references" do
+        SiteSetting.embedded_media_post_allowed_groups = suggest_group.id.to_s
+        SiteSetting.skip_review_media_groups = suggest_group.id.to_s
+        accepted = Fabricate(:upload, user: suggester)
+        other = Fabricate(:upload)
+        suggestion.update!(raw_suggestion: "#{post.raw}\n![lake|690x388](#{accepted.short_url})")
+        suggestion.replace_changes!
+        competing = Fabricate(:suggested_edit, post:, raw_suggestion: "![hill](#{other.short_url})")
+
+        expect(result).to run_successfully
+        expect(post.upload_references.pluck(:upload_id)).to eq([accepted.id])
+        expect(UploadReference.where(target: [suggestion, competing])).to be_empty
       end
 
       it "locks the post before the suggestion" do
@@ -341,6 +414,14 @@ RSpec.describe SuggestedEdits::ApplySuggestion do
 
       context "when overriding an accepted change" do
         let(:change_overrides) { { suggestion.edit_changes.first.id.to_s => "Line CUSTOM\n" } }
+
+        it "preserves the reviewer's reply draft" do
+          data = { reply: "My pending reply" }.to_json
+          Draft.set(reviewer, topic.draft_key, 0, data)
+
+          expect(result).to run_successfully
+          expect(Draft.get(reviewer, topic.draft_key, 0)).to eq(data)
+        end
 
         it "applies the new text and attributes it to the reviewer, crediting the suggester" do
           expect(result).to run_successfully

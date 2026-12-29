@@ -10,8 +10,7 @@ RSpec.describe "Suggested edits post edit hook" do
     SiteSetting.editing_grace_period = 0
   end
 
-  def create_suggestion
-    raw = "Suggested content here.\n"
+  def create_suggestion(raw = "Suggested content here.\n")
     suggestion =
       Fabricate(
         :suggested_edit,
@@ -29,7 +28,8 @@ RSpec.describe "Suggested edits post edit hook" do
   end
 
   it "marks outdated suggestions stale and bumps their updated_at" do
-    suggestion = create_suggestion
+    upload = Fabricate(:upload)
+    suggestion = create_suggestion("Suggested content ![image](#{upload.short_url})")
     suggestion.update_column(:updated_at, 1.hour.ago)
     original_updated_at = suggestion.updated_at
 
@@ -45,6 +45,7 @@ RSpec.describe "Suggested edits post edit hook" do
     )
     expect(post.reload.version).to be > suggestion.base_post_version
     expect(suggestion).to be_stale
+    expect(suggestion.upload_references).to be_empty
     expect(suggestion.updated_at).to be > original_updated_at
   end
 

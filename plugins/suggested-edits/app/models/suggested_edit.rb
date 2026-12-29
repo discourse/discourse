@@ -4,6 +4,7 @@ class SuggestedEdit < ActiveRecord::Base
   belongs_to :post
   belongs_to :user
   belongs_to :applied_by, class_name: "User", optional: true
+  has_many :upload_references, as: :target, dependent: :delete_all
   has_many :edit_changes,
            -> { order(:position) },
            class_name: "SuggestedEditChange",
@@ -24,6 +25,23 @@ class SuggestedEdit < ActiveRecord::Base
   validates :raw_suggestion, presence: true
   validates :base_post_version, presence: true
   validate :single_pending_suggestion_per_user, if: :pending?
+
+  after_save do
+    if saved_change_to_raw_suggestion? || saved_change_to_status?
+      upload_ids = pending? ? Upload.extract_upload_ids(raw_suggestion) : []
+      UploadReference.ensure_exist!(target: self, upload_ids:)
+    end
+  end
+
+  # Bulk updates skip the callback that releases a suggestion's uploads.
+  def self.resolve_pending!(ids, status:, at: Time.zone.now)
+    return if ids.empty?
+
+    transaction do
+      pending.where(id: ids).update_all(status:, updated_at: at)
+      UploadReference.where(target_type: name, target_id: ids).delete_all
+    end
+  end
 
   def self.pending_counts_by_topic(topic_ids)
     counts =

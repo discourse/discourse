@@ -11,6 +11,11 @@ class SuggestedEdits::Action::ApplyChanges < Service::ActionBase
 
   # Returns whether the changes were applied. If not, `post.errors` may say why.
   def call
+    if !reworded? && suggested_edit.user.silenced?
+      post.errors.add(:base, I18n.t("suggested_edits.errors.cannot_apply_as_written"))
+      return false
+    end
+
     resolved_suggestions = {}
 
     # `PostRevisor` publishes the edit once its own transaction is over, so this
@@ -23,7 +28,8 @@ class SuggestedEdits::Action::ApplyChanges < Service::ActionBase
           { raw: suggested_edit.raw_with(changes), edit_reason: edit_reason },
           expected_raw: post.raw,
           force_new_version: true,
-          bypass_rate_limiter: true,
+          keep_existing_draft: true,
+          bypass_rate_limiter: !reworded?,
           bypass_slow_mode: !guardian.affected_by_slow_mode?(post.topic),
           bypass_bump: SiteSetting.suggested_edits_silent_accept,
           suggested_edit: true,
@@ -69,7 +75,7 @@ class SuggestedEdits::Action::ApplyChanges < Service::ActionBase
     now = Time.zone.now
     others = SuggestedEdit.pending.where(post_id: post.id).where.not(id: current.id)
     resolved_suggestions = others.lock.pluck(:id, :user_id).to_h
-    others.update_all(status: SuggestedEdit.statuses[:stale], updated_at: now)
+    SuggestedEdit.resolve_pending!(resolved_suggestions.keys, status: :stale, at: now)
     current.update!(status: :applied, applied_by: guardian.user, applied_at: now)
 
     resolved_suggestions.merge(current.id => current.user_id)
@@ -82,6 +88,8 @@ class SuggestedEdits::Action::ApplyChanges < Service::ActionBase
 
   def allowed?(current)
     return false if !guardian.can_apply_suggested_edit?(current)
-    !reworded? || guardian.can_reword_suggested_edit?(current)
+    return guardian.can_reword_suggested_edit?(current) if reworded?
+
+    !current.user.silenced?
   end
 end

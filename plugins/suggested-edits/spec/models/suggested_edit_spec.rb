@@ -22,6 +22,22 @@ RSpec.describe SuggestedEdit do
     end
   end
 
+  describe "upload references" do
+    it "keeps only the uploads in the latest pending text" do
+      original = Fabricate(:upload)
+      replacement = Fabricate(:upload)
+      suggestion = Fabricate(:suggested_edit, raw_suggestion: "![old](#{original.short_url})")
+
+      expect(suggestion.upload_references.pluck(:upload_id)).to eq([original.id])
+
+      suggestion.update!(raw_suggestion: "![new](#{replacement.short_url})")
+      expect(suggestion.upload_references.pluck(:upload_id)).to eq([replacement.id])
+
+      suggestion.dismissed!
+      expect(suggestion.upload_references).to be_empty
+    end
+  end
+
   describe "validations" do
     it "rejects a second pending suggestion for the same post and user" do
       Fabricate(:suggested_edit, post: post, user: user, status: :pending)
