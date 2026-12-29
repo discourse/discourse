@@ -27,11 +27,7 @@ describe EmailToken, ".confirm" do
     begin
       threads << Thread.new do
         pool.with_connection do
-          outcomes << EmailToken.confirm(
-            token.token,
-            scope: EmailToken.scopes[:email_login],
-            invalidate_unverified_password: true,
-          )
+          outcomes << EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])
         end
       rescue => error
         outcomes << error
