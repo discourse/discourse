@@ -37,6 +37,19 @@ module DiscourseAi
           error_response(e.message)
         end
 
+        def approval_parameters
+          redacted = self.class.redacted_approval_parameters.map(&:to_s)
+          return super if redacted.blank?
+
+          super.map do |param|
+            if redacted.include?(param[:label].to_s) && param[:value].present?
+              { label: param[:label], value: "[FILTERED]" }
+            else
+              param
+            end
+          end
+        end
+
         def invoke
           approval_error || access_error || perform(mcp_arguments, actor_guardian)
         rescue Discourse::InvalidAccess
