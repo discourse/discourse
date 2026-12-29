@@ -145,7 +145,6 @@ export default class UpsertCategorySettings extends Component {
     <@form.Section @title={{i18n "category.settings_sections.email"}}>
       {{#if this.emailInEnabled}}
         <@form.Field
-          @description={{i18n "category.email_in_tooltip"}}
           @format="max"
           @name="email_in"
           @title={{i18n "category.email_in"}}

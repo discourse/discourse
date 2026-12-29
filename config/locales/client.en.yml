@@ -5981,7 +5981,7 @@ en:
       pending_permission_change_alert: "You haven't added %{group} to this category; click this button to add them."
       images: "Appearance"
       email_in: "Custom incoming email address:"
-      email_in_tooltip: "You can separate multiple email addresses with the | character. If emails arrive through a mailing list, such as a Google Group or Mailman list, add its address so that posts are attributed to the original sender. Only add mailing lists you trust."
+      email_in_tooltip: "You can separate multiple email addresses with the | character."
       email_in_allow_strangers: "Accept emails from anonymous users with no accounts"
       email_in_disabled: "Posting new topics via email is disabled. To enable posting new topics via email, enable the <a href='%{setting_url}'>'email in'</a> setting."
       mailinglist_mirror: "Category mirrors a mailing list"
@@ -9030,7 +9030,7 @@ en:
             email: Email
             incoming_email: "Custom incoming email address"
             incoming_email_placeholder: "enter email address"
-            incoming_email_tooltip: "You can separate multiple email addresses with the | character. If emails arrive through a mailing list, such as a Google Group or Mailman list, add its address so that posts are attributed to the original sender. Only add mailing lists you trust."
+            incoming_email_tooltip: "You can separate multiple email addresses with the | character."
             visibility_levels:
               title: "Who can see this group?"
               public: "Everyone"
