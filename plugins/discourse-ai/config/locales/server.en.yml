@@ -550,6 +550,7 @@ en:
         list_themes: "List themes"
         get_theme: "Get theme"
         list_categories: "List categories"
+        read_post: "Read post"
         get_post_replies: "Get post replies"
         get_topic_view_stats: "Get topic view stats"
         list_latest_posts: "List latest posts"

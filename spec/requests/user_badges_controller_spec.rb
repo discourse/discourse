@@ -204,9 +204,12 @@ RSpec.describe UserBadgesController do
     end
 
     it "keeps the no-limit default above the explicit limit cap" do
-      51.times { Fabricate(:user_badge, badge: badge, user: Fabricate(:trust_level_2)) }
+      multi_badge = Fabricate(:badge, multiple_grant: true)
+      51.times do |seq|
+        Fabricate(:user_badge, badge: multi_badge, user: trusted_user, granted_by: admin, seq:)
+      end
 
-      get "/user_badges.json", params: { badge_id: badge.id }
+      get "/user_badges.json", params: { badge_id: multi_badge.id }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["user_badge_info"]["user_badges"].length).to eq(51)

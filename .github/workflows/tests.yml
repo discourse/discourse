@@ -346,16 +346,16 @@ jobs:
           RAILS_DB: discourse_theme_test
           DISCOURSE_DEV_DB: discourse_theme_test
           DISCOURSE_REDIS_PORT: "6381"
-          QUNIT_PARALLEL: 2
+          QUNIT_PARALLEL: 6
           DEPRECATION_REPORT_GROUP: frontend-themes
         run: |
           mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
           dbus-daemon --system --fork 2>/dev/null || true
           bus_addr=$(dbus-daemon --session --fork --print-address 2>/dev/null)
           export DBUS_SESSION_BUS_ADDRESS="$bus_addr"
-          createdb "$RAILS_DB"
+          createdb --maintenance-db=postgres --template=discourse_test "$RAILS_DB"
           redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-          bin/rake db:migrate themes:qunit_all_official
+          bin/rake themes:qunit_all_official
 
       # Drop node_modules to match production
       - name: Remove node_modules
