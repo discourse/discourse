@@ -674,8 +674,9 @@ export default {
           }
 
           const groupExtra = {
-            group: "chat",
-            groupLabel: i18n("chat.command_center.group"),
+            group: "chat_messages",
+            groupLabel: i18n("chat.command_center.messages_group"),
+            lowPriority: true,
             modes: ["default"],
           };
 

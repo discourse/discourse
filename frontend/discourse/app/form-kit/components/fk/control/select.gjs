@@ -8,6 +8,7 @@ import FKSelectNative, {
 } from "discourse/form-kit/components/fk/control/select-native";
 import deprecated from "discourse/lib/deprecated";
 import { makeArray } from "discourse/lib/helpers";
+import { SELECT_CONTROLS_UPGRADE_URL } from "discourse/lib/select-kit-modify-class-deprecation";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { recordOf, selectOption } from "discourse/ui-kit/select/select-engine";
@@ -163,6 +164,7 @@ export default class FKControlSelect extends FKBaseControl {
       {
         id: "discourse.legacy-select.form-kit-option-yield",
         since: "2026.12",
+        url: SELECT_CONTROLS_UPGRADE_URL,
       }
     );
     return { Option };
@@ -266,6 +268,8 @@ export default class FKControlSelect extends FKBaseControl {
         @disabled={{@field.disabled}}
         @id={{@field.id}}
         @invalid={{if @field.error true false}}
+        @maximum={{@maximum}}
+        @minimum={{@minimum}}
         @multiple={{if @multiple true false}}
         @noneOption={{this.noneOption}}
         @onChange={{this.handleChange}}
@@ -291,6 +295,8 @@ export default class FKControlSelect extends FKBaseControl {
         @invalid={{if @field.error true false}}
         @labelField={{this.labelField}}
         @load={{@load}}
+        @maximum={{@maximum}}
+        @minimum={{@minimum}}
         @multiple={{@multiple}}
         @noneOption={{this.noneOption}}
         @onChange={{this.handleChange}}
@@ -307,7 +313,7 @@ export default class FKControlSelect extends FKBaseControl {
         @content={{this.legacyOptions}}
         @id={{@field.id}}
         @onChange={{this.handleChange}}
-        @options={{hash disabled=@field.disabled}}
+        @options={{hash disabled=@field.disabled maximum=@maximum}}
         @value={{this.value}}
       />
     {{else}}

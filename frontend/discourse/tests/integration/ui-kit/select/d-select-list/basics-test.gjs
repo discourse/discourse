@@ -173,6 +173,37 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
     });
 
+    test("DSelectList keeps its hint over the rows it belongs to while a search loads", async function (assert) {
+      const gated = gatedLoader();
+      await render(
+        <template>
+          <DSelectList
+            @load={{gated.load}}
+            @texts={{hash ariaLabel="Fruit" typeHint="Pick a fruit"}}
+          />
+        </template>
+      );
+
+      assert.dom(".d-select__type-hint").hasText("Pick a fruit");
+
+      gated.hold();
+      await dSelect().search("an", { settle: false });
+      assert.dom("[role='option']").exists("the old rows stay while it loads");
+      assert
+        .dom(".d-select__type-hint")
+        .hasText("Pick a fruit", "the hint stays with them");
+      await dSelect().waitForLoadingList();
+      assert
+        .dom(".d-select__skeleton-filler")
+        .doesNotExist("a list draws no filler bars");
+
+      gated.release();
+      await settled();
+      assert
+        .dom(".d-select__type-hint")
+        .doesNotExist("the typed search's rows have no hint");
+    });
+
     test("DSelectList tells the item block which row is the create row", async function (assert) {
       const createOption = (filter) => ({ id: `new:${filter}`, name: filter });
       await render(

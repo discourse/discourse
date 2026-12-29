@@ -25,28 +25,36 @@ module DiscourseAi::Completions
       @pending_reasonings = []
       @has_first_summary_part = false
       @response_output_items = []
+      @message_phases_by_id = {}
+      @message_phases_by_index = {}
+      @current_message_phase = nil
+      @streamed_tools = {}
       @emitted_response_output_items = false
     end
 
+    def incomplete?
+      %w[incomplete failed].include?(@status)
+    end
+
     def output_limit_reached
-      @stop_reason == "max_output_tokens"
+      %w[max_output_tokens max_messages].include?(@stop_reason)
     end
 
     # @param json [Hash] full JSON response from responses.create / retrieve
-    # @return [Array<String,ToolCall>] pieces in the order they were produced
+    # @return [Array<String,ToolCall,Thinking>] pieces in the order they were produced
     def process_message(json)
       json = normalize_provider_payload(json)
+      response = json[:response] || json
       result = []
-
       pending_reasonings = []
 
-      output = json[:output] || []
-      @response_output_items = output.deep_dup
+      @emitted_response_output_items = false
+      update_stop_reason(response)
+      @response_output_items = response[:output] || []
+      calls = completed_tool_calls
 
-      output.each do |item|
-        type = item[:type]
-
-        case type
+      @response_output_items.each do |item|
+        case item[:type]
         when "reasoning"
           if @output_thinking
             thinking = build_thinking_from_reasoning(item)
@@ -54,34 +62,41 @@ module DiscourseAi::Completions
             result << thinking
           end
         when "function_call"
-          result << build_tool_call_from_item(item)
+          pending_reasonings.clear
+          call = calls.delete(item[:call_id])
+          result << call if call
         when "web_search_call"
           if @output_thinking
             result << build_native_tool_thinking(item, include_provider_info: true)
           end
         when "message"
+          next if commentary_item?(item)
           text = extract_text(item)
-          attach_message_id_to_reasonings(pending_reasonings, item[:id])
+          attach_message_metadata_to_reasonings(pending_reasonings, item)
           result << text if text
         end
       end
 
-      update_stop_reason(json[:response] || json)
+      if @output_thinking && (thinking = build_response_output_items_thinking)
+        result << thinking
+      end
+
       update_usage(json)
       result
     end
 
     # @param json [Hash] a single streamed event, already parsed from ND-JSON
-    # @return [String, ToolCall, nil] only when a complete chunk is ready
+    # @return [String, ToolCall, Thinking, Array<ToolCall>, nil] only when a complete chunk is ready
     def process_streamed_message(json)
       json = normalize_provider_payload(json)
       rval = nil
       event_type = json[:type]
+      return if @status
 
       case event_type
       when "response.output_text.delta"
         delta = json[:delta]
-        rval = delta if !delta.empty?
+        rval = delta if delta && !delta.empty? && message_phase(json) != "commentary"
       when "response.reasoning_summary_part.added"
         rval = build_partial_reasoning_delta(json, prefix: "\n\n") if @has_first_summary_part
       when "response.reasoning_summary_text.delta"
@@ -90,35 +105,59 @@ module DiscourseAi::Completions
         @has_first_summary_part = true
       when "response.output_item.added"
         item = json[:item]
-        if item
-          if item[:type] == "function_call"
-            handle_tool_stream(:start, item) { |finished| rval = finished }
-          elsif item[:type] == "reasoning" && @output_thinking
-            register_reasoning_context(item)
-          end
+        case item&.dig(:type)
+        when "function_call"
+          start_tool_stream(item)
+        when "message"
+          @current_message_phase = item[:phase]
+          register_message_phase(json, item)
+        when "reasoning"
+          @has_first_summary_part = false
+          @reasoning_contexts[item[:id]] = +"" if @output_thinking
         end
       when "response.function_call_arguments.delta"
-        delta = json[:delta]
-        handle_tool_stream(:progress, delta) { |finished| rval = finished } if delta
+        if @tool && (delta = json[:delta])
+          @tool_arguments << delta
+          @streaming_parser << delta if @streaming_parser
+          rval = current_tool_progress
+        end
       when "response.output_item.done"
         item = json[:item]
-        if item
-          track_response_output_item(item)
-          if item[:type] == "function_call"
-            handle_tool_stream(:done, item) { |finished| rval = finished }
-          elsif item[:type] == "reasoning" && @output_thinking
-            return finalize_reasoning_context(item)
-          elsif item[:type] == "web_search_call" && @output_thinking
-            return build_native_tool_thinking(item)
-          elsif item[:type] == "message"
-            attach_message_id_to_pending_stream_reasonings(item[:id])
+        return unless item
+
+        case item[:type]
+        when "function_call"
+          @pending_reasonings.clear
+          if @tool && @tool.id == item[:call_id]
+            item[:arguments] = @tool_arguments if item[:arguments].blank?
+            @streamed_tools[@tool.id] = @tool
           end
+          @tool = nil
+        when "reasoning"
+          rval = finalize_reasoning_context(item) if @output_thinking
+        when "web_search_call"
+          rval = build_native_tool_thinking(item) if @output_thinking
+        when "message"
+          phase = message_phase(json, item)
+          item[:phase] = phase if phase
+          register_message_phase(json, item)
+          unless commentary_item?(item)
+            attach_message_metadata_to_reasonings(@pending_reasonings, item)
+          end
+          @current_message_phase = nil
         end
-      when "response.completed"
-        track_completed_response(json[:response])
+        @response_output_items << item
+      when "error"
+        @status = @stop_reason = "failed"
+      when "response.completed", "response.incomplete", "response.failed"
+        response = json[:response] || json
+        update_stop_reason(response, event_type: event_type)
+        if @status == "completed"
+          track_completed_response(response)
+          rval = completed_tool_calls.values.presence
+        end
       end
 
-      update_stop_reason(json[:response] || json)
       update_usage(json)
       rval
     end
@@ -140,19 +179,38 @@ module DiscourseAi::Completions
     end
 
     def finish
-      rval = []
-      if @tool
-        process_arguments
-        rval << @tool
-        @tool = nil
+      unless @status
+        @status = "failed"
+        @stop_reason = "unexpected_eof"
       end
-      if @output_thinking && (thinking = build_response_output_items_thinking)
-        rval << thinking
-      end
-      rval
+      return [] if incomplete? || @tool || !@output_thinking
+      [build_response_output_items_thinking].compact
     end
 
     private
+
+    def register_message_phase(event, item)
+      @message_phases_by_id[item[:id]] = item[:phase] if item[:id]
+      @message_phases_by_index[event[:output_index]] = item[:phase] if event[:output_index]
+    end
+
+    def message_phase(event, item = nil)
+      id = item&.dig(:id) || event[:item_id]
+      index = event[:output_index]
+      phase = item&.dig(:phase) || event[:phase]
+      return phase if phase
+      return @message_phases_by_id[id] if @message_phases_by_id.key?(id)
+      return @message_phases_by_index[index] if @message_phases_by_index.key?(index)
+      @current_message_phase
+    end
+
+    def commentary_item?(item)
+      item[:type] == "message" && item[:phase] == "commentary"
+    end
+
+    def final_message_item?(item)
+      item[:type] == "message" && item[:phase] != "commentary"
+    end
 
     def extract_text(message_item)
       (message_item[:content] || [])
@@ -161,17 +219,15 @@ module DiscourseAi::Completions
         .join
     end
 
-    def build_thinking_from_reasoning(item)
+    def build_thinking_from_reasoning(item, summary: nil)
       provider_payload = {
         reasoning_id: item[:id],
         encrypted_content: item[:encrypted_content],
       }.compact
 
-      summary_text = (item.dig(:summary) || []).map { |s| s[:text].to_s }.join("\n\n")
-
-      # worth considering if we return multiple Thinking objects for each summary part?
+      summary ||= (item[:summary] || []).map { |part| part[:text].to_s }.join("\n\n")
       Thinking.new(
-        message: summary_text,
+        message: summary,
         partial: false,
         provider_info: {
           PROVIDER_KEY => provider_payload,
@@ -179,25 +235,44 @@ module DiscourseAi::Completions
       )
     end
 
-    def build_tool_call_from_item(item)
-      call_id = item[:call_id]
-      item_id = item[:id]
-      name = item[:name]
-      arguments = item[:arguments] || ""
-      params = ToolArgumentsParser.parse(arguments)
-
-      ToolCall.new(
-        id: call_id,
-        name: name,
-        parameters: params,
-        provider_data: {
-          PROVIDER_KEY => { id: item_id, call_id: call_id }.compact,
-        },
-      )
+    # Wait for the terminal response before executing calls: it contains the
+    # definitive item order and can add sources to previously streamed searches.
+    def completed_tool_calls
+      return {} if incomplete? || !contains_function_call?
+      has_reasoning = @response_output_items.any? { |item| item[:type] == "reasoning" }
+      preceding = []
+      calls = {}
+      @response_output_items.each do |item|
+        if item[:type] == "function_call"
+          if item[:status].blank? || item[:status] == "completed"
+            id = item[:call_id]
+            data = item.slice(:id, :call_id).compact
+            # The first call also carries the bot's merged thinking. An empty
+            # prefix prevents it from borrowing a later call's reasoning.
+            data[:preceding_items] = preceding if preceding.present? ||
+              (calls.empty? && has_reasoning)
+            tool = @streamed_tools[id] || ToolCall.new(id: id, name: item[:name])
+            tool.parameters = ToolArgumentsParser.parse(item[:arguments])
+            tool.provider_data = { PROVIDER_KEY => data }
+            tool.partial = false
+            calls[id] = tool
+          end
+          preceding = []
+        elsif item[:type] == "reasoning" || native_tool_item?(item) || commentary_item?(item)
+          preceding << item
+        end
+      end
+      calls
     end
 
     def build_native_tool_thinking(item, include_provider_info: false)
-      provider_info = include_provider_info ? response_output_items_provider_info : {}
+      provider_info =
+        if include_provider_info && !@emitted_response_output_items && replayable_output_items?
+          @emitted_response_output_items = true
+          response_output_items_provider_info
+        else
+          {}
+        end
 
       Thinking.new(message: native_tool_summary(item), partial: false, provider_info: provider_info)
     end
@@ -207,24 +282,37 @@ module DiscourseAi::Completions
     end
 
     def build_response_output_items_thinking
-      return if @response_output_items.blank? || @emitted_response_output_items
-      return if !@response_output_items.any? { |item| native_tool_item?(item) }
+      return if @emitted_response_output_items || !replayable_output_items?
 
       @emitted_response_output_items = true
       Thinking.new(message: nil, partial: false, provider_info: response_output_items_provider_info)
+    end
+
+    def replayable_output_items?
+      return false if incomplete? || @response_output_items.blank? || contains_function_call?
+      return true if @response_output_items.any? { |item| native_tool_item?(item) }
+
+      @response_output_items.any? { |item| commentary_item?(item) } &&
+        @response_output_items.any? { |item| final_message_item?(item) }
     end
 
     def response_output_items_provider_info
       { PROVIDER_KEY => { output_items: @response_output_items } }
     end
 
-    def track_response_output_item(item)
-      @response_output_items << item.deep_dup
+    def track_completed_response(response)
+      output = response[:output]
+      return if output.blank?
+      output.each_with_index do |item, index|
+        next unless item[:type] == "message" && item[:phase].blank?
+        phase = @message_phases_by_id[item[:id]] || @message_phases_by_index[index]
+        item[:phase] = phase if phase
+      end
+      @response_output_items = output
     end
 
-    def track_completed_response(response)
-      output = response&.dig(:output)
-      @response_output_items = output.deep_dup if output.present?
+    def contains_function_call?
+      @response_output_items.any? { |item| item[:type] == "function_call" }
     end
 
     def native_tool_item?(item)
@@ -249,55 +337,21 @@ module DiscourseAi::Completions
       end
     end
 
-    def handle_tool_stream(event_type, json)
-      if event_type == :start
-        start_tool_stream(json)
-      elsif event_type == :progress
-        @streaming_parser << json if @streaming_parser
-        yield current_tool_progress
-      elsif event_type == :done
-        @tool_arguments << json[:arguments].to_s
-        process_arguments
-        finished = @tool
-        @tool = nil
-        yield finished
-      end
-    end
-
-    def start_tool_stream(data)
-      call_id = data[:call_id]
-      item_id = data[:id]
-      name = data[:name]
-
-      @tool_arguments = +""
-      @tool =
-        ToolCall.new(
-          id: call_id,
-          name: name,
-          provider_data: {
-            PROVIDER_KEY => { id: item_id, call_id: call_id }.compact,
-          },
-        )
+    def start_tool_stream(item)
+      @tool_arguments = item[:arguments].to_s.dup
+      @tool = ToolCall.new(id: item[:call_id], name: item[:name])
       @streaming_parser = JsonStreamingTracker.new(self) if @partial_tool_calls
+      @has_new_data = false
     end
 
-    # Parse accumulated @tool_arguments once we have a complete JSON blob
-    def process_arguments
-      return if @tool_arguments.to_s.empty?
-      parsed = ToolArgumentsParser.parse(@tool_arguments)
-      @tool.parameters = parsed
-      @tool.partial = false
-      @tool_arguments = nil
-    rescue JSON::ParserError
-      # leave arguments empty; caller can decide how to handle
-    end
-
-    def update_stop_reason(response)
-      if response[:status] == "incomplete"
-        @stop_reason = response.dig(:incomplete_details, :reason)
-      elsif response[:status] == "completed"
-        @stop_reason = "completed"
-      end
+    def update_stop_reason(response, event_type: nil)
+      @status = response[:status] || event_type&.delete_prefix("response.")
+      @stop_reason =
+        if @status == "incomplete"
+          response.dig(:incomplete_details, :reason).presence || "incomplete"
+        else
+          @status
+        end
     end
 
     def update_usage(json)
@@ -321,61 +375,30 @@ module DiscourseAi::Completions
       return unless @output_thinking
 
       delta = json[:delta]
-      context = @reasoning_contexts[json[:item_id]]
-      if context
-        delta = prefix + delta.to_s if prefix
-        context[:summary] << delta.to_s
-      end
-
+      delta = prefix + delta.to_s if prefix
+      @reasoning_contexts[json[:item_id]]&.concat(delta.to_s)
       Thinking.new(message: delta, partial: true)
     end
 
-    def register_reasoning_context(item)
-      @reasoning_contexts[item[:id]] ||= { summary: +"", encrypted_content: nil, thinking: nil }
-    end
-
     def finalize_reasoning_context(item)
-      context = @reasoning_contexts.delete(item[:id]) || { summary: +"", thinking: nil }
-      summary = context[:summary].presence || item.dig(:summary, 0, :text).to_s || +""
-
-      thinking =
-        Thinking.new(
-          message: summary,
-          partial: false,
-          provider_info: {
-            PROVIDER_KEY => {
-              reasoning_id: item[:id],
-              encrypted_content: item[:encrypted_content],
-            }.compact,
-          },
-        )
-
-      context[:thinking] = thinking
-      @pending_reasonings << context
+      summary = @reasoning_contexts.delete(item[:id]).presence
+      thinking = build_thinking_from_reasoning(item, summary: summary)
+      @pending_reasonings << thinking
       thinking
     end
 
-    def attach_message_id_to_reasonings(queue, message_id)
-      return if queue.empty? || message_id.blank?
+    def attach_message_metadata_to_reasonings(queue, item)
+      return if queue.empty?
+      return if item[:id].blank? && item[:phase].blank?
 
-      queue.each { |thinking| assign_message_id(thinking, message_id) }
-
+      queue.each { |thinking| assign_message_metadata(thinking, item) }
       queue.clear
     end
 
-    def attach_message_id_to_pending_stream_reasonings(message_id)
-      return if @pending_reasonings.empty? || message_id.blank?
-
-      while (context = @pending_reasonings.first)
-        break unless context[:thinking]
-        assign_message_id(context[:thinking], message_id)
-        @pending_reasonings.shift
-      end
-    end
-
-    def assign_message_id(thinking, message_id)
+    def assign_message_metadata(thinking, item)
       data = thinking.provider_info[PROVIDER_KEY] ||= {}
-      data[:next_message_id] = message_id
+      data[:next_message_id] = item[:id] if item[:id].present?
+      data[:next_message_phase] = item[:phase] if item[:phase].present?
     end
   end
 end

@@ -2,11 +2,13 @@ import {
   click,
   fillIn,
   focus,
+  getSettledState,
   rerender,
   settled,
   triggerKeyEvent,
   waitUntil,
 } from "@ember/test-helpers";
+import { getPendingWaiterState } from "@ember/test-waiters";
 import DSelectDOM, {
   type DSelectChipRead,
   type DSelectMessageKind,
@@ -14,6 +16,9 @@ import DSelectDOM, {
   type DSelectScope,
   type DSelectTarget,
 } from "discourse/tests/helpers/ui-kit/select/d-select-dom";
+
+/** The waiter that tracks a select's pending load, which `settledWhileLoading` doesn't wait for. */
+const LOAD_WAITER = "ember-async-data";
 
 /** The chip surface each removal model removes from, as failures name it. */
 const CHIP_SURFACES = new Map([
@@ -531,6 +536,33 @@ dSelect.byIdentifier = function (
 ): DSelect {
   return new DSelect(DSelectDOM.byIdentifier(identifier, scope));
 };
+
+/**
+ * Waits for a select to finish reacting to a change while its load is still pending: one frame,
+ * so the browser delivers its resize and mutation reports, then every test waiter, timer and
+ * render, except the load's own waiter and network requests. `settled` would wait for the load,
+ * so a test that checks the panel mid-load awaits this instead. Start the load without awaiting it.
+ */
+export async function settledWhileLoading(): Promise<void> {
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await waitUntil(
+    () => {
+      const state = getSettledState();
+      if (
+        state.hasRunLoop ||
+        state.hasPendingTimers ||
+        state.isRenderPending ||
+        state.hasPendingTransitions
+      ) {
+        return false;
+      }
+      return Object.keys(getPendingWaiterState().waiters).every(
+        (name) => name === LOAD_WAITER
+      );
+    },
+    { timeoutMessage: "The select kept working while its load was pending" }
+  );
+}
 
 export type { DSelect };
 

@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
+import { schedule } from "@ember/runloop";
 import {
   click,
   find,
@@ -11,7 +12,9 @@ import {
   settled,
   triggerEvent,
   triggerKeyEvent,
+  waitUntil,
 } from "@ember/test-helpers";
+import { computePosition, size } from "@floating-ui/dom";
 import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -21,6 +24,7 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import DMenus from "discourse/float-kit/components/d-menus";
 import DTooltips from "discourse/float-kit/components/d-tooltips";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
+import { updatePosition } from "discourse/float-kit/lib/update-position";
 import { getLockState } from "discourse/lib/body-scroll-lock";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -318,6 +322,50 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.true(positioned.length > 0, "opening positions the float");
     assert.dom(positioned[0]).hasClass("fk-d-menu", "the content is passed");
   });
+
+  for (const option of ["matchTriggerWidth", "matchTriggerMinWidth"]) {
+    test(`@${option} sizes the menu before its content first lays out`, async function (assert) {
+      const minWidth = option === "matchTriggerMinWidth";
+      const widths = [];
+      // Content that sizes itself from the menu, such as a windowed list, measures after render.
+      const widen = modifier((element) => {
+        element.style.width = "480px";
+      });
+      const recordWidth = modifier((element) => {
+        schedule("afterRender", () =>
+          widths.push(element.closest(".fk-d-menu").offsetWidth)
+        );
+      });
+
+      await render(
+        <template>
+          <DMenu
+            @inline={{true}}
+            @label="label"
+            @matchTriggerMinWidth={{minWidth}}
+            @matchTriggerWidth={{not minWidth}}
+            {{widen}}
+          >
+            <:content>
+              <span {{recordWidth}}>content</span>
+            </:content>
+          </DMenu>
+        </template>
+      );
+      await open();
+
+      assert.strictEqual(
+        find(".fk-d-menu__trigger").offsetWidth,
+        480,
+        "the trigger is wider than the content alone"
+      );
+      assert.strictEqual(
+        widths[0],
+        find(".fk-d-menu__trigger").offsetWidth,
+        `the content's first layout already has the trigger's width (saw ${widths[0]}px)`
+      );
+    });
+  }
 
   test("@onPositioned fires when the menu renders as a mobile modal", async function (assert) {
     forceMobile();
@@ -835,6 +883,139 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
       "the content gets a max-height in pixels"
     );
+  });
+
+  test("@constrainHeightToViewport with @crossAxisShift={{false}} caps the menu at exactly the room on its side", async function (assert) {
+    await render(
+      <template>
+        <div class="menu"><div class="fk-d-menu__inner-content"></div></div>
+      </template>
+    );
+    const trigger = {
+      getBoundingClientRect: () =>
+        new DOMRect(100, window.innerHeight - 100, 100, 20),
+    };
+    const menu = find(".menu");
+    const inner = find(".fk-d-menu__inner-content");
+    menu.style.cssText = "position: fixed; width: 100px";
+    inner.style.height = "20px";
+    const options = {
+      constrainHeightToViewport: true,
+      // Without it the menu may shift over its trigger, and the cap is the whole window.
+      crossAxisShift: false,
+      fallbackPlacements: ["top"],
+      offset: 0,
+      padding: 0,
+      placement: "bottom",
+      strategy: "fixed",
+    };
+
+    // The room below, as Floating UI measures it for the flip.
+    let room;
+    await computePosition(trigger, menu, {
+      placement: "bottom",
+      strategy: "fixed",
+      middleware: [
+        size({
+          apply({ availableHeight }) {
+            room = availableHeight;
+          },
+        }),
+      ],
+    });
+    // The inner box keeps its own padding and border, which its height leaves out.
+    const innerExtra = inner.offsetHeight - 20;
+    const frame = menu.offsetHeight - inner.offsetHeight;
+    // As tall as the room, so it just fits.
+    const fitting = Math.floor(room) - frame;
+    inner.style.height = `${fitting - innerExtra}px`;
+
+    await updatePosition(trigger, menu, options);
+
+    assert.strictEqual(menu.dataset.placement, "bottom", "it fits below");
+    assert.strictEqual(
+      inner.offsetHeight,
+      fitting,
+      `the height cap doesn't cut it (room ${room}px, max-height ${inner.style.maxHeight})`
+    );
+
+    inner.style.height = "3000px";
+    await updatePosition(trigger, menu, {
+      ...options,
+      fallbackPlacements: ["bottom"],
+    });
+
+    assert.strictEqual(
+      menu.offsetHeight,
+      Math.floor(room),
+      `a taller menu is cut to the room (max-height ${inner.style.maxHeight})`
+    );
+  });
+
+  test("@constrainHeightToViewport moves a capped menu to the other side in the same frame, without a ResizeObserver loop", async function (assert) {
+    const fallbackPlacements = ["top"];
+    await render(
+      <template>
+        <div class="above" style="height: 300px"></div>
+        <DMenu
+          @constrainHeightToViewport={{true}}
+          @crossAxisShift={{false}}
+          @fallbackPlacements={{fallbackPlacements}}
+          @inline={{true}}
+          @label="label"
+          @placement="bottom"
+        >
+          <:content>
+            <div class="grow" style="height: 20px"></div>
+          </:content>
+        </DMenu>
+      </template>
+    );
+    await open();
+
+    const menu = find(".fk-d-menu");
+    const trigger = find(".fk-d-menu__trigger");
+    const inner = find(".fk-d-menu__inner-content");
+    assert.strictEqual(menu.dataset.placement, "bottom", "precondition: below");
+
+    // Deeper than the menu, so watching it adds no loop of its own.
+    const frames = [];
+    const watch = new ResizeObserver(() => {
+      const menuRect = menu.getBoundingClientRect();
+      frames.push({
+        placement: menu.dataset.placement,
+        clearOfTrigger:
+          menuRect.bottom <= trigger.getBoundingClientRect().top + 0.5,
+        fillsItsCap: inner.offsetHeight >= parseFloat(inner.style.maxHeight),
+      });
+    });
+    const loopErrors = [];
+    const recordLoopError = (event) => {
+      if (event.message?.includes("ResizeObserver")) {
+        loopErrors.push(event.message);
+      }
+    };
+    window.addEventListener("error", recordLoopError);
+    try {
+      watch.observe(inner);
+      await waitUntil(() => frames.length > 0);
+      frames.length = 0;
+      // The menu grows to its cap as the page above grows, so it no longer fits below.
+      find(".above").style.height = "560px";
+      find(".grow").style.height = "3000px";
+      await waitUntil(() => frames.length > 0);
+      await settled();
+    } finally {
+      watch.disconnect();
+      window.removeEventListener("error", recordLoopError);
+    }
+
+    assert.deepEqual(
+      frames[0],
+      { placement: "top", clearOfTrigger: true, fillsItsCap: true },
+      `the first frame after the change has it above, clear of its trigger, at its new cap (${JSON.stringify(frames)})`
+    );
+    assert.deepEqual(loopErrors, [], "the move raises no ResizeObserver loop");
   });
 
   test("@crossAxisShift={{false}} keeps a menu too tall for its side off its trigger", async function (assert) {

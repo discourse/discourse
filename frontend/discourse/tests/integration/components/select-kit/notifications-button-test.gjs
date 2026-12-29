@@ -16,6 +16,20 @@ import selectKit, {
   setDefaultState,
 } from "discourse/tests/helpers/select-kit-helper";
 
+/** Whether a logged deprecation with this id links to the upgrade topic on Meta. */
+function linksUpgradeTopic(id) {
+  // eslint-disable-next-line no-console
+  return console.warn
+    .getCalls()
+    .some(
+      ({ args }) =>
+        String(args[0]).includes(`[deprecation id: ${id}]`) &&
+        String(args[0]).includes(
+          "[info: https://meta.discourse.org/t/-/420984]"
+        )
+    );
+}
+
 const DEPRECATION_ID = "discourse.legacy-select.select-kit-render";
 
 /** A dropdown of its own that borrows the retired row, as some themes do. */
@@ -92,6 +106,7 @@ module(
         this.counterStub.withArgs(DEPRECATION_ID).callCount,
         1
       );
+      assert.true(linksUpgradeTopic(DEPRECATION_ID));
     });
 
     test("rendering a subclass is deprecated", async function (assert) {

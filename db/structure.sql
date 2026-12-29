@@ -20866,7 +20866,7 @@ CREATE INDEX idx_access_control_lists_allowed_user_ids ON public.access_control_
 -- Name: idx_ai_api_audit_logs_failed_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_ai_api_audit_logs_failed_id ON public.ai_api_audit_logs USING btree (id) WHERE (((response_status IS NOT NULL) AND ((response_status < 200) OR (response_status > 299))) OR ((response_status IS NULL) AND (COALESCE(response_tokens, 0) <= 0)));
+CREATE INDEX idx_ai_api_audit_logs_failed_id ON public.ai_api_audit_logs USING btree (id) WHERE ((completion_state = 4) OR ((response_status IS NOT NULL) AND ((response_status < 200) OR (response_status > 299))) OR ((response_status IS NULL) AND (COALESCE(response_tokens, 0) <= 0)));
 
 
 --
@@ -27750,6 +27750,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261229124847'),
 ('20261222153000'),
 ('20261222132154'),
 ('20261221082728'),

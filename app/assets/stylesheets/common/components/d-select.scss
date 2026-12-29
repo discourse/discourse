@@ -1,3 +1,17 @@
+// Registered as lengths, so a value in `em` resolves where it is set, at the select's own size.
+// Lines in smaller type then inherit the rows' spacing in pixels and line up with them.
+@property --d-select-option-padding-block {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --d-select-option-padding-inline {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .d-select {
   &__trigger {
     --d-select-trigger-gap: 0.25em;
@@ -304,7 +318,8 @@
     display: flex;
     align-items: center;
     gap: 0.5em;
-    padding: 0.5em var(--d-select-option-padding-inline);
+    padding: var(--d-select-option-padding-block)
+      var(--d-select-option-padding-inline);
     color: var(--primary-medium);
     list-style: none;
   }
@@ -416,8 +431,15 @@
       > .d-select__listbox.--loading {
         flex-grow: 1;
         max-height: none;
-        overflow: hidden;
       }
+    }
+
+    // The list area keeps the old list's height while it reloads, but still gives way when the
+    // field outgrows the panel's cap.
+    &.--holding-list > .d-select__listbox.--loading {
+      box-sizing: border-box;
+      height: var(--d-select-held-list-height);
+      max-height: none;
     }
 
     &.--sizing-gutter > .d-virtual-list {
@@ -464,7 +486,8 @@
     overscroll-behavior: contain;
     list-style: none;
     margin: 0;
-    padding: 0.5em var(--d-select-option-padding-inline);
+    padding: var(--d-select-option-padding-block)
+      var(--d-select-option-padding-inline);
     border-bottom: 1px solid var(--primary-low);
   }
 
@@ -558,14 +581,17 @@
     overscroll-behavior: contain;
   }
 
+  // Placeholders aren't read by scrolling, so bars past the list's cap are clipped.
   &__listbox.--loading {
     padding-block: var(--d-select-row-inset, var(--space-1));
+    overflow: hidden;
   }
 
-  // Exposed on the containers so a row without a selection marker, and the mobile panel's search
-  // field, can line up with the rows' content.
+  // The rows' spacing, which every line and message in the panel shares. Change it here to
+  // change all of them.
   &__panel,
   &.--list {
+    --d-select-option-padding-block: 0.5em;
     --d-select-option-padding-inline: 0.75em;
 
     &:has(> .d-select__chips .d-select__chip-list:focus-within)
@@ -584,7 +610,8 @@
     display: flex;
     align-items: center;
     gap: var(--d-select-option-gap);
-    padding: 0.5em var(--d-select-option-padding-inline);
+    padding: var(--d-select-option-padding-block)
+      var(--d-select-option-padding-inline);
     cursor: pointer;
 
     // A name with no break points, such as a long typed value, still wraps inside the panel.
@@ -642,7 +669,8 @@
     // The line under the pinned rows keeps the same gap from their fills as the list's edges do.
     &.--sticky-last {
       padding-block-end: calc(
-        0.5em + var(--d-select-row-inset, var(--space-1))
+        var(--d-select-option-padding-block) +
+          var(--d-select-row-inset, var(--space-1))
       );
       border-block-end: 1px solid var(--primary-low);
 
@@ -830,8 +858,26 @@
     }
   }
 
-  &__skeleton {
-    padding: 0.5em var(--d-select-option-padding-inline);
+  &__skeleton,
+  &__skeleton-filler {
+    padding: var(--d-select-option-padding-block)
+      var(--d-select-option-padding-inline);
+  }
+
+  // Filler bars and the hint's copy show only where the list area is held.
+  &__skeleton-filler,
+  &__type-hint-copy {
+    display: none;
+  }
+
+  &__panel:is(.--holding, .--holding-list)
+    > .d-select__listbox.--loading
+    > .d-select__skeleton-filler {
+    display: list-item;
+  }
+
+  &__panel.--holding-list > .d-select__type-hint-copy {
+    display: block;
   }
 
   // Chips still loading vary in width, as their labels will.
@@ -852,7 +898,7 @@
   // to the viewport, so a single highlight crosses them all. The shared default band is too wide
   // to show on bars this short, and bars shimmering on their own look broken.
   @media (prefers-reduced-motion: no-preference) {
-    :is(&__trigger, &__chip, &__strip-item, &__skeleton)
+    :is(&__trigger, &__chip, &__strip-item, &__skeleton, &__skeleton-filler)
       .d-skeleton__item.placeholder-animation {
       --d-select-shimmer-band: 40rem;
       background-image: linear-gradient(
@@ -873,7 +919,9 @@
   }
 
   &__group-header {
-    padding: 0.5em var(--d-select-option-padding-inline) 0.25em;
+    padding: var(--d-select-option-padding-block)
+      var(--d-select-option-padding-inline)
+      calc(var(--d-select-option-padding-block) / 2);
     border-top: 1px solid var(--primary-low);
     color: var(--primary-medium);
     font-size: var(--font-down-1);
@@ -882,7 +930,8 @@
   }
 
   &__group-footer {
-    padding: 0.25em var(--d-select-option-padding-inline) 0.5em;
+    padding: calc(var(--d-select-option-padding-block) / 2)
+      var(--d-select-option-padding-inline) var(--d-select-option-padding-block);
     color: var(--primary-medium);
     font-size: var(--font-down-1);
     cursor: default;
@@ -898,9 +947,11 @@
   &__min-chars,
   &__narrow,
   &__type-hint,
+  &__type-hint-copy,
   &__limit,
   &__error {
-    padding: 0.75em;
+    padding: var(--d-select-option-padding-block)
+      var(--d-select-option-padding-inline);
     color: var(--primary-medium);
   }
 
@@ -911,13 +962,15 @@
 
   // They sit above the scrolling listbox, so they separate from the first row instead.
   &__limit,
-  &__type-hint {
+  &__type-hint,
+  &__type-hint-copy {
     border-bottom: 1px solid var(--primary-low);
   }
 
+  &__limit,
   &__narrow,
-  &__type-hint {
-    padding-block: 0.5em;
+  &__type-hint,
+  &__type-hint-copy {
     font-size: var(--font-down-1);
   }
 
@@ -1144,6 +1197,11 @@
       background: var(--primary-low-mid);
     }
 
+    // A click anywhere on a removable chip removes it.
+    &:has(> .d-select__chip-remove:not([aria-disabled="true"])) {
+      cursor: pointer;
+    }
+
     // The roving cursor lands on the inner remove button; ring the whole chip so the focus
     // indicator frames the token being acted on, not just the × control.
     &:has(.d-select__chip-remove:focus-visible) {
@@ -1243,6 +1301,7 @@
 
     > .d-select__listbox.--loading {
       padding-block: var(--d-select-row-inset, var(--space-1));
+      overflow: hidden;
     }
 
     .filter-input-container {
@@ -1298,7 +1357,7 @@
 
       > .d-select__filter {
         height: auto;
-        padding-block: 0.5em;
+        padding-block: var(--d-select-option-padding-block);
         padding-inline: var(--d-select-option-padding-inline);
         border: 0;
         border-radius: 0;
