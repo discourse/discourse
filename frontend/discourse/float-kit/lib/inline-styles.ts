@@ -34,11 +34,7 @@ export default class InlineStyles {
       this.#properties.set(property, state);
     }
 
-    this.#style.setProperty(
-      property,
-      typeof value === "number" ? String(value) : value,
-      priority
-    );
+    this.#write(property, value, priority);
     state.writtenValue = this.#style.getPropertyValue(property);
     state.writtenPriority = this.#style.getPropertyPriority(property);
   }
@@ -48,11 +44,7 @@ export default class InlineStyles {
     const state = this.#ownedStyle(property);
     this.#properties.delete(property);
     if (state) {
-      this.#style.setProperty(
-        property,
-        state.originalValue,
-        state.originalPriority
-      );
+      this.#write(property, state.originalValue, state.originalPriority);
     }
   }
 
@@ -63,6 +55,22 @@ export default class InlineStyles {
         this.restore(property);
       }
     }
+  }
+
+  #write(property: string, value: string | number | null, priority?: string) {
+    // WebKit ignores a lower-priority write to an important custom property.
+    if (
+      !priority &&
+      property.startsWith("--") &&
+      this.#style.getPropertyPriority(property)
+    ) {
+      this.#style.removeProperty(property);
+    }
+    this.#style.setProperty(
+      property,
+      typeof value === "number" ? String(value) : value,
+      priority
+    );
   }
 
   #ownedStyle(property: string) {
