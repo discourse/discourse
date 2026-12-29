@@ -338,24 +338,16 @@ module("Integration | Component | FloatKit | DTooltip", function (hooks) {
 
     await render(
       <template>
-        <div
-          class="tooltip-viewport"
-          style="position: fixed; width: 100dvw;"
-        ></div>
         <DTooltip @inline={{true}} @label="label" @maxWidth={{100000}} />
       </template>
     );
     await hover();
 
-    // A stable scrollbar gutter can make the document narrower than 100dvw.
-    const viewportWidth = parseFloat(
-      getComputedStyle(find(".tooltip-viewport")).width
-    );
-    const availableWidth = viewportWidth - 20;
+    // 20 is the default left + right `getPadding` inset the clamp reserves
     assert
       .dom(".fk-d-tooltip__content")
       .hasStyle(
-        { maxWidth: `${availableWidth}px` },
+        { maxWidth: `${window.innerWidth - 20}px` },
         "a numeric cap is clamped to the width the viewport leaves"
       );
   });
