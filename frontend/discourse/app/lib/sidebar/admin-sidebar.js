@@ -531,10 +531,17 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     return !currentUser.admin && currentUser.moderator;
   }
 
+  get searchShortcut() {
+    const owner = getOwnerWithFallback(this);
+    return owner.lookup("service:site-settings")?.enable_command_center
+      ? "mod+k"
+      : "mod+/";
+  }
+
   get onSearchClick() {
     const owner = getOwnerWithFallback(this);
     if (owner.lookup("service:site-settings")?.enable_command_center) {
-      owner.lookup("service:command-center").open({ scope: "admin" });
+      owner.lookup("service:command-center").open();
       return;
     }
 

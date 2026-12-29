@@ -180,22 +180,27 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
     function recordPaintedHeaders() {
       const frames = [];
       let recording = true;
+      const current = () =>
+        ["query", "pending", "skeleton"]
+          .map((key) => find(`.test-${key}`)?.textContent.trim())
+          .join("|");
       const sample = () => {
         if (!recording) {
           return;
         }
-        const frame = ["query", "pending", "skeleton"]
-          .map((key) => find(`.test-${key}`)?.textContent.trim())
-          .join("|");
+        const frame = current();
         if (find(".test-skeleton") && frames.at(-1) !== frame) {
           frames.push(frame);
         }
         requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
+      /** Waits until a painted frame has shown the header as it reads now. */
+      const untilPainted = () => waitUntil(() => frames.at(-1) === current());
       return {
+        untilPainted,
         async stop() {
-          await new Promise((resolve) => requestAnimationFrame(resolve));
+          await untilPainted();
           recording = false;
           return frames;
         },
@@ -232,9 +237,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         </template>
       );
       await waitUntil(() => answers.length === 1);
-      // Two painted frames while the first page loads.
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Wait until a frame paints the header while the first page loads.
+      await frames.untilPainted();
       answers[0].resolve([{ id: 1, name: "One" }]);
       await settled();
 
@@ -275,9 +279,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       answers[0].resolve({ options: heldRecords, hasMore: true });
       await waitUntil(() => answers.length === 2);
       const frames = recordPaintedHeaders();
-      // Two painted frames while the next page loads behind the hidden rows.
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Wait until a frame paints the header while the next page loads.
+      await frames.untilPainted();
       answers[1].resolve({
         options: [{ id: 3, name: "Three" }],
         hasMore: false,

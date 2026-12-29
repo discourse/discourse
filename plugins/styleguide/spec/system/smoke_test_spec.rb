@@ -29,7 +29,6 @@ RSpec.describe "Styleguide Smoke Test" do
       { href: "/atoms/buttons", title: "Buttons", body: "button.btn-primary.btn-large" },
       { href: "/atoms/colors", title: "Colors", body: ".color-name", body_text: "var(--primary)" },
       { href: "/atoms/icons", title: "Icons", body: ".styleguide-icon" },
-      { href: "/atoms/forms", title: "Forms", body: "form.form-kit #control-username" },
       { href: "/atoms/spinners", title: "Spinners", body: ".spinner.small" },
       { href: "/atoms/otp", title: "OTP", body: ".d-otp .d-otp-slot" },
       {
@@ -228,6 +227,7 @@ RSpec.describe "Styleguide Smoke Test" do
         title: "Docked Composer",
         body: ".docked-composer button.docked-composer__submit-btn",
       },
+      { href: "/organisms/forms", title: "Forms", body: "form.form-kit #control-username" },
       {
         href: "/organisms/modal",
         title: "Modal",

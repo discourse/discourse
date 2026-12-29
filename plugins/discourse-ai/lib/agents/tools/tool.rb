@@ -79,6 +79,11 @@ module DiscourseAi
             true
           end
 
+          # Parameter names redacted in approval views and scrubbed once the approval resolves.
+          def redacted_approval_parameters
+            []
+          end
+
           # Tools that can take minutes, so conversations can tell the user it is still working.
           def long_running?
             false
@@ -196,6 +201,15 @@ module DiscourseAi
 
         def parameters_for_approval
           parameters
+        end
+
+        def redacted_parameters
+          redacted = self.class.redacted_approval_parameters.map(&:to_s)
+          return parameters if redacted.blank? || !parameters.is_a?(Hash)
+
+          parameters.each_with_object({}) do |(key, value), result|
+            result[key] = redacted.include?(key.to_s) && value.present? ? "[FILTERED]" : value
+          end
         end
 
         def approval_parameters

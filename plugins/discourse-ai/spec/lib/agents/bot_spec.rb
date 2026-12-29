@@ -94,7 +94,11 @@ RSpec.describe DiscourseAi::Agents::Bot do
         [time, discover, categories, "Done"],
       ) do |_, _, prompts|
         expect(agent_bot.reply(context).last.first).to eq("Done")
-        expect(prompts.first.tools.map(&:name)).to include("tool_discovery", "search", "time")
+        expect(prompts.first.tools.map(&:name)).to include(
+          "tool_discovery",
+          "discourse_search",
+          "time",
+        )
         expect(prompts.first.tools.map(&:name)).not_to include(
           "discourse_list_group_membership_requests",
         )
@@ -773,7 +777,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         context.tool_progress_callback = ->(tool, message) { progress << [tool.name, message] }
         tool_call =
           DiscourseAi::Completions::ToolCall.new(
-            name: "search",
+            name: "discourse_search",
             id: "search",
             parameters: {
               search_query: "tags",
@@ -784,7 +788,9 @@ RSpec.describe DiscourseAi::Agents::Bot do
           bot.reply(context) { |_partial| }
         end
 
-        expect(progress).to eq([["search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]])
+        expect(progress).to eq(
+          [["discourse_search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]],
+        )
       end
 
       it "tells the context callback when a tool starts, before it runs" do
@@ -798,7 +804,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         context.tool_progress_callback = ->(tool, _message) { events << [:progress, tool.name] }
         tool_call =
           DiscourseAi::Completions::ToolCall.new(
-            name: "search",
+            name: "discourse_search",
             id: "search",
             parameters: {
               search_query: "tags",
@@ -811,8 +817,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
         expect(events).to eq(
           [
-            [:started, "search", I18n.t("discourse_ai.ai_bot.tool_summary.search")],
-            [:progress, "search"],
+            [:started, "discourse_search", I18n.t("discourse_ai.ai_bot.tool_summary.search")],
+            [:progress, "discourse_search"],
           ],
         )
       end
@@ -845,7 +851,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         search_call =
           DiscourseAi::Completions::ToolCall.new(
             id: "search-1",
-            name: "search",
+            name: "discourse_search",
             parameters: {
               search_query: "distinctive phrase",
             },
@@ -881,7 +887,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         first_tool_call =
           DiscourseAi::Completions::ToolCall.new(
             id: "call_1",
-            name: "search",
+            name: "discourse_search",
             parameters: {
               search_query: "distinctive phrase",
             },
@@ -889,7 +895,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         second_tool_call =
           DiscourseAi::Completions::ToolCall.new(
             id: "call_2",
-            name: "search",
+            name: "discourse_search",
             parameters: {
               search_query: "rephrased distinctive phrase",
             },

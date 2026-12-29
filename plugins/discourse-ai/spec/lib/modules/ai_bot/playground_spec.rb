@@ -2237,7 +2237,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     it "supports multiple function calls" do
       tool_call1 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "testing various things",
@@ -2246,7 +2246,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
       tool_call2 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "another search",
@@ -2273,7 +2273,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
       response1 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "testing various things",
@@ -2294,7 +2294,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     it "does not include placeholders in conversation context but includes all completions" do
       response1 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "testing various things",

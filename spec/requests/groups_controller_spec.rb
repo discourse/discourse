@@ -1116,6 +1116,8 @@ RSpec.describe GroupsController do
       SiteSetting.hide_new_user_profiles = true
 
       new_user = Fabricate(:user, username: "aaa_new", last_seen_at: 1.minute.ago)
+      topic_starter = Fabricate(:user, username: "aaa_topic_starter", last_seen_at: 1.month.ago)
+      topic_starter.user_stat.update!(topic_count: 1)
       established_user =
         Fabricate(
           :user,
@@ -1124,6 +1126,7 @@ RSpec.describe GroupsController do
           last_seen_at: 1.year.ago,
         )
       group.add(new_user)
+      group.add(topic_starter)
       group.add(established_user)
 
       get "/groups/#{group.name}/members.json", params: { order: "last_seen_at" }
@@ -1137,7 +1140,7 @@ RSpec.describe GroupsController do
       expect(new_member).not_to include("last_seen_at")
       expect(established_member).to include("last_seen_at")
       expect(members.map { |member| member["id"] }).to eq(
-        [established_user.id, user.id, new_user.id],
+        [topic_starter.id, established_user.id, user.id, new_user.id],
       )
     end
 
