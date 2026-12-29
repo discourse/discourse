@@ -95,10 +95,16 @@ module("Unit | FloatKit | d-scroll controller", function (hooks) {
 
   test.each(
     "reports a finite scroll range",
-    ["x", "y"],
-    function (assert, axis) {
+    {
+      "horizontal LTR": { axis: "x", dir: "ltr" },
+      "horizontal RTL": { axis: "x", dir: "rtl" },
+      "vertical LTR": { axis: "y", dir: "ltr" },
+      "vertical RTL": { axis: "y", dir: "rtl" },
+    },
+    function (assert, { axis, dir }) {
       const controller = new ScrollController({ axis });
       const view = document.createElement("div");
+      view.dir = dir;
       view.style.cssText =
         "width: 100px; height: 100px; overflow: hidden; box-sizing: content-box";
       document.querySelector("#qunit-fixture").append(view);
@@ -113,7 +119,8 @@ module("Unit | FloatKit | d-scroll controller", function (hooks) {
       const content = document.createElement("div");
       content.style.cssText = "width: 300px; height: 300px";
       view.append(content);
-      controller.scrollTo({ progress: 0.5, animationSettings: { skip: true } });
+      const animationSettings = { skip: true };
+      controller.scrollTo({ progress: 0.5, animationSettings });
       assert.deepEqual(
         controller.getScrollState(),
         {
@@ -122,6 +129,13 @@ module("Unit | FloatKit | d-scroll controller", function (hooks) {
           availableDistance: 200,
         },
         "borders do not reduce the scroll range"
+      );
+
+      controller.scrollBy({ distance: -50, animationSettings });
+      assert.strictEqual(
+        controller.getDistance(),
+        50,
+        "negative distances move toward the start"
       );
 
       controller.cleanup();

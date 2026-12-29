@@ -20,12 +20,21 @@ export interface ScrollConfiguration {
 
 /** A target or offset for an imperative scroll. */
 export interface ScrollOptions {
-  /** Offset in CSS pixels. Takes precedence over progress. */
+  /** Offset in CSS pixels toward the end of the range. Takes precedence over progress. */
   distance?: number | null;
   /** Fraction of the available scroll distance. */
   progress?: number | null;
   /** Override smooth scrolling for this motion. */
   animationSettings?: AnimationSettings;
+}
+
+/** RTL scrollLeft is negative. The same conversion maps logical offsets back to the DOM. */
+function horizontalOffset(element: Element | null, offset = 0) {
+  if (!offset || !element) {
+    return offset;
+  }
+
+  return getComputedStyle(element).direction === "rtl" ? -offset : offset;
 }
 
 /** Tracks overflow and exposes scrolling on the current view or page. */
@@ -206,11 +215,13 @@ export default class ScrollController {
     return this.getScrollState().progress;
   }
 
-  /** Current offset in CSS pixels. */
+  /** Offset from the start of the scroll range in CSS pixels. */
   @action
   getDistance() {
     const element = this.#scrollElement;
-    return (this.axis === "y" ? element?.scrollTop : element?.scrollLeft) ?? 0;
+    return this.axis === "y"
+      ? (element?.scrollTop ?? 0)
+      : horizontalOffset(element, element?.scrollLeft);
   }
 
   /** Maximum offset, excluding borders and scrollbar space. */
@@ -305,10 +316,12 @@ export default class ScrollController {
       return;
     }
 
-    target[method]({
-      [this.axis === "y" ? "top" : "left"]: offset,
-      behavior: this.#getScrollBehavior(animationSettings),
-    });
+    const behavior = this.#getScrollBehavior(animationSettings);
+    target[method](
+      this.axis === "y"
+        ? { top: offset, behavior }
+        : { left: horizontalOffset(this.#scrollElement, offset), behavior }
+    );
   }
 
   #getScrollBehavior(
