@@ -1489,7 +1489,7 @@ en:
         field_type_checkbox: "Checkbox"
         field_type_dropdown: "Dropdown"
         field_type_radio: "Radio"
-        field_type_hiddenField: "Hidden field"
+        field_type_hidden_field: "Hidden field"
         field_type_html: "HTML"
         field_name: "Custom field name"
         required: "Required"
