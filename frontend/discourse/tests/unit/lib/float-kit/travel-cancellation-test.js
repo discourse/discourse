@@ -83,6 +83,35 @@ module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
     assert.false(onTravelEnd.called, "cancelled travel does not report an end");
   });
 
+  test("an instant finish can start a replacement that remains cancellable", function (assert) {
+    const frames = stubAnimationFrames();
+    const { animations, sheet } = setupTravel();
+    const onTravelEnd = sinon.spy();
+    const owner = new AnimationTravel({
+      ...sheet,
+      activeDetent: 0,
+      currentSegment: [1, 1],
+      onTravelEnd,
+    });
+
+    owner.animateToDetent(1, {
+      animationConfig: { skip: true },
+      onFinish() {
+        owner.animateToDetent(1, { animationConfig });
+      },
+    });
+    frames.flush(0, 1);
+
+    assert.false(onTravelEnd.called, "the replaced travel stops at onFinish");
+    owner.cancelActiveTravel();
+    assert.deepEqual(
+      animations.map((animation) => animation.cancelCount),
+      [1, 1],
+      "the replacement still owns both channels"
+    );
+    assert.strictEqual(frames.size, 0);
+  });
+
   test("AnimationTravel cancels its owned travel", function (assert) {
     const frames = stubAnimationFrames();
     const { animations, sheet } = setupTravel();

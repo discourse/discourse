@@ -27,7 +27,6 @@ import type {
 
 type Segment = [number, number];
 type Axis = "x" | "y";
-type Cancelled = () => boolean;
 
 interface ScrollOptions {
   trackToTravelOn: Track;
@@ -54,7 +53,7 @@ interface TravelOptions {
   hasOppositeTracks: boolean;
   snapBackAcceleratorTravelAxisSize?: number;
   onProgrammaticScroll?: () => void;
-  isTravelCancelled?: Cancelled;
+  lifecycle?: TravelLifecycle;
   destinationDetent?: number;
   currentDetent: number;
   trackToTravelOn?: Edge;
@@ -68,6 +67,7 @@ interface TravelOptions {
 }
 
 interface SmoothTravel extends TravelOptions {
+  lifecycle: TravelLifecycle;
   destinationDetent: number;
   positionToScrollTo: number;
   scrollAxis: Axis;
@@ -78,8 +78,6 @@ interface SmoothTravel extends TravelOptions {
   contentWrapper: HTMLElement;
   view: HTMLElement;
 }
-
-const NEVER_CANCELLED = () => false;
 
 export function createTravelEasing(
   progressValues: number[],
@@ -165,41 +163,6 @@ function getTravelSegment(
   return null;
 }
 
-function runFinalTravelCallbacks({
-  progress,
-  range,
-  progressAtDetents,
-  travelAnimations,
-  belowSheetsInStack,
-  onTravel,
-  isTravelCancelled,
-}: Pick<
-  TravelOptions,
-  "travelAnimations" | "belowSheetsInStack" | "onTravel"
-> & {
-  progress: number;
-  range: { start: number; end: number };
-  progressAtDetents: number[];
-  isTravelCancelled: Cancelled;
-}) {
-  onTravel?.({ progress, range, progressAtDetents });
-
-  if (isTravelCancelled()) {
-    return false;
-  }
-
-  const tween = createTweenFunction(progress);
-
-  for (const animation of travelAnimations) {
-    animation.callback?.(progress, tween);
-    if (isTravelCancelled()) {
-      return false;
-    }
-  }
-
-  return notifySheetsBelow(belowSheetsInStack, progress, isTravelCancelled);
-}
-
 function stackingOffsets(layers: StackLayer[]) {
   const offsets = [];
   let progress = 0;
@@ -213,7 +176,7 @@ function stackingOffsets(layers: StackLayer[]) {
 export function notifySheetsBelow(
   belowSheetsInStack: StackLayer[],
   progress: number,
-  isTravelCancelled = NEVER_CANCELLED
+  lifecycle?: TravelLifecycle
 ) {
   const offsets = stackingOffsets(belowSheetsInStack);
   for (const [index, sheet] of belowSheetsInStack.entries()) {
@@ -223,7 +186,7 @@ export function notifySheetsBelow(
       accumulatedProgress,
       createTweenFunction(accumulatedProgress)
     );
-    if (isTravelCancelled()) {
+    if (lifecycle?.cancelled) {
       return false;
     }
   }
@@ -404,10 +367,9 @@ function measureTravel({
 }
 
 function animateOutlets(
-  { travelAnimations, belowSheetsInStack }: SmoothTravel,
+  { travelAnimations, belowSheetsInStack, lifecycle }: SmoothTravel,
   progressValues: number[],
-  animationOptions: KeyframeAnimationOptions,
-  lifecycle: TravelLifecycle
+  animationOptions: KeyframeAnimationOptions
 ) {
   const animations: Promise<void>[] = [];
 
@@ -449,8 +411,13 @@ function animateOutlets(
 }
 
 function reportTravelProgress(
-  { travelAnimations, onTravel, dimensions, setSegment }: SmoothTravel,
-  lifecycle: TravelLifecycle,
+  {
+    travelAnimations,
+    onTravel,
+    dimensions,
+    setSegment,
+    lifecycle,
+  }: SmoothTravel,
   progress: number,
   segment: Segment
 ) {
@@ -479,8 +446,9 @@ function reportTravelProgress(
 }
 
 /** Animate from the current visual offset to a precomputed scroll position. */
-export function executeSheetTravel(options: SmoothTravel) {
+function executeSheetTravel(options: SmoothTravel) {
   const {
+    lifecycle,
     destinationDetent,
     setSegment,
     view,
@@ -493,17 +461,14 @@ export function executeSheetTravel(options: SmoothTravel) {
     onTravelEnd,
     runOnTravelStart,
     dimensions,
-    isTravelCancelled = NEVER_CANCELLED,
   } = options;
-
-  const lifecycle = new TravelLifecycle(isTravelCancelled);
 
   if (runOnTravelStart && onTravelStart) {
     onTravelStart();
   }
 
   if (lifecycle.cancelled) {
-    return () => lifecycle.cancel();
+    return;
   }
 
   const shouldAnimateContent =
@@ -526,7 +491,7 @@ export function executeSheetTravel(options: SmoothTravel) {
     setScrollPosition(scrollContainer, scrollAxis, positionToScrollTo);
     setSegment([destinationDetent, destinationDetent]);
     onTravelEnd?.();
-    return () => lifecycle.cancel();
+    return;
   }
 
   const filteredProgressValues = [];
@@ -570,8 +535,7 @@ export function executeSheetTravel(options: SmoothTravel) {
     const animations = animateOutlets(
       options,
       progressValues,
-      animationOptions,
-      lifecycle
+      animationOptions
     );
 
     return new Promise<void>((resolve) => {
@@ -593,14 +557,7 @@ export function executeSheetTravel(options: SmoothTravel) {
 
         if (frameIndex >= progressValuesArray.length) {
           const finalSegment: Segment = [destinationDetent, destinationDetent];
-          if (
-            reportTravelProgress(
-              options,
-              lifecycle,
-              targetProgress,
-              finalSegment
-            )
-          ) {
+          if (reportTravelProgress(options, targetProgress, finalSegment)) {
             Promise.all(animations).then(finish);
           } else {
             finish();
@@ -611,10 +568,7 @@ export function executeSheetTravel(options: SmoothTravel) {
         const progress =
           currentProgress + progressDelta * progressValuesArray[frameIndex];
         const segment = getTravelSegment(progress, detents);
-        if (
-          segment &&
-          !reportTravelProgress(options, lifecycle, progress, segment)
-        ) {
+        if (segment && !reportTravelProgress(options, progress, segment)) {
           finish();
           return;
         }
@@ -642,8 +596,6 @@ export function executeSheetTravel(options: SmoothTravel) {
       });
     });
   });
-
-  return () => lifecycle.cancel();
 }
 
 /** Move to a detent and return a cancellation callback for animated travel. */
@@ -670,7 +622,7 @@ export function travelToDetent(config: TravelOptions) {
     setSegment,
     contentPlacement,
     hasOppositeTracks,
-    isTravelCancelled = NEVER_CANCELLED,
+    lifecycle = new TravelLifecycle(),
   } = config;
 
   if (destinationDetent === undefined && currentDetent === null) {
@@ -708,7 +660,7 @@ export function travelToDetent(config: TravelOptions) {
   const behavior =
     config.behavior || (animationConfig?.skip ? "instant" : "smooth");
 
-  if (isTravelCancelled()) {
+  if (lifecycle.cancelled) {
     return;
   }
 
@@ -720,8 +672,9 @@ export function travelToDetent(config: TravelOptions) {
     config.contentWrapper &&
     dimensions.content.travelAxis.unitless > 0
   ) {
-    return executeSheetTravel({
+    executeSheetTravel({
       ...config,
+      lifecycle,
       animationConfig: animationConfig ?? {},
       contentWrapper: config.contentWrapper,
       destinationDetent: resolvedDestination,
@@ -733,13 +686,14 @@ export function travelToDetent(config: TravelOptions) {
       trackToTravelOn: trackToTravelOnResolved,
       view,
     });
+    return () => lifecycle.cancel();
   }
 
   if (runTravelCallbacksAndAnimations && runOnTravelStart) {
     onTravelStart?.();
   }
 
-  if (isTravelCancelled()) {
+  if (lifecycle.cancelled) {
     return;
   }
 
@@ -751,16 +705,25 @@ export function travelToDetent(config: TravelOptions) {
     return;
   }
 
-  const travelCompleted = runFinalTravelCallbacks({
-    progress: dimensions.progressValueAtDetents[resolvedDestination].exact,
+  const progress = dimensions.progressValueAtDetents[resolvedDestination].exact;
+  onTravel?.({
+    progress,
     range: { start: resolvedDestination, end: resolvedDestination },
     progressAtDetents: dimensions.exactProgressValueAtDetents,
-    travelAnimations,
-    belowSheetsInStack,
-    onTravel,
-    isTravelCancelled,
   });
-  if (travelCompleted) {
+  if (lifecycle.cancelled) {
+    return;
+  }
+
+  const tween = createTweenFunction(progress);
+  for (const animation of travelAnimations) {
+    animation.callback?.(progress, tween);
+    if (lifecycle.cancelled) {
+      return;
+    }
+  }
+
+  if (notifySheetsBelow(belowSheetsInStack, progress, lifecycle)) {
     onTravelEnd?.();
   }
 }

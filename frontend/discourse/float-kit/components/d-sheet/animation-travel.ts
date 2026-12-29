@@ -3,10 +3,10 @@ import { SPRING_PRESETS } from "./animation.ts";
 import type Controller from "./controller.ts";
 import { getEdgePadding } from "./dimensions-calculator.ts";
 import { travelToDetent } from "./travel.ts";
+import TravelLifecycle from "./travel-lifecycle.ts";
 import type { AnimationOptions, AnimationSettings } from "./types.ts";
 
 type TravelType = "entering" | "exiting" | "stepping";
-type Cancelled = () => boolean;
 
 interface TravelOptions {
   animationConfig?: AnimationOptions;
@@ -30,8 +30,7 @@ const RECOGNIZED_EASINGS = new Set<string | undefined>([
 
 export default class AnimationTravel {
   controller;
-  #activeTravelCleanup: (() => void) | null = null;
-  #travelToken = 0;
+  #activeTravel: TravelLifecycle | null = null;
 
   constructor(controller: Controller) {
     this.controller = controller;
@@ -50,9 +49,9 @@ export default class AnimationTravel {
   }
 
   cancelActiveTravel() {
-    this.#travelToken++;
-    this.#activeTravelCleanup?.();
-    this.#activeTravelCleanup = null;
+    const travel = this.#activeTravel;
+    this.#activeTravel = null;
+    travel?.cancel();
   }
 
   animateToDetent(
@@ -60,7 +59,7 @@ export default class AnimationTravel {
     { animationConfig, runOnTravelStart = true, onFinish }: TravelOptions = {}
   ) {
     const c = this.controller;
-    const isTravelCancelled = this.#beginTravel();
+    const lifecycle = this.#beginTravel();
     const hasProgressValues = c.dimensions?.progressValueAtDetents?.length;
 
     if (!c.scrollContainer || !c.contentWrapper || !hasProgressValues) {
@@ -72,9 +71,8 @@ export default class AnimationTravel {
     const resolvedConfig =
       animationConfig || this.#getAnimationConfigForTravel(travelType);
 
-    let travelCompleted = false;
-    const cleanup = travelToDetent({
-      ...this.#travelOptions(isTravelCancelled),
+    travelToDetent({
+      ...this.#travelOptions(lifecycle),
       destinationDetent: detentIndex,
       currentDetent: c.activeDetent,
       trackToTravelOn: this.trackFor(travelType),
@@ -83,40 +81,35 @@ export default class AnimationTravel {
       onTravelStart: c.onTravelStart,
       runOnTravelStart,
       onTravelEnd: () => {
-        travelCompleted = true;
-        this.#activeTravelCleanup = null;
         const progress =
           c.dimensions?.exactProgressValueAtDetents?.[c.currentSegment[0]];
         onFinish?.();
-        if (isTravelCancelled()) {
+        if (lifecycle.cancelled) {
           return;
         }
         c.onTravelEnd?.();
-        if (!isTravelCancelled() && progress !== undefined) {
+        if (!lifecycle.cancelled && progress !== undefined) {
           c.lastProcessedProgress = progress;
           c.stackingAdapter?.updateTravelProgress(progress);
         }
       },
     });
-    if (!travelCompleted) {
-      this.#setActiveTravelCleanup(cleanup, isTravelCancelled);
-    }
   }
 
   recalculateAndTravel(detentIndex: number) {
     const c = this.controller;
-    const isTravelCancelled = this.#beginTravel();
+    const lifecycle = this.#beginTravel();
 
     if (!c.scrollContainer || !c.contentWrapper || !c.dimensions) {
       return;
     }
 
-    this.#travelInstantly(detentIndex, detentIndex, isTravelCancelled);
+    this.#travelInstantly(detentIndex, detentIndex, lifecycle);
   }
 
   stepToStuckPosition(direction: "front" | "back") {
     const c = this.controller;
-    const isTravelCancelled = this.#beginTravel();
+    const lifecycle = this.#beginTravel();
 
     if (!c.scrollContainer || !c.dimensions?.detentMarkers) {
       return;
@@ -125,33 +118,18 @@ export default class AnimationTravel {
     const lastDetent = c.dimensions.detentMarkers.length;
     const destinationDetent = direction === "front" ? lastDetent : 1;
 
-    this.#travelInstantly(destinationDetent, c.activeDetent, isTravelCancelled);
+    this.#travelInstantly(destinationDetent, c.activeDetent, lifecycle);
   }
 
   #beginTravel() {
-    this.cancelActiveTravel();
-    const token = this.#travelToken;
+    const previous = this.#activeTravel;
     const controller = this.controller;
-
-    return () =>
-      token !== this.#travelToken ||
-      controller.isDestroying ||
-      controller.isDestroyed;
-  }
-
-  #setActiveTravelCleanup(
-    cleanup: (() => void) | void,
-    isTravelCancelled: Cancelled
-  ) {
-    if (typeof cleanup !== "function") {
-      return;
-    }
-
-    if (isTravelCancelled()) {
-      cleanup();
-    } else {
-      this.#activeTravelCleanup = cleanup;
-    }
+    const lifecycle = new TravelLifecycle(
+      () => controller.isDestroying || controller.isDestroyed
+    );
+    this.#activeTravel = lifecycle;
+    previous?.cancel();
+    return lifecycle;
   }
 
   #resolveAnimationSettings(
@@ -214,7 +192,7 @@ export default class AnimationTravel {
     );
   }
 
-  #travelOptions(isTravelCancelled: Cancelled) {
+  #travelOptions(lifecycle: TravelLifecycle) {
     const sheet = this.controller;
     return {
       dimensions: sheet.dimensions,
@@ -230,17 +208,17 @@ export default class AnimationTravel {
       hasOppositeTracks: sheet.isCenteredTrack,
       snapBackAcceleratorTravelAxisSize: getEdgePadding(sheet),
       onProgrammaticScroll: sheet.markProgrammaticScroll,
-      isTravelCancelled,
+      lifecycle,
     };
   }
 
   #travelInstantly(
     destinationDetent: number,
     currentDetent: number,
-    isTravelCancelled: Cancelled
+    lifecycle: TravelLifecycle
   ) {
     travelToDetent({
-      ...this.#travelOptions(isTravelCancelled),
+      ...this.#travelOptions(lifecycle),
       destinationDetent,
       currentDetent,
       behavior: "instant",
