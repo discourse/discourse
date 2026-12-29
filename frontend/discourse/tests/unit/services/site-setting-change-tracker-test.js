@@ -258,6 +258,10 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
       const leaving = this.tracker.confirmTransition();
       const dialog = this.tracker.dialog;
       await waitUntil(() => dialog.show);
+      assert.strictEqual(
+        dialog.message.toHTML?.(),
+        "You have <b>1</b> unsaved change"
+      );
       if (choice === "dismiss") {
         dialog.hide();
       } else {

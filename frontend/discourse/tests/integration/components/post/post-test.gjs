@@ -716,10 +716,9 @@ module("Integration | Component | Post", function (hooks) {
     await click(".topic-body .expand-post");
 
     assert.dom(".expand-post").exists("keeps the button available for retry");
-    assert.true(
-      dialog.alert.calledWith(
-        i18n("generic_error_with_reason", { error: message })
-      ),
+    assert.strictEqual(
+      dialog.alert.firstCall.args[0].toString(),
+      i18n("generic_error_with_reason", { error: message }),
       "shows the expansion error"
     );
   });

@@ -116,6 +116,7 @@ import {
   noteKeyboardEvidence,
   resetInteractionModality,
 } from "discourse/services/capabilities";
+import { clearComposerSaveErrorCallback } from "discourse/services/composer";
 import {
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
@@ -267,6 +268,7 @@ export function testCleanup(app) {
   resetHighestReadCache();
   resetCardClickListenerSelector();
   resetComposerCustomizations();
+  clearComposerSaveErrorCallback();
   resetQuickSearchRandomTips();
   resetUserMenuProfileTabItems();
   clearExtraKeyboardShortcutHelp();

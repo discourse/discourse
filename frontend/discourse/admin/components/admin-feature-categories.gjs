@@ -3,6 +3,8 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminCategoryManagementList from "discourse/admin/components/admin-category-management-list";
 import { allCategoriesType } from "discourse/admin/lib/category-management-types";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
 // Spike: Discussions › Categories is today's category list; the
@@ -32,12 +34,17 @@ export default class AdminFeatureCategories extends Component {
     <div class="admin-feature-categories">
       <DPageSubheader>
         <:actions as |actions|>
-          <actions.Primary
-            class="admin-feature-categories__new"
-            @icon="plus"
-            @label="admin.new_navigation.actions.add_category"
-            @route="newCategory.setup"
-          />
+          <PluginOutlet
+            @name="admin-category-management-create"
+            @outletArgs={{lazyHash actions=actions}}
+          >
+            <actions.Primary
+              class="admin-feature-categories__new"
+              @icon="plus"
+              @label="admin.new_navigation.actions.add_category"
+              @route="newCategory.setup"
+            />
+          </PluginOutlet>
         </:actions>
       </DPageSubheader>
       <AdminCategoryManagementList

@@ -6,7 +6,6 @@ import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-ar
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import getURL from "discourse/lib/get-url";
-import { escapeExpression } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -39,7 +38,7 @@ export default class AutomationList extends Component {
     try {
       await this.dialog.deleteConfirm({
         message: i18n("discourse_automation.destroy_automation.confirm", {
-          name: escapeExpression(automation.name),
+          name: automation.name,
         }),
         didConfirm: () => {
           try {
