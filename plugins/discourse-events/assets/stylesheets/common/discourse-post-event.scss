@@ -344,7 +344,7 @@ $show-interested: inherit;
       .status {
         &.expired,
         &.closed {
-          color: var(--danger-medium);
+          color: var(--danger);
         }
       }
     }

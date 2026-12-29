@@ -152,5 +152,60 @@ RSpec.describe Live::EphemeralRoomManager do
       expect { described_class.destroy!(room) }.to raise_error(Discourse::InvalidParameters)
       expect(Live::Room.exists?(room.id)).to eq(true)
     end
+
+    it "stops ingresses and retains failed deletions across ephemeral room cleanup" do
+      SiteSetting.live_livekit_url = "wss://livekit.example.com"
+      SiteSetting.live_livekit_api_key = "lk_api_key"
+      SiteSetting.live_livekit_api_secret = "lk_api_secret"
+      SiteSetting.live_livekit_room_policy = "all_rooms"
+      SiteSetting.live_livekit_ingress_enabled = true
+
+      room = Fabricate(:live_ephemeral_room, last_occupied_at: 31.minutes.ago)
+      Live::ParticipantTracker.pin_transport!(room.id, "livekit")
+      Live::ParticipantTracker.set_ingress(
+        room.id,
+        creator.id,
+        ingress_id: "IN_ephemeral",
+        user_id: creator.id,
+        input_type: "WHIP_INPUT",
+        mode: "whip_passthrough",
+        created_at: Time.now.to_f,
+        active: true,
+      )
+
+      delete_stub =
+        stub_request(:post, "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress")
+          .with(body: { ingressId: "IN_ephemeral" }.to_json)
+          .to_return(status: 500, body: "boom")
+          .then
+          .to_return(status: 200, body: "{}")
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+      ).to_return(status: 200, body: "{}")
+      stub_request(
+        :post,
+        "https://livekit.example.com/twirp/livekit.RoomService/DeleteRoom",
+      ).to_return(status: 200, body: "{}")
+
+      described_class.destroy!(room)
+
+      expect(delete_stub).to have_been_requested.once
+      expect(Live::Room.exists?(room.id)).to eq(false)
+      expect(
+        Live::ParticipantTracker
+          .pending_ingress_revocations(room.id)
+          .map { |entry| entry[:ingress_id] },
+      ).to eq(["IN_ephemeral"])
+      expect(Live::ParticipantTracker.active_ingress_room_ids).to include(room.id)
+
+      Live::IngressManager.reconcile_pending!
+
+      expect(delete_stub).to have_been_requested.twice
+      expect(Live::ParticipantTracker.pending_ingress_revocations(room.id)).to be_empty
+      expect(Live::ParticipantTracker.active_ingress_room_ids).not_to include(room.id)
+    ensure
+      Live::ParticipantTracker.clear_ingresses(room.id) if room
+    end
   end
 end

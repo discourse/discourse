@@ -761,7 +761,10 @@ export default class LiveRoomPage extends Component {
 
   #isPublishing(participant) {
     if (participant.id === this.currentUser?.id) {
-      return !!this.liveWebrtc.localVideoKind;
+      return (
+        !!this.liveWebrtc.localVideoKind ||
+        !!this.liveWebrtc.isObsConnectedIn?.(this.room?.id)
+      );
     }
     return (
       (participant.is_video_on || participant.is_screen_sharing) &&

@@ -42,6 +42,9 @@ const TOOL_GROUPS = {
     "SearchTagGroups",
     "ListTagGroups",
     "GetTagGroup",
+    "CreateTagGroup",
+    "UpdateTagGroup",
+    "DeleteTagGroup",
   ],
   moderation: [
     "AddReviewableNote",
@@ -67,7 +70,6 @@ const TOOL_GROUPS = {
   site_settings: [
     "ChangeSiteSetting",
     "ListUpcomingChanges",
-    "LoadAdminTools",
     "ReadSiteSetting",
     "ListSiteSettings",
     "SearchDiscourseNavigation",
@@ -119,6 +121,14 @@ const TOOL_GROUPS = {
     "GetGroup",
     "ListGroupMembers",
     "ListGroupMembershipRequests",
+    "CreateGroup",
+    "UpdateGroup",
+    "DeleteGroup",
+    "ManageGroupMembers",
+    "InviteGroupMembers",
+    "ManageGroupOwners",
+    "ManageGroupMembership",
+    "HandleGroupMembershipRequest",
     "ListGroupPosts",
   ],
   data: [

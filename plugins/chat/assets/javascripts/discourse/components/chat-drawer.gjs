@@ -127,6 +127,7 @@ export default class ChatDrawer extends Component {
 
   @action
   openURL(url = null) {
+    this.computeDrawerStyle();
     this.chat.activeChannel = null;
     this.chatDrawerRouter.stateFor(this._routeFromURL(url));
     this.chatStateManager.didOpenDrawer(url);
