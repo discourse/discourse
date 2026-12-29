@@ -20,6 +20,8 @@ module DiscourseAi
           "claude-haiku-5-5" => "disabled",
           "claude-sonnet-5-5" => "between_tools",
           "claude-opus-5-5" => "adaptive",
+          "claude-sonnet-5-6" => "adaptive",
+          "claude-opus-5-6" => "adaptive",
           "claude-fable-5-2" => "adaptive",
         }.freeze
         # Models we cannot identify get a generous assumed cap so an

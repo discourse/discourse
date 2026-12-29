@@ -1148,6 +1148,26 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Anthropic do
                        thinking_type: "adaptive"
     end
 
+    %w[claude-sonnet-5-6 claude-opus-5-6].each do |model_name|
+      context "with #{model_name}" do
+        include_examples "the lowest supported thinking mode",
+                         model_name: model_name,
+                         thinking_type: "adaptive"
+
+        it "uses adaptive thinking without provider settings" do
+          model.update!(name: model_name, provider_params: {})
+
+          llm.generate(prompt, user: Discourse.system_user, thinking_effort: "high", max_tokens: 1024)
+
+          expect(request_bodies.last).to include(
+            thinking: { type: "adaptive" },
+            output_config: { effort: "high" },
+            max_tokens: 1024,
+          )
+        end
+      end
+    end
+
     context "with Fable 5.2" do
       include_examples "the lowest supported thinking mode",
                        model_name: "claude-fable-5-2",
