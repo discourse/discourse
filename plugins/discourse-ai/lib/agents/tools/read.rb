@@ -149,10 +149,12 @@ module DiscourseAi
             last_included_post_number = post.post_number
           end
 
+          squished_content = content.squish
           truncated_content =
             truncate(content, max_length: 20_000, percent_length: 0.3, llm: llm).squish
 
           result = { topic_id: topic_id, content: truncated_content }
+          result[:truncated] = true if truncated_content.length < squished_content.length
           result[:post_numbers] = post_numbers if post_numbers.present?
           if paging
             @paged_header = header
@@ -209,6 +211,7 @@ module DiscourseAi
             fits.call(base) ? low = length : high = length - 1
           end
           base[:content] = full_text[0, low]
+          base[:truncated] = true
           fits.call(base) ? base : no_room(fits)
         end
 
