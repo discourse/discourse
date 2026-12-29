@@ -227,6 +227,53 @@ module(
       });
     });
 
+    test("safe area spacers follow the current viewport and axis", async function (assert) {
+      sinon.stub(capabilities, "isAndroid").value(true);
+      const axis = tracked("y");
+      const safeArea = tracked("none");
+      const start = "[data-d-scroll~='start-spacer']";
+      const end = "[data-d-scroll~='end-spacer']";
+
+      await render(
+        <template>
+          <DScroll.Root as |scroll|>
+            <DScroll.View
+              @axis={{axis.value}}
+              @controller={{scroll}}
+              @safeArea={{safeArea.value}}
+            >
+              <DScroll.Content @controller={{scroll}}>Content</DScroll.Content>
+            </DScroll.View>
+          </DScroll.Root>
+        </template>
+      );
+
+      sinon.stub(find(SCROLL_CONTAINER), "getBoundingClientRect").returns({
+        top: -20,
+        bottom: window.innerHeight + 80,
+      });
+      safeArea.value = "layout-viewport";
+      await settled();
+      assert.dom(start).hasStyle({ height: "20px" }, "the top inset applies");
+      assert.dom(end).hasStyle({ height: "80px" }, "the bottom inset applies");
+
+      safeArea.value = "none";
+      await settled();
+      assert.dom(start).hasStyle({ height: "0px" }, "the top inset clears");
+      assert.dom(end).hasStyle({ height: "0px" }, "the bottom inset clears");
+
+      safeArea.value = "layout-viewport";
+      await settled();
+      axis.value = "x";
+      await settled();
+      assert.dom(start).doesNotExist("horizontal scrolling removes spacers");
+
+      axis.value = "y";
+      await settled();
+      assert.dom(start).hasStyle({ height: "20px" }, "the top inset returns");
+      assert.dom(end).hasStyle({ height: "80px" }, "the bottom inset returns");
+    });
+
     test("resets scroll state when a conditional View is replaced", async function (assert) {
       const hidden = tracked(false);
       const onScrollStart = sinon.spy();

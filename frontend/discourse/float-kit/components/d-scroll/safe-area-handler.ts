@@ -135,6 +135,9 @@ export default class SafeAreaHandler {
     this.viewElement?.removeEventListener("scroll", this.handleScroll);
     clearTimeout(this.#resizeTimeout);
     this.#resizeTimeout = undefined;
+    if (this.viewElement) {
+      this.#setSpacerHeights(0, 0);
+    }
     this.viewElement = null;
   }
 
@@ -266,14 +269,8 @@ export default class SafeAreaHandler {
 
     this.cancelScrollEndWait();
 
-    const setSpacerHeights = () => {
-      this.previousStartHeight = startSpacerHeight;
-      this.previousEndHeight = endSpacerHeight;
-      controller.updateSpacerHeights(startSpacerHeight, endSpacerHeight);
-    };
-
     if (!scrollIntoPlace || scrollBehavior !== "smooth") {
-      setSpacerHeights();
+      this.#setSpacerHeights(startSpacerHeight, endSpacerHeight);
       return;
     }
 
@@ -281,7 +278,7 @@ export default class SafeAreaHandler {
     const offset = endSpacerElement.getBoundingClientRect().top - visibleBottom;
     const contentFits = viewElement.offsetHeight >= contentElement.offsetHeight;
     if (!contentFits && offset >= 0) {
-      setSpacerHeights();
+      this.#setSpacerHeights(startSpacerHeight, endSpacerHeight);
       return;
     }
 
@@ -300,8 +297,14 @@ export default class SafeAreaHandler {
       if (contentFits) {
         viewElement.scrollTo({ top: 0, behavior: "instant" });
       }
-      setSpacerHeights();
+      this.#setSpacerHeights(startSpacerHeight, endSpacerHeight);
     });
+  }
+
+  #setSpacerHeights(start: number, end: number) {
+    this.previousStartHeight = start;
+    this.previousEndHeight = end;
+    this.view.controller.updateSpacerHeights(start, end);
   }
 
   #listenForScroll() {
