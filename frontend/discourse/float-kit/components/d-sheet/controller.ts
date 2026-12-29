@@ -1,141 +1,51 @@
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
-import { next, schedule } from "@ember/runloop";
 import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
 import type SheetRegistry from "discourse/float-kit/services/sheet-registry";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
-import { capabilities } from "discourse/services/capabilities";
 import { createTweenFunction } from "./animation.ts";
 import AnimationTravel from "./animation-travel.ts";
-import {
-  placementToAttribute,
-  resolveTracksAndPlacement,
-} from "./config-normalizer.ts";
+import { placementToAttribute } from "./config-normalizer.ts";
 import DetentManager from "./detent-manager.ts";
-import DimensionCalculator, {
-  type Dimensions,
-} from "./dimensions-calculator.ts";
+import type { Dimensions } from "./dimensions-calculator.ts";
 import DOMAttributes from "./dom-attributes.ts";
 import FocusManagement from "./focus-management.ts";
 import ObserverManager from "./observer-manager.ts";
 import { registerOutletAnimation } from "./outlet-animation-config.ts";
 import type Root from "./root.gts";
 import ScrollProgressCalculator from "./scroll-progress-calculator.ts";
+import SheetConfiguration, {
+  EVENT_HANDLER_DEFAULTS,
+  type Handler,
+  OPTION_DEFAULTS,
+  type Options,
+  updateEventHandlers,
+} from "./sheet-configuration.ts";
+import SheetLayout from "./sheet-layout.ts";
 import SheetSession from "./sheet-session.ts";
 import StackingAdapter from "./stacking-adapter.ts";
+import {
+  BROWSER_SUPPORTS_REQUIRED_FEATURES,
+  edgeAlignedNoOvershoot,
+  resolveSwipeMode,
+  resolveSwipeTrap,
+} from "./swipe-behavior.ts";
 import TimeoutManager from "./timeout-manager.ts";
-import { resolveTravelTrack } from "./travel.ts";
 import type {
   AnimationFrame,
   AnimationRegistration,
   AnimationSettings,
-  Placement,
   SnapOutAcceleration,
-  Track,
 } from "./types.ts";
-import type View from "./view.gts";
 
 type Segment = [number, number];
-type Options = Omit<
-  View["args"],
-  "sheet" | "shouldRenderView" | "bottomColorHint"
-> &
-  Pick<
-    Root["args"],
-    | "role"
-    | "activeDetent"
-    | "defaultActiveDetent"
-    | "onActiveDetentChange"
-    | "onSafeToUnmountChange"
-  > & {
-    sheetRegistry?: SheetRegistry | null;
-    sheetStackRegistry?: SheetStackRegistry | null;
-  };
-type Handler<K extends keyof Options> = NonNullable<Options[K]>;
-type OptionKey = keyof typeof Controller.OPTION_DEFAULTS;
-type HandlerKey = keyof typeof Controller.EVENT_HANDLER_DEFAULTS;
-
-const BROWSER_SUPPORTS_REQUIRED_FEATURES = (() => {
-  const supportsScrollSnap =
-    typeof CSS !== "undefined" && CSS.supports("scroll-snap-align: start");
-
-  const supportsIntersectionObserver =
-    typeof window !== "undefined" &&
-    "IntersectionObserver" in window &&
-    "IntersectionObserverEntry" in window &&
-    "intersectionRatio" in window.IntersectionObserverEntry.prototype;
-
-  return supportsScrollSnap && supportsIntersectionObserver;
-})();
-
-const DIMENSION_AFFECTING_OPTIONS = new Set([
-  "contentPlacement",
-  "role",
-  "snapOutAcceleration",
-  "snapToEndDetentsAcceleration",
-  "swipe",
-  "swipeDismissal",
-  "swipeOvershoot",
-  "tracks",
-]);
-
-const RENDER_AFFECTING_OPTIONS = new Set([
-  ...DIMENSION_AFFECTING_OPTIONS,
-  "swipeTrap",
-  "nativeFocusScrollPrevention",
-  "inertOutside",
-]);
-
-const OPPOSITE_TRACK_AXES: Readonly<Partial<Record<string, Track>>> =
-  Object.freeze({
-    "bottom:top": "vertical",
-    "left:right": "horizontal",
-    "right:left": "horizontal",
-    "top:bottom": "vertical",
-  });
 
 /** Shared state and DOM registrations across presentations of a sheet. */
 export default class Controller {
-  static EVENT_HANDLER_DEFAULTS = {
-    onClickOutside: {
-      dismiss: true,
-      stopOverlayPropagation: true,
-    },
-    onEscapeKeyDown: {
-      nativePreventDefault: true,
-      dismiss: true,
-      stopOverlayPropagation: true,
-    },
-    onPresentAutoFocus: { focus: true },
-    onDismissAutoFocus: { focus: true },
-  };
-
-  static OPTION_DEFAULTS = {
-    contentPlacement: "bottom",
-    role: undefined,
-    swipe: true,
-    swipeDismissal: true,
-    swipeOvershoot: true,
-    swipeTrap: undefined,
-    onFocusInside: null,
-    nativeFocusScrollPrevention: true,
-    inertOutside: true,
-    enteringAnimationSettings: null,
-    exitingAnimationSettings: null,
-    steppingAnimationSettings: null,
-    snapOutAcceleration: "auto",
-    snapToEndDetentsAcceleration: "auto",
-    onTravelStatusChange: null,
-    onTravelRangeChange: null,
-    onTravel: null,
-    onTravelStart: null,
-    onTravelEnd: null,
-    sheetStackRegistry: null,
-    sheetRegistry: null,
-    tracks: "bottom",
-  } as const;
+  static EVENT_HANDLER_DEFAULTS = EVENT_HANDLER_DEFAULTS;
+  static OPTION_DEFAULTS = OPTION_DEFAULTS;
 
   static get browserSupportsRequiredFeatures() {
     return BROWSER_SUPPORTS_REQUIRED_FEATURES;
@@ -170,12 +80,13 @@ export default class Controller {
   travelRange = { start: 0, end: 0 };
 
   lastProcessedProgress: number | null = null;
+  snapOutAcceleration: SnapOutAcceleration =
+    OPTION_DEFAULTS.snapOutAcceleration;
+  snapToEndDetentsAcceleration: Required<Options>["snapToEndDetentsAcceleration"] =
+    OPTION_DEFAULTS.snapToEndDetentsAcceleration;
   enteringAnimationSettings: AnimationSettings = null;
   exitingAnimationSettings: AnimationSettings = null;
   steppingAnimationSettings: AnimationSettings = null;
-  snapOutAcceleration: SnapOutAcceleration = "auto";
-  snapToEndDetentsAcceleration: Required<Options>["snapToEndDetentsAcceleration"] =
-    "auto";
   onClickOutside: Handler<"onClickOutside"> = {
     ...Controller.EVENT_HANDLER_DEFAULTS.onClickOutside,
   };
@@ -218,111 +129,83 @@ export default class Controller {
     this.gestures?.markProgrammaticScroll();
   };
 
-  #configurationVersionBumpScheduled = false;
-  #controlledActiveDetent: number | undefined;
-  #defaultActiveDetent: number | undefined;
-  #dimensionRecalculationScheduled = false;
-  #dimensionsTrack: Track | null = null;
-  #openingFallback?: number;
-  #pendingResizeProgress: number | null = null;
-  #renderConfigurationPending = false;
-  #trackDimensionRecalculationScheduled = false;
-  #contentPlacement: Placement = "bottom";
-  #inertOutside = true;
-  #nativeFocusScrollPrevention = true;
-  #role: Options["role"];
-  #swipe = true;
-  #swipeDismissal = true;
-  #swipeOvershoot = true;
-  #swipeTrap: Options["swipeTrap"];
-  #tracks: Track = "bottom";
+  readonly #configuration = new SheetConfiguration();
+  readonly #layout = new SheetLayout(this);
 
   get contentPlacement() {
-    manuallyTrack(this.configurationVersion);
-    return this.#contentPlacement;
+    return this.#renderOptions.contentPlacement;
   }
 
   set contentPlacement(value) {
-    this.#contentPlacement = value;
+    this.#configuration.contentPlacement = value;
   }
 
   get role() {
-    manuallyTrack(this.configurationVersion);
-    return this.#role;
+    return this.#renderOptions.role;
   }
 
   set role(value) {
-    this.#role = value;
+    this.#configuration.role = value;
   }
 
   get tracks() {
-    manuallyTrack(this.configurationVersion);
-
     const animationTrack =
       this.isOpening && this.session?.skipOpening
         ? undefined
         : this.#animationTrack;
-    return (
-      OPPOSITE_TRACK_AXES[`${this.#tracks}:${animationTrack}`] ?? this.#tracks
-    );
+    return this.#renderOptions.effectiveTrack(animationTrack);
   }
 
   set tracks(value) {
-    this.#tracks = value;
+    this.#configuration.tracks = value;
   }
 
   get swipe() {
-    manuallyTrack(this.configurationVersion);
-    return this.#swipe;
+    return this.#renderOptions.swipe;
   }
 
   set swipe(value) {
-    this.#swipe = value;
+    this.#configuration.swipe = value;
   }
 
   get swipeDismissal() {
-    manuallyTrack(this.configurationVersion);
-    return this.#swipeDismissal;
+    return this.#renderOptions.swipeDismissal;
   }
 
   set swipeDismissal(value) {
-    this.#swipeDismissal = value;
+    this.#configuration.swipeDismissal = value;
   }
 
   get swipeOvershoot() {
-    manuallyTrack(this.configurationVersion);
-    return this.#swipeOvershoot;
+    return this.#renderOptions.swipeOvershoot;
   }
 
   set swipeOvershoot(value) {
-    this.#swipeOvershoot = value;
+    this.#configuration.swipeOvershoot = value;
   }
 
   get swipeTrap() {
-    manuallyTrack(this.configurationVersion);
-    return this.#swipeTrap;
+    return this.#renderOptions.swipeTrap;
   }
 
   set swipeTrap(value) {
-    this.#swipeTrap = value;
+    this.#configuration.swipeTrap = value;
   }
 
   get nativeFocusScrollPrevention() {
-    manuallyTrack(this.configurationVersion);
-    return this.#nativeFocusScrollPrevention;
+    return this.#renderOptions.nativeFocusScrollPrevention;
   }
 
   set nativeFocusScrollPrevention(value) {
-    this.#nativeFocusScrollPrevention = value;
+    this.#configuration.nativeFocusScrollPrevention = value;
   }
 
   get inertOutside() {
-    manuallyTrack(this.configurationVersion);
-    return this.#inertOutside;
+    return this.#renderOptions.inertOutside;
   }
 
   set inertOutside(value) {
-    this.#inertOutside = value;
+    this.#configuration.inertOutside = value;
   }
 
   get detents(): string[] {
@@ -330,12 +213,17 @@ export default class Controller {
   }
 
   set detents(value: Options["detents"] | null) {
-    if (!this.#assignDetents(value)) {
+    if (!this.#configuration.assignDetents(this, value)) {
       return;
     }
 
-    this.#invalidateDimensions();
-    this.#scheduleRenderConfigurationUpdate();
+    this.#layout.invalidate();
+    this.#layout.configurationChanged();
+  }
+
+  get #renderOptions() {
+    manuallyTrack(this.configurationVersion);
+    return this.#configuration;
   }
 
   get phase() {
@@ -415,34 +303,7 @@ export default class Controller {
   }
 
   get resolvedSwipeTrap() {
-    const trap = this.swipeTrap;
-    const { x, y } =
-      typeof trap === "boolean" ? { x: trap, y: trap } : (trap ?? {});
-    const horizontal = this.isHorizontalTrack;
-    const appleModalTrap =
-      capabilities.isAppleMobile &&
-      this.inertOutside &&
-      !this.ancestorPrimarySwipeTrapActiveOnYAxis;
-
-    const trapHorizontal = x ?? horizontal;
-    const trapVertical =
-      appleModalTrap ||
-      (horizontal ? y : !capabilities.isAndroidChromiumBrowser && (y ?? true));
-
-    if (trapHorizontal) {
-      return trapVertical ? "both" : "horizontal";
-    }
-
-    return trapVertical ? "vertical" : "none";
-  }
-
-  get ancestorPrimarySwipeTrapActiveOnYAxis(): boolean {
-    const ancestor = this.sheetRegistry?.findContainingSheet(
-      this.rootElement,
-      this
-    );
-    const resolved = ancestor?.resolvedSwipeTrap;
-    return resolved === "vertical" || resolved === "both";
+    return resolveSwipeTrap(this);
   }
 
   get primaryScrollTrapAxisClass() {
@@ -471,31 +332,12 @@ export default class Controller {
   }
 
   @cached
-  get swipeBehaviorFlags() {
-    const swipeAvailable =
-      Boolean(this.swipe) && Controller.browserSupportsRequiredFeatures;
-    const dismissalDisabled =
-      this.role === "alertdialog" || !this.swipeDismissal;
-    const preventDismissal = swipeAvailable && dismissalDisabled && this.isOpen;
-    const swipeOutDisabledWithDetent =
-      preventDismissal && Boolean(this.detentsConfig);
-    const needsSwipeRestriction = preventDismissal && !this.detentsConfig;
-    const webkitSmallSpacerMode =
-      needsSwipeRestriction &&
-      !this.edgeAlignedNoOvershoot &&
-      capabilities.isWebKit;
-
-    return {
-      swipeDisabled: swipeAvailable
-        ? needsSwipeRestriction && !webkitSmallSpacerMode
-        : !this.isClosed,
-      swipeOutDisabledWithDetent,
-      webkitSmallSpacerMode,
-    };
+  get _swipeMode() {
+    return resolveSwipeMode(this, Controller.browserSupportsRequiredFeatures);
   }
 
   get swipeDisabled() {
-    return this.swipeBehaviorFlags.swipeDisabled;
+    return this._swipeMode === "disabled";
   }
 
   get canAcceptDismissRequest() {
@@ -503,37 +345,24 @@ export default class Controller {
   }
 
   get swipeOutDisabledWithDetent() {
-    return this.swipeBehaviorFlags.swipeOutDisabledWithDetent;
+    return this._swipeMode === "detents";
   }
 
   get edgeAlignedNoOvershoot() {
-    if (this.swipeOvershoot) {
-      return false;
-    }
-
-    const isDismissalDisabled =
-      this.role === "alertdialog" || !this.swipeDismissal;
-    return !this.isCenteredTrack || isDismissalDisabled;
+    return edgeAlignedNoOvershoot(this);
   }
 
   get webkitSmallSpacerMode() {
-    return this.swipeBehaviorFlags.webkitSmallSpacerMode;
+    return this._swipeMode === "small-spacer";
   }
 
   get isHorizontalTrack() {
-    return (
-      this.tracks === "left" ||
-      this.tracks === "right" ||
-      this.tracks === "horizontal"
-    );
+    const { tracks } = this;
+    return tracks === "left" || tracks === "right" || tracks === "horizontal";
   }
 
   get isVerticalTrack() {
-    return (
-      this.tracks === "top" ||
-      this.tracks === "bottom" ||
-      this.tracks === "vertical"
-    );
+    return !this.isHorizontalTrack;
   }
 
   get isCenteredTrack() {
@@ -549,12 +378,9 @@ export default class Controller {
   }
 
   get elementsReady() {
+    const { view, content, contentWrapper, scrollContainer, dimensions } = this;
     return Boolean(
-      this.view &&
-      this.content &&
-      this.contentWrapper &&
-      this.scrollContainer &&
-      this.dimensions
+      view && content && contentWrapper && scrollContainer && dimensions
     );
   }
 
@@ -564,16 +390,6 @@ export default class Controller {
 
   get isStackAnimating() {
     return this.stackingAdapter.isAnimating;
-  }
-
-  get #restingProgress() {
-    const progressValues = this.dimensions?.progressValueAtDetents;
-
-    if (!progressValues?.length) {
-      return 0;
-    }
-
-    return progressValues[this.currentSegment[1]]?.exact ?? 1;
   }
 
   get #animationTrack() {
@@ -587,99 +403,26 @@ export default class Controller {
 
   configure(options: Options = {}) {
     const previousTrack = this.#animationTrack;
-    let configurationChanged = false;
-    let dimensionsChanged = false;
-    let inertOutsideChanged = false;
-    const assignConfig = <K extends OptionKey>(
-      key: K,
-      value: Controller[K]
-    ) => {
-      const currentValue = key === "tracks" ? this.#tracks : this[key];
-      if (currentValue === value) {
-        return;
-      }
+    const changes = this.#configuration.update(this, options);
+    const dimensionsChanged =
+      changes.dimensionsChanged || previousTrack !== this.#animationTrack;
+    const configurationChanged = dimensionsChanged || changes.viewChanged;
 
-      (this as Controller)[key] = value;
-      inertOutsideChanged ||= key === "inertOutside";
-      configurationChanged ||= RENDER_AFFECTING_OPTIONS.has(key);
-      dimensionsChanged ||= DIMENSION_AFFECTING_OPTIONS.has(key);
-    };
-
-    if ("activeDetent" in options || "defaultActiveDetent" in options) {
-      this.#configureActiveDetent(options);
-    }
-
-    if ("onActiveDetentChange" in options) {
-      this.onActiveDetentChange = options.onActiveDetentChange ?? null;
-    }
-
-    if ("onSafeToUnmountChange" in options) {
-      this.onSafeToUnmountChange = options.onSafeToUnmountChange ?? null;
-    }
-
-    if ("detents" in options && this.#assignDetents(options.detents)) {
-      configurationChanged = true;
-      dimensionsChanged = true;
-    }
-
-    if ("tracks" in options || "contentPlacement" in options) {
-      const result = resolveTracksAndPlacement(
-        options,
-        Controller.OPTION_DEFAULTS
-      );
-      assignConfig("tracks", result.tracks);
-      assignConfig("contentPlacement", result.contentPlacement);
-    }
-
-    for (const [key, defaultValue] of Object.entries(
-      Controller.OPTION_DEFAULTS
-    ) as [OptionKey, Controller[OptionKey]][]) {
-      if (key === "tracks" || key === "contentPlacement") {
-        continue;
-      }
-
-      if (key in options) {
-        assignConfig(
-          key,
-          options[key] === undefined ? defaultValue : options[key]
-        );
-      }
-    }
-
-    if (previousTrack !== this.#animationTrack) {
-      configurationChanged = true;
-      dimensionsChanged = true;
-    }
-
-    if (inertOutsideChanged && this.isPresented) {
+    if (changes.inertOutsideChanged && this.isPresented) {
       this.applyInertOutside();
     }
 
     if (configurationChanged) {
       this.gestures?.resetWebkitSmallSpacerTransform();
     }
-
-    for (const [key, defaults] of Object.entries(
-      Controller.EVENT_HANDLER_DEFAULTS
-    ) as [
-      HandlerKey,
-      (typeof Controller.EVENT_HANDLER_DEFAULTS)[HandlerKey],
-    ][]) {
-      if (!(key in options)) {
-        continue;
-      }
-
-      const handler = options[key];
-      this[key] =
-        typeof handler === "function" ? handler : { ...defaults, ...handler };
-    }
+    updateEventHandlers(this, options);
 
     if (dimensionsChanged) {
-      this.#invalidateDimensions();
+      this.#layout.invalidate();
     }
 
     if (configurationChanged) {
-      this.#scheduleRenderConfigurationUpdate();
+      this.#layout.configurationChanged();
     }
   }
 
@@ -760,8 +503,8 @@ export default class Controller {
 
   prepareOpeningTravel() {
     this.resetViewStyles();
-    this.#recalculateDimensionsForCurrentTrack();
-    this.setInitialScrollPosition();
+    this.#layout.recalculateForCurrentTrack();
+    this.#layout.setInitialScrollPosition();
     this.domAttributes.setHidden();
 
     // The view can change its detents between presentations. Zero is reserved for dismissal.
@@ -776,7 +519,9 @@ export default class Controller {
       return;
     }
     this.session.finishOpening();
-    this.updateScrollSnapBehavior();
+    if (this.scrollContainer && this.dimensions && this.content) {
+      this.domAttributes.enableScrollSnap();
+    }
     this.#scheduleSegmentNotifications([this.activeDetent, this.activeDetent]);
     this.updateTravelStatus("idleInside");
     this.applyInertOutside();
@@ -785,7 +530,7 @@ export default class Controller {
   }
 
   notifySettled() {
-    this.scheduleTrackDimensionRecalculation();
+    this.#layout.scheduleTrackCheck();
     this.rootComponent?.handleSheetSettled?.();
     this.stackingAdapter.settle();
   }
@@ -797,12 +542,14 @@ export default class Controller {
       return;
     }
 
-    this.ensureDismissed();
+    if (this.rootComponent?.effectivePresented) {
+      this.rootComponent.dismiss();
+    }
     this.updateTravelStatus("exiting");
   }
 
   prepareClosingTravel() {
-    this.#recalculateDimensionsForCurrentTrack();
+    this.#layout.recalculateForCurrentTrack();
     this.domAttributes.disableScrollSnap();
   }
 
@@ -840,71 +587,7 @@ export default class Controller {
   }
 
   calculateDimensionsIfReady() {
-    if (this.#renderConfigurationPending || !this.session) {
-      return;
-    }
-
-    if (this.#pendingResizeProgress !== null) {
-      this.recalculateDimensionsFromResize();
-    } else if (!this.dimensions) {
-      this.dimensions = this.#calculateDimensions();
-      this.setInitialScrollPosition();
-    }
-    this.session.elementsRegistered();
-  }
-
-  setInitialScrollPosition() {
-    if (!this.scrollContainer || !this.dimensions) {
-      return;
-    }
-
-    const configuredEnteringTrack =
-      this.staging === "opening"
-        ? this.animationTravel.trackFor("entering")
-        : undefined;
-    const enteringTrack = resolveTravelTrack(
-      configuredEnteringTrack,
-      this.tracks
-    );
-    const isHorizontal = enteringTrack === "left" || enteringTrack === "right";
-    const isBackTrack = enteringTrack === "bottom" || enteringTrack === "right";
-
-    if (isHorizontal) {
-      this.scrollContainer.scrollLeft = isBackTrack
-        ? 0
-        : this.scrollContainer.scrollWidth;
-    } else {
-      this.scrollContainer.scrollTop = isBackTrack
-        ? 0
-        : this.scrollContainer.scrollHeight;
-    }
-  }
-
-  setScrollPositionToDetent(detentIndex: number) {
-    if (!this.scrollContainer || !this.dimensions) {
-      return;
-    }
-
-    const progressAtDetent =
-      this.dimensions.progressValueAtDetents?.[detentIndex]?.exact;
-    if (progressAtDetent === undefined) {
-      return;
-    }
-
-    const scrollDistance =
-      progressAtDetent * this.dimensions.content.travelAxis.unitless;
-    const isHorizontal = this.isHorizontalTrack;
-
-    if (isHorizontal) {
-      this.scrollContainer.scrollLeft = scrollDistance;
-    } else {
-      this.scrollContainer.scrollTop = scrollDistance;
-    }
-
-    if (this.session) {
-      this.session.activeDetent = detentIndex;
-    }
-    this.currentSegment = [detentIndex, detentIndex];
+    this.#layout.measureIfReady();
   }
 
   setupIntersectionObserver() {
@@ -912,7 +595,7 @@ export default class Controller {
   }
 
   restoreRestingDetentAfterLayout() {
-    const [segmentStart, segmentEnd] = this.currentSegment;
+    const [start, end] = this.currentSegment;
 
     if (
       !this.isOpen ||
@@ -920,12 +603,12 @@ export default class Controller {
       !this.scrollContainer ||
       !this.contentWrapper ||
       !this.dimensions ||
-      segmentStart !== segmentEnd
+      start !== end
     ) {
       return;
     }
 
-    this.animationTravel.recalculateAndTravel(segmentEnd);
+    this.animationTravel.recalculateAndTravel(end);
   }
 
   cleanupIntersectionObserver() {
@@ -940,7 +623,7 @@ export default class Controller {
       this.domAttributes.setHidden();
     }
     this.calculateDimensionsIfReady();
-    this.setupResizeObserver();
+    this.#layout.observe();
     this.sheetRegistry?.viewRegistered(this, view);
     this.session?.elementsRegistered();
   }
@@ -969,83 +652,10 @@ export default class Controller {
     }
   }
 
-  setupResizeObserver() {
-    this.observerManager.setupResizeObserver({
-      onInitialContentResize: () => {
-        if (this.isPresented && this.dimensions) {
-          this.recalculateDimensionsFromResize({
-            correctScrollPosition: false,
-          });
-        } else {
-          this.calculateDimensionsIfReady();
-        }
-      },
-      onResize: () => {
-        if (this.isPresented && this.dimensions) {
-          this.recalculateDimensionsFromResize();
-        }
-      },
-    });
-  }
-
-  scheduleTrackDimensionRecalculation() {
-    if (this.#trackDimensionRecalculationScheduled) {
-      return;
-    }
-
-    this.#trackDimensionRecalculationScheduled = true;
-
-    next(() => {
-      schedule("afterRender", () => {
-        this.#trackDimensionRecalculationScheduled = false;
-
-        if (this.isDestroying || this.isDestroyed) {
-          return;
-        }
-
-        this.#recalculateDimensionsForCurrentTrack();
-      });
-    });
-  }
-
-  recalculateDimensionsFromResize({ correctScrollPosition = true } = {}) {
-    const dimensions = this.#calculateDimensions();
-    if (!dimensions) {
-      return;
-    }
-
-    const previousProgress =
-      this.#pendingResizeProgress ?? this.#restingProgress;
-    const destinationDetent = this.#closestDetentToProgress(
-      previousProgress,
-      dimensions
-    );
-
-    this.#pendingResizeProgress = null;
-    this.dimensions = dimensions;
-    this.setSegment([destinationDetent, destinationDetent]);
-
-    this.lastProcessedProgress =
-      dimensions.exactProgressValueAtDetents[destinationDetent];
-
-    if (
-      correctScrollPosition &&
-      destinationDetent > 0 &&
-      this.isOpen &&
-      !this.isStepping
-    ) {
-      this.animationTravel.recalculateAndTravel(destinationDetent);
-    }
-
-    if (!this.isOpen) {
-      return;
-    }
-
-    if (this.swipeDisabled || this.swipeOutDisabledWithDetent) {
-      this.cleanupIntersectionObserver();
-    } else {
-      this.setupIntersectionObserver();
-    }
+  recalculateDimensionsFromResize(options?: {
+    correctScrollPosition?: boolean;
+  }) {
+    this.#layout.resize(options);
   }
 
   cleanup() {
@@ -1105,7 +715,7 @@ export default class Controller {
   registerContent(content: HTMLElement) {
     this.content = content;
     this.calculateDimensionsIfReady();
-    this.setupResizeObserver();
+    this.#layout.observe();
   }
 
   @action
@@ -1177,14 +787,6 @@ export default class Controller {
     this.dimensions = null;
   }
 
-  updateScrollSnapBehavior() {
-    if (!this.scrollContainer || !this.dimensions || !this.content) {
-      return;
-    }
-
-    this.domAttributes.enableScrollSnap();
-  }
-
   @action
   handleScrollStateChange() {
     this.gestures?.handleScrollStateChange();
@@ -1232,7 +834,7 @@ export default class Controller {
     }
 
     this.detentMarkers[index] = null;
-    this.#invalidateDimensions();
+    this.#layout.invalidate();
   }
 
   @action
@@ -1292,7 +894,7 @@ export default class Controller {
     this.shouldRenderView = true;
     this.currentSegment = [0, 0];
     this.lastProcessedProgress = null;
-    this.#pendingResizeProgress = null;
+    this.#layout.resetProgress();
     this.travelProgress = 0;
     this.updateTravelRange(0, 0);
     if (!this.session) {
@@ -1314,12 +916,6 @@ export default class Controller {
   ensurePresented() {
     if (this.rootComponent?.effectivePresented === false) {
       this.rootComponent.present();
-    }
-  }
-
-  ensureDismissed() {
-    if (this.rootComponent?.effectivePresented) {
-      this.rootComponent.dismiss();
     }
   }
 
@@ -1370,124 +966,6 @@ export default class Controller {
     this.domAttributes.resetViewStyles();
   }
 
-  #configureActiveDetent(options: Options) {
-    const { activeDetent, defaultActiveDetent } = options;
-    if ("defaultActiveDetent" in options) {
-      this.#defaultActiveDetent = Number.isInteger(defaultActiveDetent)
-        ? defaultActiveDetent
-        : undefined;
-    }
-    if ("activeDetent" in options) {
-      this.#controlledActiveDetent =
-        activeDetent !== undefined &&
-        Number.isInteger(activeDetent) &&
-        activeDetent > 0
-          ? activeDetent
-          : undefined;
-    }
-
-    // Only the first controlled value can become the fallback for later openings.
-    this.#openingFallback ??= this.#controlledActiveDetent ?? 1;
-    this.targetDetent =
-      this.#defaultActiveDetent ??
-      this.#controlledActiveDetent ??
-      this.#openingFallback;
-
-    if (
-      activeDetent !== undefined &&
-      this.session?.phase === "open" &&
-      !this.currentSegment.includes(activeDetent) &&
-      this.session.programmaticDetent !== activeDetent
-    ) {
-      this.stepToDetent(activeDetent);
-    }
-  }
-
-  #scheduleRenderConfigurationUpdate() {
-    this.#renderConfigurationPending = true;
-    this.#scheduleConfigurationVersionBump();
-    this.#scheduleDimensionRecalculation();
-  }
-
-  #scheduleConfigurationVersionBump() {
-    if (this.#configurationVersionBumpScheduled) {
-      return;
-    }
-
-    this.#configurationVersionBumpScheduled = true;
-
-    schedule("afterRender", () => {
-      this.#configurationVersionBumpScheduled = false;
-
-      if (this.isDestroying || this.isDestroyed) {
-        return;
-      }
-
-      this.configurationVersion++;
-    });
-  }
-
-  #invalidateDimensions() {
-    if (this.dimensions) {
-      this.#pendingResizeProgress ??= this.#restingProgress;
-    }
-
-    this.cleanupIntersectionObserver();
-    this.observerManager.resetResizeObservationCycle();
-    this.dimensions = null;
-
-    if (this.#pendingResizeProgress !== null) {
-      this.#scheduleDimensionRecalculation();
-    }
-  }
-
-  #scheduleDimensionRecalculation() {
-    if (this.#dimensionRecalculationScheduled) {
-      return;
-    }
-
-    this.#dimensionRecalculationScheduled = true;
-
-    next(() => {
-      schedule("afterRender", () => {
-        this.#dimensionRecalculationScheduled = false;
-
-        if (this.isDestroying || this.isDestroyed) {
-          return;
-        }
-
-        this.#renderConfigurationPending = false;
-        this.calculateDimensionsIfReady();
-      });
-    });
-  }
-
-  #closestDetentToProgress(progress: number, dimensions: Dimensions) {
-    const progressValues = dimensions.exactProgressValueAtDetents;
-    let closestIndex = 0;
-
-    for (let index = 1; index < progressValues.length; index++) {
-      if (
-        Math.abs(progressValues[index] - progress) <
-        Math.abs(progressValues[closestIndex] - progress)
-      ) {
-        closestIndex = index;
-      }
-    }
-
-    return closestIndex;
-  }
-
-  #assignDetents(value: Options["detents"] | null) {
-    if (this.detentsConfig === value) {
-      return false;
-    }
-
-    this.detentsConfig = value;
-    this.detentMarkers.splice(this.detents.length);
-    return true;
-  }
-
   #scheduleSegmentNotifications(segment: Segment) {
     const session = this.session;
     queueMicrotask(() => {
@@ -1512,54 +990,5 @@ export default class Controller {
         session.programmaticDetent = null;
       }
     });
-  }
-
-  #calculateDimensions() {
-    const { view, content } = this;
-    if (!view || !content || !this.scrollContainer) {
-      return null;
-    }
-
-    const detentMarkers = [];
-    for (let index = 0; index < this.detents.length; index++) {
-      const marker = this.detentMarkers[index];
-      if (!marker?.isConnected) {
-        return null;
-      }
-      detentMarkers.push(marker);
-    }
-
-    const tracks = this.tracks;
-    const calculator = new DimensionCalculator({
-      view,
-      content,
-      detentMarkers,
-    });
-    const dimensions = calculator.calculateDimensions(
-      tracks,
-      this.contentPlacement,
-      {
-        swipeOutDisabledWithDetent: this.swipeOutDisabledWithDetent,
-        snapOutAcceleration: this.snapOutAcceleration,
-        snapToEndDetentsAcceleration: this.snapToEndDetentsAcceleration,
-        edgeAlignedNoOvershoot: this.edgeAlignedNoOvershoot,
-        webkitSmallSpacerMode: this.webkitSmallSpacerMode,
-      }
-    );
-
-    this.#dimensionsTrack = tracks;
-    return dimensions;
-  }
-
-  #recalculateDimensionsForCurrentTrack() {
-    if (
-      !this.isPresented ||
-      !this.dimensions ||
-      this.#dimensionsTrack === this.tracks
-    ) {
-      return;
-    }
-
-    this.recalculateDimensionsFromResize();
   }
 }
