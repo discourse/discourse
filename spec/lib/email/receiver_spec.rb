@@ -727,6 +727,12 @@ RSpec.describe Email::Receiver do
       }.to raise_error(Email::Receiver::NoSenderDetectedError).and not_change { Post.count }
     end
 
+    it "accepts a non ASCII sender address that is written literally" do
+      post = process_with_only_from("Jürgen <jürgen@example.com>")
+
+      expect(post.user.email).to eq("jürgen@example.com")
+    end
+
     it "does not create a topic from a forwarded email inside a bounce" do
       SiteSetting.forwarded_emails_behaviour = "create_replies"
       SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
