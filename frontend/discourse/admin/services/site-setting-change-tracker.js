@@ -261,9 +261,9 @@ export default class SiteSettingChangeTracker extends Service {
       let picked = null;
       this.dialog.dialog({
         type: "confirm",
-        message: i18n("admin.site_settings.dirty_banner", {
-          count: this.count,
-        }),
+        message: trustHTML(
+          i18n("admin.site_settings.dirty_banner", { count: this.count })
+        ),
         buttons: [
           {
             label: i18n("admin.site_settings.save", { count: this.count }),

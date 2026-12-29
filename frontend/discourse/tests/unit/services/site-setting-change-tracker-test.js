@@ -1,4 +1,5 @@
 import { getOwner } from "@ember/owner";
+import { isTrustedHTML } from "@ember/template";
 import { waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
@@ -169,6 +170,7 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
       const leaving = this.tracker.confirmLeave();
       const dialog = this.tracker.dialog;
       await waitUntil(() => dialog.show);
+      assert.true(isTrustedHTML(dialog.message), "the count is bold");
       if (choice === "dismiss") {
         dialog.hide();
       } else {
