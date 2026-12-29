@@ -710,8 +710,8 @@ class PostMover
   end
 
   def create_moderator_post_in_original_topic
-    move_type_str = PostMover.move_types[@move_type].to_s
-    move_type_str.sub!("topic", "message") if @move_to_pm
+    topic_move_type = PostMover.move_types[@move_type].to_s
+    move_type_str = @move_to_pm ? topic_move_type.sub("topic", "message") : topic_move_type
 
     post_type = @move_to_pm ? Post.types[:whisper] : Post.types[:small_action]
 
