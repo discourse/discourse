@@ -12,8 +12,7 @@ export const scrollTrapModifier = modifier(
     }
 
     const requiresIOSWorkaround =
-      capabilities.isAppleMobile &&
-      !CSS.supports("overscroll-behavior: contain");
+      capabilities.isIOS && !CSS.supports("overscroll-behavior: contain");
     const styles = requiresIOSWorkaround
       ? new InlineStyles(element.style)
       : null;

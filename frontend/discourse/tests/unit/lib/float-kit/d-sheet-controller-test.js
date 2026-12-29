@@ -723,7 +723,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
   });
 
   test("resolves swipe trap defaults by travel axis", function (assert) {
-    sinon.stub(capabilities, "isAppleMobile").value(false);
+    sinon.stub(capabilities, "isIOS").value(false);
     sinon.stub(capabilities, "isAndroidChromiumBrowser").get(() => false);
     const controller = createController();
 
@@ -750,7 +750,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
   test("Android Chromium disables the default vertical trap", function (assert) {
     sinon.stub(capabilities, "isAndroidChromiumBrowser").get(() => true);
-    sinon.stub(capabilities, "isAppleMobile").value(false);
+    sinon.stub(capabilities, "isIOS").value(false);
     const controller = createController();
     controller.configure({ swipeTrap: undefined, tracks: "bottom" });
     assert.strictEqual(
@@ -760,15 +760,15 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
-  test("inert Apple sheets avoid duplicating an ancestor's vertical trap", function (assert) {
-    sinon.stub(capabilities, "isAppleMobile").value(true);
+  test("inert iOS sheets avoid duplicating an ancestor's vertical trap", function (assert) {
+    sinon.stub(capabilities, "isIOS").value(true);
     sinon.stub(capabilities, "isAndroidChromiumBrowser").get(() => false);
     const controller = createController();
     controller.configure({ inertOutside: true, swipeTrap: false });
     assert.strictEqual(
       controller.resolvedSwipeTrap,
       "vertical",
-      "an inert Apple sheet forces the vertical trap"
+      "an inert iOS sheet forces the vertical trap"
     );
 
     controller.configure({
@@ -781,7 +781,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.strictEqual(
       controller.resolvedSwipeTrap,
       "none",
-      "an ancestor Y-axis trap suppresses the nested Apple fallback"
+      "an ancestor Y-axis trap suppresses the nested iOS fallback"
     );
   });
 

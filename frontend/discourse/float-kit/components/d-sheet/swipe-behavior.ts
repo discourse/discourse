@@ -28,12 +28,12 @@ export function resolveSwipeTrap(sheet: Controller) {
   const { x, y } =
     typeof trap === "boolean" ? { x: trap, y: trap } : (trap ?? {});
   const horizontal = sheet.isHorizontalTrack;
-  const appleModalTrap =
-    capabilities.isAppleMobile && sheet.inertOutside && !hasAncestorTrap(sheet);
+  const iosModalTrap =
+    capabilities.isIOS && sheet.inertOutside && !hasAncestorTrap(sheet);
 
   const trapHorizontal = x ?? horizontal;
   const trapVertical =
-    appleModalTrap ||
+    iosModalTrap ||
     (horizontal ? y : !capabilities.isAndroidChromiumBrowser && (y ?? true));
 
   if (trapHorizontal) {

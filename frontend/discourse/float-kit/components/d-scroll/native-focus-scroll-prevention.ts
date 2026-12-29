@@ -195,7 +195,7 @@ export default modifier(
       "data-d-scroll-focus-prevention",
       "true"
     );
-    if (capabilities.isWebKit && capabilities.isAppleMobile) {
+    if (capabilities.isWebKit && capabilities.isIOS) {
       removeListeners ??= setupGlobalListeners();
     }
     preventers.add(focusPreventionContainer);

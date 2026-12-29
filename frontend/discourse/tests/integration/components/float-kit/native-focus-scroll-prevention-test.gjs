@@ -37,7 +37,7 @@ module(
 
     hooks.beforeEach(function () {
       sinon.stub(capabilities, "isWebKit").value(true);
-      sinon.stub(capabilities, "isAppleMobile").value(true);
+      sinon.stub(capabilities, "isIOS").value(true);
       this.blurListeners = sinon
         .spy(document, "addEventListener")
         .withArgs("blur", sinon.match.func, { capture: true, passive: false });

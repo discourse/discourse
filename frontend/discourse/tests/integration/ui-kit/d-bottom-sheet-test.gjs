@@ -174,6 +174,43 @@ module("Integration | ui-kit | DBottomSheet", function (hooks) {
     });
   });
 
+  test("a standalone WebKit app with a translucent status bar keeps its theme color", async function (assert) {
+    skipSheetAnimations();
+    const standalone = Object.getOwnPropertyDescriptor(navigator, "standalone");
+    const tags = [
+      ["viewport", "width=device-width, viewport-fit=cover"],
+      ["apple-mobile-web-app-capable", "yes"],
+      ["apple-mobile-web-app-status-bar-style", "black-translucent"],
+    ].map(([name, content]) =>
+      Object.assign(document.createElement("meta"), { name, content })
+    );
+
+    Object.defineProperty(navigator, "standalone", {
+      configurable: true,
+      value: true,
+    });
+    try {
+      document.head.prepend(...tags);
+      await withWebKitThemeColor(async (meta) => {
+        await renderSheet(DBottomSheet);
+        await click(".open-sheet");
+        await waitForSheetOpen();
+
+        assert.strictEqual(meta.content, "#fff");
+        assert.dom("[data-d-sheet~='backdrop']").hasStyle({ opacity: "0.33" });
+      });
+    } finally {
+      for (const tag of tags) {
+        tag.remove();
+      }
+      if (standalone) {
+        Object.defineProperty(navigator, "standalone", standalone);
+      } else {
+        delete navigator.standalone;
+      }
+    }
+  });
+
   test("@expandable shows expandable sheet", async function (assert) {
     skipSheetAnimations();
     await render(

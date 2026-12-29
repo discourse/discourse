@@ -50,7 +50,6 @@ export function setupSheetLayout(hooks) {
 
 export async function withWebKitThemeColor(callback) {
   sinon.stub(capabilities, "isWebKit").value(true);
-  sinon.stub(capabilities, "isStandaloneWithBlackTranslucent").get(() => false);
 
   const meta = document.createElement("meta");
   meta.name = "theme-color";

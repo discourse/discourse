@@ -21,6 +21,24 @@ const DEFAULT_BACKDROP_TRAVEL_ANIMATION = {
     Math.min(progress * 0.33, 0.33),
 };
 
+function metaContent(name: string) {
+  return (
+    document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ??
+    ""
+  );
+}
+
+function isStandaloneWithBlackTranslucent(): boolean {
+  if (!window.navigator.standalone) {
+    return false;
+  }
+  return (
+    metaContent("viewport").includes("viewport-fit=cover") &&
+    metaContent("apple-mobile-web-app-capable") === "yes" &&
+    metaContent("apple-mobile-web-app-status-bar-style") === "black-translucent"
+  );
+}
+
 function opacityValue(value: number | string) {
   return typeof value === "string" && value.trim().endsWith("%")
     ? Number(value.trim().slice(0, -1)) / 100
@@ -124,7 +142,7 @@ export default class Backdrop extends Component<{
     const { opacity } = this._travelAnimation;
     return this.args.themeColorDimming === "auto" &&
       capabilities.isWebKit &&
-      !capabilities.isStandaloneWithBlackTranslucent &&
+      !isStandaloneWithBlackTranslucent() &&
       this.args.sheet.isPresented &&
       typeof opacity === "function"
       ? opacity

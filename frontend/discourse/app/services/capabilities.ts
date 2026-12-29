@@ -38,13 +38,6 @@ const appDisplayModeQuery = new TrackedMediaQuery(
   "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)"
 );
 
-function metaContent(name: string) {
-  return (
-    document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ??
-    ""
-  );
-}
-
 /**
  * The primary pointer, not `any-pointer`: a phone with stylus support reports
  * a fine pointer among its inputs while its primary pointer stays coarse.
@@ -104,7 +97,6 @@ class _Capabilities {
         10
       ) || null
     : null;
-  isAppleMobile = this.isIOS || this.isIpadOS;
   isApple = Boolean(
     APPLE_NAVIGATOR_PLATFORMS.test(navigator.platform) ||
     (navigator.userAgentData &&
@@ -313,18 +305,6 @@ class _Capabilities {
   /** Android Chromium in a browser tab, where vertical overscroll is native. */
   get isAndroidChromiumBrowser() {
     return this.isAndroid && this.isChromium && !appDisplayModeQuery.matches;
-  }
-
-  get isStandaloneWithBlackTranslucent() {
-    if (!window.navigator.standalone) {
-      return false;
-    }
-    return (
-      metaContent("viewport").includes("viewport-fit=cover") &&
-      metaContent("apple-mobile-web-app-capable") === "yes" &&
-      metaContent("apple-mobile-web-app-status-bar-style") ===
-        "black-translucent"
-    );
   }
 
   /**

@@ -374,7 +374,7 @@ export default class DimensionCalculator {
       }
 
       if (capabilities.isWebKit) {
-        if (capabilities.isAppleMobile) {
+        if (capabilities.isIOS) {
           return effectiveSize <= WEBKIT_MOBILE_THRESHOLD
             ? 15 + 0.1 * effectiveSize
             : 0.12 * effectiveSize;
