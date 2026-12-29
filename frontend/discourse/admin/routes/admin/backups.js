@@ -1,5 +1,6 @@
 import EmberObject, { action } from "@ember/object";
 import { service } from "@ember/service";
+import ImportBackupUrlModal from "discourse/admin/components/modal/import-backup-url";
 import StartBackupModal from "discourse/admin/components/modal/start-backup";
 import Backup from "discourse/admin/models/backup";
 import BackupStatus from "discourse/admin/models/backup-status";
@@ -81,6 +82,16 @@ export default class AdminBackupsRoute extends DiscourseRoute {
   showStartBackupModal() {
     this.modal.show(StartBackupModal, {
       model: { startBackup: this.startBackup },
+    });
+  }
+
+  @action
+  showImportFromUrlModal() {
+    this.modal.show(ImportBackupUrlModal, {
+      model: {
+        importStarted: () =>
+          this.dialog.alert(i18n("admin.backups.import_url.started")),
+      },
     });
   }
 

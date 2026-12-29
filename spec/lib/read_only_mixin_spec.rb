@@ -22,6 +22,7 @@ describe ReadOnlyMixin do
       [Admin::BackupsController, :destroy],
       [Admin::BackupsController, :email],
       [Admin::BackupsController, :upload_backup_chunk],
+      [Admin::BackupsController, :import_from_url],
       [Admin::BackupsController, :create_multipart],
       [Admin::BackupsController, :abort_multipart],
       [Admin::BackupsController, :complete_multipart],

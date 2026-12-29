@@ -100,6 +100,7 @@ class FileHelper
     url,
     max_file_size:,
     tmp_file_name:,
+    tmp_dir: nil,
     follow_redirect: false,
     skip_rate_limit: false,
     verbose: false,
@@ -153,7 +154,7 @@ class FileHelper
           end
 
           tmp_file_ext ||= File.extname(uri.path)
-          tmp = Tempfile.new([tmp_file_name, tmp_file_ext])
+          tmp = Tempfile.new([tmp_file_name, tmp_file_ext], tmp_dir)
           tmp.binmode
         end
 

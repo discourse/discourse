@@ -164,31 +164,30 @@ class DiscourseCLI < Thor
   def import_backup_url(url = nil)
     load_rails
 
-    store = BackupRestore::BackupStore.create
-    filename = File.basename(URI.parse(url).path)
-
-    file = store.file(filename)
-    if file
+    # Operators running this command already have shell access, so allow
+    # internal endpoints the web import blocks behind FinalDestination.
+    importer = BackupRestore::UrlImporter.new(url, validate_uri: false)
+    if importer.store.file(importer.filename)
       puts "Backup file already exists in the store"
       return
     end
 
     puts "Downloading backup file from #{url}..."
-    tmpfile = BackupRestore::BackupFileHandler.download(url)
-
-    if store.remote?
+    if importer.store.remote?
       puts "Uploading backup file to remote store..."
-      content_type = MiniMime.lookup_by_filename(filename).content_type
-      store.upload_file(filename, tmpfile.path, content_type)
     else
       puts "Saving backup file to local store..."
-      FileUtils.mv(
-        tmpfile.path,
-        File.join(BackupRestore::LocalBackupStore.base_directory, filename),
-      )
     end
-  ensure
-    tmpfile&.unlink
+    importer.import
+    puts "Backup file '#{importer.filename}' is now available in the backup store."
+  rescue BackupRestore::UrlImporter::InvalidUrl
+    puts "Invalid URL. Backups can only be imported from http(s) URLs."
+    exit 1
+  rescue BackupRestore::UrlImporter::InvalidFilename
+    puts "Invalid backup filename. Backup files must end in .tar.gz or .gz."
+    exit 1
+  rescue BackupRestore::BackupStore::BackupFileExists
+    puts "Backup file already exists in the store"
   end
 
   desc "export", "Backup a Discourse forum"

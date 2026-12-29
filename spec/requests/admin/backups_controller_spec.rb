@@ -430,6 +430,66 @@ RSpec.describe Admin::BackupsController do
     end
   end
 
+  describe "#import_from_url" do
+    let(:url) { "https://example.com/backups/#{backup_filename}" }
+
+    it "forbids access for non-admins" do
+      sign_in(user)
+      post "/admin/backups/import-from-url.json", params: { url: }
+      expect(response.status).to eq(404)
+    end
+
+    context "when logged in as an admin" do
+      before { sign_in(admin) }
+
+      it "enqueues the import job and logs the staff action" do
+        expect_enqueued_with(job: :import_backup_from_url, args: { user_id: admin.id, url: }) do
+          post "/admin/backups/import-from-url.json", params: { url: }
+        end
+
+        expect(response.status).to eq(200)
+        expect(
+          UserHistory.exists?(custom_type: "backup_import_from_url", acting_user_id: admin.id),
+        ).to eq(true)
+      end
+
+      it "returns an error when the backup file already exists" do
+        create_backup_files(backup_filename)
+
+        post "/admin/backups/import-from-url.json", params: { url: }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(I18n.t("backup.file_exists"))
+      end
+
+      it "returns an error for a non-http url" do
+        post "/admin/backups/import-from-url.json",
+             params: {
+               url: "ftp://example.com/#{backup_filename}",
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(I18n.t("backup.import_invalid_url"))
+      end
+
+      it "returns an error for an invalid backup filename" do
+        post "/admin/backups/import-from-url.json",
+             params: {
+               url: "https://example.com/backups/backup.zip",
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(I18n.t("backup.import_invalid_filename"))
+      end
+
+      it "returns an error when the url is missing" do
+        post "/admin/backups/import-from-url.json"
+
+        expect(response.status).to eq(400)
+      end
+    end
+  end
+
   describe "#readonly" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
