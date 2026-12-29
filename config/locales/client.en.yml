@@ -6541,7 +6541,6 @@ en:
         title: "Admin"
         search_prev_next: "Move selection up and down"
         search_open: "Open search for the admin interface"
-        search_full_page: "Open full page admin search"
 
     badges:
       granted_on: "Granted %{date}"

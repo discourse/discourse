@@ -337,9 +337,6 @@ export default class KeyboardShortcutsHelp extends Component {
           keys2: ["down"],
           shortcutsDelimiter: "slash",
         }),
-        admin_search_full_page: buildShortcut("admin.search_full_page", {
-          keys1: [ENTER],
-        }),
       },
     };
 
