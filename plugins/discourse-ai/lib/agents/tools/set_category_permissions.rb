@@ -258,8 +258,7 @@ module DiscourseAi
 
         def safe_conversation?
           # Approval replay is authorized separately and has no conversation context.
-          context.reviewable_id.present? ||
-            (context.user.present? && FindCategory.private_conversation?(context))
+          context.reviewable_id.present? || McpAppSetup.private_conversation?(context)
         end
 
         def previewable_change?

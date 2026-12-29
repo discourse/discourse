@@ -90,7 +90,7 @@ module DiscourseAi
             DiscourseAi::Completions::Llm.text_from_response(
               vision_llm.generate(
                 vision_prompt(question, encoded_uploads),
-                user: context.user || acting_user,
+                user: context.requester || acting_user,
                 feature_name: context.feature_name,
                 feature_context:
                   context

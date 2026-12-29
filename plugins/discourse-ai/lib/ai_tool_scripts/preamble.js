@@ -168,6 +168,8 @@
  *      user, then author content as them in categories they couldn't normally
  *      write to). The consequence: any staged username is effectively a
  *      privileged identity. Treat untrusted usernames as privilege-relevant.
+ *      When another person can read, or has written in, the conversation,
+ *      writes as a staged user or without a `username` get public access only.
  *
  *    - `createStagedUser` itself has no permission check (admin power). A
  *      tool can spawn a staged user and then write as SystemUser via the rule

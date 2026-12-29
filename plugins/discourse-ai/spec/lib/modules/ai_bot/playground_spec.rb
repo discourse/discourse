@@ -991,6 +991,28 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         end
       end
 
+      it "omits a restricted category when another person is in the chat" do
+        group = Fabricate(:group)
+        group.add(user)
+        category = Fabricate(:private_category, group:)
+        agent.update!(tools: [["ListCategories", { "read_private" => true }, false]])
+        channel = Fabricate(:direct_message_channel, users: [user, Fabricate(:user), agent.user])
+        call =
+          DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Done"]) do |_, _, prompts|
+          ChatSDK::Message.create(
+            raw: "@#{agent.user.username} list my categories",
+            channel_id: channel.id,
+            guardian:,
+          )
+
+          result = prompts.last.messages.last
+          expect(result).to include(type: :tool, id: "list")
+          expect(result[:content]).not_to include(category.name)
+        end
+      end
+
       it "can supply context" do
         post = Fabricate(:post, raw: "this is post content")
 
@@ -1985,6 +2007,41 @@ RSpec.describe DiscourseAi::AiBot::Playground do
   end
 
   describe "#reply_to" do
+<<<<<<< refs/backport/target
+=======
+    context "with an agent that reads private categories" do
+      fab!(:group)
+      fab!(:category) { Fabricate(:private_category, group:) }
+      fab!(:agent) do
+        Fabricate(:ai_agent, tools: [["ListCategories", { "read_private" => true }, false]])
+      end
+
+      before { group.add(user) }
+
+      def listed_categories
+        agent_bot =
+          DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
+        call =
+          DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([[call], "Done"]) do
+          reply = described_class.new(agent_bot).reply_to(third_post, auto_set_title: false)
+          reply.post_custom_prompt.custom_prompt.find { |item| item[2] == "tool" }.first
+        end
+      end
+
+      it "reads a restricted category as the requester in a PM with the selected agent" do
+        expect(listed_categories).to include(category.name)
+      end
+
+      it "omits a restricted category when another person is in the PM" do
+        pm.allowed_users << Fabricate(:user)
+
+        expect(listed_categories).not_to include(category.name)
+      end
+    end
+
+>>>>>>> refs/backport/source
     it "preserves thinking context between replies and correctly renders" do
       thinking_progress =
         DiscourseAi::Completions::Thinking.new(message: "I should say hello", partial: true)

@@ -89,7 +89,9 @@ module DiscourseAi
         user = resolve_user(username)
         return nil, nil if user.nil?
         guardian =
-          if user.staged?
+          if username.blank? && @context.shared_conversation?
+            @context.guardian
+          elsif user.staged?
             @context.guardian || system_guardian
           else
             Guardian.new(user)

@@ -51,9 +51,10 @@ module DiscourseAi
           user = context&.user
           return false if !user || !user.guardian.can_create_category?
 
-          private_conversation?(context)
+          McpAppSetup.private_conversation?(context)
         end
 
+<<<<<<< refs/backport/target
         # A private message or chat direct message between the user and bots
         # only. Other members would see results only the user is allowed to see.
         def self.private_conversation?(context)
@@ -71,6 +72,36 @@ module DiscourseAi
             end
 
           member_ids.all? { |id| id == context.user.id || !User.human_user_id?(id) }
+=======
+        # Who can read or has written in the conversation: the members and authors of
+        # a private message or chat direct message, or nil when it's open to more
+        # people than that.
+        def self.conversation_member_ids(context)
+          if context.channel_id.present?
+            return if !defined?(Chat::Channel)
+            channel = Chat::Channel.find_by(id: context.channel_id)
+            return if !channel&.direct_message_channel?
+            messages = Chat::Message.with_deleted.where(chat_channel_id: channel.id)
+            channel.allowed_user_ids | messages.distinct.pluck(:user_id) |
+              messages.distinct.pluck(:last_editor_id) |
+              Chat::MessageRevision
+                .where(chat_message_id: messages.select(:id))
+                .distinct
+                .pluck(:user_id)
+          elsif context.private_message? && (topic = Topic.find_by(id: context.topic_id))
+            return if topic.topic_allowed_groups.exists?
+            # moderators can read these too, see Topic#all_allowed_users
+            return if topic.has_flags? || topic.is_official_warning?
+            posts =
+              Post.with_deleted.where(
+                topic_id: topic.id,
+                post_type: [Post.types[:regular], Post.types[:whisper]],
+              )
+            topic.topic_allowed_users.pluck(:user_id) | posts.distinct.pluck(:user_id) |
+              posts.distinct.pluck(:last_editor_id).compact |
+              PostRevision.where(post_id: posts.select(:id)).distinct.pluck(:user_id)
+          end
+>>>>>>> refs/backport/source
         end
 
         def invoke

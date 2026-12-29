@@ -562,6 +562,8 @@ module DiscourseAi
             cancel_manager: DiscourseAi::Completions::CancelManager.new,
           )
 
+        context.shared_conversation =
+          !DiscourseAi::Agents::McpAppSetup.private_conversation?(context)
         context.user_turn_count = history_snapshot.user_turn_count
         context.protected_message_count = additional_messages.length + 1
         context.history_snapshot = history_snapshot
@@ -777,6 +779,9 @@ module DiscourseAi
               ),
           )
 
+        context.shared_conversation =
+          attributed_user != Discourse.system_user &&
+            !DiscourseAi::Agents::McpAppSetup.private_conversation?(context)
         context.user_turn_count = history_snapshot.user_turn_count
         context.protected_message_count = additional_messages.length + 1
         context.history_snapshot = history_snapshot

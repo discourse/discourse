@@ -385,6 +385,8 @@ module DiscourseAi
         end
 
         def guardian
+          return Guardian.new if context.shared_conversation?
+
           Guardian.new(context.user || acting_user)
         end
 
