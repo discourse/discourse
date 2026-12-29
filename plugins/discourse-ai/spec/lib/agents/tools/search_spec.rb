@@ -315,5 +315,43 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
       replies = row[results[:column_names].index("topic_replies")]
       expect(replies).to eq(1)
     end
+
+    it "shares MCP search and keeps legacy resolution" do
+      expect(described_class.name).to eq("discourse_search")
+      expect(described_class::LEGACY_NAME).to eq("search")
+
+      user = Fabricate(:user)
+      public_post = Fabricate(:post, raw: "uniquequokka public forum post")
+      SearchIndexer.index(public_post.topic, force: true)
+      SearchIndexer.index(public_post, force: true)
+
+      agent_result =
+        described_class.new(
+          { search_query: "uniquequokka" },
+          bot_user:,
+          llm:,
+          context: DiscourseAi::Agents::BotContext.new(user:),
+        ).invoke(&progress_blk)
+      mcp_result =
+        DiscourseMcp::Tools::Search.call(
+          arguments: {
+            "query" => "uniquequokka",
+          },
+          request_context:
+            instance_double(
+              DiscourseMcp::RequestContext,
+              user:,
+              guardian: user.guardian,
+              has_scopes?: false,
+            ),
+        ).fetch(:structuredContent)
+
+      url_idx = agent_result[:column_names].index("url")
+      expect(agent_result[:rows].length).to eq(mcp_result[:results].length)
+      expect(agent_result[:rows].first[url_idx]).to include(public_post.topic.slug)
+
+      expect(AiToolAction.new(tool_name: "search").tool_class).to eq(described_class)
+      expect(DiscourseAi::Agents::WorkflowTool.find("builtin:search")).to be_present
+    end
   end
 end

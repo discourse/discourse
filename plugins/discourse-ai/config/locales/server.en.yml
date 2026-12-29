@@ -512,6 +512,7 @@ en:
         get_topic_view_stats: "Get topic view stats"
         list_latest_posts: "List latest posts"
         list_topics: "List topics"
+        search: "Search"
         filter_topics: "Filter topics"
         search_posts: "Search posts"
         list_tags: "List tags"
