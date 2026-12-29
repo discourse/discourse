@@ -54,7 +54,7 @@ describe "Documentation simple mode" do
     sign_in(admin)
   end
 
-  it "hides replies and shows them on toggle" do
+  it "hides replies, toggles them, preserves state on refresh, resets across doc topics, and expands after replying" do
     extra_editors = Array.new(4) { Fabricate(:user) }
     extra_editors.each_with_index do |editor, index|
       documentation_topic.first_post.revise(
@@ -137,63 +137,22 @@ describe "Documentation simple mode" do
     expect(page).to have_css("[data-post-number='2']")
     expect(page).to have_css("[data-post-number='3']")
     expect(page).to have_css("[data-post-number='4']")
-
     expect(toggle).to have_hide_comments_button
-  end
-
-  it "auto-expands comments when entering on a reply url" do
-    visit("#{documentation_topic.relative_url}/#{reply_3.post_number}")
-
-    expect(toggle).to have_hide_comments_button
-    expect(page).to have_css("[data-post-number='2']")
-    expect(page).to have_css("[data-post-number='3']")
-    expect(page).to have_css("[data-post-number='4']")
-  end
-
-  it "preserves expanded state across an in-session post stream refresh" do
-    topic_page.visit_topic(documentation_topic)
-
-    toggle.click_toggle
-    expect(toggle).to have_hide_comments_button
-    expect(page).to have_css("[data-post-number='2']")
 
     # Trigger an in-session refresh (e.g., the same code path filters and the
     # back/forward URL handler use). The postStream instance is preserved, so
     # the user's expanded choice should survive.
-    page.execute_script(<<~JS)
-      (function() {
-        const container = window.Discourse.__container__;
-        const topicController = container.lookup("controller:topic");
-        topicController.model.postStream.refresh();
-      })();
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[arguments.length - 1];
+      const container = window.Discourse.__container__;
+      const topicController = container.lookup("controller:topic");
+      Promise.resolve(topicController.model.postStream.refresh()).then(() => done(true));
     JS
 
     expect(toggle).to have_hide_comments_button
     expect(page).to have_css("[data-post-number='2']")
     expect(page).to have_css("[data-post-number='3']")
     expect(page).to have_css("[data-post-number='4']")
-  end
-
-  it "expands and shows the user's own reply immediately after posting" do
-    topic_page.visit_topic(documentation_topic)
-
-    expect(toggle).to have_show_comments_button(count: 3)
-
-    topic_page.click_reply_button
-    topic_page.send_reply("This is my own new reply")
-
-    expect(page).to have_css("[data-post-number='5']", text: "This is my own new reply")
-    expect(toggle).to have_hide_comments_button
-    expect(page).to have_css("[data-post-number='2']")
-    expect(page).to have_css("[data-post-number='3']")
-    expect(page).to have_css("[data-post-number='4']")
-  end
-
-  it "resets comments state when navigating between doc topics" do
-    topic_page.visit_topic(documentation_topic)
-
-    toggle.click_toggle
-    expect(page).to have_css("[data-post-number='2']")
 
     find(
       ".sidebar-section-link[data-link-name*='#{documentation_topic_2.title.parameterize}']",
@@ -207,27 +166,47 @@ describe "Documentation simple mode" do
     )
     expect(page).to have_no_css("[data-post-number='2']")
     expect(toggle).to have_show_comments_button(count: 1)
+
+    TopicUser.where(topic: documentation_topic, user: admin).delete_all
+    topic_page.visit_topic(documentation_topic)
+
+    expect(toggle).to have_show_comments_button(count: 3)
+    expect(page).to have_no_css("[data-post-number='2']")
+
+    topic_page.click_reply_button
+    topic_page.send_reply("This is my own new reply")
+
+    expect(page).to have_css("[data-post-number='5']", text: "This is my own new reply")
+    expect(toggle).to have_hide_comments_button
+    expect(page).to have_css("[data-post-number='2']")
+    expect(page).to have_css("[data-post-number='3']")
+    expect(page).to have_css("[data-post-number='4']")
   end
 
-  it "simplifies the topic list for documentation categories" do
+  it "auto-expands comments when entering on a reply url" do
+    visit("#{documentation_topic.relative_url}/#{reply_3.post_number}")
+
+    expect(toggle).to have_hide_comments_button
+    expect(page).to have_css("[data-post-number='2']")
+    expect(page).to have_css("[data-post-number='3']")
+    expect(page).to have_css("[data-post-number='4']")
+  end
+
+  it "simplifies documentation topic lists without affecting other categories" do
+    regular_topic = Fabricate(:topic_with_op, category: category)
+    Fabricate(:post, topic: regular_topic, raw: "A reply in a regular topic")
+
     visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
 
     expect(page).to have_css(".topic-list.doc-simple-mode")
     expect(page).to have_no_css(".topic-list .posters")
     expect(page).to have_no_css(".topic-list .replies")
     expect(page).to have_css(".topic-list th", text: I18n.t("js.documentation.simple_mode.updated"))
-  end
 
-  it "does not simplify the topic list for other categories" do
     visit("/c/#{category.slug}/#{category.id}")
 
     expect(page).to have_no_css(".topic-list.doc-simple-mode")
     expect(page).to have_css(".topic-list .posters")
-  end
-
-  it "does not affect other categories" do
-    regular_topic = Fabricate(:topic_with_op, category: category)
-    Fabricate(:post, topic: regular_topic, raw: "A reply in a regular topic")
 
     topic_page.visit_topic(regular_topic)
 
@@ -236,7 +215,17 @@ describe "Documentation simple mode" do
     expect(toggle).to have_no_toggle
   end
 
-  it "lets admins disable simple mode for a Documentation category" do
+  it "does not apply when disabled globally or for a Documentation category" do
+    SiteSetting.documentation_simple_mode = false
+
+    topic_page.visit_topic(documentation_topic)
+
+    expect(page).to have_css("[data-post-number='1']")
+    expect(page).to have_css("[data-post-number='2']")
+    expect(toggle).to have_no_toggle
+
+    SiteSetting.documentation_simple_mode = true
+
     visit("/c/#{documentation_category.slug}/edit/settings")
 
     field = form.field("custom_fields.doc_simple_mode")
@@ -267,15 +256,5 @@ describe "Documentation simple mode" do
 
     visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
     expect(page).to have_css(".topic-list .posters")
-  end
-
-  it "does not apply when setting is disabled" do
-    SiteSetting.documentation_simple_mode = false
-
-    topic_page.visit_topic(documentation_topic)
-
-    expect(page).to have_css("[data-post-number='1']")
-    expect(page).to have_css("[data-post-number='2']")
-    expect(toggle).to have_no_toggle
   end
 end

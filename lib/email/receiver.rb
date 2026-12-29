@@ -836,19 +836,25 @@ module Email
 
       return unless mail[:from]
 
+      from_header_address, from_header_name =
+        Email::Receiver.extract_email_address_and_name(mail[:from])
+
+      if process_forwarded_emails &&
+           rewritten_sender?(from: mail[:from], address: from_header_address)
+        return
+      end
+
       # For forwarded emails, where the from address matches a group incoming
       # email, we want to use the from address of the original email sender,
       # which we can extract from embedded_email_raw.
-      if process_forwarded_emails && has_been_forwarded? && sent_by_group_mailbox?(mail)
+      if process_forwarded_emails && has_been_forwarded? &&
+           sent_by_group_mailbox?(mail: mail, address: from_header_address)
         if embedded_email && embedded_email[:from].errors.blank?
           from_address, from_display_name =
             Email::Receiver.extract_email_address_and_name(embedded_email[:from])
           return from_address, from_display_name, true if from_address
         end
       end
-
-      from_header_address, from_header_name =
-        Email::Receiver.extract_email_address_and_name(mail[:from])
 
       return from_header_address, from_header_name if destinations.any?(PostReplyKey)
 
@@ -1012,7 +1018,7 @@ module Email
     end
 
     def process_destination(destination, user, body, elided)
-      if SiteSetting.forwarded_emails_behaviour != "hide" && has_been_forwarded? &&
+      if !is_bounce? && SiteSetting.forwarded_emails_behaviour != "hide" && has_been_forwarded? &&
            process_forwarded_email(destination, user)
         return
       end
@@ -1449,10 +1455,10 @@ module Email
 
     # A From header with more than one address can name the group mailbox
     # without being sent by it.
-    def sent_by_group_mailbox?(mail)
-      return false unless mail.from in [sender_address]
+    def sent_by_group_mailbox?(mail:, address:)
+      return false unless mail.from in [_]
 
-      group_incoming_emails.include?(sender_address.downcase)
+      group_incoming_emails.include?(address)
     end
 
     def category_email_in_regex
@@ -1949,6 +1955,15 @@ module Email
     end
 
     private
+
+    def rewritten_sender?(from:, address:)
+      return false if address.blank?
+
+      return true if from.errors.present?
+
+      output_type = from.value.include?("=?") ? :encode : :decode
+      !from.addrs.first&.address(output_type)&.casecmp?(address)
+    end
 
     def remove_with_following_siblings(doc, predicate:, standalone_predicate: nil)
       matches = "descendant-or-self::*[#{predicate}]"

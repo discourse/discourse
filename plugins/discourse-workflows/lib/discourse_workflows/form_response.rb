@@ -23,6 +23,8 @@ module DiscourseWorkflows
         payload[:form_completion] = form_completion
       elsif execution&.error?
         payload[:errors] = [workflow_error_message]
+      elsif execution&.rate_limited?
+        payload[:errors] = [I18n.t("discourse_workflows.errors.form_rate_limited")]
       elsif no_data_response?(execution, response_mode)
         return
       end
@@ -31,6 +33,8 @@ module DiscourseWorkflows
     end
 
     def initial_submission_status(execution, response_metadata)
+      return :too_many_requests if execution&.rate_limited?
+
       if response_metadata[:response_mode] == WORKFLOW_FINISHES_RESPONSE_MODE && execution&.error?
         return :internal_server_error
       end

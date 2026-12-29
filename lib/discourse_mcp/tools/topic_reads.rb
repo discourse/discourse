@@ -540,7 +540,12 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        post = ToolHelpers.visible_post!(arguments.fetch("post_id"), request_context)
+        post =
+          find_visible_post!(
+            post_id: arguments.fetch("post_id"),
+            guardian: request_context.guardian,
+          )
+        ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :read)
         result =
           ToolHelpers.evidence_post_json(post, include_raw: true).slice(
             :id,
@@ -557,6 +562,38 @@ module DiscourseMcp
         uploads = PostUploads.visible(PostUploads.for_post(post), request_context)
         result[:uploads] = uploads.map { |upload| PostUploads.as_json(upload) }
         ToolHelpers.text_and_structured(result)
+      end
+
+      def self.find_visible_post!(
+        guardian:,
+        post_id: nil,
+        topic_id: nil,
+        post_number: nil,
+        include_deleted: true,
+        include_private_messages: true,
+        include_whispers: true,
+        require_topic_visibility: true
+      )
+        post_scope = include_deleted ? Post.with_deleted : Post.all
+        post =
+          if post_id.present?
+            post_scope.includes(:user).find_by(id: post_id)
+          elsif topic_id.present? && post_number.present?
+            post_scope.includes(:user).find_by(topic_id:, post_number:)
+          end
+
+        topic_scope = include_deleted ? Topic.with_deleted : Topic.all
+        topic = topic_scope.find_by(id: post&.topic_id) if post
+        post.association(:topic).target = topic if post && topic
+
+        if post.blank? || topic.blank? || (!include_private_messages && topic.private_message?) ||
+             (!include_whispers && post.whisper?) ||
+             (require_topic_visibility && !guardian.can_see?(topic)) ||
+             !guardian.can_see_post?(post)
+          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
+        end
+
+        post
       end
     end
 

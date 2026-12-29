@@ -446,10 +446,7 @@ class Users::OmniauthCallbacksController < ApplicationController
         end
       end
 
-    user.activate(
-      invalidate_unverified_password: true,
-      preserve_associated_account_id: associated_account_id,
-    )
+    user.activate(preserve_associated_account_id: associated_account_id)
   end
 
   def login_account_snapshot(user)

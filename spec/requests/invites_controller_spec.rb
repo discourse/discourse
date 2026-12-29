@@ -2317,6 +2317,22 @@ RSpec.describe InvitesController do
         expect(EmailToken.hash_token(job_args["email_token"])).to eq(tokens.first.token_hash)
       end
 
+      it "keeps the password when the same browser activates the account" do
+        put "/invites/show/#{invite.invite_key}.json",
+            params: {
+              email: "test@example.com",
+              password: "verystrongpassword",
+            }
+        UsersController.any_instance.stubs(:honeypot_or_challenge_fails?).returns(false)
+        token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+
+        put "/u/activate-account/#{token}.json"
+
+        invited_user = User.find_by_email("test@example.com")
+        expect(invited_user).to be_active
+        expect(invited_user.confirm_password?("verystrongpassword")).to eq(true)
+      end
+
       it "keeps a separate email invite redeemable after confirming a general-link signup" do
         pending_email_invite =
           Fabricate(:invite, invited_by: Fabricate(:user), email: "target@example.com")
