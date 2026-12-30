@@ -68,7 +68,7 @@ RSpec.describe "Admin access with everything on" do
         live
       ],
     )
-    expect(routes.count { |route| route[:auto_generated] }).to eq(28)
+    expect(routes.count { |route| route[:auto_generated] }).to eq(29)
   end
 
   # parity: everything-on.sidebar.login-plugin-tabs
