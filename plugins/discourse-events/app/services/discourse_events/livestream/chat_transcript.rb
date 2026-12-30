@@ -107,9 +107,6 @@ class DiscourseEvents::Livestream::ChatTranscript
         @channel,
         Discourse.system_user,
         messages_or_ids: messages,
-        opts: {
-          no_thread_expansion: true,
-        },
       ).generate_markdown
 
     "[wrap=#{WRAP_NAME}]\n#{transcript}\n[/wrap]"
