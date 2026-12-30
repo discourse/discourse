@@ -59,7 +59,9 @@ export default class RedesignedAdminDashboard extends Component {
 
   <template>
     {{#if @embedded}}
-      <DPageSubheader>
+      <DPageSubheader
+        @titleLabel={{if @showTitle (i18n "admin.dashboard.title")}}
+      >
         <:actions as |actions|>
           {{! One action: menus can't fold into the phone menu. }}
           <actions.Wrapped>

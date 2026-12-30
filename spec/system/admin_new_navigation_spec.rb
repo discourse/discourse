@@ -163,28 +163,13 @@ describe "Admin new navigation" do
     expect(AdminNotice.problem.count).to eq(1)
   end
 
-  it "replaces a feature in Home's Explore once it's in Recent" do
-    visit "/admin"
-    expect(page).to have_css("[data-group='explore'] .admin-feature-tile", count: 6)
-    picks = all("[data-group='explore'] .admin-feature-tile__title").first(3).map(&:text)
-
-    first("[data-group='explore'] .admin-feature-tile").click
-    expect(page).to have_no_css(".admin-home")
-
-    visit "/admin"
-    expect(page).to have_css("[data-group='recent'] .admin-feature-tile")
-    expect(page).to have_css("[data-group='explore'] .admin-feature-tile", count: 6)
-    expect(all("[data-group='explore'] .admin-feature-tile__title").first(2).map(&:text)).to eq(
-      picks.drop(1),
-    )
-  end
-
-  it "says how many problems there are on Home, and opens them" do
+  it "lists problems on Home above the dashboard, and opens them" do
     ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
     Fabricate(:admin_notice, identifier: "host_names", priority: "low")
 
     visit "/admin"
-    find(".admin-home__problems", text: "1 problem").click
+    expect(page).to have_css(".admin-home__dashboard [data-section-id='highlights'] .db-section")
+    find(".admin-home__line.--problem", text: "localhost hostname").click
 
     expect(page).to have_current_path("/admin/features/problem-checks/problems")
     expect(page).to have_css("[data-test-site-advice-problem]", text: "localhost hostname")
@@ -214,7 +199,7 @@ describe "Admin new navigation" do
     visit "/admin/features/logo/logo"
     expect(page).to have_css(".admin-feature-tab")
     visit "/admin"
-    find(".admin-home [data-group='recent'] h2 a").click
+    find(".admin-home [data-group='recent'] .admin-home__group-header a").click
     expect(page).to have_current_path("/admin/history")
     find(".d-page-header a[href='/admin/recent-changes']").click
 

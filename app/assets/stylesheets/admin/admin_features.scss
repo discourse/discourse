@@ -257,9 +257,8 @@
 .admin-home {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  max-width: 60em;
-  margin: var(--space-4) auto var(--space-8);
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 
   &__search {
     justify-content: flex-start;
@@ -279,40 +278,186 @@
     }
   }
 
-  &__problems {
-    display: inline-flex;
-    align-items: center;
-    align-self: center;
-    gap: var(--space-2);
-    margin-top: calc(-1 * var(--space-4));
-    padding: var(--space-1) var(--space-3);
-    background: var(--danger-low);
-    border-radius: 1em;
+  &__shortcuts,
+  &__favorites,
+  &__lines {
+    margin: 0;
+    list-style: none;
+  }
 
-    &,
-    &:visited,
-    &:hover,
+  &__shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .admin-home__shortcut {
+    background: var(--secondary);
+    border: 1px solid var(--content-border-color);
+    border-radius: 2em;
+
     .d-icon {
-      color: var(--danger);
+      color: var(--tertiary);
     }
 
     &:hover {
-      background: var(--danger-low-mid);
+      background: var(--primary-very-low);
+      color: var(--primary);
+    }
+  }
+
+  // Side by side where there's room for both.
+  &__pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  &__group {
+    min-width: 0;
+    flex: 1 1 14rem;
+
+    &[data-group="recent"] {
+      flex: 2 1 26rem;
+    }
+  }
+
+  &__group-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+
+    a {
+      font-size: var(--font-down-1);
     }
   }
 
   &__group-title {
-    font-size: var(--font-up-1);
-    margin: 0 0 var(--space-3);
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-down-1);
+    font-weight: normal;
+    color: var(--primary-high);
+  }
 
-    a,
-    a:visited,
-    a:hover {
+  &__favorites {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__favorite,
+  &__line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 2.5rem;
+    box-sizing: border-box;
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-down-1);
+
+    &,
+    &:visited,
+    &:hover {
       color: var(--primary);
     }
 
-    a:hover {
-      text-decoration: underline;
+    .d-icon {
+      flex-shrink: 0;
+      color: var(--tertiary);
+    }
+  }
+
+  &__favorite {
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+
+    &:hover {
+      border-color: var(--tertiary);
+    }
+  }
+
+  // The visits' titles, descriptions and ages line up; a title gets its room
+  // before a description does.
+  &__lines {
+    display: grid;
+    grid-template-columns: fit-content(60%) minmax(0, 1fr) auto;
+
+    @include viewport.until(md) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    > li {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+    }
+
+    > li + li {
+      border-top: 1px solid var(--content-border-color);
+    }
+  }
+
+  &__line {
+    // As tall as a favorite with the space after it, so the rows line up.
+    min-height: calc(2.5rem + var(--space-2));
+    grid-column: 1 / -1;
+
+    &.--page {
+      display: grid;
+      grid-template-columns: subgrid;
+    }
+
+    &:hover {
+      background: var(--primary-very-low);
+    }
+
+    &.--problem .d-icon {
+      color: var(--primary-medium);
+    }
+
+    &.--problem.--high .d-icon {
+      color: var(--danger);
+    }
+
+    &.--more {
+      color: var(--tertiary);
+    }
+  }
+
+  &__page-title,
+  &__page-description,
+  &__problem {
+    @include ellipsis;
+    min-width: 0;
+  }
+
+  &__page-description {
+    color: var(--primary-medium);
+
+    @include viewport.until(md) {
+      display: none;
+    }
+  }
+
+  &__page-age {
+    grid-column: -2;
+    text-align: right;
+    color: var(--primary-medium);
+  }
+
+  &__dashboard {
+    margin-top: var(--space-2);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--content-border-color);
+
+    .d-page-subheader {
+      margin-bottom: var(--space-4);
+    }
+
+    .d-page-subheader__title {
+      font-size: var(--font-up-3);
     }
   }
 }

@@ -1,9 +1,10 @@
-import { historyPages } from "discourse/admin/components/admin-history";
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
+import { recentPages } from "discourse/lib/admin-features-pages";
 import getURL from "discourse/lib/get-url";
 import { activePage } from "discourse/lib/sidebar/admin-active-page";
 import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
 
-const LIMIT = 6;
+const LIMIT = 3;
 
 // Home, All features, and the pages of a section's, a group's or a feature's
 // cards: the way to a page rather than one you were after.
@@ -18,15 +19,23 @@ function tabKey(url, router) {
   return tabId && !detail ? `${itemId}/${tabId}` : undefined;
 }
 
+// What a feature tab is for; nothing for a page under the tab.
+function description(url, user, router) {
+  const { itemId, tabId, detail } = activePage(router.recognize(getURL(url)));
+  const item = !detail && findAdminIaFeature(itemId, user)?.item;
+  const tab = item?.tabs?.find(({ id }) => id === tabId);
+  return tab?.description || item?.description;
+}
+
 /**
- * The pages in Home's Recent: the ones used most lately that take some
+ * The pages in Home's Recent visits, latest first: the ones that take some
  * finding, so none that the sidebar (a favorite) or Home links to and no pages
  * of cards.
  *
  * @param {{ user: Object, visits: Array<Object>, favorites: Object, linked: Array<string>, router: Object }} options
  *   `favorites` is the admin-features-favorites service, `linked` the admin
- *   URLs Home always has a card for
- * @returns {Array<Object>} pages for AdminFeatureTile
+ *   URLs Home always has a link for
+ * @returns {Array<Object>} pages with their `description` and latest visit (`lastAt`)
  */
 export function recentOnHome({ user, visits, favorites, linked, router }) {
   const sidebar = newNavigationSections({
@@ -59,8 +68,14 @@ export function recentOnHome({ user, visits, favorites, linked, router }) {
     return hidden.get(url);
   };
 
-  return historyPages(visits.filter(({ url }) => !isHidden(url))).slice(
-    0,
-    LIMIT
-  );
+  return recentPages(
+    visits.filter(({ url }) => !isHidden(url)),
+    { days: 30, limit: Infinity, exclude: ["/admin/history"] }
+  )
+    .sort((a, b) => b.lastAt - a.lastAt)
+    .slice(0, LIMIT)
+    .map((page) => ({
+      ...page,
+      description: description(page.url, user, router),
+    }));
 }

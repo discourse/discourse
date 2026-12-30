@@ -79,21 +79,19 @@ acceptance("Reports | Moderator related items", function (needs) {
   });
 
   // parity: reports.back-to-dashboard
-  test("goes back to the dashboard when opened from it", async function (assert) {
-    await visit("/admin/features/dashboard/highlights");
-    await visit("/admin/features/reports/reports/admin_logins");
+  test("goes back to the dashboard when opened from it, on its page or on Home", async function (assert) {
+    for (const from of [
+      "/admin/features/dashboard/highlights",
+      "/admin?range=last_7_days",
+    ]) {
+      await visit(from);
+      await visit("/admin/features/reports/reports/admin_logins");
 
-    assert
-      .dom(".back-button")
-      .hasAttribute("href", "/admin/features/dashboard/highlights")
-      .includesText(i18n("admin.reports.back_to_dashboard"));
-  });
-
-  test("has no way back to Home, which isn't a dashboard", async function (assert) {
-    await visit("/admin");
-    await visit("/admin/features/reports/reports/admin_logins");
-
-    assert.dom(".back-button").doesNotExist();
+      assert
+        .dom(".back-button")
+        .hasAttribute("href", from)
+        .includesText(i18n("admin.reports.back_to_dashboard"));
+    }
   });
 });
 

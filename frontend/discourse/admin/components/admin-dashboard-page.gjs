@@ -42,7 +42,9 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
  * The dashboard and its data. The date range comes from the caller's query
  * params (`@range`, `@startDate`, `@endDate`), and changes to it go back
  * through `@onChangeQueryParams`. `@embedded`: in a feature tab, which has
- * the page header, so the date range and Configure sit above the sections.
+ * the page header, so the date range and Configure sit above the sections,
+ * beside the title with `@showTitle`. `@onFetched` gets the dashboard's data
+ * without its sections', or nothing when it can't load.
  */
 export default class AdminDashboardPage extends Component {
   @service loadingSlider;
@@ -155,6 +157,7 @@ export default class AdminDashboardPage extends Component {
       if (id !== this.#sectionsLoadId || this.isDestroying) {
         return;
       }
+      this.args.onFetched?.(model);
 
       const sectionsById = new Map(
         this.loadedSections?.sections.map((section) => [section.id, section])
@@ -181,6 +184,7 @@ export default class AdminDashboardPage extends Component {
         return;
       }
       this.sectionsFetchError = true;
+      this.args.onFetched?.();
     } finally {
       this.#finishMetadataLoading();
 
@@ -392,6 +396,7 @@ export default class AdminDashboardPage extends Component {
       @sectionsFetchError={{this.sectionsFetchError}}
       @setCustomDateRange={{this.setCustomDateRange}}
       @setPeriod={{this.setPeriod}}
+      @showTitle={{@showTitle}}
       @toggleSection={{this.toggleSection}}
     />
   </template>

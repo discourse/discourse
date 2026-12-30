@@ -8590,16 +8590,22 @@ en:
           remove: "Remove from Favorites"
         home:
           title: "Home"
-          problems:
-            one: "%{count} problem"
-            other: "%{count} problems"
-          recent: "Recent"
-          explore: "Explore"
+          favorites: "Favorites"
+          recent: "Recent visits"
+          show_all: "Show all"
+          more_problems:
+            one: "%{count} more problem"
+            other: "%{count} more problems"
           search: "Search admin or run an action…"
           view_all: "View all"
-          support: "Support"
-          support_hosted: "Get help from the Discourse team"
-          support_community: "Ask the Discourse community on Meta"
+          shortcuts:
+            invite: "Invite people"
+            backup: "Back up now"
+            whats_new: "What's new"
+            upcoming_changes: "Upcoming changes"
+            rate_limits: "Rate limits"
+            summaries: "Summaries"
+            support: "Get support"
         recent_activity:
           title: "Recent activity"
           description: "Admin pages you've viewed lately, and the latest setting changes."
