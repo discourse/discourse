@@ -11,8 +11,14 @@ RSpec.describe "admin navigation icons" do
         File.read(path).scan(/^\s*icon: "?([a-z0-9-]+)"?\s*$/).flatten
       end
 
+    # A plugin's own sprite only loads with the plugin.
+    own =
+      Dir[Rails.root.join("plugins/*/svg-icons/*.svg")].flat_map do |path|
+        File.read(path).scan(/\bid="([^"]+)"/).flatten
+      end
+
     expect(core).not_to be_empty
     expect(plugins).not_to be_empty
-    expect((core + plugins).uniq - SvgSprite.all_icons).to be_empty
+    expect((core + plugins).uniq - SvgSprite.all_icons - own).to be_empty
   end
 end
