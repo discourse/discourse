@@ -97,8 +97,10 @@ module DiscourseEvents
         return value unless editor
 
         hashtags = HashtagAutocompleteService.new(editor.guardian)
-        room = hashtags.lookup([value.delete_prefix("#")], types).dig(:room, 0)
-        room ? UrlHelper.absolute_without_cdn(room.relative_url) : value
+        match = hashtags.lookup([value.delete_prefix("#")], types).values.flatten.first
+        return value if match&.type != "room"
+
+        UrlHelper.absolute_without_cdn(match.relative_url)
       end
       private_class_method :resolve_room_url
 
