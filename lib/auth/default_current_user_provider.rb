@@ -36,6 +36,7 @@ class Auth::DefaultCurrentUserProvider
   USER_API_CLIENT_ID = "HTTP_USER_API_CLIENT_ID"
   API_KEY_ENV = "_DISCOURSE_API"
   USER_API_KEY_ENV = "_DISCOURSE_USER_API"
+  AUTHENTICATED_KEYS_ENV = "_DISCOURSE_AUTHENTICATED_KEYS"
   TOKEN_COOKIE = ENV["DISCOURSE_TOKEN_COOKIE"] || "_t"
   PATH_INFO = "PATH_INFO"
   COOKIE_ATTEMPTS_PER_MIN = 10
@@ -105,7 +106,10 @@ class Auth::DefaultCurrentUserProvider
 
   # our current user, return nil if none is found
   def current_user
-    return @env[CURRENT_USER_KEY] if @env.key?(CURRENT_USER_KEY)
+    if @env.key?(CURRENT_USER_KEY)
+      ensure_scopes_allow_request!
+      return @env[CURRENT_USER_KEY]
+    end
 
     # bypass if we have the shared session header
     if shared_key = @env["HTTP_X_SHARED_SESSION_KEY"]
@@ -232,6 +236,7 @@ class Auth::DefaultCurrentUserProvider
       end
     end
 
+    @env[AUTHENTICATED_KEYS_ENV] = [@api_key, user_api_key_obj]
     @env[CURRENT_USER_KEY] = current_user
   end
 
@@ -442,6 +447,12 @@ class Auth::DefaultCurrentUserProvider
 
       return nil if !api_key.request_allowed?(@env)
 
+<<<<<<< refs/backport/target
+=======
+      @api_key = api_key
+      @env[SCOPED_API_KEY_ENV] = scopes.present?
+
+>>>>>>> refs/backport/source
       user =
         if api_key.user
           api_key.user if !api_username || (api_key.user.username_lower == api_username.downcase)
@@ -483,6 +494,14 @@ class Auth::DefaultCurrentUserProvider
   # so we need to add some exceptions
   def api_parameter_allowed?
     parameter_api_patterns.any? { |p| p.match?(env: @env) }
+  end
+
+  def ensure_scopes_allow_request!
+    api_key, user_api_key = @env[AUTHENTICATED_KEYS_ENV]
+
+    @env.delete(RouteMatcher::PATH_PARAMETERS)
+    raise Discourse::InvalidAccess if api_key && !api_key.scopes_allow?(@env)
+    user_api_key&.ensure_allowed!(@env)
   end
 
   def header_api_key?
