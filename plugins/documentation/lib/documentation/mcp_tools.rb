@@ -259,10 +259,16 @@ module Documentation
       }.freeze
 
       def self.call(arguments:, request_context:)
-        Documentation::IndexPatcher.call(params: arguments, guardian: request_context.guardian) do
-          on_success do |category:|
-            IndexResult.new(category, fits: request_context.method(:result_fits?)).patch
-          end
+        patch!(
+          arguments,
+          guardian: request_context.guardian,
+          fits: request_context.method(:result_fits?),
+        )
+      end
+
+      def self.patch!(arguments, guardian:, fits:)
+        Documentation::IndexPatcher.call(params: arguments, guardian:) do
+          on_success { |category:| IndexResult.new(category, fits:).patch }
           on_failed_contract do |contract|
             raise DiscourseMcp::ToolError, contract.errors.full_messages.join(", ")
           end
