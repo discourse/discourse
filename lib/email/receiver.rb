@@ -843,6 +843,8 @@ module Email
         return
       end
 
+      return from_header_address, from_header_name if destinations.any?(PostReplyKey)
+
       # For forwarded emails, where the from address matches a group incoming
       # email, we want to use the from address of the original email sender,
       # which we can extract from embedded_email_raw.
@@ -854,8 +856,6 @@ module Email
           return from_address, from_display_name, true if from_address
         end
       end
-
-      return from_header_address, from_header_name if destinations.any?(PostReplyKey)
 
       # extract proper sender when using mailman mailing list
       if mail[:x_mailman_version].present?

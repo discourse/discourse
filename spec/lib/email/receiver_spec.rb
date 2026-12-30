@@ -4195,6 +4195,61 @@ RSpec.describe Email::Receiver do
         end
       end
 
+      context "when a forwarded email from a group mailbox embeds the reply key owner" do
+        fab!(:group) { Fabricate(:group, incoming_email: "team@bar.com") }
+
+        let(:forwarded_email) { <<~EMAIL }
+            From: team@bar.com
+            To: reply+#{reply_key}@bar.com
+            Subject: Fwd: Login problems
+            Date: Fri, 15 Jan 2016 00:12:43 +0100
+            Message-ID: <forwarded-reply-key@bar.com>
+            Content-Type: text/plain; charset=UTF-8
+
+            Reply body.
+
+            ---------- Forwarded message ---------
+            From: #{user.email}
+            Date: Thu, 14 Jan 2016 00:12:43 +0100
+            Subject: Login problems
+            To: team@bar.com
+
+            Original message body.
+          EMAIL
+
+        it "rejects the reply and records the outer From address when no user owns the group address" do
+          expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
+            Email::Receiver::BadDestinationAddress,
+          ).and not_change { topic.posts.count }
+
+          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
+        end
+
+        it "raises ReplyUserNotMatchingError when a different user owns the group address" do
+          Fabricate(:user, email: "team@bar.com", refresh_auto_groups: true)
+
+          expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
+            Email::Receiver::ReplyUserNotMatchingError,
+          ).and not_change { topic.posts.count }
+
+          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
+        end
+
+        it "posts as the outer From address when also sent to a category" do
+          SiteSetting.email_in = true
+          SiteSetting.email_in_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+          category.update!(email_in: "category@bar.com")
+          group_user = Fabricate(:user, email: "team@bar.com", refresh_auto_groups: true)
+          mail = Mail.new(forwarded_email)
+          mail.to = ["category@bar.com", *mail.to]
+
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(Post.last.user).to eq(group_user)
+          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
+        end
+      end
+
       it "re-enables user's PM email notifications when user replies to a private topic" do
         topic.update_columns(category_id: nil, archetype: Archetype.private_message)
         topic.allowed_users << user
