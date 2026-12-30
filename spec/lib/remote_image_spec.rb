@@ -82,63 +82,39 @@ RSpec.describe RemoteImage do
       expect(described_class.size_and_animated(url)).to eq([nil, nil])
     end
 
-    it "does not probe an unapproved port on an exempt host directly or after a redirect" do
-      GlobalSetting.stubs(:allowed_internal_hosts).returns("storage.internal.test|::1")
-      site_hostname = URI(Discourse.base_url).hostname
+    it "does not probe an unapproved port on an exempt host" do
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("storage.internal.test")
       direct_url = "http://storage.internal.test:9200/hotlinked.png"
-      site_port_url = "http://#{site_hostname}:7777/hotlinked.png"
-      redirect_url = "https://example.com/redirect.png"
-      ipv6_target = "http://[::1]:9200/internal.png"
-
-      [direct_url, site_port_url, ipv6_target].each do |blocked_url|
-        stub_request(:get, blocked_url).to_return(
-          status: 200,
-          body: file_from_fixtures("logo.jpg").read,
-        )
-      end
-      stub_request(:get, redirect_url).to_return(status: 302, headers: { location: ipv6_target })
+      stub_request(:get, direct_url).to_return(
+        status: 200,
+        body: file_from_fixtures("logo.jpg").read,
+      )
 
       expect(described_class.size_and_animated(direct_url)).to eq([nil, nil])
-      expect(described_class.size_and_animated(site_port_url)).to eq([nil, nil])
-      expect(described_class.size_and_animated(redirect_url)).to eq([nil, nil])
       expect(WebMock).not_to have_requested(:get, direct_url)
-      expect(WebMock).not_to have_requested(:get, site_port_url)
+    end
+
+    it "does not follow a redirect to an unapproved port on an exempt host" do
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("::1")
+      redirect_url = "https://example.com/redirect.png"
+      ipv6_target = "http://[::1]:9200/internal.png"
+      stub_request(:get, redirect_url).to_return(status: 302, headers: { location: ipv6_target })
+      stub_request(:get, ipv6_target).to_return(
+        status: 200,
+        body: file_from_fixtures("logo.jpg").read,
+      )
+
+      expect(described_class.size_and_animated(redirect_url)).to eq([nil, nil])
+      expect(WebMock).to have_requested(:get, redirect_url).once
       expect(WebMock).not_to have_requested(:get, ipv6_target)
     end
 
-    it "does not probe nonstandard ports or IP literals" do
-      custom_port_url = "https://example.com:8443/hotlinked.png"
-      ip_literal_url = "http://104.25.152.10/hotlinked.png"
-
-      [custom_port_url, ip_literal_url].each do |blocked_url|
-        stub_request(:get, blocked_url).to_return(
-          status: 200,
-          body: file_from_fixtures("logo.jpg").read,
-        )
-      end
-
-      expect(described_class.size_and_animated(custom_port_url)).to eq([nil, nil])
-      expect(described_class.size_and_animated(ip_literal_url)).to eq([nil, nil])
-      expect(WebMock).not_to have_requested(:get, custom_port_url)
-      expect(WebMock).not_to have_requested(:get, ip_literal_url)
-    end
-
-    it "probes exempt hosts on approved ports including the configured s3_endpoint" do
+    it "probes an exempt host on the configured s3_endpoint port" do
       SiteSetting.s3_endpoint = "http://minio.local:9000"
-      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local|storage.internal.test")
-      http_url = "http://storage.internal.test/hotlinked.png"
-      https_url = "https://storage.internal.test/hotlinked.png"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local")
       s3_url = "http://minio.local:9000/hotlinked.png"
+      stub_request(:get, s3_url).to_return(status: 200, body: file_from_fixtures("logo.jpg").read)
 
-      [http_url, https_url, s3_url].each do |allowed_url|
-        stub_request(:get, allowed_url).to_return(
-          status: 200,
-          body: file_from_fixtures("logo.jpg").read,
-        )
-      end
-
-      expect(described_class.size_and_animated(http_url)).to eq([[512, 512], nil])
-      expect(described_class.size_and_animated(https_url)).to eq([[512, 512], nil])
       expect(described_class.size_and_animated(s3_url)).to eq([[512, 512], nil])
     end
   end

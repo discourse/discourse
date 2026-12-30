@@ -115,7 +115,8 @@ class FileHelper
 
     allowed_origins =
       Array(allowed_origins).map do |origin|
-        origin.is_a?(String) && origin.start_with?("//") ? "https:" + origin : origin
+        origin_str = origin.to_s
+        origin_str.start_with?("//") ? "https:#{origin_str}" : origin
       end
 
     tmp = nil

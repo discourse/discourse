@@ -181,7 +181,10 @@ class FinalDestination
       @uri = URI(@uri.to_s)
     end
 
-    return if !validate_uri
+    if !validate_uri
+      log(:warn, "FinalDestination could not get URL (invalid URI): #{@uri}")
+      return
+    end
     return if @stop_at_blocked_pages && blocked_domain?(@uri)
 
     result, headers_subset = safe_get(@uri, except_headers:, &blk)
@@ -552,8 +555,15 @@ class FinalDestination
     return [] if origins.blank?
 
     Array(origins).map do |origin|
-      parsed = origin.is_a?(URI) ? origin : uri(UrlHelper.normalized_encode(origin.to_s))
-      if parsed&.hostname.blank? || %w[https http].exclude?(parsed.scheme)
+      parsed =
+        begin
+          uri(UrlHelper.normalized_encode(origin.to_s))
+        rescue Addressable::URI::InvalidURIError, URI::Error, ArgumentError
+          nil
+        end
+
+      if parsed&.hostname.blank? || %w[https http].exclude?(parsed.scheme) ||
+           !(1..65_535).cover?(parsed.port)
         raise ArgumentError, "Invalid allowed_origins entry: #{origin.inspect}"
       end
 
@@ -562,9 +572,12 @@ class FinalDestination
   end
 
   def origin_allowed?
-    return false if @allowed_origins.empty?
+    scheme = @uri.scheme.downcase
+    hostname = @uri.hostname.downcase
+    port = @uri.port
 
-    @allowed_origins.include?([@uri.scheme.downcase, @uri.hostname.downcase, @uri.port])
+    @allowed_origins.include?([scheme, hostname, port]) ||
+      (scheme == "https" && port == 443 && @allowed_origins.include?(["http", hostname, 80]))
   end
 
   def absolute_location(location)

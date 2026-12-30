@@ -43,6 +43,7 @@ RSpec.describe BackupRestore::BackupFileHandler do
         RuntimeError,
         "Failed to download the backup archive.",
       )
+      expect(WebMock).to have_requested(:get, from).once
       expect(WebMock).not_to have_requested(:get, to)
     end
   end

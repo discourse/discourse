@@ -875,19 +875,28 @@ RSpec.describe FinalDestination do
     end
 
     it "raises ArgumentError for invalid allowed_origins entries" do
-      expect {
-        FinalDestination.new("https://example.com", allowed_origins: ["ftp://example.com"])
-      }.to raise_error(ArgumentError)
-      expect {
-        FinalDestination.new("https://example.com", allowed_origins: ["example.com"])
-      }.to raise_error(ArgumentError)
-      expect { FinalDestination.new("https://example.com", allowed_origins: [""]) }.to raise_error(
-        ArgumentError,
-      )
+      [
+        "ftp://example.com",
+        "example.com",
+        "",
+        "https://mirror.example.org:invalid/path",
+        "http://[invalid",
+        "https://example.com:0/path",
+        "https://example.com:99999/path",
+      ].each do |invalid_origin|
+        expect {
+          FinalDestination.new("https://example.com", allowed_origins: [invalid_origin])
+        }.to raise_error(ArgumentError)
+      end
     end
 
     it "allows matching scheme, hostname, and port in allowed_origins including IP literals" do
-      allowed = %w[https://mirror.internal:8443/prefix http://10.0.0.5:9000 http://[::1]:8443]
+      allowed = [
+        "https://mirror.internal:8443/prefix",
+        "http://10.0.0.5:9000",
+        "http://[::1]:8443",
+        URI::Generic.build(scheme: "https", host: "10.0.0.6"),
+      ]
 
       expect(
         FinalDestination.new(
@@ -909,6 +918,17 @@ RSpec.describe FinalDestination do
       ).to eq(true)
       expect(
         FinalDestination.new(
+          "https://10.0.0.6/backup.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(true)
+    end
+
+    it "rejects URLs whose scheme, hostname, or port differs from allowed_origins" do
+      allowed = %w[https://mirror.internal:8443/prefix http://10.0.0.5:9000]
+
+      expect(
+        FinalDestination.new(
           "http://mirror.internal:8443/file.tar.gz",
           allowed_origins: allowed,
         ).validate_uri,
@@ -925,19 +945,48 @@ RSpec.describe FinalDestination do
           allowed_origins: allowed,
         ).validate_uri,
       ).to eq(false)
+      expect(
+        FinalDestination.new(
+          "https://10.0.0.5/backup.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(false)
     end
 
-    it "blocks redirects from an allowed origin to an unapproved port" do
+    it "allows upgrading an HTTP port 80 allowed origin to HTTPS port 443 on the same host" do
+      expect(
+        FinalDestination.new(
+          "https://10.0.0.5/backup.tar.gz",
+          allowed_origins: ["http://10.0.0.5/backup.tar.gz"],
+        ).validate_uri,
+      ).to eq(true)
+      expect(
+        FinalDestination.new(
+          "http://10.0.0.5/backup.tar.gz",
+          allowed_origins: ["https://10.0.0.5/backup.tar.gz"],
+        ).validate_uri,
+      ).to eq(false)
+    end
+
+    it "blocks redirects from an allowed origin to an unapproved port and logs when verbose" do
+      fake_logger = FakeLogger.new
+      Rails.logger.broadcast_to(fake_logger)
       GlobalSetting.stubs(:allowed_internal_hosts).returns("mirror.internal")
       from = "https://mirror.internal:8443/file.tar.gz"
       to = "http://mirror.internal:9200/admin"
       fd_stub_request(:get, from).to_return(status: 302, headers: { "Location" => to })
       fd_stub_request(:get, to).to_return(status: 200, body: "secret")
 
-      destination = FinalDestination.new(from, allowed_origins: [from])
+      destination = FinalDestination.new(from, allowed_origins: [from], verbose: true)
 
       expect(destination.get { |_response, _chunk, _uri| }).to be_nil
+      expect(a_request(:get, from)).to have_been_made.once
       expect(a_request(:get, /admin/)).not_to have_been_made
+      expect(fake_logger.warnings).to include(
+        match(/FinalDestination could not get URL \(invalid URI\): #{Regexp.escape(to)}/),
+      )
+    ensure
+      Rails.logger.stop_broadcasting_to(fake_logger)
     end
   end
 

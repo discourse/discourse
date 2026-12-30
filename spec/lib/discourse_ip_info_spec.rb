@@ -136,6 +136,7 @@ RSpec.describe DiscourseIpInfo do
 
       described_class.mmdb_download("GeoLite2-City")
 
+      expect(WebMock).to have_requested(:get, from).once
       expect(WebMock).not_to have_requested(:get, to)
     end
 
