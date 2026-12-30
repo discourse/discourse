@@ -91,6 +91,16 @@ RSpec.describe DiscoursePolicy::PostValidator do
       expect(described_class.new(post).validate_post).to eq(true)
     end
 
+    it "allows an edit around a policy whose links render differently for the owner now" do
+      raw = policy_raw.sub("I agree", "[I agree](https://example.com)")
+      post.update_columns(raw: raw, cooked: post.cook(raw, topic_id: post.topic_id))
+      post.user.update!(admin: true)
+      post.raw = "#{raw}\nNew text"
+      post.acting_user = acting_user
+
+      expect(described_class.new(post).validate_post).to eq(true)
+    end
+
     it "reuses the HTML that core validation cooked" do
       post.raw = "No policy here"
       post.raw_mentions

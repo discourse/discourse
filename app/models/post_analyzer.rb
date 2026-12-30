@@ -86,8 +86,9 @@ class PostAnalyzer
     embedded_media_count(Nokogiri::HTML5.fragment(onebox)).positive?
   end
 
-  def initialize(raw, topic_id)
+  def initialize(raw, topic_id, cook_options = nil)
     @raw = raw
+    @cook_options = cook_options || { topic_id: }
     @topic_id = topic_id
     @onebox_urls = []
     @found_oneboxes = false
@@ -104,22 +105,37 @@ class PostAnalyzer
     found_oneboxes?
   end
 
+  def cooks_for?(topic_id:, user_id:)
+    @cook_options[:topic_id] == topic_id && @cook_options[:user_id] == user_id &&
+      @cook_options[:hashtag_user_ids] == [user_id]
+  end
+
   # What we use to cook posts
   def cook(raw, opts = {}, &)
+    reuse = opts.delete(:reuse)
+    same_input = raw == @raw && opts == @cook_options
     cook_method = opts[:cook_method]
     return raw if cook_method == Post.cook_methods[:raw_html]
 
     if cook_method == Post.cook_methods[:email]
       cooked = EmailCook.new(raw).cook(opts)
+    elsif reuse && same_input
+      cooked = cooked_without_oneboxes
+      @cooked_without_oneboxes = nil
     else
       cooked = PrettyText.cook(raw, opts)
+
+      if same_input
+        @cooked_without_oneboxes = cooked
+        @docs_without_oneboxes&.delete(nil)
+      end
     end
 
     apply_oneboxes(cooked, invalidate: opts[:invalidate_oneboxes], &)
   end
 
   def cooked_without_oneboxes
-    @cooked_without_oneboxes ||= PrettyText.cook(@raw, topic_id: @topic_id)
+    @cooked_without_oneboxes ||= PrettyText.cook(@raw, @cook_options)
   end
 
   def doc_without_oneboxes(options = nil)

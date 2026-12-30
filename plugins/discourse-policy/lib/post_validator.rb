@@ -4,7 +4,9 @@ module DiscoursePolicy
   class PostValidator
     def initialize(post, doc = post.post_analyzer.doc_without_oneboxes)
       @post = post
-      @doc = doc
+      # The HTML inside a policy depends on who cooks it, and that must not look like a change
+      has_policy = doc.at_css("div.policy")
+      @doc = has_policy ? post.post_analyzer.doc_without_oneboxes({ topic_id: post.topic_id }) : doc
     end
 
     def validate_post

@@ -322,7 +322,7 @@ class PostCreator
     cooking_options = post.cooking_options || {}
     cooking_options[:topic_id] = post.topic_id
 
-    post.cooked ||= post.cook(post.raw, cooking_options.symbolize_keys)
+    post.cooked ||= post.cook(post.raw, cooking_options.symbolize_keys.merge(reuse: true))
     post.sort_order = post.post_number
     post.last_version_at ||= Time.now
   end

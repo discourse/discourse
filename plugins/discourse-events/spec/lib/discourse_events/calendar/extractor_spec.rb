@@ -16,15 +16,14 @@ describe DiscourseEvents::Calendar::Extractor do
   end
 
   # Core cooks to validate, to save and to post-process
-  it "does not cook posts without a calendar" do
+  it "does not cook posts itself" do
     allow(PrettyText).to receive(:cook).and_call_original
 
-    create_post(raw: "No events here")
+    [raw, "No events here"].each do |text|
+      create_post(raw: text)
 
-    expect(PrettyText).to have_received(:cook)
-      .with(start_with("No events here"), any_args)
-      .exactly(3)
-      .times
+      expect(PrettyText).to have_received(:cook).with(start_with(text), any_args).exactly(3).times
+    end
   end
 
   context "when a onebox contains a calendar" do
