@@ -16,12 +16,18 @@ module DiscourseAi
         end
 
         def self.arguments_schema
-          mcp_json_schema(without: MCP_CONFIRMATION_FIELDS - %w[expected_remote_url])
+          schema = mcp_json_schema(without: MCP_CONFIRMATION_FIELDS - %w[expected_remote_url])
+          schema.merge(
+            "properties" => schema["properties"].merge("run_migrations" => { "type" => "boolean" }),
+          )
         end
 
         def parameters_for_approval
+          pinned = parameters.dup
           url = remote_theme_url
-          url ? parameters.merge(expected_remote_url: url) : parameters
+          pinned[:expected_remote_url] = url if url
+          pinned[:run_migrations] = true if parameters[:action] == "update"
+          pinned
         end
 
         def approval_parameters
@@ -39,22 +45,28 @@ module DiscourseAi
               value: self.class.redact_approval_parameter("remote_url", url),
             }
           end
-          extras << { label: "migrations", value: "will run" } if parameters[:action] == "update"
+          if parameters[:action] == "update" &&
+               entries.none? { |param| param[:label] == "run_migrations" }
+            extras << { label: "run_migrations", value: "true" }
+          end
           [*entries, *extras]
         end
 
         private
 
         def check(arguments, guardian)
-          if context&.reviewable_id.blank? && arguments.key?("expected_remote_url")
-            return(
-              error_response(
-                I18n.t(
-                  "discourse_ai.ai_bot.mcp_tool.invalid_arguments",
-                  problems: "expected_remote_url is not allowed",
-                ),
+          if context&.reviewable_id.blank?
+            disallowed = arguments.keys & %w[expected_remote_url run_migrations]
+            if disallowed.present?
+              return(
+                error_response(
+                  I18n.t(
+                    "discourse_ai.ai_bot.mcp_tool.invalid_arguments",
+                    problems: "#{disallowed.join(", ")} not allowed",
+                  ),
+                )
               )
-            )
+            end
           end
 
           theme =

@@ -175,8 +175,16 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
       )
     expect(install_preview.approval_parameters).to include(
       { label: "remote_url", value: "https://github.com/discourse/example-theme.git" },
-      { label: "migrations", value: "will run" },
+      { label: "run_migrations", value: "true" },
     )
+    expect(install_preview.parameters_for_approval[:run_migrations]).to eq(true)
+    expect(
+      tool(
+        install_tool,
+        admin,
+        { remote_url: "https://github.com/discourse/example-theme.git", run_migrations: false },
+      ).validation_error,
+    ).to eq(status: "error", error: I18n.t("mcp.errors.theme_repository_migrations_required"))
     expect(
       described_class.redact_approval_parameter(
         "remote_url",
@@ -185,11 +193,14 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
     ).to eq("https://FILTERED@github.com/discourse/example-theme.git")
 
     allow(RemoteTheme).to receive(:import_theme).and_return(theme)
-    install_review =
-      approval(
-        install_tool.name,
-        { remote_url: "https://github.com/discourse/example-theme.git", branch: "main" },
-      )
+    install_review = approval(install_tool.name, install_preview.parameters_for_approval)
+    serialized_install =
+      ReviewableAiToolActionSerializer.new(
+        install_review,
+        scope: Guardian.new(admin),
+        root: false,
+      ).as_json
+    expect(serialized_install[:tool_parameters]["run_migrations"]).to eq(true)
     install_review.perform(approver, :approve)
     expect(RemoteTheme).to have_received(:import_theme).with(
       "https://github.com/discourse/example-theme.git",
@@ -203,7 +214,7 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
     expect(sync_preview.approval_parameters).to include(
       { label: "theme", value: "Remote Theme (##{theme.id})" },
       { label: "remote_url", value: "https://github.com/discourse/example-theme.git" },
-      { label: "migrations", value: "will run" },
+      { label: "run_migrations", value: "true" },
     )
     spoofed_sync =
       tool(
@@ -224,6 +235,7 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
     expect(pinned_params[:expected_remote_url]).to eq(
       "https://github.com/discourse/example-theme.git",
     )
+    expect(pinned_params[:run_migrations]).to eq(true)
 
     remote.update!(remote_url: "https://github.com/discourse/changed-theme.git")
     stale_sync = approval(sync_tool.name, pinned_params)
