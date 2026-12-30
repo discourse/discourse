@@ -82,38 +82,38 @@ module("Unit | Lib | ajax", function (hooks) {
         1,
         "starts a fresh CSRF token request after resetPretender"
       );
-      if (freshCsrfRequests !== 1) {
+
+      if (freshCsrfRequests === 1) {
+        const result = await secondPost;
+
+        assert.strictEqual(
+          this.owner.lookup("service:session").csrfToken,
+          "fresh-token",
+          "stores the fresh CSRF token"
+        );
+        assert.deepEqual(
+          result,
+          { ok: true },
+          "resolves the subsequent POST request"
+        );
+
+        const staleRequest = pendingCsrfRequest;
+        pendingCsrfRequest = null;
+        staleRequest.respond(
+          200,
+          { "Content-Type": "application/json" },
+          JSON.stringify({ csrf: "stale-token" })
+        );
+        await initialPost;
+
+        assert.strictEqual(
+          this.owner.lookup("service:session").csrfToken,
+          "fresh-token",
+          "does not let the stale CSRF response overwrite the fresh token"
+        );
+      } else {
         secondPost.catch(() => {});
-        return;
       }
-
-      const result = await secondPost;
-
-      assert.strictEqual(
-        this.owner.lookup("service:session").csrfToken,
-        "fresh-token",
-        "stores the fresh CSRF token"
-      );
-      assert.deepEqual(
-        result,
-        { ok: true },
-        "resolves the subsequent POST request"
-      );
-
-      const staleRequest = pendingCsrfRequest;
-      pendingCsrfRequest = null;
-      staleRequest.respond(
-        200,
-        { "Content-Type": "application/json" },
-        JSON.stringify({ csrf: "stale-token" })
-      );
-      await initialPost;
-
-      assert.strictEqual(
-        this.owner.lookup("service:session").csrfToken,
-        "fresh-token",
-        "does not let the stale CSRF response overwrite the fresh token"
-      );
     } finally {
       if (pendingCsrfRequest) {
         pendingCsrfRequest.respond(
