@@ -224,6 +224,19 @@ module("Unit | Utility | text | engine", function (hooks) {
     assert.strictEqual(cookFn("**gadget**"), "<p><strong>gadget</strong></p>");
   });
 
+  test("post details in the options apply to cooks", async function (assert) {
+    const options = { postId: 5 };
+
+    assert.true(
+      (await cook("# hi", options)).toString().includes('"p-5-hi-1"')
+    );
+
+    const cookFn = await generateCookFunction(options);
+    assert.true(cookFn("# hi").includes('"p-5-hi-1"'));
+    assert.true(cookFn("# hi", { postId: 6 }).includes('"p-6-hi-1"'));
+    assert.true(cookFn("# hi").includes('"p-5-hi-1"'));
+  });
+
   test("generateLinkifyFunction returns a link matcher", async function (assert) {
     const linkify = await generateLinkifyFunction({});
 

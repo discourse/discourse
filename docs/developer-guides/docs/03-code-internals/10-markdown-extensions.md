@@ -58,6 +58,30 @@ A `setup` method gets access to a helper object it can use for initialization. T
 
 - `registerPlugin(func(md))`: this method is used to register a [Markdown It plugin](https://www.npmjs.com/browse/keyword/markdown-it-plugin).
 
+### Details of the post
+
+Discourse keeps an engine and cooks many posts with it, so `setup` can't know which post is being cooked. Read the details of the post from markdown-it's `env` while it cooks:
+
+```js
+helper.registerPlugin((md) => {
+  md.core.ruler.push("my_rule", (state) => {
+    const { topicId, postId, userId } = state.env.discourse;
+  });
+});
+```
+
+A renderer rule gets `env` as its fourth argument. All of these can be undefined, for example in a preview:
+
+- `topicId`, `postId` and `userId`: the topic, the post and the user it is cooked for.
+- `hashtagUserIds`: the users who must all be able to see a hashtag, used in place of `userId` when it is set.
+- `forceQuoteLink`: whether quotes always link to the quoted topic.
+
+Keep your own data for one cook on `state.env` too. Data in a variable outside the rule carries over to the next post.
+
+The same names on `helper.getOptions()` and `md.options.discourse` are deprecated. They return the details of the current cook, and are undefined during `setup`.
+
+To cook part of a post with the function from `helper.buildCookFunction`, pass `state.env` as its second argument.
+
 ### Putting it all together
 
 ```js

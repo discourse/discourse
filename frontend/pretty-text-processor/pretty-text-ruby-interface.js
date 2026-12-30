@@ -85,9 +85,57 @@ function buildEmojiUnicodeReplacer(replacements) {
   };
 }
 
+function setRuntime({ paths, avatar_sizes }) {
+  runtime.paths = paths || {};
+  runtime.avatarSizes = avatar_sizes;
+}
+
+const MAX_ENGINES = 8;
+// Ordered from the least to the most recently used
+const engines = new Map();
+
 export class PrettyTextRubyInterface {
-  static cook(text, optInput) {
-    return this.#processor(optInput).cook(text);
+  static cook(text, options, postOptions) {
+    setRuntime(options);
+
+    const key = JSON.stringify(options);
+    const engine = engines.get(key) ?? this.buildEngine(options);
+
+    // An engine that fails to cook may be broken, so it only goes back afterwards
+    engines.delete(key);
+    const cooked = engine.cook(text, postOptions);
+    engines.set(key, engine);
+
+    if (engines.size > MAX_ENGINES) {
+      engines.delete(engines.keys().next().value);
+    }
+
+    return cooked;
+  }
+
+  static buildEngine(options) {
+    setRuntime(options);
+
+    const engine = DiscourseMarkdownIt.withCustomFeatures(
+      loadPluginFeatures()
+    ).withOptions({
+      ...options,
+      getURL,
+      getCurrentUser,
+      lookupAvatar,
+      lookupPrimaryUserGroup,
+      formatUsername,
+      getTopicInfo,
+      hashtagLookup,
+      lookupUploadUrls,
+      emojiUnicodeReplacer,
+    });
+
+    if (options.disableSanitizer) {
+      engine.disableSanitizer();
+    }
+
+    return engine;
   }
 
   static scanBBCodeTags(raw, tag) {
@@ -136,31 +184,5 @@ export class PrettyTextRubyInterface {
 
   static spliceHashtags(raw, replacements) {
     return spliceHashtags(raw, replacements);
-  }
-
-  static #processor(optInput) {
-    runtime.paths = optInput.paths || {};
-    runtime.avatarSizes = optInput.avatar_sizes;
-
-    optInput.getURL = getURL;
-    optInput.getCurrentUser = getCurrentUser;
-    optInput.lookupAvatar = lookupAvatar;
-    optInput.lookupPrimaryUserGroup = lookupPrimaryUserGroup;
-    optInput.formatUsername = formatUsername;
-    optInput.getTopicInfo = getTopicInfo;
-    optInput.hashtagLookup = hashtagLookup;
-    optInput.lookupUploadUrls = lookupUploadUrls;
-    optInput.emojiUnicodeReplacer = emojiUnicodeReplacer;
-
-    const pt =
-      DiscourseMarkdownIt.withCustomFeatures(loadPluginFeatures()).withOptions(
-        optInput
-      );
-
-    if (optInput.disableSanitizer) {
-      pt.disableSanitizer();
-    }
-
-    return pt;
   }
 }

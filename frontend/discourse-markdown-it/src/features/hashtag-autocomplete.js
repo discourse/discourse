@@ -45,12 +45,18 @@ export function spliceHashtags(raw, replacements) {
 
 function addHashtag(buffer, matches, state) {
   const options = state.md.options.discourse;
+  const { hashtagLookupCaches, hashtagUserIds, userId } = state.env.discourse;
   const slug = matches[1];
   const hashtagLookup = options.hashtagLookup;
   let result;
 
   if (hashtagLookup) {
-    const cache = (options.hashtagLookupCache ??= new Map());
+    // One per engine, so transcripts don't use up the post's lookups
+    if (!hashtagLookupCaches.has(state.md)) {
+      hashtagLookupCaches.set(state.md, new Map());
+    }
+
+    const cache = hashtagLookupCaches.get(state.md);
     const limit = options.hashtagLookupLimit ?? Infinity;
 
     if (!cache.has(slug) && cache.size < limit) {
@@ -58,7 +64,7 @@ function addHashtag(buffer, matches, state) {
         slug,
         hashtagLookup(
           slug,
-          options.hashtagUserIds ?? options.userId,
+          hashtagUserIds ?? userId,
           options.hashtagTypesInPriorityOrder
         )
       );
