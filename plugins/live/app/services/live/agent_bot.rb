@@ -11,6 +11,7 @@ module Live
     end
 
     def self.ensure!
+      return if GlobalSetting.skip_db?
       return unless SiteSetting.live_livekit_agent_enabled
 
       DistributedMutex.synchronize("live:agent_bot") do

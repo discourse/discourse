@@ -41,6 +41,21 @@ RSpec.describe Live::DefaultRoomSeeder do
     expect(queries.grep(/pg_class|schema_migrations/)).to be_empty
   end
 
+  it "does nothing if GlobalSetting.skip_db? is true" do
+    SiteSetting.live_enabled = true
+    GlobalSetting.stubs(:skip_db?).returns(true)
+
+    expect { described_class.ensure! }.not_to change { Live::Room.count }
+  end
+
+  it "does nothing if Discourse.system_user is missing" do
+    SiteSetting.live_enabled = true
+    wipe_rooms!
+    Discourse.stubs(:system_user).returns(nil)
+
+    expect { described_class.ensure! }.not_to change { Live::Room.count }
+  end
+
   def wipe_rooms!
     Live::RoomMembership.delete_all
     Live::Room.delete_all
