@@ -163,13 +163,12 @@ describe "Admin new navigation" do
     expect(AdminNotice.problem.count).to eq(1)
   end
 
-  it "lists problems on Home above the dashboard, and opens them" do
+  it "says how many problems there are on Home, and opens them" do
     ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
     Fabricate(:admin_notice, identifier: "host_names", priority: "low")
 
     visit "/admin"
-    expect(page).to have_css(".admin-home__dashboard [data-section-id='highlights'] .db-section")
-    find(".admin-home__line.--problem", text: "localhost hostname").click
+    find(".admin-home__shortcut.--problems", text: "1 problem").click
 
     expect(page).to have_current_path("/admin/features/problem-checks/problems")
     expect(page).to have_css("[data-test-site-advice-problem]", text: "localhost hostname")
@@ -199,7 +198,7 @@ describe "Admin new navigation" do
     visit "/admin/features/logo/logo"
     expect(page).to have_css(".admin-feature-tab")
     visit "/admin"
-    find(".admin-home [data-group='recent'] .admin-home__group-header a").click
+    find(".admin-home [data-group='recent'] h2 a").click
     expect(page).to have_current_path("/admin/history")
     find(".d-page-header a[href='/admin/recent-changes']").click
 

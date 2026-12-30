@@ -8593,13 +8593,10 @@ en:
           remove: "Remove from Favorites"
         home:
           title: "Home"
-          attention: "Requires your attention"
-          high_priority: "High priority:"
-          recent: "Recent visits"
-          show_all: "Show all"
-          more_problems:
-            one: "%{count} more problem"
-            other: "%{count} more problems"
+          problems:
+            one: "%{count} problem"
+            other: "%{count} problems"
+          recent: "Recent"
           search: "Search admin or run an action…"
           view_all: "View all"
           shortcuts:

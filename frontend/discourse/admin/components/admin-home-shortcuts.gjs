@@ -2,12 +2,14 @@ import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import getURL from "discourse/lib/get-url";
 import { showCreateInviteModal } from "discourse/lib/invite-modal";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
+const EXPLORE_LIMIT = 3;
 const FAVORITES_LIMIT = 3;
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
@@ -45,12 +47,15 @@ export function homeShortcutUrls(user, router) {
   return [accountUrl(user, router), ...tabs].filter(Boolean);
 }
 
-// Spike: the row of pills under Home's search (PM post 412): Home's own, each
-// only for those who can use it, then the first favorites.
+// Spike: the row of pills under Home's search (PM posts 412 and 438): how many
+// problems there are, Home's own, each only for those who can use it, the first
+// favorites, then this week's features to explore, none of them in `@recent`.
 export default class AdminHomeShortcuts extends Component {
   @service adminFeaturesFavorites;
   @service currentUser;
   @service router;
+
+  problemsUrl = getURL("/admin/features/problem-checks/problems");
 
   get shortcuts() {
     const urls = homeShortcutUrls(this.currentUser, this.router);
@@ -99,6 +104,14 @@ export default class AdminHomeShortcuts extends Component {
       .slice(0, FAVORITES_LIMIT);
   }
 
+  get explore() {
+    return explorePages({
+      user: this.currentUser,
+      known: [...this.args.recent, ...this.adminFeaturesFavorites.pages],
+      router: this.router,
+    }).slice(0, EXPLORE_LIMIT);
+  }
+
   @action
   invite() {
     showCreateInviteModal(this, { model: { invites: [] } });
@@ -106,6 +119,19 @@ export default class AdminHomeShortcuts extends Component {
 
   <template>
     <ul class="admin-home__shortcuts">
+      {{#if @problemCount}}
+        <li>
+          <DButton
+            class="btn-default btn-small admin-home__shortcut --problems"
+            @href={{this.problemsUrl}}
+            @icon="triangle-exclamation"
+            @translatedLabel={{i18n
+              "admin.new_navigation.home.problems"
+              count=@problemCount
+            }}
+          />
+        </li>
+      {{/if}}
       {{#each this.shortcuts key="id" as |shortcut|}}
         <li>
           <DButton
@@ -127,6 +153,17 @@ export default class AdminHomeShortcuts extends Component {
           <DButton
             class="btn-default btn-small admin-home__shortcut --favorite"
             title={{page.title}}
+            @href={{getURL page.url}}
+            @icon={{page.icon}}
+            @translatedLabel={{page.title}}
+          />
+        </li>
+      {{/each}}
+      {{#each this.explore key="id" as |page|}}
+        <li>
+          <DButton
+            class="btn-default btn-small admin-home__shortcut --explore"
+            title={{page.description}}
             @href={{getURL page.url}}
             @icon={{page.icon}}
             @translatedLabel={{page.title}}

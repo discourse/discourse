@@ -49,7 +49,7 @@ IA in `admin-ia` and `adminIa` means **information architecture**. Paths in the 
 
 - [Navigation map](references/navigation-map/registry.md) for standalone pages, feature and plugin tabs, translation keys, icons, sidebar links, search and refreshing the QUnit fixture.
 - [Settings](references/settings/placement.md) for assigning levels, grouping fields, toggles, All settings and Recent changes.
-- [User interface](references/user-interface/pages.md) for Home's Recent visits, History filters, shared components, embedded tools, outlet compatibility and accessible interaction.
+- [User interface](references/user-interface/pages.md) for Home's Recent, History filters, shared components, embedded tools, outlet compatibility and accessible interaction.
 - [Routing](references/routing/urls.md) for feature URLs, details, deep links, redirects, filters and Back.
 - [Backend](references/backend/registry-and-rollout.md) for the per-user gate, payload, permission checks, summaries and the rollout review matrix. Read this for any extraction.
 - [History and favorites](references/database/history-and-favorites.md) for the `/srv/pv` beacon, detail names in `dynamic_title`, local debugging with `TRACK_REQUESTS=1`, saved URLs, seeding and migration boundaries.

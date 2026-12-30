@@ -2,44 +2,19 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import AdminFeatureDashboard from "discourse/admin/components/admin-feature-dashboard";
+import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminHomeShortcuts, {
   homeShortcutUrls,
 } from "discourse/admin/components/admin-home-shortcuts";
 import { recentOnHome } from "discourse/admin/lib/admin-ia-recent";
-import { relativeAge } from "discourse/lib/formatter";
+import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DShortcut from "discourse/ui-kit/d-shortcut";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-const PROBLEMS_LIMIT = 3;
-
-// Problems are written as HTML, with links; a line is one link of its own.
-const plainText = (html) =>
-  new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
-
-const age = (at) =>
-  relativeAge(new Date(at), { format: "medium-with-ago", wrapInSpan: false });
-
-// "{Feature} › {tab}", with the feature standing out.
-const PageTitle = <template>
-  {{#let (splitTitle @title) as |title|}}
-    <span class="admin-home__page-title"><strong
-      >{{title.feature}}</strong>{{title.rest}}</span>
-  {{/let}}
-</template>;
-
-function splitTitle(title) {
-  const end = title.indexOf(" › ");
-  return end < 0
-    ? { feature: title }
-    : { feature: title.slice(0, end), rest: title.slice(end) };
-}
-
-// Spike: the admin Home: search, shortcuts, the problems that need attention
-// beside the latest visits, then the dashboard (PM posts 409 and 412).
+// Spike: the admin Home: search, a row of pills, then the pages used most
+// lately (PM post 438).
 export default class AdminHome extends Component {
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
@@ -48,12 +23,9 @@ export default class AdminHome extends Component {
   @service router;
 
   @tracked pagesLoaded = false;
-  @tracked allProblems = [];
+  @tracked problemCount = 0;
 
   recentUrl = getURL("/admin/history");
-  problemsUrl = getURL("/admin/features/problem-checks/problems");
-
-  #dashboard = Promise.withResolvers();
 
   constructor() {
     super(...arguments);
@@ -71,44 +43,27 @@ export default class AdminHome extends Component {
     });
   }
 
-  get problems() {
-    const shown = this.allProblems
-      .toSorted((a, b) => a.priority.localeCompare(b.priority) || a.id - b.id)
-      .slice(0, PROBLEMS_LIMIT);
-    return shown.map(({ id, priority, message }) => ({
-      id,
-      high: priority === "high",
-      text: plainText(message),
-    }));
-  }
-
-  get moreProblems() {
-    return Math.max(this.allProblems.length - PROBLEMS_LIMIT, 0);
-  }
-
   @action
   openSearch() {
     this.commandCenter.open({ scope: "admin" });
   }
 
-  // The dashboard's request has the stored problems too. Without it there are
-  // none here, and the dashboard says it can't load.
-  @action
-  dashboardFetched(dashboard) {
-    this.allProblems = dashboard?.problems ?? [];
-    this.#dashboard.resolve();
-  }
-
   // Everything shows at once, so nothing moves as you reach for it. Without
-  // its history there are no visits; Recent activity says why it can't load.
+  // its history there's no Recent; Recent activity says why it can't load.
   // Favorites say so themselves.
   async loadPages() {
     await Promise.allSettled([
       this.adminFeaturesHistory.load(),
       this.adminFeaturesFavorites.load(),
-      this.#dashboard.promise,
+      this.loadProblemCount(),
     ]);
     this.pagesLoaded = true;
+  }
+
+  // The stored problems, without running the checks. Problem checks says why
+  // they can't load.
+  async loadProblemCount() {
+    this.problemCount = (await AdminDashboard.fetch()).problems?.length ?? 0;
   }
 
   <template>
@@ -126,89 +81,25 @@ export default class AdminHome extends Component {
         </DButton>
       </DShortcut>
 
-      <AdminHomeShortcuts />
-
       {{#if this.pagesLoaded}}
-        <div class="admin-home__pages">
-          {{#if this.problems.length}}
-            <section class="admin-home__group" data-group="attention">
-              <h2 class="admin-home__group-title">{{i18n
-                  "admin.new_navigation.home.attention"
-                }}</h2>
-              <ul class="admin-home__lines">
-                {{#each this.problems key="id" as |problem|}}
-                  <li>
-                    <a
-                      class="admin-home__line --problem
-                        {{if problem.high '--high'}}"
-                      href={{this.problemsUrl}}
-                    >
-                      {{dIcon "triangle-exclamation"}}
-                      {{#if problem.high}}
-                        <span class="sr-only">{{i18n
-                            "admin.new_navigation.home.high_priority"
-                          }}</span>
-                      {{/if}}
-                      <span
-                        class="admin-home__problem"
-                        title={{problem.text}}
-                      >{{problem.text}}</span>
-                    </a>
-                  </li>
-                {{/each}}
-                {{#if this.moreProblems}}
-                  <li>
-                    <a
-                      class="admin-home__line --more"
-                      href={{this.problemsUrl}}
-                    >{{i18n
-                        "admin.new_navigation.home.more_problems"
-                        count=this.moreProblems
-                      }}</a>
-                  </li>
-                {{/if}}
-              </ul>
-            </section>
-          {{/if}}
-
-          {{#if this.recent.length}}
-            <section class="admin-home__group" data-group="recent">
-              <div class="admin-home__group-header">
-                <h2 class="admin-home__group-title">{{i18n
-                    "admin.new_navigation.home.recent"
-                  }}</h2>
-                <a href={{this.recentUrl}}>{{i18n
-                    "admin.new_navigation.home.show_all"
-                  }}</a>
-              </div>
-              <ul class="admin-home__lines">
-                {{#each this.recent key="url" as |page|}}
-                  <li>
-                    <a class="admin-home__line --page" href={{getURL page.url}}>
-                      <PageTitle @title={{page.title}} />
-                      <span
-                        class="admin-home__page-description"
-                      >{{page.description}}</span>
-                      <span class="admin-home__page-age">{{age
-                          page.lastAt
-                        }}</span>
-                    </a>
-                  </li>
-                {{/each}}
-              </ul>
-            </section>
-          {{/if}}
-        </div>
-      {{/if}}
-
-      <section class="admin-home__dashboard" hidden={{not this.pagesLoaded}}>
-        <AdminFeatureDashboard
-          @onChangeQueryParams={{@onChangeQueryParams}}
-          @onFetched={{this.dashboardFetched}}
-          @queryParams={{@queryParams}}
-          @showTitle={{true}}
+        <AdminHomeShortcuts
+          @problemCount={{this.problemCount}}
+          @recent={{this.recent}}
         />
-      </section>
+
+        {{#if this.recent.length}}
+          <section class="admin-home__group" data-group="recent">
+            <h2 class="admin-home__group-title"><a
+                href={{this.recentUrl}}
+              >{{i18n "admin.new_navigation.home.recent"}}</a></h2>
+            <div class="admin-feature-grid">
+              {{#each this.recent key="url" as |page|}}
+                <AdminFeatureTile @page={{page}} />
+              {{/each}}
+            </div>
+          </section>
+        {{/if}}
+      {{/if}}
     </div>
   </template>
 }

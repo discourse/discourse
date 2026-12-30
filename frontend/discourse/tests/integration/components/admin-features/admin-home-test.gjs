@@ -1,7 +1,6 @@
 import { click, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
-import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import CreateInvite from "discourse/components/modal/create-invite";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 import { addAdminFeatureTab } from "discourse/tests/helpers/admin-ia-helpers";
@@ -14,15 +13,13 @@ const asModerator = (owner) =>
     .lookup("service:current-user")
     .setProperties({ admin: false, moderator: true, staff: true });
 
-const texts = (selector) =>
-  [...document.querySelectorAll(selector)].map((el) => el.textContent.trim());
-
 const hrefs = (selector) =>
   [...document.querySelectorAll(selector)].map((el) => el.getAttribute("href"));
 
-const VISITS = "[data-group='recent'] .--page";
-const PROBLEMS = "[data-group='attention'] .--problem";
+const RECENT = "[data-group='recent'] .admin-feature-tile";
 const PILLS = ".admin-home__shortcut";
+const PROBLEMS = `${PILLS}.--problems`;
+const EXPLORE = `${PILLS}.--explore`;
 const FAVORITES = `${PILLS}.--favorite`;
 
 const shortcuts = () =>
@@ -43,8 +40,7 @@ const problem = (id, priority = "low") => ({
   message: `Problem ${id}`,
 });
 
-const dashboard = (problems = []) =>
-  response({ sections: [], configuration: { sections: [] }, problems });
+const dashboard = (problems = []) => response({ problems });
 
 const minutesAgo = (count) =>
   new Date(Date.now() - count * 60 * 1000).toISOString();
@@ -79,8 +75,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     pretender.get("/admin/dashboard.json", () => dashboard());
   });
 
-  test("shows search, shortcuts, problems, recent visits and the dashboard in order", async function (assert) {
-    pretender.get("/admin/dashboard.json", () => dashboard([problem(1)]));
+  test("shows search, the pills, then Recent, and no dashboard", async function (assert) {
     stubVisits(["/admin/features/fonts/fonts"]);
 
     await render(<template><AdminHome /></template>);
@@ -88,20 +83,15 @@ module("Integration | Component | AdminHome", function (hooks) {
     const blocks = [
       ".admin-home__search",
       ".admin-home__shortcuts",
-      "[data-group='attention']",
       "[data-group='recent']",
-      ".admin-home__dashboard",
     ];
     assert.deepEqual(
       [...document.querySelectorAll(blocks.join(","))].map((el) =>
         blocks.findIndex((selector) => el.matches(selector))
       ),
-      [0, 1, 2, 3, 4]
+      [0, 1, 2]
     );
-    assert
-      .dom(".admin-home__dashboard h2")
-      .hasText(i18n("admin.dashboard.title"));
-    assert.dom(".admin-home__dashboard .db-configure-trigger").exists();
+    assert.dom(".db-main").doesNotExist();
   });
 
   test("the search box shows its keys", async function (assert) {
@@ -111,7 +101,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.dom(".admin-home__search").hasAttribute("aria-keyshortcuts");
   });
 
-  test("the first three favorites that aren't pills yet end the shortcuts", async function (assert) {
+  test("the first three favorites that aren't pills yet come after Get support", async function (assert) {
     stubFavorites([
       "/admin/a",
       "/admin/features/updates/what-s-new",
@@ -123,66 +113,57 @@ module("Integration | Component | AdminHome", function (hooks) {
     await render(<template><AdminHome /></template>);
 
     assert.deepEqual(hrefs(FAVORITES), ["/admin/a", "/admin/b", "/admin/c"]);
-    assert.deepEqual(
-      hrefs(PILLS).slice(-4),
-      ["https://meta.discourse.org", "/admin/a", "/admin/b", "/admin/c"],
-      "after Get support"
-    );
+    assert.deepEqual(hrefs(PILLS).slice(-7, -3), [
+      "https://meta.discourse.org",
+      "/admin/a",
+      "/admin/b",
+      "/admin/c",
+    ]);
   });
 
-  test("shows the three latest visits", async function (assert) {
-    pretender.get("/admin/features/history.json", () =>
-      response({
-        visits: [
-          ["a", 40],
-          ["b", 30],
-          ["b", 29],
-          ["c", 20],
-          ["d", 60 * 25],
-          ["a", 10],
-        ].map(([page, at]) => ({
-          url: `/admin/${page}`,
-          i18n_key: "admin.new_navigation.registry.items.fonts.name",
-          icon: "gear",
-          at: minutesAgo(at),
-        })),
-      })
+  test("three features to explore end the pills, none of them in Recent or Favorites", async function (assert) {
+    await render(<template><AdminHome /></template>);
+    const picks = hrefs(EXPLORE);
+    assert.strictEqual(picks.length, 3);
+    assert.true(
+      picks.every((href) => href.startsWith("/admin/features/")),
+      picks.join()
+    );
+    assert.deepEqual(hrefs(PILLS).slice(-3), picks);
+    assert.dom(EXPLORE).hasAttribute("title", /./, "says what it's for");
+
+    this.owner.lookup("service:admin-features-history").visits = [
+      { url: picks[0], title: "Visited", icon: "gear", at: Date.now() },
+    ];
+    this.owner.lookup("service:admin-features-favorites").pages = [
+      { url: picks[1], title: "Starred", icon: "gear" },
+    ];
+    await settled();
+
+    assert.strictEqual(hrefs(EXPLORE).length, 3);
+    assert.strictEqual(hrefs(EXPLORE)[0], picks[2], "the others move up");
+  });
+
+  test("Recent has the first six of Recent activity", async function (assert) {
+    const pages = ["a", "b", "c", "d", "e", "f", "g"];
+    stubVisits(
+      pages.flatMap((page, index) =>
+        Array(pages.length - index).fill(`/admin/${page}`)
+      )
     );
 
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(hrefs(VISITS), ["/admin/a", "/admin/c", "/admin/b"]);
+    assert.deepEqual(
+      hrefs(RECENT),
+      pages.slice(0, 6).map((page) => `/admin/${page}`)
+    );
     assert
-      .dom("[data-group='recent'] .admin-home__group-header a")
+      .dom("[data-group='recent'] h2 a")
       .hasAttribute("href", "/admin/history");
   });
 
-  test("a visit has its feature, tab, what that's for and when it was", async function (assert) {
-    pretender.get("/admin/features/history.json", () =>
-      response({
-        visits: [
-          {
-            url: "/admin/features/logo/mobile",
-            i18n_key: "admin.new_navigation.registry.tabs.logo.mobile.name",
-            icon: "image",
-            at: minutesAgo(60 * 25),
-          },
-        ],
-      })
-    );
-
-    await render(<template><AdminHome /></template>);
-
-    const { description } = findAdminIaFeature("logo").item;
-    assert.dom(`${VISITS} strong`).hasText("Logo");
-    assert.dom(`${VISITS} .admin-home__page-title`).hasText("Logo › Mobile");
-    assert
-      .dom(`${VISITS} .admin-home__page-description`)
-      .hasText(description, "a tab without its own has the feature's");
-    assert.dom(`${VISITS} .admin-home__page-age`).hasText("1 day ago");
-  });
-
-  test("Recent visits has no pages of cards and none the sidebar or a shortcut links to", async function (assert) {
+  test("Recent has no pages of cards and none the sidebar or a pill links to", async function (assert) {
     stubFavorites([
       "/admin/features/logo/logo",
       "/admin/features/badges/badges",
@@ -190,7 +171,6 @@ module("Integration | Component | AdminHome", function (hooks) {
     ]);
     stubVisits([
       "/admin",
-      "/admin?range=last_7_days",
       "/admin/features",
       "/admin/features/appearance",
       "/admin/features/branding",
@@ -209,67 +189,44 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(hrefs(VISITS), [
+    assert.deepEqual(hrefs(RECENT), [
       "/admin/features/logo/mobile",
       "/admin/all-settings?filter=logo",
     ]);
   });
 
-  test("leaves out what it has nothing for, or can't load", async function (assert) {
+  test("leaves Recent out when it can't load", async function (assert) {
     pretender.get("/admin/features/history.json", () => response(500, {}));
 
     await render(<template><AdminHome /></template>);
 
-    assert.dom("[data-group]").doesNotExist();
-    assert.dom(".admin-home__dashboard").isVisible();
+    assert.dom("[data-group='recent']").doesNotExist();
+    assert.dom(EXPLORE).exists();
   });
 
-  test("lists the problems that need attention, the important ones first, as plain text", async function (assert) {
+  test("the first pill says how many problems there are, without running the checks", async function (assert) {
     pretender.post("/admin/dashboard/problems.json", () => {
       assert.step("runs the checks");
       return response({ problems: [] });
     });
-    pretender.get("/admin/dashboard.json", () => {
-      assert.step("dashboard");
-      return dashboard([
-        problem(1),
-        {
-          ...problem(2),
-          message: "See <a href='/x'>the <b>logs</b></a> &amp; fix",
-        },
-        problem(3, "high"),
-        problem(4),
-        problem(5),
-      ]);
-    });
 
     await render(<template><AdminHome /></template>);
+    assert.dom(PROBLEMS).doesNotExist("nothing when there are none");
 
-    assert.deepEqual(texts(`${PROBLEMS} .admin-home__problem`), [
-      "Problem 3",
-      "Problem 1",
-      "See the logs & fix",
-    ]);
-    assert.dom(PROBLEMS).hasClass("--high");
-    assert
-      .dom(`${PROBLEMS} .sr-only`)
-      .exists({ count: 1 }, "only the important one is announced as such")
-      .hasText(i18n("admin.new_navigation.home.high_priority"));
-    assert
-      .dom("[data-group='attention'] .--more")
-      .hasText(i18n("admin.new_navigation.home.more_problems", { count: 2 }));
-    assert.true(
-      hrefs(`${PROBLEMS}, .--more`).every(
-        (href) => href === "/admin/features/problem-checks/problems"
-      )
+    pretender.get("/admin/dashboard.json", () =>
+      dashboard([problem(1), problem(2, "high")])
     );
-    assert.verifySteps(
-      ["dashboard"],
-      "one request, without running the checks"
-    );
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(PILLS).hasClass("--problems");
+    assert
+      .dom(PROBLEMS)
+      .hasText(i18n("admin.new_navigation.home.problems", { count: 2 }))
+      .hasAttribute("href", "/admin/features/problem-checks/problems");
+    assert.verifySteps([]);
   });
 
-  test("everything under the shortcuts waits, so nothing moves", async function (assert) {
+  test("everything under search waits for the problems, so nothing moves", async function (assert) {
     stubVisits(["/admin/features/fonts/fonts"]);
     let send;
     pretender.get(
@@ -280,23 +237,24 @@ module("Integration | Component | AdminHome", function (hooks) {
     render(<template><AdminHome /></template>);
     await waitUntil(() => send);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    assert.dom("[data-group]").doesNotExist();
-    assert.dom(".admin-home__dashboard").isNotVisible();
+    assert.dom(PILLS).doesNotExist();
+    assert.dom(RECENT).doesNotExist();
 
     send();
     await settled();
-    assert.dom("[data-group='recent']").exists();
-    assert.dom(".admin-home__dashboard").isVisible();
+    assert.dom(PILLS).exists();
+    assert.dom(RECENT).exists();
   });
 
-  test("shows the visits when the dashboard can't load", async function (assert) {
+  test("shows the rest when the problems can't load", async function (assert) {
     stubVisits(["/admin/features/fonts/fonts"]);
     pretender.get("/admin/dashboard.json", () => response(500, {}));
 
     await render(<template><AdminHome /></template>);
 
-    assert.dom("[data-group='recent']").exists();
-    assert.dom(".admin-home__dashboard .db-main__error").exists();
+    assert.dom(PROBLEMS).doesNotExist();
+    assert.dom(PILLS).exists();
+    assert.dom(RECENT).exists();
   });
 
   test("Invite people opens its dialog", async function (assert) {
@@ -375,11 +333,10 @@ module("Integration | Component | AdminHome", function (hooks) {
     await render(<template><AdminHome /></template>);
 
     assert.deepEqual(
-      hrefs(VISITS),
+      hrefs(RECENT),
       ["/admin/features/users/all-users/1/sam"],
       "not a page only admins can open, nor one their sidebar links to"
     );
     assert.deepEqual(shortcuts(), ["whats_new", "support"]);
-    assert.dom(".admin-home__dashboard .db-configure-trigger").doesNotExist();
   });
 });

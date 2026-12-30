@@ -257,8 +257,9 @@
 .admin-home {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-4);
+  gap: var(--space-8);
+  max-width: 60em;
+  margin: var(--space-4) auto var(--space-8);
 
   &__search {
     justify-content: flex-start;
@@ -278,18 +279,6 @@
     }
   }
 
-  &__shortcuts,
-  &__lines {
-    margin: 0;
-    list-style: none;
-  }
-
-  &__shortcuts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
   // Looks like an input, so it doesn't change color like a button.
   .admin-home__search:is(:hover, :focus, :active) {
     background: var(--secondary);
@@ -298,6 +287,14 @@
     .d-icon {
       color: var(--d-button-default-icon-color);
     }
+  }
+
+  &__shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: calc(-1 * var(--space-4)) 0 0;
+    list-style: none;
   }
 
   .admin-home__shortcut {
@@ -318,142 +315,34 @@
       background: var(--primary-very-low);
       color: var(--primary);
     }
-  }
 
-  // Side by side where there's room for both.
-  &__pages {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4) var(--space-6);
-    margin-top: var(--space-2);
-  }
+    &.--problems {
+      background: var(--danger-low);
+      border-color: transparent;
 
-  &__group {
-    min-width: 0;
-    flex: 1 1 18rem;
-    container-type: inline-size;
-  }
+      &,
+      .d-icon {
+        color: var(--danger);
+      }
 
-  &__group-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2);
-
-    a {
-      font-size: var(--font-down-1);
+      &:hover {
+        background: var(--danger-low-mid);
+      }
     }
   }
 
   &__group-title {
-    margin: 0 0 var(--space-2);
-    font-size: var(--font-down-1);
-    font-weight: normal;
-    color: var(--primary-high);
-  }
+    font-size: var(--font-up-1);
+    margin: 0 0 var(--space-3);
 
-  &__line {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 3rem;
-    box-sizing: border-box;
-    padding: var(--space-1) var(--space-3);
-    font-size: var(--font-down-1);
-
-    &,
-    &:visited,
-    &:hover {
+    a,
+    a:visited,
+    a:hover {
       color: var(--primary);
     }
 
-    .d-icon {
-      flex-shrink: 0;
-      color: var(--tertiary);
-    }
-  }
-
-  // The visits' titles, descriptions and ages line up; there are descriptions
-  // where a title leaves enough room for one.
-  &__lines {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-
-    @container (width >= 36rem) {
-      grid-template-columns: fit-content(60%) minmax(0, 1fr) auto;
-    }
-
-    > li {
-      display: grid;
-      grid-template-columns: subgrid;
-      grid-column: 1 / -1;
-    }
-
-    > li + li {
-      border-top: 1px solid var(--content-border-color);
-    }
-  }
-
-  &__line {
-    &.--page {
-      display: grid;
-      grid-template-columns: subgrid;
-    }
-
-    &:hover {
-      background: var(--primary-very-low);
-    }
-
-    &.--problem .d-icon {
-      color: var(--primary-medium);
-    }
-
-    &.--problem.--high .d-icon {
-      color: var(--danger);
-    }
-
-    &.--more {
-      color: var(--tertiary);
-    }
-  }
-
-  &__page-title,
-  &__page-description {
-    @include ellipsis;
-    min-width: 0;
-  }
-
-  &__problem {
-    @include line-clamp(2);
-  }
-
-  &__page-description {
-    display: none;
-    color: var(--primary-medium);
-
-    @container (width >= 36rem) {
-      display: block;
-    }
-  }
-
-  &__page-age {
-    grid-column: -2;
-    text-align: right;
-    color: var(--primary-medium);
-  }
-
-  &__dashboard {
-    margin-top: var(--space-2);
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--content-border-color);
-
-    .d-page-subheader {
-      margin-bottom: var(--space-4);
-    }
-
-    .d-page-subheader__title {
-      font-size: var(--font-up-3);
+    a:hover {
+      text-decoration: underline;
     }
   }
 }

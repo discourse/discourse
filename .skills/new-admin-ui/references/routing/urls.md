@@ -4,7 +4,7 @@
 
 | What the staff member opens | Spike #47934 | Rollout #48153 when enabled |
 | --- | --- | --- |
-| Home | `/admin` (Ember `admin.dashboard`). It includes the dashboard, whose date range is in the URL as `range`, `start_date` and `end_date`. | Same URL and route, with an earlier Home. With the gate off this remains the classic dashboard. |
+| Home | `/admin` (Ember `admin.dashboard`). | Same URL and route, with an earlier Home. With the gate off this remains the classic dashboard. |
 | Dashboard | `/admin/dashboard` leads to `/admin/features/dashboard/highlights` | The corresponding feature URL includes `analytics` before `dashboard`. |
 | All features | `/admin/features` | Same |
 | Group or section | `/admin/features/:id` | `/admin/features/:section_id` |

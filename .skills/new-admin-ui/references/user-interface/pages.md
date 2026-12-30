@@ -19,17 +19,16 @@ Avoid stubs and “Manage…” buttons that send someone to a second admin layo
 `/admin` is Home for all staff. On the spike `admin/components/admin-home.gjs` renders, in order:
 
 1. The search box, which opens the command center in the admin scope.
-2. Shortcut pills from `admin/components/admin-home-shortcuts.gjs`: Invite people, Manage account, What's new, Upcoming changes and Get support, then the first three favorites that aren't already pills. Each shows only to staff who can use it. Manage account opens hosting's own `/admin/manage-account` where that [route exists](../routing/urls.md), otherwise the first tab of the Manage account feature. With neither it is left out.
-3. Two equal columns. **Requires your attention** has up to three problems, high priority first, and a link to the rest. **Recent visits** shows up to three eligible destinations, most recent first. An empty column is left out and the other takes the full width.
-4. The whole dashboard, through `AdminFeatureDashboard`, with its date range and Configure. The Dashboard feature keeps its own page too.
+2. A row of pills from `admin/components/admin-home-shortcuts.gjs`, each only for staff who can use it. First, how many problems there are, linking to Problem checks, when there are any. Then Invite people, Manage account, What's new, Upcoming changes and Get support, the first three favorites that aren't already pills, and three features to explore. `explorePages` in `admin/lib/admin-ia-explore.js` picks those from every feature with a card, in a random order that holds from Sunday to Saturday (UTC), leaving out features in Recent or Favorites. Manage account opens hosting's own `/admin/manage-account` where that [route exists](../routing/urls.md), otherwise the first tab of the Manage account feature. With neither it is left out.
+3. **Recent**, up to six pages as `AdminFeatureTile` cards, ranked as in Recent activity, which its heading opens. It is left out when empty.
 
-One request to `/admin/dashboard.json` supplies the problems and the dashboard. Everything below the pills waits for it, the visits and the favorites, so nothing moves while loading. Descriptions in Recent visits depend on the column's width through a container query. #48153 still has an earlier Home.
+The dashboard isn't on Home. It is the Dashboard feature, a favorite by default. `/admin/dashboard.json` supplies the number of problems. Everything below the search box waits for it, the visits and the favorites, so nothing moves while loading. #48153 still has an earlier Home.
 
 ## Why a visit can appear in History but not on Home
 
 Both screens use the [same visits](../database/history-and-favorites.md). They group by URL over 30 days and apply different display rules.
 
-- Home uses `recentOnHome` in `admin/lib/admin-ia-recent.js`. `PAGE_OF_CARDS` excludes Home, All features and pages of cards such as `/admin/features/appearance`. `recentOnHome` also skips destinations already linked from Favorites, the top of the sidebar or Home shortcuts. The links inside the sidebar's groups don't count, or nothing would be left. A filtered favorite hides that exact URL. An unfiltered link can hide other views of the same tab.
+- Home uses `recentOnHome` in `admin/lib/admin-ia-recent.js`. `PAGE_OF_CARDS` excludes Home, All features and pages of cards such as `/admin/features/appearance`. `recentOnHome` also skips destinations already linked from Favorites, the top of the sidebar or Home's own pills. The links inside the sidebar's groups don't count, or nothing would be left. A filtered favorite hides that exact URL. An unfiltered link can hide other views of the same tab.
 - `/admin/history` uses `historyPages` in `admin/components/admin-history.gjs`. It includes section pages such as Appearance and ranks by frequency with a three-day half-life. The title filter applies before the 24-page limit. Search for Appearance here when checking a recorded section visit.
 
 Check `admin-home-test.gjs` and `admin-history-test.gjs` in `tests/integration/components/admin-features/`, plus the Home and reload examples in `spec/system/admin_new_navigation_spec.rb`.
