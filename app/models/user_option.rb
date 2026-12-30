@@ -196,7 +196,7 @@ class UserOption < ActiveRecord::Base
     nil
   end
 
-  def treat_as_new_topic_start_date
+  def treat_as_new_topic_start_date(first_visit_fallback: nil)
     duration =
       new_topic_duration_minutes || SiteSetting.default_other_new_topic_duration_minutes.to_i
     times = [
@@ -204,7 +204,7 @@ class UserOption < ActiveRecord::Base
       when User::NewTopicDuration::ALWAYS
         user.created_at
       when User::NewTopicDuration::LAST_VISIT
-        user.previous_visit_at || user.user_stat.new_since
+        user.previous_visit_at || first_visit_fallback || user.user_stat.new_since
       else
         duration.minutes.ago
       end,

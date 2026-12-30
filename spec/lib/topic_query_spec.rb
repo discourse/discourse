@@ -1307,6 +1307,50 @@ RSpec.describe TopicQuery do
   end
 
   describe "unread / read topics" do
+    it "keeps unified New complete at and above the cold tracking limit" do
+      SiteSetting.enable_unified_new = true
+      fresh = Fabricate(:topic)
+      older =
+        Fabricate.times(
+          2,
+          :topic,
+          highest_post_number: 2,
+          created_at: 2.years.ago,
+          updated_at: 1.year.ago,
+        )
+      older.each do |topic|
+        Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+      end
+
+      [2, 1].each do |limit|
+        stub_const(UserStat, "HISTORICAL_UNREAD_LIMIT", limit) do
+          expect(topic_query.list_new.topics).to contain_exactly(fresh, *older)
+        end
+      end
+    end
+
+    it "applies live unread checks to historical IDs in unified New, Unread and tracking state" do
+      SiteSetting.enable_unified_new = true
+      fresh = Fabricate(:topic)
+      old, read, muted, recent = Fabricate.times(4, :topic, highest_post_number: 2)
+      [old, read, muted].each { |topic| topic.update_columns(updated_at: 2.years.ago) }
+      [old, read, muted, recent].each do |topic|
+        Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+      end
+      UserStat.refresh_unread_checkpoint(user.id)
+      TopicUser.update_last_read(user, read.id, 2, 1, 1)
+      TopicUser.change(user.id, muted.id, notification_level: TopicUser.notification_levels[:muted])
+
+      expect(topic_query.list_new.topics).to contain_exactly(fresh, recent, old)
+      expect(topic_query.list_unread.topics).to contain_exactly(recent, old)
+      expect(TopicTrackingState.report(user).map(&:topic_id)).to contain_exactly(
+        fresh.id,
+        recent.id,
+        old.id,
+      )
+      expect(TopicTrackingState.report_count_by_type(user, type: "unread")).to eq(2)
+    end
+
     context "with no data" do
       it "has no unread topics" do
         expect(topic_query.list_unread.topics).to be_blank
@@ -1359,7 +1403,6 @@ RSpec.describe TopicQuery do
           notification_level: TopicUser.notification_levels[:tracking],
         )
         TopicUser.update_last_read(user, topic.id, 1, 1, 1)
-        user.user_stat.update!(first_unread_at: 1.minute.ago)
 
         # The small action does not advance highest_post_number, so the user has
         # read everything that counts — the topic is no longer unread.
@@ -1654,6 +1697,23 @@ RSpec.describe TopicQuery do
   end
 
   describe "#list_suggested_for" do
+    it "applies the suggested age limit to bump time independently of the unread checkpoint" do
+      SiteSetting.suggested_topics_unread_max_days_old = 90
+      current_topic = Fabricate(:topic)
+      eligible, expired =
+        [20.days.ago, 100.days.ago].map do |bumped_at|
+          topic = Fabricate(:topic, highest_post_number: 2, updated_at: 1.hour.ago, bumped_at:)
+          Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+          topic
+        end
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      expect(topic_query.list_unread.topics).to contain_exactly(eligible, expired)
+      expect(topic_query.list_suggested_for(current_topic, include_random: false).topics).to eq(
+        [eligible],
+      )
+    end
+
     def clear_cache!
       Discourse.redis.keys("random_topic_cache*").each { |k| Discourse.redis.del k }
     end
