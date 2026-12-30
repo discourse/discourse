@@ -400,7 +400,6 @@ export default class SidebarSection extends Component {
               @isExpanded={{this.displaySectionContent}}
               @linkName={{@headerLinkName}}
               @name={{@headerLinkText}}
-              @onClick={{@onHeaderClick}}
               @scrollIntoView={{@scrollActiveLinkIntoView}}
               @sidebarSectionContentId={{this.sidebarSectionContentId}}
               @toggleSectionDisplay={{this.toggleSectionDisplay}}

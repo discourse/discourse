@@ -53,7 +53,6 @@ export default class SidebarApiSection extends Component {
         @headerLinkTitle={{@section.title}}
         @hideSectionHeader={{@section.hideSectionHeader}}
         @linkDropEnabled={{@section.linkDropEnabled}}
-        @onHeaderClick={{@section.onHeaderClick}}
         @onLinkDrop={{@section.dropLink}}
         @onLinkMove={{@section.moveLink}}
         @persistentActions={{@section.persistentActions}}

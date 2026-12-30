@@ -9,16 +9,16 @@ import {
 } from "discourse/lib/sidebar/admin-active-page";
 
 // Spike: which of the admin sidebar's groups is open, one at a time (PM 420271
-// post 428). Going into a group opens it, unless a favorite led there, and
-// closes the one you left. Its arrow opens and closes it in place.
+// posts 428 and 436). Going to a feature opens its group, unless the feature is
+// a favorite, and closes the one you left. A group's own page opens and closes
+// nothing, so its name doesn't either. Its arrow does, in place.
 export default class AdminSidebarGroups extends Service {
   @service adminFeaturesFavorites;
   @service router;
 
   @tracked open = null;
 
-  #current;
-  #viaFavorite = false;
+  #currentItem;
 
   constructor() {
     super(...arguments);
@@ -51,23 +51,16 @@ export default class AdminSidebarGroups extends Service {
 
   #follow() {
     const { currentRoute } = this.router;
+    const item = activeItemId(currentRoute);
+    const isAnother = item !== this.#currentItem;
+    this.#currentItem = item;
+
     const id = activeGroupId(currentRoute);
-    if (!id) {
-      this.#current = null; // Home: whatever is open stays open
+    // Between a feature's tabs, on Home and on a group's page, nothing moves.
+    if (!item || !id || !isAnother || this.open === id) {
       return;
     }
-
-    const viaFavorite = this.#isFavorite();
-    const isAnother = id !== this.#current;
-    if (viaFavorite) {
-      if (isAnother && this.open !== id) {
-        this.open = null;
-      }
-    } else if (isAnother || this.#viaFavorite || !activeItemId(currentRoute)) {
-      this.open = id;
-    }
-    this.#current = id;
-    this.#viaFavorite = viaFavorite;
+    this.open = this.#isFavorite() ? null : id;
   }
 
   // A favorite page of cards stands for that page, not for its features.
@@ -75,9 +68,7 @@ export default class AdminSidebarGroups extends Service {
     const { router } = this;
     const url = activeFavoriteUrl(this.adminFeaturesFavorites.pages, router);
     return (
-      Boolean(url) &&
-      (url === router.currentURL ||
-        Boolean(activePage(router.recognize(getURL(url))).itemId))
+      Boolean(url) && Boolean(activePage(router.recognize(getURL(url))).itemId)
     );
   }
 }

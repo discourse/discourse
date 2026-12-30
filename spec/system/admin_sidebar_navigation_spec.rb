@@ -111,6 +111,10 @@ describe "Admin | Sidebar Navigation" do
     find(group_link("community")).click
     expect(page).to have_current_path("/admin/features/community")
     expect(page).to have_css("#{group_link("community")}.active")
+    expect(sidebar).to have_section_collapsed("admin-customize/admin-community")
+    expect(sidebar).to have_section_expanded("admin-customize/admin-site")
+
+    find(".admin-feature-card[data-feature-id='categories'] .admin-feature-card__link").click
     expect(sidebar).to have_section_expanded("admin-customize/admin-community")
     expect(sidebar).to have_section_collapsed("admin-customize/admin-site")
 

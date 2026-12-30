@@ -4,7 +4,6 @@ import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { setAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
-import { wantsNewWindow } from "discourse/lib/intercept-click";
 import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
@@ -263,16 +262,6 @@ function defineAdminSection(
     get toggleExpanded() {
       return this.collapsable
         ? () => adminSidebarGroups.toggle(this.adminNavSectionData.name)
-        : undefined;
-    }
-
-    get onHeaderClick() {
-      return this.collapsable
-        ? (event) => {
-            if (!wantsNewWindow(event)) {
-              adminSidebarGroups.open = this.adminNavSectionData.name;
-            }
-          }
         : undefined;
     }
 

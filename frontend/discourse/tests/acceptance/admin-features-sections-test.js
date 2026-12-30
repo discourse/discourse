@@ -86,15 +86,18 @@ acceptance("Admin - features: sections and cards", function (needs) {
 
     await visit(adminFeatureUrl("moderation"));
     const moderation = cards();
-    assert.deepEqual(openLinks(), moderation, "open on its own page");
+    assert.deepEqual(openLinks(), [], "closed on its own page");
     assert.dom(groupHeading("moderation")).hasClass("active");
+    await click(groupToggle("moderation"));
+    assert.deepEqual(openLinks(), moderation);
 
     await click(groupHeading("appearance"));
     assert.strictEqual(currentURL(), adminFeatureUrl("appearance"));
     const appearance = cards();
-    assert.deepEqual(openLinks(), appearance, "the other one closed");
+    assert.deepEqual(openLinks(), moderation, "a name leaves them as they are");
 
     await visit(adminFeatureUrl("logo", "mobile"));
+    assert.deepEqual(openLinks(), appearance, "a feature opens its group");
     assert
       .dom(".sidebar-section-link[data-link-name='admin_ia_feature_logo']")
       .hasClass("active", "a feature's link is highlighted on its tabs");
@@ -109,17 +112,10 @@ acceptance("Admin - features: sections and cards", function (needs) {
       .doesNotHaveAria("current", "page");
 
     await visit(adminFeatureUrl("logo", "logo"));
-    assert.deepEqual(openLinks(), moderation, "until you go to another");
+    assert.deepEqual(openLinks(), moderation, "a tab changes nothing");
 
-    await click(groupHeading("appearance"));
-    assert.deepEqual(openLinks(), appearance);
-
-    const stay = (event) => event.preventDefault();
-    window.addEventListener("click", stay);
-    await click(groupHeading("moderation"), { ctrlKey: true });
-    window.removeEventListener("click", stay);
-    assert.deepEqual(openLinks(), appearance, "a new tab changes nothing here");
-
+    await visit(adminFeatureUrl("fonts"));
+    assert.deepEqual(openLinks(), appearance, "another feature does");
     await visit("/admin");
     assert.deepEqual(openLinks(), appearance, "Home closes nothing");
     await click(groupToggle("appearance"));
@@ -168,15 +164,9 @@ acceptance("Admin - features: sections and cards", function (needs) {
     assert.deepEqual(open(), ["Member experience"], "already open");
 
     await click(`a${favorite(community)}`);
-    assert.deepEqual(open(), []);
+    assert.deepEqual(open(), ["Member experience"], "a group's own page");
     await visit(adminFeatureUrl("categories"));
     assert.deepEqual(open(), ["Community"], "a feature of a favorite section");
-
-    await click(`a${favorite(community)}`);
-    await click(groupToggle("community"));
-    assert.deepEqual(open(), []);
-    await click(groupHeading("community"));
-    assert.deepEqual(open(), ["Community"], "its name always opens it");
   });
 
   test("pinned links sit above the sections, outside any section header", async function (assert) {
