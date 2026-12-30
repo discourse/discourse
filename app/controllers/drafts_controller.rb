@@ -18,7 +18,10 @@ class DraftsController < ApplicationController
         limit: fetch_limit_from_params(default: nil, max: INDEX_LIMIT),
       )
 
-    response = { drafts: serialize_data(stream, DraftSerializer) }
+    response = {
+      drafts: serialize_data(stream, DraftSerializer),
+      retention_enabled: Draft.retention_enabled?,
+    }
 
     if guardian.can_lazy_load_categories?
       category_ids = stream.map { |draft| draft.topic&.category_id }.compact.uniq
@@ -74,11 +77,13 @@ class DraftsController < ApplicationController
         )
       rescue Draft::OutOfSequence
         begin
-          if !Draft.exists?(user_id: current_user.id, draft_key: params[:draft_key])
+          # A restore after this read must invalidate the retry, not supply its sequence.
+          retry_sequence = DraftSequence.current(current_user, params[:draft_key])
+          if !Draft.live.exists?(user_id: current_user.id, draft_key: params[:draft_key])
             Draft.set(
               current_user,
               params[:draft_key],
-              DraftSequence.current(current_user, params[:draft_key]),
+              retry_sequence,
               params[:data],
               params[:owner],
             )
@@ -140,10 +145,16 @@ class DraftsController < ApplicationController
   end
 
   def destroy
+    # Admins removing someone else's drafts shouldn't leave that user a restorable copy.
     user = fetch_target_user
 
     begin
-      Draft.clear(user, params[:id], params[:sequence].to_i)
+      Draft.clear(
+        user,
+        params[:id],
+        params[:sequence].to_i,
+        permanent: params[:permanent].to_s == "true" || user != current_user,
+      )
     rescue Draft::OutOfSequence
       # nothing really we can do here, if try clearing a draft that is not ours, just skip it.
       # rendering an error causes issues in the composer
@@ -171,38 +182,15 @@ class DraftsController < ApplicationController
 
     user = fetch_target_user
 
-    # Validate all sequences first (fail fast)
-    sequence_errors = []
-    draft_keys.each do |draft_key|
-      current_sequence = DraftSequence.current(user, draft_key)
-      provided_sequence = sequences[draft_key].to_i
-      sequence_errors << draft_key if provided_sequence != current_sequence
-    rescue StandardError
-      # If we can't get sequence for some reason, skip validation for this draft
-      # This maintains the same lenient behavior as the single delete
-    end
-
-    if sequence_errors.any?
-      render json:
-               failed_json.merge(
-                 errors: "Draft sequence conflict for keys: #{sequence_errors.join(", ")}",
-               ),
-             status: :conflict
-      return
-    end
-
-    # Bulk delete in single transaction
-    deleted_count = 0
-    begin
-      ActiveRecord::Base.transaction do
-        deleted_count = Draft.where(user_id: user.id, draft_key: draft_keys).destroy_all.length
-
-        # Update user draft count
-        UserStat.update_draft_count(user.id)
+    expected_sequences = draft_keys.to_h { |key| [key, sequences[key].to_i] }
+    deleted_count =
+      begin
+        Draft.discard!(user.id, expected_sequences, permanent: user != current_user)
+      rescue Draft::OutOfSequence => error
+        return render json: failed_json.merge(errors: error.message), status: :conflict
+      rescue StandardError
+        return render json: failed_json, status: :internal_server_error
       end
-    rescue StandardError
-      return render json: failed_json, status: :internal_server_error
-    end
 
     render json: success_json.merge(deleted_count: deleted_count)
   end
@@ -212,7 +200,7 @@ class DraftsController < ApplicationController
   def reached_max_drafts_per_user?(params)
     user_id = current_user.id
 
-    Draft.where(user_id: user_id).count >= SiteSetting.max_drafts_per_user &&
-      !Draft.exists?(user_id: user_id, draft_key: params[:draft_key])
+    Draft.live.where(user_id: user_id).count >= SiteSetting.max_drafts_per_user &&
+      !Draft.live.exists?(user_id: user_id, draft_key: params[:draft_key])
   end
 end

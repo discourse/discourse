@@ -30,7 +30,9 @@ class UserDestroyer
     optional_transaction(open_transaction: opts[:transaction]) do
       UserSecurityKey.where(user_id: user.id).delete_all
       Bookmark.where(user_id: user.id).delete_all
-      Draft.where(user_id: user.id).delete_all
+      # one statement per state so each uses its partial index
+      Draft.live.where(user_id: user.id).delete_all
+      Draft.discarded.where(user_id: user.id).delete_all
       @removed_reviewable_ids = Reviewable.delete_all_created_solely_by(user)
       ReviewableClaimedTopic.where(user_id: user.id).delete_all
 

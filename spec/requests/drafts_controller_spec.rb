@@ -15,6 +15,19 @@ RSpec.describe DraftsController do
       include_examples "invalid limit params", "/drafts.json", described_class::INDEX_LIMIT
     end
 
+    it "reports retention as unavailable until the full index is dropped" do
+      sign_in(user)
+      SiteSetting.discarded_drafts_retention_days = 7
+      get "/drafts.json"
+      expect(response.parsed_body["retention_enabled"]).to be(true)
+
+      DB.exec(
+        "CREATE UNIQUE INDEX index_drafts_on_user_id_and_draft_key ON drafts (user_id, draft_key)",
+      )
+      get "/drafts.json"
+      expect(response.parsed_body["retention_enabled"]).to be(false)
+    end
+
     it "returns correct stream length after adding a draft" do
       sign_in(user)
       Draft.set(user, "xxx", 0, "{}")
@@ -135,6 +148,30 @@ RSpec.describe DraftsController do
 
       expect(response.status).to eq(200)
       expect(Draft.get(user, "xyz", 0)).to eq(%q({"my":"data"}))
+    end
+
+    it "rejects a stale save when a draft is restored during the retry" do
+      sign_in(user)
+      key = "new_topic_1"
+      content = { reply: "restored text" }.to_json
+      stale = { reply: "old text" }.to_json
+      Draft.set(user, key, 0, stale)
+      sequence = Draft.set(user, key, 0, content)
+      Draft.clear(user, key, sequence)
+      discarded = Draft.discarded.find_by!(user: user, draft_key: key)
+      allow(DraftSequence).to receive(:current).and_call_original
+      allow(DraftSequence).to receive(:current).with(
+        user,
+        key,
+      ).and_wrap_original do |original, *args|
+        discarded.restore!
+        original.call(*args)
+      end
+
+      post "/drafts.json", params: { draft_key: key, sequence: 0, data: stale }
+
+      expect(response.status).to eq(409)
+      expect(Draft.get(user, key, discarded.sequence)).to eq(content)
     end
 
     it "triggers a draft_saved event" do
@@ -442,6 +479,26 @@ RSpec.describe DraftsController do
       end
     end
 
+    it "does not count discarded drafts against the limit or block a new draft with the same key" do
+      SiteSetting.max_drafts_per_user = 1
+      sign_in(user)
+      data = { reply: "worth keeping" }.to_json
+
+      post "/drafts.json", params: { draft_key: "topic_1", data: data, sequence: 0 }
+      Draft.clear(user, "topic_1", DraftSequence.current(user, "topic_1"))
+
+      post "/drafts.json",
+           params: {
+             draft_key: "topic_1",
+             data: data,
+             sequence: DraftSequence.current(user, "topic_1"),
+           }
+
+      expect(response.status).to eq(200)
+      expect(Draft.live.where(user: user).count).to eq(1)
+      expect(Draft.discarded.where(user: user).count).to eq(1)
+    end
+
     it "returns 403 when the maximum amount of drafts per users is reached" do
       SiteSetting.max_drafts_per_user = 2
 
@@ -511,6 +568,15 @@ RSpec.describe DraftsController do
       expect(Draft.get(user, "xxx", 0)).to eq(nil)
     end
 
+    it "deletes the draft permanently when asked" do
+      sign_in(user)
+      Draft.set(user, "xxx", 0, { reply: "posted already" }.to_json)
+      delete "/drafts/xxx.json", params: { sequence: 0, permanent: true }
+
+      expect(response.status).to eq(200)
+      expect(Draft.where(user: user)).to be_empty
+    end
+
     it "denies attempts to destroy unowned draft" do
       sign_in(Fabricate(:admin))
       user = Fabricate(:user)
@@ -527,7 +593,7 @@ RSpec.describe DraftsController do
 
       it "admin can target another user with `username` param" do
         api_key = Fabricate(:api_key, user: admin).key
-        Draft.set(other_user, "xxx", 0, "hi")
+        Draft.set(other_user, "xxx", 0, { reply: "hi" }.to_json)
 
         delete "/drafts/xxx.json",
                params: {
@@ -541,6 +607,7 @@ RSpec.describe DraftsController do
 
         expect(response.status).to eq(200)
         expect(Draft.get(other_user, "xxx", 0)).to eq(nil)
+        expect(Draft.where(user_id: other_user.id)).to be_empty
       end
 
       it "admin acts on self when `username` param is absent" do
@@ -648,7 +715,11 @@ RSpec.describe DraftsController do
       expect(Draft.get(user, "draft1", 0)).to eq(nil)
       expect(Draft.get(user, "draft2", 0)).to eq(nil)
       expect(Draft.get(user, "draft3", 0)).to be_present
-      expect(Draft.where(user: user).count).to eq(1)
+      expect(Draft.live.where(user: user).count).to eq(1)
+      expect(Draft.discarded.where(user: user).pluck(:draft_key)).to contain_exactly(
+        "draft1",
+        "draft2",
+      )
     end
 
     it "handles empty draft_keys array" do
@@ -764,6 +835,7 @@ RSpec.describe DraftsController do
 
         expect(response.status).to eq(200)
         expect(Draft.get(user, "draft1", 0)).to eq(nil)
+        expect(Draft.where(user_id: user.id)).to be_empty
       end
 
       it "admin acts on self when `username` param is absent" do

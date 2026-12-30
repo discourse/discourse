@@ -158,6 +158,35 @@ RSpec.describe NewPostManager do
       end
     end
 
+    context "when the post is enqueued from a draft" do
+      before do
+        SiteSetting.approve_post_count = 100
+        topic.user.trust_level = 0
+      end
+
+      it "preserves a newer draft when an older version is queued" do
+        Draft.set(user, topic.draft_key, 0, { reply: "this is new post content" }.to_json)
+        newer = { reply: "unsubmitted edits from another tab" }.to_json
+        sequence = Draft.set(user, topic.draft_key, 0, newer)
+        manager =
+          NewPostManager.new(
+            user,
+            raw: "this is new post content",
+            topic_id: topic.id,
+            draft_key: topic.draft_key,
+            advance_draft: true,
+          )
+
+        result = NewPostManager.default_handler(manager)
+
+        expect(result.action).to eq(:enqueued)
+        expect { Draft.clear(user, topic.draft_key, 0, permanent: true) }.to raise_error(
+          Draft::OutOfSequence,
+        )
+        expect(Draft.get(user, topic.draft_key, sequence)).to eq(newer)
+      end
+    end
+
     context "with a high approval post count and TL1" do
       before do
         SiteSetting.approve_post_count = 100
