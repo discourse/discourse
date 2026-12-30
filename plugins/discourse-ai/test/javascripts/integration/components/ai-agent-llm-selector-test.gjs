@@ -562,6 +562,35 @@ module(
         .hasText(i18n("discourse_ai.ai_bot.model_menu_heading"));
     });
 
+    test("the conversations page heading lines up with the agents", async function (assert) {
+      document.body.classList.add("ai-bot-conversations-page");
+      this.showMenuHeadings = true;
+      await renderSelector(this);
+
+      try {
+        const agentMenu = dSelect(".agent-llm-selector__agent-dropdown");
+        await agentMenu.open();
+        const textLeft = (element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return Math.round(range.getBoundingClientRect().left);
+        };
+        assert.strictEqual(
+          textLeft(agentMenu.listHeaderElement()),
+          textLeft(agentMenu.optionElements()[0]),
+          "the heading starts where the agents' names do"
+        );
+        const header = agentMenu.listHeaderElement();
+        assert.strictEqual(
+          getComputedStyle(header.firstElementChild).fontSize,
+          getComputedStyle(header).fontSize,
+          "the heading keeps the list header's size"
+        );
+      } finally {
+        document.body.classList.remove("ai-bot-conversations-page");
+      }
+    });
+
     test("admins reach the settings from the menu footer", async function (assert) {
       this.currentUser.admin = true;
       this.showMenuHeadings = true;

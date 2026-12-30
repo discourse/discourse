@@ -802,11 +802,11 @@ html.mobile-tab-bar-visible:has(.ai-bot-conversations-index) {
 }
 
 body.ai-bot-conversations-page {
-  // The select's panel is portaled out of the page's selector.
+  // The select's panel is portaled out of the page's selector. Its list header already lines up
+  // with the options and sets the size.
   .agent-llm-selector__menu-heading {
-    padding: var(--space-2) 0.75rem;
+    padding-block: var(--space-2);
     color: var(--primary-700);
-    font-size: var(--font-down-1);
     font-weight: 600;
   }
 
