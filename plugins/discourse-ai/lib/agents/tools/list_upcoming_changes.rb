@@ -14,7 +14,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "List this site's available Upcoming Changes, including hidden feature settings, rollout status, enabled audiences, and dependencies. Read-only; use the returned admin URL to manage them, not change_site_setting.",
+              "List this site's available Upcoming Changes, including hidden feature settings, rollout status, enabled audiences, and dependencies. Read-only; use the returned admin URL to manage them, not discourse_update_site_setting.",
             parameters: [],
           }
         end
