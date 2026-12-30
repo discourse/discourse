@@ -113,6 +113,13 @@ acceptance("Admin - features: sections and cards", function (needs) {
 
     await click(groupHeading("appearance"));
     assert.deepEqual(openLinks(), appearance);
+
+    const stay = (event) => event.preventDefault();
+    window.addEventListener("click", stay);
+    await click(groupHeading("moderation"), { ctrlKey: true });
+    window.removeEventListener("click", stay);
+    assert.deepEqual(openLinks(), appearance, "a new tab changes nothing here");
+
     await visit("/admin");
     assert.deepEqual(openLinks(), appearance, "Home closes nothing");
     await click(groupToggle("appearance"));
