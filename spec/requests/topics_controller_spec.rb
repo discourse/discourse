@@ -8214,7 +8214,7 @@ RSpec.describe TopicsController do
           reload_message =
             messages.find { |message| message.data == { reload_topic: true, refresh_stream: true } }
           expect(reload_message).to be_present
-          expect(reload_message.group_ids).to contain_exactly(restricted_group.id)
+          expect(reload_message.audience).to eq(restricted_topic.audience)
 
           shared_draft_topic =
             Fabricate(:topic, user: post_author1, category: shared_drafts_category, visible: false)

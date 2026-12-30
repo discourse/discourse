@@ -155,7 +155,7 @@ RSpec.describe Boards::Publisher do
             described_class.publish_topic_memberships_changed!(topic, client_id: test_client_id)
           end
 
-        expect(messages.first.group_ids).to contain_exactly(private_group.id)
+        expect(messages.first.audience).to eq(topic.audience)
       end
     end
   end

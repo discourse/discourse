@@ -16,9 +16,14 @@ module MessageBusRecipientOptions
 
   private
 
-  def audience_from_options(user_ids: nil, group_ids: nil, client_ids: nil)
+  def audience_from_options(**options)
+    if options.values.none? && options.keys != [:group_ids]
+      raise ArgumentError, "#{options.keys.join(" and ")} cannot be nil, use to: :everyone instead"
+    end
+
+    client_ids = options[:client_ids]
     recipients =
-      { user: user_ids, group: group_ids }.compact
+      { user: options[:user_ids], group: options[:group_ids] }.compact
         .map { |type, ids| audience(type, any_of: ids.to_a.compact) }
         .reduce(:or) || audience(:everyone)
 

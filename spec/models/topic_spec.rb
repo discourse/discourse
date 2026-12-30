@@ -3909,6 +3909,44 @@ RSpec.describe Topic do
     end
   end
 
+  describe "#audience" do
+    fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
+    fab!(:participant, :user)
+    fab!(:group_member, :user)
+    fab!(:group) { Fabricate(:group, users: [group_member]) }
+    fab!(:topic) { Fabricate(:group_private_message_topic, recipient_group: group) }
+
+    before { topic.topic_allowed_users.create!(user: participant) }
+
+    it "reaches the participants, invited group members and admins of a private message" do
+      outsider = Fabricate(:user)
+
+      reached = [participant, group_member, admin, outsider].select { |user| reaches?(user) }
+
+      expect(reached).to contain_exactly(participant, group_member, admin)
+    end
+
+    it "leaves out a user who was just removed from a private message" do
+      topic.topic_allowed_users.load
+
+      topic.remove_allowed_user(admin, participant)
+
+      expect(reaches?(participant)).to eq(false)
+    end
+
+    it "leaves out a group that was just removed from a private message" do
+      topic.topic_allowed_groups.load
+
+      topic.remove_allowed_group(admin, group.name)
+
+      expect(reaches?(group_member)).to eq(false)
+    end
+
+    def reaches?(user)
+      topic.audience.include?(user: user.id, group: user.belonging_to_group_ids)
+    end
+  end
+
   describe "#remove_allowed_user" do
     fab!(:topic)
     fab!(:private_topic) do

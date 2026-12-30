@@ -21,8 +21,19 @@ RSpec.describe MessageBusRecipientOptions do
     expect(audience.include?(user: 2, client: "abc")).to eq(false)
   end
 
-  it "includes everyone when the only recipients are nil" do
+  it "includes everyone when only group_ids is given and is nil, as for a public category" do
     expect(audience_of(group_ids: nil)).to eq(MessageBus.audience(:everyone))
+  end
+
+  it "rejects a message whose other recipients are all nil" do
+    expect { MessageBus.publish("/test", 1, user_ids: nil) }.to raise_error(
+      ArgumentError,
+      /user_ids cannot be nil/,
+    )
+    expect { MessageBus.publish("/test", 1, user_ids: nil, group_ids: nil) }.to raise_error(
+      ArgumentError,
+      /user_ids and group_ids cannot be nil/,
+    )
   end
 
   it "rejects a message without recipients" do

@@ -2979,14 +2979,9 @@ RSpec.describe Post do
     fab!(:topic_allowed_group) do
       Fabricate(:topic_allowed_group, topic: topic, group: group_user.group)
     end
-    let(:user2) { topic.allowed_users.last }
 
     it "sends the post and topic stats to all private message participants" do
       freeze_time(Time.utc(2026, 1, 2, 3, 4, 5, 123_000))
-      audience = {
-        user_ids: contain_exactly(user1.id, user2.id),
-        group_ids: contain_exactly(Group::AUTO_GROUPS[:admins], group_user.group_id),
-      }
       message = {
         id: post.id,
         post_number: post.post_number,
@@ -3002,8 +2997,8 @@ RSpec.describe Post do
         MessageBus.track_publish("/topic/#{topic.id}") { post.publish_change_to_clients!(:created) }
 
       expect(messages).to contain_exactly(
-        have_attributes(data: message, **audience),
-        have_attributes(data: include(type: :stats), **audience),
+        have_attributes(data: message, audience: topic.audience),
+        have_attributes(data: include(type: :stats), audience: topic.audience),
       )
     end
 

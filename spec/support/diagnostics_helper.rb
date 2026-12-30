@@ -12,12 +12,12 @@ class MessageBus::TrackedMessage < MessageBus::Message
     return(value.last if value.first == type) if operator == "in"
     return if operator == "everyone"
 
-    lists = value.map { |nested| ids_in(nested, type) }.compact
-    if operator == "all" && lists.size > 1
-      raise "the audience requires several #{type} rules at once, use audience.include? instead"
+    recipients = value.reject { |nested| nested["everyone"] || nested["in"]&.first == "client" }
+    if operator == "all" && recipients.size > 1
+      raise "the audience requires several users or groups at once, use audience.include? instead"
     end
 
-    lists.reduce(:|)
+    value.map { |nested| ids_in(nested, type) }.compact.reduce(:|)
   end
 end
 

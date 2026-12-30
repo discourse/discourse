@@ -450,7 +450,7 @@ class PresenceChannel
   # when the count for a user reaches 0, the key is deleted
   # We use this hash to efficiently count the number of present users
   def redis_key_config
-    Discourse.redis.namespace_key("_presence_#{name}_config")
+    Discourse.redis.namespace_key("_presence_#{name}_config_v2")
   end
 
   # This list contains all active presence channels, ranked with the expiration timestamp of their least-recently-seen  client_id

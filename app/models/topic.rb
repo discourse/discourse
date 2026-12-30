@@ -2398,7 +2398,7 @@ class Topic < ActiveRecord::Base
 
     if stats
       message = stats.merge({ id: topic_id, updated_at: Time.now, type: :stats })
-      MessageBus.publish("/topic/#{topic_id}", message, to: topic.audience, **opts)
+      MessageBus.publish("/topic/#{topic_id}", message, **opts, to: topic.audience)
     end
   end
 
@@ -2428,13 +2428,13 @@ class Topic < ActiveRecord::Base
 
   def private_message_audience
     pseudogroup_ids = Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users, :logged_in_users)
-    group_ids = topic_allowed_groups.pluck(:group_id) - pseudogroup_ids
+    group_ids = TopicAllowedGroup.where(topic_id: id).pluck(:group_id) - pseudogroup_ids
     group_ids << Group::AUTO_GROUPS[:admins]
     group_ids << Group::AUTO_GROUPS[:moderators] if private_message_shown_to_moderators?
 
     MessageBus.audience(:group, any_of: group_ids).or(
       :user,
-      any_of: topic_allowed_users.pluck(:user_id),
+      any_of: TopicAllowedUser.where(topic_id: id).pluck(:user_id),
     )
   end
 

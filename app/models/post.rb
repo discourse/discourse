@@ -299,7 +299,7 @@ class Post < ActiveRecord::Base
       audience = audience.and(staff.or(:user, any_of: [user_id].compact))
     end
 
-    MessageBus.publish(channel, message, to: audience, **opts)
+    MessageBus.publish(channel, message, **opts, to: audience)
   end
 
   def trash!(trashed_by = nil)
