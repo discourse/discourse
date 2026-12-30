@@ -26,8 +26,10 @@ RSpec.describe Live::RoomBroadcaster do
       anonymous_client =
         MessageBus::Client.new(
           client_id: "anonymous",
-          user_id: nil,
-          group_ids: [Group::AUTO_GROUPS[:anonymous_users]],
+          identity: {
+            user: nil,
+            group: [Group::AUTO_GROUPS[:anonymous_users]],
+          },
         )
       expect(anonymous_client.allowed?(messages.first)).to eq(true)
     end
@@ -46,8 +48,10 @@ RSpec.describe Live::RoomBroadcaster do
       anonymous_client =
         MessageBus::Client.new(
           client_id: "anonymous",
-          user_id: nil,
-          group_ids: [Group::AUTO_GROUPS[:anonymous_users]],
+          identity: {
+            user: nil,
+            group: [Group::AUTO_GROUPS[:anonymous_users]],
+          },
         )
       expect(anonymous_client.allowed?(messages.first)).to eq(false)
     end

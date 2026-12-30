@@ -188,7 +188,7 @@ class EmberAssets < ActiveSupport::CurrentAttributes
       .to("#{dist_dir}/manifest") do |modified, added, removed|
         next if modified.size == 0 && added.size == 0
         next if read_build_status["status"] == "building"
-        MessageBus.publish("/file-change", ["refresh"])
+        MessageBus.publish("/file-change", ["refresh"], to: :everyone)
       end
       .start
   end

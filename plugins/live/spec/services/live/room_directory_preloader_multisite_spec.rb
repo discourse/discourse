@@ -16,7 +16,7 @@ RSpec.describe Live::RoomDirectoryPreloader, type: :multisite do
     Live::ParticipantTracker.add(room_id, 101)
     Live::ParticipantTracker.update_metadata(room_id, 101, muted: true)
     Live::ParticipantTracker.pin_transport!(room_id, "mesh")
-    default_message_id = MessageBus.publish(channel, type: "participants")
+    default_message_id = MessageBus.publish(channel, { type: "participants" }, to: :everyone)
 
     test_multisite_connection("second") do
       second_state = Live::ParticipantTracker.room_states([room_id]).fetch(room_id)
@@ -28,7 +28,7 @@ RSpec.describe Live::RoomDirectoryPreloader, type: :multisite do
 
       Live::ParticipantTracker.add(room_id, 202)
       Live::ParticipantTracker.pin_transport!(room_id, "livekit")
-      MessageBus.publish(channel, type: "participants")
+      MessageBus.publish(channel, { type: "participants" }, to: :everyone)
     end
 
     default_state = Live::ParticipantTracker.room_states([room_id]).fetch(room_id)

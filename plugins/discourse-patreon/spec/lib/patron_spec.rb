@@ -133,6 +133,17 @@ RSpec.describe Patreon::Patron do
       end
     end
 
+    describe ".update!" do
+      it "publishes the rewards to admins only" do
+        Patreon::Campaign.stubs(:update!).returns(true)
+
+        message =
+          MessageBus.track_publish("/patreon/background_sync") { described_class.update! }.first
+
+        expect(message.audience).to eq(MessageBus.audience(:group, Group::AUTO_GROUPS[:admins]))
+      end
+    end
+
     describe ".sync_groups" do
       subject(:synchronize) { described_class.sync_groups }
 

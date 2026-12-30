@@ -128,7 +128,7 @@ RSpec.describe "Nested view real-time updates" do
 
       # The tree can render before the first topic long poll is connected.
       channel = "/topic/#{topic.id}"
-      message_id = MessageBus.publish(channel, { type: "test_probe" })
+      message_id = MessageBus.publish(channel, { type: "test_probe" }, to: :everyone)
       wait_for_browser_condition(<<~JS, channel, message_id)
         window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
       JS

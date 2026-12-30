@@ -918,7 +918,7 @@ after_initialize do
       MessageBus.publish(
         "/topic/#{post.topic_id}",
         { reload_topic: true, refresh_stream: true },
-        post.topic.secure_audience_publish_messages,
+        to: post.topic.audience,
       )
     end
 
@@ -942,7 +942,7 @@ after_initialize do
       MessageBus.publish(
         "/topic/#{post.topic_id}",
         { reload_topic: true, refresh_stream: true },
-        post.topic.secure_audience_publish_messages,
+        to: post.topic.audience,
       )
     end
   end

@@ -44,7 +44,7 @@ class SidebarSectionsController < ApplicationController
 
     if sidebar_section.public?
       StaffActionLogger.new(current_user).log_create_public_sidebar_section(sidebar_section)
-      MessageBus.publish("/refresh-sidebar-sections", nil)
+      MessageBus.publish("/refresh-sidebar-sections", nil, to: :everyone)
       Site.clear_anon_cache!
     end
 
@@ -157,7 +157,7 @@ class SidebarSectionsController < ApplicationController
 
     if sidebar_section.public?
       StaffActionLogger.new(current_user).log_destroy_public_sidebar_section(sidebar_section)
-      MessageBus.publish("/refresh-sidebar-sections", nil)
+      MessageBus.publish("/refresh-sidebar-sections", nil, to: :everyone)
       Site.clear_anon_cache!
     end
 

@@ -224,8 +224,10 @@ describe Chat::Api::CurrentUserChannelsController do
           watcher =
             MessageBus::Client.new(
               client_id: "watcher",
-              user_id: current_user.id,
-              group_ids: Chat.message_bus_group_ids_for(current_user.belonging_to_group_ids),
+              identity: {
+                user: current_user.id,
+                group: current_user.belonging_to_group_ids,
+              },
               message_bus: MessageBus,
             )
           channel_events =

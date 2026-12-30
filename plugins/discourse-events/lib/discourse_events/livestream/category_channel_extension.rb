@@ -23,7 +23,7 @@ module DiscourseEvents
             )
       end
 
-      # MessageBus ORs group ids and user ids, so invitees whose category access
+      # Chat ORs group ids and user ids, so invitees whose category access
       # comes from a group the event does not invite are addressed by id.
       def allowed_user_ids
         return super if livestream_invited_group_names.nil?

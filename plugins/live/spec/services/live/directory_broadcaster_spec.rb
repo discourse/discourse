@@ -37,8 +37,10 @@ RSpec.describe Live::DirectoryBroadcaster do
     anonymous_client =
       MessageBus::Client.new(
         client_id: "anonymous",
-        user_id: nil,
-        group_ids: [Group::AUTO_GROUPS[:anonymous_users]],
+        identity: {
+          user: nil,
+          group: [Group::AUTO_GROUPS[:anonymous_users]],
+        },
       )
     expect(anonymous_client.allowed?(messages.first)).to eq(true)
   end
@@ -61,14 +63,18 @@ RSpec.describe Live::DirectoryBroadcaster do
     logged_in_client =
       MessageBus::Client.new(
         client_id: "logged-in",
-        user_id: room.creator_id,
-        group_ids: [Group::AUTO_GROUPS[:logged_in_users]],
+        identity: {
+          user: room.creator_id,
+          group: [Group::AUTO_GROUPS[:logged_in_users]],
+        },
       )
     anonymous_client =
       MessageBus::Client.new(
         client_id: "anonymous",
-        user_id: nil,
-        group_ids: [Group::AUTO_GROUPS[:anonymous_users]],
+        identity: {
+          user: nil,
+          group: [Group::AUTO_GROUPS[:anonymous_users]],
+        },
       )
 
     expect(logged_in_client.allowed?(messages.first)).to eq(true)

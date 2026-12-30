@@ -246,7 +246,7 @@ RSpec.describe DiscourseWorkflows::ExecutionsController do
     it "replays the progress backlog of a running execution without stored steps" do
       running = Fabricate(:discourse_workflows_execution, workflow:, status: :running)
       channel = DiscourseWorkflows::ExecutionProgressPublisher.execution_channel(running.id)
-      2.times { MessageBus.publish(channel, { type: "execution_progress" }) }
+      2.times { MessageBus.publish(channel, { type: "execution_progress" }, to: :everyone) }
 
       get "/admin/plugins/discourse-workflows/executions/#{running.id}.json"
 
@@ -261,7 +261,7 @@ RSpec.describe DiscourseWorkflows::ExecutionsController do
 
     it "only subscribes to new progress once steps are stored" do
       channel = DiscourseWorkflows::ExecutionProgressPublisher.execution_channel(execution.id)
-      2.times { MessageBus.publish(channel, { type: "execution_progress" }) }
+      2.times { MessageBus.publish(channel, { type: "execution_progress" }, to: :everyone) }
 
       get "/admin/plugins/discourse-workflows/executions/#{execution.id}.json"
 

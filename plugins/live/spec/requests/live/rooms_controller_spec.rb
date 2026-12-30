@@ -641,7 +641,7 @@ RSpec.describe Live::RoomsController do
 
     it "returns the signal channel position to resume from" do
       sign_in(user)
-      MessageBus.publish(Live.room_signal_channel(room.id), { type: "signal" })
+      MessageBus.publish(Live.room_signal_channel(room.id), { type: "signal" }, to: :everyone)
 
       post "/live/rooms/#{room.id}/join.json"
 

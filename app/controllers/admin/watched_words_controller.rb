@@ -97,7 +97,11 @@ class Admin::WatchedWordsController < Admin::StaffController
       rescue => e
         data = failed_json.merge(errors: [e.message], words_updated: words_updated)
       end
-      MessageBus.publish("/watched_words/upload", data.as_json, client_ids: [params[:client_id]])
+      MessageBus.publish(
+        "/watched_words/upload",
+        data.as_json,
+        to: MessageBus.audience(:user, current_user.id).and(:client, params[:client_id].to_s),
+      )
     end
 
     render json: success_json

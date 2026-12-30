@@ -38,19 +38,9 @@ RSpec.describe PresenceChannel do
         PresenceChannel::Config.new(
           allowed_group_ids: [group.id],
           required_group_ids: [required_group.id],
-          publish_group_ids: ["synthetic-#{group.id}"],
         )
       when "/test/requiredbutempty"
-        PresenceChannel::Config.new(
-          allowed_group_ids: [group.id],
-          required_group_ids: [],
-          publish_group_ids: [],
-        )
-      when "/test/publishaudience"
-        PresenceChannel::Config.new(
-          allowed_group_ids: [group.id],
-          publish_group_ids: ["synthetic-#{group.id}"],
-        )
+        PresenceChannel::Config.new(allowed_group_ids: [group.id], required_group_ids: [])
       when "/test/noaccess"
         PresenceChannel::Config.new
       when "/test/countonly"
@@ -290,7 +280,7 @@ RSpec.describe PresenceChannel do
       end
 
     expect(messages.count).to eq(1)
-    expect(messages[0].user_ids).to eq(nil)
+    expect(messages[0].user_ids).to be_blank
     expect(messages[0].group_ids).to eq([group.id])
   end
 
@@ -311,68 +301,19 @@ RSpec.describe PresenceChannel do
     expect(channel.can_view?(user_id: nil)).to eq(false)
   end
 
-  it "rejects required_group_ids without publish_group_ids" do
-    expect { PresenceChannel::Config.new(required_group_ids: [other_group.id]) }.to raise_error(
-      PresenceChannel::InvalidConfig,
-    )
-    expect { PresenceChannel::Config.new(required_group_ids: []) }.to raise_error(
-      PresenceChannel::InvalidConfig,
-    )
-  end
-
-  it "rejects mutating a config into required_group_ids without publish_group_ids" do
-    config = PresenceChannel::Config.new
-    expect { config.required_group_ids = [other_group.id] }.to raise_error(
-      PresenceChannel::InvalidConfig,
-    )
-    expect(config.required_group_ids).to be_nil
-
-    config =
-      PresenceChannel::Config.new(
-        allowed_group_ids: [group.id],
-        required_group_ids: [other_group.id],
-        publish_group_ids: ["synthetic-#{group.id}"],
-      )
-    expect { config.publish_group_ids = nil }.to raise_error(PresenceChannel::InvalidConfig)
-    expect(config.publish_group_ids).to eq(["synthetic-#{group.id}"])
-  end
-
-  it "rejects cached configs with required_group_ids but no publish_group_ids" do
-    expect {
-      PresenceChannel::Config.from_json({ required_group_ids: [other_group.id] }.to_json)
-    }.to raise_error(PresenceChannel::InvalidConfig)
-  end
-
-  it "keeps the required and publish audiences across the config cache" do
+  it "keeps the required groups across the config cache" do
     PresenceChannel.new("/test/intersectedgroup")
 
     config = PresenceChannel.new("/test/intersectedgroup").config
     expect(config.allowed_group_ids).to eq([group.id])
     expect(config.required_group_ids).to eq([other_group.id])
-    expect(config.publish_group_ids).to eq(["synthetic-#{group.id}"])
-
-    publish_config = PresenceChannel.new("/test/publishaudience").config
-    expect(publish_config.publish_group_ids).to eq(["synthetic-#{group.id}"])
 
     PresenceChannel.new("/test/requiredbutempty")
     required_but_empty_config = PresenceChannel.new("/test/requiredbutempty").config
     expect(required_but_empty_config.required_group_ids).to eq([])
-    expect(required_but_empty_config.publish_group_ids).to eq([])
   end
 
-  it "publishes to publish_group_ids when it is set" do
-    channel = PresenceChannel.new("/test/publishaudience")
-    messages =
-      MessageBus.track_publish(channel.message_bus_channel_name) do
-        channel.present(user_id: user.id, client_id: "a")
-      end
-
-    expect(messages.count).to eq(1)
-    expect(messages[0].user_ids).to eq(nil)
-    expect(messages[0].group_ids).to eq(["synthetic-#{group.id}"])
-  end
-
-  it "publishes to publish_group_ids for an intersected audience" do
+  it "publishes only to members of both the allowed and required groups" do
     channel = PresenceChannel.new("/test/intersectedgroup")
     messages =
       MessageBus.track_publish(channel.message_bus_channel_name) do
@@ -380,9 +321,9 @@ RSpec.describe PresenceChannel do
       end
 
     expect(messages.count).to eq(1)
-    expect(messages[0].user_ids).to eq(nil)
-    expect(messages[0].group_ids).to eq(["synthetic-#{group.id}"])
-    expect(messages[0].group_ids).not_to include(group.id)
+    expect(messages[0].audience.include?(group: [group.id, other_group.id])).to eq(true)
+    expect(messages[0].audience.include?(group: [group.id])).to eq(false)
+    expect(messages[0].audience.include?(group: [other_group.id])).to eq(false)
   end
 
   it "publishes messages correctly in count_only mode" do

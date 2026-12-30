@@ -46,7 +46,7 @@ class SidebarSectionUpdater
 
   def publish_public_update
     StaffActionLogger.new(@user).log_update_public_sidebar_section(@sidebar_section)
-    MessageBus.publish("/refresh-sidebar-sections", nil)
+    MessageBus.publish("/refresh-sidebar-sections", nil, to: :everyone)
     Site.clear_anon_cache!
   end
 end

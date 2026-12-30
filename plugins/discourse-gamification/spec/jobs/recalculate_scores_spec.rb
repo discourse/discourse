@@ -14,10 +14,12 @@ describe Jobs::RecalculateScores do
 
     DiscourseGamification::LeaderboardCachedView.expects(:regenerate_all)
 
-    MessageBus
-      .expects(:publish)
-      .with("/recalculate_scores", { success: true, remaining: 5, user_id: [current_user.id] })
-      .once
-    Jobs::RecalculateScores.new.execute({ since: since, user_id: current_user.id })
+    messages =
+      MessageBus.track_publish("/recalculate_scores") do
+        Jobs::RecalculateScores.new.execute({ since: since, user_id: current_user.id })
+      end
+
+    expect(messages.map(&:data)).to eq([{ success: true, remaining: 5 }])
+    expect(messages.first.audience).to eq(MessageBus.audience(:user, current_user.id))
   end
 end

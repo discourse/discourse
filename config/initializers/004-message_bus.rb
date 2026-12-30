@@ -1,5 +1,15 @@
 # frozen_string_literal: true
 
+MessageBus.define_audience(:user) do |env|
+  setup_message_bus_env(env)
+  env["__mb"][:user_id]
+end
+
+MessageBus.define_audience(:group) do |env|
+  setup_message_bus_env(env)
+  env["__mb"][:group_ids]
+end
+
 if GlobalSetting.skip_redis?
   MessageBus.configure(backend: :memory)
   return
@@ -57,8 +67,6 @@ def setup_message_bus_env(env)
 
     raise Discourse::InvalidAccess if !user_id && SiteSetting.login_required
 
-    is_admin = user&.admin || false
-
     logged_in_pseudogroups =
       if SiteSetting.granular_anonymous_and_logged_in_groups_permissions
         [Group::AUTO_GROUPS[:logged_in_users]]
@@ -67,7 +75,7 @@ def setup_message_bus_env(env)
       end
 
     group_ids =
-      if is_admin
+      if user&.admin
         # Special rule, admin is allowed access to all groups
         Group.pluck(:id) + logged_in_pseudogroups
       elsif user
@@ -87,7 +95,6 @@ def setup_message_bus_env(env)
       extra_headers: extra_headers,
       user_id: user_id,
       group_ids: group_ids,
-      is_admin: is_admin,
       site_id: RailsMultisite::ConnectionManagement.current_db,
     }
     env["__mb"] = hash
@@ -99,21 +106,6 @@ end
 MessageBus.extra_response_headers_lookup do |env|
   setup_message_bus_env(env)
   env["__mb"][:extra_headers]
-end
-
-MessageBus.user_id_lookup do |env|
-  setup_message_bus_env(env)
-  env["__mb"][:user_id]
-end
-
-MessageBus.group_ids_lookup do |env|
-  setup_message_bus_env(env)
-  env["__mb"][:group_ids]
-end
-
-MessageBus.is_admin_lookup do |env|
-  setup_message_bus_env(env)
-  env["__mb"][:is_admin]
 end
 
 MessageBus.on_middleware_error do |env, e|

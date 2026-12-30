@@ -79,7 +79,7 @@ class DiscourseSolved::SharedIssue::Toggle
         count: DiscourseSolved::SharedIssue.count_for(topic),
         user_created_shared_issue: existing_shared_issue.blank?,
       },
-      topic.secure_audience_publish_messages,
+      to: topic.audience,
     )
   end
 end

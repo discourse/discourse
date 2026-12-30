@@ -78,8 +78,8 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
       fab!(:acting_user, :admin)
       let(:post) { Fabricate(:post, topic: restricted_topic) }
 
-      it "toggles the reaction without publishing a reaction change" do
-        expect(messages).to be_empty
+      it "toggles the reaction and publishes the reaction change to nobody" do
+        expect(messages.map(&:group_ids)).to eq([[]])
         expect(result).to run_successfully
         expect(DiscourseReactions::ReactionUser.exists?(user: acting_user, post:)).to eq(true)
       end

@@ -1570,7 +1570,7 @@ class Topic < ActiveRecord::Base
     add_small_action(user, "banner.enabled")
     save
 
-    MessageBus.publish("/site/banner", banner)
+    MessageBus.publish("/site/banner", banner, to: :everyone)
 
     Jobs.cancel_scheduled_job(:remove_banner, topic_id: id)
     Jobs.enqueue_at(bannered_until, :remove_banner, topic_id: id) if bannered_until
@@ -1582,7 +1582,7 @@ class Topic < ActiveRecord::Base
     add_small_action(user, "banner.disabled")
     save
 
-    MessageBus.publish("/site/banner", nil)
+    MessageBus.publish("/site/banner", nil, to: :everyone)
 
     Jobs.cancel_scheduled_job(:remove_banner, topic_id: id)
   end
@@ -2372,17 +2372,15 @@ class Topic < ActiveRecord::Base
     allowed_groups.where(smtp_enabled: true).first
   end
 
-  def secure_audience_publish_messages
-    target_audience = {}
-
+  def audience
     if private_message?
-      target_audience[:user_ids] = User.human_users.where(admin: true).pluck(:id)
-      target_audience[:user_ids] |= all_allowed_users.pluck(:id)
+      admin_ids = User.human_users.where(admin: true).pluck(:id)
+      MessageBus.audience(:user, any_of: admin_ids | all_allowed_users.pluck(:id))
+    elsif group_ids = secure_group_ids
+      MessageBus.audience(:group, any_of: group_ids)
     else
-      target_audience[:group_ids] = secure_group_ids
+      MessageBus.audience(:everyone)
     end
-
-    target_audience
   end
 
   def self.publish_stats_to_clients!(topic_id, type, opts = {})
@@ -2403,12 +2401,8 @@ class Topic < ActiveRecord::Base
     end
 
     if stats
-      secure_audience = topic.secure_audience_publish_messages
-
-      if secure_audience[:user_ids] != [] && secure_audience[:group_ids] != []
-        message = stats.merge({ id: topic_id, updated_at: Time.now, type: :stats })
-        MessageBus.publish("/topic/#{topic_id}", message, opts.merge(secure_audience))
-      end
+      message = stats.merge({ id: topic_id, updated_at: Time.now, type: :stats })
+      MessageBus.publish("/topic/#{topic_id}", message, to: topic.audience, **opts)
     end
   end
 

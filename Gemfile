@@ -55,7 +55,7 @@ gem "discourse-fonts", require: "discourse_fonts"
 gem "discourse-emojis", require: "discourse_emojis"
 gem "discourse_math_bundle"
 
-gem "message_bus"
+gem "message_bus", github: "discourse/message_bus", branch: "tgxworld/publish-audience"
 
 gem "rails_multisite"
 

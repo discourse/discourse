@@ -290,19 +290,17 @@ class Post < ActiveRecord::Base
   def publish_message!(channel, message, opts = {})
     return unless topic
 
-    if Topic.visible_post_types.include?(post_type)
-      opts.merge!(topic.secure_audience_publish_messages)
-    else
+    audience = topic.audience
+
+    if Topic.visible_post_types.exclude?(post_type)
       user_ids = User.human_users.where("admin OR moderator OR id = ?", user_id).pluck(:id)
 
-      # Hidden post types are staff-only, but a private message's audience still
+      # Hidden post types are staff-only, but the topic's audience still
       # bounds who may learn the topic exists.
-      user_ids &= topic.secure_audience_publish_messages[:user_ids] if topic.private_message?
-
-      opts[:user_ids] = user_ids
+      audience = audience.and(:user, any_of: user_ids)
     end
 
-    MessageBus.publish(channel, message, opts) if opts[:user_ids] != [] && opts[:group_ids] != []
+    MessageBus.publish(channel, message, to: audience, **opts)
   end
 
   def trash!(trashed_by = nil)

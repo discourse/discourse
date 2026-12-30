@@ -43,46 +43,44 @@ class PresenceChannel
   #   required_group_ids: array of group_ids of which the user must be a member, in addition to
   #     matching allowed_group_ids. Unlike allowed_group_ids, this is an intersection rather than
   #     a union of audiences. `public` and an allowed_user_ids match still grant access on their
-  #     own, and a present-but-empty array admits nobody. Requires publish_group_ids to be set.
-  #   publish_group_ids: array of group_ids used as the MessageBus audience for events. Defaults
-  #     to allowed_group_ids. Use it when the publish audience cannot be expressed as a union of
-  #     the viewing audiences (for example, when audiences must be intersected). Must be set
-  #     whenever required_group_ids is set.
+  #     own, and a present-but-empty array admits nobody.
   #   count_only: boolean. If true, user identities are never revealed to clients. (default [])
   class Config
     NOT_FOUND = "notfound"
 
-    attr_accessor :public, :allowed_user_ids, :allowed_group_ids, :count_only, :timeout
-    attr_reader :required_group_ids, :publish_group_ids
+    attr_accessor :public,
+                  :allowed_user_ids,
+                  :allowed_group_ids,
+                  :required_group_ids,
+                  :count_only,
+                  :timeout
 
     def initialize(
       public: false,
       allowed_user_ids: nil,
       allowed_group_ids: nil,
       required_group_ids: nil,
-      publish_group_ids: nil,
       count_only: false,
       timeout: nil
     )
-      validate!(required_group_ids, publish_group_ids)
-
       @public = public
       @allowed_user_ids = allowed_user_ids
       @allowed_group_ids = allowed_group_ids
       @required_group_ids = required_group_ids
-      @publish_group_ids = publish_group_ids
       @count_only = count_only
       @timeout = timeout
     end
 
-    def required_group_ids=(required_group_ids)
-      validate!(required_group_ids, @publish_group_ids)
-      @required_group_ids = required_group_ids
-    end
+    def audience
+      return MessageBus.audience(:everyone) if public
 
-    def publish_group_ids=(publish_group_ids)
-      validate!(@required_group_ids, publish_group_ids)
-      @publish_group_ids = publish_group_ids
+      users = MessageBus.audience(:user, any_of: allowed_user_ids || [])
+      groups =
+        [allowed_group_ids.presence, required_group_ids].compact
+          .map { |group_ids| MessageBus.audience(:group, any_of: group_ids) }
+          .reduce(:and)
+
+      groups ? users.or(groups) : users
     end
 
     def self.from_json(json)
@@ -94,7 +92,6 @@ class PresenceChannel
           :allowed_user_ids,
           :allowed_group_ids,
           :required_group_ids,
-          :publish_group_ids,
           :count_only,
           :timeout,
         ),
@@ -106,18 +103,9 @@ class PresenceChannel
       data[:allowed_user_ids] = allowed_user_ids if allowed_user_ids
       data[:allowed_group_ids] = allowed_group_ids if allowed_group_ids
       data[:required_group_ids] = required_group_ids if required_group_ids
-      data[:publish_group_ids] = publish_group_ids if publish_group_ids
       data[:count_only] = count_only if count_only
       data[:timeout] = timeout if timeout
       data.to_json
-    end
-
-    private
-
-    def validate!(required_group_ids, publish_group_ids)
-      return if required_group_ids.nil? || !publish_group_ids.nil?
-
-      raise InvalidConfig, "publish_group_ids must be set when required_group_ids is set"
     end
   end
 
@@ -149,27 +137,13 @@ class PresenceChannel
   # Pass `nil` for anonymous viewers
   def can_view?(user_id: nil, group_ids: nil)
     return true if config.public
-    return true if user_id && config.allowed_user_ids&.include?(user_id)
     return false if user_id.nil?
 
-    allowed_group_ids = config.allowed_group_ids
-    required_group_ids = config.required_group_ids
-    return false if allowed_group_ids.blank? && required_group_ids.nil?
-
     group_ids ||= GroupUser.where(user_id: user_id).pluck("group_id")
-    (allowed_group_ids.blank? || member_of_any_group?(group_ids, allowed_group_ids)) &&
-      (required_group_ids.nil? || member_of_any_group?(group_ids, required_group_ids))
-  end
-
-  def member_of_any_group?(user_group_ids, group_ids)
     # `everyone` (0) and `logged_in_users` (5) are pseudogroups with no
     # group_users rows; either one means any logged-in user may view.
-    if group_ids.include?(Group::AUTO_GROUPS[:everyone]) ||
-         group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
-      return true
-    end
-
-    (user_group_ids & group_ids).present?
+    group_ids += Group::AUTO_GROUPS.values_at(:everyone, :logged_in_users)
+    config.audience.include?(user: user_id, group: group_ids)
   end
 
   # Is a user allowed to enter this channel?
@@ -402,19 +376,7 @@ class PresenceChannel
       end
     end
 
-    params = {}
-
-    if config.public
-      # no params required
-    else
-      publish_group_ids = config.publish_group_ids || config.allowed_group_ids
-      params[:user_ids] = config.allowed_user_ids if config.allowed_user_ids.present?
-      params[:group_ids] = publish_group_ids if publish_group_ids.present?
-      # nobody is allowed... don't publish anything
-      return if params[:user_ids].blank? && params[:group_ids].blank?
-    end
-
-    MessageBus.publish(message_bus_channel_name, message.as_json, **params)
+    MessageBus.publish(message_bus_channel_name, message.as_json, to: config.audience)
   end
 
   # Most atomic actions are achieved via lua scripts. However, when a lua action

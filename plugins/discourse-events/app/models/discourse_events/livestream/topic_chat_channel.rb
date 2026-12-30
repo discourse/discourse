@@ -67,7 +67,7 @@ module DiscourseEvents
       end
 
       # Invitees who reach the category through a group the event does not
-      # invite. MessageBus ORs its user and group audiences, so a group-level
+      # invite. Chat ORs its user and group audiences, so a group-level
       # intersection cannot address them; they are named individually instead.
       def self.audience_user_ids(invited_group_names, category, covered_group_ids: [])
         return [] if !category.read_restricted?

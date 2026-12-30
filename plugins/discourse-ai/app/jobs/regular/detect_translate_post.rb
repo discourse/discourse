@@ -66,7 +66,7 @@ module Jobs
       MessageBus.publish(
         "/topic/#{post.topic_id}",
         { type: :localized, id: post.id },
-        post.topic.secure_audience_publish_messages,
+        to: post.topic.audience,
       )
     ensure
       # Lets anything waiting on this post's translations stop waiting, even when

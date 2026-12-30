@@ -88,10 +88,6 @@ class DiscourseSolved::UnacceptAnswer
 
   def publish_unaccepted(post:, topic:, guardian:)
     DiscourseEvent.trigger(:unaccepted_solution, post, acting_user: guardian.user)
-    MessageBus.publish(
-      "/topic/#{topic.id}",
-      { type: :unaccepted_solution },
-      topic.secure_audience_publish_messages,
-    )
+    MessageBus.publish("/topic/#{topic.id}", { type: :unaccepted_solution }, to: topic.audience)
   end
 end

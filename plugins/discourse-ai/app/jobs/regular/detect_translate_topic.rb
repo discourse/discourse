@@ -86,11 +86,7 @@ module Jobs
         end
       end
 
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true },
-        topic.secure_audience_publish_messages,
-      )
+      MessageBus.publish("/topic/#{topic.id}", { reload_topic: true }, to: topic.audience)
     end
 
     private

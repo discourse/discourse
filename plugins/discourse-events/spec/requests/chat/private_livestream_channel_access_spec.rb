@@ -216,12 +216,9 @@ RSpec.describe "Private livestream event chat authorization" do
       end
 
     expect(response.status).to eq(200)
-    audience = publications.first
-    expect(audience.user_ids).to include(alice.id)
-    expect(audience.user_ids).not_to include(mallory.id)
-    expect(audience.group_ids).not_to include(
-      Chat.restricted_category_message_bus_audience_id(board.id),
-    )
+    audience = publications.first.audience
+    expect(audience.include?(user: alice.id, group: alice.belonging_to_group_ids)).to eq(true)
+    expect(audience.include?(user: mallory.id, group: mallory.belonging_to_group_ids)).to eq(false)
   end
 
   it "keeps public livestream chats readable by anonymous visitors" do

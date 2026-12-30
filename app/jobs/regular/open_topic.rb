@@ -31,11 +31,7 @@ module Jobs
 
       topic.inherit_auto_close_from_category(timer_type: :close)
 
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true },
-        topic.secure_audience_publish_messages,
-      )
+      MessageBus.publish("/topic/#{topic.id}", { reload_topic: true }, to: topic.audience)
     end
   end
 end

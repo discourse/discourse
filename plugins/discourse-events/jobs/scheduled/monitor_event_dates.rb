@@ -60,11 +60,7 @@ module Jobs
         end
 
         topic = event.post.topic
-        MessageBus.publish(
-          "/topic/#{topic.id}",
-          { reload_topic: true },
-          topic.secure_audience_publish_messages,
-        )
+        MessageBus.publish("/topic/#{topic.id}", { reload_topic: true }, to: topic.audience)
       end
 
       # A stored player can go stale between the save and the stream, so each
@@ -134,7 +130,7 @@ module Jobs
             MessageBus.publish(
               "/topic/#{event.post.topic_id}",
               { reload_topic: true, refresh_stream: true },
-              event.post.topic.secure_audience_publish_messages,
+              to: event.post.topic.audience,
             )
 
             if was_recurring && !create_successor_topic

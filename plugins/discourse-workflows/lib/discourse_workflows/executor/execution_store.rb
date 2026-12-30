@@ -542,6 +542,7 @@ module DiscourseWorkflows
             form_submit_url: DiscourseWorkflows::WaitingExecution.form_waiting_url(execution),
             form_status_url: DiscourseWorkflows::WaitingExecution.form_status_url(execution),
           },
+          to: :everyone,
         )
       end
 

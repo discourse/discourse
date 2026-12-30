@@ -327,7 +327,7 @@ class Site
   def self.clear_anon_cache!
     # publishing forces the sequence up
     # the cache is validated based on the sequence
-    MessageBus.publish(SITE_JSON_CHANNEL, "")
+    MessageBus.publish(SITE_JSON_CHANNEL, "", to: :server_only)
   end
 
   def self.full_name_required_for_signup

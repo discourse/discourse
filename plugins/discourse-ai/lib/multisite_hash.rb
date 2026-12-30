@@ -31,7 +31,7 @@ module DiscourseAi
 
     def flush!
       @hash[current_db] = {}
-      MessageBus.publish(channel_name, current_db)
+      MessageBus.publish(channel_name, current_db, to: :server_only)
     end
 
     # TODO implement a GC so we don't retain too much memory

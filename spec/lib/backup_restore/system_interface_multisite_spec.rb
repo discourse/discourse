@@ -37,10 +37,12 @@ RSpec.describe BackupRestore::SystemInterface, type: :multisite do
     end
 
     it "removes only the MessageBus backlogs of the current site" do
-      test_multisite_connection("default") { MessageBus.publish("/restore-test", "default") }
+      test_multisite_connection("default") do
+        MessageBus.publish("/restore-test", "default", to: :everyone)
+      end
 
       test_multisite_connection("second") do
-        MessageBus.publish("/restore-test", "second")
+        MessageBus.publish("/restore-test", "second", to: :everyone)
         system_interface.flush_redis
       end
 

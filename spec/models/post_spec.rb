@@ -3019,16 +3019,16 @@ RSpec.describe Post do
     it "includes moderators only when they can see the private message" do
       moderator = Fabricate(:moderator)
       original_subtype = topic.subtype
-      expect(created_audience).not_to include(moderator.id)
+      expect(created_audience.include?(user: moderator.id)).to eq(false)
 
       topic.update!(subtype: TopicSubtype.moderator_warning)
-      expect(created_audience).to include(moderator.id)
+      expect(created_audience.include?(user: moderator.id)).to eq(true)
 
       topic.update!(subtype: original_subtype)
-      expect(created_audience).not_to include(moderator.id)
+      expect(created_audience.include?(user: moderator.id)).to eq(false)
 
       PostActionCreator.create(user1, post, :off_topic)
-      expect(created_audience).to include(moderator.id)
+      expect(created_audience.include?(user: moderator.id)).to eq(true)
     end
 
     it "excludes staff who cannot see the private message from whisper audiences" do
@@ -3038,18 +3038,32 @@ RSpec.describe Post do
 
       audience = created_audience(whisper)
 
-      expect(audience).to include(admin.id)
-      expect(audience).not_to include(moderator.id)
+      expect(audience.include?(user: admin.id)).to eq(true)
+      expect(audience.include?(user: moderator.id)).to eq(false)
+    end
+
+    it "excludes staff who cannot see a restricted category from whisper audiences" do
+      moderator = Fabricate(:moderator)
+      category_group = Fabricate(:group)
+      category = Fabricate(:private_category, group: category_group)
+      opening_post = Fabricate(:post, topic: Fabricate(:topic, category: category))
+      whisper = Fabricate(:whisper, topic: opening_post.topic)
+
+      audience = created_audience(whisper)
+
+      expect(audience.include?(user: moderator.id, group: [category_group.id])).to eq(true)
+      expect(audience.include?(user: moderator.id, group: [])).to eq(false)
+      expect(audience.include?(user: Fabricate(:user).id, group: [category_group.id])).to eq(false)
     end
 
     def created_audience(target = post)
       target.reload # the topic association memoizes attributes this audience depends on
       messages =
-        MessageBus.track_publish("/topic/#{topic.id}") do
+        MessageBus.track_publish("/topic/#{target.topic_id}") do
           target.publish_change_to_clients!(:created)
         end
 
-      messages.find { |message| message.data[:type] == :created }.user_ids
+      messages.find { |message| message.data[:type] == :created }.audience
     end
   end
 

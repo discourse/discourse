@@ -35,8 +35,7 @@ module BackupRestore
       MessageBus.publish(
         BackupRestore::LOGS_CHANNEL,
         data,
-        user_ids: [@user_id],
-        client_ids: [@client_id],
+        to: MessageBus.audience(:user, @user_id).and(:client, @client_id),
       )
     end
 

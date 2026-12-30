@@ -170,11 +170,7 @@ class DiscourseSolved::AcceptAnswer
   end
 
   def publish_topic_reload(topic:)
-    MessageBus.publish(
-      "/topic/#{topic.id}",
-      { reload_topic: true },
-      topic.secure_audience_publish_messages,
-    )
+    MessageBus.publish("/topic/#{topic.id}", { reload_topic: true }, to: topic.audience)
   end
 
   def accepted_solution_webhooks_active
@@ -187,11 +183,7 @@ class DiscourseSolved::AcceptAnswer
 
   def publish_solution(post:, topic:, guardian:)
     DiscourseEvent.trigger(:accepted_solution, post, acting_user: guardian.user)
-    MessageBus.publish(
-      "/topic/#{topic.id}",
-      { type: :accepted_solution },
-      topic.secure_audience_publish_messages,
-    )
+    MessageBus.publish("/topic/#{topic.id}", { type: :accepted_solution }, to: topic.audience)
   end
 
   def answer_is_acceptable(topic:, post:)

@@ -25,7 +25,6 @@ RSpec.describe "topic publisher message bus security" do
       end
 
     expect(response.status).to eq(200)
-    expect(topic.reload.secure_audience_publish_messages[:group_ids]).to contain_exactly(group.id)
     expect(
       messages
         .find { |message| message.data == { reload_topic: true, refresh_stream: true } }

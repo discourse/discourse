@@ -66,7 +66,7 @@ module MessageBusTestSync
   end
 
   module PublishHook
-    def publish(channel, data, opts = nil)
+    def publish(channel, data, **options)
       id = super
       MessageBusTestSync.record(channel, id)
       id
