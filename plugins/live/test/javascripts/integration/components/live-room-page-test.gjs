@@ -1290,6 +1290,7 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
 
   test("camera submenu includes a keep camera while screen sharing checkbox", async function (assert) {
     this.owner.lookup("service:capabilities").viewport = { sm: true, md: true };
+    sinon.stub(navigator.mediaDevices, "enumerateDevices").resolves([]);
 
     await render(
       <template>
