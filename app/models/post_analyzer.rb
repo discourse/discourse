@@ -122,8 +122,11 @@ class PostAnalyzer
     @cooked_without_oneboxes ||= PrettyText.cook(@raw, topic_id: @topic_id)
   end
 
-  def doc_without_oneboxes
-    @doc_without_oneboxes ||= Nokogiri::HTML5.fragment(cooked_without_oneboxes)
+  def doc_without_oneboxes(options = nil)
+    @docs_without_oneboxes ||= {}
+    @docs_without_oneboxes[options] ||= Nokogiri::HTML5.fragment(
+      options ? PrettyText.cook(@raw, options) : cooked_without_oneboxes,
+    )
   end
 
   # How many images are present in the post

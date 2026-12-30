@@ -74,20 +74,14 @@ after_initialize do
     true
   end
 
-  reloadable_patch do
-    NewPostManager.add_handler(1) do |manager|
-      post = Post.new(raw: manager.args[:raw])
+  # Posts in the review queue skip the post validators
+  on(:before_enqueue_post) do |manager, result|
+    post = Post.new(raw: manager.args[:raw])
 
-      if !DiscoursePoll::PollsValidator.new(post).validate_polls
-        result = NewPostResult.new(:poll, false)
-
-        post.errors.full_messages.each { |message| result.add_error(message) }
-
-        result
-      else
-        manager.args["is_poll"] = true
-        nil
-      end
+    if DiscoursePoll::PollsValidator.new(post).validate_polls
+      manager.args["is_poll"] = true
+    else
+      post.errors.full_messages.each { |message| result.add_error(message) }
     end
   end
 

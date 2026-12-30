@@ -347,6 +347,16 @@ class Post < ActiveRecord::Base
     @allowed_image_classes ||= %w[avatar favicon thumbnail emoji ytp-thumbnail-image]
   end
 
+  # For plugins that store content from inside `selector`. Read-only, from before the onebox step.
+  # Validation cooks without the author, so elements that depend on the author need another cook.
+  def doc_for_plugins(selector)
+    doc = post_analyzer.doc_without_oneboxes
+    varying = ".hashtag-raw, .hashtag-cooked, .mention-group, aside.quote"
+    return doc if doc.css(selector).none? { |element| element.at_css(varying) }
+
+    post_analyzer.doc_without_oneboxes({ topic_id:, user_id: })
+  end
+
   def post_analyzer
     @post_analyzers ||= {}
     @post_analyzers[raw_hash] ||= PostAnalyzer.new(raw, topic_id)

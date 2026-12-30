@@ -35,6 +35,20 @@ RSpec.describe NewPostManager do
       expect(Poll.where(post: review_result.created_post).exists?).to eq(true)
     end
 
+    it "rejects an invalid poll instead of queueing it" do
+      params[:raw] = "[poll]\n* 1\n* 1\n[/poll]"
+
+      [params, params.merge(topic_id: Fabricate(:topic).id)].each do |args|
+        result = NewPostManager.new(user, args).perform
+
+        expect(result).to be_failed
+        expect(result.errors.full_messages).to contain_exactly(
+          I18n.t("poll.default_poll_must_have_different_options"),
+        )
+      end
+      expect(ReviewableQueuedPost.count).to eq(0)
+    end
+
     it "re-validates the poll when the approve_post event is triggered" do
       invalid_raw_poll = <<~MD
         [poll type=multiple min=0]
