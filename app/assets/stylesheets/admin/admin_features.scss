@@ -724,6 +724,7 @@
     margin-top: calc(-1 * var(--space-4));
     padding: var(--space-1) var(--space-3);
     background: var(--danger-low);
+    border: 1px solid transparent;
     border-radius: 1em;
 
     &,
@@ -734,7 +735,7 @@
     }
 
     &:hover {
-      background: var(--danger-low-mid);
+      border-color: var(--danger);
     }
   }
 
