@@ -16,31 +16,36 @@ module DiscourseSolved
         )
 
       def self.call(arguments:, request_context:)
-        DiscourseMcp::ToolHelpers.visible_post!(
-          arguments.fetch("post_id"),
-          request_context,
-          access: :write,
-        )
-        service =
-          (
-            if arguments.fetch("accepted")
-              DiscourseSolved::AcceptAnswer
-            else
-              DiscourseSolved::UnacceptAnswer
-            end
-          )
-        result =
-          service.call(
-            params: {
-              post_id: arguments.fetch("post_id"),
-            },
-            guardian: request_context.guardian,
-          )
-        raise DiscourseMcp::ToolError, "Unable to change solution" if result.failure?
         DiscourseMcp::ToolHelpers.text_and_structured(
-          post_id: arguments.fetch("post_id"),
-          accepted: arguments.fetch("accepted"),
+          set!(arguments, guardian: request_context.guardian) do |post|
+            DiscourseMcp::ToolHelpers.ensure_private_message_scope!(
+              post.topic,
+              request_context,
+              access: :write,
+            )
+          end,
         )
+      end
+
+      def self.set!(
+        arguments,
+        guardian:,
+        private_messages: true,
+        failure_message: "Unable to change solution"
+      )
+        post_id = arguments.fetch("post_id")
+        accepted = !!arguments.fetch("accepted")
+        post = DiscourseMcp::ToolHelpers.visible_post_for!(post_id, guardian)
+        yield post if block_given?
+        if !private_messages && post.topic.private_message?
+          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
+        end
+
+        service = accepted ? DiscourseSolved::AcceptAnswer : DiscourseSolved::UnacceptAnswer
+        result = service.call(params: { post_id: }, guardian:)
+        raise DiscourseMcp::ToolError, failure_message if result.failure?
+
+        { post_id:, accepted: }
       end
     end
   end
