@@ -105,6 +105,31 @@ RSpec.describe AccessControlList::Apply do
       it { is_expected.to fail_a_policy(:grantees_exist) }
     end
 
+    context "when the actor cannot see a requested group" do
+      fab!(:hidden_group) { Fabricate(:group, visibility_level: Group.visibility_levels[:owners]) }
+
+      let(:dependencies) { { guardian: target_owner.guardian } }
+      let(:acl_entries) { [{ type: :group, id: hidden_group.id, permission: "view" }] }
+
+      it "rejects adding the group" do
+        expect(result).to fail_a_policy(:can_see_added_groups)
+      end
+
+      it "keeps the group when it already has access" do
+        Fabricate(
+          :access_control_list_with_groups,
+          target:,
+          permission: "view",
+          groups: [hidden_group],
+        )
+
+        expect(result).to run_successfully
+        expect(AccessControlList.find_by!(target:, permission: "view").allowed_group_ids).to eq(
+          [hidden_group.id],
+        )
+      end
+    end
+
     context "when a requested owner does not exist" do
       let(:owner_user_ids) { [co_owner.id, 999_999] }
 
