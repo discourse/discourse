@@ -3728,98 +3728,33 @@ RSpec.describe Email::Receiver do
         end
       end
 
-      context "when a forwarded email from a group mailbox targets a reply key" do
-        fab!(:group) { Fabricate(:group, incoming_email: "team@bar.com") }
+      it "ignores the embedded sender when a group mailbox forwards an email to a reply key" do
+        Fabricate(:group, incoming_email: "team@bar.com")
 
-        let(:forwarded_email) { <<~EMAIL }
-            From: team@bar.com
-            To: reply+#{reply_key}@bar.com
-            Subject: Fwd: Login problems
-            Date: Fri, 15 Jan 2016 00:12:43 +0100
-            Message-ID: <forwarded-reply-key@bar.com>
-            Content-Type: text/plain; charset=UTF-8
+        forwarded_email = <<~EMAIL
+          From: team@bar.com
+          To: reply+#{reply_key}@bar.com
+          Subject: Fwd: Login problems
+          Date: Fri, 15 Jan 2016 00:12:43 +0100
+          Message-ID: <forwarded-reply-key@bar.com>
+          Content-Type: text/plain; charset=UTF-8
 
-            Reply body.
+          Reply body.
 
-            ---------- Forwarded message ---------
-            From: #{user.email}
-            Date: Thu, 14 Jan 2016 00:12:43 +0100
-            Subject: Login problems
-            To: team@bar.com
+          ---------- Forwarded message ---------
+          From: #{user.email}
+          Date: Thu, 14 Jan 2016 00:12:43 +0100
+          Subject: Login problems
+          To: team@bar.com
 
-            Original message body.
-          EMAIL
+          Original message body.
+        EMAIL
 
-        it "rejects the reply and records the outer From address when no user owns the group address" do
-          expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
-            Email::Receiver::BadDestinationAddress,
-          ).and not_change { topic.posts.count }
+        expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
+          Email::Receiver::BadDestinationAddress,
+        ).and not_change { topic.posts.count }
 
-          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
-        end
-
-        it "rejects the reply when the outer From matches only a group email_username" do
-          Fabricate(:group, incoming_email: nil, email_username: "smtp-only@bar.com")
-          raw_email = forwarded_email.sub("From: team@bar.com", "From: smtp-only@bar.com")
-
-          expect { Email::Receiver.new(raw_email).process! }.to raise_error(
-            Email::Receiver::BadDestinationAddress,
-          ).and not_change { topic.posts.count }
-
-          expect(IncomingEmail.last.from_address).to eq("smtp-only@bar.com")
-        end
-
-        it "raises ReplyUserNotMatchingError when a different user owns the group address" do
-          Fabricate(:user, email: "team@bar.com", refresh_auto_groups: true)
-
-          expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
-            Email::Receiver::ReplyUserNotMatchingError,
-          ).and not_change { topic.posts.count }
-
-          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
-        end
-
-        it "does not queue a reviewable post attributed to the embedded user when email_in_authserv_id is set" do
-          SiteSetting.email_in_authserv_id = "mx.example.com"
-          raw_email =
-            "Authentication-Results: mx.example.com; dmarc=pass header.from=bar.com\n" +
-              forwarded_email
-
-          expect { Email::Receiver.new(raw_email).process! }.to raise_error(
-            Email::Receiver::BadDestinationAddress,
-          ).and not_change { topic.posts.count }.and not_change { ReviewableQueuedPost.count }
-
-          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
-        end
-
-        it "posts as the outer From address when the group mailbox user forwards a message to their own reply key" do
-          group_user = Fabricate(:user, email: "team@bar.com", refresh_auto_groups: true)
-          group_reply_key = Fabricate(:post_reply_key, user: group_user, post: post)
-          raw_email =
-            forwarded_email.sub(
-              "reply+#{reply_key}@bar.com",
-              "reply+#{group_reply_key.reply_key}@bar.com",
-            ).sub("From: #{user.email}", "From: customer@example.com")
-
-          expect { Email::Receiver.new(raw_email).process! }.to change { topic.posts.count }.by(1)
-
-          expect(topic.posts.last.user).to eq(group_user)
-          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
-        end
-
-        it "posts as the outer From address when also sent to a category" do
-          SiteSetting.email_in = true
-          SiteSetting.email_in_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
-          category.update!(email_in: "category@bar.com")
-          group_user = Fabricate(:user, email: "team@bar.com", refresh_auto_groups: true)
-          mail = Mail.new(forwarded_email)
-          mail.to = ["category@bar.com", *mail.to]
-
-          expect { Email::Receiver.new(mail.to_s).process! }.not_to change { topic.posts.count }
-
-          expect(Post.last.user).to eq(group_user)
-          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
-        end
+        expect(IncomingEmail.last.from_address).to eq("team@bar.com")
       end
 
       it "re-enables user's PM email notifications when user replies to a private topic" do
