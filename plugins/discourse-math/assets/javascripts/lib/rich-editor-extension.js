@@ -159,7 +159,16 @@ class MathNodeView {
   }
 }
 
+const CLIPBOARD_INLINE_MATH_SELECTOR =
+  'span[data-math-source][data-math-display="false"]';
+const CLIPBOARD_BLOCK_MATH_SELECTOR =
+  'span[data-math-source][data-math-display="true"]';
+
 const extension = {
+  preferHtmlPasteSelectors: [
+    CLIPBOARD_INLINE_MATH_SELECTOR,
+    CLIPBOARD_BLOCK_MATH_SELECTOR,
+  ],
   markdownFeatures: ["discourse-math"],
   nodeViews: {
     math_inline: createMathNodeView,
@@ -184,7 +193,7 @@ const extension = {
         // MathJax renders next to the source it hides, so only the source is kept
         { tag: "span.mathjax-math", ignore: true, priority: 60 },
         {
-          tag: 'span[data-math-source][data-math-display="false"]',
+          tag: CLIPBOARD_INLINE_MATH_SELECTOR,
           getAttrs: (dom) => ({
             text: dom.getAttribute("data-math-source"),
             mathType: "tex",
@@ -221,7 +230,7 @@ const extension = {
       parseDOM: [
         { tag: "div.mathjax-math", ignore: true, priority: 60 },
         {
-          tag: 'span[data-math-source][data-math-display="true"]',
+          tag: CLIPBOARD_BLOCK_MATH_SELECTOR,
           getContent: (dom, schema) =>
             schema.nodes.math_block.create(
               null,

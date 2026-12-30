@@ -5,6 +5,7 @@ import {
   registerRichEditorExtension,
   resetRichEditorExtensions,
 } from "discourse/lib/composer/rich-editor-extensions";
+import TextareaTextManipulation from "discourse/lib/textarea-text-manipulation";
 import toMarkdown from "discourse/lib/to-markdown";
 import mathExtension from "discourse/plugins/discourse-math/lib/rich-editor-extension";
 
@@ -82,5 +83,42 @@ c &= d
 $$`;
 
     assert.strictEqual(await toMarkdown(html), markdown);
+  });
+
+  test("prefers mathematical clipboard HTML over longer plain text", async function (assert) {
+    const textarea = document.createElement("textarea");
+    document.body.appendChild(textarea);
+
+    const manipulation = new TextareaTextManipulation(this.owner, {
+      textarea,
+      eventPrefix: null,
+    });
+
+    manipulation.siteSettings.enable_rich_text_paste = true;
+
+    const html = String.raw`<p>The energy is <span data-math-source="E_n=\hbar\omega(n+\frac12)" data-math-display="false">\(E_n=\hbar\omega(n+\frac12)\)</span>.</p>`;
+
+    const plainText = String.raw`The energy is \\(E_n=\hbar\omega(n+\frac12)\\).`;
+    const markdown = String.raw`The energy is $E_n=\hbar\omega(n+\frac12)$.`;
+
+    assert.true(plainText.length > markdown.length);
+
+    try {
+      await manipulation.paste({
+        target: textarea,
+        preventDefault() {},
+        clipboardData: {
+          files: [],
+          types: ["text/plain", "text/html"],
+          getData(type) {
+            return type === "text/html" ? html : plainText;
+          },
+        },
+      });
+
+      assert.strictEqual(textarea.value, markdown);
+    } finally {
+      textarea.remove();
+    }
   });
 });

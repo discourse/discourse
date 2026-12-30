@@ -6,6 +6,7 @@ import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import { caretCoordinates } from "discourse/lib/caret-position";
+import { shouldPreferHtmlPaste } from "discourse/lib/composer/rich-editor-extensions";
 import type {
   AddTextOptions,
   AutocompleteHandler,
@@ -528,7 +529,11 @@ export default class TextareaTextManipulation implements TextManipulation {
 
       let markdown = await toMarkdown(html);
 
-      if (!plainText || plainText.length < markdown.length) {
+      if (
+        !plainText ||
+        plainText.length < markdown.length ||
+        (markdown.length > 0 && shouldPreferHtmlPaste(html))
+      ) {
         if (isInlinePasting) {
           markdown = markdown.replace(/^#+/, "").trim();
           markdown = pre.match(/\S$/) ? ` ${markdown}` : markdown;
