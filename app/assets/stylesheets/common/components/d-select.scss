@@ -732,6 +732,24 @@
       height: var(--d-select-option-marker-size);
     }
 
+    // A described row runs over several lines, so its marker and icon sit on the name's line
+    // instead of the row's middle. Both measure the row's line height, which icons otherwise
+    // reset.
+    &:has(> .d-select__option-content) {
+      > .d-select__option-marker,
+      > .d-select__option-icon {
+        align-self: flex-start;
+        line-height: inherit;
+        margin-block-start: calc((1lh - 1em) / 2);
+      }
+
+      > .d-select__option-marker {
+        margin-block-start: calc(
+          (1lh - var(--d-select-option-marker-size)) / 2
+        );
+      }
+    }
+
     &.--selected .d-select__option-marker {
       visibility: visible;
 
