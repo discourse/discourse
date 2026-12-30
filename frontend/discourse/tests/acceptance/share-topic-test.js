@@ -194,11 +194,7 @@ acceptance("Share and Invite modal - private contexts", function (needs) {
     );
   });
 
-  async function openShareModalForPrivateContext(assert, makePrivate) {
-    await visit("/t/internationalization-localization/280");
-    const topic = getOwner(this).lookup("controller:topic").model;
-    makePrivate(topic);
-
+  async function assertPrivateShareModal(assert) {
     await click("#topic-footer-button-share-and-invite");
 
     assert.dom(".share-topic-modal").exists("shows the modal");
@@ -234,29 +230,24 @@ acceptance("Share and Invite modal - private contexts", function (needs) {
   }
 
   test("share sources are disabled in a private message", async function (assert) {
-    await openShareModalForPrivateContext.call(this, assert, (topic) => {
-      // The header PM participants row reads these; the fixture omits them.
-      set(topic, "details", {
-        ...topic.details,
-        allowed_users: [],
-        allowed_groups: [],
-      });
-      set(topic, "archetype", "private_message");
-    });
+    await visit("/t/lorem-ipsum-dolor-sit-amet/130");
+    await assertPrivateShareModal(assert);
   });
 
   test("share sources are disabled on a hidden topic", async function (assert) {
-    await openShareModalForPrivateContext.call(this, assert, (topic) =>
-      set(topic, "visible", false)
-    );
+    await visit("/t/internationalization-localization/280");
+    const topic = getOwner(this).lookup("controller:topic").model;
+    set(topic, "visible", false);
+
+    await assertPrivateShareModal(assert);
   });
 
   test("share sources are disabled in a private category", async function (assert) {
-    await openShareModalForPrivateContext.call(
-      this,
-      assert,
-      (topic) => set(topic, "category_id", 24) // "Shared Drafts", read_restricted in fixtures
-    );
+    await visit("/t/internationalization-localization/280");
+    const topic = getOwner(this).lookup("controller:topic").model;
+    set(topic, "category_id", 24); // "Shared Drafts", read_restricted in fixtures
+
+    await assertPrivateShareModal(assert);
   });
 
   test("share sources are hidden when login is required", async function (assert) {
