@@ -25,17 +25,33 @@ module DiscourseAi
         end
 
         def approval_parameters
+          entries = super.reject { |param| param[:label] == "expected_remote_url" }
           extras = []
-          if parameters[:expected_remote_url].blank? && (url = remote_theme_url)
-            extras << { label: "remote_url", value: url }
-          end
+          url =
+            if context&.reviewable_id.present?
+              parameters[:expected_remote_url].presence || remote_theme_url
+            else
+              remote_theme_url
+            end
+          extras << { label: "remote_url", value: url } if url
           extras << { label: "migrations", value: "will run" } if parameters[:action] == "update"
-          [*super, *extras]
+          [*entries, *extras]
         end
 
         private
 
         def check(arguments, guardian)
+          if context&.reviewable_id.blank? && arguments.key?("expected_remote_url")
+            return(
+              error_response(
+                I18n.t(
+                  "discourse_ai.ai_bot.mcp_tool.invalid_arguments",
+                  problems: "expected_remote_url is not allowed",
+                ),
+              )
+            )
+          end
+
           theme =
             DiscourseMcp::Tools::ThemeManagementSupport.find!(guardian, arguments.fetch("theme_id"))
           remote = theme.remote_theme
@@ -47,10 +63,12 @@ module DiscourseAi
         end
 
         def remote_theme_url
-          return if parameters[:theme_id].blank?
-          return if !self.class.authorized_guardian?(actor_guardian)
+          return @remote_theme_url if defined?(@remote_theme_url)
+          return @remote_theme_url = nil if parameters[:theme_id].blank?
+          return @remote_theme_url = nil if !self.class.authorized_guardian?(actor_guardian)
 
-          ::Theme.find_by(id: parameters[:theme_id])&.remote_theme&.remote_url.presence
+          @remote_theme_url =
+            ::Theme.find_by(id: parameters[:theme_id])&.remote_theme&.remote_url.presence
         end
 
         def perform(arguments, guardian)

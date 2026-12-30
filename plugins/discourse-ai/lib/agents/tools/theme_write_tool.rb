@@ -56,6 +56,10 @@ module DiscourseAi
 
         private
 
+        def check(_arguments, _guardian)
+          nil
+        end
+
         def theme_label
           theme_id = parameters[:theme_id] || parameters[:replace_theme_id]
           return if theme_id.blank?

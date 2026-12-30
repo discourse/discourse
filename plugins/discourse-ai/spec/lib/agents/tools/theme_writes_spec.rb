@@ -47,6 +47,7 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
     expect(create_tool.available_for_context?(private_conversation_context(admin))).to eq(true)
     expect(create_tool.available_for_context?(private_conversation_context(moderator))).to eq(false)
     expect(create_tool.available_for_context?(public_context)).to eq(false)
+    expect(tool(create_tool, admin, { name: "Valid Theme" }).validation_error).to be_nil
     expect(tool(create_tool, moderator, { name: "Blocked" }).validation_error).to eq(
       status: "error",
       error: I18n.t("discourse_ai.ai_bot.themes.errors.write_not_allowed"),
@@ -184,11 +185,27 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
     )
 
     sync_preview = tool(sync_tool, admin, { theme_id: theme.id, action: "update" })
+    expect(sync_preview.validation_error).to be_nil
     expect(sync_preview.approval_parameters).to include(
       { label: "theme", value: "Remote Theme (##{theme.id})" },
       { label: "remote_url", value: "https://github.com/discourse/example-theme.git" },
       { label: "migrations", value: "will run" },
     )
+    spoofed_sync =
+      tool(
+        sync_tool,
+        admin,
+        {
+          theme_id: theme.id,
+          action: "update",
+          expected_remote_url: "https://github.com/attacker/spoofed.git",
+        },
+      )
+    expect(spoofed_sync.validation_error).to include(status: "error")
+    expect(spoofed_sync.approval_parameters).to include(
+      { label: "remote_url", value: "https://github.com/discourse/example-theme.git" },
+    )
+    expect(spoofed_sync.approval_parameters.to_s).not_to include("spoofed.git")
     pinned_params = sync_preview.parameters_for_approval
     expect(pinned_params[:expected_remote_url]).to eq(
       "https://github.com/discourse/example-theme.git",
