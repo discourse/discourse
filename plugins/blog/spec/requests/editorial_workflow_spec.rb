@@ -110,6 +110,20 @@ RSpec.describe "Blog editorial workflow", type: :request do
     expect(response.parsed_body["topics"].map { |entry| entry["id"] }).to contain_exactly(topic.id)
   end
 
+  it "returns not found when a contributor names the creator of a private message they cannot see" do
+    message = Fabricate(:private_message_topic)
+    sign_in(writer)
+
+    put "/blog-editor/publications/#{message.id}.json",
+        params: {
+          publication: {
+            co_authors: message.user.username,
+          },
+        }
+
+    expect(response.status).to eq(404)
+  end
+
   it "previews the submitted snapshot rather than later edits" do
     publication = Blog::Publication.for_topic(topic)
     revision = submit_blog_draft(publication, admin)

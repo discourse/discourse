@@ -255,7 +255,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         topic = Fabricate(:post, raw: topic_raw).topic
         calls << DiscourseAi::Completions::ToolCall.new(
           id: "read#{i}",
-          name: "read",
+          name: "discourse_read_topic",
           parameters: {
             topic_id: topic.id,
           },

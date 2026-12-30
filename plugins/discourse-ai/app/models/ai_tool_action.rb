@@ -14,17 +14,18 @@ class AiToolAction < ActiveRecord::Base
   end
 
   def redacted_tool_parameters
-    keys = tool_class&.redacted_approval_parameters&.map(&:to_s)
-    return tool_parameters if keys.blank? || !tool_parameters.is_a?(Hash)
+    klass = tool_class
+    if klass&.redacted_approval_parameters.blank? || !tool_parameters.is_a?(Hash)
+      return tool_parameters
+    end
 
     tool_parameters.each_with_object({}) do |(key, value), result|
-      result[key] = keys.include?(key.to_s) && value.present? ? "[FILTERED]" : value
+      result[key] = klass.redact_approval_parameter(key, value)
     end
   end
 
   def scrub_redacted_parameters!
-    keys = tool_class&.redacted_approval_parameters&.map(&:to_s)
-    return if keys.blank? || !tool_parameters.is_a?(Hash)
+    return if tool_class&.redacted_approval_parameters.blank? || !tool_parameters.is_a?(Hash)
 
     scrubbed = redacted_tool_parameters
     update!(tool_parameters: scrubbed) if scrubbed != tool_parameters

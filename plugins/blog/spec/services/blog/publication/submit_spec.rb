@@ -29,6 +29,15 @@ RSpec.describe Blog::Publication::Submit do
       it { is_expected.to fail_to_find_a_model(:topic) }
     end
 
+    context "when the caller cannot see the topic" do
+      fab!(:acting_user) { writer }
+      fab!(:message, :private_message_topic)
+
+      let(:params) { super().merge(topic_id: message.id) }
+
+      it { is_expected.to fail_to_find_a_model(:topic) }
+    end
+
     context "when a contributor submits someone else's article" do
       fab!(:acting_user) { writer }
 

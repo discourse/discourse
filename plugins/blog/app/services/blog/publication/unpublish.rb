@@ -2,6 +2,7 @@
 
 class Blog::Publication::Unpublish
   include Service::Base
+  include Blog::VisibleTopicStep
 
   params do
     attribute :topic_id, :integer
@@ -19,10 +20,6 @@ class Blog::Publication::Unpublish
   end
 
   private
-
-  def fetch_topic(params:)
-    Topic.find_by(id: params.topic_id)
-  end
 
   def lock_publication(topic:)
     Blog::Publication.lock_existing_for_topic(topic)
