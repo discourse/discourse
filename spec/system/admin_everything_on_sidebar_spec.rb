@@ -65,6 +65,7 @@ RSpec.describe "Admin sidebar with everything on" do
         "Solved",
         "Styleguide",
         "Subscriptions",
+        "Suggested edits",
         "Templates",
         "Topic Voting",
         "User notes",
