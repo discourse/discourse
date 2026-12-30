@@ -782,7 +782,7 @@ class SessionController < ApplicationController
     push_subscription =
       begin
         if params[:push_subscription].is_a?(ActionController::Parameters)
-          params.require(:push_subscription).permit(:endpoint, keys: %i[p256dh auth])
+          params.expect(push_subscription: [:endpoint, keys: %i[p256dh auth]])
         end
       rescue StandardError
         nil # best-effort: malformed push_subscription should never block logout

@@ -340,7 +340,6 @@ RSpec.describe PushNotificationPusher do
     def create_oversized_subscription
       PushSubscription.create!(
         user: user,
-        user_auth_token_id:,
         data: {
           endpoint: "https://fcm.googleapis.com/fcm/send/#{"a" * PushSubscription::MAX_DATA_BYTES}",
           keys: {
