@@ -93,6 +93,11 @@ RSpec.describe SuggestedEdits::Publisher do
         secure_group.remove(post_author)
         expect(reviews_reach?(post_author)).to eq(false)
       end
+
+      it "excludes a post author who cannot see shared drafts" do
+        Fabricate(:shared_draft, topic: topic, category: Fabricate(:category))
+        expect(reviews_reach?(post_author)).to eq(false)
+      end
     end
 
     context "when the topic's category was deleted" do

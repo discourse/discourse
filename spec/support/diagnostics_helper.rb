@@ -11,6 +11,7 @@ class MessageBus::TrackedMessage < MessageBus::Message
     operator, value = rule.first
     return(value.last if value.first == type) if operator == "in"
     return if operator == "everyone"
+    return [] if value.empty?
 
     recipients = value.reject { |nested| nested["everyone"] || nested["in"]&.first == "client" }
     if operator == "all" && recipients.size > 1

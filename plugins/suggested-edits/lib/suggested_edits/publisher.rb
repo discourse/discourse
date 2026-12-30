@@ -27,6 +27,7 @@ module SuggestedEdits
       reviewer_group_ids =
         SiteSetting.suggested_edits_review_groups_map | [Group::AUTO_GROUPS[:admins]]
       reviewers = MessageBus.audience(:group, any_of: reviewer_group_ids)
+      author_ids = post.user&.guardian&.can_see?(post) ? [post.user_id] : []
 
       MessageBus.publish(
         channel(topic),
@@ -34,7 +35,7 @@ module SuggestedEdits
           type: "suggested_edits_changed",
           pending_count: SuggestedEdit.pending.where(post_id: post.id).count,
         },
-        to: topic.audience.and(reviewers.or(:user, any_of: [post.user_id].compact)),
+        to: topic.audience.and(reviewers.or(:user, any_of: author_ids)),
       )
     end
   end
