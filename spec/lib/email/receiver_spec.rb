@@ -4195,7 +4195,7 @@ RSpec.describe Email::Receiver do
         end
       end
 
-      context "when a forwarded email from a group mailbox embeds the reply key owner" do
+      context "when a forwarded email from a group mailbox targets a reply key" do
         fab!(:group) { Fabricate(:group, incoming_email: "team@bar.com") }
 
         let(:forwarded_email) { <<~EMAIL }
@@ -4225,6 +4225,17 @@ RSpec.describe Email::Receiver do
           expect(IncomingEmail.last.from_address).to eq("team@bar.com")
         end
 
+        it "rejects the reply when the outer From matches only a group email_username" do
+          Fabricate(:group, incoming_email: nil, email_username: "smtp-only@bar.com")
+          raw_email = forwarded_email.sub("From: team@bar.com", "From: smtp-only@bar.com")
+
+          expect { Email::Receiver.new(raw_email).process! }.to raise_error(
+            Email::Receiver::BadDestinationAddress,
+          ).and not_change { topic.posts.count }
+
+          expect(IncomingEmail.last.from_address).to eq("smtp-only@bar.com")
+        end
+
         it "raises ReplyUserNotMatchingError when a different user owns the group address" do
           Fabricate(:user, email: "team@bar.com", refresh_auto_groups: true)
 
@@ -4232,6 +4243,34 @@ RSpec.describe Email::Receiver do
             Email::Receiver::ReplyUserNotMatchingError,
           ).and not_change { topic.posts.count }
 
+          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
+        end
+
+        it "does not queue a reviewable post attributed to the embedded user when email_in_authserv_id is set" do
+          SiteSetting.email_in_authserv_id = "mx.example.com"
+          raw_email =
+            "Authentication-Results: mx.example.com; dmarc=pass header.from=bar.com\n" +
+              forwarded_email
+
+          expect { Email::Receiver.new(raw_email).process! }.to raise_error(
+            Email::Receiver::BadDestinationAddress,
+          ).and not_change { topic.posts.count }.and not_change { ReviewableQueuedPost.count }
+
+          expect(IncomingEmail.last.from_address).to eq("team@bar.com")
+        end
+
+        it "posts as the outer From address when the group mailbox user forwards a message to their own reply key" do
+          group_user = Fabricate(:user, email: "team@bar.com", refresh_auto_groups: true)
+          group_reply_key = Fabricate(:post_reply_key, user: group_user, post: post)
+          raw_email =
+            forwarded_email.sub(
+              "reply+#{reply_key}@bar.com",
+              "reply+#{group_reply_key.reply_key}@bar.com",
+            ).sub("From: #{user.email}", "From: customer@example.com")
+
+          expect { Email::Receiver.new(raw_email).process! }.to change { topic.posts.count }.by(1)
+
+          expect(topic.posts.last.user).to eq(group_user)
           expect(IncomingEmail.last.from_address).to eq("team@bar.com")
         end
 
@@ -4243,7 +4282,7 @@ RSpec.describe Email::Receiver do
           mail = Mail.new(forwarded_email)
           mail.to = ["category@bar.com", *mail.to]
 
-          Email::Receiver.new(mail.to_s).process!
+          expect { Email::Receiver.new(mail.to_s).process! }.not_to change { topic.posts.count }
 
           expect(Post.last.user).to eq(group_user)
           expect(IncomingEmail.last.from_address).to eq("team@bar.com")
