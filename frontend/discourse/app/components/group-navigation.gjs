@@ -20,14 +20,21 @@ export default class GroupNavigation extends Component {
   @service site;
   @service siteSettings;
 
-  /** The groups the page was given, as the site's records where it knows them. */
+  /**
+   * The groups the page was given and the group shown, as the site's records where it knows
+   * them.
+   */
   get switcherGroups() {
     const known = new Map(
       (this.site.groups ?? []).map((group) => [group.name, group])
     );
-    return (this.args.group.extras?.visible_group_names ?? []).map(
-      (name) => known.get(name) ?? { name }
-    );
+    // For non-staff, the list leaves out automatic groups, but their pages stay open to anyone
+    // who can see them.
+    const names = new Set([
+      this.args.group.name,
+      ...(this.args.group.extras?.visible_group_names ?? []),
+    ]);
+    return [...names].map((name) => known.get(name) ?? { name });
   }
 
   /**
