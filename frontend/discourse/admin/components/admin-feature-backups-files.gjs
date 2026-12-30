@@ -39,13 +39,7 @@ export default class AdminFeatureBackupsFiles extends Component {
 
   <template>
     <AdminLoadedContent @load={{this.load}} @loaded={{this.loaded}}>
-      <PluginOutlet
-        @deprecated={{hash
-          since="2026.12.0"
-          message="The before-backup-list outlet will be removed when backups move to the Advanced › Backups feature of the new admin navigation."
-        }}
-        @name="before-backup-list"
-      />
+      <PluginOutlet @name="before-backup-list" />
       <AdminBackupsFiles
         @embedded={{true}}
         @restoreSettingsUrl="/admin/features/advanced/backups/settings"

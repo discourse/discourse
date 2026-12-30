@@ -217,10 +217,7 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
     });
 
     await withSilencedDeprecationsAsync(
-      [
-        "discourse.plugin-outlet.deprecated.downloader",
-        "discourse.plugin-outlet.deprecated.before-backup-list",
-      ],
+      "discourse.plugin-outlet.deprecated.downloader",
       () => visit(BACKUPS_TAB)
     );
 

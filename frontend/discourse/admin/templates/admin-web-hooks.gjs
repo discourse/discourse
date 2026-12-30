@@ -26,13 +26,7 @@ export default <template>
     </DPageHeader>
 
     <div class="admin-container admin-config-page__main-area">
-      <PluginOutlet
-        @deprecated={{hash
-          since="2026.12.0"
-          message="The admin-web-hooks outlet will be removed when webhooks move to the Developers › Webhooks feature of the new admin navigation."
-        }}
-        @name="admin-web-hooks"
-      >
+      <PluginOutlet @name="admin-web-hooks">
         {{outlet}}
       </PluginOutlet>
     </div>
