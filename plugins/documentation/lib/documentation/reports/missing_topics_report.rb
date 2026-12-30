@@ -19,9 +19,10 @@ module ::Documentation::Reports
     private
 
     def set_filters
-      return if (doc_category_ids = Category.doc_category_ids).blank?
+      documentation_categories =
+        Category.secured(@report.guardian).where(id: Category.doc_category_ids)
+      return if documentation_categories.blank?
 
-      documentation_categories = Category.where(id: doc_category_ids)
       doc_category_choices =
         documentation_categories.map { |category| { id: category.id, name: category.name } }
       if doc_category_choices.size > 1
@@ -120,6 +121,7 @@ module ::Documentation::Reports
 
         data +=
           Topic
+            .secured(@report.guardian)
             .where(id: missing_topic_ids, visible: true)
             .pluck(:id, :title)
             .map do |id, title|
