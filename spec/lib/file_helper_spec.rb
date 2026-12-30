@@ -173,6 +173,17 @@ RSpec.describe FileHelper do
       tmpfile&.unlink
     end
 
+    it "raises ArgumentError for a blank scalar allowed_origins entry" do
+      expect {
+        FileHelper.download(
+          "https://eviltrout.com/trout.png",
+          max_file_size: 10_000,
+          tmp_file_name: "trouttmp",
+          allowed_origins: "",
+        )
+      }.to raise_error(ArgumentError)
+    end
+
     describe "when max_file_size is exceeded" do
       it "returns nil" do
         tmpfile =

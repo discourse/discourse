@@ -552,7 +552,7 @@ class FinalDestination
   private
 
   def parse_allowed_origins(origins)
-    return [] if origins.blank?
+    return [] if origins.nil?
 
     Array(origins).map do |origin|
       parsed =

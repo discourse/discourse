@@ -888,6 +888,10 @@ RSpec.describe FinalDestination do
           FinalDestination.new("https://example.com", allowed_origins: [invalid_origin])
         }.to raise_error(ArgumentError)
       end
+
+      expect { FinalDestination.new("https://example.com", allowed_origins: "") }.to raise_error(
+        ArgumentError,
+      )
     end
 
     it "allows matching scheme, hostname, and port in allowed_origins including IP literals" do
