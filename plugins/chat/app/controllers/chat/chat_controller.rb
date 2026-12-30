@@ -100,9 +100,10 @@ module Chat
     end
 
     def quote_messages
-      message_ids = params.permit(message_ids: [])[:message_ids]
+      message_ids =
+        params.permit(message_ids: [])[:message_ids]&.map { |id| Integer(id, exception: false) }
 
-      if message_ids.blank? || message_ids.size > MAX_QUOTED_MESSAGES
+      if message_ids.blank? || message_ids.include?(nil) || message_ids.size > MAX_QUOTED_MESSAGES
         raise Discourse::InvalidParameters.new(:message_ids)
       end
 
@@ -110,7 +111,7 @@ module Chat
         Chat::TranscriptService.new(
           @chat_channel,
           current_user,
-          messages_or_ids: message_ids.map(&:to_i),
+          messages_or_ids: message_ids,
           opts: {
             expand_thread: true,
             nested_transcripts: true,
