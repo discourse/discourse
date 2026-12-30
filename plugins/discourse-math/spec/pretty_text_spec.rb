@@ -16,6 +16,100 @@ describe PrettyText do
       )
     end
 
+    it "preserves literal pipes within inline math in Markdown tables" do
+      markdown = <<~'MARKDOWN'
+        | Description | Expression | Result |
+        | --- | --- | --- |
+        | Ket | $|0\rangle$ | Test |
+        | Absolute value | $|x|$ | Test |
+      MARKDOWN
+
+      expect(PrettyText.cook(markdown)).to match_html(<<~'HTML')
+        <div class="md-table">
+        <table>
+        <thead>
+        <tr>
+        <th>Description</th>
+        <th>Expression</th>
+        <th>Result</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+        <td>Ket</td>
+        <td><span class="math">|0\rangle</span></td>
+        <td>Test</td>
+        </tr>
+        <tr>
+        <td>Absolute value</td>
+        <td><span class="math">|x|</span></td>
+        <td>Test</td>
+        </tr>
+        </tbody>
+        </table>
+        </div>
+      HTML
+    end
+
+    it "preserves escaped pipes and LaTeX vertical-bar commands in tables" do
+      markdown = <<~'MARKDOWN'
+        | Expression | Result |
+        | --- | --- |
+        | $\|0\rangle$ | Test |
+        | $\vert 0\rangle$ | Test |
+        | $\|x|$ | Test |
+      MARKDOWN
+
+      cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+
+      expect(cooked.css("td .math").map(&:text)).to eq(
+        ['|0\rangle', '\vert 0\rangle', '|x|'],
+      )
+    end
+
+    it "preserves table separators outside valid inline math" do
+      markdown = <<~'MARKDOWN'
+        | First | Second |
+        | --- | --- |
+        | $50 | $100 |
+        | $unclosed | Test |
+      MARKDOWN
+
+      cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+
+      expect(cooked.css("td").map(&:text)).to eq(
+        ["$50", "$100", "$unclosed", "Test"],
+      )
+    end
+
+    it "preserves pipes in math and Markdown links in the same table" do
+      markdown = <<~'MARKDOWN'
+        | Link | Expression | Result |
+        | --- | --- | --- |
+        | [a|b](https://example.com) | $|x|$ | Test |
+      MARKDOWN
+
+      cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+
+      expect(cooked.css("td").map(&:text)).to eq(["a|b", "|x|", "Test"])
+      expect(cooked.css("td .math").map(&:text)).to eq(["|x|"])
+    end
+
+    it "does not protect math pipes when math is disabled" do
+      SiteSetting.discourse_math_enabled = false
+
+      markdown = <<~'MARKDOWN'
+        | First | Second |
+        | --- | --- |
+        | $left | right$ |
+      MARKDOWN
+
+      cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+
+      expect(cooked.css("td").map(&:text)).to eq(["$left", "right$"])
+      expect(cooked.css(".math")).to be_empty
+    end
+
     describe "boundary requirements" do
       it "requires safe boundary before opening $" do
         expect(PrettyText.cook("word$a$")).to match_html("<p>word$a$</p>")
@@ -124,6 +218,19 @@ describe PrettyText do
         )
       end
 
+      it "preserves literal pipes in parenthesized math in tables" do
+        markdown = <<~'MARKDOWN'
+          | Expression | Result |
+          | --- | --- |
+          | \(|x|\) | Test |
+        MARKDOWN
+
+        cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+
+        expect(cooked.css("td").map(&:text)).to eq(["|x|", "Test"])
+        expect(cooked.css("td .math").map(&:text)).to eq(["|x|"])
+      end
+
       it "does not render \\(...\\) across multiple lines" do
         expect(PrettyText.cook("test \\(a\nb\\) test")).to match_html("<p>test (a<br>\nb) test</p>")
       end
@@ -157,6 +264,19 @@ describe PrettyText do
 
   describe "asciimath with %...%" do
     before { SiteSetting.discourse_math_enable_asciimath = true }
+
+    it "preserves literal pipes in asciimath in tables" do
+      markdown = <<~'MARKDOWN'
+        | Expression | Result |
+        | --- | --- |
+        | %|x|% | Test |
+      MARKDOWN
+
+      cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+
+      expect(cooked.css("td").map(&:text)).to eq(["|x|", "Test"])
+      expect(cooked.css("td .asciimath").map(&:text)).to eq(["|x|"])
+    end
 
     it "renders asciimath" do
       expect(PrettyText.cook("test %x^2% test")).to match_html(

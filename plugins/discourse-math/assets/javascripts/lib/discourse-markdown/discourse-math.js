@@ -407,6 +407,20 @@ export function setup(helper) {
 
   helper.registerPlugin((md) => {
     if (md.options.discourse.features.math) {
+      const features = md.options.discourse.features;
+
+      // Reuse the inline rules on the table preprocessor's scratch state.
+      (md.discourseTablePipeProtectors ??= []).push({
+        matches: (line) =>
+          line.includes("$") ||
+          (features.asciimath && line.includes("%")) ||
+          (features.enable_latex_delimiters && line.includes("\\(")),
+        skip: (state) =>
+          inlineMath(state, false) ||
+          (features.asciimath && asciiMath(state, false)) ||
+          (features.enable_latex_delimiters && inlineMathParen(state, false)),
+      });
+
       md.renderer.rules[TOKEN_TYPES.INLINE] = (tokens, idx) => {
         const token = tokens[idx];
         const mathType = token.meta?.mathType;
