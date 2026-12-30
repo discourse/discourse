@@ -501,6 +501,10 @@ RSpec.describe PushNotificationPusher do
         expect { subscribe(endpoint) }.to raise_error(Discourse::InvalidParameters)
       end
 
+      it "rejects subscriptions with values that are not text" do
+        expect { subscribe(1234) }.to raise_error(Discourse::InvalidParameters)
+      end
+
       it "deletes stored subscriptions over the size limit" do
         oversized = create_oversized_subscription
 

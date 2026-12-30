@@ -127,7 +127,7 @@ class PushNotificationPusher
   end
 
   def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:)
-    raise Discourse::InvalidParameters.new(:subscription) if oversized?(push_params)
+    raise Discourse::InvalidParameters.new(:subscription) if !valid_subscription?(push_params)
     return if revoked_endpoint?(push_params[:endpoint])
 
     data = push_params.to_json
@@ -200,14 +200,14 @@ class PushNotificationPusher
   end
 
   def self.unsubscribe(user, subscription)
-    return if oversized?(subscription)
+    return if !valid_subscription?(subscription)
 
     PushSubscription.where(user: user, data: subscription.to_json).delete_all
   end
 
-  def self.oversized?(push_params)
+  def self.valid_subscription?(push_params)
     values = [push_params[:endpoint], *push_params[:keys]&.values]
-    values.sum { |value| value.to_s.bytesize } > PushSubscription::MAX_DATA_BYTES
+    values.all?(String) && values.sum(&:bytesize) <= PushSubscription::MAX_DATA_BYTES
   end
 
   def self.get_badge
@@ -313,5 +313,5 @@ class PushNotificationPusher
   private_class_method :prune_subscriptions
   private_class_method :endpoint_host
   private_class_method :revoked_endpoint?
-  private_class_method :oversized?
+  private_class_method :valid_subscription?
 end
