@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PushSubscription < ActiveRecord::Base
-  MAX_DATA_BYTES = 8192
+  MAX_DATA_BYTES = 64.kilobytes
 
   belongs_to :user
   belongs_to :user_auth_token, optional: true
