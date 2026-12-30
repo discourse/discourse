@@ -31,7 +31,31 @@ module DiscourseAi
         end
 
         def self.redacted_approval_parameters
-          %w[secret]
+          %w[secret payload_url]
+        end
+
+        def self.redact_approval_parameter(key, value)
+          return super if key.to_s != "payload_url" || value.blank?
+
+          sanitize_payload_url(value)
+        end
+
+        def self.sanitize_payload_url(value)
+          raw = value.to_s.strip
+          return "[FILTERED]" if raw == "[FILTERED]"
+
+          already_filtered = raw.end_with?("/[FILTERED]")
+          parse_target = already_filtered ? raw.delete_suffix("/[FILTERED]") : raw
+          uri = URI.parse(parse_target)
+          return "[FILTERED]" if !uri.is_a?(URI::HTTP) || uri.host.blank?
+
+          origin = uri.class.build(host: uri.host, port: uri.port).to_s
+          has_path_or_query =
+            already_filtered || (uri.path.present? && uri.path != "/") || uri.query.present? ||
+              uri.fragment.present?
+          has_path_or_query ? "#{origin}/[FILTERED]" : origin
+        rescue URI::InvalidURIError, URI::InvalidComponentError
+          "[FILTERED]"
         end
 
         def approval_parameters

@@ -703,6 +703,35 @@ module DiscourseMcp
         raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
       end
 
+      def self.enqueue_redelivery!(arguments, guardian:)
+        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
+        event = hook.web_hook_events.find_by(id: arguments.fetch("event_id"))
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_found") unless event
+
+        WebHookEvent.transaction(requires_new: true) do
+          event.with_lock do
+            headers = JSON.parse(event.headers.presence || "{}")
+            if RedeliveringWebhookEvent.exists?(web_hook_event_id: event.id)
+              raise ToolError, I18n.t("mcp.errors.webhook_changed")
+            end
+            if event.status == 0 || !headers.is_a?(Hash) ||
+                 headers.any? { |name, value|
+                   name.casecmp?("x-discourse-event-type") && value == "ping"
+                 }
+              raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
+            end
+            RedeliveringWebhookEvent.create!(web_hook_event_id: event.id, processing: false)
+            WebHookSupport.log(guardian, hook, :web_hook_redeliver, event_id: event.id)
+          end
+        end
+
+        { webhook_id: hook.id, event_id: event.id, enqueued: true }
+      rescue ActiveRecord::RecordNotFound
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_found")
+      rescue JSON::ParserError
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
+      end
+
       def self.redeliver!(arguments, guardian:, require_confirmation: true)
         hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
         WebHookSupport.confirmed!(arguments, "confirm_redelivery") if require_confirmation

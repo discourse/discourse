@@ -145,20 +145,34 @@ describe DiscourseAi::Agents::Tools::CreateWebhook do
       tool(
         update_tool,
         admin,
-        { webhook_id: web_hook.id, secret: "brand-new-secret-123", active: true },
+        {
+          webhook_id: web_hook.id,
+          payload_url: "https://hooks.example.test/updated?token=newsecret",
+          secret: "brand-new-secret-123",
+          active: true,
+        },
       )
     expect(preview.approval_parameters).to include(
       { label: "destination", value: "https://hooks.example.test" },
+      { label: "payload_url", value: "https://hooks.example.test/[FILTERED]" },
       { label: "secret", value: "[FILTERED]" },
       { label: "active", value: "true" },
     )
-    expect(preview.approval_parameters.to_s).not_to include("brand-new-secret-123", "topsecret")
+    expect(preview.approval_parameters.to_s).not_to include(
+      "brand-new-secret-123",
+      "topsecret",
+      "newsecret",
+    )
+    expect(preview.redacted_parameters).to include(
+      payload_url: "https://hooks.example.test/[FILTERED]",
+      secret: "[FILTERED]",
+    )
 
     create_review =
       approval(
         create_tool.name,
         {
-          payload_url: "https://hooks.example.test/new",
+          payload_url: "https://hooks.example.test/new?token=createtoken",
           content_type: "application/json",
           secret: "signing-secret-value-123",
           event_type_ids: [event_type.id],
@@ -172,9 +186,24 @@ describe DiscourseAi::Agents::Tools::CreateWebhook do
         root: false,
       ).as_json
     expect(serialized[:tool_parameters]["secret"]).to eq("[FILTERED]")
+    expect(serialized[:tool_parameters]["payload_url"]).to eq(
+      "https://hooks.example.test/[FILTERED]",
+    )
     create_review.perform(approver, :approve)
     expect(create_review.target.reload.tool_parameters["secret"]).to eq("[FILTERED]")
-    created = WebHook.find_by!(payload_url: "https://hooks.example.test/new")
+    expect(create_review.target.tool_parameters["payload_url"]).to eq(
+      "https://hooks.example.test/[FILTERED]",
+    )
+    resolved_serialized =
+      ReviewableAiToolActionSerializer.new(
+        create_review.reload,
+        scope: Guardian.new(admin),
+        root: false,
+      ).as_json
+    expect(resolved_serialized[:tool_parameters]["payload_url"]).to eq(
+      "https://hooks.example.test/[FILTERED]",
+    )
+    created = WebHook.find_by!(payload_url: "https://hooks.example.test/new?token=createtoken")
 
     update_review = approval(update_tool.name, { webhook_id: created.id, active: true })
     update_review.perform(approver, :approve)
@@ -198,13 +227,14 @@ describe DiscourseAi::Agents::Tools::CreateWebhook do
         headers: { "X-Discourse-Event-Type" => "post" }.to_json,
         payload: '{"post":{"id":1}}',
       )
-    emitter = instance_double(WebHookEmitter)
-    allow(WebHookEmitter).to receive(:new).with(created, event).and_return(emitter)
-    allow(emitter).to receive(:emit!) { event.update!(status: 200) }
+    allow(WebHookEmitter).to receive(:new)
 
     redeliver_review = approval(redeliver_tool.name, { webhook_id: created.id, event_id: event.id })
     redeliver_review.perform(approver, :approve)
-    expect(event.reload.status).to eq(200)
+    expect(WebHookEmitter).not_to have_received(:new)
+    expect(RedeliveringWebhookEvent.exists?(web_hook_event_id: event.id, processing: false)).to eq(
+      true,
+    )
 
     delete_review = approval(delete_tool.name, { webhook_id: created.id })
     delete_review.perform(approver, :approve)

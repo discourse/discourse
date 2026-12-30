@@ -10,7 +10,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Redelivers one non-ping webhook event to the webhook's destination and returns the recorded delivery status. Needs an administrator's approval. Administrators only.",
+              "Queues one non-ping webhook event for background redelivery to the webhook's destination. Needs an administrator's approval. Administrators only.",
             json_schema: mcp_json_schema(without: MCP_CONFIRMATION_FIELDS),
           }
         end
@@ -24,7 +24,7 @@ module DiscourseAi
         private
 
         def perform(arguments, guardian)
-          mcp_operation.redeliver!(arguments, guardian:, require_confirmation: false)
+          mcp_operation.enqueue_redelivery!(arguments, guardian:)
         end
       end
     end
