@@ -82,6 +82,7 @@
     align-items: center;
     box-sizing: border-box;
     width: 100%;
+    min-width: 0;
     align-self: stretch;
 
     .ProseMirror-container {
