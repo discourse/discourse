@@ -254,9 +254,15 @@ RSpec.describe TopicTrackingState do
           .track_publish(channel) { described_class.public_send(method, unlisted_topic) }
           .first
 
-      expect(message.group_ids).to eq(nil)
-      expect(message.user_ids).to include(unlisted_admin.id, unlisted_category_moderator.id)
-      expect(message.user_ids).not_to include(unlisted_category_member.id, trust_level_4_user.id)
+      included, excluded =
+        [
+          unlisted_admin,
+          unlisted_category_moderator,
+          unlisted_category_member,
+          trust_level_4_user,
+        ].partition { |user| message.audience.include?(group: user.belonging_to_group_ids) }
+      expect(included).to contain_exactly(unlisted_admin, unlisted_category_moderator)
+      expect(excluded).to contain_exactly(unlisted_category_member, trust_level_4_user)
     end
   end
 

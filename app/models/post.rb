@@ -293,11 +293,10 @@ class Post < ActiveRecord::Base
     audience = topic.audience
 
     if Topic.visible_post_types.exclude?(post_type)
-      user_ids = User.human_users.where("admin OR moderator OR id = ?", user_id).pluck(:id)
-
       # Hidden post types are staff-only, but the topic's audience still
       # bounds who may learn the topic exists.
-      audience = audience.and(:user, any_of: user_ids)
+      staff = MessageBus.audience(:group, Group::AUTO_GROUPS[:staff])
+      audience = audience.and(staff.or(:user, any_of: [user_id].compact))
     end
 
     MessageBus.publish(channel, message, to: audience, **opts)

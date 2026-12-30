@@ -646,8 +646,7 @@ class Topic < ActiveRecord::Base
 
   # all users (in groups or directly targeted) that are going to get the pm
   def all_allowed_users
-    moderators_sql = " UNION #{User.moderators.to_sql}" if private_message? &&
-      (has_flags? || is_official_warning?)
+    moderators_sql = " UNION #{User.moderators.to_sql}" if private_message_shown_to_moderators?
     User.from(
       "(#{allowed_users.to_sql} UNION #{allowed_group_users.to_sql}#{moderators_sql}) as users",
     )
@@ -2373,14 +2372,11 @@ class Topic < ActiveRecord::Base
   end
 
   def audience
-    if private_message?
-      admin_ids = User.human_users.where(admin: true).pluck(:id)
-      MessageBus.audience(:user, any_of: admin_ids | all_allowed_users.pluck(:id))
-    elsif group_ids = secure_group_ids
-      MessageBus.audience(:group, any_of: group_ids)
-    else
-      MessageBus.audience(:everyone)
-    end
+    return private_message_audience if private_message?
+    return MessageBus.audience(:everyone) if category && !category.read_restricted?
+
+    group_ids = [Group::AUTO_GROUPS[:admins]] | category&.secure_group_ids.to_a
+    MessageBus.audience(:group, any_of: group_ids)
   end
 
   def self.publish_stats_to_clients!(topic_id, type, opts = {})
@@ -2425,6 +2421,22 @@ class Topic < ActiveRecord::Base
   end
 
   private
+
+  def private_message_shown_to_moderators?
+    private_message? && (is_official_warning? || has_flags?)
+  end
+
+  def private_message_audience
+    pseudogroup_ids = Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users, :logged_in_users)
+    group_ids = topic_allowed_groups.pluck(:group_id) - pseudogroup_ids
+    group_ids << Group::AUTO_GROUPS[:admins]
+    group_ids << Group::AUTO_GROUPS[:moderators] if private_message_shown_to_moderators?
+
+    MessageBus.audience(:group, any_of: group_ids).or(
+      :user,
+      any_of: topic_allowed_users.pluck(:user_id),
+    )
+  end
 
   def title_edit_adds_words_needing_approval
     return if acting_user.nil? || acting_user.staff? || acting_user.bot? || private_message?

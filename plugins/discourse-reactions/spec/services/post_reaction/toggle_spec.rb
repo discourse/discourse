@@ -72,14 +72,14 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
       end
     end
 
-    context "when the secure audience is empty" do
+    context "when no group can see the category" do
       fab!(:restricted_category) { Fabricate(:category, read_restricted: true) }
       fab!(:restricted_topic) { Fabricate(:topic, category: restricted_category) }
       fab!(:acting_user, :admin)
       let(:post) { Fabricate(:post, topic: restricted_topic) }
 
-      it "toggles the reaction and publishes the reaction change to nobody" do
-        expect(messages.map(&:group_ids)).to eq([[]])
+      it "toggles the reaction and publishes the reaction change only to admins" do
+        expect(messages.map(&:group_ids)).to eq([[Group::AUTO_GROUPS[:admins]]])
         expect(result).to run_successfully
         expect(DiscourseReactions::ReactionUser.exists?(user: acting_user, post:)).to eq(true)
       end
@@ -96,7 +96,7 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
       it "publishes the reaction change only to the private-message participants" do
         expect(messages.size).to eq(1)
         expect(messages.first.user_ids).to contain_exactly(recipient.id, acting_user.id)
-        expect(messages.first.group_ids).to be_nil
+        expect(messages.first.group_ids).to eq([Group::AUTO_GROUPS[:admins]])
       end
     end
 
@@ -107,15 +107,15 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
 
       it "publishes the reaction change to staff and the whisper's author only" do
         expect(messages.size).to eq(1)
-        expect(messages.first.user_ids).to contain_exactly(acting_user.id, whispering_user.id)
-        expect(messages.first.group_ids).to be_nil
+        expect(messages.first.user_ids).to eq([whispering_user.id])
+        expect(messages.first.group_ids).to eq([Group::AUTO_GROUPS[:staff]])
       end
     end
 
     context "when the post is a whisper in a private message" do
-      fab!(:acting_user, :admin)
-      fab!(:whispering_user, :moderator)
-      fab!(:unrelated_staff, :moderator)
+      fab!(:acting_user) { Fabricate(:admin, refresh_auto_groups: true) }
+      fab!(:whispering_user) { Fabricate(:moderator, refresh_auto_groups: true) }
+      fab!(:unrelated_staff) { Fabricate(:moderator, refresh_auto_groups: true) }
       fab!(:participant, :user)
       fab!(:private_topic) do
         Fabricate(:private_message_topic, user: whispering_user, recipient: acting_user)
@@ -127,9 +127,11 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
 
       it "publishes the reaction change only to staff who can see the private message" do
         expect(messages.size).to eq(1)
-        expect(messages.first.user_ids).to contain_exactly(acting_user.id, whispering_user.id)
-        expect(messages.first.user_ids).not_to include(participant.id, unrelated_staff.id)
-        expect(messages.first.group_ids).to be_nil
+        reached =
+          [acting_user, whispering_user, participant, unrelated_staff].select do |user|
+            messages.first.audience.include?(user: user.id, group: user.belonging_to_group_ids)
+          end
+        expect(reached).to contain_exactly(acting_user, whispering_user)
       end
     end
 

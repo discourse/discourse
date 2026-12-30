@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/discourse/message_bus.git
-  revision: c7e52cba54268d2b28d38bb4e8976ebc238057ff
+  revision: 2458f04705e216313c9a719fef8ef39ddddda4e6
   branch: tgxworld/publish-audience
   specs:
     message_bus (6.0.0)

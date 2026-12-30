@@ -44,7 +44,7 @@ RSpec.describe "Chat typing presence" do
 
     MessageBus::Client.new(
       client_id: user.username,
-      identity: {
+      audience_ids: {
         user: user.id,
         group:
           user.belonging_to_group_ids +

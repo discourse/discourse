@@ -389,7 +389,7 @@ describe Chat::Publisher do
           expect(
             MessageBus::Client.new(
               client_id: "chat-disallowed",
-              identity: {
+              audience_ids: {
                 user: user.id,
                 group: user_group_ids,
               },
@@ -399,7 +399,7 @@ describe Chat::Publisher do
           expect(
             MessageBus::Client.new(
               client_id: "chat-allowed",
-              identity: {
+              audience_ids: {
                 user: user.id,
                 group: user_group_ids + [chat_group.id],
               },
@@ -444,7 +444,7 @@ describe Chat::Publisher do
         expect(
           MessageBus::Client.new(
             client_id: "allowed",
-            identity: {
+            audience_ids: {
               group: [Group::AUTO_GROUPS[:trust_level_0]],
             },
             message_bus: MessageBus,
@@ -453,7 +453,7 @@ describe Chat::Publisher do
         expect(
           MessageBus::Client.new(
             client_id: "disallowed",
-            identity: {
+            audience_ids: {
               user: 1,
             },
             message_bus: MessageBus,

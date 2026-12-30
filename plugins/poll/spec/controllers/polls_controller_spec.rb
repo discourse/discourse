@@ -99,8 +99,8 @@ RSpec.describe DiscoursePoll::PollsController do
       expect(json["vote"]).to eq(["5c24fc1df56d764b550ceae1b9319125"])
 
       expect(message.channel).to eq(channel)
-      expect(message.user_ids).to contain_exactly(user.id, user2.id, admin.id)
-      expect(message.group_ids).to eq(nil)
+      expect(message.user_ids).to contain_exactly(user.id, user2.id)
+      expect(message.group_ids).to eq([Group::AUTO_GROUPS[:admins]])
     end
 
     it "works in secure categories" do
@@ -134,7 +134,7 @@ RSpec.describe DiscoursePoll::PollsController do
 
       expect(message.channel).to eq(channel)
       expect(message.user_ids).to eq(nil)
-      expect(message.group_ids).to contain_exactly(group.id)
+      expect(message.group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], group.id)
     end
 
     it "blocks topic participants from voting on a staff whisper" do

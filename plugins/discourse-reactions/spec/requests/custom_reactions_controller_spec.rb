@@ -146,12 +146,14 @@ describe DiscourseReactions::CustomReactionsController do
         end
 
       expect(messages.count).to eq(1)
-      expect(messages.first.user_ids).to include(user_2.id, admin.id)
-      expect(messages.first.group_ids).to be_nil
+      expect(messages.first.user_ids).to contain_exactly(
+        *private_post.topic.topic_allowed_users.pluck(:user_id),
+      )
       expect(messages.first.user_ids).not_to include(user_1.id)
+      expect(messages.first.group_ids).to eq([Group::AUTO_GROUPS[:admins]])
     end
 
-    it "publishes reactions to nobody when the secure audience is empty" do
+    it "publishes reactions only to admins when no group can see the category" do
       category = Fabricate(:category, read_restricted: true)
       topic = Fabricate(:topic, category: category)
       post = Fabricate(:post, topic: topic)
@@ -167,7 +169,7 @@ describe DiscourseReactions::CustomReactionsController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["reactions"]).to eq(payload_with_user)
-      expect(messages.map(&:group_ids)).to eq([[]])
+      expect(messages.map(&:group_ids)).to eq([[Group::AUTO_GROUPS[:admins]]])
     end
 
     it "errors when reaction is invalid" do

@@ -224,7 +224,7 @@ describe Chat::Api::CurrentUserChannelsController do
           watcher =
             MessageBus::Client.new(
               client_id: "watcher",
-              identity: {
+              audience_ids: {
                 user: current_user.id,
                 group: current_user.belonging_to_group_ids,
               },

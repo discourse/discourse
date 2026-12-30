@@ -26,7 +26,7 @@ RSpec.describe Live::RoomBroadcaster do
       anonymous_client =
         MessageBus::Client.new(
           client_id: "anonymous",
-          identity: {
+          audience_ids: {
             user: nil,
             group: [Group::AUTO_GROUPS[:anonymous_users]],
           },
@@ -48,7 +48,7 @@ RSpec.describe Live::RoomBroadcaster do
       anonymous_client =
         MessageBus::Client.new(
           client_id: "anonymous",
-          identity: {
+          audience_ids: {
             user: nil,
             group: [Group::AUTO_GROUPS[:anonymous_users]],
           },
