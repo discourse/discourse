@@ -306,6 +306,17 @@ describe DiscoursePolicy::PolicyController do
       )
     end
 
+    it "does not add the user to the group when the policy is in an automated notice" do
+      group2.add_owner(moderator)
+      post.update!(action_code: "split_topic")
+      sign_in(user1)
+
+      put "/policy/accept.json", params: { post_id: post.id }
+
+      expect(response.status).to eq(422)
+      expect(group2.users).not_to include(user1)
+    end
+
     context "when the policy is in a system message" do
       let(:system_message) do
         SystemMessage.create(user1, :plugin_notice, message_title: "Notice", message_raw: "Text")

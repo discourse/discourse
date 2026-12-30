@@ -81,7 +81,7 @@ module DiscoursePolicy
     attr_reader :doc, :post
 
     def eligible_post?
-      allowed_user?(post&.user) && !post.system_message? && !post.wiki?
+      allowed_user?(post&.user) && post.supports_policy? && !post.wiki?
     end
 
     def allowed_user?(user)

@@ -31,6 +31,7 @@ RSpec.describe Jobs::CreateLinkedTopic do
     end
 
     it "creates a linked topic" do
+      topic.update!(title: "A long running <b>megatopic</b>")
       small_action_post =
         Fabricate(
           :post,
@@ -50,7 +51,7 @@ RSpec.describe Jobs::CreateLinkedTopic do
       expect(topic.posts.last.raw).to include(
         I18n.t(
           "create_linked_topic.small_action_post_raw",
-          new_title: "[#{new_topic.title}](#{new_topic.url})",
+          new_title: "[#{new_topic.markdown_link_title}](#{new_topic.url})",
         ),
       )
       expect(new_topic.title).to include(

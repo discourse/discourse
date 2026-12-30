@@ -93,6 +93,18 @@ describe DiscoursePolicy do
       end
     end
 
+    it "removes and does not recreate a policy on an automated notice" do
+      notice = create_post(user: moderator, raw: <<~MD)
+        [policy group=#{group.name}]
+        Text
+        [/policy]
+      MD
+      notice.update_column(:action_code, "split_topic")
+
+      expect { notice.rebake! }.to change { PostPolicy.exists?(post: notice) }.from(true).to(false)
+      expect { notice.rebake! }.not_to change { PostPolicy.exists?(post: notice) }
+    end
+
     context "with add_users_to_group present" do
       fab!(:group2, :group)
       fab!(:post) { Fabricate(:post, user: moderator) }

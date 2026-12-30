@@ -1157,7 +1157,7 @@ module Email
         I18n.t(
           "emails.incoming.continuing_old_discussion",
           url: target_post.topic.url,
-          title: target_post.topic.title,
+          title: target_post.topic.markdown_link_title,
           count: SiteSetting.disallow_reply_by_email_after_days,
         )
     end

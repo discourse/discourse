@@ -5,5 +5,9 @@ module DiscoursePolicy
     extend ActiveSupport::Concern
 
     prepended { has_one :post_policy, dependent: :destroy }
+
+    def supports_policy?
+      !system_message? && action_code.blank?
+    end
   end
 end

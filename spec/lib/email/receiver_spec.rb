@@ -1631,7 +1631,7 @@ RSpec.describe Email::Receiver do
         email_log, group_post = reply_as_group_user
 
         group_post.update(created_at: 10.days.ago)
-        group_post.topic.update(created_at: 10.days.ago)
+        group_post.topic.update(created_at: 10.days.ago, title: "An old <b>group</b> topic")
 
         reply_email = email(:email_to_group_email_username_2)
         reply_email.gsub!("MESSAGE_ID_REPLY_TO", email_log.message_id)
@@ -1647,7 +1647,7 @@ RSpec.describe Email::Receiver do
           I18n.t(
             "emails.incoming.continuing_old_discussion",
             url: group_post.topic.url,
-            title: group_post.topic.title,
+            title: group_post.topic.markdown_link_title,
             count: SiteSetting.disallow_reply_by_email_after_days,
           ),
         )

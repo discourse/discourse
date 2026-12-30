@@ -442,6 +442,7 @@ describe DiscourseAi::Automation::LlmTriage do
   end
 
   it "sends author a PM when notify_author_pm is enabled" do
+    post.topic.update!(title: "A reported <b>topic</b> title")
     DiscourseAi::Completions::Llm.with_prepared_responses(["bad"]) do
       triage(
         post: post,
@@ -457,7 +458,10 @@ describe DiscourseAi::Automation::LlmTriage do
     pm_topic = Topic.where(archetype: Archetype.private_message).order(:id).last
     expect(pm_topic).to be_present
     expect(pm_topic.allowed_users).to include(post.user)
-    expect(pm_topic.first_post.raw).to include("[view your post](#{post.full_url})")
+    expect(pm_topic.first_post.raw).to include(
+      post.topic.markdown_link_title,
+      "[view your post](#{post.full_url})",
+    )
   end
 
   it "uses custom PM message when provided" do
