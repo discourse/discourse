@@ -432,7 +432,7 @@
 }
 
 .admin-all-settings__section-title,
-.admin-all-settings__group-toggle {
+.admin-all-settings__group-title {
   position: sticky;
   box-sizing: border-box;
   height: var(--all-settings-title-height);
@@ -466,26 +466,34 @@
   }
 }
 
-.admin-all-settings__group-toggle {
+.admin-all-settings__group-title {
   // 1px under the section's title, so no setting shows between the two.
   top: calc(
     var(--header-offset, 60px) + var(--all-settings-title-height) - 1px
   );
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 0;
-  border: 0;
-  color: var(--primary);
+  margin: 0;
   font-size: var(--font-0);
-  text-align: left;
-  cursor: pointer;
+  font-weight: normal;
 
   .--open > & {
     border-bottom: 1px solid var(--content-border-color);
   }
+}
+
+.admin-all-settings__group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .admin-all-settings__bulk {

@@ -23,6 +23,11 @@ const subheadings = () =>
     h.textContent.trim()
   );
 
+const headingLevels = () =>
+  [...document.querySelectorAll("h1, h2, h3, h4, h5")].map((h) =>
+    Number(h.ariaLevel ?? h.tagName[1])
+  );
+
 module("Integration | Component | AdminAllSettings", function (hooks) {
   setupRenderingTest(hooks);
   setupTabSettings(hooks);
@@ -225,6 +230,11 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     assert
       .dom("[data-subheading='advanced'] + [data-setting='svg_icon_subset']")
       .exists();
+    assert.deepEqual(
+      headingLevels(),
+      [2, 3, 4, 4, 4, 4, 2, 3],
+      "section, feature and tab headings nest"
+    );
 
     await fillIn(
       ".admin-site-settings-filter-controls .d-filter-controls__input",

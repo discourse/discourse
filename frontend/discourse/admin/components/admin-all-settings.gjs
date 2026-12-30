@@ -61,7 +61,7 @@ export default class AdminAllSettings extends Component {
 
   toggle = (key, { currentTarget }) => {
     // Its title may be pinned, far below where the group starts.
-    const group = currentTarget.parentElement;
+    const group = currentTarget.closest(".admin-all-settings__group");
     if (
       group.getBoundingClientRect().top <
       currentTarget.getBoundingClientRect().top
@@ -219,25 +219,30 @@ export default class AdminAllSettings extends Component {
                   class="admin-all-settings__group {{if group.open '--open'}}"
                   data-group={{group.nameKey}}
                 >
-                  <button
-                    aria-expanded={{if group.open "true" "false"}}
-                    class="admin-all-settings__group-toggle"
-                    type="button"
-                    {{on "click" (fn this.toggle group.nameKey)}}
-                  >
-                    {{dIcon (if group.open "angle-down" "angle-right")}}
-                    <span class="admin-all-settings__group-name">
-                      {{group.name}}
-                    </span>
-                    <span class="admin-all-settings__group-count">
-                      {{i18n
-                        "admin.new_navigation.all_settings.setting_count"
-                        count=group.siteSettings.length
-                      }}
-                    </span>
-                  </button>
+                  <h3 class="admin-all-settings__group-title">
+                    <button
+                      aria-expanded={{if group.open "true" "false"}}
+                      class="admin-all-settings__group-toggle"
+                      type="button"
+                      {{on "click" (fn this.toggle group.nameKey)}}
+                    >
+                      {{dIcon (if group.open "angle-down" "angle-right")}}
+                      <span class="admin-all-settings__group-name">
+                        {{group.name}}
+                      </span>
+                      <span class="admin-all-settings__group-count">
+                        {{i18n
+                          "admin.new_navigation.all_settings.setting_count"
+                          count=group.siteSettings.length
+                        }}
+                      </span>
+                    </button>
+                  </h3>
                   {{#if group.open}}
-                    <AdminSiteSettingsList @groups={{group.subheadings}} />
+                    <AdminSiteSettingsList
+                      @groups={{group.subheadings}}
+                      @nested={{true}}
+                    />
                   {{/if}}
                 </div>
               {{/each}}

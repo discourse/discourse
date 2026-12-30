@@ -691,7 +691,7 @@ export default class SiteSettingComponent extends Component {
       >
         <div class="setting-label">
           <div class="setting-label__heading">
-            <h3>
+            <h3 aria-level={{@headingLevel}}>
               {{this.settingName}}
 
               {{#if this.staffLogFilter}}
