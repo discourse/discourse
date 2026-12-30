@@ -72,7 +72,23 @@ after_initialize do
     true
   end
 
+  on(:post_created) do |post, opts|
+    if opts[:user_submitted] && post.raw == opts[:raw] && !post.raw.match?(%r{\[/(?:quote|chat)\]}i)
+      DiscoursePolicy::PostPolicySync.call(
+        doc: Nokogiri::HTML5.fragment(post.cooked),
+        post:,
+        allow_new_grant: true,
+      )
+    end
+  end
+
   on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.call(doc:, post:) }
+
+  on(:post_moved) do |new_post, _original_topic_id, old_post|
+    if new_post.id != old_post.id && !new_post.wiki? && (policy = old_post.post_policy)
+      new_post.post_policy = policy.dup.tap { |copy| copy.groups = policy.groups }
+    end
+  end
 
   add_to_serializer(:current_user, :can_create_policy) do
     object.in_any_groups?(SiteSetting.create_policy_allowed_groups_map)

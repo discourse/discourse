@@ -167,9 +167,8 @@ describe DiscoursePolicy do
       end
     end
 
-    context "when an edit adds a group grant" do
+    context "when a policy adds users to a group" do
       fab!(:admin)
-      fab!(:editor, :trust_level_4)
       fab!(:target_group, :group)
 
       let(:granting_raw) { <<~MD }
@@ -178,52 +177,36 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-      it "ignores the policy after someone else edited the text, even if they undid it" do
-        post = create_post(user: admin, user_submitted: true)
-        original_raw = post.raw
-        post.revise(editor, { raw: "Text edited by someone else" }, user_submitted: true)
-        post.revise(editor, { raw: original_raw }, user_submitted: true)
+      it "ignores the policy when the text was generated, even after the author edits it" do
+        post = create_post(user: admin, raw: granting_raw)
 
-        post.revise(admin, { raw: granting_raw }, user_submitted: true)
-
-        expect(PostPolicy.exists?(post: post)).to eq(false)
-      end
-
-      it "ignores the policy when the text was generated" do
-        post = create_post(user: admin)
-
-        post.revise(admin, { raw: granting_raw }, user_submitted: true)
-
-        expect(PostPolicy.exists?(post: post)).to eq(false)
-      end
-
-      it "ignores the policy when a previous owner wrote the text" do
-        post = create_post(user: Fabricate(:admin), user_submitted: true)
-        post.update!(user: admin)
-
-        post.revise(admin, { raw: granting_raw }, user_submitted: true)
+        post.revise(admin, { raw: "Introduction\n\n#{granting_raw}" })
 
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
       it "ignores the policy when the text quotes someone" do
-        post = create_post(user: admin, user_submitted: true)
-
-        post.revise(
-          admin,
-          { raw: "[quote]\nText\n[/quote]\n\n#{granting_raw}" },
-          user_submitted: true,
-        )
+        post =
+          create_post(
+            user: admin,
+            raw: "[quote]\nText\n[/quote]\n\n#{granting_raw}",
+            user_submitted: true,
+          )
 
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
-      it "keeps an existing grant after someone else edits the text around it" do
+      it "keeps the target group when the first post moves to a new topic" do
         post = create_post(user: admin, raw: granting_raw, user_submitted: true)
 
-        post.revise(editor, { raw: "Introduction\n\n#{granting_raw}" }, user_submitted: true)
+        new_topic = post.topic.move_posts(admin, [post.id], title: "A new topic for the policy")
+        new_post = new_topic.first_post
+        new_post.rebake!
 
-        expect(post.reload.post_policy.add_users_to_group).to eq(target_group.id)
+        expect(new_post.reload.post_policy).to have_attributes(
+          add_users_to_group: target_group.id,
+          groups: [group],
+        )
       end
     end
 

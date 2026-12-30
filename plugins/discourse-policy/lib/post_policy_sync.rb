@@ -2,13 +2,14 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    def self.call(doc:, post:)
-      new(doc:, post:).call
+    def self.call(doc:, post:, allow_new_grant: false)
+      new(doc:, post:, allow_new_grant:).call
     end
 
-    def initialize(doc:, post:)
+    def initialize(doc:, post:, allow_new_grant:)
       @doc = doc
       @post = post
+      @allow_new_grant = allow_new_grant
     end
 
     def call
@@ -42,8 +43,7 @@ module DiscoursePolicy
         existing_policy.nil? || desired_add_users_to_group != existing_policy.add_users_to_group ||
           new_group_ids.sort != existing_ids.sort
 
-      if grant_changed && author_can_manage_target &&
-           !(editor_can_manage_target && post.authored_text?)
+      if grant_changed && author_can_manage_target && !(editor_can_manage_target && allow_new_grant)
         if existing_policy&.persisted?
           sync_policy_node_attributes(policy_node:, post_policy: existing_policy)
           return
@@ -79,7 +79,7 @@ module DiscoursePolicy
 
     private
 
-    attr_reader :doc, :post
+    attr_reader :doc, :post, :allow_new_grant
 
     def eligible_post?
       allowed_user?(post&.user) && !post.system_message? && !post.wiki?

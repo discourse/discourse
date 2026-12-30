@@ -354,22 +354,22 @@ describe DiscoursePolicy::PolicyController do
     fab!(:admin)
     fab!(:target_group, :group)
 
-    it "saves a group grant the author adds to a post they wrote" do
-      sign_in(admin)
-      post "/posts.json",
-           params: {
-             raw: "Text without a policy",
-             title: "This is a topic without a policy",
-           }
-      policy_post = Post.find(response.parsed_body["id"])
-
-      put "/posts/#{policy_post.id}.json", params: { post: { raw: <<~MD } }
+    it "adds users to a group only when the policy is part of the new post" do
+      existing_post = create_post(user: admin)
+      granting_raw = <<~MD
         [policy group=#{group.name} add-users-to-group=#{target_group.name}]
         I agree
         [/policy]
       MD
+      sign_in(admin)
 
-      expect(policy_post.reload.post_policy.add_users_to_group).to eq(target_group.id)
+      post "/posts.json", params: { raw: granting_raw, title: "This is a topic with a policy" }
+      new_policy = PostPolicy.find_by(post_id: response.parsed_body["id"])
+      put "/posts/#{existing_post.id}.json", params: { post: { raw: granting_raw } }
+
+      expect(response.status).to eq(200)
+      expect(new_policy.add_users_to_group).to eq(target_group.id)
+      expect(PostPolicy.exists?(post: existing_post)).to eq(false)
     end
   end
 
