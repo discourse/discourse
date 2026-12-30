@@ -3,7 +3,22 @@
 module DiscourseAi
   module Agents
     module Tools
-      class MarkAsSolved < Tool
+      class MarkAsSolved < McpTool
+        MCP_IDENTIFIER = "discourse_solved_solution_set"
+        LEGACY_NAME = "mark_as_solved"
+
+        def self.name
+          mcp_tool&.identifier || MCP_IDENTIFIER
+        end
+
+        def self.available_on_site?
+          !!mcp_tool&.available?
+        end
+
+        def self.available_for_context?(context)
+          super && available_on_site?
+        end
+
         def self.signature
           {
             name: name,
@@ -33,16 +48,12 @@ module DiscourseAi
           }
         end
 
-        def self.name
-          "mark_as_solved"
-        end
-
         def self.requires_approval?
           true
         end
 
-        def invoke
-          if !defined?(::DiscourseSolved)
+        def validation_error
+          if !defined?(::DiscourseSolved) || !self.class.mcp_tool
             return(
               error_response(
                 I18n.t("discourse_ai.ai_bot.mark_as_solved.errors.plugin_not_installed"),
@@ -54,29 +65,34 @@ module DiscourseAi
             return(error_response(I18n.t("discourse_ai.ai_bot.mark_as_solved.errors.no_reason")))
           end
 
-          if !!parameters[:solved]
-            result =
-              DiscourseSolved::AcceptAnswer.call(
-                params: {
-                  post_id: parameters[:post_id],
-                },
-                guardian: guardian,
-              )
-          else
-            result =
-              DiscourseSolved::UnacceptAnswer.call(
-                params: {
-                  post_id: parameters[:post_id],
-                },
-                guardian: guardian,
-              )
+          resolved_post =
+            resolved_post =
+              DiscourseMcp::ToolHelpers.visible_post_for!(parameters[:post_id], guardian)
+          if resolved_post.topic.private_message? ||
+               (!!parameters[:solved] && resolved_post.trashed?)
+            return error_response(I18n.t("mcp.errors.post_not_found"))
           end
 
-          if result.success?
-            { status: "success", message: I18n.t("discourse_ai.ai_bot.mark_as_solved.success") }
-          else
-            error_response(I18n.t("discourse_ai.ai_bot.mark_as_solved.errors.action_failed"))
+          nil
+        rescue DiscourseMcp::ToolError => e
+          error_response(e.message)
+        end
+
+        def invoke
+          if (error = validation_error)
+            return error
           end
+
+          mcp_operation.set!(
+            { "post_id" => parameters[:post_id], "accepted" => !!parameters[:solved] },
+            guardian:,
+            private_messages: false,
+            failure_message: I18n.t("discourse_ai.ai_bot.mark_as_solved.errors.action_failed"),
+          )
+
+          { status: "success", message: I18n.t("discourse_ai.ai_bot.mark_as_solved.success") }
+        rescue DiscourseMcp::ToolError => e
+          error_response(e.message)
         end
 
         def description_args
@@ -131,7 +147,7 @@ module DiscourseAi
         private
 
         def post
-          @post ||= Post.find_by(id: parameters[:post_id])
+          @post ||= Post.with_deleted.find_by(id: parameters[:post_id])
         end
 
         def topic

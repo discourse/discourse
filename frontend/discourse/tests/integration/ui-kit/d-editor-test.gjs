@@ -1887,6 +1887,25 @@ module("Integration | ui-kit | DEditor | Rich Editor", function (hooks) {
       .doesNotExist("a second click removes it without reselecting");
   });
 
+  test("the text size menu checks only the active heading on initial render", async function (assert) {
+    await render(
+      <template>
+        <DEditor
+          @forceEditorMode={{USER_OPTION_COMPOSITION_MODES.rich}}
+          @value="## Hello world"
+        />
+      </template>
+    );
+    await click("button.heading");
+
+    assert
+      .dom('[data-name="heading-2"] .d-button-label__active-icon')
+      .hasStyle({ visibility: "visible" }, "the current heading is checked");
+    assert
+      .dom('[data-name="heading-1"] .d-button-label__active-icon')
+      .hasStyle({ visibility: "hidden" }, "other headings are unchecked");
+  });
+
   test("imported small text inside a heading exposes both active formats", async function (assert) {
     const { view } = await setupRichEditor(
       "## Before <small>small</small> after"
@@ -1900,8 +1919,6 @@ module("Integration | ui-kit | DEditor | Rich Editor", function (hooks) {
     await settled();
     await click("button.heading");
 
-    // The check icon renders for every option with showActiveIcon and is only
-    // hidden with CSS, so --active is the assertable signal.
     assert
       .dom('.btn[data-name="heading-2"]')
       .hasClass("--active", "the heading is active");

@@ -19,7 +19,10 @@ import {
   applyBehaviorTransformer,
   applyValueTransformer,
 } from "discourse/lib/transformer";
-import { updateUserStatusOnMention } from "discourse/lib/update-user-status-on-mention";
+import {
+  destroyUserStatusOnMentions,
+  updateUserStatusOnMention,
+} from "discourse/lib/update-user-status-on-mention";
 import isZoomed from "discourse/lib/zoom-check";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -342,8 +345,12 @@ export default class ChatMessage extends Component {
   @action
   refreshStatusOnMentions() {
     schedule("afterRender", () => {
+      if (this.isDestroying || !this.messageContainer) {
+        return;
+      }
+
       this.args.message.mentionedUsers.forEach((user) => {
-        const href = `/u/${user.username.toLowerCase()}`;
+        const href = getURL(`/u/${user.username.toLowerCase()}`);
         const mentions = this.messageContainer.querySelectorAll(
           `a.mention[href="${href}"]`
         );
@@ -405,7 +412,11 @@ export default class ChatMessage extends Component {
 
   @bind
   decorateCookedMessage(element, helper, decorateArgs) {
-    this.messageContainer = element.closest(".chat-confirmation") || element;
+    const nextContainer = element.closest(".chat-confirmation") || element;
+    if (this.messageContainer && this.messageContainer !== nextContainer) {
+      destroyUserStatusOnMentions(this.messageContainer);
+    }
+    this.messageContainer = nextContainer;
     this.initMentionedUsers();
     applyBehaviorTransformer(
       "chat-message-decorate",
@@ -633,6 +644,11 @@ export default class ChatMessage extends Component {
       user.statusManager.stopTrackingStatus();
       user.off("status-changed", this, "refreshStatusOnMentions");
     });
+
+    if (this.messageContainer) {
+      destroyUserStatusOnMentions(this.messageContainer);
+      this.messageContainer = null;
+    }
   }
 
   @bind

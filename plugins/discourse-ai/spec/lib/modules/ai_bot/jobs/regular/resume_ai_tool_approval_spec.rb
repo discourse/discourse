@@ -282,7 +282,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       reviewable.perform(admin, :reject, post_id: approval_post.id)
       tool_call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "perform_reviewable_action",
+          name: "discourse_perform_reviewable_action",
           id: "agree-with-flag",
           parameters: {
             reviewable_id: flagged_post_reviewable.id,
