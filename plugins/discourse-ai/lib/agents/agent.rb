@@ -832,11 +832,21 @@ module DiscourseAi
             value = strip_quotes(value).to_s
           elsif param[:type] == "integer" && value
             value = strip_quotes(value).to_i
+          elsif param[:type] == "boolean" && !value.nil?
+            stripped = strip_quotes(value)
+            value =
+              if stripped == "true"
+                true
+              elsif stripped == "false"
+                false
+              else
+                value
+              end
           end
 
           value = nil if param[:enum] && value && !param[:enum].include?(value)
 
-          arguments[name.to_sym] = value if value
+          arguments[name.to_sym] = value if value || (param[:type] == "boolean" && value == false)
         end
         arguments
       end

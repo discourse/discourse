@@ -1652,7 +1652,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
       expect(started).to be_empty
       expect(topic.reload.closed).to eq(false)
       expect(AiToolAction.last).to have_attributes(
-        tool_name: "close_topic",
+        tool_name: "discourse_set_topic_closed",
         tool_options: {
           "max_closes" => "1",
         },
