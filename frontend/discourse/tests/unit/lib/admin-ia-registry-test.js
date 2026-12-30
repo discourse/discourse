@@ -480,6 +480,17 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
+  test("All features lists Updates, without its cards on Site details", function (assert) {
+    const site = listedAdminIaSections({ admin: true }).find(
+      (s) => s.id === "site"
+    );
+    const ids = site.items.map((item) => item.id);
+
+    assert.true(ids.includes("updates"));
+    assert.false(ids.includes("whats-new"));
+    assert.false(ids.includes("upcoming-changes"));
+  });
+
   test("canOpenAdminPage", function (assert) {
     const moderator = { admin: false, moderator: true };
     const opens = (url) => canOpenAdminPage(url, moderator);

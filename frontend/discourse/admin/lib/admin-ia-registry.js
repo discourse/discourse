@@ -232,11 +232,17 @@ export function visibleAdminIaSections(user) {
 }
 
 // The sections All features lists: moderators reach their features through
-// Moderation only, so admins can point at one place.
+// Moderation only, so admins can point at one place. A shortcut within its own
+// section (What's new) is left out, as the feature it opens is listed too.
 export function listedAdminIaSections(user) {
-  const sections = visibleAdminIaSections(user).filter(
-    (section) => section.items.length
-  );
+  const sections = visibleAdminIaSections(user)
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) => !item.shortcut || item.canonicalSection
+      ),
+    }))
+    .filter((section) => section.items.length);
   return user?.admin
     ? sections
     : sections.filter((section) => section.id === MODERATION_SECTION);
