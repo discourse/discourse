@@ -466,6 +466,14 @@ RSpec.describe Chat::ChatController do
       expect(response.status).to eq(400)
     end
 
+    it "returns a 400 when a message id isn't a number" do
+      sign_in(user)
+
+      post "/chat/#{channel.id}/quote.json", params: { message_ids: [true] }, as: :json
+
+      expect(response.status).to eq(400)
+    end
+
     it "includes the thread's replies when only its first message is quoted" do
       channel.update!(threading_enabled: true)
       thread = Fabricate(:chat_thread, channel:, with_replies: 1)
