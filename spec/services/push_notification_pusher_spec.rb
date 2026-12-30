@@ -495,8 +495,9 @@ RSpec.describe PushNotificationPusher do
         )
       end
 
-      it "rejects subscriptions over the size limit" do
-        endpoint = "https://fcm.googleapis.com/fcm/send/#{"a" * PushSubscription::MAX_DATA_BYTES}"
+      it "rejects subscriptions over the size limit when stored as JSON" do
+        endpoint =
+          "https://fcm.googleapis.com/fcm/send/".ljust(PushSubscription::MAX_DATA_BYTES - 20, "a")
 
         expect { subscribe(endpoint) }.to raise_error(Discourse::InvalidParameters)
       end
