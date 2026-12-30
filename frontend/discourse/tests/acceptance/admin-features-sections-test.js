@@ -10,6 +10,9 @@ import {
 } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
+const groupHeading = (id) =>
+  `.sidebar-section-header-link[data-link-name='admin_ia_section_${id}']`;
+
 acceptance("Admin - features: sections and cards", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
   setupTabSettings(needs.hooks);
@@ -30,15 +33,10 @@ acceptance("Admin - features: sections and cards", function (needs) {
         .hasText(text);
     }
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_branding']")
-      .doesNotExist("Appearance's features are cards, not sidebar links");
-    assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_security']")
-      .doesNotExist("Security is a card on Advanced");
+      .dom(".sidebar-section-nested .sidebar-section-link")
+      .doesNotExist("the groups are closed on Home");
 
-    await click(
-      ".sidebar-section-link[data-link-name='admin_ia_section_members']"
-    );
+    await click(groupHeading("members"));
     assert.strictEqual(currentURL(), adminFeatureUrl("members"));
     assert.deepEqual(
       [...document.querySelectorAll(".admin-feature-list__section-title")].map(
@@ -53,13 +51,11 @@ acceptance("Admin - features: sections and cards", function (needs) {
       )
       .exists("a feature card under its heading");
 
-    await click(
-      ".sidebar-section-link[data-link-name='admin_ia_section_moderation']"
-    );
+    await click(groupHeading("moderation"));
     assert.strictEqual(currentURL(), adminFeatureUrl("moderation"));
     assert
       .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_section_moderation']"
+        ".sidebar-section-link[data-link-name='admin_ia_overview_moderation']"
       )
       .hasClass("active");
 
@@ -72,6 +68,63 @@ acceptance("Admin - features: sections and cards", function (needs) {
         /Admin\s*Moderation\s*Watched words/,
         "Admin › Moderation › Watched words"
       );
+  });
+
+  test("a group opens to a link per card, one group at a time", async function (assert) {
+    const openLinks = () =>
+      [
+        ...document.querySelectorAll(
+          ".sidebar-section-nested .sidebar-section-link"
+        ),
+      ].map((link) => link.textContent.trim());
+    const cards = () =>
+      [...document.querySelectorAll(".admin-feature-card__link")].map((card) =>
+        card.textContent.trim()
+      );
+
+    await visit(adminFeatureUrl("moderation"));
+    assert.deepEqual(openLinks(), ["Overview", ...cards()]);
+    assert.dom(groupHeading("moderation")).hasAria("expanded", "true");
+
+    await click(groupHeading("appearance"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("appearance"));
+    assert.deepEqual(openLinks(), ["Overview", ...cards()], "the other closed");
+    assert.dom(groupHeading("moderation")).hasAria("expanded", "false");
+
+    await visit(adminFeatureUrl("logo", "mobile"));
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_logo']")
+      .hasClass("active", "a feature's link is highlighted on its tabs");
+    assert.dom(groupHeading("appearance")).doesNotHaveClass("active");
+
+    await click(groupHeading("appearance"));
+    assert.strictEqual(
+      currentURL(),
+      adminFeatureUrl("logo", "mobile"),
+      "closing a group stays on the page"
+    );
+    assert.deepEqual(openLinks(), []);
+    assert
+      .dom(groupHeading("appearance"))
+      .hasClass("active", "the closed group shows where you are");
+
+    await visit(adminFeatureUrl("logo", "logo"));
+    assert.deepEqual(openLinks(), [], "stays closed on the group's pages");
+
+    await click(groupHeading("appearance"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("logo", "logo"));
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_logo']")
+      .hasClass("active", "opens again in place");
+
+    await click(groupHeading("appearance"));
+    await visit("/admin");
+    await click(groupHeading("appearance"));
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_overview_appearance']"
+      )
+      .hasClass("active", "open again after leaving it");
   });
 
   test("pinned links sit above the sections, outside any section header", async function (assert) {

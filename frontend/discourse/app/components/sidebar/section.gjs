@@ -9,6 +9,7 @@ import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { bind } from "discourse/lib/decorators";
+import { wantsNewWindow } from "discourse/lib/intercept-click";
 import {
   getSidebarSectionContentId,
   openSidebarContextMenu,
@@ -45,7 +46,13 @@ export default class SidebarSection extends Component {
   @service menu;
   @service router;
   @service sidebarState;
+  @service site;
 
+  /**
+   * What the reader last did to a section whose heading is a link:
+   * `{ open, current }`. It holds until they enter or leave the section.
+   */
+  @tracked headerLinkToggle;
   @tracked linkDropActive = false;
   @tracked linkDropIndex;
   @tracked linkDropLinkCount = 0;
@@ -97,6 +104,10 @@ export default class SidebarSection extends Component {
       return true;
     }
 
+    if (this.args.headerHref) {
+      return this.headerLinkExpanded;
+    }
+
     if (this.activeExpanded) {
       return true;
     }
@@ -107,11 +118,41 @@ export default class SidebarSection extends Component {
     );
   }
 
+  get headerLinkCurrent() {
+    return Boolean(this.args.headerCurrent);
+  }
+
+  /**
+   * A section whose heading is a link is open while you are in it, so opening
+   * another one closes it. Nothing is stored.
+   */
+  get headerLinkExpanded() {
+    return this.headerLinkToggle?.current === this.headerLinkCurrent
+      ? this.headerLinkToggle.open
+      : this.headerLinkCurrent;
+  }
+
+  // The heading stands in for the current page's link while that is hidden.
+  get headerLinkActive() {
+    return !this.displaySectionContent && this.isActive;
+  }
+
+  // On phones the sidebar is a menu that a link closes, so a heading there
+  // only opens and closes its section.
+  get headerLinkOnlyToggles() {
+    return (
+      this.site.mobileView || this.headerLinkCurrent || this.headerLinkExpanded
+    );
+  }
+
   get linkDropAtEnd() {
     return this.linkDropActive && this.linkDropIndex === this.linkDropLinkCount;
   }
 
   get headerCaretIcon() {
+    if (this.args.headerHref) {
+      return this.displaySectionContent ? "angle-up" : "angle-down";
+    }
     return this.displaySectionContent ? "angle-down" : "angle-right";
   }
 
@@ -148,6 +189,13 @@ export default class SidebarSection extends Component {
       return;
     }
 
+    if (this.args.headerHref) {
+      if (this.headerLinkToggle?.current !== this.headerLinkCurrent) {
+        this.headerLinkToggle = undefined;
+      }
+      return;
+    }
+
     this.activeExpanded = this.args.expandWhenActive && this.isActive;
   }
 
@@ -168,6 +216,19 @@ export default class SidebarSection extends Component {
     if (!event.key) {
       document.activeElement.blur();
     }
+  }
+
+  @action
+  clickHeaderLink(event) {
+    if (wantsNewWindow(event) || !this.headerLinkOnlyToggles) {
+      return;
+    }
+
+    event.preventDefault();
+    this.headerLinkToggle = {
+      open: !this.headerLinkExpanded,
+      current: this.headerLinkCurrent,
+    };
   }
 
   @action
@@ -376,8 +437,12 @@ export default class SidebarSection extends Component {
           >
             <SectionHeader
               @collapsable={{@collapsable}}
-              @isActive={{this.isActive}}
+              @href={{@headerHref}}
+              @isActive={{if @headerHref this.headerLinkActive this.isActive}}
               @isExpanded={{this.displaySectionContent}}
+              @keepOpen={{this.headerLinkOnlyToggles}}
+              @linkName={{@headerLinkName}}
+              @onLinkClick={{this.clickHeaderLink}}
               @sidebarSectionContentId={{this.sidebarSectionContentId}}
               @toggleSectionDisplay={{this.toggleSectionDisplay}}
             >

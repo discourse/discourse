@@ -5,7 +5,7 @@ import {
   settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
-import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
+import { setAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import PreloadStore from "discourse/lib/preload-store";
 import {
   addAdminFeature,

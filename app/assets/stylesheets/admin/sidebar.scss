@@ -3,12 +3,72 @@
   --d-sidebar-highlight-background: var(--token-color-surface-pressed);
   --d-sidebar-link-color: var(--token-color-text-default);
   --scrollbarThumbBg: var(--token-color-surface-pressed);
+}
 
-  // No background of its own, and each heading's caret after its text
-  // (PM 420271 post 238).
-  .sidebar-section-header.sidebar-section-header-collapsable {
+.admin-panel {
+  --d-sidebar-header-text-transform: none;
+  --d-sidebar-header-font-weight: var(--token-font-weight-regular);
+
+  .sidebar-section-wrapper {
+    border-bottom: 0;
+  }
+
+  > .sidebar-section-wrapper:not(:first-child) {
+    padding-block: 0;
+    margin-top: var(--space-4);
+  }
+
+  .sidebar-section-header {
+    font-size: var(--font-down-1-rem);
+    letter-spacing: normal;
+  }
+
+  .sidebar-section-nested {
+    padding-inline-start: 0;
+
+    .sidebar-section-header-wrapper {
+      padding-inline: 0;
+    }
+
+    .sidebar-section-content {
+      padding-inline-start: var(--space-3);
+      margin-block: var(--space-half) var(--space-2);
+    }
+
+    .sidebar-section-link {
+      font-size: var(--font-down-1-rem);
+    }
+  }
+
+  .sidebar-section-header-link {
+    height: 100%;
     flex-direction: row-reverse;
-    justify-content: flex-end;
+    justify-content: space-between;
+    padding-inline: var(--d-sidebar-row-horizontal-padding);
+    border-radius: var(--token-radius-normal);
+    font-size: var(--font-0);
+    color: var(--d-sidebar-link-color);
+
+    &:focus-visible {
+      background: var(--d-sidebar-highlight-background);
+      outline: none;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--d-sidebar-highlight-background);
+      }
+    }
+
+    &[aria-expanded="true"],
+    &.active {
+      font-weight: var(--d-sidebar-active-font-weight);
+    }
+
+    &.active {
+      background: var(--d-sidebar-active-background);
+      color: var(--d-sidebar-active-color);
+    }
   }
 }
 

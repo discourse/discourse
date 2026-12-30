@@ -20,6 +20,11 @@ export default class SidebarApiSection extends Component {
     return this.args.section.linkDropEnabled && !this.capabilities.touchFirst;
   }
 
+  // A section can opt out of collapsing in a panel whose sections collapse.
+  get collapsable() {
+    return this.args.section.collapsable ?? this.args.collapsable;
+  }
+
   get moreLinks() {
     return this.args.section.filteredMoreLinks ?? [];
   }
@@ -32,13 +37,16 @@ export default class SidebarApiSection extends Component {
     {{#if @section.filtered}}
       <Section
         @activeLink={{@section.activeLink}}
-        @collapsable={{@collapsable}}
+        @collapsable={{this.collapsable}}
         @collapsedByDefault={{@section.collapsedByDefault}}
         @displaySection={{@section.displaySection}}
         @expandWhenActive={{@expandWhenActive}}
         @headerActions={{@section.actions}}
         @headerActionsIcon={{@section.actionsIcon}}
         @headerActionsInline={{@section.actionsInline}}
+        @headerCurrent={{@section.headerCurrent}}
+        @headerHref={{@section.headerHref}}
+        @headerLinkName={{@section.headerLinkName}}
         @headerLinkText={{@section.text}}
         @headerLinkTitle={{@section.title}}
         @hideSectionHeader={{@section.hideSectionHeader}}

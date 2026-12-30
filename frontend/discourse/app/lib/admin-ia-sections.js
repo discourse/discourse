@@ -32,29 +32,29 @@ export const tabRoutes = (tabs) =>
     ),
   ].sort();
 
-// A tab that exists only while a setting is on (`requires_setting`), e.g.
-// Manage account's placeholder pages on a sandbox acting as hosted.
-export function settingAllows(tab) {
+// Tabs that exist only while a setting is on (`requires_setting`), like
+// today's sidebar links, or for what the current user is offered
+// (`requires_user`), like today's buttons.
+export function tabAvailable({ requiresSetting, requiresUser }) {
+  const allows = (service, name) =>
+    !name || Boolean(getOwnerWithFallback().lookup(service)?.[name]);
   return (
-    !tab.requiresSetting ||
-    Boolean(
-      getOwnerWithFallback().lookup("service:site-settings")?.[
-        tab.requiresSetting
-      ]
-    )
+    allows("service:site-settings", requiresSetting) &&
+    allows("service:current-user", requiresUser)
   );
 }
 
 // The tab a link to a feature opens, of those the site has.
 export function openingTabId(item) {
-  const tabs = (item.tabs ?? []).filter(settingAllows);
+  const tabs = (item.tabs ?? []).filter(tabAvailable);
   return (tabs.find((tab) => !tab.advanced) ?? tabs[0])?.id;
 }
 
 // What the sidebar needs of a feature: core's are highlighted on the routes
-// of their own tabs, plugins' features keep their tabs and plugin.
+// of their own tabs, plugins' features keep their tabs and plugin, shortcuts
+// where they lead.
 function navItem(item) {
-  if (item.plugin) {
+  if (item.plugin || item.shortcut) {
     return item;
   }
   const own = item.tabs.filter((tab) => !tab.plugin);
@@ -63,7 +63,7 @@ function navItem(item) {
     icon: item.icon,
     openingTab: openingTabId(item),
   };
-  if (!item.tabs.some(settingAllows)) {
+  if (!item.tabs.some(tabAvailable)) {
     nav.empty = true;
   }
   const routes = tabRoutes(own);
@@ -72,6 +72,9 @@ function navItem(item) {
   }
   if (item.moderator) {
     nav.moderator = true;
+  }
+  if (item.heading) {
+    nav.heading = item.heading;
   }
   // Tabs plugins add that open one of their pages for given models (Search ›
   // AI search): that page belongs to this feature.

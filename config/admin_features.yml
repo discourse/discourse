@@ -134,8 +134,8 @@ groups:
   - id: advanced
     entries:
       - section: advanced
-# The admin sidebar below Home and Favorites: collapsible headings, each
-# linking to groups' pages of cards. Moderators get their own trimmed list (admin-new-navigation.js).
+# The admin sidebar below Home and Favorites: headings, each with groups that
+# open to their page of cards (Overview) and a link per card. Moderators get their own trimmed list (admin-new-navigation.js).
 sidebar:
   - id: customize
     links:

@@ -99,7 +99,7 @@ acceptance("Admin - Home and Favorites", function (needs) {
       [tab("drafts", "two"), favorite(tab("writing")), "part of a page"],
       [tab("members"), favorite(tab("members")), "the page itself"],
       [tab("moderation"), favorite(tab("moderation")), "another page"],
-      [tab("fonts"), "admin_ia_section_appearance", "not only a filtered view"],
+      [tab("fonts"), "admin_ia_feature_fonts", "not only a filtered view"],
       ["/admin", "admin_ia_home", "in no favorite"],
     ]) {
       await visit(url);
@@ -118,9 +118,7 @@ acceptance("Admin - Home and Favorites", function (needs) {
       .dom(`.sidebar-section-link[data-link-name='admin_ia_favorite_${url}']`)
       .doesNotHaveClass("active");
     assert
-      .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
-      )
+      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_logo']")
       .hasClass("active");
   });
 

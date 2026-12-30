@@ -1,24 +1,30 @@
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
-import { adminIaGroups } from "discourse/lib/admin-ia-groups";
+import {
+  adminIaGroupParts,
+  adminIaGroups,
+} from "discourse/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
 import {
   MODERATION_SECTION,
   moderatorShortcuts,
 } from "discourse/lib/admin-ia-moderation";
 import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
+import { tabRouteLoaded } from "discourse/lib/admin-ia-routes";
 import {
+  adminIaCoreSections,
   adminIaHiddenItems,
   adminIaNavSidebar,
   findFeatureIn,
   isOffSectionPage,
   openingTabId,
-  settingAllows,
+  tabAvailable,
 } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { activeFavoriteUrl } from "discourse/lib/sidebar/admin-active-favorite";
 import {
   activeItemId,
+  activePage,
   activeSectionId,
 } from "discourse/lib/sidebar/admin-active-page";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
@@ -105,6 +111,25 @@ function featureLink(item) {
   };
 }
 
+// Whether a feature has a page to open: not while its tabs are switched off or
+// its plugin is.
+const opens = (tab) => tabRouteLoaded(tab) && tabAvailable(tab);
+const hasPage = (item) => !item.tabs?.length || item.tabs.some(opens);
+
+// The same for a card, which can be a shortcut.
+function hasCard(item) {
+  if (!item.shortcut) {
+    return hasPage(item);
+  }
+  const tabs = findFeatureIn(adminIaCoreSections(), item.canonicalItem)?.item
+    .tabs;
+  return Boolean(
+    item.canonicalTab
+      ? tabs?.some((tab) => tab.id === item.canonicalTab && opens(tab))
+      : tabs?.some(opens)
+  );
+}
+
 // What moderators get under Features. Moderation is their only section, so
 // it shows its features directly: its own, then the shortcuts to features
 // that live elsewhere (opening their home), minus what's already pinned or
@@ -126,7 +151,7 @@ export function moderatorFeatureLinks(router) {
     ]
       .filter(({ item }) => !pinned.has(item.canonicalItem ?? item.id))
       // A feature whose tabs are all switched off has no page
-      .filter(({ item }) => !item.tabs?.length || item.tabs.some(settingAllows))
+      .filter(({ item }) => hasPage(item))
       .map(({ item }) => ({
         ...featureLink(item),
         ...opensFeature(
@@ -137,25 +162,72 @@ export function moderatorFeatureLinks(router) {
   );
 }
 
-// A link to a group's page of cards, highlighted on the pages of its
-// sections and their features (but not on ones without a card there, e.g.
-// Support).
-function groupLink(router, sections, groupId) {
+// Where a card on a group's page leads: a shortcut's card (What's new) to its
+// tab. A card that is another section's feature (AI's Spam detection) is
+// highlighted there instead.
+function cardLink(item, sections, router) {
+  const link = featureLink(item);
+  if (!item.shortcut) {
+    return { ...link, ...opensFeature(item, router) };
+  }
+  const { canonicalItem, canonicalSection, canonicalTab } = item;
+  const feature = findFeatureIn(sections, canonicalItem)?.item;
+  const { href, currentWhen } = opensFeature(
+    {
+      ...feature,
+      id: canonicalItem,
+      openingTab: canonicalTab ?? feature?.openingTab,
+    },
+    router
+  );
+  return {
+    ...link,
+    href,
+    currentWhen: () =>
+      !canonicalSection &&
+      currentWhen() &&
+      (!canonicalTab || activePage(router.currentRoute).tabId === canonicalTab),
+  };
+}
+
+// A group under its heading: Overview (its page of cards), then a link per
+// card, in the page's order. It's current on the pages of its sections and
+// their features (but not on ones without a card there, e.g. Support).
+function groupSection(router, sections, groupId) {
   const group = adminIaGroups().find((g) => g.id === groupId);
   const section = sections.find((s) => s.id === groupId);
-  const ids = group?.entries.map((entry) => entry.section) ?? [];
-  if (!section || !ids.some((id) => hasCards(sections, id))) {
+  const cards = group
+    ? adminIaGroupParts(group, sections)
+        .flatMap((part) => part.items)
+        .filter(hasCard)
+    : [];
+  if (!section || !cards.some((item) => !item.shortcut)) {
     return;
   }
+  const ids = group.entries.map((entry) => entry.section);
+  const href = `/admin/features/${groupId}`;
+  const onPage = () => ids.includes(activeSectionId(router.currentRoute));
   return {
-    name: `admin_ia_section_${groupId}`,
-    route: "adminFeatures.item",
-    routeModels: [groupId],
+    name: groupId,
+    linkName: `admin_ia_section_${groupId}`,
     text: section.name,
-    icon: section.icon,
-    currentWhen: () =>
-      ids.includes(activeSectionId(router.currentRoute)) &&
-      !isOffSectionPage(activeItemId(router.currentRoute)),
+    href,
+    current: () =>
+      onPage() && !isOffSectionPage(activeItemId(router.currentRoute)),
+    links: [
+      // A group's only feature opens instead of a page of one card.
+      ...(cards.length > 1
+        ? [
+            {
+              name: `admin_ia_overview_${groupId}`,
+              text: i18n("admin.new_navigation.sidebar.overview"),
+              href,
+              currentWhen: () => onPage() && !activeItemId(router.currentRoute),
+            },
+          ]
+        : []),
+      ...cards.map((item) => cardLink(item, sections, router)),
+    ],
   };
 }
 
@@ -167,20 +239,13 @@ function headingSections(router) {
     .map((heading) => ({
       name: heading.id,
       text: i18n(`admin.new_navigation.sidebar.headings.${heading.id}`),
-      collapsedByDefault: false,
-      links: heading.links
-        .map((link) => groupLink(router, sections, link.group))
+      links: [],
+      groups: heading.links
+        .map((link) => groupSection(router, sections, link.group))
         .filter(Boolean),
     }))
-    .filter((section) => section.links.length);
+    .filter((section) => section.groups.length);
 }
-
-const hasCards = (sections, id) =>
-  sections
-    .find((s) => s.id === id)
-    ?.items.some(
-      (item) => !item.shortcut && !adminIaHiddenItems().includes(item.id)
-    );
 
 // Where `url` ends up when a favorite is dropped before the link at `index`
 // (undefined appends). Returns undefined when nothing moves.
@@ -211,7 +276,6 @@ function favoritesSection(favorites, activeUrl) {
     name: "favorites",
     text: i18n("admin.new_navigation.sidebar.favorites"),
     emptyStateComponent: FavoritesEmptyState,
-    collapsedByDefault: false,
     headerActions: [
       {
         id: "add_favorite_page",
@@ -269,15 +333,17 @@ export function newNavigationSections({
     favorites ? activeFavoriteUrl(favorites.pages, router) : undefined
   );
   const activeUrl = () => getValue(active);
+  const prepare = (section) => ({
+    ...section,
+    links: section.links
+      .map(withoutIcon)
+      .map((link) =>
+        section.name === "favorites" ? link : unlessFavorite(link, activeUrl)
+      ),
+    groups: section.groups?.map(prepare),
+  });
   return sidebarSections({ router, moderator, favorites, activeUrl }).map(
-    (section) => ({
-      ...section,
-      links: section.links
-        .map(withoutIcon)
-        .map((link) =>
-          section.name === "favorites" ? link : unlessFavorite(link, activeUrl)
-        ),
-    })
+    prepare
   );
 }
 
@@ -300,7 +366,6 @@ function sidebarSections({ router, moderator, favorites, activeUrl }) {
           {
             name: "features",
             text: i18n("admin.new_navigation.sidebar.features"),
-            collapsedByDefault: false,
             links: moderatorFeatureLinks(router),
           },
         ]

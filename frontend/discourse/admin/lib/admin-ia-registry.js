@@ -1,7 +1,6 @@
 // Spike: the admin IA registry: the features and tabs the server resolves
 // from the config/admin_features.yml files (core's and plugins'), as this
 // user can open them, named in their locale.
-import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminIaGroupCards,
   adminIaGroupParts,
@@ -19,14 +18,14 @@ import {
   moderatorOverview,
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
+import { tabRouteLoaded } from "discourse/lib/admin-ia-routes";
 import {
   adminIaCoreSections,
   adminIaHiddenItems,
   findFeatureIn,
   needsSetupFirst,
-  settingAllows,
+  tabAvailable,
 } from "discourse/lib/admin-ia-sections";
-import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
 import { i18n } from "discourse-i18n";
 
@@ -93,21 +92,6 @@ function withoutDeadShortcuts(sections) {
   }));
 }
 
-// Tabs that exist only while a setting is on (`requires_setting`), like
-// today's sidebar links, or for what the current user is offered
-// (`requires_user`), like today's buttons.
-function tabEnabled(tab) {
-  return (
-    settingAllows(tab) &&
-    (!tab.requiresUser ||
-      Boolean(
-        getOwnerWithFallback().lookup("service:current-user")?.[
-          tab.requiresUser
-        ]
-      ))
-  );
-}
-
 function withOverviewAccess(item) {
   return item.tabs?.some((tab) => tab.overview)
     ? {
@@ -123,7 +107,9 @@ function withoutUnloadedTabs(item) {
   return item.tabs
     ? {
         ...item,
-        tabs: item.tabs.filter((tab) => tabRouteLoaded(tab) && tabEnabled(tab)),
+        tabs: item.tabs.filter(
+          (tab) => tabRouteLoaded(tab) && tabAvailable(tab)
+        ),
       }
     : item;
 }

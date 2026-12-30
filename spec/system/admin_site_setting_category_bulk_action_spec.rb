@@ -17,10 +17,7 @@ describe "Admin Site Setting Category Bulk Action" do
     expect(banner).to be_visible
     expect(banner.element).to have_text("You have 1 unsaved change")
 
-    PageObjects::Components::NavigationMenu::Sidebar
-      .new
-      .find_section_link("admin_ia_section_community")
-      .click
+    find("[data-link-name='admin_ia_section_community']").click
 
     expect(settings_page).to have_current_path("/admin/features/notifications/settings")
 

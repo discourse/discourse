@@ -54,11 +54,7 @@ acceptance("Admin - features for moderators", function (needs) {
   test("shows only what moderators can use", async function (assert) {
     await visit(adminFeatureUrl("members"));
 
-    assert
-      .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
-      )
-      .doesNotExist();
+    assert.dom("[data-link-name='admin_ia_section_appearance']").doesNotExist();
     assert
       .dom(
         ".sidebar-section-link[data-link-name='admin_ia_feature_logs-and-screening']"

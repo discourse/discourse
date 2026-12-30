@@ -13,7 +13,7 @@ en:
               name: Sentiment analysis
               description: Track the mood of conversations over time.
             ai_overview:
-              name: Overview
+              name: Features
               description: 'Every AI feature at a glance: whether it''s on, and the agents and models it uses.'
             llms_and_usage:
               name: LLMs & usage

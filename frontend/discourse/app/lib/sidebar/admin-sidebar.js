@@ -1,6 +1,7 @@
 import { cached, tracked } from "@glimmer/tracking";
 import { waitForPromise } from "@ember/test-waiters";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
+import { setAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
 import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
@@ -9,7 +10,6 @@ import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
 import { getReviewBadgeText } from "discourse/lib/sidebar/helpers/review-badge-helper";
 import { ADMIN_PANEL } from "discourse/lib/sidebar/panels";
-import { stripDiscoursePrefix } from "discourse/lib/utilities";
 import I18n, { i18n } from "discourse-i18n";
 
 let additionalAdminSidebarSectionLinks = {};
@@ -88,12 +88,11 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get text() {
-    const text = this.adminSidebarNavLink.label
+    return this.adminSidebarNavLink.label
       ? i18n(this.adminSidebarNavLink.label, {
           translatedFallback: this.adminSidebarNavLink.text,
         })
       : this.adminSidebarNavLink.text;
-    return stripDiscoursePrefix(text);
   }
 
   get prefixType() {
@@ -232,6 +231,39 @@ function defineAdminSection(
       );
     }
 
+    // A heading's groups (Site details, Appearance), each a section of its own
+    get items() {
+      const links = this.links.map((link) => ({ type: "link", link }));
+      const groups = (this.adminNavSectionData.groups ?? []).map((group) => ({
+        type: "section",
+        section: defineAdminSection(
+          group,
+          this.adminSidebarStateManager,
+          router,
+          currentUser,
+          headerActionContext
+        ),
+      }));
+      return [...links, ...groups];
+    }
+
+    get collapsable() {
+      return Boolean(this.adminNavSectionData.href);
+    }
+
+    get headerHref() {
+      const { href } = this.adminNavSectionData;
+      return href && getURL(href);
+    }
+
+    get headerLinkName() {
+      return this.adminNavSectionData.linkName;
+    }
+
+    get headerCurrent() {
+      return this.adminNavSectionData.current?.();
+    }
+
     get displaySection() {
       return true;
     }
@@ -242,13 +274,6 @@ function defineAdminSection(
 
     get linkDropEnabled() {
       return Boolean(this.adminNavSectionData.onLinkMove);
-    }
-
-    get collapsedByDefault() {
-      if (this.adminNavSectionData.collapsedByDefault !== undefined) {
-        return this.adminNavSectionData.collapsedByDefault;
-      }
-      return this.adminNavSectionData.name !== "root";
     }
 
     get actionsIcon() {
@@ -393,6 +418,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     // Shown outside /admin too; the sections recompute when the data lands.
     loadAdminFeatureData().catch(() => {});
 
+    setAdminIaRouter(router);
     return newNavigationSections({
       router,
       moderator: !currentUser.admin,

@@ -1,5 +1,13 @@
 import { module, test } from "qunit";
-import { resetAdminIaCore } from "discourse/lib/admin-ia-sections";
+import {
+  findAdminIaPage,
+  shortcutPath,
+} from "discourse/admin/lib/admin-ia-registry";
+import { setAdminIaRouter } from "discourse/lib/admin-ia-routes";
+import {
+  openingTabId,
+  resetAdminIaCore,
+} from "discourse/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import {
   activeItemId,
@@ -291,15 +299,14 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "Dashboard is a Favorite (seeded)"
     );
     assert.deepEqual(
-      sections.slice(1).map((s) => [s.name, s.text, s.collapsedByDefault]),
+      sections.slice(1).map((s) => [s.name, s.text]),
       [
-        ["customize", "Customize", false],
-        ["manage", "Manage", false],
-      ],
-      "expanded until the admin collapses them"
+        ["customize", "Customize"],
+        ["manage", "Manage"],
+      ]
     );
     assert.deepEqual(
-      sections.slice(1).map((s) => s.links.map((l) => l.routeModels[0])),
+      sections.slice(1).map((s) => s.groups.map((g) => g.name)),
       [
         [
           "site",
@@ -312,59 +319,135 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       ],
       "pages of cards; without plugins: no AI, Monetization or Integrations"
     );
+    const links = sections.flatMap((s) => [
+      ...s.links,
+      ...(s.groups ?? []).flatMap((group) => group.links),
+    ]);
     assert.false(
-      sections
-        .flatMap((s) => s.links)
-        .some((l) =>
-          ["updates", "manage-account", "support", "automation"].includes(
-            l.routeModels?.[0]
-          )
-        ),
+      links.some((l) =>
+        ["updates", "manage-account", "support", "automation"].includes(
+          l.name.replace("admin_ia_feature_", "")
+        )
+      ),
       "Updates, Manage account and Support have no link of their own"
     );
     assert.false(
-      sections.flatMap((s) => s.links).some((l) => l.icon),
+      links.some((l) => l.icon),
       "links are text only; icons stay on the pages"
     );
   });
 
-  test("a group's link highlights on its sections' pages", function (assert) {
+  test("a group links to its overview, then to each of its cards", function (assert) {
+    addAdminFeature(chatFeature());
+    const groups = newNavigationSections({ router: {} }).flatMap(
+      (s) => s.groups ?? []
+    );
+
+    for (const group of groups) {
+      const page = findAdminIaPage(group.name);
+      const parts = page.parts.length ? page.parts : [page];
+      assert.deepEqual(
+        group.links.map((l) => [l.text, l.href]),
+        [
+          ["Overview", `/admin/features/${group.name}`],
+          ...parts
+            .flatMap((part) => part.items)
+            .map((item) => [
+              item.name,
+              item.shortcut
+                ? shortcutPath(item)
+                : `/admin/features/${item.id}/${openingTabId(item)}`,
+            ]),
+        ],
+        group.name
+      );
+    }
+  });
+
+  test("a group leaves out the features of a plugin that is off", function (assert) {
+    addAdminFeature({
+      section: "ai",
+      item: { id: "bot", name: "Bot", icon: "robot", plugin: "discourse-ai" },
+      tabs: [{ id: "agents", route: "aiAgents", plugin: "discourse-ai" }],
+    });
+    const groups = () =>
+      newNavigationSections({ router: {} })
+        .flatMap((s) => s.groups ?? [])
+        .map((group) => group.name);
+    assert.true(groups().includes("ai"));
+
+    setAdminIaRouter({
+      urlFor() {
+        throw new Error("no such route");
+      },
+    });
+    assert.false(groups().includes("ai"), "and a group without any");
+  });
+
+  test("a group is current on its sections' pages", function (assert) {
     const router = { currentRoute: route("adminEmojis.settings") };
     const link = (id) =>
       newNavigationSections({ router })
-        .flatMap((s) => s.links)
-        .find((l) => l.name === `admin_ia_section_${id}`);
+        .flatMap((s) => s.groups ?? [])
+        .find((group) => group.name === id);
     const feature = (item_id) => route("adminFeatures.item", { item_id });
 
     assert.true(
-      link("members").currentWhen(),
+      link("members").current(),
       "a page a feature covers, on a page's second part (Writing)"
     );
     router.currentRoute = feature("review");
-    assert.true(link("moderation").currentWhen(), "a section's feature");
-    assert.false(link("community").currentWhen());
+    assert.true(link("moderation").current(), "a section's feature");
+    assert.false(link("community").current());
     router.currentRoute = feature("dashboard");
-    assert.true(link("analytics").currentWhen(), "Dashboard is Analytics'");
+    assert.true(link("analytics").current(), "Dashboard is Analytics'");
     router.currentRoute = feature("user-defaults");
-    assert.true(link("members").currentWhen(), "Member experience");
+    assert.true(link("members").current(), "Member experience");
     router.currentRoute = feature("categories");
-    assert.true(link("community").currentWhen(), "Community");
+    assert.true(link("community").current(), "Community");
     router.currentRoute = feature("updates");
-    assert.true(link("site").currentWhen(), "What's new is on Site details");
+    assert.true(link("site").current(), "What's new is on Site details");
     router.currentRoute = feature("support");
-    assert.false(link("site").currentWhen(), "Support isn't");
+    assert.false(link("site").current(), "Support isn't");
+    router.currentRoute = feature("site");
+    assert.deepEqual(
+      link("site")
+        .links.filter((l) => l.currentWhen())
+        .map((l) => l.text),
+      ["Overview"]
+    );
+    router.currentRoute = route(
+      "adminFeatures.item.tab",
+      { tab_id: "what-s-new" },
+      feature("updates")
+    );
+    assert.deepEqual(
+      link("site")
+        .links.filter((l) => l.currentWhen())
+        .map((l) => l.text),
+      ["What's new"],
+      "only the shortcut to the open tab"
+    );
   });
 
-  test("Security is a card on Advanced, which highlights on its page", function (assert) {
+  test("Security is highlighted in Advanced", function (assert) {
     const router = {
       currentRoute: route("adminFeatures.item", { item_id: "security" }),
     };
-    const links = newNavigationSections({ router }).flatMap((s) => s.links);
-    const find = (name) => links.find((l) => l.name === name);
+    const groups = newNavigationSections({ router }).flatMap(
+      (s) => s.groups ?? []
+    );
+    const find = (id) => groups.find((group) => group.name === id);
 
-    assert.strictEqual(find("admin_ia_feature_security"), undefined);
-    assert.true(find("admin_ia_section_advanced").currentWhen());
-    assert.false(find("admin_ia_section_site").currentWhen());
+    assert.true(find("advanced").current());
+    assert.deepEqual(
+      groups
+        .flatMap((group) => group.links)
+        .filter((l) => l.currentWhen())
+        .map((l) => l.name),
+      ["admin_ia_feature_security"]
+    );
+    assert.false(find("site").current());
   });
 
   test("movedUrls", function (assert) {

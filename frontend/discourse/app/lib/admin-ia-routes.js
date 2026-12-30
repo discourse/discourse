@@ -1,6 +1,6 @@
 // Spike: tabs can name routes that aren't loaded, e.g. the admin pages of a
-// plugin that is turned off. The admin route hands over the router so the
-// registry can leave those tabs out instead of breaking every page that
+// plugin that is turned off. The sidebar and the admin route hand over the
+// router so both can leave those tabs out instead of breaking every page that
 // links to them.
 let routeLoaded = () => true;
 

@@ -9,12 +9,12 @@ import {
   tabSettings,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
+import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
+import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
 import {
   resetAdminIaRouter,
   setAdminIaRouter,
-} from "discourse/admin/lib/admin-ia-routes";
-import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
-import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/lib/admin-ia-routes";
 import {
   allToggleChanges,
   allToggleSettings,

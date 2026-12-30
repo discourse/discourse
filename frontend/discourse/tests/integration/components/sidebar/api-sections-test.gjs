@@ -128,6 +128,53 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
     );
   });
 
+  test("a section can opt out of collapsing", async function (assert) {
+    const Resources = section({
+      name: "resources",
+      text: "Resources",
+      links: [link("pages", "Pages")],
+      collapsedByDefault: true,
+    });
+    configurePanel(this.owner, [
+      class extends Resources {
+        collapsable = false;
+      },
+    ]);
+
+    await render(<template><ApiSections @collapsable={{true}} /></template>);
+
+    assert.dom(header("resources")).doesNotExist("no button in its heading");
+    assert.dom(".sidebar-section-link").hasText("Pages");
+  });
+
+  test("a section whose heading is a link", async function (assert) {
+    const Guides = section({
+      name: "guides",
+      text: "Guides",
+      links: [link("pages", "Pages", true)],
+    });
+    configurePanel(this.owner, [
+      class extends Guides {
+        headerHref = "#guides";
+        headerCurrent = true;
+      },
+    ]);
+    const heading = ".sidebar-section-header-link";
+
+    await render(<template><ApiSections @collapsable={{true}} /></template>);
+    assert.dom(heading).hasAttribute("href", "#guides");
+    assert.dom(heading).hasAria("expanded", "true", "open while you are in it");
+    assert.dom(heading).doesNotHaveClass("active");
+
+    await click(heading);
+    assert.dom(".sidebar-section-link").doesNotExist();
+    assert.dom(heading).hasAria("expanded", "false");
+    assert.dom(heading).hasClass("active", "stands in for the hidden link");
+
+    await click(heading);
+    assert.dom(".sidebar-section-link").exists();
+  });
+
   test("items take precedence over links", async function (assert) {
     configurePanel(this.owner, [
       section({

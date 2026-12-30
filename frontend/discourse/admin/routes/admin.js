@@ -8,9 +8,9 @@ import {
   embeddedTabUrl,
   isUnderHiddenTab,
 } from "discourse/admin/lib/admin-ia-feature-route";
-import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
+import { setAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";

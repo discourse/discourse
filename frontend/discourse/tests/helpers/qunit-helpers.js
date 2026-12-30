@@ -13,7 +13,6 @@ import { resetCache as resetOneboxCache } from "pretty-text/oneboxer";
 import QUnit, { module, test } from "qunit";
 import sinon from "sinon";
 import { resetAdminDashboardSections } from "discourse/admin/lib/admin-dashboard-sections";
-import { resetAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import { resetAdminReportRelatedItemsRenderers } from "discourse/admin/lib/admin-report-related-items";
 import { _resetOutletLayoutsForTesting } from "discourse/blocks/block-outlet";
 import { disableA11yLiveRegionDelaysInTests } from "discourse/components/a11y/live-regions";
@@ -43,6 +42,7 @@ import { resetDragAdoptionForTesting } from "discourse/lib/-internals/drag-and-d
 import { resetEscapeLayersForTesting } from "discourse/lib/-internals/escape-layer";
 import { resetAdminFeatureTabComponents } from "discourse/lib/admin-feature-tab-components";
 import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+import { resetAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import { resetAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { clearPluginHeaderActionComponents } from "discourse/lib/admin-plugin-header-actions";
 import { resetAdditionalReportModes } from "discourse/lib/admin-report-additional-modes";

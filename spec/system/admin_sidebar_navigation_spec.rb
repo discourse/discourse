@@ -14,6 +14,13 @@ describe "Admin | Sidebar Navigation" do
       .map { |link| link["data-list-item-name"] }
   end
 
+  def group_names(heading)
+    expect(page).to have_css(".sidebar-section[data-section-name='admin-#{heading}'] a")
+    page
+      .all(".sidebar-section[data-section-name='admin-#{heading}'] .sidebar-section-header-link")
+      .map { |link| link["data-link-name"] }
+  end
+
   def active_link(name) = ".sidebar-section-link[data-link-name='#{name}'].active"
 
   before do
@@ -22,7 +29,7 @@ describe "Admin | Sidebar Navigation" do
     sign_in(admin)
   end
 
-  it "switches between forum and admin sidebars, collapses sections, and highlights active links" do
+  it "switches between forum and admin sidebars, opens and closes groups, and highlights active links" do
     Discourse.plugins_by_name["discourse-workflows"]&.stubs(enabled?: false)
 
     {
@@ -32,11 +39,11 @@ describe "Admin | Sidebar Navigation" do
     }.each do |page_name, path|
       visit("/admin/config/customize/#{page_name}")
       expect(page).to have_current_path("/admin/features/#{path}")
-      expect(page).to have_css(active_link("admin_ia_section_appearance"))
+      expect(page).to have_css(active_link("admin_ia_feature_#{path[%r{[^/]+}]}"))
     end
 
     visit("/admin/all-settings")
-    expect(page).to have_css(active_link("admin_ia_section_advanced"))
+    expect(page).to have_css(active_link("admin_ia_feature_all-settings"))
 
     visit("/")
     expect(sidebar).to have_add_section_button
@@ -70,7 +77,7 @@ describe "Admin | Sidebar Navigation" do
         admin_ia_favorite_/admin/features/review/queue
       ],
     )
-    expect(link_names("customize")).to eq(
+    expect(group_names("customize")).to eq(
       %w[
         admin_ia_section_site
         admin_ia_section_appearance
@@ -79,7 +86,7 @@ describe "Admin | Sidebar Navigation" do
         admin_ia_section_members
       ],
     )
-    expect(link_names("manage")).to include(
+    expect(group_names("manage")).to include(
       "admin_ia_section_analytics",
       "admin_ia_section_moderation",
       "admin_ia_section_developers",
@@ -88,15 +95,17 @@ describe "Admin | Sidebar Navigation" do
     expect(page).to have_no_css(
       ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-link-prefix",
     )
-    expect(sidebar).to have_section_expanded("admin-customize")
     expect(page).to have_no_css(".sidebar-toggle-all-sections")
 
-    customize = ".sidebar-section[data-section-name='admin-customize'] .sidebar-section-header"
-    find(customize).click
-    expect(sidebar).to have_section_collapsed("admin-customize")
+    site = "[data-link-name='admin_ia_section_site']"
+    expect(page).to have_css("#{site}[aria-expanded='false']")
+    find(site).click
+    expect(page).to have_current_path("/admin/features/site")
+    expect(page).to have_css(active_link("admin_ia_overview_site"))
 
-    find(customize).click
-    expect(sidebar).to have_section_expanded("admin-customize")
+    find(site).click
+    expect(page).to have_css("#{site}.active[aria-expanded='false']")
+    expect(page).to have_current_path("/admin/features/site")
   end
 
   context "with subfolder" do
@@ -111,6 +120,15 @@ describe "Admin | Sidebar Navigation" do
   end
 
   context "when on mobile" do
+    it "opens a group's links without leaving the menu", mobile: true do
+      visit("/admin")
+      sidebar_dropdown.click
+      find("[data-link-name='admin_ia_section_appearance']").click
+      find(".sidebar-section-link[data-link-name='admin_ia_feature_logo']").click
+      expect(page).to have_current_path(%r{\A/admin/features/logo})
+      expect(page).to have_no_css(".sidebar-section-link")
+    end
+
     it "shows the admin sidebar links in the header-dropdown when navigating to an admin route and hides them when leaving",
        mobile: true do
       visit("/latest")
