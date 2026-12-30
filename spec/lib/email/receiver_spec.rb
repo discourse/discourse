@@ -68,6 +68,36 @@ RSpec.describe Email::Receiver do
     end
   end
 
+  it "ignores a forwarded email's recipients when they push the total over the limit" do
+    SiteSetting.email_in = true
+    SiteSetting.maximum_recipients_per_new_group_email = 3
+    group = Fabricate(:group, incoming_email: "team@bar.com")
+    addresses = Array.new(3) { |index| "recipient#{index}@example.com" }
+
+    mail = <<~EMAIL
+      From: sender@foo.com
+      To: #{group.incoming_email}
+      Subject: Fwd: Announcement
+      Date: Fri, 15 Jan 2016 00:12:43 +0100
+      Content-Type: text/plain
+
+      Please have a look at this.
+
+      ---------- Forwarded message ---------
+      From: author@foo.com
+      Date: Thu, 14 Jan 2016 00:12:43 +0100
+      Subject: Announcement
+      Cc: #{addresses.join(", ")}
+
+      This is the announcement.
+    EMAIL
+
+    topic = Email::Receiver.new(mail).process!.topic
+
+    expect(topic.allowed_users.map(&:email)).to contain_exactly("sender@foo.com")
+    expect(topic.incoming_email.first.cc_addresses).to be_blank
+  end
+
   context "when email is addressed to an automatic group" do
     let(:group) { Group.find(Group::AUTO_GROUPS[:moderators]) }
 

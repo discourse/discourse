@@ -96,6 +96,7 @@
     // so a call site's own width still wins.
     &:where(.--control:not(.--multiple)) {
       width: auto;
+      max-width: 100%;
     }
 
     &.--icon-only {
@@ -220,6 +221,7 @@
   }
 
   // A long value, count or chip name is cut short so it stays inside its field.
+  &__value,
   &__presentation,
   &__chips-summary,
   &__chip-label {

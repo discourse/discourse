@@ -26,6 +26,6 @@ class PushNotificationController < ApplicationController
   private
 
   def push_params
-    params.require(:subscription).permit(:endpoint, keys: %i[p256dh auth])
+    params.expect(subscription: [:endpoint, keys: %i[p256dh auth]])
   end
 end
