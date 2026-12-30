@@ -389,7 +389,7 @@ module Email
 
         mail[field].each do |address_field|
           address_field.decoded
-          recipients << address_field.address&.downcase
+          recipients << address_field.address.downcase if address_field.address
         end
       end
 
@@ -1878,9 +1878,9 @@ module Email
 
         mail_object[d].each do |address_field|
           address_field.decoded
-          email = address_field.address.downcase
+          email = address_field.address&.downcase
           display_name = address_field.display_name.try(:to_s)
-          next if !email.include?("@")
+          next if !email&.include?("@")
           next if !seen_emails.add?(email)
 
           if should_invite?(email)
