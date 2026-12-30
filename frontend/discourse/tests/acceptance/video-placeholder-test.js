@@ -1,5 +1,8 @@
-import { click, triggerEvent, visit } from "@ember/test-helpers";
+import { click, triggerEvent, visit, waitUntil } from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
+import topicFixtures from "discourse/tests/fixtures/topic";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Video Placeholder Test", function () {
@@ -94,5 +97,19 @@ acceptance("Video Placeholder Test", function () {
     assert
       .dom(".video-placeholder-wrapper .notice.error")
       .exists("An error message is displayed for an invalid URL");
+  });
+
+  test("uses the thumbnail URL as a single background image", async function (assert) {
+    const thumbnailSrc =
+      "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=#'),url('/images/other.png";
+    const topic = cloneJSON(topicFixtures["/t/54081.json"]);
+    topic.post_stream.posts[0].cooked = `<div class="video-placeholder-container" data-video-src="/uploads/video.mp4" data-thumbnail-src="${thumbnailSrc}"></div>`;
+    pretender.get("/t/54081.json", () => response(topic));
+
+    await visit("/t/54081");
+    const { style } = document.querySelector(".video-placeholder-container");
+    await waitUntil(() => style.backgroundImage);
+
+    assert.strictEqual(style.backgroundImage, `url("${thumbnailSrc}")`);
   });
 });
