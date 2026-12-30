@@ -36,7 +36,7 @@ class DiscourseEvents::Events::BuildSchemaMarkup
   end
 
   def can_see_first_post(guardian:, first_post:)
-    guardian.can_see?(first_post)
+    !first_post.hidden? || guardian.can_see?(first_post)
   end
 
   def fetch_event(first_post:)

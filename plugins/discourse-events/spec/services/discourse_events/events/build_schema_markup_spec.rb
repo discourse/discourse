@@ -50,20 +50,20 @@ RSpec.describe DiscourseEvents::Events::BuildSchemaMarkup do
       it { is_expected.to fail_a_policy(:can_see_topic) }
     end
 
-    context "when the user cannot see the hidden first post" do
-      let(:guardian) { Guardian.new }
-
-      before { topic.first_post.hide!(PostActionType.types[:spam]) }
-
-      it { is_expected.to fail_a_policy(:can_see_first_post) }
-    end
-
     context "when the topic has no first post" do
       fab!(:empty_topic, :topic)
 
       let(:topic_id) { empty_topic.id }
 
       it { is_expected.to fail_to_find_a_model(:first_post) }
+    end
+
+    context "when the user cannot see the hidden first post" do
+      let(:guardian) { Guardian.new }
+
+      before { topic.first_post.hide!(PostActionType.types[:spam]) }
+
+      it { is_expected.to fail_a_policy(:can_see_first_post) }
     end
 
     context "when the first post has no event" do
