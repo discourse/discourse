@@ -27,4 +27,10 @@ RSpec.describe Report do
     topic = policy.post.topic
     expect(report.data).to eq([{ topic_id: topic.id, user_id: user2.id }])
   end
+
+  it "excludes policies stored on system messages" do
+    policy.post.topic.update!(subtype: TopicSubtype.system_message)
+
+    expect(Report.find("unaccepted-policies").data).to be_empty
+  end
 end

@@ -3,6 +3,7 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { escapeExpression } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import PostPolicy from "../components/post-policy.gjs";
+import findPolicyElement from "../lib/find-policy-element.js";
 
 const SETTINGS = [
   { name: "groups" },
@@ -28,8 +29,6 @@ const SETTINGS = [
     camelName: "addUsersToGroup",
   },
 ];
-
-const EMBEDDED_CONTENT = "blockquote, .onebox, .chat-transcript";
 
 const PolicyWrapper = <template>
   <PostPolicy @policy={{@data.policy}} @post={{@data.post}} />
@@ -58,9 +57,7 @@ function _buildPolicyAttributes(policy) {
 }
 
 function attachPolicy(cooked, helper) {
-  const policy = [...cooked.querySelectorAll("div.policy")].find(
-    (element) => !element.closest(EMBEDDED_CONTENT)
-  );
+  const policy = findPolicyElement(cooked);
 
   if (!policy) {
     return;

@@ -87,12 +87,12 @@ after_initialize do
       merged_posts.find do |merged|
         DiscoursePolicy::PolicyMarkup.rendered_policies(merged.raw).any?
       end
-    next if source.blank? || post.wiki?
+    next if source.blank?
 
-    if source.post_policy && source.supports_policy?
+    if source.post_policy && [source, post].all? { |p| !p.wiki? && p.supports_policy? }
       source.post_policy.copy_to(post)
     else
-      PostPolicy.where(post:).destroy_all
+      DiscoursePolicy::PostPolicySync.clear(post)
     end
   end
 
@@ -115,6 +115,7 @@ after_initialize do
       JOIN posts p ON p.id = pp.post_id AND p.deleted_at is null AND NOT p.wiki
         AND p.user_id > 0 AND NOT p.via_email AND COALESCE(p.action_code, '') = ''
       JOIN topics t ON t.id = p.topic_id AND t.deleted_at is null
+        AND (p.post_number > 1 OR t.subtype IS DISTINCT FROM 'system_message')
       JOIN group_users gu ON gu.group_id = pg.group_id
       LEFT JOIN policy_users pu ON
         pu.user_id = gu.user_id AND

@@ -61,6 +61,7 @@ class PostPolicy < ActiveRecord::Base
       dup.update!(post: target_post, groups: groups)
       target_post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
       target_post.save_custom_fields
+      target_post.association(:post_policy).reset
     end
   end
 

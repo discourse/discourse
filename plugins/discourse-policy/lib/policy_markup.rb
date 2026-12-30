@@ -27,16 +27,12 @@ module DiscoursePolicy
     end
 
     def self.mentions_policy_for?(raw, group_names)
-      CGI
-        .unescapeHTML(raw.to_s)
-        .delete("\\")
-        .downcase
-        .each_line
-        .any? do |line|
-          _, tag, attributes = line.partition("[policy")
-          tag.present? &&
-            (group_names.map(&:downcase) - attributes.split(ATTRIBUTE_SEPARATORS)).empty?
-        end
+      raw.to_s.each_line.any? do |line|
+        text = CGI.unescapeHTML(line).scrub("").delete("\\").downcase
+        _, tag, attributes = text.partition("[policy")
+        tag.present? &&
+          (group_names.map(&:downcase) - attributes.split(ATTRIBUTE_SEPARATORS)).empty?
+      end
     end
   end
 end

@@ -165,21 +165,38 @@ acceptance("post", function (needs) {
     );
   });
 
-  test("a policy inside a quote stays plain content", async function (assert) {
+  test("a policy below a quoted one is the one offered and edited", async function (assert) {
+    updateCurrentUser({ can_create_policy: true });
     const topic = cloneJSON(topicFixtures["/t/130.json"]);
     const post = {
       ...cloneJSON(postFixtures["/posts/18"]),
       topic_id: topic.id,
       policy_can_accept: true,
-      cooked: `<blockquote><div class="policy" data-group="everyone">Quoted</div></blockquote><div class="policy" data-group="everyone">Real</div>`,
+      cooked: `<blockquote><div class="policy" data-group="everyone">Quoted</div></blockquote><div class="policy" data-groups="staff">Real</div>`,
+      raw: "> [policy group=everyone]\n> Quoted\n> [/policy]\n\n[policy groups=staff]\nReal\n[/policy]",
     };
     topic.post_stream = { posts: [post], stream: [post.id] };
     pretender.get("/t/130.json", () => response(topic));
+    pretender.get(`/posts/${post.id}`, () => response(post));
+    let savedRaw;
+    pretender.put(`/posts/${post.id}`, (request) => {
+      savedRaw = parsePostData(request.requestBody).post.raw;
+      return response({ post });
+    });
 
     await visit("/t/-/130");
 
     assert.dom("blockquote .btn-accept-policy").doesNotExist();
     assert.dom(".cooked > .policy .btn-accept-policy").exists();
+
+    await click(".edit-policy-settings-btn");
+    await fillIn(".policy-builder input[name='version']", "2");
+    await click(".policy-builder .btn-primary");
+
+    assert.strictEqual(
+      savedRaw,
+      '> [policy group=everyone]\n> Quoted\n> [/policy]\n\n[policy groups="staff" version="2" accept="Accept policy" revoke="Revoke policy"]\nReal\n[/policy]'
+    );
   });
 
   test("revoke a policy", async function (assert) {

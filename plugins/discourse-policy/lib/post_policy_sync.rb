@@ -13,6 +13,10 @@ module DiscoursePolicy
       new(post).reconcile(doc)
     end
 
+    def self.clear(post)
+      new(post).clear
+    end
+
     def initialize(post)
       @post = post
     end
@@ -20,10 +24,10 @@ module DiscoursePolicy
     def reconcile(doc)
       policy_node = PolicyMarkup.policy_nodes(doc).first
       post_policy = post.post_policy
-      return clear_policy if !eligible_post? || policy_node.blank? || post_policy.blank?
+      return clear if !eligible_post? || policy_node.blank? || post_policy.blank?
 
-      group_ids = extract_group_ids(policy_node)
-      return clear_policy if group_ids.empty? || (group_ids - post_policy.group_ids).any?
+      group_ids = post_policy.group_ids & extract_group_ids(policy_node)
+      return clear if group_ids.empty?
 
       post_policy.post_policy_groups.where.not(group_id: group_ids).destroy_all
       if post_policy.add_users_to_group != find_target_group(policy_node)&.id
@@ -35,7 +39,7 @@ module DiscoursePolicy
     end
 
     def call(previous_raw)
-      return clear_policy unless eligible_post?
+      return clear unless eligible_post?
 
       editor = post.acting_user
       return if !allowed_user?(editor)
@@ -43,12 +47,22 @@ module DiscoursePolicy
       policy_node = PolicyMarkup.submitted_policy(post.raw)
       return if policy_node.blank?
 
-      new_group_ids = extract_group_ids(policy_node)
-      return clear_policy if new_group_ids.empty?
-
       existing_policy = post.post_policy
       existing_ids = existing_policy ? existing_policy.post_policy_groups.pluck(:group_id) : []
+      new_group_ids = extract_group_ids(policy_node)
       add_to_group = find_target_group(policy_node)
+
+      added_group_names = Group.where(id: new_group_ids - existing_ids).pluck(:name)
+      if add_to_group && add_to_group.id != existing_policy&.add_users_to_group
+        added_group_names << add_to_group.name
+      end
+
+      if !new_text?(added_group_names, previous_raw)
+        new_group_ids &= existing_ids
+        add_to_group = nil if add_to_group&.id != existing_policy&.add_users_to_group
+      end
+      return clear if new_group_ids.empty?
+
       author_can_manage_target = can_manage_group?(post.user, add_to_group)
       editor_can_manage_target =
         editor == post.user ? author_can_manage_target : can_manage_group?(editor, add_to_group)
@@ -56,12 +70,8 @@ module DiscoursePolicy
       grant_changed =
         existing_policy.nil? || desired_add_users_to_group != existing_policy.add_users_to_group ||
           new_group_ids.sort != existing_ids.sort
-      grant_widened =
-        (new_group_ids - existing_ids).any? ||
-          [nil, existing_policy&.add_users_to_group].exclude?(desired_add_users_to_group)
 
       return if grant_changed && author_can_manage_target && !editor_can_manage_target
-      return if grant_widened && !new_text?(policy_node, previous_raw)
 
       post_policy = existing_policy || post.build_post_policy
       new_relations = build_group_relations(post_policy:, new_group_ids:, existing_ids:)
@@ -90,6 +100,17 @@ module DiscoursePolicy
       end
     end
 
+    def clear
+      return if post.blank?
+
+      if post.custom_fields[DiscoursePolicy::HAS_POLICY] || post.post_policy&.persisted?
+        post.custom_fields.delete(DiscoursePolicy::HAS_POLICY)
+        post.save_custom_fields
+        PostPolicy.where(post_id: post.id).destroy_all
+        post.association(:post_policy).reset
+      end
+    end
+
     private
 
     attr_reader :post
@@ -106,11 +127,9 @@ module DiscoursePolicy
       user.present? && group.present? && user.guardian.can_edit_group?(group)
     end
 
-    def new_text?(policy_node, previous_raw)
-      group_names = [*extract_group_names(policy_node), policy_node["data-add-users-to-group"]]
-
+    def new_text?(added_group_names, previous_raw)
       !PolicyMarkup.quotes_others?(post.raw) &&
-        !PolicyMarkup.mentions_policy_for?(previous_raw, group_names.compact_blank)
+        !PolicyMarkup.mentions_policy_for?(previous_raw, added_group_names)
     end
 
     def extract_group_names(policy_node)
@@ -192,17 +211,6 @@ module DiscoursePolicy
     def apply_reminder(post_policy:, policy_node:)
       post_policy.reminder = policy_node["data-reminder"].presence
       post_policy.last_reminded_at ||= Time.zone.now if post_policy.reminder
-    end
-
-    def clear_policy
-      return if post.blank?
-
-      if post.custom_fields[DiscoursePolicy::HAS_POLICY] || post.post_policy&.persisted?
-        post.custom_fields.delete(DiscoursePolicy::HAS_POLICY)
-        post.save_custom_fields
-        PostPolicy.where(post_id: post.id).destroy_all
-        post.association(:post_policy).reset
-      end
     end
   end
 end

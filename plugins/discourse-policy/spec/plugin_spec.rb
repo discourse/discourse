@@ -105,6 +105,15 @@ describe DiscoursePolicy do
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
+      it "ignores a policy nobody submitted when it also names an unknown group" do
+        raw = policy_raw.sub("group=#{group.name}", "groups=\"#{group.name}, unknown\"")
+        post = create_post(user: moderator, raw:)
+
+        post.revise(moderator, { raw: "#{raw}\nMore text" }, user_submitted: true)
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
       it "ignores a policy hidden in an HTML comment" do
         post = create_post(user: moderator, user_submitted: true, raw: <<~MD)
           <!--
@@ -129,6 +138,16 @@ describe DiscoursePolicy do
         )
 
         expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "keeps the policy when a group it names is created later" do
+        raw = policy_raw.sub("group=#{group.name}", "groups=#{group.name},created_later")
+        post = create_post(user: moderator, raw:, user_submitted: true)
+        Fabricate(:group, name: "created_later")
+
+        post.rebake!
+
+        expect(post.reload.post_policy.groups).to contain_exactly(group)
       end
 
       it "clears renewal and reminder settings removed from the policy" do
@@ -160,9 +179,13 @@ describe DiscoursePolicy do
             skip_validations: true,
           )
 
+        Jobs.run_later!
         PostMerger.new(moderator, [ignored, post]).merge
 
-        expect(PostPolicy.exists?(post: post)).to eq(false)
+        expect(Post.find(post.id)).to have_attributes(
+          post_policy: nil,
+          custom_fields: exclude(DiscoursePolicy::HAS_POLICY),
+        )
       end
 
       it "ignores a new policy submitted with a quote or chat transcript" do
