@@ -207,7 +207,8 @@ class PushNotificationPusher
 
   def self.valid_subscription?(push_params)
     values = [push_params[:endpoint], *push_params[:keys]&.values]
-    values.all?(String) && values.sum(&:bytesize) <= PushSubscription::MAX_DATA_BYTES
+    values.all?(String) && values.sum(&:bytesize) <= PushSubscription::MAX_DATA_BYTES &&
+      push_params.to_json.bytesize <= PushSubscription::MAX_DATA_BYTES
   end
 
   def self.get_badge
