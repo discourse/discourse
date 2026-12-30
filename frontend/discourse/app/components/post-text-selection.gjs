@@ -262,15 +262,19 @@ export default class PostTextSelection extends Component {
       return;
     }
 
+    const selection = window.getSelection();
+
+    if (selection.isCollapsed) {
+      return;
+    }
+
     // ensures triple click selection works
     if (range.endContainer?.classList?.contains?.("cooked-selection-barrier")) {
       range.setEndBefore(range.endContainer);
       return; // we changed the range here, so we want to go through the selection change handler again
     }
 
-    const selection = window.getSelection();
-
-    if (selection.isCollapsed || !selection.toString().trim().length) {
+    if (!selection.toString().trim().length) {
       return;
     }
 
