@@ -591,13 +591,13 @@ module Chat
     private_class_method :serialize_message_for_unread_tracking
 
     def self.audience(channel)
+      users = MessageBus.audience(:user, any_of: channel.allowed_user_ids.to_a)
+      return users if channel.direct_message_channel?
+
       chat_users = MessageBus.audience(:group, any_of: Chat.message_bus_allowed_group_ids)
 
       if channel.read_restricted?
-        chat_users.and(:group, any_of: channel.allowed_group_ids.to_a).or(
-          :user,
-          any_of: channel.allowed_user_ids.to_a,
-        )
+        chat_users.and(:group, any_of: channel.allowed_group_ids.to_a).or(users)
       elsif Chat.anonymous_public_channel_access_allowed?
         MessageBus.audience(:everyone)
       else

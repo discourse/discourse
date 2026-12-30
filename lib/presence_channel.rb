@@ -138,6 +138,7 @@ class PresenceChannel
   def can_view?(user_id: nil, group_ids: nil)
     return true if config.public
     return false if user_id.nil?
+    return true if config.audience.include?(user: user_id)
 
     group_ids ||= GroupUser.where(user_id: user_id).pluck("group_id")
     # `everyone` (0) and `logged_in_users` (5) are pseudogroups with no
@@ -266,7 +267,7 @@ class PresenceChannel
     config_cache_keys =
       PresenceChannel
         .redis
-        .scan_each(match: Discourse.redis.namespace_key("_presence_*_config"))
+        .scan_each(match: Discourse.redis.namespace_key("_presence_*_config_v2"))
         .to_a
     PresenceChannel.redis.del(*config_cache_keys) if config_cache_keys.present?
   end
