@@ -147,6 +147,8 @@ class DiscoursePluginRegistry
 
   define_filtered_register :post_strippers
 
+  define_filtered_register :cooked_post_validators
+
   define_filtered_register :problem_checks
 
   define_filtered_register :flag_applies_to_types

@@ -63,13 +63,10 @@ after_initialize do
 
   topic_view_post_custom_fields_allowlister { [DiscoursePolicy::HAS_POLICY] }
 
-  validate(:post, :validate_policy) do
-    return unless raw_changed? || wiki_changed?
+  validate_cooked_post { |post, doc| DiscoursePolicy::PostValidator.new(post, doc).validate_post }
 
-    validator = DiscoursePolicy::PostValidator.new(self)
-    return unless validator.validate_post
-
-    true
+  validate(:post, :validate_policy_wiki) do
+    DiscoursePolicy::PostValidator.new(self).validate_post if wiki_changed? && !raw_changed?
   end
 
   on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.call(doc:, post:) }

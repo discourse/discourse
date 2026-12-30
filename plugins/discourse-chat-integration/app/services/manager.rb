@@ -43,7 +43,7 @@ module DiscourseChatIntegration
         end
 
         # If groups are mentioned, check for any matching rules and append them
-        mentions = post.raw_mentions
+        mentions = post.cooked_mentions
         if mentions && mentions.length > 0
           groups = Group.where("LOWER(name) IN (?)", mentions)
           if groups.exists?

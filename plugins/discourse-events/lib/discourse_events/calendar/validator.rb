@@ -3,12 +3,13 @@
 module DiscourseEvents
   module Calendar
     class Validator
-      def initialize(post)
+      def initialize(post, doc)
         @post = post
+        @doc = doc
       end
 
       def validate_calendar
-        extracted_calendars = DiscourseEvents::Calendar::Extractor.extract(@post)
+        extracted_calendars = DiscourseEvents::Calendar::Extractor.extract(@doc)
 
         return false if extracted_calendars.count == 0
 

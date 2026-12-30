@@ -2,15 +2,14 @@
 
 module DiscoursePolicy
   class PostValidator
-    def initialize(post)
+    def initialize(post, doc = post.post_analyzer.doc_without_oneboxes)
       @post = post
+      @doc = doc
     end
 
     def validate_post
-      new_raw = @post.raw
-
-      old_policies = extract_policies(@post.cooked)
-      new_policies = extract_policies(PrettyText.cook(new_raw, {}))
+      old_policies = extract_policies(Nokogiri::HTML5.fragment(@post.cooked.to_s))
+      new_policies = extract_policies(@doc)
 
       if @post.wiki? && new_policies.present?
         @post.errors.add(:base, I18n.t("discourse_policy.errors.policy_cannot_be_wiki"))
@@ -30,14 +29,8 @@ module DiscoursePolicy
 
     private
 
-    def extract_policies(cooked)
-      return [] if cooked.blank?
-
-      Nokogiri::HTML5
-        .fragment(cooked)
-        .css("div.policy")
-        .reject { |p| p.ancestors("blockquote").any? }
-        .map(&:to_html)
+    def extract_policies(doc)
+      doc.css("div.policy").reject { |p| p.ancestors("blockquote").any? }.map(&:to_html)
     end
 
     def acting_user_can_manage_target_groups?(old_policies, new_policies)

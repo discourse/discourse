@@ -707,11 +707,8 @@ after_initialize do
     DiscourseEvents::Calendar::Event.where(post_id: post.id).destroy_all
   end
 
-  validate(:post, :validate_calendar) do |force = nil|
-    return unless raw_changed? || force
-
-    validator = DiscourseEvents::Calendar::Validator.new(self)
-    validator.validate_calendar
+  validate_cooked_post do |post, doc|
+    DiscourseEvents::Calendar::Validator.new(post, doc).validate_calendar
   end
 
   validate(:post, :validate_event) do |force = nil|

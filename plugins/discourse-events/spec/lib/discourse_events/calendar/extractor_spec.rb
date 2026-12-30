@@ -15,6 +15,45 @@ describe DiscourseEvents::Calendar::Extractor do
     )
   end
 
+  # Core cooks to validate, to save and to post-process
+  it "does not cook posts without a calendar" do
+    allow(PrettyText).to receive(:cook).and_call_original
+
+    create_post(raw: "No events here")
+
+    expect(PrettyText).to have_received(:cook)
+      .with(start_with("No events here"), any_args)
+      .exactly(3)
+      .times
+  end
+
+  context "when a onebox contains a calendar" do
+    before do
+      onebox = '<div class="calendar" data-calendar-type="static"></div>'
+      Oneboxer.stubs(:cached_onebox).returns(onebox)
+      Oneboxer.stubs(:onebox).returns(onebox)
+    end
+
+    it "keeps the calendar of the post" do
+      post = create_post(raw: "#{raw}\n\nhttps://example.com/calendar")
+
+      expect(post.reload.cooked).to include('data-calendar-type="static"')
+      expect(post.custom_fields[DiscourseEvents::CALENDAR_CUSTOM_FIELD]).to eq("dynamic")
+
+      PostDestroyer.new(Discourse.system_user, post, context: "test").destroy
+      PostDestroyer.new(Discourse.system_user, post.reload, context: "test").recover
+
+      expect(post.reload.custom_fields[DiscourseEvents::CALENDAR_CUSTOM_FIELD]).to eq("dynamic")
+    end
+
+    it "does not add a calendar to a post without one" do
+      post = create_post(raw: "https://example.com/calendar")
+
+      expect(post.reload.cooked).to include('data-calendar-type="static"')
+      expect(post.custom_fields).not_to include(DiscourseEvents::CALENDAR_CUSTOM_FIELD)
+    end
+  end
+
   it "adds an entry with a single date event" do
     post =
       create_post(
