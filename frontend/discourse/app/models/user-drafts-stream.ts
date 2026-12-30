@@ -27,6 +27,7 @@ export default class UserDraftsStream extends RestModel {
   loading = false;
   hasMore = false;
   discarded = false;
+  retentionEnabled = false;
 
   content: UserDraft[] | null = null;
 
@@ -74,6 +75,7 @@ export default class UserDraftsStream extends RestModel {
           result:
             | {
                 drafts?: WireDraft[];
+                retention_enabled?: boolean;
                 discarded_drafts?: WireDraft[];
                 categories?: Parameters<Site["updateCategory"]>[0][];
               }
@@ -91,7 +93,10 @@ export default class UserDraftsStream extends RestModel {
             Site.current().updateCategory(category)
           );
 
-          this.set("hasMore", drafts.length >= this.limit);
+          this.setProperties({
+            hasMore: drafts.length >= this.limit,
+            retentionEnabled: result?.retention_enabled ?? false,
+          });
 
           // Each wire object is mutated in place: parse data first, then hydrate its derived fields.
           const promises = (drafts as unknown as UserDraftFields[]).map(

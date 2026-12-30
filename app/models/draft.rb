@@ -177,6 +177,12 @@ class Draft < ActiveRecord::Base
     discard!(user.id, { key => sequence }, permanent: permanent)
   end
 
+  def self.retention_enabled?
+    # Until the post-deploy migration drops the full index, discarded keys still collide.
+    SiteSetting.discarded_drafts_retention_days > 0 &&
+      DB.query_single("SELECT to_regclass('index_drafts_on_user_id_and_draft_key') IS NULL").first
+  end
+
   def self.discard!(user_id, sequences, permanent: false)
     deleted_count =
       Draft.transaction do
@@ -193,11 +199,7 @@ class Draft < ActiveRecord::Base
         end
         next 0 if drafts.empty?
 
-        # Until the post-deploy migration drops the full index, discarded keys still collide.
-        permanent ||=
-          DB.query_single(
-            "SELECT to_regclass('index_drafts_on_user_id_and_draft_key') IS NOT NULL",
-          ).first
+        permanent ||= !retention_enabled?
         recoverable, disposable = permanent ? [[], drafts] : drafts.partition(&:recoverable?)
 
         if recoverable.any?

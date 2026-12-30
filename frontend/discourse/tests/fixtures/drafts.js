@@ -5,6 +5,7 @@
  */
 const draftsFixtures = {
   "/drafts.json": {
+    retention_enabled: true,
     drafts: [
       {
         id: 1,

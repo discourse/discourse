@@ -929,6 +929,7 @@ en:
       delete_permanently_confirmation: "Delete this draft permanently? This can’t be undone."
       discarded:
         title: "Recently discarded"
+        restored: "You can find your restored draft in Drafts."
         back: "Back to drafts"
         description:
           one: "Discarded drafts are kept for %{count} day before they are deleted permanently."

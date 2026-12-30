@@ -23,6 +23,7 @@ export default class UserStreamComponent extends Component {
   @service composer;
   @service router;
   @service siteSettings;
+  @service toasts;
 
   bulkSelectHelper = new PostBulkSelectHelper(this);
 
@@ -85,7 +86,9 @@ export default class UserStreamComponent extends Component {
 
   get restorableHint() {
     const count = this.siteSettings.discarded_drafts_retention_days;
-    return count ? i18n("drafts.discarded.restore_hint", { count }) : null;
+    return this.args.stream.retentionEnabled && count
+      ? i18n("drafts.discarded.restore_hint", { count })
+      : null;
   }
 
   @action
@@ -116,6 +119,7 @@ export default class UserStreamComponent extends Component {
         return;
       }
 
+      const previousComposer = this.composer.model;
       try {
         draftData = await Draft.restoreDiscarded(item.id);
       } catch (error) {
@@ -123,6 +127,17 @@ export default class UserStreamComponent extends Component {
         return;
       }
       this.args.stream.remove(item);
+
+      if (
+        this.composer.model !== previousComposer ||
+        this.composer.model?.anyDirty
+      ) {
+        this.toasts.success({
+          duration: "short",
+          data: { message: i18n("drafts.discarded.restored") },
+        });
+        return;
+      }
     }
 
     if (this.composer.get("model.viewOpen")) {

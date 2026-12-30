@@ -18,7 +18,10 @@ class DraftsController < ApplicationController
         limit: fetch_limit_from_params(default: nil, max: INDEX_LIMIT),
       )
 
-    response = { drafts: serialize_data(stream, DraftSerializer) }
+    response = {
+      drafts: serialize_data(stream, DraftSerializer),
+      retention_enabled: Draft.retention_enabled?,
+    }
 
     if guardian.can_lazy_load_categories?
       category_ids = stream.map { |draft| draft.topic&.category_id }.compact.uniq
@@ -74,11 +77,13 @@ class DraftsController < ApplicationController
         )
       rescue Draft::OutOfSequence
         begin
+          # A restore after this read must invalidate the retry, not supply its sequence.
+          retry_sequence = DraftSequence.current(current_user, params[:draft_key])
           if !Draft.live.exists?(user_id: current_user.id, draft_key: params[:draft_key])
             Draft.set(
               current_user,
               params[:draft_key],
-              DraftSequence.current(current_user, params[:draft_key]),
+              retry_sequence,
               params[:data],
               params[:owner],
             )

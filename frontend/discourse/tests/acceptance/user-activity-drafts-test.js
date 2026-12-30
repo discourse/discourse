@@ -1,12 +1,13 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import draftsFixtures from "discourse/tests/fixtures/drafts";
 import { acceptance } from "../helpers/qunit-helpers.js";
 
 acceptance("User Activity / Drafts - empty state", function (needs) {
   needs.user();
 
   needs.pretender((server, helper) => {
-    const emptyResponse = { drafts: [] };
+    const emptyResponse = { drafts: [], retention_enabled: true };
 
     server.get("/drafts.json", () => {
       return helper.response(emptyResponse);
@@ -35,6 +36,28 @@ acceptance("User Activity / Drafts - retention disabled", function (needs) {
   });
 });
 
+acceptance("User Activity / Drafts - retention unavailable", function (needs) {
+  needs.user();
+  needs.settings({ discarded_drafts_retention_days: 7 });
+
+  needs.pretender((server, helper) => {
+    server.get("/drafts.json", () =>
+      helper.response({
+        ...structuredClone(draftsFixtures["/drafts.json"]),
+        retention_enabled: false,
+      })
+    );
+  });
+
+  test("does not promise recovery when the server cannot retain drafts", async function (assert) {
+    await visit("/u/eviltrout/activity/drafts");
+    assert.dom(".user-drafts-header").doesNotExist();
+    await click(".user-stream-item:first-child .remove-draft");
+    assert.dom(".dialog-header").exists();
+    assert.dom(".dialog-body").doesNotExist();
+  });
+});
+
 acceptance("User Activity / Drafts - visiting another user", function (needs) {
   const currentUser = "eviltrout";
   const anotherUser = "charlie";
@@ -59,6 +82,7 @@ acceptance("User Activity / Drafts - not signed in", function () {
 acceptance("User Activity / Drafts - discarded", function (needs) {
   needs.user();
 
+  let duringRestore;
   let restored = false;
   let deleted = false;
 
@@ -81,6 +105,7 @@ acceptance("User Activity / Drafts - discarded", function (needs) {
     );
 
     server.put("/discarded_drafts/42/restore.json", () => {
+      duringRestore?.();
       restored = true;
       return helper.response({
         draft: JSON.stringify({
@@ -99,6 +124,7 @@ acceptance("User Activity / Drafts - discarded", function (needs) {
   });
 
   needs.hooks.beforeEach(() => {
+    duringRestore = null;
     restored = false;
     deleted = false;
   });
@@ -119,6 +145,23 @@ acceptance("User Activity / Drafts - discarded", function (needs) {
     assert.true(restored, "restores the draft on the server");
     assert.dom(".user-stream-item").doesNotExist();
     assert.dom("#reply-control .d-editor-input").hasValue("Long content");
+  });
+
+  test("keeps edits made while the restore request is in flight", async function (assert) {
+    await visit("/u/eviltrout/activity/drafts/discarded");
+    const composer = this.owner.lookup("service:composer");
+    await composer.open({
+      action: "createTopic",
+      draftKey: "new_topic_2",
+      draftSequence: 0,
+    });
+    duringRestore = () => composer.model.set("reply", "Work in progress");
+
+    await click(".restore-draft");
+
+    assert.true(restored);
+    assert.dom(".restore-draft").doesNotExist();
+    assert.dom("#reply-control .d-editor-input").hasValue("Work in progress");
   });
 
   test("cancelling a restore keeps the current edits and the discarded draft", async function (assert) {

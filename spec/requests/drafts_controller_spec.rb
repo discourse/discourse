@@ -15,6 +15,19 @@ RSpec.describe DraftsController do
       include_examples "invalid limit params", "/drafts.json", described_class::INDEX_LIMIT
     end
 
+    it "reports retention as unavailable until the full index is dropped" do
+      sign_in(user)
+      SiteSetting.discarded_drafts_retention_days = 7
+      get "/drafts.json"
+      expect(response.parsed_body["retention_enabled"]).to be(true)
+
+      DB.exec(
+        "CREATE UNIQUE INDEX index_drafts_on_user_id_and_draft_key ON drafts (user_id, draft_key)",
+      )
+      get "/drafts.json"
+      expect(response.parsed_body["retention_enabled"]).to be(false)
+    end
+
     it "returns correct stream length after adding a draft" do
       sign_in(user)
       Draft.set(user, "xxx", 0, "{}")
@@ -135,6 +148,30 @@ RSpec.describe DraftsController do
 
       expect(response.status).to eq(200)
       expect(Draft.get(user, "xyz", 0)).to eq(%q({"my":"data"}))
+    end
+
+    it "rejects a stale save when a draft is restored during the retry" do
+      sign_in(user)
+      key = "new_topic_1"
+      content = { reply: "restored text" }.to_json
+      stale = { reply: "old text" }.to_json
+      Draft.set(user, key, 0, stale)
+      sequence = Draft.set(user, key, 0, content)
+      Draft.clear(user, key, sequence)
+      discarded = Draft.discarded.find_by!(user: user, draft_key: key)
+      allow(DraftSequence).to receive(:current).and_call_original
+      allow(DraftSequence).to receive(:current).with(
+        user,
+        key,
+      ).and_wrap_original do |original, *args|
+        discarded.restore!
+        original.call(*args)
+      end
+
+      post "/drafts.json", params: { draft_key: key, sequence: 0, data: stale }
+
+      expect(response.status).to eq(409)
+      expect(Draft.get(user, key, discarded.sequence)).to eq(content)
     end
 
     it "triggers a draft_saved event" do
