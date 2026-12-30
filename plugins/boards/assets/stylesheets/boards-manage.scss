@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .discourse-boards-editable-title {
   display: flex;
   align-items: center;
@@ -121,6 +123,10 @@
 .discourse-boards-card-detail-modal {
   --modal-max-width: 50ch;
 
+  &.--with-attachments {
+    --modal-max-width: 56rem;
+  }
+
   &.--read-only .d-modal__title {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -128,6 +134,18 @@
 
   &.--header-only .d-modal__header {
     border-bottom: 0;
+  }
+
+  .d-modal__container {
+    @include viewport.from(sm) {
+      position: relative;
+    }
+  }
+
+  &:has(+ .d-modal__backdrop.uppy-is-drag-over)
+    .discourse-boards-card-detail__drop-overlay {
+    --d-upload-overlay-visibility: visible;
+    --d-upload-overlay-illustration-scale: 1;
   }
 
   .d-modal__body {
@@ -146,6 +164,35 @@
   }
 
   .discourse-boards-card-detail {
+    &__layout {
+      display: grid;
+      align-self: stretch;
+      grid-template-columns: minmax(0, 1fr);
+
+      &.--split {
+        @include viewport.from(md) {
+          grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        }
+      }
+    }
+
+    &__attachments {
+      border-block-start: 1px solid var(--content-border-color);
+      padding: var(--space-4);
+      min-inline-size: 0;
+    }
+
+    &__drop-overlay {
+      z-index: 2;
+      border-radius: inherit;
+    }
+
+    &__upload-hint {
+      margin-block: var(--space-1) 0;
+      color: var(--primary-high);
+      font-size: var(--font-down-1);
+    }
+
     // FormKit's content column aligns children to flex-start, which would
     // shrink this wrapper to the toolbar's width.
     &__notes-editor {
@@ -178,9 +225,98 @@
     }
   }
 
+  .discourse-boards-card-detail__attachments {
+    @include viewport.from(md) {
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--content-border-color);
+    }
+  }
+
+  &.--read-only .discourse-boards-card-detail__layout {
+    gap: var(--space-4);
+  }
+
   .form-kit__field-textarea .form-kit__container-content,
   .form-kit__field-composer .form-kit__container-content {
     width: 100% !important;
+  }
+}
+
+.discourse-boards-card-attachments {
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--font-up-1);
+  }
+
+  p {
+    margin: 0;
+    color: var(--primary-high);
+  }
+
+  &__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  &__link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-1);
+    border-radius: var(--d-border-radius);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--primary-very-low);
+    }
+  }
+
+  &__preview {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 3.5rem;
+    block-size: 2.75rem;
+    overflow: hidden;
+    border-radius: var(--d-border-radius);
+    background: var(--primary-very-low);
+    color: var(--primary-medium);
+
+    img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+
+    small {
+      display: block;
+      color: var(--primary-high);
+    }
   }
 }
 

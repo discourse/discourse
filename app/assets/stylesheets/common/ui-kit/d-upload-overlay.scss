@@ -1,0 +1,44 @@
+.d-upload-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--always-black-rgb), 0.85);
+  visibility: var(--d-upload-overlay-visibility, hidden);
+  pointer-events: none;
+
+  .uppy-is-drag-over & {
+    --d-upload-overlay-visibility: visible;
+    --d-upload-overlay-illustration-scale: 1;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-5);
+    padding-inline: var(--space-4);
+    text-align: center;
+  }
+
+  &__illustration {
+    display: grid;
+    place-items: center;
+
+    svg {
+      grid-area: 1 / 1;
+      block-size: 80px;
+      transform: scale(var(--d-upload-overlay-illustration-scale, 0.1));
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: transform 200ms ease-in-out;
+      }
+    }
+  }
+
+  &__title {
+    color: var(--secondary-or-primary);
+    font-size: var(--font-up-2);
+    font-weight: 600;
+  }
+}
