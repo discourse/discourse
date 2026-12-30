@@ -16,9 +16,13 @@ module DiscoursePolicy
     private
 
     def sync_submitted_policy
-      return if !SiteSetting.policy_enabled || !saved_change_to_raw? || user_submitted_raw != raw
+      return if !saved_change_to_raw?
 
-      PostPolicySync.call(post: self, previous_raw: raw_before_last_save)
+      if SiteSetting.policy_enabled && user_submitted_raw == raw
+        PostPolicySync.call(post: self, previous_raw: raw_before_last_save)
+      elsif raw_before_last_save
+        PostPolicySync.forget_authored_text(self)
+      end
     end
   end
 end

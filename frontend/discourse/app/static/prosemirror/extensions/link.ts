@@ -9,6 +9,7 @@ import {
   getChangedRanges,
   markInputRule,
 } from "discourse/static/prosemirror/lib/plugin-utils";
+import { serializeTitle } from "discourse/static/prosemirror/lib/serialize-title";
 
 /** ProseMirror's `isText`, narrowing `text` to the string every text node has. */
 function isTextNode(node: Node): node is Node & { text: string } {
@@ -129,9 +130,7 @@ const extension: RichEditorExtension = {
         const href =
           mark.attrs["data-orig-href"] ??
           mark.attrs.href.replace(/[()"]/g, "\\$&");
-        const title = mark.attrs.title
-          ? ` "${mark.attrs.title.replace(/"/g, '\\"')}"`
-          : "";
+        const title = serializeTitle(mark.attrs.title);
 
         return `${attachment}](${href}${title})`;
       },

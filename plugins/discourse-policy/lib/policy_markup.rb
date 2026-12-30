@@ -3,6 +3,7 @@
 module DiscoursePolicy
   module PolicyMarkup
     QUOTED_CONTENT = %r{\[/(?:quote|chat)\]}i
+    ENTITY = /&#?[a-z0-9]+;?/i
     EMBEDDED_CONTENT = "blockquote, .onebox, .chat-transcript"
 
     def self.quotes_others?(raw)
@@ -28,7 +29,8 @@ module DiscoursePolicy
 
     def self.tag_count(raw)
       raw.to_s.each_line.sum do |line|
-        text = CGI.unescapeHTML(line).scrub("").delete("\\").downcase
+        text = line.gsub(ENTITY) { |entity| Nokogiri::HTML5.fragment(entity).text }
+        text = text.scrub("").delete("\\").downcase
         text.rpartition("group").first.scan("[policy").size
       end
     end

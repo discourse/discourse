@@ -4,6 +4,7 @@ module DiscoursePolicy
   class PostPolicySync
     RENEW_DAYS_RANGE = 1..36_500
     RENEW_START_YEARS = 1..9999
+    AUTHORED_TEXT = "policy_authored_text"
 
     def self.call(post:, previous_raw:)
       new(post).call(previous_raw)
@@ -25,6 +26,10 @@ module DiscoursePolicy
       new(post).clear
     end
 
+    def self.forget_authored_text(post)
+      new(post).forget_authored_text
+    end
+
     def initialize(post)
       @post = post
     end
@@ -37,6 +42,8 @@ module DiscoursePolicy
     end
 
     def call(previous_raw)
+      authored = authored_text?(previous_raw)
+      authored && author_or_admin_submitted? ? record_authored_text : forget_authored_text
       return clear unless eligible_post?
 
       editor = post.acting_user
@@ -53,7 +60,7 @@ module DiscoursePolicy
       new_group_ids = extract_group_ids(policy_node)
       add_to_group = find_target_group(policy_node)
 
-      if !can_add_groups?(previous_raw)
+      if (add_to_group && !authored) || !can_add_groups?(previous_raw)
         new_group_ids &= existing_ids
         add_to_group = nil if add_to_group&.id != existing_policy&.add_users_to_group
       end
@@ -107,9 +114,32 @@ module DiscoursePolicy
       end
     end
 
+    def forget_authored_text
+      post.custom_fields.delete(AUTHORED_TEXT)
+      post.save_custom_fields
+    end
+
     private
 
     attr_reader :post
+
+    def authored_text?(raw)
+      raw.nil? || post.custom_fields[AUTHORED_TEXT] == authored_text_digest(raw)
+    end
+
+    def author_or_admin_submitted?
+      eligible_post? && (post.acting_user == post.user || post.acting_user&.admin?) &&
+        !PolicyMarkup.quotes_others?(post.raw)
+    end
+
+    def record_authored_text
+      post.custom_fields[AUTHORED_TEXT] = authored_text_digest(post.raw)
+      post.save_custom_fields
+    end
+
+    def authored_text_digest(raw)
+      Digest::SHA256.hexdigest("#{post.user_id}:#{raw}")
+    end
 
     def eligible_post?
       allowed_user?(post&.user) && post.supports_policy? && !post.wiki?

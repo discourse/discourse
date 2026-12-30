@@ -10,11 +10,12 @@ RSpec.describe DiscoursePolicy::PolicyMarkup do
         [POLICY x=&#10; group=team]
         \\[policy group=team\\]
         &#91;policy group=team&#93; &#xD800;
+        &lbrack;policy group=team&rbrack;
         `[policy=x group=team]`
         [Policy document](https://example.com)
       MD
 
-      expect(described_class.tag_count(raw)).to eq(5)
+      expect(described_class.tag_count(raw)).to eq(6)
     end
   end
 end

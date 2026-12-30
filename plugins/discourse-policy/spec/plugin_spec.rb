@@ -148,6 +148,57 @@ describe DiscoursePolicy do
         expect(post.reload.post_policy).to have_attributes(add_users_to_group: nil, groups: [group])
       end
 
+      context "when an edit adds a group grant" do
+        fab!(:target_group, :group)
+
+        let(:granting_raw) { policy_raw.sub("]", " add-users-to-group=#{target_group.name}]") }
+
+        before { target_group.add_owner(moderator) }
+
+        it "creates the policy when only the author and admins wrote the text" do
+          post = create_post(user: moderator, user_submitted: true)
+          post.revise(Fabricate(:admin), { raw: "Text edited by an admin" }, user_submitted: true)
+
+          post.revise(moderator, { raw: granting_raw }, user_submitted: true)
+
+          expect(post.reload.post_policy.add_users_to_group).to eq(target_group.id)
+        end
+
+        it "ignores the policy when someone else edited the text, even if they undid it" do
+          post = create_post(user: moderator, user_submitted: true)
+          original_raw = post.raw
+          editor = Fabricate(:trust_level_4)
+          post.revise(editor, { raw: "Text edited by someone else" }, user_submitted: true)
+          post.revise(editor, { raw: original_raw }, user_submitted: true)
+
+          post.revise(moderator, { raw: granting_raw }, user_submitted: true)
+
+          expect(PostPolicy.exists?(post: post)).to eq(false)
+        end
+
+        it "ignores the policy when nobody submitted the text" do
+          post = create_post(user: moderator)
+
+          post.revise(moderator, { raw: granting_raw }, user_submitted: true)
+
+          expect(PostPolicy.exists?(post: post)).to eq(false)
+        end
+
+        it "ignores the policy when the text was written by a previous owner" do
+          post = create_post(user: Fabricate(:admin), user_submitted: true)
+          PostOwnerChanger.new(
+            post_ids: [post.id],
+            topic_id: post.topic_id,
+            new_owner: moderator,
+            acting_user: Discourse.system_user,
+          ).change_owner!
+
+          post.reload.revise(moderator, { raw: granting_raw }, user_submitted: true)
+
+          expect(PostPolicy.exists?(post: post)).to eq(false)
+        end
+      end
+
       it "adds groups to an existing policy" do
         added_group = Fabricate(:group)
         raw = policy_raw.sub("group=#{group.name}", "groups=#{group.name},#{added_group.name}")

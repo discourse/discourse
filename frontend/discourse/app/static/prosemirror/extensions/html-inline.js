@@ -217,7 +217,7 @@ function serializeHtmlAttrs(htmlAttrs) {
     .map(([k, v]) =>
       v === ""
         ? ` ${k}`
-        : ` ${k}="${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"`
+        : ` ${k}="${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\[/g, "&#91;")}"`
     )
     .join("");
 }
