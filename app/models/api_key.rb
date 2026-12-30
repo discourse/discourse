@@ -98,16 +98,14 @@ class ApiKey < ActiveRecord::Base
   end
 
   def request_allowed?(env)
-<<<<<<< refs/backport/target
     if allowed_ips.present? && allowed_ips.none? { |ip| ip.include?(Rack::Request.new(env).ip) }
       return false
     end
-=======
-    ip_allowed?(env) && scopes_allow?(env)
+
+    scopes_allow?(env)
   end
 
   def scopes_allow?(env)
->>>>>>> refs/backport/source
     if RouteMatcher.new(methods: :get, actions: %w[session#scopes about#index]).match?(env: env)
       return true
     end
