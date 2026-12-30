@@ -108,9 +108,6 @@ module Email
     class MaxMimePartsExceededError < ProcessingError
     end
 
-    class MaxRecipientsExceededError < ProcessingError
-    end
-
     attr_reader :incoming_email
     attr_reader :raw_email
     attr_reader :mail
@@ -126,8 +123,6 @@ module Email
     # Bound the total number of MIME parts so a wide message can't monopolise
     # the mail worker.
     MAX_MIME_PARTS = 1_000
-
-    MAX_RECIPIENTS = 100
 
     def self.formats
       @formats ||= Enum.new(plaintext: 1, markdown: 2)
@@ -153,9 +148,6 @@ module Email
     end
 
     def process!
-      Email::Validator.ensure_valid_address_lists!(@mail)
-      ensure_bounded_recipient_list!
-
       return if is_blocked?
 
       id_hash = Digest::SHA1.hexdigest(@message_id)
@@ -165,7 +157,7 @@ module Email
         # do not create a new `IncomingEmail` record to avoid double ups.
         return if @incoming_email = IncomingEmail.find_by(message_id: @message_id)
 
-        Email::Validator.ensure_valid_date!(@mail)
+        Email::Validator.ensure_valid!(@mail)
 
         @from_email, @from_display_name, @from_email_substituted = parse_from_field(@mail)
         @from_user = User.find_by_email(@from_email)
@@ -397,7 +389,7 @@ module Email
 
         mail[field].each do |address_field|
           address_field.decoded
-          recipients << address_field.address.downcase
+          recipients << address_field.address.downcase if address_field.address
         end
       end
 
@@ -983,19 +975,19 @@ module Email
     end
 
     def all_destinations
-      @all_destinations ||= raw_destinations.uniq.lazy
-    end
-
-    def raw_destinations
-      @raw_destinations ||= [
-        @mail.destinations,
-        [@mail[:x_forwarded_to]].flatten.compact.map(&:decoded),
-        [@mail[:delivered_to]].flatten.compact.map(&:decoded),
-      ].flatten.select(&:present?)
-    end
-
-    def ensure_bounded_recipient_list!
-      raise MaxRecipientsExceededError if raw_destinations.size > MAX_RECIPIENTS
+      @all_destinations ||=
+        [
+          @mail.destinations,
+          [@mail[:x_forwarded_to]].flatten.compact.map(&:decoded),
+          [@mail[:delivered_to]].flatten.compact.map(&:decoded),
+        ].flat_map do |addresses|
+            addresses
+              .select(&:present?)
+              .uniq
+              .first(SiteSetting.maximum_recipients_per_new_group_email)
+          end
+          .uniq
+          .lazy
     end
 
     def destinations
@@ -1275,7 +1267,8 @@ module Email
           mail = Mail.new(embedded_email_raw)
           Email::Validator.ensure_valid_address_lists!(mail)
 
-          if raw_destinations.size + mail.destinations.size > MAX_RECIPIENTS
+          if (get_all_recipients(@mail) | get_all_recipients(mail)).size >
+               SiteSetting.maximum_recipients_per_new_group_email
             %i[to cc bcc].each { |field| mail[field] = nil }
           end
 
@@ -1878,15 +1871,17 @@ module Email
       return if user_restriction_error(original_sender(sender))
 
       max_staged_users_post = nil
+      seen_emails = Set.new
 
       %i[to cc bcc].each do |d|
         next if mail_object[d].blank?
 
         mail_object[d].each do |address_field|
           address_field.decoded
-          email = address_field.address.downcase
+          email = address_field.address&.downcase
           display_name = address_field.display_name.try(:to_s)
-          next if !email.include?("@")
+          next if !email&.include?("@")
+          next if !seen_emails.add?(email)
 
           if should_invite?(email)
             user = User.find_by_email(email)

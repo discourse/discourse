@@ -70,9 +70,9 @@ RSpec.describe Email::Receiver do
 
   it "ignores a forwarded email's recipients when they push the total over the limit" do
     SiteSetting.email_in = true
+    SiteSetting.maximum_recipients_per_new_group_email = 3
     group = Fabricate(:group, incoming_email: "team@bar.com")
-    addresses =
-      Array.new(Email::Receiver::MAX_RECIPIENTS) { |index| "recipient#{index}@example.com" }
+    addresses = Array.new(3) { |index| "recipient#{index}@example.com" }
 
     mail = <<~EMAIL
       From: sender@foo.com
