@@ -12,9 +12,9 @@ import { renderAvatar } from "discourse/ui-kit/helpers/d-user-avatar";
 import { i18n } from "discourse-i18n";
 import AssignButton from "../components/assign-button.gjs";
 import BulkActionsAssignUser from "../components/bulk-actions/bulk-assign-user.gjs";
-import EditTopicAssignments from "../components/modal/edit-topic-assignments.gjs";
 import PostAssignmentsDisplay from "../components/post-assignments-display.gjs";
-import TopicLevelAssignMenu from "../components/topic-level-assign-menu.js";
+import TopicLevelAssignMenu from "../components/topic-level-assign-menu.gjs";
+import { useTopicMultiAssignments } from "../lib/topic-assignment-editor.js";
 import {
   assignedToGroupPath,
   assignedToPostPath,
@@ -22,7 +22,7 @@ import {
 } from "../lib/url.js";
 import { extendTopicModel } from "../models/topic.js";
 
-async function assignTopic(taskActions, topic, { user, group }) {
+async function assignTopic(assignmentActions, topic, { user, group }) {
   if (
     (user && topic.assigned_to_user?.username === user.username) ||
     (group && topic.assigned_to_group?.name === group.name)
@@ -31,7 +31,7 @@ async function assignTopic(taskActions, topic, { user, group }) {
   }
 
   try {
-    await taskActions.putAssignment({
+    await assignmentActions.putAssignment({
       ...(user ? { username: user.username } : { group_name: group.name }),
       targetId: topic.id,
       targetType: "Topic",
@@ -46,6 +46,7 @@ async function assignTopic(taskActions, topic, { user, group }) {
 }
 
 const DEPENDENT_KEYS = [
+  "topic.topic_assignments",
   "topic.assigned_to_user",
   "topic.assigned_to_group",
   "topic.can_assign",
@@ -96,20 +97,17 @@ function registerTopicFooterButtons(api) {
         return;
       }
 
-      const taskActions = getOwner(this).lookup("service:task-actions");
-      const modal = getOwner(this).lookup("service:modal");
+      const assignmentActions = getOwner(this).lookup(
+        "service:assignment-actions"
+      );
 
       if (this.topic.isAssigned()) {
         this.topic.assigned_to_user = null;
         this.topic.assigned_to_group = null;
 
-        await taskActions.unassign(this.topic.id, "Topic");
+        await assignmentActions.unassign(this.topic.id, "Topic");
       } else {
-        await modal.show(EditTopicAssignments, {
-          model: {
-            topic: this.topic,
-          },
-        });
+        await assignmentActions.showEditTopicAssignments(this.topic);
       }
     },
     dropdown() {
@@ -161,7 +159,12 @@ function registerTopicFooterButtons(api) {
     dependentKeys: DEPENDENT_KEYS,
     displayed() {
       // only display the button in the mobile view
-      return canAssignTopic(this) && this.site.mobileView;
+      return (
+        canAssignTopic(this) &&
+        this.site.mobileView &&
+        !useTopicMultiAssignments(this.siteSettings, this.topic) &&
+        this.topic.isAssigned()
+      );
     },
   });
 
@@ -188,11 +191,13 @@ function registerTopicFooterButtons(api) {
         return;
       }
 
-      const taskActions = getOwner(this).lookup("service:task-actions");
+      const assignmentActions = getOwner(this).lookup(
+        "service:assignment-actions"
+      );
 
       this.topic.assigned_to_user = null;
       this.topic.assigned_to_group = null;
-      taskActions.unassign(this.topic.id);
+      assignmentActions.unassign(this.topic.id);
     },
     dropdown() {
       return canAssignTopic(this) && this.topic.isAssigned();
@@ -202,7 +207,10 @@ function registerTopicFooterButtons(api) {
     displayed() {
       // only display the button in the mobile view
       return (
-        canAssignTopic(this) && this.site.mobileView && this.topic.isAssigned()
+        canAssignTopic(this) &&
+        this.site.mobileView &&
+        !useTopicMultiAssignments(this.siteSettings, this.topic) &&
+        this.topic.isAssigned()
       );
     },
   });
@@ -230,12 +238,14 @@ function registerTopicFooterButtons(api) {
         return;
       }
 
-      const taskActions = getOwner(this).lookup("service:task-actions");
+      const assignmentActions = getOwner(this).lookup(
+        "service:assignment-actions"
+      );
 
       this.topic.assigned_to_user = null;
       this.topic.assigned_to_group = null;
 
-      await taskActions.reassignUserToTopic(this.currentUser, this.topic);
+      await assignmentActions.reassignUserToTopic(this.currentUser, this.topic);
     },
     dropdown() {
       return canAssignTopic(this) && this.topic.isAssigned();
@@ -276,9 +286,11 @@ function registerTopicFooterButtons(api) {
         return;
       }
 
-      const taskActions = getOwner(this).lookup("service:task-actions");
+      const assignmentActions = getOwner(this).lookup(
+        "service:assignment-actions"
+      );
 
-      await taskActions.showAssignModal(this.topic, {
+      await assignmentActions.showAssignModal(this.topic, {
         targetType: "Topic",
         isAssigned: this.topic.isAssigned(),
       });
@@ -290,7 +302,12 @@ function registerTopicFooterButtons(api) {
     dependentKeys: DEPENDENT_KEYS,
     displayed() {
       // only display the button in the mobile view
-      return canAssignTopic(this) && this.site.mobileView;
+      return (
+        canAssignTopic(this) &&
+        this.site.mobileView &&
+        !useTopicMultiAssignments(this.siteSettings, this.topic) &&
+        this.topic.isAssigned()
+      );
     },
   });
 }
@@ -346,6 +363,7 @@ function initialize(api) {
       : {}
   );
 
+  api.addModelField("bookmark", "topic_assignments");
   api.addModelGetter("bookmark", "assignedToUserPath", function () {
     return assignedToUserPath(this.assigned_to_user);
   });
@@ -382,10 +400,13 @@ function initialize(api) {
       )
     );
 
-    const topicAssignee = {
-      assignee: assignedToUser || assignedToGroup,
-      note: topicNote,
-    };
+    const topicAssignees =
+      topic.topic_assignments !== undefined
+        ? topic.topic_assignments.map((assignment) => ({
+            assignee: assignment.assigned_to,
+            note: assignment.note,
+          }))
+        : [{ assignee: assignedToUser || assignedToGroup, note: topicNote }];
 
     let assignedToIndirectly;
     if (topic.indirectly_assigned_to) {
@@ -400,7 +421,7 @@ function initialize(api) {
     }
     const assignedTo = []
       .concat(
-        topicAssignee,
+        topicAssignees,
         assignedToIndirectly.map((assigned) => ({
           assignee: assigned.assigned_to,
           note: assigned.assignment_note,
@@ -446,11 +467,21 @@ function initialize(api) {
         subscribe() {
           super.subscribe(...arguments);
 
-          this.messageBus.subscribe("/staff/topic-assignment", (data) => {
+          this.messageBus.subscribe("/staff/topic-assignment", async (data) => {
             const topic = this.model;
             const topicId = topic.id;
 
             if (data.topic_id === topicId) {
+              if (
+                data.type === "changed" ||
+                (!data.post_id && topic.topic_assignments !== undefined)
+              ) {
+                await getOwner(this)
+                  .lookup("service:assignment-actions")
+                  .refreshTopicAssignments(topic);
+                this.appEvents.trigger("header:update-topic", topic);
+                return;
+              }
               let post;
               if (data.post_id) {
                 post = topic.postStream.posts.find(
@@ -544,9 +575,21 @@ function customizePost(api, siteSettings) {
   api.addPostSmallActionClassesCallback((post) => {
     const actionCode = post.action_code;
 
-    if (actionCode.includes("assigned") && !siteSettings.assigns_public) {
-      return ["private-assign"];
+    if (isAssignSmallAction(actionCode)) {
+      const classes = [`assign__${actionCode.replaceAll("_", "-")}`];
+
+      if (actionCode.includes("reassigned")) {
+        classes.push("reassigned");
+      }
+
+      if (actionCode.includes("assigned") && !siteSettings.assigns_public) {
+        classes.push("private-assign");
+      }
+
+      return classes;
     }
+
+    return [];
   });
 
   api.addPostSmallActionIcon("assigned", "user-plus");
@@ -675,7 +718,7 @@ export default {
         actionType: "performAndRefresh",
       });
 
-      const taskActions = container.lookup("service:task-actions");
+      const assignmentActions = container.lookup("service:assignment-actions");
 
       api.registerCommandCenterProvider({
         id: "discourse-assign",
@@ -748,7 +791,9 @@ export default {
                       Boolean
                     ),
                     perform: () =>
-                      assignTopic(taskActions, topic, { user: candidate }),
+                      assignTopic(assignmentActions, topic, {
+                        user: candidate,
+                      }),
                   });
                 }
 
@@ -770,7 +815,8 @@ export default {
                     keywords: [group.name, group.full_name, "group"].filter(
                       Boolean
                     ),
-                    perform: () => assignTopic(taskActions, topic, { group }),
+                    perform: () =>
+                      assignTopic(assignmentActions, topic, { group }),
                   });
                 }
 
@@ -790,7 +836,7 @@ export default {
                 modes: ["default", "commands"],
                 keywords: ["assign", "me", "self", "claim", "topic"],
                 perform: () =>
-                  assignTopic(taskActions, topic, { user: activeUser }),
+                  assignTopic(assignmentActions, topic, { user: activeUser }),
               });
             }
 
@@ -804,7 +850,7 @@ export default {
                 keywords: ["unassign", "remove", "clear", "assignee", "topic"],
                 perform: async () => {
                   try {
-                    await taskActions.unassign(topic.id, "Topic");
+                    await assignmentActions.unassign(topic.id, "Topic");
                     topic.assigned_to_user = null;
                     topic.assigned_to_group = null;
                   } catch (error) {

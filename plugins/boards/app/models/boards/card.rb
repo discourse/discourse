@@ -10,7 +10,10 @@ module Boards
     belongs_to :created_by, class_name: "User", optional: true
     belongs_to :updated_by, class_name: "User", optional: true
     belongs_to :notes_author, class_name: "User", optional: true
-    belongs_to :assigned_to, polymorphic: true, optional: true
+    belongs_to :assigned_to,
+               ->(card) { includes(:flair_upload) if card.assigned_to_type == "Group" },
+               polymorphic: true,
+               optional: true
 
     attr_accessor :notes_editor_id
 

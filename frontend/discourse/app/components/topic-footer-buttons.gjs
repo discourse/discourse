@@ -180,7 +180,12 @@ export default class TopicFooterButtons extends Component {
                   @translatedTitle={{actionable.title}}
                 />
               {{/if}}
+            {{else if actionable.component}}
+              <actionable.component @topic={{this.topic}} />
             {{else}}
+              {{! Pretty sure nothing uses the select-kit path anymore, but keeping it
+                  in case some obscure plugin still relies on it. Ideally we drop it
+                  at some point and only support components here. }}
               <DropdownSelectBox
                 class={{dConcatClass
                   "topic-footer-dropdown"

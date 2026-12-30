@@ -6,7 +6,6 @@ import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 import NotificationFixture from "../fixtures/notifications-fixtures.js";
 
@@ -132,7 +131,7 @@ acceptance("Assigned topic", function (needs) {
         "user and group assignment each render in their own li"
       );
     assert
-      .dom("#topic-footer-dropdown-reassign")
+      .dom(".topic-assign-menu-trigger")
       .exists("shows reassign dropdown at the bottom of the topic");
   });
 
@@ -159,7 +158,7 @@ acceptance("Assigned topic", function (needs) {
       )
       .exists("header tag links to the group's assigned page");
     assert
-      .dom("#topic-footer-dropdown-reassign")
+      .dom(".topic-assign-menu-trigger")
       .exists("shows reassign dropdown at the bottom of the topic");
   });
 
@@ -172,7 +171,7 @@ acceptance("Assigned topic", function (needs) {
     await visit("/t/assignment-topic/45");
 
     assert
-      .dom("#topic-footer-dropdown-reassign")
+      .dom(".topic-assign-menu-trigger")
       .doesNotExist(
         "does not show reassign dropdown at the bottom of the topic"
       );
@@ -214,14 +213,13 @@ acceptance("Reassign topic", function (needs) {
 
   test("Reassign Footer dropdown contains reassign buttons", async function (assert) {
     updateCurrentUser({ can_assign: true });
-    const menu = selectKit("#topic-footer-dropdown-reassign");
 
     await visit("/t/assignment-topic/44");
-    await menu.expand();
+    await click(".topic-assign-menu-trigger");
 
-    assert.true(menu.rowByValue("unassign").exists());
-    assert.true(menu.rowByValue("reassign").exists());
-    assert.true(menu.rowByValue("reassign-self").exists());
+    assert.dom("[data-menu-option-id='unassign']").exists();
+    assert.dom("[data-menu-option-id='reassign']").exists();
+    assert.dom("[data-menu-option-id='reassign-self']").exists();
   });
 });
 
@@ -260,12 +258,11 @@ acceptance("Reassign topic conditionals", function (needs) {
 
   test("Reassign Footer dropdown won't display reassign-to-self button when already assigned to current user", async function (assert) {
     updateCurrentUser({ can_assign: true });
-    const menu = selectKit("#topic-footer-dropdown-reassign");
 
     await visit("/t/assignment-topic/44");
-    await menu.expand();
+    await click(".topic-assign-menu-trigger");
 
-    assert.false(menu.rowByValue("reassign-self").exists());
+    assert.dom("[data-menu-option-id='reassign-self']").doesNotExist();
   });
 });
 
@@ -395,13 +392,12 @@ acceptance("Assignee name XSS escaping", function (needs) {
 
   test("escapes HTML in topic-level unassign menu", async function (assert) {
     updateCurrentUser({ can_assign: true });
-    const menu = selectKit("#topic-footer-dropdown-reassign");
 
     await visit("/t/assignment-topic/44");
-    await menu.expand();
+    await click(".topic-assign-menu-trigger");
 
     assert
-      .dom("#topic-footer-dropdown-reassign img[src='xss-test']")
+      .dom(".topic-assign-menu img[src='xss-test']")
       .doesNotExist("does not render injected img in unassign menu");
   });
 });

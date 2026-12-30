@@ -6,7 +6,7 @@ RSpec.describe Group do
   before { SiteSetting.assign_enabled = true }
 
   describe "Tracking changes that could affect the allow assign on groups site setting" do
-    let(:removed_group_setting) { "3|4" }
+    let(:removed_group_setting) { "3|10" }
     let(:group_attribute) { group.id }
 
     it "removes the group from the setting when the group gets destroyed" do
@@ -26,7 +26,7 @@ RSpec.describe Group do
     end
 
     it "removes the group from the list when it is on the middle of the list" do
-      allowed_groups = "3|#{group_attribute}|4"
+      allowed_groups = "3|#{group_attribute}|10"
       SiteSetting.assign_allowed_on_groups = allowed_groups
 
       group.destroy!
@@ -65,6 +65,52 @@ RSpec.describe Group do
       group.update!(assignable_level: Group::ALIAS_LEVELS[:everyone])
       group.add(user)
       expect(group.can_show_assigned_tab?).to eq(true)
+    end
+  end
+
+  describe "#remove" do
+    fab!(:member, :user)
+    fab!(:other_member, :user)
+    fab!(:topic, :topic_with_op)
+
+    before { SiteSetting.assign_allow_multiple_topic_assignees = true }
+
+    it "preserves direct responsibility and the other group member's notification" do
+      group.add(member)
+      group.add(other_member)
+      group_assignment = Fabricate(:topic_assignment, topic: topic, assigned_to: group)
+      direct_assignment = Fabricate(:topic_assignment, topic: topic, assigned_to: member)
+      group_assignment.create_missing_notifications!
+      notification = member.notifications.assigned.find_by!(topic: topic)
+      notification.update!(read: true)
+
+      group.remove(member)
+
+      expect(notification.reload).to be_read
+      expect(notification.data_hash[:assignment_id]).to eq(direct_assignment.id)
+      expect(other_member.notifications.for_assignment(group_assignment).count).to eq(1)
+    end
+  end
+
+  describe "#destroy!" do
+    fab!(:member, :user)
+    fab!(:topic, :topic_with_op)
+
+    before { SiteSetting.assign_allow_multiple_topic_assignees = true }
+
+    it "preserves the notification for a surviving direct assignment" do
+      group.add(member)
+      group_assignment = Fabricate(:topic_assignment, topic: topic, assigned_to: group)
+      direct_assignment = Fabricate(:topic_assignment, topic: topic, assigned_to: member)
+      group_assignment.create_missing_notifications!
+      notification = member.notifications.assigned.find_by!(topic: topic)
+      notification.update!(read: true)
+
+      group.destroy!
+
+      expect(notification.reload).to be_read
+      expect(notification.data_hash[:assignment_id]).to eq(direct_assignment.id)
+      expect(member.notifications.assigned.where(topic: topic).count).to eq(1)
     end
   end
 end

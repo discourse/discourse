@@ -19,7 +19,12 @@ export function registerTopicFooterDropdown(dropdown) {
     icon: null,
 
     // dropdown’s content
+    // the select-kit options (content, value, action, noneItem) are only kept
+    // for older plugins, prefer `component` and we can remove these eventually
     content: null,
+
+    // component rendered in place of the default dropdown, receives @topic
+    component: null,
 
     // css class appended to the button
     classNames: [],
@@ -44,9 +49,9 @@ export function registerTopicFooterDropdown(dropdown) {
 
   const normalizedDropdown = Object.assign(defaultDropdown, dropdown);
 
-  if (!normalizedDropdown.content) {
+  if (!normalizedDropdown.content && !normalizedDropdown.component) {
     throw new Error(
-      `Attempted to register a topic dropdown: ${dropdown.id} with no content.`
+      `Attempted to register a topic dropdown: ${dropdown.id} with no content or component.`
     );
   }
 
@@ -80,6 +85,7 @@ export function getTopicFooterDropdowns(context) {
       return {
         id: dropdown.id,
         type: dropdown.type,
+        component: dropdown.component,
         get classNames() {
           return (_compute(dropdown, "classNames") || []).join(" ");
         },

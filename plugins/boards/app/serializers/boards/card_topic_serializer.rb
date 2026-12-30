@@ -21,6 +21,10 @@ module Boards
     attribute :assigned_to_group
     attribute :all_assigned_users
     attribute :assignments
+    attribute :topic_assignments
+    attribute :indirectly_assigned_to
+    attribute :assignment_note
+    attribute :assignment_status
 
     def unicode_title
       Emoji.gsub_emoji_to_unicode(object.title)
@@ -68,7 +72,7 @@ module Boards
 
     def assigned_to_group
       group = object.assignment.assigned_to
-      { name: group.name }
+      AssignedGroupSerializer.new(group, scope:, root: false).as_json
     end
 
     def include_assigned_to_group?
@@ -78,7 +82,9 @@ module Boards
 
     def all_assigned_users
       @all_assigned_users ||=
-        topic_assignments.filter_map { |a| serialize_user(a.assigned_to) }.uniq { |u| u[:username] }
+        visible_assignments
+          .filter_map { |a| serialize_user(a.assigned_to) }
+          .uniq { |u| u[:username] }
     end
 
     def include_all_assigned_users?
@@ -86,11 +92,63 @@ module Boards
     end
 
     def assignments
-      topic_assignments.filter_map { |a| serialize_assignment(a) }
+      visible_assignments.filter_map { |a| serialize_assignment(a) }
     end
 
     def include_assignments?
       assignments.present?
+    end
+
+    def topic_assignments
+      direct_assignments =
+        visible_assignments.select { |assignment| assignment.target_type == "Topic" }
+      ActiveModel::ArraySerializer.new(
+        direct_assignments,
+        each_serializer: DiscourseAssign::AssignmentSerializer,
+        scope:,
+      ).as_json
+    end
+
+    def include_topic_assignments?
+      assignment_metadata_visible?
+    end
+
+    def indirectly_assigned_to
+      visible_assignments
+        .select { |assignment| assignment.target_type == "Post" }
+        .to_h do |assignment|
+          assignee = assignment.assigned_to
+          serializer = assignee.is_a?(User) ? BasicUserSerializer : AssignedGroupSerializer
+          [
+            assignment.target_id,
+            {
+              assigned_to: serializer.new(assignee, scope:, root: false).as_json,
+              post_number: assignment.target.post_number,
+              assignment_note: assignment.note,
+              assignment_status: assignment.status,
+            },
+          ]
+        end
+    end
+
+    def include_indirectly_assigned_to?
+      assignment_metadata_visible?
+    end
+
+    def assignment_note
+      object.assignment&.note
+    end
+
+    def assignment_status
+      object.assignment&.status
+    end
+
+    def include_assignment_note?
+      assignment_metadata_visible?
+    end
+
+    def include_assignment_status?
+      assignment_metadata_visible? && SiteSetting.enable_assign_status
     end
 
     private
@@ -99,7 +157,7 @@ module Boards
       @topic_user ||= @options.fetch(:topic_users_by_topic, {})[object.id]
     end
 
-    def topic_assignments
+    def visible_assignments
       return [] if !assignment_metadata_visible?
 
       assignments =
@@ -131,7 +189,11 @@ module Boards
 
     def serialize_assignment(assignment)
       assignee = assignment.assigned_to
-      result = { target_type: assignment.target_type, target_id: assignment.target_id }
+      result = {
+        id: assignment.id,
+        target_type: assignment.target_type,
+        target_id: assignment.target_id,
+      }
 
       if assignee.is_a?(User)
         result[:username] = assignee.username

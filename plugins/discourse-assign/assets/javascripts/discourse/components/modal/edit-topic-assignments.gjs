@@ -5,41 +5,33 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
-import { i18n } from "discourse-i18n";
+import {
+  singleAssigneeAssignments,
+  topicAssignmentTitle,
+} from "../../lib/topic-assignment-editor.js";
 import TopicAssignments from "../topic-assignments.gjs";
 
 export default class EditTopicAssignments extends Component {
-  @service taskActions;
+  @service assignmentActions;
 
-  assignments = this.topic.assignments();
+  assignments = singleAssigneeAssignments(this.args.model.topic);
 
   get title() {
-    if (this.topic.isAssigned() || this.topic.hasAssignedPosts()) {
-      return i18n("edit_assignments_modal.title");
-    } else {
-      return i18n("discourse_assign.assign_modal.title");
-    }
-  }
-
-  get topic() {
-    return this.args.model.topic;
+    return topicAssignmentTitle(this.args.model.topic);
   }
 
   @action
   async submit() {
-    this.args.closeModal();
     try {
-      await this.#assign();
+      for (const assignment of this.assignments) {
+        if (assignment.isEdited) {
+          await this.assignmentActions.putAssignment(assignment);
+        }
+      }
+      this.args.model.onSuccess?.();
+      this.args.closeModal();
     } catch (error) {
       popupAjaxError(error);
-    }
-  }
-
-  async #assign() {
-    for (const assignment of this.assignments) {
-      if (assignment.isEdited) {
-        await this.taskActions.putAssignment(assignment);
-      }
     }
   }
 
@@ -55,13 +47,8 @@ export default class EditTopicAssignments extends Component {
         <DButton
           class="btn-primary"
           @action={{this.submit}}
-          @label={{if
-            this.model.reassign
-            "discourse_assign.reassign.title"
-            "discourse_assign.assign_modal.assign"
-          }}
+          @label="discourse_assign.assign_modal.assign"
         />
-
         <DModalCancel @close={{@closeModal}} />
       </:footer>
     </DModal>

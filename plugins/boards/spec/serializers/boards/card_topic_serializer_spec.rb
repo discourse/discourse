@@ -45,6 +45,10 @@ RSpec.describe Boards::CardTopicSerializer do
       :assigned_to_group,
       :all_assigned_users,
       :assignments,
+      :topic_assignments,
+      :indirectly_assigned_to,
+      :assignment_note,
+      :assignment_status,
     )
   end
 
@@ -85,6 +89,39 @@ RSpec.describe Boards::CardTopicSerializer do
             username: assignee.username,
           ),
         ),
+    )
+  end
+
+  it "includes notes and group avatars for the shared assignment menu" do
+    group = Fabricate(:group, flair_icon: "star")
+    Fabricate(:topic_assignment, topic:, assigned_to: group, note: "Review the release")
+    Fabricate(:post_assignment, post: regular_post, assigned_to: assignee, note: "Check the reply")
+    Fabricate(
+      :post_assignment,
+      post: whisper,
+      assigned_to: hidden_post_assignee,
+      note: "Private work",
+    )
+    SiteSetting.assigns_public = true
+
+    payload = described_class.new(topic, root: false, scope: viewer.guardian).as_json
+
+    expect(payload[:assigned_to_group]).to include(name: group.name, flair_url: "star")
+    expect(payload[:assignment_note]).to eq("Review the release")
+    expect(payload[:indirectly_assigned_to]).to contain_exactly(
+      [
+        regular_post.id,
+        include(
+          assigned_to: include(username: assignee.username),
+          assignment_note: "Check the reply",
+        ),
+      ],
+    )
+    expect(payload[:topic_assignments]).to contain_exactly(
+      include(
+        note: "Review the release",
+        assigned_to: include(name: group.name, flair_url: "star"),
+      ),
     )
   end
 

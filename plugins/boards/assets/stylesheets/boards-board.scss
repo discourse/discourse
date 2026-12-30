@@ -670,18 +670,7 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   }
 
   &__assign-trigger {
-    // 20px avatar + 4px padding + 1px border on each side.
     padding: 3px 4px;
-
-    .avatar {
-      width: 20px;
-      height: 20px;
-    }
-
-    .avatar + .avatar {
-      margin-left: calc(var(--space-half) * -1);
-      outline: 2px solid var(--discourse-boards-surface-card);
-    }
   }
 
   // Title

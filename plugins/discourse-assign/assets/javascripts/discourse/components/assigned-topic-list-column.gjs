@@ -4,20 +4,26 @@ import { service } from "@ember/service";
 import AssignActionsDropdown from "./assign-actions-dropdown.js";
 
 export default class AssignedTopicListColumn extends Component {
-  @service taskActions;
+  @service assignmentActions;
   @service router;
 
   @action
   async unassign(targetId, targetType = "Topic") {
-    await this.taskActions.unassign(targetId, targetType);
+    await this.assignmentActions.unassign(targetId, targetType);
     this.router.refresh();
   }
 
   @action
   reassign(topic) {
-    this.taskActions.showAssignModal(topic, {
+    this.assignmentActions.showAssignModal(topic, {
       onSuccess: () => this.router.refresh(),
     });
+  }
+
+  @action
+  async removeAssignment(id, topic) {
+    await this.assignmentActions.removeAssignment(id, topic);
+    this.router.refresh();
   }
 
   <template>
@@ -25,6 +31,7 @@ export default class AssignedTopicListColumn extends Component {
       <AssignActionsDropdown
         @assignee={{@topic.assigned_to_user.username}}
         @reassign={{this.reassign}}
+        @removeAssignment={{this.removeAssignment}}
         @topic={{@topic}}
         @unassign={{this.unassign}}
       />
@@ -33,11 +40,17 @@ export default class AssignedTopicListColumn extends Component {
         @assignee={{@topic.assigned_to_group.name}}
         @group={{true}}
         @reassign={{this.reassign}}
+        @removeAssignment={{this.removeAssignment}}
         @topic={{@topic}}
         @unassign={{this.unassign}}
       />
     {{else}}
-      <AssignActionsDropdown @topic={{@topic}} @unassign={{this.unassign}} />
+      <AssignActionsDropdown
+        @reassign={{this.reassign}}
+        @removeAssignment={{this.removeAssignment}}
+        @topic={{@topic}}
+        @unassign={{this.unassign}}
+      />
     {{/if}}
   </template>
 }

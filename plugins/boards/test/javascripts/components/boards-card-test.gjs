@@ -2,8 +2,12 @@ import { getOwner } from "@ember/owner";
 import { click, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import ModalContainer from "discourse/components/modal-container";
 import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { centerOf } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
 import BoardsCard from "discourse/plugins/boards/discourse/components/boards-card";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";
@@ -164,6 +168,7 @@ module(
       this.card.board_id = this.board.id;
       this.currentUser.can_assign = true;
       this.siteSettings.assign_enabled = true;
+      this.siteSettings.assign_statuses = "New|In progress|Done";
     });
 
     test("does not render assign button when assign_enabled is false", async function (assert) {
@@ -228,6 +233,202 @@ module(
         </template>
       );
       assert.dom(".discourse-boards-card__assign-btn").doesNotExist();
+    });
+
+    test("edits a topic card through the shared menu and assignment modal", async function (assert) {
+      this.siteSettings.assign_allow_multiple_topic_assignees = true;
+      const assignments = [
+        {
+          id: 101,
+          assigned_to_type: "User",
+          assigned_to: {
+            id: 1,
+            username: "martin",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/m/87869e/{size}.png",
+          },
+          note: "Review the release",
+        },
+        {
+          id: 102,
+          assigned_to_type: "Group",
+          assigned_to: {
+            id: 42,
+            name: "reviewers",
+            flair_url: "/uploads/default/original/1X/reviewers.png",
+          },
+          note: "Check the rollout",
+        },
+      ];
+      this.card = this.fabricators.card({
+        topic: {
+          id: 42,
+          title: "Topic card",
+          topic_assignments: assignments,
+          assignments: [
+            {
+              id: 101,
+              username: "martin",
+              target_type: "Topic",
+              target_id: 42,
+            },
+          ],
+          assigned_to_user: assignments[0].assigned_to,
+        },
+      });
+      let saved;
+      let refreshes = 0;
+      const refresh = () => refreshes++;
+      pretender.get("/assign/topics/42/assignments", () =>
+        response({
+          topic_assignments: assignments,
+          can_add_multiple: true,
+          max_assignments: 20,
+          active_post_assignments: 0,
+        })
+      );
+      pretender.put("/assign/topics/42/assignments", (request) => {
+        saved = JSON.parse(request.requestBody);
+        return response({ topic_assignments: assignments });
+      });
+      pretender.get("/assign/suggestions", () =>
+        response({ suggestions: [], groups: [] })
+      );
+
+      await render(
+        <template>
+          <BoardsCard
+            @board={{this.board}}
+            @card={{this.card}}
+            @onRefreshBoard={{refresh}}
+          /><DMenus /><ModalContainer />
+        </template>
+      );
+      await click(".discourse-boards-card__assign-trigger");
+
+      assert
+        .dom(".topic-assign-menu__note")
+        .includesText(
+          "Review the release",
+          "the shared menu shows assignment notes"
+        );
+      assert
+        .dom(".topic-assign-menu__group-avatar")
+        .exists("the shared menu shows group avatars");
+      await click("[data-menu-option-id='reassign'] .btn");
+      assert
+        .dom(".topic-assignments-editor__row")
+        .exists(
+          { count: 2 },
+          "the topic modal opens for a Boards topic payload"
+        );
+      await formKit()
+        .field("assignments.0.note")
+        .fillIn("Reviewed on the board");
+      await click(".d-modal__footer .btn-primary");
+
+      assert.strictEqual(
+        saved.assignments[0].note,
+        "Reviewed on the board",
+        "the edit is submitted to the topic assignment API"
+      );
+      assert.strictEqual(refreshes, 1, "saving refreshes the board");
+      assert.dom(".d-modal").doesNotExist("the modal closes after saving");
+    });
+
+    test("assigns a group to a floater through the shared assignment editor", async function (assert) {
+      this.card.card_type = "floater";
+      let update;
+      let includedGroups;
+      const save = async (id, changes) => {
+        update = { id, ...changes };
+      };
+      pretender.get("/assign/suggestions", () =>
+        response({ suggestions: [], groups: [] })
+      );
+      pretender.get("/u/search/users", (request) => {
+        includedGroups = request.queryParams.include_groups;
+        return response({
+          users: [],
+          groups: [
+            {
+              name: "reviewers",
+              flair_url: "/uploads/default/original/1X/reviewers.png",
+            },
+          ],
+        });
+      });
+
+      await render(
+        <template>
+          <BoardsCard
+            @board={{this.board}}
+            @card={{this.card}}
+            @onUpdateCard={{save}}
+          /><DMenus /><ModalContainer />
+        </template>
+      );
+      await click(".discourse-boards-card__assign-btn");
+      const chooser = selectKit(".d-modal .email-group-user-chooser");
+      await chooser.fillInFilter("reviewers");
+      await chooser.selectRowByValue("reviewers");
+
+      assert.strictEqual(
+        includedGroups,
+        "true",
+        "floater searches include groups"
+      );
+      assert
+        .dom(".topic-assignments-editor__group-avatar")
+        .exists("the selected group shows its avatar");
+      assert
+        .dom(".topic-assignments-editor__person .d-icon-far-note-sticky")
+        .doesNotExist("floater assignments do not offer unsupported notes");
+      assert
+        .dom(".d-modal .email-group-user-chooser")
+        .doesNotExist("floaters keep a single user or group assignment");
+      await click(".d-modal__footer .btn-primary");
+
+      assert.deepEqual(
+        update,
+        { id: this.card.id, assigned_to_name: "reviewers" },
+        "the group is saved to the floater card"
+      );
+      assert.dom(".d-modal").doesNotExist("saving closes the shared modal");
+    });
+
+    test("removes a floater group assignment using the shared menu", async function (assert) {
+      this.card.card_type = "floater";
+      this.card.assigned_to = {
+        type: "Group",
+        name: "reviewers",
+        flair_url: "/uploads/default/original/1X/reviewers.png",
+      };
+      let changes;
+      const save = async (_id, update) => {
+        changes = update;
+      };
+
+      await render(
+        <template>
+          <BoardsCard
+            @board={{this.board}}
+            @card={{this.card}}
+            @onUpdateCard={{save}}
+          /><DMenus />
+        </template>
+      );
+      await click(".discourse-boards-card__assign-trigger");
+
+      assert
+        .dom(".topic-assign-menu__group-avatar")
+        .exists("the assigned group avatar appears in the shared menu");
+      await click("[data-menu-option-id='unassign-card'] .btn");
+      assert.deepEqual(
+        changes,
+        { assigned_to_name: null },
+        "only the floater assignment is cleared"
+      );
     });
   }
 );

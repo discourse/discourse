@@ -8,7 +8,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class AssignedToPost extends Component {
-  @service taskActions;
+  @service assignmentActions;
   @service siteSettings;
 
   get nameOrUsername() {
@@ -25,12 +25,12 @@ export default class AssignedToPost extends Component {
 
   @action
   unassign() {
-    this.taskActions.unassignPost(this.args.post);
+    this.assignmentActions.unassignPost(this.args.post);
   }
 
   @action
   editAssignment() {
-    this.taskActions.showAssignPostModal(this.args.post);
+    this.assignmentActions.showAssignPostModal(this.args.post);
   }
 
   <template>

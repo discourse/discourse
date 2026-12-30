@@ -255,6 +255,7 @@ export default class BoardsCardDetail extends Component {
                         @describedBy={{field.describedBy}}
                         @disabled={{field.disabled}}
                         @id={{field.id}}
+                        @includeGroups="visible"
                         @invalid={{if field.error true false}}
                         @onChange={{legacyPickOne
                           (fn this.onAssignedChanged field)
@@ -266,7 +267,11 @@ export default class BoardsCardDetail extends Component {
                       {{! TODO (select-kit-replacement-cleanup) }}
                       <EmailGroupUserChooser
                         @onChange={{fn this.onAssignedChanged field}}
-                        @options={{hash maximum=1 excludeCurrentUser=false}}
+                        @options={{hash
+                          maximum=1
+                          excludeCurrentUser=false
+                          includeGroups=true
+                        }}
                         @value={{data.assigned_to}}
                       />
                     {{/if}}
