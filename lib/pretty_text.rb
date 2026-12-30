@@ -380,13 +380,18 @@ module PrettyText
     allowed_pattern = allowed_src_pattern
 
     doc
-      .css("img[src], source[src], source[srcset], track[src], video[poster], div[data-video-src]")
+      .css(
+        "img[src], source[src], source[srcset], track[src], video[poster], div[data-video-src], [data-thumbnail-src]",
+      )
       .each do |el|
         if el["src"] && !el["src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el.delete("src")
         end
         if el["data-video-src"] && !el["data-video-src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el["data-video-src"]
+        end
+        if el["data-thumbnail-src"] && !el["data-thumbnail-src"].match?(allowed_pattern)
+          el.delete("data-thumbnail-src")
         end
         if el["poster"] && !el["poster"].match?(allowed_pattern)
           poster = el.delete("poster").to_s
