@@ -33,7 +33,12 @@ module DiscourseAi
             else
               remote_theme_url
             end
-          extras << { label: "remote_url", value: url } if url
+          if url
+            extras << {
+              label: "remote_url",
+              value: self.class.redact_approval_parameter("remote_url", url),
+            }
+          end
           extras << { label: "migrations", value: "will run" } if parameters[:action] == "update"
           [*entries, *extras]
         end

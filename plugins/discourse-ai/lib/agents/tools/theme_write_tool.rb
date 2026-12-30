@@ -25,19 +25,30 @@ module DiscourseAi
         REDACTED_MARKER = /\A\[FILTERED(?:: \d+ bytes, sha256:[0-9a-f]{12})?\]\z/
 
         def self.redacted_approval_parameters
-          %w[archive_data file_data]
+          %w[archive_data file_data remote_url expected_remote_url]
         end
 
         def self.redact_approval_parameter(key, value)
           return super if !redacted_approval_parameters.include?(key.to_s) || value.blank?
 
           raw = value.to_s
+          return sanitize_remote_url(raw) if %w[remote_url expected_remote_url].include?(key.to_s)
           return raw if raw.match?(REDACTED_MARKER)
 
           decoded = Base64.strict_decode64(raw)
           "[FILTERED: #{decoded.bytesize} bytes, sha256:#{Digest::SHA256.hexdigest(decoded).first(12)}]"
         rescue ArgumentError
           "[FILTERED]"
+        end
+
+        def self.sanitize_remote_url(value)
+          uri = URI.parse(value.strip)
+          return value if uri.userinfo.blank?
+
+          uri.userinfo = "FILTERED"
+          uri.to_s
+        rescue URI::InvalidURIError, URI::InvalidComponentError
+          value.include?("@") ? "[FILTERED]" : value
         end
 
         def approval_parameters
@@ -49,14 +60,16 @@ module DiscourseAi
             theme_id: parameters[:theme_id],
             name: parameters[:name],
             filename: parameters[:filename],
-            locale: parameters[:locale],
+            target_locale: parameters[:locale],
             action: parameters[:action],
           }
         end
 
         private
 
-        def check(_arguments, _guardian)
+        def check(arguments, guardian)
+          theme_id = arguments["theme_id"] || arguments["replace_theme_id"]
+          DiscourseMcp::Tools::ThemeManagementSupport.find!(guardian, theme_id) if theme_id.present?
           nil
         end
 

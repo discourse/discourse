@@ -138,6 +138,14 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
     revert_review.perform(approver, :approve)
     expect(created.reload.cached_settings[:banner_text]).to eq("hello")
 
+    translations_preview =
+      tool(
+        translations_tool,
+        admin,
+        { theme_id: created.id, locale: "en-US", translations: { greeting: "Hi there" } },
+      )
+    expect(translations_preview.details).to eq("Update en-US translations on theme #{created.id}")
+
     translations_review =
       approval(
         translations_tool.name,
@@ -169,6 +177,12 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
       { label: "remote_url", value: "https://github.com/discourse/example-theme.git" },
       { label: "migrations", value: "will run" },
     )
+    expect(
+      described_class.redact_approval_parameter(
+        "remote_url",
+        "https://token-user:topsecret@github.com/discourse/example-theme.git",
+      ),
+    ).to eq("https://FILTERED@github.com/discourse/example-theme.git")
 
     allow(RemoteTheme).to receive(:import_theme).and_return(theme)
     install_review =

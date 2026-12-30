@@ -1687,7 +1687,7 @@ en:
         discourse_sync_remote_theme: "Run '%{action}' on remote theme %{theme_id}"
         discourse_upload_theme_asset: "Upload theme asset %{filename}"
         discourse_update_theme_setting: "Update setting '%{name}' on theme %{theme_id}"
-        discourse_update_theme_translations: "Update %{locale} translations on theme %{theme_id}"
+        discourse_update_theme_translations: "Update %{target_locale} translations on theme %{theme_id}"
         list_upcoming_changes: "Listing upcoming changes"
         list_mcp_activity:
           one: "Listing your AI agent activity from the last day"
