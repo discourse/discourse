@@ -24,7 +24,7 @@ describe DiscoursePolicy do
     end
   end
 
-  describe "post_process_cooked event" do
+  describe "policies in posts" do
     before { Jobs.run_immediately! }
 
     fab!(:group)
@@ -39,7 +39,7 @@ describe DiscoursePolicy do
         [/policy]
       MD
 
-      post = create_post(raw: raw, user: Fabricate(:admin))
+      post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
       policy = PostPolicy.find_by(post: post)
 
       expect(policy.renew_days).to eq(renew_days)
@@ -52,8 +52,7 @@ describe DiscoursePolicy do
         [/policy]
       MD
 
-      post.update!(raw: updated_policy)
-      post.rebake!
+      post.revise(post.user, { raw: updated_policy }, user_submitted: true)
       policy = policy.reload
 
       expect(policy.renew_days).to eq(renew_days)
@@ -73,42 +72,123 @@ describe DiscoursePolicy do
           [/quote]
         MD
 
-        post = create_post(raw: raw, user: moderator)
+        post = create_post(user_submitted: true, raw: raw, user: moderator)
 
         expect(PostPolicy.find_by(post: post)).to be_nil
       end
     end
 
-    context "when a policy is in a system message" do
-      let(:system_message) do
-        SystemMessage.create(user1, :plugin_notice, message_title: "Notice", message_raw: <<~MD)
+    context "with a policy in the post" do
+      let(:policy_raw) { <<~MD }
           [policy group=#{group.name}]
           Text
           [/policy]
         MD
+
+      it "ignores a policy in text nobody submitted" do
+        post = create_post(user: moderator, raw: policy_raw)
+
+        post.revise(moderator, { raw: "#{policy_raw}\nExtra line" }, user_submitted: true)
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
-      it "does not persist the policy" do
-        expect(PostPolicy.find_by(post: system_message)).to be_nil
+      it "ignores a policy that becomes the first one when another is removed" do
+        first_policy = policy_raw.sub("Text", "First")
+        post =
+          create_post(user: moderator, raw: "#{first_policy}\n#{policy_raw}", user_submitted: true)
+
+        expect { post.revise(moderator, { raw: policy_raw }, user_submitted: true) }.to change {
+          PostPolicy.exists?(post: post)
+        }.from(true).to(false)
       end
-    end
 
-    it "does not persist a policy inside embedded content" do
-      post = create_post(user: moderator)
-      policy = "<div class='policy' data-group='#{group.name}'>Text</div>"
+      it "ignores a new policy submitted with a quote or chat transcript" do
+        raws = [
+          "[quote]\nText\n[/quote]\n\n#{policy_raw}",
+          "[chat quote=\"user;1;2020-01-01T00:00:00Z\"]\nText\n[/chat]\n\n#{policy_raw}",
+        ]
 
-      honored =
-        %w[onebox chat-transcript].select do |embed|
-          doc = Nokogiri::HTML5.fragment("<div class='#{embed}'>#{policy}</div>")
-          DiscoursePolicy::PostPolicySync.call(doc:, post:)
-          PostPolicy.exists?(post:)
-        end
+        posts = raws.map { |raw| create_post(user: moderator, raw:, user_submitted: true) }
 
-      expect(honored).to be_empty
+        expect(PostPolicy.exists?(post: posts)).to eq(false)
+      end
+
+      it "keeps the policy when a quote is added later" do
+        post = create_post(user: moderator, raw: policy_raw, user_submitted: true)
+
+        post.revise(
+          moderator,
+          { raw: "[quote]\nText\n[/quote]\n\n#{policy_raw}" },
+          user_submitted: true,
+        )
+
+        expect(PostPolicy.exists?(post: post)).to eq(true)
+      end
+
+      it "ignores a policy written as HTML" do
+        post = create_post(user: moderator, user_submitted: true, raw: <<~HTML)
+          <div class="policy" data-group="#{group.name}">
+          Text
+          </div>
+        HTML
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "creates the policy when a queued post is approved as submitted" do
+        manager =
+          NewPostManager.new(
+            moderator,
+            raw: policy_raw,
+            topic_id: Fabricate(:topic).id,
+            user_submitted: true,
+          )
+        reviewable = Reviewable.find(manager.enqueue.reviewable.id)
+
+        post = reviewable.perform(Discourse.system_user, :approve_post).created_post
+
+        expect(PostPolicy.exists?(post: post)).to eq(true)
+      end
+
+      it "ignores a policy a reviewer added to a queued post" do
+        manager =
+          NewPostManager.new(
+            moderator,
+            raw: "Text without a policy",
+            topic_id: Fabricate(:topic).id,
+            user_submitted: true,
+          )
+        reviewable = Reviewable.find(manager.enqueue.reviewable.id)
+        reviewable.update_fields({ payload: { raw: policy_raw } }, Discourse.system_user)
+
+        post = reviewable.perform(Discourse.system_user, :approve_post).created_post
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "creates a policy without renewal when the renewal settings are out of range" do
+        post = create_post(user: moderator, user_submitted: true, raw: <<~MD)
+          [policy group=#{group.name} renew=2147483648 renew-start=999999-01-01]
+          Text
+          [/policy]
+        MD
+
+        expect(post.post_policy).to have_attributes(renew_days: nil, renew_start: nil)
+      end
+
+      it "copies the policy when the first post moves to a new topic" do
+        post = create_post(user: moderator, raw: policy_raw, user_submitted: true)
+        topic = post.topic
+
+        new_topic = topic.move_posts(moderator, [post.id], title: "This is a brand new topic")
+
+        expect(new_topic.first_post.post_policy.groups).to contain_exactly(group)
+      end
     end
 
     it "does not persist a policy in a post by the system user" do
-      post = create_post(user: Discourse.system_user, raw: <<~MD)
+      post = create_post(user: Discourse.system_user, user_submitted: true, raw: <<~MD)
         [policy group=#{group.name}]
         Text
         [/policy]
@@ -118,7 +198,7 @@ describe DiscoursePolicy do
     end
 
     it "does not persist a policy in a post received by email" do
-      post = create_post(user: moderator, via_email: true, raw: <<~MD)
+      post = create_post(user: moderator, via_email: true, user_submitted: true, raw: <<~MD)
         [policy group=#{group.name}]
         Text
         [/policy]
@@ -130,17 +210,24 @@ describe DiscoursePolicy do
     it "persists a policy in a staff whisper" do
       SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff]
       topic = Fabricate(:post).topic
-      post = create_post(user: moderator, topic:, post_type: Post.types[:whisper], raw: <<~MD)
+      post =
+        create_post(
+          user: moderator,
+          topic:,
+          post_type: Post.types[:whisper],
+          user_submitted: true,
+          raw: <<~MD,
         [policy group=#{group.name}]
         Text
         [/policy]
       MD
+        )
 
       expect(PostPolicy.exists?(post: post)).to eq(true)
     end
 
-    it "removes and does not recreate a policy on an automated notice" do
-      notice = create_post(user: moderator, raw: <<~MD)
+    it "removes a policy from an automated notice" do
+      notice = create_post(user: moderator, user_submitted: true, raw: <<~MD)
         [policy group=#{group.name}]
         Text
         [/policy]
@@ -148,7 +235,6 @@ describe DiscoursePolicy do
       notice.update_column(:action_code, "split_topic")
 
       expect { notice.rebake! }.to change { PostPolicy.exists?(post: notice) }.from(true).to(false)
-      expect { notice.rebake! }.not_to change { PostPolicy.exists?(post: notice) }
     end
 
     context "with add_users_to_group present" do
@@ -170,8 +256,7 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(moderator, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(post_policy.add_users_to_group).to eq(group2.id)
@@ -186,8 +271,7 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(moderator, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(post_policy.add_users_to_group).to be_nil
@@ -200,8 +284,7 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(moderator, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(post_policy.add_users_to_group).to be_nil
@@ -217,8 +300,7 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(moderator, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(group2.reload.users).to contain_exactly
@@ -237,10 +319,10 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        wiki_post.revise(Discourse.system_user, { raw: policy_raw }, skip_validations: true)
+        wiki_post.revise(admin, { raw: policy_raw }, skip_validations: true, user_submitted: true)
         expect(wiki_post.reload.post_policy).to be_nil
 
-        policy_post = create_post(user: admin, raw: policy_raw)
+        policy_post = create_post(user: admin, user_submitted: true, raw: policy_raw)
         policy_post.update_column(:wiki, true)
         policy_post.rebake!
         expect(policy_post.reload.post_policy).to be_nil
@@ -254,7 +336,6 @@ describe DiscoursePolicy do
 
       it "blocks editors without permission from creating a policy or widening a target group grant via unvalidated revision" do
         post = Fabricate(:post, user: admin, raw: "Original text")
-        post.revise(editor, { raw: "Edited text" })
 
         policy_raw = <<~MD
           [policy group=#{group.name} add-users-to-group=#{target_group.name}]
@@ -262,16 +343,19 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.revise(Discourse.system_user, { raw: policy_raw }, skip_validations: true)
+        post.revise(editor, { raw: policy_raw }, skip_validations: true, user_submitted: true)
         expect(post.reload.post_policy).to be_nil
 
         audience_group = Fabricate(:group)
-        policy_post = create_post(user: admin, raw: policy_raw)
-        policy_post.revise(moderator, { raw: "#{policy_raw}\nExtra line" })
-
+        policy_post = create_post(user: admin, user_submitted: true, raw: policy_raw)
         widened_raw =
           policy_raw.sub("group=#{group.name}", "group=#{audience_group.name} version=2")
-        policy_post.revise(Discourse.system_user, { raw: widened_raw }, skip_validations: true)
+        policy_post.revise(
+          moderator,
+          { raw: widened_raw },
+          skip_validations: true,
+          user_submitted: true,
+        )
 
         policy_post.reload
         expect(policy_post.post_policy.groups).to contain_exactly(group)

@@ -22,7 +22,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
     post.reload
 
     json = PostSerializer.new(post, scope: Guardian.new).as_json
@@ -52,7 +52,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
     post.reload
 
     group.destroy!
@@ -73,7 +73,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -92,7 +92,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -108,7 +108,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -137,7 +137,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -154,7 +154,7 @@ describe PostSerializer do
   end
 
   it "does not offer a policy stored on an automated notice" do
-    post = create_post(user: admin, raw: <<~MD)
+    post = create_post(user_submitted: true, user: admin, raw: <<~MD)
      [policy group=#{group.name}]
      I always open **doors**!
      [/policy]
@@ -174,7 +174,7 @@ describe PostSerializer do
        [/policy]
       MD
 
-      post = create_post(raw: raw, user: Fabricate(:admin))
+      post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
       post.reload
 
       json = PostSerializer.new(post, scope: admin.guardian).as_json

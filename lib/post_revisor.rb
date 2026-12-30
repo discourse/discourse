@@ -373,6 +373,7 @@ class PostRevisor
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
   # @option opts [String] :preserve_cooked_token Identifies a client that already rendered the change
   # @option opts [Integer] :rendering_user_id User whose permissions should bound rendering of changed raw
+  # @option opts [Boolean] :user_submitted The editor submitted this exact text. Never set it for generated text.
   # @return [Boolean] Returns true if the revision was successful, false otherwise
   def revise!(editor, fields, opts = {})
     @editor = editor
@@ -423,6 +424,7 @@ class PostRevisor
     end
 
     @post.acting_user = @editor
+    @post.user_submitted_raw = (@fields[:raw] if @opts[:user_submitted])
     @topic.acting_user = @editor
     @revised_at = @opts[:revised_at] || Time.now
     @last_version_at = @post.last_version_at || Time.now

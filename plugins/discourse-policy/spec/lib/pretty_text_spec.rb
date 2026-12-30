@@ -47,7 +47,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post = create_post(raw: raw)
+    post = create_post(raw: raw, user_submitted: true)
     post = Post.find(post.id)
 
     expect(post.post_policy.groups.pluck(:name)).to eq(["staff"])
@@ -72,7 +72,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post = create_post(raw: raw)
+    post = create_post(raw: raw, user_submitted: true)
     PolicyUser.add!(user, post.post_policy)
 
     freeze_time(199.days.from_now)
@@ -97,7 +97,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post = create_post(raw: raw)
+    post = create_post(raw: raw, user_submitted: true)
 
     PolicyUser.add!(user, post.post_policy)
 
@@ -114,7 +114,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post.revise(post.user, raw: raw)
+    post.revise(post.user, { raw: raw }, user_submitted: true)
 
     post = Post.find(post.id)
     expect(post.post_policy.accepted_by).to be_empty

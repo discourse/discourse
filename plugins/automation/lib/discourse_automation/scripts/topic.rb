@@ -47,8 +47,8 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::TOPIC) do
       placeholders = placeholders.merge(user_profile_data, user_custom_fields)
     end
 
-    topic_raw = fields.dig("body", "value")
-    topic_raw = utils.apply_placeholders(topic_raw, placeholders)
+    template = fields.dig("body", "value")
+    topic_raw = utils.apply_placeholders(template, placeholders)
 
     title = fields.dig("title", "value")
     title = utils.apply_placeholders(title, placeholders)
@@ -66,7 +66,15 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::TOPIC) do
     end
 
     tags = fields.dig("tags", "value") || []
-    post_creator = PostCreator.new(creator, raw: topic_raw, title:, category: category.id, tags:)
+    post_creator =
+      PostCreator.new(
+        creator,
+        raw: topic_raw,
+        title:,
+        category: category.id,
+        tags:,
+        user_submitted: topic_raw == template,
+      )
     new_post = post_creator.create
     if new_post.blank? || post_creator.errors.present?
       DiscourseAutomation::Logger.error(

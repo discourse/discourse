@@ -18,7 +18,7 @@ describe Jobs::UserEmail do
       [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
     Jobs::UserEmail.new.execute(type: "policy_email", user_id: user1.id, post_id: post.id)
 

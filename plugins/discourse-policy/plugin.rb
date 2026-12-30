@@ -34,6 +34,7 @@ after_initialize do
   require_relative "lib/extensions/user_notifications_extension"
   require_relative "lib/extensions/user_option_extension"
   require_relative "lib/policy_mailer"
+  require_relative "lib/policy_markup"
   require_relative "lib/post_policy_sync"
   require_relative "lib/post_validator"
 
@@ -72,7 +73,16 @@ after_initialize do
     true
   end
 
-  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.call(doc:, post:) }
+  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.reconcile(doc:, post:) }
+
+  on(:post_moved) do |new_post, _original_topic_id, old_post|
+    next if new_post.id == old_post.id || old_post.wiki? || old_post.post_policy.blank?
+
+    policy = old_post.post_policy.dup
+    policy.update!(post: new_post, groups: old_post.post_policy.groups)
+    new_post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
+    new_post.save_custom_fields
+  end
 
   add_to_serializer(:current_user, :can_create_policy) do
     object.in_any_groups?(SiteSetting.create_policy_allowed_groups_map)

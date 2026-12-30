@@ -29,6 +29,8 @@ const SETTINGS = [
   },
 ];
 
+const EMBEDDED_CONTENT = "blockquote, .onebox, .chat-transcript";
+
 const PolicyWrapper = <template>
   <PostPolicy @policy={{@data.policy}} @post={{@data.post}} />
 </template>;
@@ -56,7 +58,9 @@ function _buildPolicyAttributes(policy) {
 }
 
 function attachPolicy(cooked, helper) {
-  const policy = cooked.querySelector(".policy");
+  const policy = [...cooked.querySelectorAll(".policy")].find(
+    (element) => !element.closest(EMBEDDED_CONTENT)
+  );
 
   if (!policy) {
     return;

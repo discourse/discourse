@@ -2,34 +2,43 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    EMBEDDED_CONTENT = "blockquote, .onebox, .chat-transcript"
+    RENEW_DAYS_RANGE = 1..2_147_483_647
+    RENEW_START_YEARS = 1..9999
 
-    def self.call(doc:, post:)
-      new(doc:, post:).call
+    def self.call(post:, previous_raw:)
+      new(post).call(previous_raw)
     end
 
-    def initialize(doc:, post:)
-      @doc = doc
+    def self.reconcile(doc:, post:)
+      new(post).reconcile(doc)
+    end
+
+    def initialize(post)
       @post = post
     end
 
-    def call
-      return clear_policy unless eligible_post?
+    def reconcile(doc)
+      policy_node = PolicyMarkup.policy_nodes(doc).first
+      return clear_policy if !eligible_post? || policy_node.blank? || post.post_policy.blank?
 
-      policy_node = extract_policy_node
+      sync_policy_node_attributes(policy_node:, post_policy: post.post_policy)
+    end
+
+    def call(previous_raw)
+      return clear_policy unless eligible_post?
+      return if PolicyMarkup.quotes_others?(post.raw)
+
+      editor = post.acting_user
+      return if !allowed_user?(editor)
+
+      policy_node = PolicyMarkup.submitted_policies(post.raw).first
       return clear_policy if policy_node.blank?
 
-      existing_policy = post.post_policy
-      editor = resolve_editor
-      editor_allowed = allowed_user?(editor)
+      previous_policies = PolicyMarkup.submitted_policies(previous_raw).map(&:to_html)
+      return if policy_node.to_html == previous_policies.first
+      return clear_policy if previous_policies.include?(policy_node.to_html)
 
-      if !editor_allowed
-        if existing_policy&.persisted?
-          sync_policy_node_attributes(policy_node:, post_policy: existing_policy)
-          return
-        end
-        return clear_policy
-      end
+      existing_policy = post.post_policy
 
       new_group_ids = extract_group_ids(policy_node)
       return clear_policy if new_group_ids.empty?
@@ -44,13 +53,7 @@ module DiscoursePolicy
         existing_policy.nil? || desired_add_users_to_group != existing_policy.add_users_to_group ||
           new_group_ids.sort != existing_ids.sort
 
-      if grant_changed && author_can_manage_target && !editor_can_manage_target
-        if existing_policy&.persisted?
-          sync_policy_node_attributes(policy_node:, post_policy: existing_policy)
-          return
-        end
-        return clear_policy
-      end
+      return if grant_changed && author_can_manage_target && !editor_can_manage_target
 
       post_policy = existing_policy || post.build_post_policy
       new_relations = build_group_relations(post_policy:, new_group_ids:, existing_ids:)
@@ -80,7 +83,7 @@ module DiscoursePolicy
 
     private
 
-    attr_reader :doc, :post
+    attr_reader :post
 
     def eligible_post?
       allowed_user?(post&.user) && post.supports_policy? && !post.wiki?
@@ -92,29 +95,6 @@ module DiscoursePolicy
 
     def can_manage_group?(user, group)
       user.present? && group.present? && user.guardian.can_edit_group?(group)
-    end
-
-    def extract_policy_node
-      doc.search(".policy").find { |node| node.ancestors(EMBEDDED_CONTENT).none? }
-    end
-
-    def resolve_editor
-      principal_id =
-        if post.respond_to?(:rendering_user_id) && post.rendering_user_id.present?
-          post.rendering_user_id
-        elsif post.last_editor_id == Discourse::SYSTEM_USER_ID
-          post
-            .revisions
-            .where.not(user_id: [nil, Discourse::SYSTEM_USER_ID])
-            .reorder(number: :desc)
-            .limit(1)
-            .pick(:user_id) || post.user_id
-        else
-          post.last_editor_id
-        end
-      return post.user if principal_id.nil? || principal_id == post.user_id
-
-      User.find_by(id: principal_id)
     end
 
     def extract_group_ids(policy_node)
@@ -145,7 +125,8 @@ module DiscoursePolicy
 
     def apply_renew(post_policy:, policy_node:)
       renew_days = policy_node["data-renew"]
-      if renew_days.to_i > 0 || PostPolicy.renew_intervals.keys.include?(renew_days)
+      if RENEW_DAYS_RANGE.cover?(renew_days.to_i) ||
+           PostPolicy.renew_intervals.keys.include?(renew_days)
         post_policy.renew_days =
           PostPolicy.renew_intervals.keys.include?(renew_days) ? nil : renew_days
         post_policy.renew_interval = post_policy.renew_days.present? ? nil : renew_days
@@ -154,6 +135,7 @@ module DiscoursePolicy
         if (renew_start = policy_node["data-renew-start"])
           begin
             renew_start = Date.parse(renew_start)
+            raise ArgumentError if !RENEW_START_YEARS.cover?(renew_start.year)
             post_policy.renew_start = renew_start
             if !post_policy.next_renew_at || post_policy.next_renew_at < renew_start
               post_policy.next_renew_at = renew_start
@@ -234,6 +216,7 @@ module DiscoursePolicy
         post.custom_fields.delete(DiscoursePolicy::HAS_POLICY)
         post.save_custom_fields
         PostPolicy.where(post_id: post.id).destroy_all
+        post.association(:post_policy).reset
       end
     end
   end

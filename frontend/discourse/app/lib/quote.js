@@ -35,7 +35,7 @@ export function buildQuote(post, contents, opts = {}) {
   const name = prioritizeNameFallback(fullName, opts.username || post.username);
 
   const params = [
-    stripQuotationMarks(name).replace(/\s+/g, " ").trim(),
+    stripQuotationMarks(name),
     `post:${opts.post || post.post_number}`,
     `topic:${opts.topic || post.topic_id}`,
   ];

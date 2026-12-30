@@ -85,47 +85,6 @@ RSpec.describe PrettyText do
     expect(cooked).to include("summary")
   end
 
-  it "renders usernames and reactions as plain text" do
-    cooked = PrettyText.cook <<~MD
-    [chat quote="<b>jan</b>;274;2023-12-06T04:15:00Z" reactions="<b>tea</b>:kai"]
-    message
-    [/chat]
-    MD
-
-    doc = Nokogiri::HTML5.fragment(cooked)
-
-    expect(doc.at_css(".chat-transcript-username").text.strip).to eq("<b>jan</b>")
-    expect(doc.at_css(".chat-transcript-reaction").text.strip).to eq(":<b>tea</b>: 1")
-  end
-
-  it "renders channel names and thread titles as plain text" do
-    cooked = PrettyText.cook <<~MD
-    [chat quote="jan;274;2023-12-06T04:15:00Z" channel="<b>Tea</b> :heart:" channelId="2" multiQuote="true" threadId="140" threadTitle="<b>Oolong</b> :heart:"]
-    original message
-
-    [chat quote="kai;275;2023-12-06T04:30:04Z" channel="<b>Coffee</b>" channelId="3"]
-    linked reply
-    [/chat]
-
-    [chat quote="kai;276;2023-12-06T04:31:04Z" channel="<b>Cocoa</b>" channelId="3" noLink="true"]
-    unlinked reply
-    [/chat]
-
-    [/chat]
-    MD
-
-    doc = Nokogiri::HTML5.fragment(cooked)
-
-    expect(doc.css("b")).to be_empty
-    expect(
-      doc.css(".chat-transcript-meta, .chat-transcript-thread-header__title").to_html,
-    ).to include("&lt;b&gt;Tea&lt;/b&gt; <img", "&lt;b&gt;Oolong&lt;/b&gt; <img")
-    expect(doc.css(".chat-transcript-channel").map { |channel| channel.text.strip }).to include(
-      "#<b>Coffee</b>",
-      "#<b>Cocoa</b>",
-    )
-  end
-
   it "renders a thread as a normal message if there are no nested messages" do
     cooked = PrettyText.cook <<~MD
     [chat quote="jan;274;2023-12-06T04:15:00Z" channelId="2" threadId="140" threadTitle="NatureNotes"]

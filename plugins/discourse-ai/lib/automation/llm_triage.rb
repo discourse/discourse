@@ -351,7 +351,7 @@ module DiscourseAi
                   I18n.t(
                     "discourse_automation.scriptables.llm_triage.notify_author_pm.body",
                     username: post.user.username,
-                    topic_title: SystemMessage.escape_markdown(post.topic.title),
+                    topic_title: post.topic.title,
                     base_url: Discourse.base_url,
                     post_url: post.url,
                   )

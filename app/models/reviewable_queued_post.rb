@@ -307,7 +307,9 @@ class ReviewableQueuedPost < Reviewable
       end
     end
 
+    previous_raw = payload&.dig("raw")
     super
+    payload.delete("user_submitted") if payload&.dig("raw") != previous_raw
     payload["tags"] = resolved_tags unless resolved_tags.nil?
     true
   end

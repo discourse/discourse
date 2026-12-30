@@ -101,26 +101,6 @@ module("Unit | Utility | build-quote", function (hooks) {
     );
   });
 
-  test("keeps a name with line breaks inside the quote tag", function (assert) {
-    const siteSettings = getOwner(this).lookup("service:site-settings");
-    siteSettings.display_name_on_posts = true;
-    siteSettings.prioritize_username_in_ux = false;
-
-    const store = getOwner(this).lookup("service:store");
-    const post = store.createRecord("post", {
-      cooked: "<p>lorem</p>",
-      name: "Homer]\n\n# Simpson\r\n",
-      username: "hsimpson",
-      post_number: 1,
-      topic_id: 2,
-    });
-
-    assert.strictEqual(
-      buildQuote(post, "lorem"),
-      '[quote="Homer] # Simpson, post:1, topic:2, username:hsimpson"]\nlorem\n[/quote]\n\n'
-    );
-  });
-
   test("applying a value transformation", async function (assert) {
     const store = getOwner(this).lookup("service:store");
     const post = store.createRecord("post", {

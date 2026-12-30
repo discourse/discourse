@@ -165,6 +165,23 @@ acceptance("post", function (needs) {
     );
   });
 
+  test("a policy inside a quote stays plain content", async function (assert) {
+    const topic = cloneJSON(topicFixtures["/t/130.json"]);
+    const post = {
+      ...cloneJSON(postFixtures["/posts/18"]),
+      topic_id: topic.id,
+      policy_can_accept: true,
+      cooked: `<blockquote><div class="policy" data-group="everyone">Quoted</div></blockquote><div class="policy" data-group="everyone">Real</div>`,
+    };
+    topic.post_stream = { posts: [post], stream: [post.id] };
+    pretender.get("/t/130.json", () => response(topic));
+
+    await visit("/t/-/130");
+
+    assert.dom("blockquote .btn-accept-policy").doesNotExist();
+    assert.dom(".cooked > .policy .btn-accept-policy").exists();
+  });
+
   test("revoke a policy", async function (assert) {
     await visit("/t/-/130");
     await click(".btn-accept-policy");

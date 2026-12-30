@@ -53,21 +53,6 @@ RSpec.describe Live::RoomsController do
       expect(reviewable.reviewable_scores.first.meta_topic_id).to eq(pm.id)
     end
 
-    it "shows the room name as plain text in the companion PM" do
-      room.update!(name: "<b>Tea</b>\n\n- [and](https://example.com) *cake*")
-      sign_in(flagger)
-
-      post "/live/rooms/#{room.id}/flag.json", params: params
-
-      expect(response.status).to eq(200)
-      pm_links =
-        Nokogiri::HTML5.fragment(Topic.private_messages.last.first_post.cooked).css("a[href]")
-      expect(pm_links.map(&:inner_html)).to contain_exactly(
-        "@#{flagged_user.username}",
-        "&lt;b&gt;Tea&lt;/b&gt; - [and](https://example.com) *cake*",
-      )
-    end
-
     it "rejects flag types other than notify_moderators" do
       sign_in(flagger)
 

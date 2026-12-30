@@ -12,12 +12,6 @@ class SystemMessage
     new(recipient).create(type, params)
   end
 
-  # Escapes user-provided values so that they render as literal text instead of
-  # adding links, images, tags or block level elements to the cooked body.
-  def self.escape_markdown(text)
-    text.to_s.squish.gsub(/[!-'*-\/:-@\[-`{-~]/) { |character| "\\#{character}" }
-  end
-
   def initialize(recipient)
     @recipient = recipient
   end
@@ -45,7 +39,7 @@ class SystemMessage
 
     body_params = params.dup
     markdown_escape_keys.each do |key|
-      body_params[key] = self.class.escape_markdown(params[key]) if params.key?(key)
+      body_params[key] = escape_markdown(params[key]) if params.key?(key)
     end
 
     raw =
@@ -151,5 +145,11 @@ class SystemMessage
         "#{match[:indent]}#{fence}#{match[:language]}\n%{#{match[:content]}}\n#{match[:closing_indent]}#{fence}"
       end
     I18n.interpolate(template, params)
+  end
+
+  # Escapes user-provided values so that they render as literal text instead of
+  # adding links, images, tags or block level elements to the cooked body.
+  def escape_markdown(text)
+    text.to_s.squish.gsub(/[!-\/:-@\[-`{-~]/) { |character| "\\#{character}" }
   end
 end
