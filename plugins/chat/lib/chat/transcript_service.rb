@@ -204,11 +204,6 @@ module Chat
       thread = Chat::Thread.find_by(id: thread_id) if thread_id.present? && threading_enabled
 
       # We are getting only the OP of the thread, let's expand it to
-<<<<<<< refs/backport/target
-      # include all the replies for the thread.
-      if messages.count == 1 && thread&.original_message_id == messages.first.id
-        @messages = [messages.first] + messages.first.thread.replies
-=======
       # include the first replies for the thread.
       if @opts[:expand_thread] && messages.count == 1 &&
            thread&.original_message_id == messages.first.id
@@ -220,7 +215,6 @@ module Chat
             .sort_by { |reply| [reply.created_at, reply.id] }
         omitted_replies_count = thread.replies.count - replies.size
         @messages = [messages.first] + replies
->>>>>>> refs/backport/source
       end
 
       all_messages_same_user = messages.map(&:user_id).uniq.count == 1

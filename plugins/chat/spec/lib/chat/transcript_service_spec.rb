@@ -361,8 +361,6 @@ describe Chat::TranscriptService do
     MARKDOWN
   end
 
-<<<<<<< refs/backport/target
-=======
   it "expands a lone thread opener into its first replies and counts the rest" do
     thread = Fabricate(:chat_thread, channel:, original_message_user: user1)
     replies = Fabricate.times(4, :chat_message, chat_channel: channel, user: user2, thread:)
@@ -409,7 +407,6 @@ describe Chat::TranscriptService do
     expect(rendered.scan(reply.message).size).to eq(1)
   end
 
->>>>>>> refs/backport/source
   describe "messages containing chat tags" do
     let(:message) do
       Fabricate(

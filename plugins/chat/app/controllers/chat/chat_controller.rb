@@ -5,12 +5,8 @@ module Chat
     before_action :set_channel_and_chatable_with_access_check,
                   except: %i[respond set_user_chat_status dismiss_retention_reminder rebake]
 
-<<<<<<< refs/backport/target
-=======
-    DIRECTORY_PAGE_SIZE = Chat::ChannelFetcher::MAX_PUBLIC_CHANNEL_RESULTS
     MAX_QUOTED_MESSAGES = 200
 
->>>>>>> refs/backport/source
     def respond
       render
     end

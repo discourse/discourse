@@ -35,7 +35,7 @@ export default class ChatSelectionManager extends Component {
   get quoteDisabled() {
     return (
       !this.anyMessagesSelected ||
-      this.selectedMessageIds.length > QUOTE_COUNT_LIMIT
+      this.args.pane.selectedMessageIds.length > QUOTE_COUNT_LIMIT
     );
   }
 
@@ -172,31 +172,17 @@ export default class ChatSelectionManager extends Component {
     >
       <div class="chat-selection-management__buttons">
         <DButton
-<<<<<<< refs/backport/target
-=======
-          class="btn-default"
-          id="chat-quote-btn"
-          @action={{this.quoteMessages}}
-          @disabled={{this.quoteDisabled}}
->>>>>>> refs/backport/source
           @icon="quote-left"
           @label="chat.selection.quote_selection"
-          @disabled={{not this.anyMessagesSelected}}
+          @disabled={{this.quoteDisabled}}
           @action={{this.quoteMessages}}
           id="chat-quote-btn"
         />
 
         <DButton
-<<<<<<< refs/backport/target
-=======
-          class="btn-default"
-          id="chat-copy-btn"
-          @action={{this.copyMessages}}
-          @disabled={{this.quoteDisabled}}
->>>>>>> refs/backport/source
           @icon="copy"
           @label="chat.selection.copy"
-          @disabled={{not this.anyMessagesSelected}}
+          @disabled={{this.quoteDisabled}}
           @action={{this.copyMessages}}
           id="chat-copy-btn"
         />
