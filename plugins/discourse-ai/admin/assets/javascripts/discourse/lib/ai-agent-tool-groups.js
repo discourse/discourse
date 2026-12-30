@@ -7,6 +7,7 @@ const TOOL_GROUPS = {
     "UpdateArtifact",
     "MarkAsSolved",
     "Read",
+    "ReadTopicPosts",
     "ReadPost",
     "GetPostReplies",
     "GetTopicViewStats",

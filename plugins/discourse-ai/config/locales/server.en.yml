@@ -517,6 +517,8 @@ en:
         list_themes: "List themes"
         get_theme: "Get theme"
         list_categories: "List categories"
+        read: "Read topic"
+        read_topic_posts: "Read topic posts"
         read_post: "Read post"
         get_post_replies: "Get post replies"
         get_topic_view_stats: "Get topic view stats"
@@ -1104,6 +1106,10 @@ en:
           read_private:
             name: "Read Private"
             description: "Include topics the requester can see. The agent can use private results in shared conversations."
+        discourse_read_topic_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
         read_post:
           read_private:
             name: "Read private"
@@ -1303,6 +1309,7 @@ en:
         image: "Generate image"
         google: "Search Google"
         read: "Read topic"
+        discourse_read_topic_posts: "Read topic posts"
         read_post: "Read post"
         discourse_get_post_replies: "Get post replies"
         discourse_get_topic_view_stats: "Get topic view stats"
@@ -1439,6 +1446,7 @@ en:
         edit_image: "Edit image using Open AI GPT image model"
         google: "Search Google for a query"
         read: "Read public topic on the forum"
+        discourse_read_topic_posts: "Read selected posts from a topic by mode"
         read_post: "Read one exact post on the forum"
         discourse_get_post_replies: "Get the replies to a post, or the posts it replies to"
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
@@ -1555,6 +1563,7 @@ en:
         discourse_read_private_message: "Read personal message %{topic_id}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
+        discourse_read_topic_posts: "Read selected topic posts"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
         discourse_get_post_replies: "Got the replies around post %{post_id}"
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
