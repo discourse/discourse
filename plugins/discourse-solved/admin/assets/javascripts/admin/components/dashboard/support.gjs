@@ -404,6 +404,7 @@ export default class SupportSection extends Component {
               <DSelectCategory
                 @exclude={{categoryIds this.blockedCategories}}
                 @maximum={{MAX_CATEGORIES}}
+                @maxVisibleChips={{2}}
                 @multiple={{true}}
                 @onChange={{this.onCategoriesChange}}
                 @onClose={{this.onClose}}
