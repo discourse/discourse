@@ -230,6 +230,22 @@ RSpec.describe DiscourseChatIntegration::Manager do
       expect(provider.sent_to_channel_ids).to contain_exactly(chan1.id, chan3.id)
     end
 
+    it "reads group mentions from the saved HTML" do
+      post = Fabricate(:post, topic: topic, raw: "let's mention @#{group.name}")
+      DiscourseChatIntegration::Rule.create!(
+        channel: chan1,
+        type: "group_mention",
+        filter: "watch",
+        group_id: group.id,
+      )
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      manager.trigger_notifications(post.id)
+
+      expect(provider.sent_to_channel_ids).to contain_exactly(chan1.id)
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
     it "gives group rules precedence over normal rules" do
       third_post =
         Fabricate(:post, topic: topic, post_number: 3, raw: "let's mention @#{group.name}")

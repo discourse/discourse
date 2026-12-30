@@ -4,12 +4,10 @@ module DiscourseEvents
   module Calendar
     class Extractor
       DATA_PREFIX = "data-calendar-"
+      CALENDAR_MARKER = /\[calendar|<div[^>]*calendar/i
 
-      def self.extract(post)
-        cooked = PrettyText.cook(post.raw, topic_id: post.topic_id, user_id: post.user_id)
-
-        Nokogiri
-          .HTML(cooked)
+      def self.extract(doc)
+        doc
           .css("div.calendar")
           .map do |cooked_calendar|
             calendar = {}
@@ -27,7 +25,10 @@ module DiscourseEvents
       end
 
       def self.update(post)
-        calendar = extract(post)
+        return destroy(post) if !post.raw.to_s.match?(CALENDAR_MARKER)
+
+        # A onebox in the saved HTML can contain a calendar from another site
+        calendar = extract(post.post_analyzer.doc_without_oneboxes)
         return destroy(post) if calendar.size != 1
         calendar = calendar.first
 

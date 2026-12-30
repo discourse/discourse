@@ -63,6 +63,54 @@ RSpec.describe DiscoursePolicy::PostValidator do
       expect(result).to eq(true)
     end
 
+    it "checks a policy inside a link that has a cached onebox" do
+      Oneboxer.stubs(:cached_onebox).returns("<aside class='onebox'>Example</aside>")
+      post.raw = <<~HTML
+        <a class="onebox" href="https://example.com">
+
+        #{policy_raw}
+        </a>
+      HTML
+      post.acting_user = acting_user
+
+      expect(described_class.new(post).validate_post).to eq(false)
+    end
+
+    it "allows an edit around a policy that quotes another topic" do
+      raw = <<~MD
+        [policy group=#{policy_group.name}]
+        [quote="someone, post:1, topic:#{Fabricate(:post).topic_id}"]
+        I agree
+        [/quote]
+        [/policy]
+      MD
+      post.update_columns(raw: raw, cooked: post.cook(raw, topic_id: post.topic_id))
+      post.raw = "#{raw}\nNew text"
+      post.acting_user = acting_user
+
+      expect(described_class.new(post).validate_post).to eq(true)
+    end
+
+    it "allows an edit around a policy whose links render differently for the owner now" do
+      raw = policy_raw.sub("I agree", "[I agree](https://example.com)")
+      post.update_columns(raw: raw, cooked: post.cook(raw, topic_id: post.topic_id))
+      post.user.update!(admin: true)
+      post.raw = "#{raw}\nNew text"
+      post.acting_user = acting_user
+
+      expect(described_class.new(post).validate_post).to eq(true)
+    end
+
+    it "reuses the HTML that core validation cooked" do
+      post.raw = "No policy here"
+      post.raw_mentions
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(described_class.new(post).validate_post).to eq(true)
+
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
     it "returns true when policy blocks appear only inside blockquotes" do
       post.update!(raw: <<~MD)
         [quote="someone, post:1, topic:1"]

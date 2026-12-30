@@ -2,7 +2,7 @@
 
 module DiscourseEvents
   module Events
-    # Creates, updates or removes a post's event to match the `[event]` block in its raw.
+    # Creates, updates or removes a post's event to match `raw_events`, its parsed `[event]` blocks.
     class Event::SyncFromPost
       include Service::Base
 
@@ -13,7 +13,7 @@ module DiscourseEvents
       end
 
       model :post
-      model :raw_event, :parse_event, optional: true
+      model :raw_event, :find_event, optional: true
 
       only_if :event_removed do
         step :remove_event
@@ -30,8 +30,8 @@ module DiscourseEvents
         Post.find_by(id: params.post_id)
       end
 
-      def parse_event(post:)
-        Parser.extract_events(post).first
+      def find_event(raw_events:)
+        raw_events.first
       end
 
       def event_removed(raw_event:, post:)

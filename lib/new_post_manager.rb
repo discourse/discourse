@@ -239,7 +239,7 @@ class NewPostManager
       !SiteSetting.approve_new_topics_unless_allowed_groups_map.include?(
         Group::AUTO_GROUPS[:trust_level_0],
       ) || SiteSetting.approve_unless_staged ||
-      WordWatcher.words_for_action_exist?(:require_approval) || handlers.size > 1
+      WordWatcher.words_for_action_exist?(:require_approval) || handlers.any?
   end
 
   def initialize(user, args)
@@ -287,6 +287,9 @@ class NewPostManager
   # Enqueue this post
   def enqueue(reason = nil, creator_opts: {})
     result = NewPostResult.new(:enqueued)
+    DiscourseEvent.trigger(:before_enqueue_post, self, result)
+    return result if result.errors.present?
+
     payload = { raw: @args[:raw], tags: (SiteSetting.tagging_enabled ? @args[:tags] : nil) }
     %w[typing_duration_msecs composer_open_duration_msecs reply_to_post_number].each do |a|
       payload[a] = @args[a].to_i if @args[a]

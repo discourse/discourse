@@ -491,7 +491,12 @@ after_initialize do
   end
 
   sync_event_from_post = ->(post) do
-    DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id }) do |result|
+    DiscourseEvents::Events::Event::SyncFromPost.call(
+      params: {
+        post_id: post.id,
+      },
+      raw_events: DiscourseEvents::Events::Parser.extract_events(post),
+    ) do |result|
       on_failure do
         Rails.logger.error("Failed to sync event from post #{post.id}: #{result.inspect_steps}")
       end
@@ -708,22 +713,17 @@ after_initialize do
     DiscourseEvents::Calendar::Event.where(post_id: post.id).destroy_all
   end
 
-  validate(:post, :validate_calendar) do |force = nil|
-    return unless raw_changed? || force
-
-    validator = DiscourseEvents::Calendar::Validator.new(self)
-    validator.validate_calendar
+  validate_cooked_post do |post, doc|
+    DiscourseEvents::Calendar::Validator.new(post, doc).validate_calendar
   end
 
-  validate(:post, :validate_event) do |force = nil|
-    return unless raw_changed? || force
-    return if is_first_post?
+  validate_cooked_post do |post, doc|
+    next if post.is_first_post?
 
     # Skip if not a calendar topic
-    return if !topic&.first_post&.custom_fields&.[](DiscourseEvents::CALENDAR_CUSTOM_FIELD)
+    next if !post.topic&.first_post&.custom_fields&.[](DiscourseEvents::CALENDAR_CUSTOM_FIELD)
 
-    validator = DiscourseEvents::Calendar::EventValidator.new(self)
-    validator.validate_event
+    DiscourseEvents::Calendar::EventValidator.new(post, doc).validate_event
   end
 
   add_to_class(:post, :has_group_timezones?) do

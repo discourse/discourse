@@ -6,6 +6,30 @@ RSpec.describe DiscoursePoll::PollsValidator do
   let(:post) { Fabricate(:post) }
 
   describe "#validate_polls" do
+    # Core cooks to validate and to save
+    it "does not cook the post itself" do
+      raw = "[poll]\n* 1\n* 2\n[/poll]"
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      new_post = create_post(raw:, user: Fabricate(:admin))
+
+      expect(new_post.polls.size).to eq(1)
+      expect(PrettyText).to have_received(:cook).with(start_with(raw), any_args).twice
+    end
+
+    it "keeps links to hashtags that only some users can see" do
+      group = Fabricate(:group)
+      category = Fabricate(:private_category, group:)
+      author = Fabricate(:admin)
+      group.add(author)
+      raw = "[poll]\n# About ##{category.slug}\n* Yes ##{category.slug}\n* No\n[/poll]"
+
+      poll = create_post(raw:, user: author, category: category.id).polls.first
+
+      expect(poll.title).to include(category.url)
+      expect(poll.poll_options.first.html).to include(category.url)
+    end
+
     it "ensures that polls have valid arguments" do
       raw = <<~RAW
       [poll type=not_good1 status=not_good2 results=not_good3]

@@ -34,10 +34,8 @@ module DiscourseEvents
       EVENT_MARKER = /\[event|discourse-post-event/i
 
       def self.extract_events(post)
-        raw = post.raw.to_s
-        return [] if !raw.match?(EVENT_MARKER)
+        return [] if !post.raw.to_s.match?(EVENT_MARKER)
 
-        cooked = PrettyText.cook(raw, topic_id: post.topic_id, user_id: post.user_id)
         valid_options = valid_option_attributes
 
         valid_custom_fields =
@@ -48,12 +46,14 @@ module DiscourseEvents
               { original: "data-#{setting}", normalized: custom_field_data_attribute(setting) }
             end
 
-        Nokogiri
-          .HTML(cooked)
-          .css("div.discourse-post-event")
-          .map do |doc|
+        selector = "div.discourse-post-event"
+
+        post
+          .doc_for_plugins(selector)
+          .css(selector)
+          .map do |node|
             event = nil
-            doc.attributes.values.each do |attribute|
+            node.attributes.values.each do |attribute|
               name = attribute.name
               value = attribute.value
 
@@ -79,7 +79,7 @@ module DiscourseEvents
                 end
               end
             end
-            event[:description] = to_markdown(doc) if event
+            event[:description] = to_markdown(node) if event
             event
           end
           .compact

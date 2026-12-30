@@ -74,6 +74,7 @@ class Post < ActiveRecord::Base
   validates_with PostValidator, unless: :skip_validation
   MAX_EDIT_REASON_LENGTH = 1000
   validates :edit_reason, length: { maximum: MAX_EDIT_REASON_LENGTH }
+  validate :run_cooked_post_validators, if: :raw_changed?
 
   before_save :ensure_edit_reason_length
   before_create :enforce_interactive_bot_post_limits
@@ -346,9 +347,21 @@ class Post < ActiveRecord::Base
     @allowed_image_classes ||= %w[avatar favicon thumbnail emoji ytp-thumbnail-image]
   end
 
+  # For plugins that store content from inside `selector`. Read-only, from before the onebox step.
+  # Hashtags, group mentions and quotes there follow the topic and the author.
+  def doc_for_plugins(selector)
+    doc = post_analyzer.doc_without_oneboxes
+    return doc if post_analyzer.cooks_for?(topic_id:, user_id:)
+
+    varying = ".hashtag-raw, .hashtag-cooked, .mention-group, aside.quote"
+    return doc if doc.css(selector).none? { |element| element.at_css(varying) }
+
+    post_analyzer.doc_without_oneboxes({ topic_id:, user_id: })
+  end
+
   def post_analyzer
     @post_analyzers ||= {}
-    @post_analyzers[raw_hash] ||= PostAnalyzer.new(raw, topic_id)
+    @post_analyzers[raw_hash] ||= PostAnalyzer.new(raw, topic_id, analyzer_cook_options)
   end
 
   %w[
@@ -400,7 +413,7 @@ class Post < ActiveRecord::Base
       rendering_user_id,
       *post_revisions.pluck(:user_id),
       *system_message_recipient_ids,
-    ].compact
+    ].compact.uniq
     options[:omit_nofollow] = true if omit_nofollow?
     options[:topic_id] ||= topic_id if topic_id.present?
     options[:post_id] = id
@@ -1071,7 +1084,7 @@ class Post < ActiveRecord::Base
     self.last_editor_id ||= user_id
 
     if will_save_change_to_raw?
-      self.cooked = cook(raw, topic_id: topic_id) if !new_record?
+      self.cooked = cook(raw, topic_id: topic_id, reuse: true) if !new_record?
       self.baked_at = Time.zone.now
       self.baked_version = BAKED_VERSION
     end
@@ -1417,6 +1430,13 @@ class Post < ActiveRecord::Base
     PrettyText.extract_mentions(Nokogiri::HTML5.fragment(cooked))
   end
 
+  # Leaves out quotes and oneboxes like `raw_mentions`, but reads the saved HTML.
+  def cooked_mentions
+    return raw_mentions if cooked.blank? || cook_method != Post.cook_methods[:regular]
+
+    PrettyText.extract_mentions(PostStripper.strip(Nokogiri::HTML5.fragment(cooked)))
+  end
+
   def embedded_media_limit(writer)
     return if writer.staff?
     return 0 if !writer.guardian.can_embed_media?
@@ -1496,6 +1516,19 @@ class Post < ActiveRecord::Base
     writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id), extra_writer_id]
 
     User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
+  end
+
+  def run_cooked_post_validators
+    DiscoursePluginRegistry.cooked_post_validators.each do |validator|
+      validator.call(self, post_analyzer.doc_without_oneboxes)
+    end
+  end
+
+  # Limits must count mentions and links that other cook methods and options leave out
+  def analyzer_cook_options
+    return if cook_method != Post.cook_methods[:regular] || cooking_options.present?
+
+    markdown_options(topic_id:).tap { |options| options[:user_id] ||= user_id }
   end
 
   def ensure_edit_reason_length

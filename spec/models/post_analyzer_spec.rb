@@ -140,7 +140,7 @@ RSpec.describe PostAnalyzer do
 
       it "doesn't extract links from elided part" do
         post_analyzer = PostAnalyzer.new(raw_elided, default_topic_id)
-        post_analyzer.expects(:cook).returns(
+        post_analyzer.expects(:cooked_without_oneboxes).returns(
           "<p><details class='elided'>\n<summary title='Show trimmed content'>&#183;&#183;&#183;</summary>\n<a href='http://discourse.org'>discourse.org</a>\n</details></p>",
         )
         expect(post_analyzer.raw_links).to be_blank

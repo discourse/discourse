@@ -1801,6 +1801,20 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_post_stripper({ block: block }, self)
   end
 
+  # Validate a post by its HTML. The block gets the post and a parsed document,
+  # and adds to `post.errors` to reject the post. It runs when a post is validated
+  # and its raw has changed.
+  #
+  # The document holds the HTML from before the onebox step. All plugins share it,
+  # so only read it.
+  #
+  #   validate_cooked_post do |post, doc|
+  #     post.errors.add(:base, I18n.t("my_plugin.no_tables")) if doc.at_css("table")
+  #   end
+  def validate_cooked_post(&block)
+    DiscoursePluginRegistry.register_cooked_post_validator(block, self)
+  end
+
   def register_search_group_query_callback(callback)
     DiscoursePluginRegistry.register_search_groups_set_query_callback(callback, self)
   end

@@ -404,6 +404,40 @@ describe DiscourseEvents::Events::Parser do
   end
 
   describe ".extract_events" do
+    context "when creating posts" do
+      fab!(:admin)
+
+      before do
+        SiteSetting.discourse_events_enabled = true
+        SiteSetting.discourse_post_event_enabled = true
+      end
+
+      # Core cooks to validate and to save
+      it "does not cook the post itself" do
+        raw = "[event start=\"2030-12-30 10:00\"]\nBring cake\n[/event]"
+        allow(PrettyText).to receive(:cook).and_call_original
+
+        event = create_post(user: admin, raw:).reload.event
+
+        expect(event.description).to eq("Bring cake")
+        expect(PrettyText).to have_received(:cook).with(start_with(raw), any_args).twice
+      end
+
+      it "uses the names of categories that the author can see" do
+        group = Fabricate(:group)
+        group.add(admin)
+        category = Fabricate(:private_category, group:, slug: "secret-place")
+
+        post = create_post(user: admin, category: category.id, raw: <<~MD)
+          [event start="2030-12-30 10:00"]
+          Review #secret-place
+          [/event]
+        MD
+
+        expect(post.reload.event.description).to eq("Review #{category.name}")
+      end
+    end
+
     it "keeps restricted category hashtags raw in parsed events on public topics" do
       SiteSetting.discourse_events_enabled = true
       SiteSetting.discourse_post_event_enabled = true

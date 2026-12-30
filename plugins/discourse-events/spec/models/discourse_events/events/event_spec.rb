@@ -1741,6 +1741,15 @@ RSpec.describe DiscourseEvents::Events::Event do
   end
 
   describe "syncing from raw" do
+    def sync(post)
+      DiscourseEvents::Events::Event::SyncFromPost.call(
+        params: {
+          post_id: post.id,
+        },
+        raw_events: DiscourseEvents::Events::Parser.extract_events(post),
+      )
+    end
+
     fab!(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
     fab!(:topic) { Fabricate(:topic, user: user) }
     fab!(:post) { Fabricate(:post, topic: topic, user: user) }
@@ -1754,7 +1763,7 @@ RSpec.describe DiscourseEvents::Events::Event do
           "[event start=\"2020-04-24 14:15\" livestream=\"true\" location=\"https://www.youtube.com/live/abc123\"]\n[/event]",
       )
       post.rebake!
-      DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+      sync(post)
       post.reload
 
       expect(post.event.livestream).to eq(true)
@@ -1763,7 +1772,7 @@ RSpec.describe DiscourseEvents::Events::Event do
     it "defaults livestream to false when the attribute is absent" do
       post.update!(raw: "[event start=\"2020-04-24 14:15\"]\n[/event]")
       post.rebake!
-      DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+      sync(post)
       post.reload
 
       expect(post.event.livestream).to eq(false)
@@ -1774,7 +1783,7 @@ RSpec.describe DiscourseEvents::Events::Event do
         raw: "[event start=\"2020-04-24 14:15\" livestream=\"true\" location=\"Room 5\"]\n[/event]",
       )
       post.rebake!
-      DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+      sync(post)
       post.reload
 
       expect(post.event.livestream).to eq(false)
@@ -1786,7 +1795,7 @@ RSpec.describe DiscourseEvents::Events::Event do
           raw: "[event start=\"2020-04-24 14:15\" image=\"#{upload.short_url}\"]\n[/event]",
         )
         post.rebake!
-        DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+        sync(post)
         post.reload
       end
 
@@ -1798,7 +1807,7 @@ RSpec.describe DiscourseEvents::Events::Event do
       it "clears image_upload_id when image is removed" do
         post.update!(raw: "[event start=\"2020-04-24 14:15\"]\n[/event]")
         post.rebake!
-        DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+        sync(post)
         post.reload
 
         expect(post.event.image_upload_id).to be_nil
@@ -1818,7 +1827,7 @@ RSpec.describe DiscourseEvents::Events::Event do
             raw: "[event start=\"2020-04-24 14:15\" image=\"#{upload.short_url}\"]\n[/event]",
           )
         post.rebake!
-        DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+        sync(post)
         post.reload
         CookedPostProcessor.new(post).post_process
 
@@ -1832,7 +1841,7 @@ RSpec.describe DiscourseEvents::Events::Event do
           raw: "[event start=\"2020-04-24 14:15\" image=\"#{upload.short_url}\"]\n[/event]",
         )
         post.rebake!
-        DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+        sync(post)
         post.reload
         CookedPostProcessor.new(post).post_process
 
@@ -1851,7 +1860,7 @@ RSpec.describe DiscourseEvents::Events::Event do
             raw: "[event start=\"2020-04-24 14:15\"]\n[/event]\n![image](#{other_upload.url})",
           )
         post.rebake!
-        DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+        sync(post)
         post.reload
         CookedPostProcessor.new(post).post_process
 
@@ -1890,7 +1899,7 @@ RSpec.describe DiscourseEvents::Events::Event do
       end
 
       it "does not associate the upload" do
-        DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id })
+        sync(post)
         post.reload
 
         expect(post.event.image_upload_id).to be_nil

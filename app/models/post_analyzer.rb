@@ -86,8 +86,9 @@ class PostAnalyzer
     embedded_media_count(Nokogiri::HTML5.fragment(onebox)).positive?
   end
 
-  def initialize(raw, topic_id)
+  def initialize(raw, topic_id, cook_options = nil)
     @raw = raw
+    @cook_options = cook_options || { topic_id: }
     @topic_id = topic_id
     @onebox_urls = []
     @found_oneboxes = false
@@ -104,41 +105,44 @@ class PostAnalyzer
     found_oneboxes?
   end
 
+  def cooks_for?(topic_id:, user_id:)
+    @cook_options[:topic_id] == topic_id && @cook_options[:user_id] == user_id &&
+      @cook_options[:hashtag_user_ids] == [user_id]
+  end
+
   # What we use to cook posts
-  def cook(raw, opts = {})
+  def cook(raw, opts = {}, &)
+    reuse = opts.delete(:reuse)
+    same_input = raw == @raw && opts == @cook_options
     cook_method = opts[:cook_method]
     return raw if cook_method == Post.cook_methods[:raw_html]
 
     if cook_method == Post.cook_methods[:email]
       cooked = EmailCook.new(raw).cook(opts)
+    elsif reuse && same_input
+      cooked = cooked_without_oneboxes
+      @cooked_without_oneboxes = nil
     else
       cooked = PrettyText.cook(raw, opts)
-    end
 
-    result =
-      Oneboxer.apply(
-        cooked,
-        extra_paths: ".#{Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS}",
-        limit: SiteSetting.max_oneboxes_per_post,
-      ) do |url, element|
-        if opts[:invalidate_oneboxes]
-          Oneboxer.invalidate(url)
-          InlineOneboxer.invalidate(url)
-        end
-        next if element["class"] != Oneboxer::ONEBOX_CSS_CLASS
-        @onebox_urls << url
-        onebox = Oneboxer.cached_onebox(url)
-        onebox = nil if block_given? && !yield(url, onebox, element.ancestors.last)
-        @found_oneboxes = true if onebox.present?
-        onebox
+      if same_input
+        @cooked_without_oneboxes = cooked
+        @docs_without_oneboxes&.delete(nil)
       end
-
-    if result.changed?
-      PrettyText.sanitize_hotlinked_media(result.doc)
-      cooked = result.to_html
     end
 
-    cooked
+    apply_oneboxes(cooked, invalidate: opts[:invalidate_oneboxes], &)
+  end
+
+  def cooked_without_oneboxes
+    @cooked_without_oneboxes ||= PrettyText.cook(@raw, @cook_options)
+  end
+
+  def doc_without_oneboxes(options = nil)
+    @docs_without_oneboxes ||= {}
+    @docs_without_oneboxes[options] ||= Nokogiri::HTML5.fragment(
+      options ? PrettyText.cook(@raw, options) : cooked_without_oneboxes,
+    )
   end
 
   # How many images are present in the post
@@ -235,7 +239,34 @@ class PostAnalyzer
   private
 
   def cooked
-    @cooked ||= cook(@raw, topic_id: @topic_id)
+    @cooked ||= apply_oneboxes(cooked_without_oneboxes)
+  end
+
+  def apply_oneboxes(cooked, invalidate: false)
+    result =
+      Oneboxer.apply(
+        cooked,
+        extra_paths: ".#{Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS}",
+        limit: SiteSetting.max_oneboxes_per_post,
+      ) do |url, element|
+        if invalidate
+          Oneboxer.invalidate(url)
+          InlineOneboxer.invalidate(url)
+        end
+        next if element["class"] != Oneboxer::ONEBOX_CSS_CLASS
+        @onebox_urls << url
+        onebox = Oneboxer.cached_onebox(url)
+        onebox = nil if block_given? && !yield(url, onebox, element.ancestors.last)
+        @found_oneboxes = true if onebox.present?
+        onebox
+      end
+
+    if result.changed?
+      PrettyText.sanitize_hotlinked_media(result.doc)
+      cooked = result.to_html
+    end
+
+    cooked
   end
 
   def link_is_a_mention?(l)

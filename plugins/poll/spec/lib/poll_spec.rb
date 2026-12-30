@@ -430,7 +430,7 @@ RSpec.describe DiscoursePoll::Poll do
       Post with a poll and a quoted poll.
       RAW
 
-      expect(DiscoursePoll::Poll.extract(raw, 2)).to contain_exactly(
+      expect(DiscoursePoll::Poll.extract(Post.new(raw:, topic_id: 2))).to contain_exactly(
         {
           "name" => "poll",
           "options" => [
@@ -451,7 +451,7 @@ RSpec.describe DiscoursePoll::Poll do
       [/poll]
       RAW
 
-      poll = DiscoursePoll::Poll.extract(raw, 2).first
+      poll = DiscoursePoll::Poll.extract(Post.new(raw:, topic_id: 2)).first
 
       expect(poll["options"].map { |option| option["html"] }).to eq(%w[1 2 3 4])
     end
@@ -474,7 +474,7 @@ RSpec.describe DiscoursePoll::Poll do
       Some text after.
       RAW
 
-      polls = DiscoursePoll::Poll.extract(raw, 2)
+      polls = DiscoursePoll::Poll.extract(Post.new(raw:, topic_id: 2))
       expect(polls.size).to eq(1)
       expect(polls.first["name"]).to eq("poll")
       expect(polls.first["type"]).to eq("regular")

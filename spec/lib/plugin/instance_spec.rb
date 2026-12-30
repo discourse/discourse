@@ -845,6 +845,46 @@ TEXT
     end
   end
 
+  describe "#validate_cooked_post" do
+    let(:plugin) { plugin_from_fixtures("my_plugin") }
+
+    fab!(:post)
+
+    after { DiscoursePluginRegistry.reset_register!(:cooked_post_validators) }
+
+    it "gives every plugin the same document and keeps their errors" do
+      docs = []
+      plugin.validate_cooked_post { |_, doc| docs << doc }
+      plugin.validate_cooked_post do |validated_post, doc|
+        docs << doc
+        validated_post.errors.add(:base, "No bold text") if doc.at_css("strong")
+      end
+
+      post.raw = "Some **bold** text"
+
+      expect(post).not_to be_valid
+      expect(post.errors[:base]).to contain_exactly("No bold text")
+      expect(docs.size).to eq(2)
+      expect(docs.first).to equal(docs.last)
+    end
+
+    it "skips posts whose raw is the same" do
+      plugin.validate_cooked_post { |validated_post, _| validated_post.errors.add(:base, "No") }
+      post.wiki = true
+
+      expect(post).to be_valid
+    end
+
+    it "does not parse the HTML when no enabled plugin has a validator" do
+      plugin.validate_cooked_post { |validated_post, _| validated_post.errors.add(:base, "No") }
+      plugin.stubs(:enabled?).returns(false)
+      PostAnalyzer.any_instance.expects(:doc_without_oneboxes).never
+      post.raw = "Some new text"
+
+      expect(post).to be_valid
+    end
+  end
+
   describe "#extend_list_method" do
     subject(:extend_list) do
       plugin_instance.extend_list_method(UserHistory, :staff_actions, %i[new_action another_action])

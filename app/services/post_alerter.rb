@@ -168,6 +168,7 @@ class PostAlerter
   def after_save_post(post, new_record = false, added_mentions: nil, editor_id: nil)
     editor = new_record ? post.user : (editor_id ? User.find_by(id: editor_id) : post.last_editor)
     notified = [post.user, editor].compact.uniq
+    @added_mentions = added_mentions
 
     DiscourseEvent.trigger(:post_alerter_before_mentions, post, new_record, notified)
 
@@ -826,7 +827,7 @@ class PostAlerter
 
   # TODO: Move to post-analyzer?
   def extract_mentions(post)
-    mentions = post.raw_mentions
+    mentions = mentions_in(post)
     return if mentions.blank?
 
     groups = Group.where("LOWER(name) IN (?)", mentions)
@@ -1191,6 +1192,12 @@ class PostAlerter
     Notification.types.values_at(:mentioned, :replied, :private_message).freeze
   private_constant :DIRECT_INTERACTIVE_BOT_NOTIFICATION_TYPES
 
+  def mentions_in(post)
+    mentions = post.cooked_mentions
+    # After an edit, a slow `process_post` job can save the HTML of the previous raw.
+    (@added_mentions.to_a - mentions).empty? ? mentions : post.raw_mentions
+  end
+
   def direct_interactive_bot_notification?(user, type, post, opts)
     return false if DIRECT_INTERACTIVE_BOT_NOTIFICATION_TYPES.exclude?(type)
 
@@ -1212,7 +1219,7 @@ class PostAlerter
 
     case type
     when Notification.types[:mentioned]
-      post.raw_mentions.include?(user.username_lower)
+      mentions_in(post).include?(user.username_lower)
     when Notification.types[:replied]
       post.reply_to_post&.user_id == user.id
     when Notification.types[:private_message]

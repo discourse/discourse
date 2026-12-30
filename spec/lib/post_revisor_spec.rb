@@ -1818,6 +1818,15 @@ describe PostRevisor do
         }.to change { Notification.where(notification_type: Notification.types[:mentioned]).count }
       end
 
+      it "does not cook the old raw when the new one has no mentions" do
+        old_raw = post.raw
+        allow(PrettyText).to receive(:cook).and_call_original
+
+        post_revisor.revise!(user, raw: "Nobody is mentioned here")
+
+        expect(PrettyText).not_to have_received(:cook).with(old_raw, any_args)
+      end
+
       it "never generates a notification for a mention when the System user revise a post" do
         expect {
           post_revisor.revise!(

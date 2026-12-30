@@ -252,6 +252,10 @@ after_initialize do
     DiscourseAutomation::EventHandlers.handle_after_post_cook(post, cooked)
   end
 
+  register_post_stripper do |fragment|
+    fragment.css("blockquote.discourse-automation").each(&:remove)
+  end
+
   on(:post_created) { |post| DiscourseAutomation::EventHandlers.handle_stalled_topic(post) }
 
   register_topic_custom_field_type(DiscourseAutomation::AUTOMATION_IDS_CUSTOM_FIELD, :json)

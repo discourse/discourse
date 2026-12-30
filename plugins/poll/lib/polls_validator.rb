@@ -12,7 +12,7 @@ module DiscoursePoll
       polls = {}
 
       DiscoursePoll::Poll
-        .extract(@post.raw, @post.topic_id, @post.user_id)
+        .extract(@post)
         .each do |poll|
           return false unless valid_arguments?(poll)
           return false unless valid_numbers?(poll)

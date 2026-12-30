@@ -436,20 +436,11 @@ class DiscoursePoll::Poll
     end
   end
 
-  def self.extract(raw, topic_id, user_id = nil)
-    # Poll Post handlers get called very early in the post
-    # creation process. `raw` could be nil here.
-    return [] if raw.blank?
+  def self.extract(post)
+    return [] if !post.raw.to_s.include?("[/poll]")
 
-    # bail-out early if the post does not contain a poll
-    return [] if !raw.include?("[/poll]")
-
-    # TODO: we should fix the callback mess so that the cooked version is available
-    # in the validators instead of cooking twice
-    cooked = PrettyText.cook(raw, topic_id: topic_id, user_id: user_id)
-
-    Nokogiri
-      .HTML5(cooked)
+    post
+      .doc_for_plugins("div.poll")
       .css("div.poll")
       .reject { |p| p.ancestors("blockquote").any? }
       .map do |p|

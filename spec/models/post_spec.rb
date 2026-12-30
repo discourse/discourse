@@ -924,6 +924,68 @@ RSpec.describe Post do
     end
   end
 
+  describe "reusing the HTML from validation" do
+    fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+    fab!(:topic)
+
+    def cooks_of(raw)
+      cooks = 0
+      allow(PrettyText).to receive(:cook).and_wrap_original do |original, *args|
+        cooks += 1 if args.first == raw
+        original.call(*args)
+      end
+      yield
+      cooks
+    end
+
+    it "cooks a new reply once" do
+      raw = "This is a reply with enough words"
+      post = nil
+
+      expect(
+        cooks_of(raw) do
+          post = PostCreator.create!(user, topic_id: topic.id, raw:, skip_jobs: true)
+        end,
+      ).to eq(1)
+      expect(post.cooked).to eq("<p>#{raw}</p>")
+    end
+
+    it "cooks an edit once" do
+      post = Fabricate(:post, topic:, user:)
+
+      expect(cooks_of("An edit") { post.update!(raw: "An edit") }).to eq(1)
+      expect(post.cooked).to eq("<p>An edit</p>")
+    end
+
+    it "cooks again when the options change after validation" do
+      post = Fabricate(:post, topic:, user:)
+      post.raw = "[link](https://example.com)"
+      post.valid?
+      post.last_editor_id = Fabricate(:admin).id
+      post.user = Fabricate(:admin)
+      post.save!(validate: false)
+
+      expect(post.cooked).to eq(post.cook(post.raw, topic_id: topic.id))
+      expect(post.cooked).not_to include("nofollow")
+    end
+
+    it "does not reuse it for a cook outside a save" do
+      post = Post.find(Fabricate(:post, topic:, user:, raw: "Hello @newcomer").id)
+      post.valid?
+      Fabricate(:user, username: "newcomer")
+
+      expect(post.cook(post.raw, topic_id: topic.id)).to include("/u/newcomer")
+    end
+
+    it "still counts mentions that the cook method leaves out" do
+      post = Fabricate.build(:post, topic:, user:, raw: "[plaintext]\nHi @one @two\n[/plaintext]")
+      post.cook_method = Post.cook_methods[:email]
+      SiteSetting.max_mentions_per_post = 1
+
+      expect(post).not_to be_valid
+    end
+  end
+
   describe "@mentions" do
     context "with raw_mentions" do
       it "returns an empty array with no matches" do
@@ -1533,7 +1595,7 @@ RSpec.describe Post do
           {
             cook_method: Post.cook_methods[:regular],
             user_id: post.last_editor_id,
-            hashtag_user_ids: [post.user_id, post.last_editor_id],
+            hashtag_user_ids: [post.user_id],
             topic_id: post.topic_id,
             post_id: post.id,
           },
@@ -1573,7 +1635,7 @@ RSpec.describe Post do
           {
             cook_method: Post.cook_methods[:regular],
             user_id: rendering_user.id,
-            hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            hashtag_user_ids: [post.user_id, rendering_user.id],
             topic_id: post.topic_id,
             post_id: post.id,
           },

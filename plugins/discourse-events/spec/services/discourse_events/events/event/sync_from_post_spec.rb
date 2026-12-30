@@ -13,7 +13,7 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
     fab!(:post) { Fabricate(:post, topic:, user: author) }
 
     let(:params) { { post_id: } }
-    let(:dependencies) { {} }
+    let(:dependencies) { { raw_events: [raw_event] } }
     let(:post_id) { post.id }
     let(:raw_event) do
       { name: "My event", start: "2030-04-24 14:15", timezone: "UTC", status: "public" }
@@ -23,8 +23,6 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
       SiteSetting.discourse_events_enabled = true
       SiteSetting.discourse_post_event_enabled = true
       Jobs.run_immediately!
-
-      DiscourseEvents::Events::Parser.stubs(:extract_events).returns([raw_event])
     end
 
     context "when the contract is invalid" do
@@ -92,7 +90,7 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
     context "when the raw has no event but the post has one" do
       fab!(:event) { Fabricate(:event, post:) }
 
-      before { DiscourseEvents::Events::Parser.stubs(:extract_events).returns([]) }
+      let(:dependencies) { { raw_events: [] } }
 
       it { is_expected.to run_successfully }
 
@@ -103,7 +101,7 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
     end
 
     context "when the raw has no event and the post has none" do
-      before { DiscourseEvents::Events::Parser.stubs(:extract_events).returns([]) }
+      let(:dependencies) { { raw_events: [] } }
 
       it { is_expected.to run_successfully }
 

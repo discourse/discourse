@@ -3,13 +3,14 @@
 module DiscourseEvents
   module Calendar
     class EventValidator
-      def initialize(post)
+      def initialize(post, doc)
         @post = post
+        @doc = doc
         @first_post = post.topic.first_post
       end
 
       def validate_event
-        dates_count = count_dates(@post)
+        dates_count = @doc.css("span.discourse-local-date").count
         calendar_type = @first_post.custom_fields[DiscourseEvents::CALENDAR_CUSTOM_FIELD]
 
         if @post.whisper? && dates_count > 0
@@ -25,13 +26,6 @@ module DiscourseEvents
         return false if calendar_type == "static" && dates_count > 0
 
         dates_count > 0
-      end
-
-      private
-
-      def count_dates(post)
-        cooked = PrettyText.cook(post.raw, topic_id: post.topic_id, user_id: post.user_id)
-        Nokogiri.HTML(cooked).css("span.discourse-local-date").count
       end
     end
   end
