@@ -1,5 +1,6 @@
 import EmberObject from "@ember/object";
 import Pretender from "pretender";
+import { resetActiveCsrfRequest } from "discourse/lib/ajax";
 import { TOO_MANY_REQUESTS } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import { cloneJSON } from "discourse/lib/object";
@@ -1647,6 +1648,7 @@ export function resetPretender() {
     // Stops pretender's progress polling without dispatching events
     request.aborted = true;
   }
+  resetActiveCsrfRequest();
   pretender.requestReferences = [];
   pretender.handlers = [];
   pretender.handledRequests = [];

@@ -4,7 +4,10 @@ import { module, test } from "qunit";
 import csrfToken from "discourse/instance-initializers/csrf-token";
 import { ajax } from "discourse/lib/ajax";
 import { setPrefix } from "discourse/lib/get-url";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  resetPretender,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 
 const INTERNAL_SERVER_ERROR = 500;
 
@@ -36,6 +39,94 @@ module("Unit | Lib | ajax", function (hooks) {
     promise.abort();
 
     await promise;
+  });
+
+  test("resetPretender clears an in-flight CSRF request so subsequent requests do not hang", async function (assert) {
+    let pendingCsrfRequest;
+    let initialPost;
+    let secondPost;
+    let firstCsrfRequests = 0;
+    pretender.get(
+      "/session/csrf",
+      (request) => {
+        pendingCsrfRequest = request;
+        firstCsrfRequests++;
+        return response({ csrf: "stale-token" });
+      },
+      true
+    );
+
+    try {
+      initialPost = ajax("/posts", { type: "POST" });
+      initialPost.catch(() => {});
+
+      assert.strictEqual(
+        firstCsrfRequests,
+        1,
+        "starts the initial CSRF token request"
+      );
+
+      resetPretender();
+
+      let freshCsrfRequests = 0;
+      pretender.get("/session/csrf", () => {
+        freshCsrfRequests++;
+        return response({ csrf: "fresh-token" });
+      });
+      pretender.post("/posts", () => response({ ok: true }));
+
+      secondPost = ajax("/posts", { type: "POST" });
+
+      assert.strictEqual(
+        freshCsrfRequests,
+        1,
+        "starts a fresh CSRF token request after resetPretender"
+      );
+      if (freshCsrfRequests !== 1) {
+        secondPost.catch(() => {});
+        return;
+      }
+
+      const result = await secondPost;
+
+      assert.strictEqual(
+        this.owner.lookup("service:session").csrfToken,
+        "fresh-token",
+        "stores the fresh CSRF token"
+      );
+      assert.deepEqual(
+        result,
+        { ok: true },
+        "resolves the subsequent POST request"
+      );
+
+      const staleRequest = pendingCsrfRequest;
+      pendingCsrfRequest = null;
+      staleRequest.respond(
+        200,
+        { "Content-Type": "application/json" },
+        JSON.stringify({ csrf: "stale-token" })
+      );
+      await initialPost;
+
+      assert.strictEqual(
+        this.owner.lookup("service:session").csrfToken,
+        "fresh-token",
+        "does not let the stale CSRF response overwrite the fresh token"
+      );
+    } finally {
+      if (pendingCsrfRequest) {
+        pendingCsrfRequest.respond(
+          INTERNAL_SERVER_ERROR,
+          { "Content-Type": "application/json" },
+          "{}"
+        );
+        await Promise.all([
+          initialPost?.catch(() => {}),
+          secondPost?.catch(() => {}),
+        ]);
+      }
+    }
   });
 
   test("a tracked computation that sends a request does not depend on the CSRF token", async function (assert) {

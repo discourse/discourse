@@ -127,13 +127,27 @@ function handleRedirect(xhr: JQuery.jqXHR | null | undefined) {
   return false;
 }
 
-let activeCsrfRequest: Promise<unknown> | null | undefined;
+let activeCsrfRequest: Promise<unknown> | null = null;
+
+/** Test helper: clears any cached in-flight CSRF token request. */
+export function resetActiveCsrfRequest() {
+  activeCsrfRequest = null;
+}
 
 export function updateCsrfToken() {
   if (!activeCsrfRequest) {
-    activeCsrfRequest = ajax<{ csrf: string }>("/session/csrf")
-      .then((result) => Session.currentProp("csrfToken", result.csrf))
-      .finally(() => (activeCsrfRequest = null));
+    const request: Promise<unknown> = ajax<{ csrf: string }>("/session/csrf")
+      .then((result) => {
+        if (activeCsrfRequest === request) {
+          return Session.currentProp("csrfToken", result.csrf);
+        }
+      })
+      .finally(() => {
+        if (activeCsrfRequest === request) {
+          activeCsrfRequest = null;
+        }
+      });
+    activeCsrfRequest = request;
   }
 
   return activeCsrfRequest;
