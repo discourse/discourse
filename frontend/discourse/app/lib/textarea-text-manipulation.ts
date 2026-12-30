@@ -576,6 +576,8 @@ export default class TextareaTextManipulation implements TextManipulation {
               plainText,
             };
 
+            this.composer.registerPreferredHtmlPasteUndo(this);
+
             this.textarea.addEventListener(
               "input",
               this.clearPreferredHtmlPasteUndo,

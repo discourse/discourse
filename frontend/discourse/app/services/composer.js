@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import EmberObject, { action, computed } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
-import { trackedObject, trackedSet } from "@ember/reactive/collections";
+import { trackedSet } from "@ember/reactive/collections";
 import { cancel, next, scheduleOnce } from "@ember/runloop";
 import Service, { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -165,7 +165,9 @@ export default class ComposerService extends Service {
   #renderingForm = false;
 
   #onSaved = null;
-  #textManipulation = trackedObject({ current: null });
+  #textManipulation = null;
+
+  @tracked _preferredHtmlPasteEditor = null;
 
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
@@ -816,9 +818,11 @@ export default class ComposerService extends Service {
   }
 
   get canUndoPreferredHtmlPaste() {
-    const undo = this.#textManipulation.current?.preferredHtmlPasteUndo;
+    const editor = this._preferredHtmlPasteEditor;
+    const undo = editor?.preferredHtmlPasteUndo;
 
     return !!(
+      editor === this.#textManipulation &&
       undo &&
       this.model &&
       undo.draft === this.model &&
@@ -2009,28 +2013,36 @@ export default class ComposerService extends Service {
   }
 
   registerEditor(textManipulation) {
-    this.#textManipulation.current = textManipulation;
+    this.#textManipulation = textManipulation;
+    this._schedulePreferredHtmlPasteCleanup();
   }
 
   unregisterEditor(textManipulation) {
-    if (this.#textManipulation.current === textManipulation) {
-      this.#textManipulation.current = null;
+    if (this.#textManipulation === textManipulation) {
+      this.#textManipulation = null;
+      this._schedulePreferredHtmlPasteCleanup();
+    }
+  }
+
+  registerPreferredHtmlPasteUndo(textManipulation) {
+    if (this.#textManipulation === textManipulation) {
+      this._preferredHtmlPasteEditor = textManipulation;
     }
   }
 
   @action
   undoPreferredHtmlPaste() {
     if (this.canUndoPreferredHtmlPaste) {
-      this.#textManipulation.current.undoPreferredHtmlPaste();
+      this.#textManipulation.undoPreferredHtmlPaste();
     }
   }
 
   createToolbarEvent(trimLeading = false) {
-    if (!this.#textManipulation.current) {
+    if (!this.#textManipulation) {
       return null;
     }
 
-    return buildToolbarEvent(this.#textManipulation.current, {
+    return buildToolbarEvent(this.#textManipulation, {
       trimLeading,
       getText: () => this.model?.reply ?? "",
     });
@@ -2062,6 +2074,26 @@ export default class ComposerService extends Service {
   clearLastValidatedAt() {
     this.set("lastValidatedAt", null);
     this.appEvents.trigger("composer-service:last-validated-at-cleared");
+  }
+
+  _schedulePreferredHtmlPasteCleanup() {
+    if (
+      this._preferredHtmlPasteEditor &&
+      this._preferredHtmlPasteEditor !== this.#textManipulation
+    ) {
+      // Editor registration and teardown can occur during rendering.
+      scheduleOnce(
+        "afterRender",
+        this,
+        this._clearStalePreferredHtmlPasteEditor
+      );
+    }
+  }
+
+  _clearStalePreferredHtmlPasteEditor() {
+    if (this._preferredHtmlPasteEditor !== this.#textManipulation) {
+      this._preferredHtmlPasteEditor = null;
+    }
   }
 
   @bind
