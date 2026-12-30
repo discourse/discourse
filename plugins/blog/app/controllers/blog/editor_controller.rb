@@ -105,6 +105,7 @@ module ::Blog
           raise ActiveRecord::RecordInvalid.new(publication)
         end
         on_failed_policy(:can_edit_article) { raise Discourse::InvalidAccess }
+        on_failed_policy(:can_edit_locked_article) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_use_cover_upload) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_credit_author) do
           render_json_error I18n.t("blog.errors.author_invalid"), status: :unprocessable_entity

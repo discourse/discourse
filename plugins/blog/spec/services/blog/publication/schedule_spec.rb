@@ -61,6 +61,15 @@ RSpec.describe Blog::Publication::Schedule do
       it { is_expected.to fail_to_find_a_model(:topic) }
     end
 
+    context "when the caller cannot see the topic" do
+      fab!(:acting_user) { writer }
+      fab!(:message, :private_message_topic)
+
+      let(:params) { super().merge(topic_id: message.id) }
+
+      it { is_expected.to fail_to_find_a_model(:topic) }
+    end
+
     context "when the topic is not an article yet" do
       fab!(:untracked) { Fabricate(:topic, category: drafts, user: writer) }
 
