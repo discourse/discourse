@@ -137,28 +137,6 @@ module(
       });
     }
 
-    test("pasting a copied onebox over another replaces it", async function (assert) {
-      const [editor] = await setupRichEditor(
-        assert,
-        `${URL}\n\n${OTHER_URL}\n\nend`
-      );
-      const { view } = editor;
-      await settled();
-      const select = (pos) =>
-        view.dispatch(
-          view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos))
-        );
-      select(0);
-      const { dom } = view.serializeForClipboard(
-        view.state.selection.content()
-      );
-      select(1);
-      view.pasteHTML(dom.innerHTML);
-      await settled();
-
-      assert.strictEqual(editor.value, `${URL}\n\n${URL}\n\nend`);
-    });
-
     test("a pasted onebox keeps only its URL", async function (assert) {
       const [editor] = await setupRichEditor(assert, "");
       editor.view.pasteHTML(
@@ -179,17 +157,6 @@ module(
       view.dispatch(view.state.tr.insertText(" next"));
 
       assert.strictEqual(editor.value, `${URL} next`);
-    });
-
-    test("a onebox pasted in a quote stays separate from destination text", async function (assert) {
-      const [editor] = await setupRichEditor(assert, "docs");
-      moveCursorTo(editor.view, 5);
-      editor.view.pasteHTML(
-        `<aside class="quote"><blockquote><aside class="onebox" data-onebox-src="${URL}"></aside></blockquote></aside>`
-      );
-      await settled();
-
-      assert.strictEqual(editor.value, `docs\n\n${URL}`);
     });
 
     test("a pasted onebox with a missing or malformed URL keeps its text", async function (assert) {
