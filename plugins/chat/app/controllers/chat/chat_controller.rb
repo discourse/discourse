@@ -5,6 +5,12 @@ module Chat
     before_action :set_channel_and_chatable_with_access_check,
                   except: %i[respond set_user_chat_status dismiss_retention_reminder rebake]
 
+<<<<<<< refs/backport/target
+=======
+    DIRECTORY_PAGE_SIZE = Chat::ChannelFetcher::MAX_PUBLIC_CHANNEL_RESULTS
+    MAX_QUOTED_MESSAGES = 200
+
+>>>>>>> refs/backport/source
     def respond
       render
     end
@@ -87,15 +93,20 @@ module Chat
     end
 
     def quote_messages
-      params.require(:message_ids)
+      message_ids =
+        params.permit(message_ids: [])[:message_ids]&.map { |id| Integer(id, exception: false) }
 
-      message_ids = params[:message_ids].map(&:to_i)
+      if message_ids.blank? || message_ids.include?(nil) || message_ids.size > MAX_QUOTED_MESSAGES
+        raise Discourse::InvalidParameters.new(:message_ids)
+      end
+
       markdown =
         Chat::TranscriptService.new(
           @chat_channel,
           current_user,
           messages_or_ids: message_ids,
           opts: {
+            expand_thread: true,
             nested_transcripts: true,
           },
         ).generate_markdown

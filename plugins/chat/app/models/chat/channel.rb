@@ -152,11 +152,11 @@ module Chat
     end
 
     def url
-      "#{Discourse.base_url}/chat/c/#{slug || "-"}/#{id}"
+      "#{Discourse.base_url}/chat/c/#{slug.presence || "-"}/#{id}"
     end
 
     def relative_url
-      "#{Discourse.base_path}/chat/c/#{slug || "-"}/#{id}"
+      "#{Discourse.base_path}/chat/c/#{slug.presence || "-"}/#{id}"
     end
 
     def update_last_message_id!

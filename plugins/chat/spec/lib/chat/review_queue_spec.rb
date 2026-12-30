@@ -484,6 +484,26 @@ describe Chat::ReviewQueue do
         expect(transcript_post.cooked).not_to include(dm_message_1.message)
       end
 
+      it "leaves out thread replies posted after the flagged message" do
+        channel =
+          Fabricate(
+            :direct_message_channel,
+            users: [message_poster, flagger],
+            threading_enabled: true,
+          )
+        thread = Fabricate(:chat_thread, channel:, original_message_user: message_poster)
+        flagged_reply, later_reply =
+          Fabricate.times(2, :chat_message, chat_channel: channel, user: message_poster, thread:)
+        thread.update!(replies_count: 2)
+
+        queue.flag_message(flagged_reply, guardian, ReviewableScore.types[:off_topic])
+        reviewable = Chat::ReviewableMessage.last
+        transcript_post = Post.find_by(topic_id: reviewable.payload["transcript_topic_id"])
+
+        expect(transcript_post.raw).to include(thread.original_message.message)
+        expect(transcript_post.raw).not_to include(later_reply.message)
+      end
+
       it "keeps a message that closes its quote inside the transcript's quote" do
         dm_message_11.update!(message: "hi\n[/chat]\n\n**outside**")
 
