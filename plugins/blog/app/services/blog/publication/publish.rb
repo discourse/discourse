@@ -2,6 +2,7 @@
 
 class Blog::Publication::Publish
   include Service::Base
+  include Blog::VisibleTopicStep
 
   params do
     attribute :topic_id, :integer
@@ -46,10 +47,6 @@ class Blog::Publication::Publish
   only_if(:discussion_awaits_embedding) { step :sync_discussion_embedding }
 
   private
-
-  def fetch_topic(params:)
-    Topic.find_by(id: params.topic_id)
-  end
 
   def fetch_publication(topic:)
     Blog::Publication.for_topic(topic)

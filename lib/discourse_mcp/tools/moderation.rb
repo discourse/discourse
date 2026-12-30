@@ -250,21 +250,29 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(
+            arguments,
+            guardian: request_context.guardian,
+            private_messages: ModerationSupport.private_messages?(request_context),
+          ),
+        )
+      end
+
+      def self.list!(arguments, guardian:, private_messages:)
         ModerationSupport.ensure_queue_access!(guardian)
         offset = arguments.fetch("offset", 0)
         filters = ModerationSupport.list_filters(arguments)
 
         ModerationSupport.with_deleted_content(guardian) do
-          query = Reviewable.list_for(request_context.user, **filters)
-          private_messages = ModerationSupport.private_messages?(request_context)
+          query = Reviewable.list_for(guardian.user, **filters)
           query = ModerationSupport.without_private_messages(query, private_messages)
           total = query.count
           reviewables = query.limit(ModerationSupport::PER_PAGE).offset(offset).to_a
           rows, side_loads =
             ModerationSupport.serialize_reviewables(reviewables, guardian, private_messages)
           has_more = offset + rows.length < total
-          ToolHelpers.text_and_structured(
+          {
             reviewables: rows,
             **side_loads,
             meta: {
@@ -277,7 +285,7 @@ module DiscourseMcp
               status: filters[:status].to_s,
               scope: "visible_to_authenticated_user",
             },
-          )
+          }
         end
       end
     end
@@ -541,29 +549,80 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          perform!(arguments, guardian: request_context.guardian) do |reviewable|
+            ModerationSupport.ensure_private_message_scope!(
+              reviewable,
+              request_context,
+              access: :read,
+            )
+            ModerationSupport.ensure_private_message_scope!(
+              reviewable,
+              request_context,
+              access: :write,
+            )
+          end,
+        )
+      end
+
+      def self.perform!(
+        arguments,
+        guardian:,
+        actor: guardian.user,
+        require_confirmation: true,
+        private_messages: true,
+        exclude_types: [],
+        decision_automation: nil,
+        note: nil,
+        enforce_claim: true,
+        send_rejection_email: true
+      )
         ModerationSupport.ensure_queue_access!(guardian)
-        if arguments["confirm"] != true
+        if require_confirmation && arguments["confirm"] != true
           raise ToolError, I18n.t("mcp.errors.reviewable_confirmation_required")
         end
         reviewable =
-          ModerationSupport.find_reviewable!(arguments.fetch("reviewable_id"), request_context.user)
-        ModerationSupport.ensure_private_message_scope!(reviewable, request_context, access: :read)
-        ModerationSupport.ensure_private_message_scope!(reviewable, request_context, access: :write)
-        ModerationSupport.ensure_claim_allows_action!(reviewable, request_context.user)
+          ModerationSupport.find_reviewable!(arguments.fetch("reviewable_id"), guardian.user)
+        if exclude_types.include?(reviewable.type)
+          raise ToolError, I18n.t("mcp.errors.reviewable_not_found")
+        end
+        yield reviewable if block_given?
+        if !private_messages && ModerationSupport.topic_of(reviewable)&.private_message?
+          raise ToolError, I18n.t("mcp.errors.reviewable_not_found")
+        end
+        ModerationSupport.ensure_claim_allows_action!(reviewable, guardian.user) if enforce_claim
         action = ModerationSupport.find_action!(reviewable, guardian, arguments.fetch("action_id"))
         if arguments.key?("expected_version") && arguments["expected_version"] != reviewable.version
           raise ToolError, I18n.t("mcp.errors.reviewable_conflict")
         end
         additional_fields = arguments.fetch("additional_fields", {})
+        if note.present? && action.require_reject_reason &&
+             additional_fields["reject_reason"].blank?
+          additional_fields = additional_fields.merge("reject_reason" => note)
+        end
+        if !send_rejection_email && reviewable.is_a?(ReviewableUser) &&
+             %w[delete_user delete_user_block].include?(action.server_action.to_s) &&
+             !additional_fields.key?("send_email")
+          additional_fields = additional_fields.merge("send_email" => false)
+        end
         action_arguments =
           ModerationSupport.action_arguments(reviewable, action, additional_fields).merge(
             version: reviewable.version,
             guardian:,
           )
+        action_arguments[:decision_automation] = decision_automation if decision_automation
 
         result =
-          reviewable.perform(request_context.user, action.server_action.to_sym, action_arguments)
+          reviewable.perform(actor, action.server_action.to_sym, action_arguments) do
+            if note.present?
+              reviewable_note = reviewable.reviewable_notes.build(user: actor, content: note)
+              if !reviewable_note.save
+                raise ToolError,
+                      reviewable_note.errors.full_messages.join(", ").presence ||
+                        I18n.t("mcp.errors.reviewable_action_failed")
+              end
+            end
+          end
         if !result.success?
           raise ToolError,
                 result.errors&.full_messages&.join(", ").presence ||
@@ -572,12 +631,10 @@ module DiscourseMcp
 
         serialized =
           ReviewablePerformResultSerializer.new(result, root: false, scope: guardian).as_json
-        ToolHelpers.text_and_structured(
-          ModerationSupport
-            .bounded(serialized)
-            .deep_symbolize_keys
-            .merge(reviewable_id: reviewable.id),
-        )
+        ModerationSupport
+          .bounded(serialized)
+          .deep_symbolize_keys
+          .merge(reviewable_id: reviewable.id)
       rescue Reviewable::InvalidAction
         raise ToolError, I18n.t("mcp.errors.reviewable_action_unavailable")
       rescue Reviewable::UpdateConflict

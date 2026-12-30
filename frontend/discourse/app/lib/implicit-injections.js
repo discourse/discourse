@@ -19,7 +19,7 @@ const disableImplicitInjectionsKey = Symbol("DISABLE_IMPLICIT_INJECTIONS");
 function implicitInjectionShim(lookupName, key) {
   let overrideKey = `__OVERRIDE_${key}`;
 
-  return computed(key, {
+  return computed({
     get() {
       if (this[overrideKey]) {
         return this[overrideKey];

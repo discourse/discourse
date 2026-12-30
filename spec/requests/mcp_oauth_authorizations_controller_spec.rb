@@ -225,6 +225,9 @@ describe McpOauthAuthorizationsController do
         }
 
     expect(response.status).to eq(403)
+    expect(Nokogiri.HTML5(response.body).at_css("h1.title").text).to eq(
+      I18n.t("mcp.oauth.missing_required_scope", scope_id: "mcp:profile:read"),
+    )
     expect(response.headers["Cross-Origin-Opener-Policy"]).to eq(
       SiteSetting.cross_origin_opener_policy_header,
     )

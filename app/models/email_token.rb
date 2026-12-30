@@ -48,23 +48,51 @@ class EmailToken < ActiveRecord::Base
     @token
   end
 
-  def self.confirm(token, scope: nil, skip_reviewable: false)
-    User.transaction do
+  def self.confirm(
+    token,
+    scope: nil,
+    skip_reviewable: false,
+    keep_password: false,
+    preserve_associated_account_id: nil
+  )
+    User.transaction(requires_new: true) do
       email_token = confirmable(token, scope: scope)
       return if email_token.blank?
 
-      email_token.update!(confirmed: true)
-
       user = email_token.user
+      user.lock!
+      email_token = confirmable(token, scope: scope)
+      return if email_token.blank?
+      if scope.in?([scopes[:signup], scopes[:email_login], scopes[:password_reset]]) &&
+           !user.user_emails.where(email: email_token.email).exists?
+        return
+      end
+
       user.send_welcome_message = !user.active?
+      user.keep_password_on_activation = keep_password
+      user.verified_associated_account_id = preserve_associated_account_id
       user.email = email_token.email
       user.active = true
       user.custom_fields.delete("activation_reminder")
       user.save!
+      email_token.update!(confirmed: true)
       user.create_reviewable if !skip_reviewable
       user.set_automatic_groups
       DiscourseEvent.trigger(:user_confirmed_email, user, scope)
-      Invite.redeem_for_existing_user(user) if scope == EmailToken.scopes[:signup]
+      if scope == EmailToken.scopes[:signup] &&
+           !InviteRedeemer.redemption_in_progress_for?(user.email) &&
+           !InvitedUser.exists?(user_id: user.id)
+        Invite.redeem_for_existing_user(user)
+      elsif scope.in?(
+            [
+              EmailToken.scopes[:signup],
+              EmailToken.scopes[:password_reset],
+              EmailToken.scopes[:email_login],
+            ],
+          )
+        # Password reset invalidates the invite after confirmation, so finish grants here.
+        Invite.complete_private_topic_grants_for(user, email_verified: true)
+      end
 
       user.reload
     end

@@ -21,7 +21,6 @@ const QUOTATION_CLOSE_BY_OPEN = new Map(
 const QUOTATION_CHARACTERS = new Set(
   QUOTATION_MARKS.flatMap((pair) => [...pair])
 );
-const QUOTATION_CLOSERS = new Set(QUOTATION_CLOSE_BY_OPEN.values());
 
 function isBBCodeNameChar(char) {
   if (!char) {
@@ -50,13 +49,7 @@ function isBBCodeWhitespace(char) {
  * parsing. Brackets already consumed as part of an attribute value are not
  * reconsidered, which keeps the scan strictly forward-moving.
  */
-function scanOpeningTag(
-  raw,
-  start,
-  lineEnd,
-  lastQuotationClose,
-  lastClosingBracket
-) {
+function scanOpeningTag(raw, start, lineEnd, lastClosingBracket) {
   let cursor = start + 1;
 
   if (!isBBCodeNameChar(raw[cursor])) {
@@ -98,27 +91,30 @@ function scanOpeningTag(
         return { resume: lineEnd };
       }
 
-      const quotationClose = QUOTATION_CLOSE_BY_OPEN.get(raw[cursor]);
-      const lastClose = quotationClose
-        ? (lastQuotationClose.get(quotationClose) ?? -1)
-        : -1;
+      const quotationOpen = raw[valueStart];
+      const quotationClose = QUOTATION_CLOSE_BY_OPEN.get(quotationOpen);
+      let quotedEnd = valueStart + 1;
+
+      if (quotationClose) {
+        while (
+          quotedEnd < lineEnd &&
+          raw[quotedEnd] !== quotationOpen &&
+          raw[quotedEnd] !== quotationClose
+        ) {
+          quotedEnd++;
+        }
+      }
 
       // The regexp requires at least one character inside a quoted value.
-      // If no matching close exists on this line, the Markdown grammar falls
-      // back to treating the quotation mark as part of an unquoted value.
+      // If the line ends or the opening mark repeats before a matching close,
+      // the Markdown grammar falls back to treating the quotation mark as part
+      // of an unquoted value.
       if (
         quotationClose &&
-        cursor + 1 < lineEnd &&
-        raw[cursor + 1] !== quotationClose &&
-        lastClose > cursor + 1
+        quotedEnd > valueStart + 1 &&
+        raw[quotedEnd] === quotationClose
       ) {
-        cursor++;
-
-        while (raw[cursor] !== quotationClose) {
-          cursor++;
-        }
-
-        cursor++;
+        cursor = quotedEnd + 1;
       } else {
         while (
           cursor < lineEnd &&
@@ -174,10 +170,9 @@ export function scanBBCodeTags(raw, tag) {
   while (lineStart < raw.length) {
     let lineEnd = lineStart;
     let lastClosingBracket = -1;
-    const lastQuotationClose = new Map();
 
-    // First pass over the line records delimiters needed to resolve quoted
-    // values without repeatedly searching the remaining suffix.
+    // First pass over the line records the last closing bracket, needed to
+    // resolve legacy tags without repeatedly searching the remaining suffix.
     while (lineEnd < raw.length) {
       const char = raw[lineEnd];
 
@@ -187,10 +182,6 @@ export function scanBBCodeTags(raw, tag) {
 
       if (char === "]") {
         lastClosingBracket = lineEnd;
-      }
-
-      if (QUOTATION_CLOSERS.has(char)) {
-        lastQuotationClose.set(char, lineEnd);
       }
 
       lineEnd++;
@@ -208,7 +199,6 @@ export function scanBBCodeTags(raw, tag) {
         raw,
         position,
         lineEnd,
-        lastQuotationClose,
         lastClosingBracket
       );
 

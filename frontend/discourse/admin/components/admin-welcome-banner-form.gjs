@@ -10,7 +10,19 @@ import getURL from "discourse/lib/get-url";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import I18n, { i18n } from "discourse-i18n";
+
+/**
+ * Reads the ids of the held themes, which the select holds by id.
+ *
+ * @param {Array<{id: number}>|null} themes - The themes the field holds.
+ * @returns {number[]} Their ids.
+ */
+function themeIds(themes) {
+  return (themes || []).map((theme) => theme.id);
+}
 
 export default class AdminWelcomeBannerForm extends Component {
   @service siteSettings;
@@ -33,6 +45,52 @@ export default class AdminWelcomeBannerForm extends Component {
 
   get availableLocales() {
     return this.siteSettings.available_locales;
+  }
+
+  get locationOptions() {
+    return [
+      {
+        id: "above_topic_content",
+        name: i18n(
+          "admin.config.welcome_banner.form.location.options.above_topic_content"
+        ),
+      },
+      {
+        id: "below_site_header",
+        name: i18n(
+          "admin.config.welcome_banner.form.location.options.below_site_header"
+        ),
+      },
+    ];
+  }
+
+  get pageVisibilityOptions() {
+    return [
+      {
+        id: "top_menu_pages",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
+        ),
+      },
+      {
+        id: "homepage",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.homepage"
+        ),
+      },
+      {
+        id: "discovery",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.discovery"
+        ),
+      },
+      {
+        id: "all_pages",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.all_pages"
+        ),
+      },
+    ];
   }
 
   @action
@@ -106,6 +164,19 @@ export default class AdminWelcomeBannerForm extends Component {
     }
   }
 
+  /**
+   * Stores the picked themes. The field holds theme records, so the ids the select also hands
+   * over are not needed.
+   *
+   * @param {Function} set - The form field's setter.
+   * @param {number[]} _ids - The picked theme ids.
+   * @param {Array<object>} themes - The picked themes.
+   */
+  @action
+  setEnabledThemes(set, _ids, themes) {
+    set(themes);
+  }
+
   @action
   async loadThemes(filter) {
     if (!filter) {
@@ -160,6 +231,12 @@ export default class AdminWelcomeBannerForm extends Component {
     });
 
     return textData;
+  }
+
+  @action
+  async onLocaleSet(value, { set }) {
+    await set("localeSelector", value);
+    await this.updateLocale(value);
   }
 
   @action
@@ -378,21 +455,40 @@ export default class AdminWelcomeBannerForm extends Component {
           as |field|
         >
           <field.Control>
-            <DMultiSelect
-              @label={{i18n
-                "admin.config.welcome_banner.form.enabled_themes.select_label"
-              }}
-              @loadFn={{this.loadThemes}}
-              @onChange={{field.set}}
-              @selection={{field.value}}
-            >
-              <:selection as |theme|>
-                {{theme.name}}
-              </:selection>
-              <:result as |theme|>
-                {{theme.name}}
-              </:result>
-            </DMultiSelect>
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                @describedBy={{field.describedBy}}
+                @id={{field.id}}
+                @multiple={{true}}
+                @onChange={{fn this.setEnabledThemes field.set}}
+                @options={{this.allThemes}}
+                @texts={{hash
+                  ariaLabel=field.title
+                  placeholder=(i18n
+                    "admin.config.welcome_banner.form.enabled_themes.select_label"
+                  )
+                }}
+                @value={{themeIds field.value}}
+              />
+            {{else}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              <DMultiSelect
+                @label={{i18n
+                  "admin.config.welcome_banner.form.enabled_themes.select_label"
+                }}
+                @loadFn={{this.loadThemes}}
+                @onChange={{field.set}}
+                @selection={{field.value}}
+              >
+                <:selection as |theme|>
+                  {{theme.name}}
+                </:selection>
+                <:result as |theme|>
+                  {{theme.name}}
+                </:result>
+              </DMultiSelect>
+            {{/if}}
           </field.Control>
         </form.Field>
 
@@ -435,20 +531,11 @@ export default class AdminWelcomeBannerForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="top_menu_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
-              }}</select.Option>
-            <select.Option @value="homepage">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.homepage"
-              }}</select.Option>
-            <select.Option @value="discovery">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.discovery"
-              }}</select.Option>
-            <select.Option @value="all_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.all_pages"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.pageVisibilityOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -460,40 +547,57 @@ export default class AdminWelcomeBannerForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="above_topic_content">{{i18n
-                "admin.config.welcome_banner.form.location.options.above_topic_content"
-              }}</select.Option>
-            <select.Option @value="below_site_header">{{i18n
-                "admin.config.welcome_banner.form.location.options.below_site_header"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.locationOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Section
           @title={{i18n "admin.config.welcome_banner.form.text_section.title"}}
         >
-          <form.Field
-            @format="large"
-            @name="localeSelector"
-            @title={{i18n
-              "admin.config.welcome_banner.form.text_section.locale_label"
-            }}
-            @type="custom"
-            @validation="required"
-            as |field|
-          >
-            <field.Control>
-              <ComboBox
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <form.Field
+              @format="large"
+              @name="localeSelector"
+              @onSet={{this.onLocaleSet}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_section.locale_label"
+              }}
+              @type="select"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
                 class="translation-selector"
-                @content={{this.availableLocales}}
-                @onChange={{this.updateLocale}}
-                @options={{hash filterable=true}}
-                @value={{this.locale}}
-                @valueProperty="value"
+                @recipe={{DSelectLocale}}
               />
-            </field.Control>
-          </form.Field>
+            </form.Field>
+          {{else}}
+            <form.Field
+              @format="large"
+              @name="localeSelector"
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_section.locale_label"
+              }}
+              @type="custom"
+              @validation="required"
+              as |field|
+            >
+              <field.Control>
+                <ComboBox
+                  class="translation-selector"
+                  @content={{this.availableLocales}}
+                  @onChange={{this.updateLocale}}
+                  @options={{hash filterable=true}}
+                  @value={{this.locale}}
+                  @valueProperty="value"
+                />
+              </field.Control>
+            </form.Field>
+          {{/if}}
 
           <form.Field
             @description={{trustHTML

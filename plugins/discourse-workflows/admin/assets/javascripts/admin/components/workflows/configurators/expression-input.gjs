@@ -109,6 +109,9 @@ export default class ExpressionInput extends Component {
       identifier: REFERENCE_PICKER_IDENTIFIER,
       component: ReferencePropertyPicker,
       placement: "bottom-start",
+      // TODO (select-kit-replacement-cleanup): Always autofocus after rollout.
+      // The legacy picker focuses its own filter, and has nothing to focus without properties.
+      autofocus: this.siteSettings.enable_new_select_controls,
       // The pill can't take focus, so closing returns to the editor, which keeps it selected.
       focusTarget: () => this.#editorView?.contentDOM ?? null,
       data: {

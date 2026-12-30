@@ -11,14 +11,25 @@ import sinon from "sinon";
 import EmailPreview from "discourse/admin/models/email-preview";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - email-preview", function (needs) {
   needs.user({ locale: "en" });
   needs.settings({
     available_locales: [
-      { name: "English", value: "en" },
-      { name: "Français", value: "fr" },
+      {
+        name: "English",
+        value: "en",
+        native_name: "English",
+        localized_name: "English",
+      },
+      {
+        name: "Français",
+        value: "fr",
+        native_name: "Français",
+        localized_name: "Français",
+      },
     ],
     default_locale: "en",
   });
@@ -38,6 +49,12 @@ acceptance("Admin - email-preview", function (needs) {
   });
 
   needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({
+        users: [{ username: "bob", name: "Bob", avatar_template: "/a/{size}" }],
+      })
+    );
+
     server.get("/admin/email/preview.json", (request) => {
       lastPreview = request.queryParams;
       if (
@@ -352,5 +369,70 @@ acceptance("Admin - email-preview", function (needs) {
     } finally {
       sendStub.restore();
     }
+  });
+
+  test("previews the chosen user, type, language and theme with the new controls, with a large user field", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/email/preview");
+
+    assert.strictEqual(
+      getComputedStyle(document.querySelector(".email-preview__user-selector"))
+        .width,
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--form-kit-large-input"
+      ),
+      "the user field has the width of a large form field"
+    );
+
+    const type = ".email-preview__type-selector";
+    const locale = ".email-preview__locale-selector";
+    const theme = ".email-preview__theme-selector";
+
+    assert.dSelect(type).hasLabel(i18n("admin.email.preview_types.digest"));
+    assert.dSelect(locale).hasLabel(i18n("admin.email.preview_user_locale"));
+    assert.dSelect(theme).hasLabel(i18n("admin.email.preview_default_theme"));
+
+    const user = dSelect(".email-preview__user-selector");
+    await user.search("bo");
+    await user.selectByName("bob");
+    await dSelect(type).select("password_reset");
+    await dSelect(locale).select("fr");
+    await dSelect(theme).select("43");
+    await click(".digest-refresh-button");
+
+    assert.strictEqual(lastPreview.username, "bob");
+    assert.strictEqual(lastPreview.email_type, "password_reset");
+    assert.strictEqual(lastPreview.locale, "fr");
+    assert.strictEqual(lastPreview.theme_id, "43");
+
+    await dSelect(locale).selectNone();
+    await dSelect(theme).selectNone();
+    await click(".digest-refresh-button");
+
+    assert.strictEqual(
+      lastPreview.locale,
+      "",
+      "goes back to the user's locale"
+    );
+    assert.strictEqual(
+      lastPreview.theme_id,
+      "",
+      "goes back to the default theme"
+    );
+  });
+
+  test("names the linked selections with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit(
+      "/admin/email/preview?email_type=template%3Asystem_messages.backup_failed&locale=fr&theme_id=43"
+    );
+
+    assert
+      .dSelect(".email-preview__type-selector")
+      .hasLabel(
+        i18n("admin.email.preview_types.template", { name: "Backup failed" })
+      );
+    assert.dSelect(".email-preview__locale-selector").hasLabel("Français");
+    assert.dSelect(".email-preview__theme-selector").hasLabel("Draft theme");
   });
 });

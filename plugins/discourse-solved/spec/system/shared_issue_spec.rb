@@ -4,8 +4,9 @@ describe "Solved | Shared issue button" do
   fab!(:author, :user)
   fab!(:member, :user)
   fab!(:support_category) do
-    Fabricate(:category).tap do |c|
-      c.upsert_custom_fields(DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD => "true")
+    Fabricate(:category).tap do |cat|
+      cat.enable_accepted_answers = true
+      cat.save!
     end
   end
   fab!(:topic) do
@@ -85,9 +86,8 @@ describe "Solved | Shared issue button" do
   end
 
   it "hides the button when shared issues are disabled for the category" do
-    support_category.upsert_custom_fields(
-      DiscourseSolved::SHARED_ISSUES_ENABLED_CUSTOM_FIELD => "false",
-    )
+    support_category.shared_issues_enabled = false
+    support_category.save!
 
     sign_in(member)
     topic_page.visit_topic(topic)

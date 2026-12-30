@@ -61,9 +61,11 @@ export async function startTests() {
     `
   );
 
+  let availableModules;
   const testingCore = !hasThemeJs && target === "core";
   if (testingCore) {
     setupEmberOnerrorValidation();
+    availableModules = (await import("./core-test-modules.js")).default;
   }
 
   setup(QUnit.assert);
@@ -84,16 +86,7 @@ export async function startTests() {
     QUnit.config.reorder = false;
   }
 
-  let availableModules;
-  if (testingCore) {
-    const rawModules = import.meta.glob("./**/*-test.{gjs,js,ts,gts}", {
-      eager: true,
-    });
-    availableModules = {};
-    for (const [key, value] of Object.entries(rawModules)) {
-      availableModules[key] = value.default;
-    }
-  } else if (!hasThemeJs) {
+  if (!testingCore && !hasThemeJs) {
     availableModules = {};
     for (const name of Object.keys(requirejs.entries)) {
       if (name.startsWith("discourse/plugins/") && name.endsWith("-test")) {

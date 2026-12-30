@@ -20,7 +20,6 @@ module TurboTests
       return 1 unless setup = read_command
 
       @multisite = setup.fetch("multisite")
-      @report_example_counts = setup.fetch("report_example_counts")
       @ordered = setup.fetch("ordered")
       args = ["--order", "random:#{setup.fetch("seed")}", "--", *setup.fetch("selectors")]
       options = RSpec::Core::ConfigurationOptions.new(args)
@@ -128,17 +127,13 @@ module TurboTests
       @world.instance_variable_set(:@descending_declaration_line_numbers_by_file, nil)
       groups = @world.example_groups.drop(offset)
       @current_groups = groups.flat_map(&:descendants).to_set
-      counts = Hash.new(0) if @report_example_counts
       @current_groups.each do |group|
         next if @ordered
-        file = group.metadata[:rerun_file_path]&.delete_prefix("./") if counts
         group.filtered_examples.select! do |example|
           multisite = Array(example.metadata[:type]).any? { |type| type.to_s == "multisite" }
-          counts[file] += 1 if file && !multisite
           multisite == @multisite
         end
       end
-      send_event(type: "example_counts", counts:) if counts
       @configuration.ordering_registry.fetch(:global).order(groups)
     end
 

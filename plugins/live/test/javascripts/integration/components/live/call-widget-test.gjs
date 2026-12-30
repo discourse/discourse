@@ -11,6 +11,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { formatShortcut } from "discourse/lib/shortcut-format";
+import { polyfillPromiseWithResolvers } from "discourse/polyfills";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
@@ -47,8 +48,13 @@ class LiveWebrtcStub extends Service {
   @tracked deafened = false;
   @tracked localVideoKind = null;
   @tracked pttEnabled = false;
+  @tracked subtitlesEnabled = false;
+  @tracked subtitlesLoading = false;
+  @tracked subtitlesProgress = null;
+  @tracked captions = [];
 
   screenShareSupported = false;
+  subtitlesAvailable = false;
   watchingCalls = [];
   videoStreams = new Map();
   leaveCalls = [];
@@ -98,6 +104,12 @@ class LiveWebrtcStub extends Service {
     return false;
   }
 
+  captionsFor(roomId) {
+    return this.captions.filter(
+      (caption) => Number(caption.roomId) === Number(roomId)
+    );
+  }
+
   remoteStreamFor(roomId, userId) {
     return this.videoStreams.get(`${roomId}:${userId}`);
   }
@@ -126,6 +138,21 @@ class RouterStub extends Service {
   @tracked currentRoute = null;
 
   transitionTo() {}
+}
+
+/**
+ * Runs `callback` as on Safari before 17.4, where core's polyfill supplies
+ * `Promise.withResolvers` in place of a native method.
+ */
+async function withPolyfilledPromiseWithResolvers(callback) {
+  const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  delete Promise.withResolvers;
+  polyfillPromiseWithResolvers();
+  try {
+    await callback();
+  } finally {
+    Object.defineProperty(Promise, "withResolvers", descriptor);
+  }
 }
 
 module("Integration | Component | live/call-widget", function (hooks) {
@@ -163,6 +190,14 @@ module("Integration | Component | live/call-widget", function (hooks) {
         ],
       },
     ];
+  });
+
+  test("renders the call controls on browsers without a native Promise.withResolvers", async function (assert) {
+    await withPolyfilledPromiseWithResolvers(() =>
+      render(<template><LiveCallWidget /></template>)
+    );
+
+    assert.dom(".live-call-controls__mic-combo").exists();
   });
 
   test("offers the agent invitation in the widget room menu", async function (assert) {
@@ -690,5 +725,68 @@ module("Integration | Component | live/call-widget", function (hooks) {
         i18n("live.video.camera_on"),
         "drops the shortcut hint from the title without a keyboard"
       );
+  });
+
+  test("renders compact captions capped at two lines when subtitles are enabled", async function (assert) {
+    this.liveWebrtc.subtitlesAvailable = true;
+    this.liveWebrtc.subtitlesEnabled = true;
+    const now = Date.now();
+    this.liveWebrtc.captions = [
+      { id: 1, roomId: 1, username: "alice", text: "First line", at: now },
+      { id: 2, roomId: 1, username: "bob", text: "Second line", at: now },
+      { id: 3, roomId: 1, username: "carol", text: "Third line", at: now },
+    ];
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(".live-call-widget .live-captions.--compact")
+      .exists("renders the compact caption overlay inside the widget");
+    assert
+      .dom(".live-call-widget .live-captions__line")
+      .exists({ count: 2 }, "caps widget captions at two visible lines");
+    assert
+      .dom(".live-call-widget .live-captions")
+      .doesNotIncludeText("First line", "drops the oldest line")
+      .includesText("Second line")
+      .includesText("Third line");
+  });
+
+  test("renders both screen and camera tiles for a participant sharing both in the widget", async function (assert) {
+    const camStream = { id: "bob-cam", getVideoTracks: () => [{ id: "c1" }] };
+    const screenStream = {
+      id: "bob-screen",
+      getVideoTracks: () => [{ id: "s1" }],
+    };
+    this.liveWebrtc.videoStreams.set("1:2", camStream);
+    this.liveWebrtc.remoteScreenStreamFor = (_roomId, userId) =>
+      userId === 2 ? screenStream : null;
+
+    this.liveRooms.setParticipants(1, [
+      ...this.liveRooms.roomById(1).active_participants,
+      {
+        id: 2,
+        username: "bob",
+        avatar_template: "/letter_avatar_proxy/v4/letter/b/{size}.png",
+        is_video_on: true,
+        is_screen_sharing: true,
+      },
+    ]);
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(
+        ".live-call-widget .live-video-tile.--video[data-user-id='2'][data-tile-kind='screen']"
+      )
+      .exists("renders bob's screen tile in the widget");
+    assert
+      .dom(
+        ".live-call-widget .live-video-tile.--video[data-user-id='2'][data-tile-kind='camera']"
+      )
+      .exists("renders bob's camera tile alongside his screen share");
+    assert
+      .dom(".live-call-widget__overflow-tile")
+      .doesNotExist("does not count bob as hidden");
   });
 });

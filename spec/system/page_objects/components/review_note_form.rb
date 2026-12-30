@@ -8,6 +8,12 @@ module PageObjects
         form.submit
       end
 
+      def textarea_resize
+        page.evaluate_script(
+          "getComputedStyle(document.querySelector('.reviewable-note-form__textarea')).resize",
+        )
+      end
+
       def form
         @form ||= PageObjects::Components::FormKit.new(".reviewable-note-form__form")
       end

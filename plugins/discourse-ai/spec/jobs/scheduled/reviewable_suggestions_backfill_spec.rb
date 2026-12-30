@@ -168,6 +168,61 @@ RSpec.describe Jobs::ReviewableSuggestionsBackfill do
       expect(first_fail.reload.ai_reviewable_suggestion).to be_nil
     end
 
+    it "prevents duplicate unavailable scans and preserves failed suggestions" do
+      Jobs.run_later!
+      admin = Fabricate(:admin)
+      first, second =
+        2.times.map do
+          AiReviewableSuggestion.create!(
+            reviewable: queue_post(created_at: 1.day.ago),
+            decision_model:,
+            action_name: "obsolete",
+            confidence: 0.99,
+          )
+        end
+      expect do
+        2.times { described_class.request_scan!(rescan_by: admin, unavailable: true) }
+      end.to change { described_class.jobs.size }.by(1)
+      job_args = described_class.jobs.last["args"].sole.symbolize_keys
+      expect(described_class.rescanning_unavailable?).to be(true)
+
+      DiscourseAi::Decisions.with_canned_answers(
+        issue: 0.5,
+        other_concern: false,
+        action: "approve_post",
+      ) do |canned|
+        attempts = 0
+        canned.define_singleton_method(:decide) do |**args|
+          attempts += 1
+          if attempts == 2
+            raise DiscourseAi::Decisions::RequestFailed.new("temporary failure", retryable: false)
+          end
+          super(**args)
+        end
+        described_class.new.execute(job_args)
+        expect(attempts).to eq(2)
+      end
+
+      replacement = first.reviewable.reload.ai_reviewable_suggestion
+      expect(described_class.rescanning_unavailable?).to be(false)
+      expect(replacement.assessment[:outcome]).to eq("uncertain")
+      expect(second.reviewable.reload.ai_reviewable_suggestion).to eq(second)
+
+      queue = DiscourseAi::AiModeration::ReviewQueue
+      expect(queue.unavailable_summary(admin.guardian)).to include(
+        unavailable: 0,
+        unavailable_deferred: 1,
+        unavailable_retry_after: be_between(1, 600),
+      )
+
+      freeze_time 10.minutes.from_now
+      expect(queue.unavailable_summary(admin.guardian)).to include(
+        unavailable: 1,
+        unavailable_deferred: 0,
+        unavailable_retry_after: nil,
+      )
+    end
+
     it "supports pause/resume and bounded continuation via request_scan!" do
       first = queue_post(created_at: 2.days.ago)
       second = queue_post(created_at: 1.day.ago)

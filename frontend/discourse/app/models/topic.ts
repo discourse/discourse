@@ -174,7 +174,7 @@ export interface TopicFields {
   has_activity_log?: boolean;
   has_deleted?: boolean;
   has_localized_content?: boolean;
-  has_new_replies?: true;
+  has_new_replies?: boolean;
   has_summary?: boolean;
   highest_post_number?: number | null;
   image_url?: string | null;
@@ -403,6 +403,10 @@ export function loadTopicView(
 }
 
 export const ID_CONSTRAINT = /^\d+$/;
+
+/** The most ids one `/topics/lookup` request may carry, as the server allows. */
+const LOOKUP_BATCH_SIZE = 50;
+
 const _customLastUnreadUrlCallbacks: ((
   topic: Topic
 ) => string | null | undefined)[] = [];
@@ -732,6 +736,30 @@ export default class Topic extends RestModel {
 
   static idForSlug(slug: string): globalThis.Promise<unknown> {
     return ajax(`/t/id_for/${slug}`);
+  }
+
+  /**
+   * Loads the topics behind the given ids that the current user can see,
+   * including muted ones, in the shape of a search result. Missing and hidden
+   * topics are left out.
+   */
+  static async findByIds(ids: number[]): globalThis.Promise<Topic[]> {
+    const batches: number[][] = [];
+    for (let index = 0; index < ids.length; index += LOOKUP_BATCH_SIZE) {
+      batches.push(ids.slice(index, index + LOOKUP_BATCH_SIZE));
+    }
+
+    const responses = await globalThis.Promise.all(
+      batches.map((topic_ids) =>
+        ajax<{ topics: Partial<TopicFields>[] }>("/topics/lookup.json", {
+          data: { topic_ids },
+        })
+      )
+    );
+
+    return responses.flatMap((response) =>
+      response.topics.map((topic) => Topic.create(topic))
+    );
   }
 
   static setSlowMode(

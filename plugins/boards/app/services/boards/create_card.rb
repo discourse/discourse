@@ -5,7 +5,11 @@ module Boards
     include Service::Base
     include BoardWriteLock
 
-    options { attribute :constraint_fix }
+    options do
+      attribute :constraint_fix
+      attribute :skip_workflows, :boolean, default: false
+      attribute :publish_evictions, :boolean, default: true
+    end
 
     params do
       attribute :board_id, :integer
@@ -15,12 +19,19 @@ module Boards
       attribute :notes, :string
       attribute :after_card_id, :integer
       attribute :assigned_to_name, :string
+      attribute :attachment_upload_ids, :array
       attribute :tag_ids, :array
       attribute :tag_names, :array
 
       validates :board_id, presence: true
       validates :column_id, presence: true
       validates :notes, length: { maximum: ::Boards::Card::MAX_NOTES_LENGTH }, allow_nil: true
+
+      validate do
+        if topic_id.present? && attachment_upload_ids.present?
+          errors.add(:base, I18n.t("boards.errors.attachments_require_floater"))
+        end
+      end
     end
 
     model :board
@@ -51,7 +62,12 @@ module Boards
     def create_card(board:, column:, params:, guardian:, options:)
       context[:card] = if params.topic_id.present?
         card = build_topic_card(column, params, guardian, options:)
-        TopicSync.ensure_placement!(card:, column:, guardian:)
+        TopicSync.ensure_placement!(
+          card:,
+          column:,
+          guardian:,
+          publish_evictions: options.publish_evictions,
+        )
         card
       else
         build_floater_card(board, column, params, guardian)
@@ -83,7 +99,13 @@ module Boards
           acting_user: guardian.user,
           after_card_id: params.after_card_id,
         )
-      TopicMutator.apply!(topic:, column:, guardian:, changes:)
+      TopicMutator.apply!(
+        topic:,
+        column:,
+        guardian:,
+        changes:,
+        skip_workflows: options.skip_workflows,
+      )
       card
     end
 
@@ -104,6 +126,7 @@ module Boards
       LooseCardTagMutator.apply_to_card!(card:, column:)
       CardOrdering.append_to_column!(card, column)
       card.save!
+      card.update_attachments!(user: guardian.user, add: params.attachment_upload_ids)
       card
     end
 

@@ -14,6 +14,7 @@ import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import I18n, { i18n } from "discourse-i18n";
 import {
   CHANNEL_NAME_MAX_LENGTH,
@@ -151,7 +152,7 @@ export default class ChatModalCreateChannel extends Component {
             "chat.create_channel.auto_join_users.warning_1_group",
             {
               count: catPermissions.members_count,
-              group: escapeExpression(allowedGroups[0]),
+              group: allowedGroups[0],
             }
           );
           break;
@@ -160,8 +161,8 @@ export default class ChatModalCreateChannel extends Component {
             "chat.create_channel.auto_join_users.warning_2_groups",
             {
               count: catPermissions.members_count,
-              group1: escapeExpression(allowedGroups[0]),
-              group2: escapeExpression(allowedGroups[1]),
+              group1: allowedGroups[0],
+              group2: allowedGroups[1],
             }
           );
           break;
@@ -171,7 +172,7 @@ export default class ChatModalCreateChannel extends Component {
             {
               groupCount: allowedGroups.length - 1,
               userCount: catPermissions.members_count,
-              groupName: escapeExpression(allowedGroups[0]),
+              groupName: allowedGroups[0],
             }
           );
           break;
@@ -180,7 +181,7 @@ export default class ChatModalCreateChannel extends Component {
       warning = i18n(
         "chat.create_channel.auto_join_users.public_category_warning",
         {
-          category: escapeExpression(category.name),
+          category: category.name,
         }
       );
     }
@@ -327,13 +328,33 @@ export default class ChatModalCreateChannel extends Component {
             as |field|
           >
             <field.Control>
-              <CategoryChooser
-                @onChange={{field.set}}
-                @options={{hash
-                  none="chat.create_channel.choose_category.none"
-                }}
-                @value={{field.value}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectCategory
+                  @describedBy={{field.describedBy}}
+                  @disabled={{field.disabled}}
+                  @emit="ids"
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @onChange={{field.set}}
+                  @permission="create"
+                  @texts={{hash
+                    ariaLabel=field.title
+                    placeholder=(i18n
+                      "chat.create_channel.choose_category.none"
+                    )
+                  }}
+                  @value={{field.value}}
+                />
+              {{else}}
+                <CategoryChooser
+                  @onChange={{field.set}}
+                  @options={{hash
+                    none="chat.create_channel.choose_category.none"
+                  }}
+                  @value={{field.value}}
+                />
+              {{/if}}
 
               {{#if this.categoryPermissionsHint}}
                 <div

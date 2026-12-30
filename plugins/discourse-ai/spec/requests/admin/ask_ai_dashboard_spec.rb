@@ -24,10 +24,14 @@ describe Admin::DashboardController do
     )
     sign_in(admin)
 
-    get "/admin/dashboard.json", params: { start_date: "2026-09-01", end_date: "2026-09-01" }
+    get "/admin/dashboard/sections/ask_ai.json",
+        params: {
+          start_date: "2026-09-01",
+          end_date: "2026-09-01",
+        }
 
     expect(response.status).to eq(200)
-    section = response.parsed_body["sections"].find { |item| item["id"] == "ask_ai" }
+    section = response.parsed_body
     expect(section["data"]).to include("questions" => 1, "askers" => 1)
     expect(section["data"]).not_to have_key("query")
   end
@@ -35,10 +39,10 @@ describe Admin::DashboardController do
   it "withholds Ask metrics from moderators" do
     sign_in(moderator)
 
-    get "/admin/dashboard.json"
+    get "/admin/dashboard/sections/ask_ai.json"
 
     expect(response.status).to eq(200)
-    section = response.parsed_body["sections"].find { |item| item["id"] == "ask_ai" }
+    section = response.parsed_body
     expect(section["data"]).to be_nil
   end
 

@@ -98,9 +98,11 @@ acceptance(
         .dom("button.toggle-fullscreen")
         .exists("fullscreen button is present");
 
+      await fillIn("#reply-title", "This is a perfectly valid title");
+      await fillIn(".d-editor-input", "This is a perfectly valid topic body");
       await click("#reply-control button.create");
       assert
-        .dom(".category-input .popup-tip.bad")
+        .dom(".category-input .popup-tip.bad:not(.hide)")
         .exists("it shows the choose a category error");
 
       const categoryChooser = selectKit(".category-chooser");

@@ -472,6 +472,14 @@
       color: var(--primary);
     }
   }
+
+  &.--danger {
+    --d-button-flat-icon-color--hover: var(--danger);
+
+    &:focus-visible .d-icon {
+      color: var(--danger);
+    }
+  }
 }
 
 @mixin btn-colors($btn-type) {

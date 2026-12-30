@@ -35,7 +35,6 @@ module DiscourseAi
                     :runtime_tools_llm_model_id,
                     :allow_tool_discovery,
                     :tool_discovery,
-                    :admin_assistant_tool_groups,
                     :authorized_image_upload_ids,
                     :view_image_invocations,
                     :execution_context,
@@ -46,6 +45,7 @@ module DiscourseAi
                     :turn_token_budget,
                     :tool_invocation_counts,
                     :completion_limit_reached,
+                    :incomplete_reason,
                     :user_turn_count,
                     :protected_message_count,
                     :history_snapshot,
@@ -226,6 +226,16 @@ module DiscourseAi
 
       def private_message?
         @private_message
+      end
+
+      # Tool selection asks this once for each tool, so the answer is kept until the user,
+      # topic or channel changes. A new reader is caught by the check again in invoke.
+      def private_conversation_for_tools?
+        key = [user&.id, topic_id, channel_id, private_message]
+        if @private_conversation_for_tools&.first != key
+          @private_conversation_for_tools = [key, McpAppSetup.private_conversation?(self)]
+        end
+        @private_conversation_for_tools.last
       end
 
       def username

@@ -22,6 +22,7 @@ module DiscourseDataExplorer
     try ActiveRecord::RecordInvalid do
       transaction do
         model :query, :create_query
+        step :record_version
         only_if(:has_tags?) { step :sync_tags }
       end
     end
@@ -47,6 +48,10 @@ module DiscourseDataExplorer
         groups:,
         last_run_at: Time.current,
       )
+    end
+
+    def record_version(query:, guardian:)
+      query.record_version!(user: guardian.user)
     end
 
     def has_tags?(params:)

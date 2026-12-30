@@ -30,36 +30,38 @@ export default class SidebarFooter extends Component {
   }
 
   <template>
-    <div class="sidebar-footer-wrapper">
-      <div class="sidebar-footer-container">
-        <div class="sidebar-footer-actions">
-          <PluginOutlet @name="sidebar-footer-actions" />
+    <PluginOutlet @name="sidebar-footer">
+      <div class="sidebar-footer-wrapper">
+        <div class="sidebar-footer-container">
+          <div class="sidebar-footer-actions">
+            <PluginOutlet @name="sidebar-footer-actions" />
 
-          {{#if this.interfaceColor.selectorAvailableInSidebar}}
-            <InterfaceColorSelector />
-          {{/if}}
+            {{#if this.interfaceColor.selectorAvailableInSidebar}}
+              <InterfaceColorSelector />
+            {{/if}}
 
-          {{#if this.showManageSectionsButton}}
-            <DButton
-              class="btn-flat sidebar-footer-actions-button add-section"
-              @action={{this.manageSections}}
-              @ariaLabel="sidebar.sections.custom.add"
-              @icon="plus"
-              @title="sidebar.sections.custom.add"
-            />
-          {{/if}}
+            {{#if this.showManageSectionsButton}}
+              <DButton
+                class="btn-flat sidebar-footer-actions-button add-section"
+                @action={{this.manageSections}}
+                @ariaLabel="sidebar.sections.custom.add"
+                @icon="plus"
+                @title="sidebar.sections.custom.add"
+              />
+            {{/if}}
 
-          {{#if this.site.desktopView}}
-            <DButton
-              class="btn-flat sidebar-footer-actions-button sidebar-footer-actions-keyboard-shortcuts"
-              @action={{this.showKeyboardShortcuts}}
-              @ariaLabel="keyboard_shortcuts_help.title"
-              @icon="keyboard"
-              @title="keyboard_shortcuts_help.title"
-            />
-          {{/if}}
+            {{#if this.site.desktopView}}
+              <DButton
+                class="btn-flat sidebar-footer-actions-button sidebar-footer-actions-keyboard-shortcuts"
+                @action={{this.showKeyboardShortcuts}}
+                @ariaLabel="keyboard_shortcuts_help.title"
+                @icon="keyboard"
+                @title="keyboard_shortcuts_help.title"
+              />
+            {{/if}}
+          </div>
         </div>
       </div>
-    </div>
+    </PluginOutlet>
   </template>
 }

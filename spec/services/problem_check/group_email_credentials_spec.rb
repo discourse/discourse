@@ -56,4 +56,30 @@ RSpec.describe ProblemCheck::GroupEmailCredentials do
       end
     end
   end
+
+  describe "#run" do
+    let(:target) { smtp_group.name }
+
+    before { SiteSetting.enable_smtp = true }
+
+    it "escapes HTML in the group's full name in the created admin notice" do
+      smtp_group.update!(
+        full_name:
+          %(</a><a href="https://evil.example/fix?x=1&y=2" class="btn btn-primary">R&D & <Support></a><a>),
+      )
+      EmailSettingsValidator.stubs(:validate_smtp).raises(
+        Net::SMTPAuthenticationError.new("bad credentials"),
+      )
+
+      check.run
+
+      notice = AdminNotice.problem.find_by!(identifier: "group_email_credentials")
+      fragment = Nokogiri::HTML5.fragment(notice.message)
+
+      expect(fragment.css("a").map { |link| link["href"] }).to eq(
+        ["/g/#{smtp_group.name}/manage/email"],
+      )
+      expect(fragment.css("a").sole.text).to eq(smtp_group.full_name)
+    end
+  end
 end

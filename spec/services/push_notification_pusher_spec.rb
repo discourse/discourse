@@ -359,6 +359,22 @@ RSpec.describe PushNotificationPusher do
       expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
     end
 
+    it "defers endpoints on other ports or without TLS on trusted hosts to a background job" do
+      create_untrusted_subscription("https://fcm.googleapis.com:81/fcm/send/endpoint")
+      create_untrusted_subscription("http://fcm.googleapis.com:443/fcm/send/endpoint")
+      WebPush.expects(:payload_send).never
+
+      expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
+    it "ignores blank entries in the trusted hosts setting" do
+      SiteSetting.push_notification_trusted_hosts = "fcm.googleapis.com||push.apple.com"
+      create_untrusted_subscription("https://push.attacker.test./1")
+      WebPush.expects(:payload_send).never
+
+      expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
     it "delivers only to the newest subscriptions" do
       subscriptions =
         Array.new(PushNotificationPusher::MAX_SUBSCRIPTIONS_PER_USER + 1) do |index|
@@ -382,6 +398,27 @@ RSpec.describe PushNotificationPusher do
       expect(delivered).to match_array(
         subscriptions.drop(1).map { |subscription| subscription.parsed_data["endpoint"] },
       )
+    end
+
+    def create_oversized_subscription
+      PushSubscription.create!(
+        user: user,
+        user_auth_token_id:,
+        data: {
+          endpoint: "https://fcm.googleapis.com/fcm/send/#{"a" * PushSubscription::MAX_DATA_BYTES}",
+          keys: {
+            p256dh: "p256dh",
+            auth: "auth",
+          },
+        }.to_json,
+      )
+    end
+
+    it "does not deliver to stored subscriptions over the size limit" do
+      create_oversized_subscription
+      WebPush.expects(:payload_send).never
+
+      expect_not_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
     end
 
     it "passes a total delivery deadline to the push request" do
@@ -456,6 +493,25 @@ RSpec.describe PushNotificationPusher do
           send_confirmation,
           user_auth_token_id:,
         )
+      end
+
+      it "rejects subscriptions over the size limit when stored as JSON" do
+        endpoint =
+          "https://fcm.googleapis.com/fcm/send/".ljust(PushSubscription::MAX_DATA_BYTES - 20, "a")
+
+        expect { subscribe(endpoint) }.to raise_error(Discourse::InvalidParameters)
+      end
+
+      it "rejects subscriptions with values that are not text" do
+        expect { subscribe(1234) }.to raise_error(Discourse::InvalidParameters)
+      end
+
+      it "deletes stored subscriptions over the size limit" do
+        oversized = create_oversized_subscription
+
+        subscribe("https://fcm.googleapis.com/fcm/send/new")
+
+        expect(user.push_subscriptions).not_to include(oversized)
       end
 
       it "keeps the newest ten subscriptions with at most two on untrusted hosts" do

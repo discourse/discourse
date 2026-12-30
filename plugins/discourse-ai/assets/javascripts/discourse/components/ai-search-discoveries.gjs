@@ -170,6 +170,7 @@ export default class AiSearchDiscoveries extends Component {
   // is no default to set.
   get showAskAiDefaultToggle() {
     return (
+      !this.args.hideAskAiDefaultToggle &&
       Boolean(this.currentUser) &&
       !this.siteSettings.enable_ai_combined_search &&
       !this.hasNoContent &&

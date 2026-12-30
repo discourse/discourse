@@ -10,6 +10,8 @@ import { eq } from "discourse/truth-helpers/index";
 import DButton from "discourse/ui-kit/d-button";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 function baseLocale(locale) {
@@ -52,19 +54,19 @@ export default class FormTemplateTranslations extends Component {
   }
 
   get localeOptions() {
-    const locales = new Set(
-      this.siteSettings.available_content_localization_locales.map(
-        ({ value }) => value
-      )
-    );
-    this.data.localizations.forEach(({ locale }) => locales.add(locale));
+    return this.#targetLocaleCodes().map((locale) => ({
+      value: locale,
+      name: this.#localeLabel(locale),
+    }));
+  }
 
-    return [...locales]
-      .filter((locale) => baseLocale(locale) !== baseLocale(this.sourceLocale))
-      .map((locale) => ({
-        value: locale,
-        name: this.#localeLabel(locale),
-      }));
+  /** The translation languages for the new select, each with its progress below its name. */
+  get targetLocales() {
+    return this.#targetLocaleCodes().map((locale) =>
+      selectOption(this.#localeRecord(locale), {
+        description: this.#localeProgress(locale),
+      })
+    );
   }
 
   get hasSavedTranslation() {
@@ -76,7 +78,7 @@ export default class FormTemplateTranslations extends Component {
     return this.locale ? [`${this.locale}-${this.formVersion}`] : [];
   }
 
-  /** Rebuilds the native selects so a cancelled change shows the current languages. */
+  /** Rebuilds the language selects so a cancelled change shows the current languages. */
   get localeSelectKeys() {
     return [this.localeSelectVersion];
   }
@@ -279,13 +281,32 @@ export default class FormTemplateTranslations extends Component {
     );
   }
 
-  #localeLabel(locale) {
-    const language = this.languageNameLookup.getLanguageName(locale);
+  #targetLocaleCodes() {
+    const locales = new Set(
+      this.siteSettings.available_content_localization_locales.map(
+        ({ value }) => value
+      )
+    );
+    this.data.localizations.forEach(({ locale }) => locales.add(locale));
+
+    return [...locales].filter(
+      (locale) => baseLocale(locale) !== baseLocale(this.sourceLocale)
+    );
+  }
+
+  #localeCounts(locale) {
     const entries = this.#entriesFor(locale);
     const outdated = entries.filter((entry) => {
       const item = this.data.items.find((i) => sameItem(i, entry));
       return item && item.source !== entry.source;
     }).length;
+
+    return { translated: entries.length, outdated };
+  }
+
+  #localeLabel(locale) {
+    const language = this.languageNameLookup.getLanguageName(locale);
+    const { translated, outdated } = this.#localeCounts(locale);
 
     if (outdated) {
       return i18n("admin.form_templates.translations.locale_needs_review", {
@@ -296,9 +317,37 @@ export default class FormTemplateTranslations extends Component {
 
     return i18n("admin.form_templates.translations.locale_progress", {
       language,
-      translated: entries.length,
+      translated,
       total: this.data.items.length,
     });
+  }
+
+  #localeProgress(locale) {
+    const { translated, outdated } = this.#localeCounts(locale);
+
+    if (outdated) {
+      return i18n("admin.form_templates.translations.needs_review", {
+        count: outdated,
+      });
+    }
+
+    return i18n("admin.form_templates.translations.progress", {
+      translated,
+      total: this.data.items.length,
+    });
+  }
+
+  /** The site's record for a locale, or one named by its code when the site doesn't list it. */
+  #localeRecord(locale) {
+    const record = this.siteSettings.available_locales.find(
+      ({ value }) => value === locale
+    );
+    if (record) {
+      return record;
+    }
+
+    const name = this.languageNameLookup.getLanguageName(locale);
+    return { value: locale, name, native_name: name, localized_name: name };
   }
 
   /** Builds the composer overlay from unsaved values, like the server does. */
@@ -337,18 +386,29 @@ export default class FormTemplateTranslations extends Component {
             {{i18n "admin.form_templates.translations.source_language"}}
           </label>
           {{#each this.localeSelectKeys key="@identity"}}
-            <DNativeSelect
-              id="form-template-source-locale"
-              @onChange={{this.changeSourceLocale}}
-              @value={{this.sourceLocale}}
-              as |select|
-            >
-              {{#each this.sourceLocaleOptions as |option|}}
-                <select.Option @value={{option.value}}>
-                  {{option.name}}
-                </select.Option>
-              {{/each}}
-            </DNativeSelect>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectLocale
+                class="form-template-translations__source-locale"
+                @clearMode="never"
+                @id="form-template-source-locale"
+                @onChange={{this.changeSourceLocale}}
+                @value={{this.sourceLocale}}
+              />
+            {{else}}
+              <DNativeSelect
+                id="form-template-source-locale"
+                @onChange={{this.changeSourceLocale}}
+                @value={{this.sourceLocale}}
+                as |select|
+              >
+                {{#each this.sourceLocaleOptions as |option|}}
+                  <select.Option @value={{option.value}}>
+                    {{option.name}}
+                  </select.Option>
+                {{/each}}
+              </DNativeSelect>
+            {{/if}}
           {{/each}}
         </div>
 
@@ -357,22 +417,40 @@ export default class FormTemplateTranslations extends Component {
             {{i18n "admin.form_templates.translations.language"}}
           </label>
           {{#each this.localeSelectKeys key="@identity"}}
-            <DNativeSelect
-              id="form-template-target-locale"
-              @includeNone={{true}}
-              @nonePlaceholder={{i18n
-                "admin.form_templates.translations.choose_language"
-              }}
-              @onChange={{this.changeLocale}}
-              @value={{this.locale}}
-              as |select|
-            >
-              {{#each this.localeOptions as |option|}}
-                <select.Option @value={{option.value}}>
-                  {{option.name}}
-                </select.Option>
-              {{/each}}
-            </DNativeSelect>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectLocale
+                class="form-template-translations__target-locale"
+                @clearMode="never"
+                @contentClass="form-template-translations__locale-list"
+                @id="form-template-target-locale"
+                @locales={{this.targetLocales}}
+                @onChange={{this.changeLocale}}
+                @texts={{hash
+                  placeholder=(i18n
+                    "admin.form_templates.translations.choose_language"
+                  )
+                }}
+                @value={{this.locale}}
+              />
+            {{else}}
+              <DNativeSelect
+                id="form-template-target-locale"
+                @includeNone={{true}}
+                @nonePlaceholder={{i18n
+                  "admin.form_templates.translations.choose_language"
+                }}
+                @onChange={{this.changeLocale}}
+                @value={{this.locale}}
+                as |select|
+              >
+                {{#each this.localeOptions as |option|}}
+                  <select.Option @value={{option.value}}>
+                    {{option.name}}
+                  </select.Option>
+                {{/each}}
+              </DNativeSelect>
+            {{/if}}
           {{/each}}
         </div>
       </div>

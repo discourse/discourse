@@ -34,7 +34,7 @@ describe Chat::PostNotificationHandler do
   end
 
   it "does nothing if the post is a whisper" do
-    post.update(post_type: Post.types[:whisper])
+    post.update_column(:post_type, Post.types[:whisper])
     expect_no_notification
   end
 

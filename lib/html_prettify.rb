@@ -352,7 +352,7 @@ class HtmlPrettify < String
   # em-dash HTML entity.
   #
   def educate_dashes(str)
-    str.gsub(/--/, entity(:em_dash))
+    str.gsub(/--/) { entity(:em_dash) }
   end
 
   # The string, with each instance of "<tt>--</tt>" translated to an
@@ -360,7 +360,7 @@ class HtmlPrettify < String
   # em-dash HTML entity.
   #
   def educate_dashes_oldschool(str)
-    str.gsub(/---/, entity(:em_dash)).gsub(/--/, entity(:en_dash))
+    str.gsub(/---/) { entity(:em_dash) }.gsub(/--/) { entity(:en_dash) }
   end
 
   # Return the string, with each instance of "<tt>--</tt>" translated
@@ -374,7 +374,7 @@ class HtmlPrettify < String
   # Aaron Swartz for the idea.)
   #
   def educate_dashes_inverted(str)
-    str.gsub(/---/, entity(:en_dash)).gsub(/--/, entity(:em_dash))
+    str.gsub(/---/) { entity(:en_dash) }.gsub(/--/) { entity(:em_dash) }
   end
 
   # Return the string, with each instance of "<tt>...</tt>" translated
@@ -382,21 +382,21 @@ class HtmlPrettify < String
   # spaces between the dots.
   #
   def educate_ellipses(str)
-    str.gsub("...", entity(:ellipsis)).gsub(". . .", entity(:ellipsis))
+    str.gsub("...") { entity(:ellipsis) }.gsub(". . .") { entity(:ellipsis) }
   end
 
   # Return the string, with "<tt>``backticks''</tt>"-style single quotes
   # translated into HTML curly quote entities.
   #
   def educate_backticks(str)
-    str.gsub("``", entity(:double_left_quote)).gsub("''", entity(:double_right_quote))
+    str.gsub("``") { entity(:double_left_quote) }.gsub("''") { entity(:double_right_quote) }
   end
 
   # Return the string, with "<tt>`backticks'</tt>"-style single quotes
   # translated into HTML curly quote entities.
   #
   def educate_single_backticks(str)
-    str.gsub("`", entity(:single_left_quote)).gsub("'", entity(:single_right_quote))
+    str.gsub("`") { entity(:single_left_quote) }.gsub("'") { entity(:single_right_quote) }
   end
 
   def educate_fractions(str)
@@ -421,16 +421,16 @@ class HtmlPrettify < String
     # Special case if the very first character is a quote followed by
     # punctuation at a non-word-break. Close the quotes by brute
     # force:
-    str.gsub!(SQ_PUNCT_START_RE, entity(:single_right_quote))
-    str.gsub!(DQ_PUNCT_START_RE, entity(:double_right_quote))
+    str.gsub!(SQ_PUNCT_START_RE) { entity(:single_right_quote) }
+    str.gsub!(DQ_PUNCT_START_RE) { entity(:double_right_quote) }
 
     # Special case for double sets of quotes, e.g.:
     #   <p>He said, "'Quoted' words in a larger quote."</p>
-    str.gsub!(DQ_SQ_OPEN_RE, "#{entity(:double_left_quote)}#{entity(:single_left_quote)}")
-    str.gsub!(SQ_DQ_OPEN_RE, "#{entity(:single_left_quote)}#{entity(:double_left_quote)}")
+    str.gsub!(DQ_SQ_OPEN_RE) { "#{entity(:double_left_quote)}#{entity(:single_left_quote)}" }
+    str.gsub!(SQ_DQ_OPEN_RE) { "#{entity(:single_left_quote)}#{entity(:double_left_quote)}" }
 
     # Special case for decade abbreviations (the '80s):
-    str.gsub!(DECADE_RE, entity(:single_right_quote))
+    str.gsub!(DECADE_RE) { entity(:single_right_quote) }
 
     dec_dashes = "#{entity(:en_dash)}|#{entity(:em_dash)}"
     sq_open_re =
@@ -447,24 +447,24 @@ class HtmlPrettify < String
       end
 
     # Get most opening single quotes:
-    str.gsub!(sq_open_re, '\1' + entity(:single_left_quote))
+    str.gsub!(sq_open_re) { "#{Regexp.last_match(1)}#{entity(:single_left_quote)}" }
 
     # Single closing quotes:
-    str.gsub!(SQ_CLOSE_1_RE, '\1' + entity(:single_right_quote))
-    str.gsub!(SQ_CLOSE_2_RE, entity(:single_right_quote) + '\1')
+    str.gsub!(SQ_CLOSE_1_RE) { "#{Regexp.last_match(1)}#{entity(:single_right_quote)}" }
+    str.gsub!(SQ_CLOSE_2_RE) { "#{entity(:single_right_quote)}#{Regexp.last_match(1)}" }
 
     # Any remaining single quotes should be opening ones:
-    str.gsub!(/'/, entity(:single_left_quote))
+    str.gsub!(/'/) { entity(:single_left_quote) }
 
     # Get most opening double quotes:
-    str.gsub!(dq_open_re, '\1' + entity(:double_left_quote))
+    str.gsub!(dq_open_re) { "#{Regexp.last_match(1)}#{entity(:double_left_quote)}" }
 
     # Double closing quotes:
-    str.gsub!(DQ_CLOSE_1_RE, '\1' + entity(:double_right_quote))
-    str.gsub!(DQ_CLOSE_2_RE, entity(:double_right_quote) + '\1')
+    str.gsub!(DQ_CLOSE_1_RE) { "#{Regexp.last_match(1)}#{entity(:double_right_quote)}" }
+    str.gsub!(DQ_CLOSE_2_RE) { "#{entity(:double_right_quote)}#{Regexp.last_match(1)}" }
 
     # Any remaining quotes should be opening ones:
-    str.gsub!(/"/, entity(:double_left_quote))
+    str.gsub!(/"/) { entity(:double_left_quote) }
 
     str
   end
@@ -485,7 +485,7 @@ class HtmlPrettify < String
       double_left_quote: '"',
       double_right_quote: '"',
       ellipsis: "...",
-    }.each { |k, v| new_str.gsub!(/#{entity(k)}/, v) }
+    }.each { |k, v| new_str.gsub!(/#{entity(k)}/) { v } }
 
     new_str
   end

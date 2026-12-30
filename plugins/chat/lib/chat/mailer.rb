@@ -44,6 +44,13 @@ module Chat
             AND uo.chat_enabled
             AND uo.chat_email_frequency <> #{UserOption.chat_email_frequencies[:never]}
           WHERE u.last_seen_at < now() - interval '15 minutes'
+            AND NOT EXISTS (
+              SELECT 1
+              FROM do_not_disturb_timings dndt
+              WHERE dndt.user_id = u.id
+                AND dndt.starts_at <= now()
+                AND dndt.ends_at > now()
+            )
         ), unread_dms AS (
           SELECT DISTINCT uccm.user_id
           FROM user_chat_channel_memberships uccm

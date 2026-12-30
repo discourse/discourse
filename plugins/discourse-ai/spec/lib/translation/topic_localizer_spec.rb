@@ -13,24 +13,12 @@ describe DiscourseAi::Translation::TopicLocalizer do
     end
     let(:translator) { mock }
     let(:translated_title) { "これは猫の話題です :)" }
-    let(:translated_excerpt) { "猫は素晴らしいですね。何匹飼っていますか？" }
     let(:fancy_title) { "これは猫の話題です :slight_smile:" }
     let(:target_locale) { "ja" }
 
     def topic_title_translator_stub(opts)
       mock = instance_double(DiscourseAi::Translation::TopicTitleTranslator)
       allow(DiscourseAi::Translation::TopicTitleTranslator).to receive(:new).with(
-        text: opts[:text],
-        target_locale: opts[:target_locale],
-        topic: opts[:topic] || topic,
-        llm_model: be_nil,
-      ).and_return(mock)
-      allow(mock).to receive(:translate).and_return(opts[:translated])
-    end
-
-    def post_raw_translator_stub(opts)
-      mock = instance_double(DiscourseAi::Translation::PostRawTranslator)
-      allow(DiscourseAi::Translation::PostRawTranslator).to receive(:new).with(
         text: opts[:text],
         target_locale: opts[:target_locale],
         topic: opts[:topic] || topic,
@@ -64,9 +52,6 @@ describe DiscourseAi::Translation::TopicLocalizer do
       topic_title_translator_stub(
         { text: topic.title, target_locale: "ja", translated: translated_title },
       )
-      post_raw_translator_stub(
-        { text: topic.excerpt, target_locale: "ja", translated: translated_excerpt },
-      )
 
       described_class.localize(topic, "ja")
     end
@@ -74,9 +59,6 @@ describe DiscourseAi::Translation::TopicLocalizer do
     it "normalizes dashes to underscores and symbol type for locale" do
       topic_title_translator_stub(
         { text: topic.title, target_locale: "zh_CN", translated: "这是一个猫主题 :)" },
-      )
-      post_raw_translator_stub(
-        { text: topic.excerpt, target_locale: "zh_CN", translated: "这是一个猫主题 :)" },
       )
 
       described_class.localize(topic, "zh-CN")
@@ -86,9 +68,6 @@ describe DiscourseAi::Translation::TopicLocalizer do
       topic_title_translator_stub(
         { text: topic.title, target_locale: "ja", translated: translated_title },
       )
-      post_raw_translator_stub(
-        { text: topic.excerpt, target_locale: "ja", translated: translated_excerpt },
-      )
 
       expect {
         res = described_class.localize(topic, target_locale)
@@ -97,19 +76,16 @@ describe DiscourseAi::Translation::TopicLocalizer do
           topic_id: topic.id,
           locale: target_locale,
           title: translated_title,
-          excerpt: translated_excerpt,
+          excerpt: nil,
           fancy_title: fancy_title,
           localizer_user_id: Discourse.system_user.id,
         )
       }.to change { TopicLocalization.count }.by(1)
     end
 
-    it "updates an existing TopicLocalization if present" do
+    it "updates an existing TopicLocalization and leaves its excerpt untouched" do
       topic_title_translator_stub(
         { text: topic.title, target_locale: "ja", translated: translated_title },
-      )
-      post_raw_translator_stub(
-        { text: topic.excerpt, target_locale: "ja", translated: translated_excerpt },
       )
 
       localization =
@@ -126,34 +102,86 @@ describe DiscourseAi::Translation::TopicLocalizer do
           id: localization.id,
           title: translated_title,
           fancy_title: fancy_title,
-          excerpt: translated_excerpt,
+          excerpt: "old excerpt",
         )
         expect(localization.reload).to have_attributes(
           title: translated_title,
           fancy_title: fancy_title,
-          excerpt: translated_excerpt,
+          excerpt: "old excerpt",
         )
       }.to_not change { TopicLocalization.count }
     end
 
-    it "stores a safe excerpt when translating an existing localization" do
+    it "derives the excerpt from an existing first post localization on create" do
+      first_post = Fabricate(:post, topic: topic, post_number: 1)
+      Fabricate(:post_localization, post: first_post, locale: "ja", cooked: "<p>最初の投稿です。</p>")
+      topic.reload
       topic_title_translator_stub(
         { text: topic.title, target_locale: "ja", translated: translated_title },
       )
-      post_raw_translator_stub(
-        {
-          text: topic.excerpt,
-          target_locale: "ja",
-          translated: "猫 <form action='https://example.com'>Log in</form> **great**",
-        },
+
+      localization = described_class.localize(topic, "ja")
+
+      expect(localization.excerpt).to eq("最初の投稿です。")
+    end
+
+    it "does not derive an excerpt from a hidden first post" do
+      first_post = Fabricate(:post, topic: topic, post_number: 1)
+      first_post.update_column(:hidden, true)
+      Fabricate(:post_localization, post: first_post, locale: "ja", cooked: "<p>最初の投稿です。</p>")
+      topic.reload
+      topic_title_translator_stub(
+        { text: topic.title, target_locale: "ja", translated: translated_title },
       )
+
+      localization = described_class.localize(topic, "ja")
+
+      expect(localization.excerpt).to be_nil
+    end
+
+    it "does not derive an excerpt from a first post localized to another locale" do
+      first_post = Fabricate(:post, topic: topic, post_number: 1)
+      Fabricate(
+        :post_localization,
+        post: first_post,
+        locale: "es",
+        cooked: "<p>Es el primer post.</p>",
+      )
+      topic.reload
+      topic_title_translator_stub(
+        { text: topic.title, target_locale: "ja", translated: translated_title },
+      )
+
+      localization = described_class.localize(topic, "ja")
+
+      expect(localization.excerpt).to be_nil
+    end
+
+    it "repairs a missing excerpt on an existing localization without a new translation" do
+      first_post = Fabricate(:post, topic: topic, post_number: 1)
+      Fabricate(:post_localization, post: first_post, locale: "ja", cooked: "<p>最初の投稿です。</p>")
+      topic.reload
       localization =
-        Fabricate(:topic_localization, topic:, locale: "ja", excerpt: "old raw <iframe src='x'>")
+        Fabricate(:topic_localization, topic:, locale: "ja", title: "古いタイトル", excerpt: nil)
+      topic_title_translator_stub(
+        { text: topic.title, target_locale: "ja", translated: translated_title },
+      )
+
+      expect { described_class.localize(topic, "ja") }.to change { localization.reload.excerpt }
+
+      expect(localization.reload).to have_attributes(title: translated_title, excerpt: "最初の投稿です。")
+    end
+
+    it "does not translate the excerpt with the post translator" do
+      expect(topic.excerpt).to be_present
+      topic_title_translator_stub(
+        { text: topic.title, target_locale: "ja", translated: translated_title },
+      )
+      allow(DiscourseAi::Translation::PostRawTranslator).to receive(:new)
 
       described_class.localize(topic, "ja")
 
-      expect(localization.reload.excerpt).to include("猫", "Log in", "great")
-      expect(localization.excerpt).not_to include("<form", "<iframe", "**")
+      expect(DiscourseAi::Translation::PostRawTranslator).not_to have_received(:new)
     end
   end
 end

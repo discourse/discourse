@@ -22,6 +22,10 @@ module DiscourseWorkflows
       @value = nil
     end
 
+    def column_names
+      @column_map.keys
+    end
+
     def has_changes_to_save?
       true
     end

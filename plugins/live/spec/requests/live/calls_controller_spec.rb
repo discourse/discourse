@@ -255,7 +255,7 @@ RSpec.describe Live::CallsController do
       expect(callee.notifications.count).to eq(1)
     end
 
-    it "returns 403 when the caller is outside the direct-call groups (the default)" do
+    it "returns 403 when the caller is outside the direct-call groups" do
       SiteSetting.live_direct_calls_allowed_groups = ""
       sign_in(caller)
 

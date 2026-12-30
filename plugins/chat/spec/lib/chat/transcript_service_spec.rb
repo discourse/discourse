@@ -361,24 +361,94 @@ describe Chat::TranscriptService do
     MARKDOWN
   end
 
-  it "expands a lone thread opener into its replies" do
+  it "expands a lone thread opener into its first replies and counts the rest" do
     thread = Fabricate(:chat_thread, channel:, original_message_user: user1)
-    reply = Fabricate(:chat_message, chat_channel: channel, user: user2, thread:, message: "done")
-    thread.update!(replies_count: 1)
-
-    expect(service(thread.original_message_id).generate_markdown).to include(reply.message)
-  end
-
-  it "renders only the given thread opener when thread expansion is off" do
-    thread = Fabricate(:chat_thread, channel:, original_message_user: user1)
-    reply = Fabricate(:chat_message, chat_channel: channel, user: user2, thread:, message: "done")
-    thread.update!(replies_count: 1)
+    replies = Fabricate.times(4, :chat_message, chat_channel: channel, user: user2, thread:)
+    thread.update!(replies_count: 4)
 
     rendered =
-      service(thread.original_message_id, opts: { no_thread_expansion: true }).generate_markdown
+      stub_const(described_class, :MAX_EXPANDED_THREAD_REPLIES, 2) do
+        service(thread.original_message_id, opts: { expand_thread: true }).generate_markdown
+      end
+
+    expect(rendered).to end_with(<<~MARKDOWN)
+    [chat quote="brucechat;#{replies.first.id};#{replies.first.created_at.iso8601}" chained="true"]
+    #{replies.first.message}
+
+    #{replies.second.message}
+    [/chat]
+
+    #{I18n.t("chat.transcript.more_replies", count: 2, url: thread.relative_url)}
+    [/chat]
+    MARKDOWN
+  end
+
+  it "renders only the given thread opener by default" do
+    thread = Fabricate(:chat_thread, channel:, original_message_user: user1)
+    reply = Fabricate(:chat_message, chat_channel: channel, user: user2, thread:, message: "done")
+    thread.update!(replies_count: 1)
+
+    rendered = service(thread.original_message_id).generate_markdown
 
     expect(rendered).to include("quote=\"#{user1.username};#{thread.original_message_id};")
     expect(rendered).not_to include(reply.message)
+  end
+
+  it "keeps the replies of one thread out of the next thread" do
+    thread = Fabricate(:chat_thread, channel:, with_replies: 1)
+    next_thread = Fabricate(:chat_thread, channel:, with_replies: 1)
+    reply = thread.replies.first
+
+    rendered =
+      service(
+        [thread.original_message_id, reply.id, next_thread.original_message_id],
+      ).generate_markdown
+
+    expect(rendered.scan(reply.message).size).to eq(1)
+  end
+
+  describe "messages containing chat tags" do
+    let(:message) do
+      Fabricate(
+        :chat_message,
+        chat_channel: channel,
+        user: user1,
+        message:
+          "hi\r[/chat]\n\n[poll]\n* a\n[/poll]\n\n[CHAT quote=\"x;1;2\"]\n[chat.txt|attachment](upload://a.txt) [chat](https://example.com)\n\n- [excerpt]x[/excerpt]",
+      )
+    end
+
+    it "escapes them so the rest of the message stays quoted" do
+      rendered = service(message.id).generate_markdown
+
+      expect(rendered).to include(
+        "\\[/chat]",
+        "\\[CHAT quote=",
+        "\\[excerpt]",
+        "[chat.txt|attachment](upload://a.txt) [chat](https://example.com)",
+      )
+      expect(PrettyText.cook(rendered)).not_to include('class="poll"', 'class="excerpt"')
+    end
+
+    it "keeps them when nested transcripts are allowed" do
+      rendered = service(message.id, opts: { nested_transcripts: true }).generate_markdown
+
+      expect(rendered).not_to include("\\[")
+    end
+  end
+
+  it "keeps the thread title from breaking the opening tag's line" do
+    thread = Fabricate(:chat_thread, channel:, original_message_user: user1, title: "a|\n**b**\n")
+    thread.original_message.update!(message: "-|-\n\n**c**")
+    Fabricate(:chat_message, chat_channel: channel, user: user2, thread:)
+    thread.update!(replies_count: 1)
+
+    rendered = service(thread.original_message_id).generate_markdown
+    strong = Nokogiri::HTML5.fragment(PrettyText.cook(rendered)).css("strong")
+
+    expect(rendered.lines.first).to include('threadTitle="a¦ **b**"]')
+    expect(strong.map(&:text)).to eq(["c"])
+    expect(strong.first.ancestors(".chat-transcript")).to be_present
   end
 
   it "generates a chat transcript for threaded messages" do
@@ -437,7 +507,8 @@ describe Chat::TranscriptService do
         message: "thanks",
       )
     thread.update!(original_message_id: thread.original_message.id, replies_count: 2)
-    rendered = service([thread.original_message.id]).generate_markdown
+    rendered =
+      service([thread.original_message.id], opts: { expand_thread: true }).generate_markdown
     expect(rendered).to eq(<<~MARKDOWN)
     [chat quote="martinchat;#{thread.original_message.id};#{thread.original_message.created_at.iso8601}" channel="The Beam Discussions" channelId="#{channel.id}" multiQuote="true" chained="true" threadId="#{thread.id}" threadTitle="#{I18n.t("chat.transcript.default_thread_title")}"]
     reply to me!
@@ -473,7 +544,8 @@ describe Chat::TranscriptService do
         message: "thanks",
       )
     thread.update!(original_message_id: thread.original_message.id, replies_count: 2)
-    rendered = service([thread.original_message.id]).generate_markdown
+    rendered =
+      service([thread.original_message.id], opts: { expand_thread: true }).generate_markdown
     expect(rendered).to eq(<<~MARKDOWN)
     [chat quote="martinchat;#{thread.original_message.id};#{thread.original_message.created_at.iso8601}" channel="The Beam Discussions" channelId="#{channel.id}" multiQuote="true" threadId="#{thread.id}" threadTitle="#{I18n.t("chat.transcript.default_thread_title")}"]
     reply to me!

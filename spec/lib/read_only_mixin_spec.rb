@@ -28,6 +28,8 @@ describe ReadOnlyMixin do
       [Admin::BackupsController, :batch_presign_multipart_parts],
       # Search uses a POST request but doesn't modify any data
       [CategoriesController, :search],
+      # Dashboard report cards are fetched with a POST request but don't modify any data
+      [Admin::DashboardController, :bulk_reports],
       # Allows admins to log in (via email) when the site is in readonly mode (cf. https://meta.discourse.org/t/-/89605)
       [SessionController, :email_login],
       [UsersController, :admin_login],

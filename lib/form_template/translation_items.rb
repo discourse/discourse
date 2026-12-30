@@ -52,9 +52,27 @@ class FormTemplate::TranslationItems
     end
   end
 
-  def initialize(form_template)
-    @items = build(form_template.name, form_template.parsed_fields)
+  def initialize(form_template = nil, fields: form_template&.parsed_fields)
+    @items = build(form_template&.name, fields)
     @index = @items.index_by { |item| [item.field_id, item.attribute, item.choice] }
+  end
+
+  # Choices whose value changed in place, such as a typo fix, keyed by
+  # [field_id, new choice]. Only fields that keep their number of choices count,
+  # so added, removed, or reordered choices are not paired.
+  def choice_renames(previous)
+    previous_choices = previous.choices_by_field
+    choices_by_field.each_with_object({}) do |(field_id, choices), renames|
+      before = previous_choices[field_id]
+      next if before&.size != choices.size
+
+      before
+        .zip(choices)
+        .each do |old, new|
+          next if old == new || choices.include?(old) || before.include?(new)
+          renames[[field_id, new]] = old
+        end
+    end
   end
 
   def each(&)
@@ -63,6 +81,12 @@ class FormTemplate::TranslationItems
 
   def find(field_id:, attribute:, choice: nil)
     @index[[field_id, attribute, choice]]
+  end
+
+  protected
+
+  def choices_by_field
+    @items.select(&:choice?).group_by(&:field_id).transform_values { |items| items.map(&:choice) }
   end
 
   private

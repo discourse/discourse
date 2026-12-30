@@ -9,6 +9,9 @@ module DiscourseAi
         result = super
         return result if user.blank? || user.admin?
 
+        result =
+          result.where.not(type: ReviewableAiToolAction.sti_name, reviewable_by_moderator: false)
+
         visible_posts =
           user.guardian.reviewable_post_scope.where("posts.id = ai_tool_actions.post_id").select(1)
 

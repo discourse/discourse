@@ -9,6 +9,22 @@
 register_asset "stylesheets/styleguide.scss"
 enabled_site_setting :styleguide_enabled
 
+# Icons the select examples draw that core's sprite leaves out.
+%w[
+  binoculars
+  cloud-rain
+  cookie-bite
+  droplet
+  gauge
+  leaf
+  life-ring
+  lightbulb
+  seedling
+  tree
+  water
+  wind
+].each { |icon| register_svg_icon(icon) }
+
 module ::Styleguide
   PLUGIN_NAME = "styleguide"
 end

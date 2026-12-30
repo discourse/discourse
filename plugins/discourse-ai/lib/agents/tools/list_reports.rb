@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListReports < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_list_reports"
 
         def self.signature
@@ -20,7 +22,7 @@ module DiscourseAi
 
         def invoke
           # only the requester can authorize this, never the bot's own account
-          mcp_operation.list!(guardian: Guardian.new(context.user))
+          mcp_operation.list!(guardian: context.user.guardian)
         rescue Discourse::InvalidAccess
           error_response(I18n.t("discourse_ai.ai_bot.list_reports.errors.not_allowed"))
         end

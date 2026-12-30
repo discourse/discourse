@@ -118,6 +118,26 @@ RSpec.describe Categories::Types::Base do
     end
   end
 
+  describe ".summary" do
+    it "returns the metadata without configuration_schema" do
+      test_type =
+        build_test_type(
+          :test_summary,
+          configuration_schema: {
+            site_settings: {
+              title: "My Forum",
+            },
+          },
+          additional_metadata: {
+            feature_flags: %w[a b],
+          },
+        )
+
+      expect(test_type.summary).to eq(test_type.metadata.except(:configuration_schema))
+      expect(test_type.summary).to include(id: :test_summary, feature_flags: %w[a b])
+    end
+  end
+
   describe ".additional_metadata" do
     it "returns an empty hash by default" do
       expect(described_class.additional_metadata).to eq({})

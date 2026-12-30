@@ -447,8 +447,7 @@ class Reviewable < ActiveRecord::Base
       raise Discourse::InvalidAccess
     end
 
-    (params[:payload] || {}).each { |k, v| payload[k] = v }
-    self.category_id = params[:category_id] if params.has_key?(:category_id)
+    return false unless apply_field_updates(params, performed_by)
 
     result = false
 
@@ -1088,6 +1087,12 @@ class Reviewable < ActiveRecord::Base
   end
 
   protected
+
+  def apply_field_updates(params, _performed_by)
+    (params[:payload] || {}).each { |k, v| payload[k.to_s] = v }
+    self.category_id = params[:category_id] if params.has_key?(:category_id)
+    true
+  end
 
   def increment_version!(version = nil)
     version_result = nil

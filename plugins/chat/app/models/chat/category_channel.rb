@@ -37,6 +37,56 @@ module Chat
       self.slug = Slug.for(title.strip, "", SLUG_MAX_LENGTH)
       self.slug = "" if slug.length > SLUG_MAX_LENGTH || duplicate_slug?
     end
+
+    def hashtag_audience
+      return HashtagAudience.public_audience if category.nil?
+
+      if !category.read_restricted? && Chat.anonymous_public_channel_access_allowed? &&
+           !SiteSetting.login_required?
+        return HashtagAudience.anonymous
+      end
+
+      posting_permissions =
+        Category::POST_CREATION_PERMISSIONS.map { |p| CategoryGroup.permission_types[p] }
+      category_group_ids =
+        if category.category_groups.exists?
+          category
+            .category_groups
+            .where(permission_type: posting_permissions)
+            .distinct
+            .pluck(:group_id)
+        elsif !category.read_restricted?
+          [Group::AUTO_GROUPS[:everyone]]
+        else
+          []
+        end
+      category_group_ids = [Group::AUTO_GROUPS[:admins]] if category_group_ids.empty?
+
+      chat_group_ids = Chat.allowed_group_ids - [Group::AUTO_GROUPS[:anonymous_users]]
+      return HashtagAudience.public_audience if chat_group_ids.empty?
+
+      suppress_admin = SiteSetting.suppress_secured_categories_from_admin
+      sets =
+        category_group_ids.flat_map do |category_group_id|
+          chat_group_ids.filter_map do |chat_group_id|
+            if !suppress_admin &&
+                 (
+                   category_group_id == Group::AUTO_GROUPS[:admins] ||
+                     chat_group_id == Group::AUTO_GROUPS[:admins]
+                 )
+              next
+            end
+
+            category_expanded = HashtagAudience.expand_group(category_group_id)
+            chat_expanded = HashtagAudience.expand_group(chat_group_id)
+            next if category_expanded.nil? || chat_expanded.nil?
+
+            category_expanded | chat_expanded
+          end
+        end
+
+      HashtagAudience.from_group_sets(sets)
+    end
   end
 end
 

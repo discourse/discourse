@@ -96,7 +96,7 @@ export default class WorkflowCanvas extends Component {
   get aiAuthoringAvailable() {
     return (
       this.siteSettings.discourse_workflows_ai_authoring_enabled &&
-      this.args.workflowId
+      (this.args.workflowId || this.args.onSaveNewWorkflow)
     );
   }
 
@@ -1136,6 +1136,7 @@ export default class WorkflowCanvas extends Component {
           <BuildWithAiModal
             @onApply={{@onWorkflowUpdated}}
             @onClose={{this.closeAiPanel}}
+            @onSaveNewWorkflow={{@onSaveNewWorkflow}}
             @open={{this.aiPanelOpen}}
             @workflowId={{@workflowId}}
           />

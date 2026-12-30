@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Gists Toggle Functionality" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:group)
   fab!(:topic_with_gist, :topic)
@@ -92,6 +94,8 @@ describe "Gists Toggle Functionality" do
 end
 
 describe "Gists Toggle Functionality - Mobile", mobile: true do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:group)
   fab!(:topic_with_gist, :topic)

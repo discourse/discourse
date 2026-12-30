@@ -143,21 +143,35 @@ RSpec.describe Live::GuardianExtension do
     end
   end
 
+  describe "#can_start_live_call?" do
+    it "is true for staff by default" do
+      expect(staff.guardian.can_start_live_call?).to eq(true)
+    end
+
+    it "is false for non-staff users by default" do
+      expect(member.guardian.can_start_live_call?).to eq(false)
+    end
+
+    it "is false for anonymous visitors" do
+      expect(anonymous_guardian.can_start_live_call?).to eq(false)
+    end
+  end
+
   describe "#can_record_live_locally?" do
-    before do
-      SiteSetting.live_local_recording_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
-    end
-
-    it "is true for users in the local recording groups" do
+    it "is true for logged-in users by default" do
+      expect(low_trust_user.guardian.can_record_live_locally?).to eq(true)
       expect(member.guardian.can_record_live_locally?).to eq(true)
-    end
-
-    it "is false for users outside the local recording groups" do
-      expect(low_trust_user.guardian.can_record_live_locally?).to eq(false)
     end
 
     it "is false for anonymous visitors" do
       expect(anonymous_guardian.can_record_live_locally?).to eq(false)
+    end
+
+    it "restricts recording to configured groups" do
+      SiteSetting.live_local_recording_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
+
+      expect(member.guardian.can_record_live_locally?).to eq(true)
+      expect(low_trust_user.guardian.can_record_live_locally?).to eq(false)
     end
 
     it "is false when no group is allowed" do
@@ -439,6 +453,39 @@ RSpec.describe Live::GuardianExtension do
     it "is false for anonymous visitors" do
       expect(anonymous_guardian.can_publish_video_in_live_room?(public_room)).to eq(false)
       expect(anonymous_guardian.can_screen_share_in_live_room?(public_room)).to eq(false)
+    end
+  end
+
+  describe "live ingress permissions" do
+    before do
+      SiteSetting.live_livekit_ingress_enabled = true
+      SiteSetting.live_livekit_ingress_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+    end
+
+    it "requires ingress enabled, screen share permission, and ingress allowed group" do
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(true)
+      expect(member.guardian.can_use_live_ingress?(public_room)).to eq(true)
+
+      SiteSetting.live_livekit_ingress_enabled = false
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(false)
+
+      SiteSetting.live_livekit_ingress_enabled = true
+      SiteSetting.live_screen_share_allowed_groups = ""
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(false)
+
+      SiteSetting.live_screen_share_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      SiteSetting.live_livekit_ingress_allowed_groups = ""
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(false)
+    end
+
+    it "keeps stage listeners and rooms with video off eligible while denying active use" do
+      private_room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+      expect(member.guardian.eligible_to_use_live_ingress?(private_room)).to eq(true)
+      expect(member.guardian.can_use_live_ingress?(private_room)).to eq(false)
+
+      public_room.update!(video_enabled: false)
+      expect(member.guardian.eligible_to_use_live_ingress?(public_room)).to eq(true)
+      expect(member.guardian.can_use_live_ingress?(public_room)).to eq(false)
     end
   end
 end

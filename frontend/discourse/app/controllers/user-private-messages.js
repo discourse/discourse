@@ -119,6 +119,8 @@ export default class extends Controller {
       {
         id: this.router.urlFor("userPrivateMessages.user", usernameLower),
         name: inboxName,
+        label: i18n("user.messages.inbox"),
+        unreadCount: this.showCount ? userMsgsCount : 0,
         showUnreadIcon: !!userMsgsCount && !this.showCount,
       },
     ];
@@ -145,7 +147,9 @@ export default class extends Controller {
           name
         ),
         name: groupName,
+        label: name,
         icon: "inbox",
+        unreadCount: this.showCount ? groupMsgsCount : 0,
         showUnreadIcon: !!groupMsgsCount && !this.showCount,
       });
     });
@@ -154,6 +158,7 @@ export default class extends Controller {
       content.push({
         id: this.router.urlFor("userPrivateMessages.tags", usernameLower),
         name: i18n("user.messages.tags"),
+        label: i18n("user.messages.tags"),
         icon: "tags",
       });
     }
@@ -162,6 +167,7 @@ export default class extends Controller {
       content.push({
         id: this.router.urlFor(row.routeName, usernameLower),
         name: row.name,
+        label: row.name,
         icon: row.icon,
       });
     });

@@ -5,6 +5,20 @@ module MarkdownEndpoint
     BLOCK_TAG = "discourse-markdown-block"
     INLINE_TAG = "discourse-markdown-inline"
     VERSION = 5
+    MAX_NESTED_CONVERSION_BYTES = 1.megabyte
+
+    class ConversionBudget
+      def initialize(bytes = MAX_NESTED_CONVERSION_BYTES)
+        @remaining = bytes
+      end
+
+      def spend(bytes)
+        return false if bytes > @remaining
+
+        @remaining -= bytes
+        true
+      end
+    end
 
     class PreservedBlockConverter < ReverseMarkdown::Converters::Base
       def convert(node, _state = {})
@@ -25,9 +39,10 @@ module MarkdownEndpoint
       new(cooked_html, post_url:).to_markdown
     end
 
-    def initialize(cooked_html, post_url: nil)
+    def initialize(cooked_html, post_url: nil, budget: ConversionBudget.new)
       @fragment = Nokogiri::HTML5.fragment(cooked_html.to_s)
       @post_url = post_url
+      @budget = budget
     end
 
     def to_markdown
@@ -122,18 +137,18 @@ module MarkdownEndpoint
     end
 
     def replace_quotes
-      @fragment
-        .css("aside.quote")
-        .each do |quote|
-          attribution = quote.at_css(".title a")
-          username =
-            attribution&.text&.strip&.delete_suffix(":").presence || quote["data-username"].to_s
-          url = absolute_url(attribution&.[]("href") || "#")
-          body = convert_html(quote.at_css("blockquote")&.inner_html)
-          lines = ["> [@#{escape_text(username)}](#{url}):", ">"]
-          body.each_line { |line| lines << "> #{line.chomp}" }
-          quote.replace(preserved_block(lines.join("\n")))
-        end
+      each_innermost_first("aside.quote") do |quote|
+        attribution = quote.at_css(".title a")
+        username =
+          attribution&.text&.strip&.delete_suffix(":").presence || quote["data-username"].to_s
+        url = absolute_url(attribution&.[]("href") || "#")
+        body = convert_html(quote.at_css("blockquote")&.inner_html)
+        next if body.nil?
+
+        lines = ["> [@#{escape_text(username)}](#{url}):", ">"]
+        body.each_line { |line| lines << "> #{line.chomp}" }
+        quote.replace(preserved_block(lines.join("\n")))
+      end
     end
 
     def replace_oneboxes
@@ -167,16 +182,16 @@ module MarkdownEndpoint
     end
 
     def replace_details
-      @fragment
-        .css("details")
-        .each do |details|
-          summary = escape_text(details.at_css("summary")&.text&.strip.to_s)
-          body_html = details.children.reject { |node| node.name == "summary" }.map(&:to_html).join
-          body = convert_html(body_html)
-          lines = ["> **#{summary}**", ">"]
-          body.each_line { |line| lines << "> #{line.chomp}" }
-          details.replace(preserved_block(lines.join("\n")))
-        end
+      each_innermost_first("details") do |details|
+        summary = escape_text(details.at_css("summary")&.text&.strip.to_s)
+        body_html = details.children.reject { |node| node.name == "summary" }.map(&:to_html).join
+        body = convert_html(body_html)
+        next if body.nil?
+
+        lines = ["> **#{summary}**", ">"]
+        body.each_line { |line| lines << "> #{line.chomp}" }
+        details.replace(preserved_block(lines.join("\n")))
+      end
     end
 
     def replace_polls
@@ -193,36 +208,36 @@ module MarkdownEndpoint
     end
 
     def replace_events
-      @fragment
-        .css("div.discourse-post-event")
-        .each do |event|
-          name = event["data-name"].presence || I18n.t("markdown_endpoints.event.name")
-          sections = ["**#{escape_text(EmojiConverter.convert(name))}**"]
-          fields = []
-          %w[start end].each do |attribute|
-            next if event["data-#{attribute}"].blank?
+      each_innermost_first("div.discourse-post-event") do |event|
+        name = event["data-name"].presence || I18n.t("markdown_endpoints.event.name")
+        sections = ["**#{escape_text(EmojiConverter.convert(name))}**"]
+        fields = []
+        %w[start end].each do |attribute|
+          next if event["data-#{attribute}"].blank?
 
-            value = event_date(event["data-#{attribute}"], event)
-            fields << "**#{I18n.t("markdown_endpoints.event.#{attribute}")}:** #{escape_text(value)}"
-          end
-          if event["data-location"].present?
-            location = CGI.unescapeHTML(event["data-location"])
-            fields << "**#{I18n.t("markdown_endpoints.event.location")}:** #{escape_text(location)}"
-          end
-          if event["data-url"].present?
-            url = event["data-url"].strip
-            url = "https://#{url}" unless url.match?(%r{\A(?:[a-z][a-z0-9+.-]*:|/)}i)
-            if url.match?(%r{\A(?:https?://|/)}i)
-              url = URI::DEFAULT_PARSER.escape(absolute_url(url), /[\s<>"()\\]/)
-              fields << "**#{I18n.t("markdown_endpoints.event.link")}:** <#{url}>"
-            end
-          end
-          sections << fields.join("\\\n") if fields.present?
-          body = convert_html(event.inner_html)
-          sections << body if body.present?
-          content = sections.join("\n\n").lines.map { |line| "> #{line.chomp}".rstrip }.join("\n")
-          event.replace(preserved_block(content))
+          value = event_date(event["data-#{attribute}"], event)
+          fields << "**#{I18n.t("markdown_endpoints.event.#{attribute}")}:** #{escape_text(value)}"
         end
+        if event["data-location"].present?
+          location = CGI.unescapeHTML(event["data-location"])
+          fields << "**#{I18n.t("markdown_endpoints.event.location")}:** #{escape_text(location)}"
+        end
+        if event["data-url"].present?
+          url = event["data-url"].strip
+          url = "https://#{url}" unless url.match?(%r{\A(?:[a-z][a-z0-9+.-]*:|/)}i)
+          if url.match?(%r{\A(?:https?://|/)}i)
+            url = URI::DEFAULT_PARSER.escape(absolute_url(url), /[\s<>"()\\]/)
+            fields << "**#{I18n.t("markdown_endpoints.event.link")}:** <#{url}>"
+          end
+        end
+        sections << fields.join("\\\n") if fields.present?
+        body = convert_html(event.inner_html)
+        next if body.nil?
+
+        sections << body if body.present?
+        content = sections.join("\n\n").lines.map { |line| "> #{line.chomp}".rstrip }.join("\n")
+        event.replace(preserved_block(content))
+      end
     end
 
     def event_date(value, event)
@@ -261,9 +276,15 @@ module MarkdownEndpoint
       "#{Discourse.base_url}/#{url}"
     end
 
+    def each_innermost_first(selector, &block)
+      @fragment.css(selector).reverse_each(&block)
+    end
+
     def convert_html(html)
-      fragment = self.class.new(html, post_url: @post_url)
-      fragment.to_markdown
+      html = html.to_s
+      return if !@budget.spend(html.bytesize)
+
+      self.class.new(html, post_url: @post_url, budget: @budget).to_markdown
     end
 
     def escape_text(text)

@@ -3,6 +3,7 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { schedule } from "@ember/runloop";
+import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -13,6 +14,7 @@ import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import AiAgentToolOptions from "discourse/plugins/discourse-ai/discourse/components/ai-agent-tool-options";
 import { groupAgentTools } from "../../lib/ai-agent-tool-groups.js";
@@ -78,6 +80,84 @@ const ConfigureToolButton = <template>
     }}
   />
 </template>;
+
+/**
+ * Limits the listed tools to one group, or to none. Given `@sections`, the groups are
+ * listed under their section's label.
+ */
+class ToolGroupPicker extends Component {
+  @service siteSettings;
+
+  get groups() {
+    return this.args.sections
+      ? this.args.sections.flatMap((section) => section.groups)
+      : this.args.groups;
+  }
+
+  @action
+  sectionLabel(id) {
+    return this.args.sections.find((section) => section.id === id)?.label;
+  }
+
+  @action
+  sectionOf(group) {
+    return this.args.sections.find((section) => section.groups.includes(group))
+      ?.id;
+  }
+
+  <template>
+    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+    {{#if this.siteSettings.enable_new_select_controls}}
+      <DSelect
+        ...attributes
+        @groupBy={{if @sections this.sectionOf}}
+        @groupHeader={{if @sections this.sectionLabel}}
+        @noneOption={{true}}
+        @onChange={{@onChange}}
+        @options={{this.groups}}
+        @texts={{hash
+          ariaLabel=(i18n "discourse_ai.ai_agent.tools_modal.groups")
+          noneLabel=(i18n "discourse_ai.ai_agent.tools_modal.all_groups")
+        }}
+        @value={{@value}}
+        @variant="static"
+      />
+    {{else}}
+      <DNativeSelect
+        aria-label={{i18n "discourse_ai.ai_agent.tools_modal.groups"}}
+        ...attributes
+        @nonePlaceholder={{i18n "discourse_ai.ai_agent.tools_modal.all_groups"}}
+        @onChange={{@onChange}}
+        @value={{@value}}
+        as |select|
+      >
+        {{#if @sections}}
+          {{#each @sections key="id" as |section|}}
+            {{#if section.label}}
+              <optgroup label={{section.label}}>
+                {{#each section.groups key="id" as |group|}}
+                  <select.Option
+                    @value={{group.id}}
+                  >{{group.name}}</select.Option>
+                {{/each}}
+              </optgroup>
+            {{else}}
+              {{#each section.groups key="id" as |group|}}
+                <select.Option
+                  @value={{group.id}}
+                >{{group.name}}</select.Option>
+              {{/each}}
+            {{/if}}
+          {{/each}}
+        {{else}}
+          {{#each @groups key="id" as |group|}}
+            <select.Option @value={{group.id}}>{{group.name}}</select.Option>
+          {{/each}}
+        {{/if}}
+      </DNativeSelect>
+    {{/if}}
+  </template>
+}
 
 export default class AiAgentToolsModal extends Component {
   @tracked catalogQuery = "";
@@ -507,22 +587,12 @@ export default class AiAgentToolsModal extends Component {
                 />
               </label>
               {{#if (and this.selectedOnly this.showGroupPicker)}}
-                <DNativeSelect
-                  aria-label={{i18n "discourse_ai.ai_agent.tools_modal.groups"}}
+                <ToolGroupPicker
                   class="ai-agent-tools-modal__review-groups"
-                  @nonePlaceholder={{i18n
-                    "discourse_ai.ai_agent.tools_modal.all_groups"
-                  }}
+                  @groups={{this.groups}}
                   @onChange={{this.chooseGroup}}
                   @value={{this.activeGroup}}
-                  as |select|
-                >
-                  {{#each this.groups as |group|}}
-                    <select.Option
-                      @value={{group.id}}
-                    >{{group.name}}</select.Option>
-                  {{/each}}
-                </DNativeSelect>
+                />
               {{else if (not this.selectedOnly)}}
                 <DTooltip
                   @content={{i18n "discourse_ai.ai_agent.native_tools_help"}}
@@ -556,13 +626,11 @@ export default class AiAgentToolsModal extends Component {
                 @type="select"
                 as |field|
               >
-                <field.Control @includeNone={{false}} as |select|>
-                  {{#each @model.forcedToolStrategies as |strategy|}}
-                    <select.Option
-                      @value={{strategy.id}}
-                    >{{strategy.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @includeNone={{false}}
+                  @options={{@model.forcedToolStrategies}}
+                  @variant="static"
+                />
               </form.Field>
             {{/if}}
 
@@ -664,34 +732,12 @@ export default class AiAgentToolsModal extends Component {
                     </div>
                   {{/each}}
                 </nav>
-                <DNativeSelect
-                  aria-label={{i18n "discourse_ai.ai_agent.tools_modal.groups"}}
+                <ToolGroupPicker
                   class="ai-agent-tools-modal__mobile-groups"
-                  @nonePlaceholder={{i18n
-                    "discourse_ai.ai_agent.tools_modal.all_groups"
-                  }}
                   @onChange={{this.chooseGroup}}
+                  @sections={{this.catalogSections}}
                   @value={{this.activeGroup}}
-                  as |select|
-                >
-                  {{#each this.catalogSections key="id" as |section|}}
-                    {{#if section.label}}
-                      <optgroup label={{section.label}}>
-                        {{#each section.groups key="id" as |group|}}
-                          <select.Option
-                            @value={{group.id}}
-                          >{{group.name}}</select.Option>
-                        {{/each}}
-                      </optgroup>
-                    {{else}}
-                      {{#each section.groups key="id" as |group|}}
-                        <select.Option
-                          @value={{group.id}}
-                        >{{group.name}}</select.Option>
-                      {{/each}}
-                    {{/if}}
-                  {{/each}}
-                </DNativeSelect>
+                />
               {{/unless}}
 
               <div class="ai-agent-tools-modal__results">

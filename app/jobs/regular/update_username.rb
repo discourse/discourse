@@ -189,7 +189,7 @@ module Jobs
 
     def update_raw(raw)
       @quote_rewriter.rewrite_raw_username(
-        raw.gsub(@raw_mention_regex, "@#{@new_username}"),
+        raw.gsub(@raw_mention_regex) { "@#{@new_username}" },
         @old_username,
         @new_username,
       )
@@ -204,11 +204,12 @@ module Jobs
       doc
         .css("a.mention")
         .each do |a|
-          a.content = a.content.gsub(@cooked_mention_username_regex, "@#{@new_username}")
-          a["href"] = a["href"].gsub(
-            @cooked_mention_user_path_regex,
-            "/u/#{UrlHelper.encode_component(@new_username)}",
-          ) if a["href"]
+          a.content = a.content.gsub(@cooked_mention_username_regex) { "@#{@new_username}" }
+          if a["href"]
+            a["href"] = a["href"].gsub(@cooked_mention_user_path_regex) do
+              "/u/#{UrlHelper.encode_component(@new_username)}"
+            end
+          end
         end
 
       @quote_rewriter.rewrite_cooked_username(doc, @old_username, @new_username, @avatar_img)

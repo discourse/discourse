@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import CategoryControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/category-control";
 
 function regularCategories() {
@@ -112,6 +113,32 @@ module(
         selectKit(".category-selector").header().value(),
         String(category.id)
       );
+    });
+
+    test("with the new select controls, the picker takes the field's id, description, error and disabled state", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const field = {
+        id: "workflow-field",
+        describedBy: "workflow-field-description",
+        error: { message: "Required" },
+        disabled: true,
+        title: "Field",
+        value: "",
+        set() {},
+      };
+
+      await render(
+        <template>
+          <CategoryControl @field={{field}} @supportsExpression={{false}} />
+        </template>
+      );
+
+      assert
+        .dom(dSelect().combobox())
+        .hasAttribute("id", "workflow-field")
+        .hasAttribute("aria-describedby", /workflow-field-description/)
+        .hasAttribute("aria-invalid", "true")
+        .isDisabled();
     });
   }
 );

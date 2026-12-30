@@ -14,15 +14,10 @@ RSpec.describe "Managing Posts solved status" do
     end
 
     fab!(:solvable_category) do
-      category = Fabricate(:category)
-
-      CategoryCustomField.create(
-        category_id: category.id,
-        name: DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
-        value: "true",
-      )
-
-      category
+      Fabricate(:category).tap do |cat|
+        cat.enable_accepted_answers = true
+        cat.save!
+      end
     end
 
     fab!(:solvable_tag, :tag)
@@ -135,26 +130,16 @@ RSpec.describe "Managing Posts solved status" do
 
     describe "#advanced_search" do
       fab!(:category_enabled) do
-        category = Fabricate(:category)
-        category_custom_field =
-          CategoryCustomField.new(
-            category_id: category.id,
-            name: DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
-            value: "true",
-          )
-        category_custom_field.save
-        category
+        Fabricate(:category).tap do |cat|
+          cat.enable_accepted_answers = true
+          cat.save!
+        end
       end
       fab!(:category_disabled) do
-        category = Fabricate(:category)
-        category_custom_field =
-          CategoryCustomField.new(
-            category_id: category.id,
-            name: DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
-            value: "false",
-          )
-        category_custom_field.save
-        category
+        Fabricate(:category).tap do |cat|
+          cat.enable_accepted_answers = false
+          cat.save!
+        end
       end
       fab!(:tag)
       fab!(:topic_unsolved) { Fabricate(:topic, user:, category: category_enabled) }
@@ -283,8 +268,8 @@ RSpec.describe "Managing Posts solved status" do
       custom_auto_close_category = Fabricate(:category)
       topic_2 = Fabricate(:topic_with_op, category: custom_auto_close_category)
       post_2 = Fabricate(:post, topic: topic_2)
-      custom_auto_close_category.custom_fields["solved_topics_auto_close_hours"] = 4
-      custom_auto_close_category.save_custom_fields
+      custom_auto_close_category.solved_auto_close_hours = 4
+      custom_auto_close_category.save!
 
       post "/solution/accept.json", params: { id: post_2.id }
 
@@ -304,7 +289,7 @@ RSpec.describe "Managing Posts solved status" do
       user = Fabricate(:user)
       topic = Fabricate(:topic, user: user)
       topic.category.notify_on_staff_accept_solved = true
-      topic.category.save_custom_fields
+      topic.category.save!
       post = Fabricate(:post, post_number: 2, topic: topic)
 
       op = topic.user
@@ -339,7 +324,7 @@ RSpec.describe "Managing Posts solved status" do
       it "does not send notification to post author" do
         topic = Fabricate(:topic, user: Fabricate(:user))
         topic.category.notify_on_staff_accept_solved = true
-        topic.category.save_custom_fields
+        topic.category.save!
         post = Fabricate(:post, post_number: 2, topic: topic, user: author)
 
         expect {
@@ -355,7 +340,7 @@ RSpec.describe "Managing Posts solved status" do
       it "does not send notification to topic author" do
         topic = Fabricate(:topic, user: author)
         topic.category.notify_on_staff_accept_solved = true
-        topic.category.save_custom_fields
+        topic.category.save!
         post = Fabricate(:post, post_number: 2, topic: topic, user: Fabricate(:user))
 
         expect {
@@ -382,7 +367,7 @@ RSpec.describe "Managing Posts solved status" do
 
     it "works when the topic author has been deleted" do
       topic.category.notify_on_staff_accept_solved = true
-      topic.category.save_custom_fields
+      topic.category.save!
       SiteSetting.solved_topics_auto_close_hours = 0
       topic.user.destroy!
       topic.reload
@@ -516,7 +501,7 @@ RSpec.describe "Managing Posts solved status" do
         user = Fabricate(:user)
         topic = Fabricate(:topic, user: user)
         topic.category.notify_on_staff_accept_solved = true
-        topic.category.save_custom_fields
+        topic.category.save!
         post = Fabricate(:post, post_number: 2, topic: topic)
         post2 = Fabricate(:post, post_number: 3, topic: topic)
 

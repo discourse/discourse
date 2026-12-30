@@ -1,0 +1,47 @@
+:where(.uc-refresh-state-colors) {
+  .alert {
+    background-color: var(--danger-very-low);
+
+    &.alert-success {
+      background-color: var(--success-very-low);
+    }
+
+    &.alert-error {
+      background-color: var(--danger-very-low);
+    }
+  }
+
+  .hljs-addition,
+  .hljs-deletion {
+    color: var(--primary);
+  }
+
+  ins a:not([class]),
+  del a:not([class]) {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+
+  .d-modal.history-modal {
+    ins,
+    .diff-ins,
+    del,
+    .diff-del {
+      a {
+        color: var(--primary);
+        text-decoration: underline;
+      }
+    }
+
+    del,
+    .diff-del {
+      &:not(s, .bbcode-u, .bbcode-s) {
+        text-decoration: line-through;
+      }
+    }
+
+    .raw-diff del:not(s, .bbcode-u, .bbcode-s) {
+      text-decoration: none;
+    }
+  }
+}

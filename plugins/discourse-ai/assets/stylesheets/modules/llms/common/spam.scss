@@ -40,6 +40,10 @@
     font-weight: bold;
   }
 
+  .d-select {
+    max-width: var(--form-kit-large-input);
+  }
+
   &__instructions-input {
     width: 100%;
     min-height: 100px;
@@ -82,15 +86,15 @@
     margin-bottom: 1.5em;
 
     &.is-spam {
-      background: var(--danger-low);
+      background: var(--danger-very-low);
       color: var(--danger);
-      border: 2px solid var(--danger-medium);
+      border: 2px solid var(--danger-low-mid);
     }
 
     &.not-spam {
-      background: var(--success-low);
+      background: var(--success-very-low);
       color: var(--success);
-      border: 2px solid var(--success-medium);
+      border: 2px solid var(--success-low);
     }
   }
 

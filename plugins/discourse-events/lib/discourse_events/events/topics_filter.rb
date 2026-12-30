@@ -43,8 +43,8 @@ module DiscourseEvents
             order_by_start(scope, direction) if enabled?
           end
 
-          plugin.register_modifier(:topics_filter_options) do |results, _guardian|
-            results.concat(options) if enabled?
+          plugin.register_modifier(:topics_filter_options) do |results, guardian|
+            results.concat(options(guardian)) if enabled?
             results
           end
         end
@@ -109,10 +109,24 @@ module DiscourseEvents
           )
         end
 
-        def options
+        def options(guardian)
+          attendee_shortcuts = []
+          if guardian.authenticated?
+            attendee_shortcuts << {
+              name: "me",
+              description: I18n.t("discourse_post_event.filter.description.event_attending_me"),
+            }
+          end
+
           [
             {
               name: "event:",
+              icon: "calendar-day",
+              chip_merge: {
+                mode: "any",
+                only: STATES,
+                wildcard: "any",
+              },
               description: I18n.t("discourse_post_event.filter.description.event"),
               priority: 1,
               delimiters: [
@@ -136,22 +150,28 @@ module DiscourseEvents
             end,
             {
               name: "event-after:",
+              type: "absolute_date",
+              chip_merge: {
+                mode: "replace",
+              },
               description: I18n.t("discourse_post_event.filter.description.event_after"),
             },
             {
               name: "event-before:",
+              type: "absolute_date",
+              chip_merge: {
+                mode: "replace",
+              },
               description: I18n.t("discourse_post_event.filter.description.event_before"),
             },
             {
               name: "event-attending:",
+              chip_merge: {
+                mode: "any",
+              },
               description: I18n.t("discourse_post_event.filter.description.event_attending"),
               type: "username",
-              extra_entries: [
-                {
-                  name: "me",
-                  description: I18n.t("discourse_post_event.filter.description.event_attending_me"),
-                },
-              ],
+              extra_entries: attendee_shortcuts,
             },
             {
               name: "order:event-start",

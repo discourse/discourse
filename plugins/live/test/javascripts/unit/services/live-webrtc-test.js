@@ -487,10 +487,12 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     this.keyValueStore = this.owner.lookup("service:key-value-store");
     this.cameraPreferenceKey = `voice-camera-enabled-${this.currentUser.id}`;
     this.keyValueStore.remove(this.cameraPreferenceKey);
+    localStorage.removeItem("live_keep_camera_while_screen_sharing");
     this.siteSettings = this.owner.lookup("service:site-settings");
     this.siteSettings.live_auto_status_enabled = true;
     localStorage.removeItem("voice:noise-suppression");
     localStorage.removeItem("voice:noise-suppression-mode");
+    localStorage.removeItem("live_keep_camera_while_screen_sharing");
 
     this.owner.unregister("service:live-rooms");
     this.owner.register("service:live-rooms", LiveRoomsStub);
@@ -1237,93 +1239,6 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     }
   });
 
-  test("simultaneous join offers resolve glare by rebuilding the peer on the lower user id side", async function (assert) {
-    assert.timeout(2000);
-
-    const rawTrack = createFakeTrack("raw-track");
-    const rawStream = createFakeStream("raw-stream", rawTrack);
-    const audioEnvironment = installFakeAudioEnvironment({
-      rawStream,
-      processedStream: createFakeStream(
-        "processed-stream",
-        createFakeTrack("processed-track")
-      ),
-    });
-    const signalRequests = [];
-
-    this.currentUser.id = 2;
-    this.room.room_type = "open";
-    this.room.membership.role_name = "participant";
-    this.room.active_participants = [
-      { id: this.currentUser.id, role: "participant" },
-      { id: 50, role: "participant" },
-    ];
-
-    pretender.post("/live/rooms/1/signal", (request) => {
-      signalRequests.push(signalPayloadFrom(request));
-      return response({});
-    });
-
-    try {
-      await this.subject.join(this.room);
-      await waitUntil(() => signalRequests.length === 1);
-
-      const candidate = {
-        candidate: "candidate:1 1 UDP 2122252543 127.0.0.1 3478 typ host",
-        sdpMid: "0",
-        sdpMLineIndex: 0,
-      };
-      this.rooms.emit(1, {
-        type: "signal",
-        sender_id: 50,
-        events: [
-          { type: "candidate", candidate },
-          { type: "offer", sdp: "simultaneous-offer" },
-        ],
-      });
-      await waitUntil(() => signalRequests.length === 2);
-
-      const [offeringPc, pc] = FakeRTCPeerConnection.instances;
-      assert.deepEqual(
-        signalRequests[0],
-        { recipientId: 50, type: "offer", sdp: "fake-offer" },
-        "sends the initial offer before receiving the competing offer"
-      );
-      assert.deepEqual(
-        signalRequests[1],
-        { recipientId: 50, type: "answer", sdp: "fake-answer" },
-        "answers the competing offer"
-      );
-      assert.strictEqual(
-        offeringPc.connectionState,
-        "closed",
-        "closes the connection that carried the losing offer"
-      );
-      assert.strictEqual(
-        offeringPc.localDescription.type,
-        "offer",
-        "does not roll back the losing offer"
-      );
-      assert.strictEqual(
-        pc.remoteDescription.sdp,
-        "simultaneous-offer",
-        "accepts the competing offer on a fresh connection"
-      );
-      assert.strictEqual(
-        pc.addedCandidates.length,
-        1,
-        "keeps a candidate that arrived ahead of the competing offer"
-      );
-      assert.strictEqual(
-        pc.localDescription.type,
-        "answer",
-        "finishes glare resolution with an answer"
-      );
-    } finally {
-      audioEnvironment.restore();
-    }
-  });
-
   test("higher-id peer joining a populated room connects to the lower-id peer without glare", async function (assert) {
     assert.timeout(2000);
 
@@ -1664,6 +1579,11 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
         media: (this.subject.remoteStreamFor(1, 2)?.getTracks() || [])
           .map((track) => track.id)
           .sort(),
+        screenVideo: (
+          this.subject.remoteScreenStreamFor(1, 2)?.getTracks() || []
+        )
+          .map((track) => track.id)
+          .sort(),
         screenAudio: this.subject.remoteScreenAudioStreams
           .flatMap((stream) => stream.getTracks())
           .map((track) => track.id),
@@ -1733,7 +1653,8 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
         this,
         assert,
         {
-          media: ["peer-2-mic", "video-receiver-1"],
+          media: ["peer-2-mic"],
+          screenVideo: ["video-receiver-3"],
           screenAudio: ["audio-receiver-2"],
         },
         "an entitled sharer's screen and its audio play"
@@ -1744,31 +1665,48 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       await assertPeerTracks(
         this,
         assert,
-        { media: ["peer-2-mic"], screenAudio: [] },
+        { media: ["peer-2-mic"], screenVideo: [], screenAudio: [] },
         "only the microphone survives losing both entitlements"
       );
     });
 
-    test("losing only screen sharing while sharing drops the screen, not the mic", async function (assert) {
+    test("losing only screen sharing while sharing both drops screen media and keeps camera and mic", async function (assert) {
       assert.timeout(2000);
       await joinWithSharingPeer(this);
 
-      this.emitPeer({ is_screen_sharing: true, can_publish_video: true });
+      this.emitPeer({
+        is_video_on: true,
+        is_screen_sharing: true,
+        can_publish_video: true,
+        can_screen_share: true,
+      });
 
       await assertPeerTracks(
         this,
         assert,
-        { media: ["peer-2-mic"], screenAudio: [] },
-        "the video m-line is carrying the screen, so it goes too"
+        {
+          media: ["peer-2-mic", "video-receiver-1"],
+          screenVideo: ["video-receiver-3"],
+          screenAudio: ["audio-receiver-2"],
+        },
+        "both camera and screen play when entitled to both"
       );
 
-      this.emitPeer({ is_video_on: true, can_publish_video: true });
+      this.emitPeer({
+        is_video_on: true,
+        is_screen_sharing: true,
+        can_publish_video: true,
+      });
 
       await assertPeerTracks(
         this,
         assert,
-        { media: ["peer-2-mic", "video-receiver-1"], screenAudio: [] },
-        "switching to the still-allowed camera brings the video back"
+        {
+          media: ["peer-2-mic", "video-receiver-1"],
+          screenVideo: [],
+          screenAudio: [],
+        },
+        "screen video and screen audio are dropped while camera and mic survive"
       );
     });
 
@@ -1782,7 +1720,8 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
         this,
         assert,
         {
-          media: ["peer-2-mic", "video-receiver-1"],
+          media: ["peer-2-mic"],
+          screenVideo: ["video-receiver-3"],
           screenAudio: ["audio-receiver-2"],
         },
         "nothing is revoked, so the tracks stay registered for the next share"
@@ -1797,7 +1736,7 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       await assertPeerTracks(
         this,
         assert,
-        { media: ["peer-2-mic"], screenAudio: [] },
+        { media: ["peer-2-mic"], screenVideo: [], screenAudio: [] },
         "revoked"
       );
 
@@ -1811,7 +1750,8 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
         this,
         assert,
         {
-          media: ["peer-2-mic", "video-receiver-1"],
+          media: ["peer-2-mic"],
+          screenVideo: ["video-receiver-3"],
           screenAudio: ["audio-receiver-2"],
         },
         "the pre-negotiated screen and its audio are registered again"
@@ -3074,8 +3014,9 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     }
   });
 
-  test("an in-flight camera restore does not replace an explicit screen share", async function (assert) {
+  test("an in-flight camera restore does not replace an explicit screen share when keepCameraWhileScreenSharing is off", async function (assert) {
     setupCameraRoom(this);
+    this.subject.setKeepCameraWhileScreenSharing(false);
     this.keyValueStore.set({
       key: this.cameraPreferenceKey,
       value: "true",
@@ -3127,8 +3068,9 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     }
   });
 
-  test("stopping a screen share restores the previously enabled camera", async function (assert) {
+  test("stopping a screen share restores the previously enabled camera when keepCameraWhileScreenSharing is off", async function (assert) {
     setupCameraRoom(this);
+    this.subject.setKeepCameraWhileScreenSharing(false);
 
     const rawTrack = createFakeTrack("raw-track");
     const rawStream = createFakeStream("raw-stream", rawTrack);
@@ -3169,6 +3111,10 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
         this.subject.localVideoKind,
         "screen",
         "replaces the camera with the screen share"
+      );
+      assert.false(
+        this.subject.localCameraActive,
+        "stops the camera when keepCameraWhileScreenSharing is off"
       );
 
       await this.subject.toggleScreenShare();
@@ -3236,8 +3182,9 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     }
   });
 
-  test("the browser's stop-sharing action restores the previously enabled camera", async function (assert) {
+  test("the browser's stop-sharing action restores the previously enabled camera when keepCameraWhileScreenSharing is off", async function (assert) {
     setupCameraRoom(this);
+    this.subject.setKeepCameraWhileScreenSharing(false);
 
     const rawTrack = createFakeTrack("raw-track");
     const rawStream = createFakeStream("raw-stream", rawTrack);
@@ -3279,6 +3226,139 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
         "camera",
         "restores the camera after the browser ends screen capture"
       );
+    } finally {
+      if (originalGetDisplayMedia) {
+        navigator.mediaDevices.getDisplayMedia = originalGetDisplayMedia;
+      } else {
+        delete navigator.mediaDevices.getDisplayMedia;
+      }
+      audioEnvironment.restore();
+    }
+  });
+
+  test("keeps camera and screen share active simultaneously by default and syncs both mesh transceivers", async function (assert) {
+    setupCameraRoom(this);
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant", watching_video: true },
+      { id: 2, role: "participant", watching_video: true },
+    ];
+    const statePayloads = [];
+    pretender.post("/live/rooms/1/state", (request) => {
+      statePayloads.push(new URLSearchParams(request.requestBody));
+      return response(204, {});
+    });
+
+    const rawTrack = createFakeTrack("raw-track");
+    const rawStream = createFakeStream("raw-stream", rawTrack);
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: rawStream,
+    });
+    let cameraCaptures = 0;
+    const cameraTrack = createEndableCameraTrack("camera-track");
+    const cameraStream = createFakeCameraStream("camera-stream", cameraTrack);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      if (!constraints?.video) {
+        return rawStream;
+      }
+      cameraCaptures++;
+      return cameraStream;
+    };
+    const screenTrack = createEndableCameraTrack("screen-track");
+    const screenStream = {
+      ...createFakeCameraStream("screen-stream", screenTrack),
+      getAudioTracks: () => [],
+    };
+    const originalGetDisplayMedia = navigator.mediaDevices.getDisplayMedia;
+    navigator.mediaDevices.getDisplayMedia = async () => screenStream;
+
+    try {
+      await this.subject.join(this.room);
+      await wait(50);
+      this.subject.setWatching(1, true);
+
+      const pc = FakeRTCPeerConnection.instances[0];
+      await this.subject.toggleCamera();
+      await this.subject.toggleScreenShare();
+
+      assert.true(this.subject.localCameraActive, "camera stays active");
+      assert.true(this.subject.localScreenActive, "screen share is active");
+      assert.false(cameraTrack.stopped, "camera track is not stopped");
+      assert.false(screenTrack.stopped, "screen track is live");
+
+      const lastState = statePayloads.at(-1);
+      assert.strictEqual(
+        lastState.get("video"),
+        "true",
+        "broadcasts video=true"
+      );
+      assert.strictEqual(
+        lastState.get("screen"),
+        "true",
+        "broadcasts screen=true simultaneously"
+      );
+
+      const videoTransceivers = pc
+        .getTransceivers()
+        .filter((t) => t.receiver.track.kind === "video");
+      assert.strictEqual(
+        videoTransceivers.length,
+        2,
+        "pre-negotiates two video transceivers"
+      );
+      assert.strictEqual(
+        videoTransceivers[0].sender.track,
+        cameraTrack,
+        "sends camera on first video transceiver"
+      );
+      assert.strictEqual(
+        videoTransceivers[1].sender.track,
+        screenTrack,
+        "sends screen share on second video transceiver"
+      );
+
+      // Browser stop-sharing keeps camera running without reacquiring it.
+      screenTrack.end();
+      await waitUntil(() => !this.subject.localScreenActive);
+
+      assert.true(this.subject.localCameraActive, "camera stays on");
+      assert.strictEqual(
+        cameraCaptures,
+        1,
+        "does not reacquire the already-live camera"
+      );
+      assert.strictEqual(videoTransceivers[0].sender.track, cameraTrack);
+      assert.strictEqual(videoTransceivers[1].sender.track, null);
+
+      // Starting screen share again, then unchecking the preference stops camera immediately.
+      const screenTrack2 = createEndableCameraTrack("screen-track-2");
+      navigator.mediaDevices.getDisplayMedia = async () => ({
+        ...createFakeCameraStream("screen-stream-2", screenTrack2),
+        getAudioTracks: () => [],
+      });
+      await this.subject.toggleScreenShare();
+      assert.true(this.subject.localCameraActive);
+      assert.true(this.subject.localScreenActive);
+
+      this.subject.toggleKeepCameraWhileScreenSharing();
+      await waitUntil(() => !this.subject.localCameraActive);
+
+      assert.false(
+        this.subject.keepCameraWhileScreenSharing,
+        "flips preference to false"
+      );
+      assert.strictEqual(
+        localStorage.getItem("live_keep_camera_while_screen_sharing"),
+        "false",
+        "persists preference in localStorage"
+      );
+      assert.true(
+        this.subject.localScreenActive,
+        "keeps screen share active when turning off keep-camera"
+      );
+      assert.true(cameraTrack.stopped, "stops camera track immediately");
+      assert.strictEqual(videoTransceivers[0].sender.track, null);
+      assert.strictEqual(videoTransceivers[1].sender.track, screenTrack2);
     } finally {
       if (originalGetDisplayMedia) {
         navigator.mediaDevices.getDisplayMedia = originalGetDisplayMedia;

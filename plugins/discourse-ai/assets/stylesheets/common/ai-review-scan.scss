@@ -6,10 +6,28 @@
 
 .ai-scan-summary {
   container-type: inline-size;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 
   .reviewable-container & {
     margin-bottom: 0;
+
+    .ai-scan-summary__header {
+      gap: var(--space-2);
+      margin-bottom: var(--space-1);
+    }
+
+    .ai-scan-summary__total {
+      gap: var(--space-half) var(--space-2);
+    }
+
+    .ai-scan-summary__title {
+      font-size: var(--font-0);
+    }
+
+    .ai-scan-summary__status,
+    .nav-pills {
+      font-size: var(--font-down-1);
+    }
 
     @include viewport.until(sm) {
       order: 1;
@@ -17,7 +35,7 @@
   }
 
   &__header,
-  &__total,
+  &__controls,
   &__details {
     display: flex;
     align-items: center;
@@ -29,56 +47,52 @@
   }
 
   &__header {
-    gap: var(--space-2);
-    margin-bottom: var(--space-1);
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
   }
 
   &__total {
+    display: flex;
+    align-items: baseline;
     flex: 1 1 13em;
-    gap: var(--space-half) var(--space-2);
+    gap: var(--space-1) var(--space-3);
   }
 
   &__title {
     margin: 0;
-    font-size: var(--font-0);
+    font-size: var(--font-up-3);
     font-weight: 600;
   }
 
   &__status {
     color: var(--primary-high);
-    font-size: var(--font-down-1);
   }
 
   &__progress {
+    align-self: center;
     width: 6em;
     height: 0.4em;
     accent-color: var(--tertiary);
-  }
-
-  &__scope {
-    padding-inline-start: var(--space-2);
-    color: var(--primary-high);
-    font-size: var(--font-down-1);
-    flex-shrink: 0;
   }
 
   &__blocker {
     white-space: normal;
   }
 
+  &__controls {
+    gap: var(--space-2);
+  }
+
   &__reason {
     width: 13em;
-    max-width: 100%;
+    min-width: 0;
   }
 
   &__filters {
-    display: flex;
-    align-items: center;
     box-shadow: inset 0 -1px var(--content-border-color);
 
     .nav-pills {
       margin: 0;
-      font-size: var(--font-down-1);
     }
   }
 
@@ -109,8 +123,16 @@
   }
 
   @container (width < 38em) {
-    &__reason {
+    &__title {
+      font-size: var(--font-up-2);
+    }
+
+    &__controls {
       width: 100%;
+    }
+
+    &__reason {
+      flex: 1;
     }
 
     &__progress {
@@ -124,5 +146,5 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin-block: var(--space-4) var(--space-6);
 }

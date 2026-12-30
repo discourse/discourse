@@ -214,6 +214,9 @@ class ApiKeyScope < ActiveRecord::Base
           suspend: {
             actions: %w[admin/users#suspend],
             path_params: %i[user_id],
+            aliases: {
+              user_id: :other_user_ids,
+            },
           },
           delete: {
             actions: %w[admin/users#destroy],

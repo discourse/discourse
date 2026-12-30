@@ -11,7 +11,7 @@ describe DiscourseAi::Agents::Tools::ListThemes do
       parameters,
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
@@ -34,7 +34,7 @@ describe DiscourseAi::Agents::Tools::ListThemes do
       error: I18n.t("mcp.errors.theme_not_found"),
     )
 
-    member = DiscourseAi::Agents::BotContext.new(user:)
+    member = private_conversation_context(user)
     expect(described_class.available_for_context?(member)).to eq(false)
     expect(tool(get_theme, user, { theme_id: theme.id }).invoke).to eq(
       status: "error",

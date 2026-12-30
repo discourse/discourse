@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
+import { schedule } from "@ember/runloop";
 import {
   click,
   find,
@@ -11,14 +12,19 @@ import {
   settled,
   triggerEvent,
   triggerKeyEvent,
+  waitUntil,
 } from "@ember/test-helpers";
+import { computePosition, size } from "@floating-ui/dom";
+import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DMenus from "discourse/float-kit/components/d-menus";
 import DTooltips from "discourse/float-kit/components/d-tooltips";
 import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
+import { updatePosition } from "discourse/float-kit/lib/update-position";
 import { getLockState } from "discourse/lib/body-scroll-lock";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -263,6 +269,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       .dom(".fk-d-menu-modal")
       .hasText("menu content", "the menu renders in a modal");
     assert
+      .dom(".fk-d-menu-modal .fk-d-menu-modal__grip")
+      .exists("the modal has a grip");
+    assert
       .dom(".fk-d-tooltip__content[data-identifier='mobile-tooltip']")
       .hasText("tooltip content", "the tooltip renders as an inline float");
   });
@@ -313,6 +322,50 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.true(positioned.length > 0, "opening positions the float");
     assert.dom(positioned[0]).hasClass("fk-d-menu", "the content is passed");
   });
+
+  for (const option of ["matchTriggerWidth", "matchTriggerMinWidth"]) {
+    test(`@${option} sizes the menu before its content first lays out`, async function (assert) {
+      const minWidth = option === "matchTriggerMinWidth";
+      const widths = [];
+      // Content that sizes itself from the menu, such as a windowed list, measures after render.
+      const widen = modifier((element) => {
+        element.style.width = "480px";
+      });
+      const recordWidth = modifier((element) => {
+        schedule("afterRender", () =>
+          widths.push(element.closest(".fk-d-menu").offsetWidth)
+        );
+      });
+
+      await render(
+        <template>
+          <DMenu
+            @inline={{true}}
+            @label="label"
+            @matchTriggerMinWidth={{minWidth}}
+            @matchTriggerWidth={{not minWidth}}
+            {{widen}}
+          >
+            <:content>
+              <span {{recordWidth}}>content</span>
+            </:content>
+          </DMenu>
+        </template>
+      );
+      await open();
+
+      assert.strictEqual(
+        find(".fk-d-menu__trigger").offsetWidth,
+        480,
+        "the trigger is wider than the content alone"
+      );
+      assert.strictEqual(
+        widths[0],
+        find(".fk-d-menu__trigger").offsetWidth,
+        `the content's first layout already has the trigger's width (saw ${widths[0]}px)`
+      );
+    });
+  }
 
   test("@onPositioned fires when the menu renders as a mobile modal", async function (assert) {
     forceMobile();
@@ -830,6 +883,139 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
       "the content gets a max-height in pixels"
     );
+  });
+
+  test("@constrainHeightToViewport with @crossAxisShift={{false}} caps the menu at exactly the room on its side", async function (assert) {
+    await render(
+      <template>
+        <div class="menu"><div class="fk-d-menu__inner-content"></div></div>
+      </template>
+    );
+    const trigger = {
+      getBoundingClientRect: () =>
+        new DOMRect(100, window.innerHeight - 100, 100, 20),
+    };
+    const menu = find(".menu");
+    const inner = find(".fk-d-menu__inner-content");
+    menu.style.cssText = "position: fixed; width: 100px";
+    inner.style.height = "20px";
+    const options = {
+      constrainHeightToViewport: true,
+      // Without it the menu may shift over its trigger, and the cap is the whole window.
+      crossAxisShift: false,
+      fallbackPlacements: ["top"],
+      offset: 0,
+      padding: 0,
+      placement: "bottom",
+      strategy: "fixed",
+    };
+
+    // The room below, as Floating UI measures it for the flip.
+    let room;
+    await computePosition(trigger, menu, {
+      placement: "bottom",
+      strategy: "fixed",
+      middleware: [
+        size({
+          apply({ availableHeight }) {
+            room = availableHeight;
+          },
+        }),
+      ],
+    });
+    // The inner box keeps its own padding and border, which its height leaves out.
+    const innerExtra = inner.offsetHeight - 20;
+    const frame = menu.offsetHeight - inner.offsetHeight;
+    // As tall as the room, so it just fits.
+    const fitting = Math.floor(room) - frame;
+    inner.style.height = `${fitting - innerExtra}px`;
+
+    await updatePosition(trigger, menu, options);
+
+    assert.strictEqual(menu.dataset.placement, "bottom", "it fits below");
+    assert.strictEqual(
+      inner.offsetHeight,
+      fitting,
+      `the height cap doesn't cut it (room ${room}px, max-height ${inner.style.maxHeight})`
+    );
+
+    inner.style.height = "3000px";
+    await updatePosition(trigger, menu, {
+      ...options,
+      fallbackPlacements: ["bottom"],
+    });
+
+    assert.strictEqual(
+      menu.offsetHeight,
+      Math.floor(room),
+      `a taller menu is cut to the room (max-height ${inner.style.maxHeight})`
+    );
+  });
+
+  test("@constrainHeightToViewport moves a capped menu to the other side in the same frame, without a ResizeObserver loop", async function (assert) {
+    const fallbackPlacements = ["top"];
+    await render(
+      <template>
+        <div class="above" style="height: 300px"></div>
+        <DMenu
+          @constrainHeightToViewport={{true}}
+          @crossAxisShift={{false}}
+          @fallbackPlacements={{fallbackPlacements}}
+          @inline={{true}}
+          @label="label"
+          @placement="bottom"
+        >
+          <:content>
+            <div class="grow" style="height: 20px"></div>
+          </:content>
+        </DMenu>
+      </template>
+    );
+    await open();
+
+    const menu = find(".fk-d-menu");
+    const trigger = find(".fk-d-menu__trigger");
+    const inner = find(".fk-d-menu__inner-content");
+    assert.strictEqual(menu.dataset.placement, "bottom", "precondition: below");
+
+    // Deeper than the menu, so watching it adds no loop of its own.
+    const frames = [];
+    const watch = new ResizeObserver(() => {
+      const menuRect = menu.getBoundingClientRect();
+      frames.push({
+        placement: menu.dataset.placement,
+        clearOfTrigger:
+          menuRect.bottom <= trigger.getBoundingClientRect().top + 0.5,
+        fillsItsCap: inner.offsetHeight >= parseFloat(inner.style.maxHeight),
+      });
+    });
+    const loopErrors = [];
+    const recordLoopError = (event) => {
+      if (event.message?.includes("ResizeObserver")) {
+        loopErrors.push(event.message);
+      }
+    };
+    window.addEventListener("error", recordLoopError);
+    try {
+      watch.observe(inner);
+      await waitUntil(() => frames.length > 0);
+      frames.length = 0;
+      // The menu grows to its cap as the page above grows, so it no longer fits below.
+      find(".above").style.height = "560px";
+      find(".grow").style.height = "3000px";
+      await waitUntil(() => frames.length > 0);
+      await settled();
+    } finally {
+      watch.disconnect();
+      window.removeEventListener("error", recordLoopError);
+    }
+
+    assert.deepEqual(
+      frames[0],
+      { placement: "top", clearOfTrigger: true, fillsItsCap: true },
+      `the first frame after the change has it above, clear of its trigger, at its new cap (${JSON.stringify(frames)})`
+    );
+    assert.deepEqual(loopErrors, [], "the move raises no ResizeObserver loop");
   });
 
   test("@crossAxisShift={{false}} keeps a menu too tall for its side off its trigger", async function (assert) {
@@ -1919,3 +2105,561 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     );
   });
 });
+
+/** Holds frames so assertions can observe the collapsed trigger before removal. */
+function holdFrames(sandbox) {
+  const frames = [];
+  const stub = sandbox
+    .stub(window, "requestAnimationFrame")
+    .callsFake((callback) => frames.push(callback));
+  let released = false;
+
+  return () => {
+    if (released) {
+      return;
+    }
+    released = true;
+    stub.restore();
+    frames.splice(0).forEach((callback) => callback(performance.now()));
+  };
+}
+
+/** Flushes rendering without waiting for the deliberately held paint waiter. */
+async function renderCloseUpdate() {
+  await Promise.resolve();
+  await rerender();
+}
+
+module(
+  "Integration | Component | FloatKit | DMenu | closing",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.sandbox = sinon.createSandbox();
+      this.sandbox.stub(document, "hidden").value(false);
+    });
+
+    hooks.afterEach(function () {
+      this.sandbox.restore();
+    });
+
+    test("collapse is painted before removal and focus returns after removal", async function (assert) {
+      let api;
+      const register = (instance) => (api = instance);
+
+      await render(
+        <template>
+          <DMenu @inline={{true}} @label="Options" @onRegisterApi={{register}}>
+            <button class="menu-action" type="button">Action</button>
+          </DMenu>
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+      await focus(".menu-action");
+
+      const trigger = find(".fk-d-menu__trigger");
+      const focusSnapshots = [];
+      const recordFocus = () =>
+        focusSnapshots.push({
+          contentPresent: !!find(".fk-d-menu"),
+          expanded: trigger.getAttribute("aria-expanded"),
+        });
+      trigger.addEventListener("focus", recordFocus);
+      const runFrames = holdFrames(this.sandbox);
+      const closing = api.close();
+
+      try {
+        await renderCloseUpdate();
+
+        assert
+          .dom(trigger)
+          .hasAttribute(
+            "aria-expanded",
+            "false",
+            "screen readers receive the collapsed state before the menu disappears"
+          );
+        assert
+          .dom(".fk-d-menu")
+          .exists(
+            "the collapsed state has a frame to reach assistive technology before removal"
+          );
+        assert
+          .dom(".menu-action")
+          .isFocused(
+            "focus stays in the menu until its collapsed state can be painted"
+          );
+        assert.deepEqual(
+          focusSnapshots,
+          [],
+          "the trigger is not announced before the collapsed state can be painted"
+        );
+      } finally {
+        runFrames();
+        await closing;
+        await settled();
+        trigger.removeEventListener("focus", recordFocus);
+      }
+
+      assert.deepEqual(
+        focusSnapshots,
+        [{ contentPresent: false, expanded: "false" }],
+        "returned focus announces a collapsed trigger only after its menu is gone"
+      );
+      assert
+        .dom(".fk-d-menu")
+        .doesNotExist("the menu finishes closing when animation frames resume");
+      assert
+        .dom(trigger)
+        .isFocused(
+          "keyboard users regain the trigger after the menu is removed"
+        );
+    });
+
+    for (const suppressFirst of [true, false]) {
+      test(`overlapping closes merge data and focus when focus is suppressed ${suppressFirst ? "first" : "last"}`, async function (assert) {
+        let api;
+        const register = (instance) => (api = instance);
+        const closeData = [];
+        const onClose = (data) => closeData.push(data);
+        const firstData = { action: "first" };
+        // An explicit null must replace the earlier data too.
+        const lastData = suppressFirst ? { action: "last" } : null;
+
+        await render(
+          <template>
+            <button class="elsewhere" type="button">Elsewhere</button>
+            <DMenu
+              @content="Options"
+              @inline={{true}}
+              @label="Options"
+              @onClose={{onClose}}
+              @onRegisterApi={{register}}
+            />
+          </template>
+        );
+        await click(".fk-d-menu__trigger");
+        await focus(".elsewhere");
+
+        const runFrames = holdFrames(this.sandbox);
+        const firstClose = api.close({
+          data: firstData,
+          ...(suppressFirst ? { focusTrigger: false } : {}),
+        });
+        let lastClose;
+
+        try {
+          await renderCloseUpdate();
+          lastClose = api.close({
+            data: lastData,
+            ...(!suppressFirst ? { focusTrigger: false } : {}),
+          });
+          await renderCloseUpdate();
+
+          assert.deepEqual(
+            closeData,
+            [],
+            "close callbacks do not run while users can still interact with the closing menu"
+          );
+          assert
+            .dom(".elsewhere")
+            .isFocused(
+              "overlapping closes do not return focus before a painted collapse"
+            );
+        } finally {
+          runFrames();
+          await Promise.all([firstClose, lastClose]);
+          await settled();
+        }
+
+        assert.deepEqual(
+          closeData,
+          [lastData],
+          "one user dismissal runs the close callback once with the most recent action data"
+        );
+        assert
+          .dom(".fk-d-menu__trigger")
+          .isFocused(
+            "either close can preserve the user's request to return to the trigger"
+          );
+      });
+    }
+
+    for (const alreadyClosing of [true, false]) {
+      test(`a modifier ${alreadyClosing ? "joining" : "starting"} a close does not track menu state`, async function (assert) {
+        let api;
+        const register = (instance) => (api = instance);
+        const showProbe = tracked(false);
+        let runs = 0;
+        let teardowns = 0;
+        let modifierClose;
+        const closeFromModifier = modifier(() => {
+          runs++;
+          // Count accidental reruns without starting another dismissal.
+          if (runs === 1) {
+            modifierClose = api.close({ focusTrigger: false });
+          }
+          return () => teardowns++;
+        });
+
+        await render(
+          <template>
+            <DMenu
+              @content="Options"
+              @inline={{true}}
+              @label="Options"
+              @onRegisterApi={{register}}
+            />
+            {{#if showProbe.value}}
+              <div class="close-probe" {{closeFromModifier}}></div>
+            {{/if}}
+          </template>
+        );
+        await click(".fk-d-menu__trigger");
+
+        const runFrames = holdFrames(this.sandbox);
+        const firstClose = alreadyClosing
+          ? api.close({ focusTrigger: false })
+          : undefined;
+
+        try {
+          if (alreadyClosing) {
+            await renderCloseUpdate();
+          }
+          showProbe.value = true;
+          await renderCloseUpdate();
+
+          assert.strictEqual(runs, 1, "the modifier has requested a close");
+          assert.strictEqual(
+            teardowns,
+            0,
+            "the modifier remains installed while the close is pending"
+          );
+          assert
+            .dom(".fk-d-menu")
+            .exists("the menu is still waiting for its collapse to paint");
+          assert
+            .dom(".fk-d-menu__trigger")
+            .hasAttribute(
+              "aria-expanded",
+              "false",
+              "the modifier has joined or started a pending dismissal"
+            );
+        } finally {
+          runFrames();
+          await Promise.all([firstClose, modifierClose]);
+          await settled();
+        }
+
+        assert.dom(".fk-d-menu").doesNotExist("the close has finished");
+        assert.strictEqual(
+          runs,
+          1,
+          "finishing the close does not rerun the calling modifier"
+        );
+        assert.strictEqual(
+          teardowns,
+          0,
+          "finishing the close does not tear down the calling modifier"
+        );
+      });
+    }
+
+    test("a closing menu keeps its width when its trigger resizes", async function (assert) {
+      let api;
+      const register = (instance) => (api = instance);
+
+      await render(
+        <template>
+          <DMenu
+            style="width: 300px;"
+            @content="Options"
+            @inline={{true}}
+            @label="Options"
+            @matchTriggerWidth={{true}}
+            @onRegisterApi={{register}}
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      const menu = find(".fk-d-menu");
+      api.close();
+      await rerender();
+      find(".fk-d-menu__trigger").style.width = "200px";
+      await triggerEvent(window, "resize");
+
+      assert.strictEqual(menu.style.width, "300px", "the menu keeps its width");
+    });
+
+    test("a group-closed menu reopened during its pending close announces expanded", async function (assert) {
+      let first;
+      let second;
+      const registerFirst = (api) => (first = api);
+      const registerSecond = (api) => (second = api);
+
+      await render(
+        <template>
+          <DMenu
+            @class="first"
+            @content="First options"
+            @groupIdentifier="options"
+            @inline={{true}}
+            @label="First"
+            @onRegisterApi={{registerFirst}}
+          />
+          <DMenu
+            @class="second"
+            @content="Second options"
+            @groupIdentifier="options"
+            @inline={{true}}
+            @label="Second"
+            @onRegisterApi={{registerSecond}}
+          />
+        </template>
+      );
+      await click(".first.fk-d-menu__trigger");
+
+      const runFrames = holdFrames(this.sandbox);
+      const closing = first.close({ focusTrigger: false });
+
+      try {
+        await renderCloseUpdate();
+        assert
+          .dom(".first.fk-d-menu__trigger")
+          .hasAttribute(
+            "aria-expanded",
+            "false",
+            "the pending dismissal announces a collapsed trigger"
+          );
+        assert
+          .dom(".fk-d-menu.first")
+          .exists(
+            "the first dismissal remains paintable while group actions occur"
+          );
+
+        await second.show();
+        await rerender();
+        assert
+          .dom(".fk-d-menu.first")
+          .doesNotExist("opening its group peer closes the first menu");
+        assert
+          .dom(".fk-d-menu.second")
+          .exists("the group peer is open before the first menu is reopened");
+
+        await first.show();
+        await rerender();
+        assert
+          .dom(".fk-d-menu.first")
+          .exists(
+            "users can reopen the group-closed menu while its earlier close waits"
+          );
+        assert
+          .dom(".first.fk-d-menu__trigger")
+          .hasAttribute(
+            "aria-expanded",
+            "true",
+            "the reopened menu is announced as expanded despite its earlier close"
+          );
+      } finally {
+        runFrames();
+        await closing;
+        await settled();
+      }
+    });
+
+    test("a reopened menu closes while its earlier onClose is pending", async function (assert) {
+      let api;
+      const register = (instance) => (api = instance);
+      let finishFirstClose;
+      const firstCallback = new Promise(
+        (resolve) => (finishFirstClose = resolve)
+      );
+      const onClose = this.sandbox.stub();
+      onClose.onFirstCall().returns(firstCallback);
+
+      await render(
+        <template>
+          <DMenu
+            @content="Options"
+            @inline={{true}}
+            @label="Options"
+            @onClose={{onClose}}
+            @onRegisterApi={{register}}
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      const firstClose = api.close();
+      let secondClose;
+
+      try {
+        await settled();
+        assert
+          .dom(".fk-d-menu")
+          .doesNotExist(
+            "the first menu is removed before its callback finishes"
+          );
+        assert.strictEqual(
+          onClose.callCount,
+          1,
+          "the first dismissal is waiting for its asynchronous close callback"
+        );
+
+        await api.show();
+        await rerender();
+        assert.dom(".fk-d-menu").exists("the menu can be reopened");
+
+        secondClose = api.close();
+        await settled();
+
+        assert
+          .dom(".fk-d-menu")
+          .doesNotExist(
+            "the reopened menu closes without waiting for the earlier callback"
+          );
+        assert
+          .dom(".fk-d-menu__trigger")
+          .hasAttribute(
+            "aria-expanded",
+            "false",
+            "the second dismissal announces a collapsed trigger"
+          );
+        assert.strictEqual(
+          onClose.callCount,
+          2,
+          "each dismissed opening receives its own close callback"
+        );
+      } finally {
+        finishFirstClose();
+        await Promise.all([firstClose, secondClose]);
+        await settled();
+      }
+    });
+
+    test("an earlier callback finishing preserves a newer dismissal's collapsed trigger", async function (assert) {
+      let api;
+      const register = (instance) => (api = instance);
+      let finishFirstClose;
+      const firstCallback = new Promise(
+        (resolve) => (finishFirstClose = resolve)
+      );
+      const onClose = this.sandbox.stub();
+      onClose.onFirstCall().returns(firstCallback);
+
+      await render(
+        <template>
+          <DMenu
+            @content="Options"
+            @inline={{true}}
+            @label="Options"
+            @onClose={{onClose}}
+            @onRegisterApi={{register}}
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      const firstClose = api.close();
+      let secondClose;
+      let runFrames;
+
+      try {
+        await settled();
+        assert
+          .dom(".fk-d-menu")
+          .doesNotExist("the first dismissal removes its menu");
+        assert.strictEqual(
+          onClose.callCount,
+          1,
+          "the first callback is pending before the menu is reopened"
+        );
+
+        await api.show();
+        await rerender();
+        runFrames = holdFrames(this.sandbox);
+        secondClose = api.close();
+        await renderCloseUpdate();
+
+        finishFirstClose();
+        await firstClose;
+        await renderCloseUpdate();
+
+        assert
+          .dom(".fk-d-menu")
+          .exists(
+            "the newer dismissal is still waiting for its paint boundary"
+          );
+        assert
+          .dom(".fk-d-menu__trigger")
+          .hasAttribute(
+            "aria-expanded",
+            "false",
+            "finishing an older callback cannot announce a closing menu as expanded"
+          );
+      } finally {
+        finishFirstClose();
+        runFrames?.();
+        await Promise.all([firstClose, secondClose]);
+        await settled();
+      }
+    });
+
+    test("closing an already closed menu does not collapse its next opening", async function (assert) {
+      let api;
+      const register = (instance) => (api = instance);
+
+      await render(
+        <template>
+          <DMenu
+            @content="Options"
+            @inline={{true}}
+            @label="Options"
+            @onRegisterApi={{register}}
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      await api.close();
+      await settled();
+
+      assert
+        .dom(".fk-d-menu")
+        .doesNotExist("the next close starts from a closed menu");
+      const runFrames = holdFrames(this.sandbox);
+      const redundantClose = api.close({ focusTrigger: false });
+
+      try {
+        await api.show();
+        await rerender();
+        assert
+          .dom(".fk-d-menu")
+          .exists("a redundant dismissal does not block the next opening");
+        assert
+          .dom(".fk-d-menu__trigger")
+          .hasAttribute(
+            "aria-expanded",
+            "true",
+            "an open menu is not announced as collapsed by an earlier redundant close"
+          );
+      } finally {
+        runFrames();
+        await redundantClose;
+        await settled();
+      }
+
+      assert
+        .dom(".fk-d-menu")
+        .exists("the reopened menu remains rendered after held frames settle");
+      assert
+        .dom(".fk-d-menu__trigger")
+        .hasAttribute(
+          "aria-expanded",
+          "true",
+          "the trigger remains expanded after the redundant close finishes"
+        );
+    });
+  }
+);

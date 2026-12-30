@@ -1843,8 +1843,17 @@ RSpec.describe Guardian do
         expect(Guardian.new(trust_level_4).can_move_posts?(pm)).to be_falsey
       end
 
-      it "returns true when a moderator" do
-        expect(Guardian.new(moderator).can_move_posts?(pm)).to be_truthy
+      it "returns false for a moderator who is not a participant" do
+        expect(Guardian.new(moderator).can_move_posts?(pm)).to be_falsey
+      end
+
+      it "returns true for a moderator who is a participant" do
+        moderator_pm =
+          Fabricate(
+            :private_message_topic,
+            topic_allowed_users: [Fabricate.build(:topic_allowed_user, user: moderator)],
+          )
+        expect(Guardian.new(moderator).can_move_posts?(moderator_pm)).to be_truthy
       end
 
       it "returns true when an admin" do
@@ -1882,7 +1891,15 @@ RSpec.describe Guardian do
         expect(Guardian.new(trust_level_4).can_move_posts?(private_topic)).to be_truthy
       end
 
+      it "returns false for a moderator who cannot see the category" do
+        expect(Guardian.new(moderator).can_see_topic?(private_topic)).to be_falsey
+        expect(Guardian.new(moderator).can_move_posts?(private_topic)).to be_falsey
+      end
+
       it "returns true for a moderator who cannot post in the category" do
+        GroupUser.create!(group: read_only_group, user: moderator)
+
+        expect(Guardian.new(moderator).can_see_topic?(private_topic)).to be_truthy
         expect(Guardian.new(moderator).can_create_post?(private_topic)).to be_falsey
         expect(Guardian.new(moderator).can_move_posts?(private_topic)).to be_truthy
       end

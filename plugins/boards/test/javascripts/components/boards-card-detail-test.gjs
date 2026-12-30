@@ -1,7 +1,8 @@
-import { render } from "@ember/test-helpers";
+import { render, triggerEvent, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import BoardsCardDetail from "discourse/plugins/boards/discourse/components/modal/boards-card-detail";
 import Board from "discourse/plugins/boards/discourse/models/board";
 
@@ -11,6 +12,16 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
   hooks.beforeEach(function () {
     this.siteSettings.assign_enabled = true;
     pretender.post("/boards/api/boards/1/cards/2/view", () => response({}));
+    pretender.get("/boards/api/boards/1/cards/2", () =>
+      response({
+        card: {
+          ...this.model.card,
+          cooked_notes: this.cookedNotes,
+          attachments: [],
+        },
+      })
+    );
+    this.cookedNotes = "<p>Some <strong>bold</strong> notes</p>";
     this.card = {
       id: 2,
       board_id: 1,
@@ -22,14 +33,6 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
   });
 
   test("view-only users see the rendered card instead of the form", async function (assert) {
-    pretender.get("/boards/api/boards/1/cards/2", () =>
-      response({
-        card: {
-          id: 2,
-          cooked_notes: "<p>Some <strong>bold</strong> notes</p>",
-        },
-      })
-    );
     this.model = {
       board: Board.create({ can_write: false }),
       card: this.card,
@@ -56,6 +59,7 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
   test("the read-only header shows the onebox title as text", async function (assert) {
     const url = "https://example.com/article";
     const oneboxTitle = "Article about <code>";
+    this.cookedNotes = null;
     this.model = {
       board: Board.create({ can_write: false }),
       card: {
@@ -77,6 +81,7 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
   });
 
   test("read-only cards with blank notes show only the header", async function (assert) {
+    this.cookedNotes = null;
     this.model = {
       board: Board.create({ can_write: false }),
       card: { ...this.card, notes: "  " },
@@ -93,14 +98,6 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
   });
 
   test("archived boards show the rendered card", async function (assert) {
-    pretender.get("/boards/api/boards/1/cards/2", () =>
-      response({
-        card: {
-          id: 2,
-          cooked_notes: "<p>Some <strong>bold</strong> notes</p>",
-        },
-      })
-    );
     this.model = {
       board: Board.create({ archived: true, can_write: true }),
       card: this.card,
@@ -117,18 +114,10 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
   });
 
   test("notes not yet cooked show as plain text", async function (assert) {
-    pretender.get("/boards/api/boards/1/cards/2", () =>
-      response({
-        card: {
-          id: 2,
-          notes: "Some **bold** <b>notes</b>",
-          cooked_notes: null,
-        },
-      })
-    );
+    this.cookedNotes = null;
     this.model = {
       board: Board.create({ can_write: false }),
-      card: this.card,
+      card: { ...this.card, notes: "Some **bold** <b>notes</b>" },
     };
 
     await render(
@@ -145,11 +134,6 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
 
   test("writers get the form", async function (assert) {
     const url = "https://example.com/article";
-    let cookedNotesRequested = false;
-    pretender.get("/boards/api/boards/1/cards/2", () => {
-      cookedNotesRequested = true;
-      return response({ card: {} });
-    });
     this.model = {
       board: Board.create({ can_write: true }),
       card: {
@@ -173,10 +157,21 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
     assert
       .dom(".discourse-boards-card-detail__notes")
       .doesNotExist("does not render the read-only notes");
-    assert.false(cookedNotesRequested, "does not fetch the cooked notes");
   });
 
-  test("writers cannot paste files into the notes", async function (assert) {
+  test("files pasted into the notes appear as card attachments", async function (assert) {
+    const filename = "checklist.txt";
+    const url = "/uploads/short-url/checklist.txt";
+    this.siteSettings.authorized_extensions = "txt";
+    pretender.post("/uploads.json", () =>
+      response({
+        id: 42,
+        original_filename: filename,
+        extension: "txt",
+        human_filesize: "5 Bytes",
+        url,
+      })
+    );
     this.model = {
       board: Board.create({ can_write: true }),
       card: this.card,
@@ -188,31 +183,62 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
       </template>
     );
 
-    const editor = document.querySelector(
-      ".discourse-boards-card-detail__notes-editor > *"
+    const editor =
+      ".discourse-boards-card-detail__notes-editor [contenteditable='true']";
+    const fileClipboard = new DataTransfer();
+    fileClipboard.items.add(
+      new File(["notes"], filename, { type: "text/plain" })
     );
-    const reachedEditor = [];
-    editor.addEventListener("paste", (event) => reachedEditor.push(event));
+    await triggerEvent(editor, "paste", { clipboardData: fileClipboard });
 
-    const paste = (clipboardData) => {
-      const event = new Event("paste", { bubbles: true, cancelable: true });
-      Object.defineProperty(event, "clipboardData", { value: clipboardData });
-      editor.dispatchEvent(event);
-      return event;
+    const attachment = `.discourse-boards-card-detail__attachments a[href="${url}"]`;
+    await waitFor(attachment);
+    assert
+      .dom(attachment)
+      .includesText(filename, "lists the pasted file as an attachment");
+
+    const textClipboard = new DataTransfer();
+    textClipboard.setData("text/plain", "Some text");
+    await triggerEvent(editor, "paste", { clipboardData: textClipboard });
+    assert
+      .dom(editor)
+      .includesText("Some text", "plain text stays in the notes");
+  });
+
+  test("with the new select controls, the assignee shows the held user and holds the picked one", async function (assert) {
+    this.siteSettings.assign_enabled = true;
+    this.siteSettings.enable_new_select_controls = true;
+    pretender.post("/boards/api/boards/1/cards/2/view", () => response({}));
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [{ username: "bob", name: "Bob", avatar_template: "/a/{size}" }],
+      })
+    );
+    this.model = {
+      board: Board.create({ can_write: true }),
+      card: {
+        id: 2,
+        board_id: 1,
+        title: "Test card",
+        assigned_to: { username: "martin" },
+      },
     };
+    const closeModal = () => {};
 
-    const files = new DataTransfer();
-    files.items.add(new File(["x"], "image.png", { type: "image/png" }));
-    const filePaste = paste(files);
+    await render(
+      <template>
+        <BoardsCardDetail
+          @closeModal={{closeModal}}
+          @inline={{true}}
+          @model={{this.model}}
+        />
+      </template>
+    );
+    const assignee = dSelect(".d-select-user");
+    assert.dSelect(assignee).hasValue("martin");
 
-    assert.true(filePaste.defaultPrevented, "blocks the file paste");
-    assert.strictEqual(reachedEditor.length, 0, "keeps it from the editor");
-
-    const text = new DataTransfer();
-    text.setData("text/plain", "Some text");
-    const textPaste = paste(text);
-
-    assert.false(textPaste.defaultPrevented, "allows text pastes");
-    assert.strictEqual(reachedEditor.length, 1, "passes text to the editor");
+    await assignee.search("bo");
+    await assignee.selectByName("bob");
+    assert.dSelect(assignee).hasValue("bob");
   });
 });

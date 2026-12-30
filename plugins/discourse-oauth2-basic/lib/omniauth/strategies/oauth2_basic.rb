@@ -35,7 +35,7 @@ class OmniAuth::Strategies::Oauth2Basic < ::OmniAuth::Strategies::OAuth2
   end
 
   def callback_url
-    Discourse.base_url_no_prefix + script_name + callback_path
+    Discourse.base_url_no_prefix + callback_path
   end
 
   def recurse(obj, keys)

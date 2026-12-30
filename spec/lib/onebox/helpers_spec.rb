@@ -69,7 +69,7 @@ RSpec.describe Onebox::Helpers do
 
     it "rejects an unapproved port on an allowlisted internal host" do
       SiteSetting.s3_endpoint = "http://minio.local:9000"
-      SiteSetting.allowed_internal_hosts = "minio.local"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local")
       internal_url = "http://minio.local:9200/oembed.json"
       stub_request(:get, internal_url).to_return(status: 200, body: "internal")
 
@@ -90,7 +90,7 @@ RSpec.describe Onebox::Helpers do
 
     it "fetches an allowlisted internal host on its configured S3 port" do
       SiteSetting.s3_endpoint = "http://minio.local:9000"
-      SiteSetting.allowed_internal_hosts = "minio.local"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local")
       url = "http://minio.local:9000/oembed.json"
       stub_request(:get, url).to_return(status: 200, body: "oembed")
 
@@ -99,7 +99,7 @@ RSpec.describe Onebox::Helpers do
 
     it "rejects redirects to an unapproved port on an allowlisted internal host" do
       SiteSetting.s3_endpoint = "http://minio.local:9000"
-      SiteSetting.allowed_internal_hosts = "minio.local"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local")
       url = "https://example.com/oembed"
       internal_url = "http://minio.local:9200/oembed.json"
       stub_request(:get, url).to_return(status: 302, headers: { location: internal_url })

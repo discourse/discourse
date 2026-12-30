@@ -10,6 +10,7 @@ import {
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,
@@ -234,3 +235,21 @@ acceptance("Topic Discovery | Footer", function (needs) {
     }
   });
 });
+
+acceptance(
+  "Topic Discovery | period with new select controls",
+  function (needs) {
+    needs.settings({ enable_new_select_controls: true });
+
+    test("picking a period keeps the other filters", async function (assert) {
+      await visit("/top?status=closed");
+      const period = ".discovery-period-trigger";
+
+      assert.dSelect(period).hasValue("yearly");
+
+      await dSelect(period).select("weekly");
+
+      assert.strictEqual(currentURL(), "/top?period=weekly&status=closed");
+    });
+  }
+);

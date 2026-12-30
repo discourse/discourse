@@ -19,6 +19,7 @@ import InviteSectionLink from "discourse/lib/sidebar/user/community-section/invi
 import MyMessagesSectionLink from "discourse/lib/sidebar/user/community-section/my-messages-section-link";
 import MyPostsSectionLink from "discourse/lib/sidebar/user/community-section/my-posts-section-link";
 import ReviewSectionLink from "discourse/lib/sidebar/user/community-section/review-section-link";
+import { i18n } from "discourse-i18n";
 
 const SPECIAL_LINKS_MAP = {
   "/latest": EverythingSectionLink,
@@ -36,8 +37,11 @@ const SPECIAL_LINKS_MAP = {
 };
 
 export default class CommunitySection {
+  @service commandCenter;
+  @service currentUser;
   @service mobileTabBar;
   @service router;
+  @service siteSettings;
   @service topicTrackingState;
 
   hideSectionHeader = true;
@@ -108,6 +112,25 @@ export default class CommunitySection {
     return this.#secondaryLinks.filter(
       (link) => link.shouldDisplay && !this.#heldByTabBar(link)
     );
+  }
+
+  get moreSectionButtons() {
+    const buttons = [];
+
+    if (
+      this.siteSettings.enable_command_center &&
+      (this.currentUser || !this.siteSettings.login_required)
+    ) {
+      buttons.push({
+        name: "command-center",
+        text: i18n("command_center.modal_title"),
+        icon: "magnifying-glass",
+        shortcut: "mod+k",
+        action: () => this.commandCenter.open(),
+      });
+    }
+
+    return buttons;
   }
 
   teardown() {

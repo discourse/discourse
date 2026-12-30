@@ -228,6 +228,10 @@
   // to keep each message highlighting on its own
   .chat-transcript:has(> .chat-transcript-thread) {
     padding: 0 0 0.5rem;
+
+    > p {
+      margin: 0.5rem 0.75rem 0;
+    }
   }
 
   .chat-transcript-thread {
@@ -250,6 +254,12 @@
   .chat-transcript-user,
   .chat-transcript-messages {
     padding-left: calc(var(--chat-transcript-avatar-size) + 0.75rem);
+  }
+
+  .chat-transcript:has(> .chat-transcript-thread) > p {
+    padding-left: calc(var(--chat-transcript-avatar-size) + 0.75rem);
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
   }
 
   .chat-transcript-user {

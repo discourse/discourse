@@ -223,6 +223,8 @@ en:
         one: "%{count} requested permission won't be granted"
         other: "%{count} requested permissions won't be granted"
       withheld_explanation: "Your account can't give these permissions, so some of the app's features may not work."
+      # %{scope_id} is the ID of an OAuth scope, such as mcp:profile:read.
+      missing_required_scope: "This app must request permission to read your profile (%{scope_id}) to connect."
       acts_as_you: "The app acts as you, so it can only do what your account can do. Anything it reads through this connection is sent to it."
       # %{host} is the website, or the address of an app on this device, that authorizing opens.
       redirect_html: "Authorizing will redirect you to %{host}."
@@ -439,7 +441,7 @@ en:
         out_of_sequence: "Migration '%{name}' is out of sequence. The last migration for this theme had version number %{current} which is higher than the new migration"
         syntax_error: "Failed to run migration '%{name}' because it has a syntax error: %{error}"
         exceeded_memory_limit: "Migration '%{name}' failed because it exceeded the memory limit"
-        timed_out: "Migration '%{name}' timed out"
+        out_of_fuel: "Migration '%{name}' consumed all its fuel"
         no_exported_function: "Migration '%{name}' doesn't export a function to perform the migration"
         default_export_not_a_function: "Migration '%{name}' has a default export that's not a function. The default export must be the function that performs the migration"
         no_returned_value: "Migration '%{name}' didn't return any value (or returned null or undefined). It must return a Map object"
@@ -2303,10 +2305,10 @@ en:
     set_locale_from_cookie: "Allows setting an anonymous user's locale via the 'locale' browser cookie"
     set_locale_from_param: "Allows setting an anonymous user's locale via the 'tl' URL param, e.g. ?tl=es"
     support_mixed_text_direction: "Support mixed left-to-right and right-to-left text directions"
-    min_post_length: "Minimum allowed post length in characters (excluding personal messages)"
-    min_first_post_length: "Minimum allowed first post (topic body) length (excluding personal messages)"
+    min_post_length: "Minimum allowed post length in characters (excluding personal messages). Whispers and admins are exempt."
+    min_first_post_length: "Minimum allowed first post (topic body) length (excluding personal messages). Admins are exempt."
     prevent_uploads_only_posts: "Don't count upload markdown code when checking for min post length"
-    min_personal_message_post_length: "Minimum allowed post length in characters for messages (both first post and replies)"
+    min_personal_message_post_length: "Minimum allowed post length in characters for messages (both first post and replies). Whispers and admins are exempt."
     max_post_length: "Maximum allowed post length in characters"
     topic_featured_link_enabled: "Allows users to associate a feature link with their topics. When turned on, topics can have a highlighted link attached, which is publicly visible and can be edited if the user has sufficient permissions. The feature link can enhance a topic's comprehensibility by providing related additional content."
     show_topic_featured_link_in_digest: "Show the topic featured link in the digest email."
@@ -2482,7 +2484,6 @@ en:
     cors_origins: "Allowed origins for cross-origin requests (CORS). Each origin must include http:// or https://. The DISCOURSE_ENABLE_CORS env variable must be set to true to enable CORS."
     use_admin_ip_allowlist: "Admins can only log in if they are at an IP address defined in the <a href='%{base_path}/admin/logs/screened_ip_addresses'>Screened IPs list</a>."
     blocked_ip_blocks: "A list of private IP blocks that should never be crawled by Discourse"
-    allowed_internal_hosts: "A list of internal hosts that discourse can safely crawl for oneboxing and other purposes"
     allowed_onebox_iframes: "A list of iframe src domains which are allowed via Onebox embeds. `*` will allow all default Onebox engines."
     allowed_iframes: "A list of iframe src URL prefixes that Discourse can safely allow in posts. * can be used to match any number of non-/ characters."
     allowed_crawler_user_agents: "User agents of web crawlers that should be allowed to access the site. WARNING! SETTING THIS WILL DISALLOW ALL CRAWLERS NOT LISTED HERE!"
@@ -2508,7 +2509,7 @@ en:
     custom_homepage_crawler_route: "Route shown to web crawlers when a custom homepage is enabled."
     post_menu: "Configure the visibility and order of default post menu items. Additional items added by plugins or themes are managed separately and won’t appear in this list."
     post_menu_hidden_items: "The menu items to hide by default in the post menu unless an expansion ellipsis is clicked on. Additional items added by plugins or themes are managed separately and won’t appear in this list."
-    share_links: "Determine which items appear on the share dialog, and in what order."
+    share_links: "Determine which items appear on the share dialog, and in what order. Social media links are only available on public topics in public communities."
     allow_username_in_share_links: "Allow usernames to be included in share links. This is useful to reward badges based on unique visitors."
     site_contact_username: "A valid staff username to send all automated messages from. If left blank the default System account will be used."
     site_contact_group_name: "The group that gets invited to all automatically sent personal messages."
@@ -3032,7 +3033,7 @@ en:
     anonymous_account_duration_minutes: "To protect anonymity create a new anonymous account every N minutes for each user. Example: if set to 600, as soon as 600 minutes elapse from last post AND user switches to anon, a new anonymous account is created."
 
     hide_user_profiles_from_public: "Disable user cards and user profiles for anonymous users. Aggregated stats will still be available in the user directory."
-    hide_new_user_profiles: "Hide trust level 1 or lower user profiles from the public and trust level 1 users until they post for the first time. This feature is disabled unconditionally on {{setting:must_approve_users}} and {{setting:invite_only}} sites."
+    hide_new_user_profiles: "Hide profiles of trust level 0 and 1 users from anyone below trust level 2 until they create their first topic or reply. After that, trust level 1 profiles are visible to everyone, and trust level 0 profiles are visible to trust level 1 and above. This setting has no effect when {{setting:must_approve_users}} or {{setting:invite_only}} is enabled."
     allow_users_to_hide_profile: "Allow users to hide their profile and presence"
     hide_user_activity_tab: "Hide the activity tab on user profiles except for Admin and self."
 
@@ -3327,8 +3328,8 @@ en:
     gravatar_base_url: "Specify the URL for accessing the Gravatar provider's API. This setting is critical for converting email addresses into Gravatar URLs where avatar images are stored."
     gravatar_login_url: "URL relative to {{setting:gravatar_base_url}}, which provides the user with the login to the Gravatar service."
 
-    share_quote_buttons: "Determine which items appear in the quote sharing widget, and in what order."
-    share_quote_visibility: "Determine when to show quote sharing buttons: never, to anonymous users only or all users. "
+    share_quote_buttons: "Determine which items appear in the quote sharing widget, and in what order. Quote sharing is only available in public topics in public communities."
+    share_quote_visibility: "Determine when to show quote sharing buttons: never, to anonymous users only or all users. Quote sharing is only available in public topics in public communities."
 
     allow_changing_staged_user_tracking: "Allow a staged user's category and tag notification preferences to be changed by an admin user."
     use_email_for_username_and_name_suggestions: "Use the first part of email addresses for username and name suggestions. Warning: This can make it easier for bad actors to discover the email address of your members (because many people use common email providers like `gmail.com`)."
@@ -3355,10 +3356,13 @@ en:
     enable_auto_grid_images: "Automatically wraps images in [grid] tags when 3 or more images are uploaded in the composer."
     enable_composer_redesign: "Enable the redesigned composer."
     enable_new_reordering_controls: "Use the shared reordering controls on list settings, admin lists, the user directory columns and sidebar links, giving each one the same drag handle, move menu and keyboard support."
+    enable_new_select_controls: "Replace dropdowns with the new select controls as each kind of dropdown is converted."
     enable_main_outlet_grid_layout_change: "Place the composer inside the main layout grid so themes can position it in a grid column, and use a narrower sidebar."
+    refresh_state_colors: "Use calmer, more readable default colors for success and danger states, and mark removed text in the edit history with a strikethrough."
     flaggable_user_profiles: "Let members flag profiles for moderator review and visitors report illegal content on public profiles when anonymous reporting is enabled."
     review_queue_consistent_answers: 'Use “Approve” and “Deny” for signups, queued posts, and reviews of published posts. Flags and review history show whether a problem was found.'
     enable_composer_toolbar_customization: "Let members choose which buttons appear in their composer toolbar, from their interface preferences."
+    easy_filter_builder: "Let people add and edit filters on the /filter page by choosing categories, tags, dates, and other criteria from menus. They can switch to the text editor at any time."
     prioritize_recently_used_tags: "When adding tags while creating or editing a topic, show the tags the member has recently used on their own topics at the top of the list, before the most popular tags of the forum."
     experimental_impersonation_time_limit_minutes: "How long before an impersonation session is automatically ended."
     page_loading_indicator: "Configure the loading indicator which appears during page navigations within Discourse. 'Spinner' is a full page indicator. 'Slider' shows a narrow bar at the top of the screen."
@@ -3754,6 +3758,7 @@ en:
       max_post_length: "Posts cannot be merged because the combined post length is more than allowed."
 
   move_posts:
+    first_post_is_whisper: "A whisper can't be the first post of a topic."
     new_topic_moderator_post:
       one: "A post was split to a new topic: %{topic_link}"
       other: "%{count} posts were split to a new topic: %{topic_link}"
@@ -4664,7 +4669,7 @@ en:
       text_body_template: |
         We're sorry, but your email message to %{destination} (titled %{former_title}) didn't work.
 
-        Your reply was sent from a blocked email address. Try sending from another email address, or [contact a staff member](%{base_url}/about).
+        Your reply was sent from a blocked email address. If you believe this is an error, [contact a staff member](%{base_url}/about).
 
     email_reject_not_allowed_email:
       title: "Email Reject Not Allowed Email"
@@ -6359,7 +6364,11 @@ en:
     required_tags_from_group:
       one: "You must include at least %{count} %{tag_group_name} tag. The tags in this group are: %{tags}."
       other: "You must include at least %{count} %{tag_group_name} tags. The tags in this group are: %{tags}."
+    required_tags_from_group_without_names:
+      one: "You must include at least %{count} %{tag_group_name} tag."
+      other: "You must include at least %{count} %{tag_group_name} tags."
     limited_to_one_tag_from_group: "The tags %{tags} cannot be used simultaneously. Please include only one of them."
+    limited_to_one_tag_from_group_without_names: "Some of the tags on this topic cannot be used simultaneously."
     invalid_target_tag: "cannot be a synonym of a synonym"
     synonyms_exist: "is not allowed while synonyms exist"
     user_not_permitted: "You're not allowed to tag topics"

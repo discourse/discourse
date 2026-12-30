@@ -12,7 +12,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Lists the site's 50 newest posts, newest first, with an excerpt of each. Pass meta.next_before_post_id as before_post_id to read the next page. Use read_post for a post's full text.",
+              "Lists the site's 50 newest posts, newest first, with an excerpt of each. Pass meta.next_before_post_id as before_post_id to read the next page. Use discourse_read_post for a post's full text.",
             parameters: mcp_parameters(:before_post_id, :replies_only),
           }
         end

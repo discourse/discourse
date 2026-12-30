@@ -79,18 +79,18 @@
     }
 
     > del {
-      background: color-mix(in srgb, var(--danger-low) 40%, transparent);
+      background: color-mix(in srgb, var(--highlight-danger) 40%, transparent);
 
       > span {
-        background: var(--danger-low);
+        background: var(--highlight-danger);
       }
     }
 
     > ins {
-      background: color-mix(in srgb, var(--success-low) 40%, transparent);
+      background: color-mix(in srgb, var(--highlight-success) 40%, transparent);
 
       > span {
-        background: var(--success-low);
+        background: var(--highlight-success);
       }
     }
 
@@ -272,7 +272,8 @@
     display: flex;
     gap: 0.5em;
 
-    button {
+    button,
+    .d-select__trigger {
       margin: 0;
       flex: 1 1 auto;
       min-width: 0;
@@ -287,7 +288,8 @@
       flex: 1 1 100%;
       flex-wrap: wrap;
 
-      button {
+      button,
+      .d-select__trigger {
         font-size: var(--font-down-1);
       }
     }
@@ -326,7 +328,7 @@
 
   ins,
   .diff-ins {
-    background: var(--success-low);
+    background: var(--highlight-success);
 
     code,
     img {
@@ -345,7 +347,7 @@
 
   del,
   .diff-del {
-    background: var(--danger-low);
+    background: var(--highlight-danger);
 
     code,
     img {

@@ -18,6 +18,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
   toggleFullscreen,
@@ -95,6 +96,7 @@ export default class LiveRoomPage extends Component {
   @service modal;
   @service routeHistory;
   @service router;
+  @service siteSettings;
   @service liveRooms;
   @service liveWebrtc;
 
@@ -107,14 +109,14 @@ export default class LiveRoomPage extends Component {
   @tracked chatOpen = !!this.args.openChat || this.#isStageRoom;
   @tracked chatClosing = false;
   @tracked layoutMode = LAYOUT_AUTO;
-  @tracked spotlightParticipantId = null;
+  @tracked spotlightKey = null;
 
   /**
    * What the stage renders. It trails the resolved values so followLayout can
    * animate from the old arrangement; the template must read these.
    */
   @tracked shownLayout = this.resolvedLayout;
-  @tracked shownFeaturedId = this.featuredParticipantId;
+  @tracked shownFeaturedKey = this.featuredTileKey;
 
   // Ring windows expire by wall clock, which nothing tracked observes — a
   // coarse ticker re-evaluates them so "Calling…" tiles disappear on time.
@@ -232,40 +234,66 @@ export default class LiveRoomPage extends Component {
     const budget = this.capabilities.viewport.md
       ? Infinity
       : MOBILE_VIDEO_TILE_BUDGET;
-    const videoParticipantIds = new Set();
 
-    // Whoever can take the stage gets live video first, so a featured feed is
-    // never demoted to an avatar by cameras earlier in the roster.
-    const spotlightParticipant = stageList.find(
-      (participant) => participant.id === this.spotlightParticipantId
-    );
-    const prioritized = [
-      spotlightParticipant,
-      ...this.remoteScreenSharers,
-      ...stageList,
-    ];
+    const rawTiles = [];
+    for (const participant of stageList) {
+      const isSelf = participant.id === this.currentUser?.id;
+      const cameraOn = this.#isCameraOn(participant);
+      const screenOn = this.#isSharingScreen(participant);
 
-    for (const participant of prioritized) {
-      if (!participant) {
-        continue;
+      if (screenOn) {
+        rawTiles.push({
+          key: `${participant.id}:screen`,
+          participant,
+          feedKind: "screen",
+          isSelf,
+          isPublishing: true,
+        });
       }
-      if (videoParticipantIds.size >= budget) {
-        break;
-      }
-      if (this.#isPublishing(participant)) {
-        videoParticipantIds.add(participant.id);
+
+      if (cameraOn || !screenOn) {
+        rawTiles.push({
+          key: String(participant.id),
+          participant,
+          feedKind: cameraOn ? "camera" : null,
+          isSelf,
+          isPublishing: cameraOn,
+        });
       }
     }
 
-    return stageList.map((participant) => {
-      const isSelf = participant.id === this.currentUser?.id;
-      return {
-        participant,
-        isSelf,
-        showVideo: videoParticipantIds.has(participant.id),
-        spotlighted: participant.id === this.spotlightParticipantId,
-      };
-    });
+    const videoTileKeys = new Set();
+
+    // Whoever can take the stage gets live video first, so a featured feed is
+    // never demoted to an avatar by cameras earlier in the roster.
+    const spotlightTile = rawTiles.find((tile) => this.#matchesSpotlight(tile));
+    const prioritized = [
+      spotlightTile,
+      ...rawTiles.filter((tile) => tile.feedKind === "screen" && !tile.isSelf),
+      ...rawTiles.filter((tile) => tile.feedKind === "screen" && tile.isSelf),
+      ...rawTiles,
+    ];
+
+    for (const tile of prioritized) {
+      if (!tile) {
+        continue;
+      }
+      if (videoTileKeys.size >= budget) {
+        break;
+      }
+      if (tile.isPublishing) {
+        videoTileKeys.add(tile.key);
+      }
+    }
+
+    return rawTiles.map((tile) => ({
+      key: tile.key,
+      participant: tile.participant,
+      feedKind: tile.feedKind,
+      isSelf: tile.isSelf,
+      showVideo: videoTileKeys.has(tile.key),
+      spotlighted: this.#matchesSpotlight(tile),
+    }));
   }
 
   get ringingEntries() {
@@ -287,10 +315,8 @@ export default class LiveRoomPage extends Component {
   get featuredTile() {
     return (
       this.tiles.find((tile) => tile.spotlighted) ??
-      this.tiles.find(
-        (tile) => this.#isSharingScreen(tile.participant) && !tile.isSelf
-      ) ??
-      this.tiles.find((tile) => this.#isSharingScreen(tile.participant)) ??
+      this.tiles.find((tile) => tile.feedKind === "screen" && !tile.isSelf) ??
+      this.tiles.find((tile) => tile.feedKind === "screen") ??
       this.tiles.find((tile) => tile.showVideo && !tile.isSelf) ??
       this.tiles.find((tile) => tile.showVideo) ??
       this.tiles.find((tile) =>
@@ -300,27 +326,27 @@ export default class LiveRoomPage extends Component {
     );
   }
 
-  get featuredParticipantId() {
+  get featuredTileKey() {
     if (this.resolvedLayout !== LAYOUT_PRESENTATION) {
       return null;
     }
-    return this.featuredTile?.participant.id ?? null;
+    return this.featuredTile?.key ?? null;
   }
 
   /**
-   * Stays on the outgoing participant while a change waits to animate, so the
+   * Stays on the outgoing tile while a change waits to animate, so the
    * stage is not swapped underneath the old view.
    */
   get presentationTile() {
     return (
-      this.tiles.find((tile) => tile.participant.id === this.shownFeaturedId) ??
+      this.tiles.find((tile) => tile.key === this.shownFeaturedKey) ??
       this.featuredTile
     );
   }
 
   get presentationRailTiles() {
-    const featuredId = this.presentationTile?.participant.id;
-    return this.tiles.filter((tile) => tile.participant.id !== featuredId);
+    const featuredKey = this.presentationTile?.key;
+    return this.tiles.filter((tile) => tile.key !== featuredKey);
   }
 
   get hasPresentationRail() {
@@ -343,8 +369,8 @@ export default class LiveRoomPage extends Component {
   }
 
   get gridTiles() {
-    const pipId = this.pipTile?.participant.id;
-    return this.tiles.filter((tile) => tile.participant.id !== pipId);
+    const pipKey = this.pipTile?.key;
+    return this.tiles.filter((tile) => tile.key !== pipKey);
   }
 
   get autoLayout() {
@@ -353,14 +379,14 @@ export default class LiveRoomPage extends Component {
 
   /**
    * The layout the room should show. Auto features a stage room's presenter, a
-   * pinned participant, or another participant's screen share.
+   * pinned tile, or another participant's screen share.
    */
   get resolvedLayout() {
     if (!this.autoLayout) {
       return this.layoutMode;
     }
 
-    if (this.#isStageRoom || this.spotlightParticipantId) {
+    if (this.#isStageRoom || this.spotlightKey) {
       return LAYOUT_PRESENTATION;
     }
 
@@ -381,6 +407,26 @@ export default class LiveRoomPage extends Component {
       !isTesting() &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches
     );
+  }
+
+  get layoutOptions() {
+    return [
+      {
+        id: LAYOUT_AUTO,
+        name: i18n("live.video.layout_auto"),
+        icon: "wand-magic-sparkles",
+      },
+      {
+        id: LAYOUT_PRESENTATION,
+        name: i18n("live.video.layout_presentation"),
+        icon: "person-chalkboard",
+      },
+      {
+        id: LAYOUT_TILED,
+        name: i18n("live.video.layout_tiled"),
+        icon: "table-cells",
+      },
+    ];
   }
 
   get layoutIcon() {
@@ -438,44 +484,27 @@ export default class LiveRoomPage extends Component {
     return this.chatVisible || this.chatClosing;
   }
 
-  get transcriptAvailable() {
-    return this.liveWebrtc.subtitlesAvailable;
-  }
-
-  get transcribing() {
-    return this.liveWebrtc.isTranscribingRoom(this.room.id);
-  }
-
-  get transcriptToggleTitle() {
-    return this.transcribing
-      ? i18n("live.transcript.stop")
-      : i18n("live.transcript.start");
-  }
-
-  get transcriptDraftable() {
-    return (
-      this.liveWebrtc.transcriptEntries.length > 0 &&
-      Number(this.liveWebrtc.transcriptEntriesRoomId) === Number(this.room.id)
-    );
-  }
-
-  get transcriptDraftLabel() {
-    return this.transcribing
-      ? i18n("live.transcript.stop_and_open")
-      : i18n("live.transcript.draft_topic");
-  }
-
   get canDiagnoseConnection() {
     return this.liveWebrtc.canDiagnoseConnection(this.room?.id);
   }
 
   @action
-  toggleSpotlight(participantId) {
-    this.spotlightParticipantId =
-      this.spotlightParticipantId === participantId ? null : participantId;
+  toggleSpotlight(target) {
+    let resolvedKey;
+    if (typeof target === "number") {
+      const match =
+        this.tiles.find(
+          (tile) => tile.participant.id === target && tile.feedKind === "screen"
+        ) ?? this.tiles.find((tile) => tile.participant.id === target);
+      resolvedKey = match?.key ?? String(target);
+    } else {
+      resolvedKey = target;
+    }
 
-    // Auto already features a pinned participant and falls back once they are
-    // unpinned; only a fixed tiled layout needs switching.
+    this.spotlightKey = this.spotlightKey === resolvedKey ? null : resolvedKey;
+
+    // Auto already features a pinned tile and falls back once it is unpinned;
+    // only a fixed tiled layout needs switching.
     if (this.layoutMode === LAYOUT_TILED) {
       this.layoutMode = LAYOUT_PRESENTATION;
     }
@@ -483,7 +512,7 @@ export default class LiveRoomPage extends Component {
 
   @action
   setLayoutMode(layoutMode) {
-    this.spotlightParticipantId = null;
+    this.spotlightKey = null;
     this.layoutMode = layoutMode;
   }
 
@@ -498,7 +527,7 @@ export default class LiveRoomPage extends Component {
     if (
       this.fullscreenWithin ||
       (this.shownLayout === this.resolvedLayout &&
-        this.shownFeaturedId === this.featuredParticipantId)
+        this.shownFeaturedKey === this.featuredTileKey)
     ) {
       return;
     }
@@ -522,13 +551,8 @@ export default class LiveRoomPage extends Component {
 
   @action
   reconcileSpotlight() {
-    if (
-      this.spotlightParticipantId &&
-      !this.participants.some(
-        (participant) => participant.id === this.spotlightParticipantId
-      )
-    ) {
-      this.spotlightParticipantId = null;
+    if (this.spotlightKey && !this.#hasTileKey(this.spotlightKey)) {
+      this.spotlightKey = null;
     }
   }
 
@@ -731,18 +755,6 @@ export default class LiveRoomPage extends Component {
   }
 
   @action
-  toggleTranscriptFromMenu(closeMenu) {
-    closeMenu?.();
-    this.liveWebrtc.toggleTranscriptRecording(this.room.id);
-  }
-
-  @action
-  draftTranscriptTopic(closeMenu) {
-    closeMenu?.();
-    this.liveWebrtc.openTranscriptDraft();
-  }
-
-  @action
   openLayoutMenu(_actionArg, event) {
     this.#openSubmenu(
       event,
@@ -773,37 +785,82 @@ export default class LiveRoomPage extends Component {
 
   #showResolvedLayout() {
     this.shownLayout = this.resolvedLayout;
-    this.shownFeaturedId = this.featuredParticipantId;
+    this.shownFeaturedKey = this.featuredTileKey;
   }
 
-  #isPublishing(participant) {
+  #matchesSpotlight(tile) {
+    return this.spotlightKey !== null && tile.key === this.spotlightKey;
+  }
+
+  #hasTileKey(key) {
+    const isScreen = typeof key === "string" && key.endsWith(":screen");
+    const participantId = isScreen ? key.slice(0, -":screen".length) : key;
+    const participant = this.stageParticipants.find(
+      (entry) => String(entry.id) === String(participantId)
+    );
+    if (!participant) {
+      return false;
+    }
+    const cameraOn = this.#isCameraOn(participant);
+    const screenOn = this.#isSharingScreen(participant);
+    return isScreen ? screenOn : cameraOn || !screenOn;
+  }
+
+  #isCameraOn(participant) {
     if (participant.id === this.currentUser?.id) {
-      return !!this.liveWebrtc.localVideoKind;
+      return (
+        this.liveWebrtc.localCameraActive ??
+        this.liveWebrtc.localVideoKind === "camera"
+      );
     }
     return (
-      (participant.is_video_on || participant.is_screen_sharing) &&
-      this.#hasVideoIfReconnecting(participant)
+      participant.is_video_on &&
+      this.#hasVideoIfReconnecting(participant, "camera")
     );
   }
 
+  #isPublishing(participant) {
+    return this.#isCameraOn(participant) || this.#isSharingScreen(participant);
+  }
+
   #isSharingScreen(participant) {
+    if (participant.id === this.currentUser?.id) {
+      return (
+        (this.liveWebrtc.localScreenActive ??
+          this.liveWebrtc.localVideoKind === "screen") ||
+        !!this.liveWebrtc.isObsConnectedIn?.(this.room?.id)
+      );
+    }
     return (
-      participant.is_screen_sharing && this.#hasVideoIfReconnecting(participant)
+      participant.is_screen_sharing &&
+      this.#hasVideoIfReconnecting(participant, "screen")
     );
   }
 
   // A reconnecting member's publishing flags date from before they lapsed,
   // and a viewer who joined since has no peer to them, so only video that is
   // actually arriving earns them a video slot or the presentation.
-  #hasVideoIfReconnecting(participant) {
+  #hasVideoIfReconnecting(participant, kind = null) {
     if (!participant.reconnecting) {
       return true;
+    }
+    if (kind === "screen") {
+      const screenStream = this.liveWebrtc.remoteScreenStreamFor?.(
+        this.room.id,
+        participant.id
+      );
+      if (screenStream?.getVideoTracks?.().length) {
+        return true;
+      }
+      if (participant.is_video_on) {
+        return false;
+      }
     }
     const stream = this.liveWebrtc.remoteStreamFor(
       this.room.id,
       participant.id
     );
-    return !!stream?.getVideoTracks().length;
+    return !!stream?.getVideoTracks?.().length;
   }
 
   // Opened programmatically (not a nested <DMenu>) so the trigger stays a
@@ -839,11 +896,16 @@ export default class LiveRoomPage extends Component {
       }}
       {{watchRoom this.liveWebrtc this.room.id}}
       {{didInsert this.autoJoinIfRequested}}
-      {{didUpdate this.reconcileSpotlight this.participants}}
+      {{didUpdate
+        this.reconcileSpotlight
+        this.participants
+        this.liveWebrtc.localCameraActive
+        this.liveWebrtc.localScreenActive
+      }}
       {{didUpdate
         this.followLayout
         this.resolvedLayout
-        this.featuredParticipantId
+        this.featuredTileKey
         this.fullscreenWithin
       }}
       {{this.trackFullscreenWithin this.setFullscreenWithin}}
@@ -893,29 +955,30 @@ export default class LiveRoomPage extends Component {
                   <div class="live-room-page__presentation-main">
                     <LiveVideoTile
                       @animatesLayout={{true}}
+                      @feedKind={{this.presentationTile.feedKind}}
                       @isSelf={{this.presentationTile.isSelf}}
                       @onSpotlight={{this.toggleSpotlight}}
                       @participant={{this.presentationTile.participant}}
                       @room={{this.room}}
                       @showVideo={{this.presentationTile.showVideo}}
                       @spotlighted={{this.presentationTile.spotlighted}}
+                      @tileKey={{this.presentationTile.key}}
                     />
                   </div>
 
                   {{#if this.hasPresentationRail}}
                     <div class="live-room-page__presentation-rail">
-                      {{#each
-                        this.presentationRailTiles key="participant.id"
-                        as |tile|
-                      }}
+                      {{#each this.presentationRailTiles key="key" as |tile|}}
                         <LiveVideoTile
                           @animatesLayout={{true}}
+                          @feedKind={{tile.feedKind}}
                           @isSelf={{tile.isSelf}}
                           @onSpotlight={{this.toggleSpotlight}}
                           @participant={{tile.participant}}
                           @room={{this.room}}
                           @showVideo={{tile.showVideo}}
                           @spotlighted={{tile.spotlighted}}
+                          @tileKey={{tile.key}}
                         />
                       {{/each}}
                       {{#each this.ringingEntries key="user.id" as |entry|}}
@@ -943,15 +1006,17 @@ export default class LiveRoomPage extends Component {
                   />
                 {{/if}}
                 <div class="live-room-page__tiles">
-                  {{#each this.gridTiles key="participant.id" as |tile|}}
+                  {{#each this.gridTiles key="key" as |tile|}}
                     <LiveVideoTile
                       @animatesLayout={{true}}
+                      @feedKind={{tile.feedKind}}
                       @isSelf={{tile.isSelf}}
                       @onSpotlight={{this.toggleSpotlight}}
                       @participant={{tile.participant}}
                       @room={{this.room}}
                       @showVideo={{tile.showVideo}}
                       @spotlighted={{tile.spotlighted}}
+                      @tileKey={{tile.key}}
                     />
                   {{/each}}
                   {{#each this.ringingEntries key="user.id" as |entry|}}
@@ -962,12 +1027,14 @@ export default class LiveRoomPage extends Component {
                   <LiveVideoTile
                     class="live-room-page__pip"
                     @animatesLayout={{true}}
+                    @feedKind={{this.pipTile.feedKind}}
                     @isSelf={{this.pipTile.isSelf}}
                     @onSpotlight={{this.toggleSpotlight}}
                     @participant={{this.pipTile.participant}}
                     @room={{this.room}}
                     @showVideo={{this.pipTile.showVideo}}
                     @spotlighted={{this.pipTile.spotlighted}}
+                    @tileKey={{this.pipTile.key}}
                   />
                 {{/if}}
               </div>
@@ -1092,16 +1159,34 @@ export default class LiveRoomPage extends Component {
                       @item={{dropdown.item}}
                       @room={{this.room}}
                     />
-                    <dropdown.item>
-                      <DButton
-                        class="btn-transparent live-room-page__layout-trigger"
-                        @action={{this.openLayoutMenu}}
-                        @forwardEvent={{true}}
-                        @icon={{this.layoutIcon}}
-                        @label="live.room.layout"
-                        @suffixIcon="angle-right"
-                      />
-                    </dropdown.item>
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <dropdown.item>
+                        <DSelect
+                          class="live-room-page__layout-select"
+                          @clearMode="never"
+                          @icon={{this.layoutIcon}}
+                          @iconField="icon"
+                          @menuItem={{true}}
+                          @onChange={{this.setLayoutMode}}
+                          @options={{this.layoutOptions}}
+                          @texts={{hash caption=(i18n "live.room.layout")}}
+                          @value={{this.layoutMode}}
+                          @variant="static"
+                        />
+                      </dropdown.item>
+                    {{else}}
+                      <dropdown.item>
+                        <DButton
+                          class="btn-transparent live-room-page__layout-trigger"
+                          @action={{this.openLayoutMenu}}
+                          @forwardEvent={{true}}
+                          @icon={{this.layoutIcon}}
+                          @label="live.room.layout"
+                          @suffixIcon="angle-right"
+                        />
+                      </dropdown.item>
+                    {{/if}}
                     <dropdown.item>
                       <DButton
                         class="btn-transparent"
@@ -1132,39 +1217,6 @@ export default class LiveRoomPage extends Component {
                           @label="live.invite.menu"
                         />
                       </dropdown.item>
-                    {{/if}}
-                    {{#if this.transcriptAvailable}}
-                      <dropdown.item>
-                        <DButton
-                          class={{dConcatClass
-                            "btn-transparent live-room-page__transcript-toggle"
-                            (if this.transcribing "--recording")
-                          }}
-                          @action={{fn
-                            this.toggleTranscriptFromMenu
-                            roomMenu.close
-                          }}
-                          @icon={{if
-                            this.transcribing
-                            "stop"
-                            "closed-captioning"
-                          }}
-                          @translatedLabel={{this.transcriptToggleTitle}}
-                        />
-                      </dropdown.item>
-                      {{#if this.transcriptDraftable}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent live-room-page__transcript-draft"
-                            @action={{fn
-                              this.draftTranscriptTopic
-                              roomMenu.close
-                            }}
-                            @icon="far-file-lines"
-                            @translatedLabel={{this.transcriptDraftLabel}}
-                          />
-                        </dropdown.item>
-                      {{/if}}
                     {{/if}}
                     {{#if this.canDiagnoseConnection}}
                       <dropdown.item>

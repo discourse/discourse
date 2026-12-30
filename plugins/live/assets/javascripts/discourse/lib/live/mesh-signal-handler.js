@@ -245,6 +245,7 @@ export default class MeshSignalHandler {
         PeerManager.alignMicTransceiverForAnswer(pc, { canPublish });
         PeerManager.alignVideoTransceiverForAnswer(pc, { canPublish });
         PeerManager.alignScreenAudioTransceiverForAnswer(pc, { canPublish });
+        PeerManager.alignScreenVideoTransceiverForAnswer(pc, { canPublish });
         await this.#peerManager.flushPendingCandidates(
           roomId,
           remoteUserId,

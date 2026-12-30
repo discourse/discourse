@@ -117,15 +117,21 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        theme = ThemeManagementSupport.find!(request_context.guardian, arguments.fetch("theme_id"))
-        ThemeManagementSupport.confirm!(arguments["confirm"])
-        ThemeManagementSupport.check_name!(theme, arguments.fetch("expected_name"))
-        result = Themes::Destroy.call(guardian: request_context.guardian, params: { id: theme.id })
+        ToolHelpers.text_and_structured(delete!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.delete!(arguments, guardian:, require_confirmation: true)
+        theme = ThemeManagementSupport.find!(guardian, arguments.fetch("theme_id"))
+        if require_confirmation
+          ThemeManagementSupport.confirm!(arguments["confirm"])
+          ThemeManagementSupport.check_name!(theme, arguments.fetch("expected_name"))
+        end
+        result = Themes::Destroy.call(guardian:, params: { id: theme.id })
         raise Discourse::InvalidAccess if result["result.policy.can_edit_theme"]&.failure?
         if result.failure? || ::Theme.exists?(theme.id)
           raise ToolError, I18n.t("mcp.errors.theme_delete_failed")
         end
-        ToolHelpers.text_and_structured(theme_id: theme.id, deleted: true)
+        { theme_id: theme.id, deleted: true }
       end
     end
 
@@ -153,9 +159,12 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(install!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.install!(arguments, guardian:, require_confirmation: true)
         guardian.ensure_can_create_theme!
-        ThemeManagementSupport.confirm!(arguments["confirm_external_code"])
+        ThemeManagementSupport.confirm!(arguments["confirm_external_code"]) if require_confirmation
         if %w[remote_url archive_data].count { |key| arguments.key?(key) } != 1 ||
              [arguments["remote_url"], arguments["archive_data"]].none?(&:present?)
           raise ToolError, I18n.t("mcp.errors.theme_install_source_required")
@@ -170,7 +179,9 @@ module DiscourseMcp
           if arguments["run_migrations"] == false
             raise ToolError, I18n.t("mcp.errors.theme_repository_migrations_required")
           end
-          ThemeManagementSupport.confirm!(arguments["confirm_run_migrations"])
+          if require_confirmation
+            ThemeManagementSupport.confirm!(arguments["confirm_run_migrations"])
+          end
           remote = arguments.fetch("remote_url").strip
           guardian.ensure_allowed_theme_repo_import!(remote)
           theme =
@@ -191,15 +202,19 @@ module DiscourseMcp
           if arguments["replace_theme_id"]
             existing = ThemeManagementSupport.find!(guardian, arguments["replace_theme_id"])
             raise Discourse::InvalidAccess if existing.system?
-            ThemeManagementSupport.confirm!(arguments["confirm_replace"])
-            ThemeManagementSupport.check_name!(existing, arguments["expected_name"])
+            if require_confirmation
+              ThemeManagementSupport.confirm!(arguments["confirm_replace"])
+              ThemeManagementSupport.check_name!(existing, arguments["expected_name"])
+            end
           end
           run_migrations = arguments.fetch("run_migrations", false)
           components = arguments.fetch("components", "none")
           if components != "none" && !run_migrations
             raise ToolError, I18n.t("mcp.errors.theme_component_migrations_required")
           end
-          ThemeManagementSupport.confirm!(arguments["confirm_run_migrations"]) if run_migrations
+          if require_confirmation && run_migrations
+            ThemeManagementSupport.confirm!(arguments["confirm_run_migrations"])
+          end
           theme =
             ThemeManagementSupport.with_file(arguments.fetch("archive_data")) do |file|
               RemoteTheme.update_zipped_theme(
@@ -215,10 +230,10 @@ module DiscourseMcp
             end
         end
         StaffActionLogger.new(guardian.user).log_theme_change(nil, theme)
-        ToolHelpers.text_and_structured(
+        {
           theme: ThemeManagementSupport.summary(theme),
           skipped_components: theme.skipped_child_components || [],
-        )
+        }
       rescue RemoteTheme::ImportError, ::Theme::SettingsMigrationError => error
         raise ToolError, error.message
       end
@@ -244,7 +259,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(sync!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.sync!(arguments, guardian:, require_confirmation: true)
         theme = ThemeManagementSupport.find!(guardian, arguments.fetch("theme_id"))
         remote = theme.remote_theme
         raise ToolError, I18n.t("mcp.errors.theme_not_remote") unless remote&.is_git?
@@ -254,21 +272,27 @@ module DiscourseMcp
           raise ToolError, I18n.t("mcp.errors.theme_remote_mismatch")
         end
         if arguments.fetch("action") == "update"
-          ThemeManagementSupport.confirm!(arguments["confirm_external_code"])
-          ThemeManagementSupport.confirm!(arguments["confirm_run_migrations"])
+          if require_confirmation
+            ThemeManagementSupport.confirm!(arguments["confirm_external_code"])
+            ThemeManagementSupport.confirm!(arguments["confirm_run_migrations"])
+          end
           original = ThemeSerializer.new(theme, root: false).to_json
-          remote.update_from_remote(raise_on_import_error: true, guardian:)
+          remote.update_from_remote(
+            raise_on_import_error: true,
+            guardian:,
+            sync_child_components: true,
+          )
           StaffActionLogger.new(guardian.user).log_theme_change(original, theme.reload)
         else
           remote.update_remote_version
         end
         raise ToolError, remote.last_error_text if remote.last_error_text.present?
-        ToolHelpers.text_and_structured(
+        {
           theme: ThemeManagementSupport.summary(theme.reload),
           local_version: remote.local_version,
           remote_version: remote.remote_version,
           skipped_components: remote.skipped_child_components,
-        )
+        }
       rescue RemoteTheme::ImportError, ::Theme::SettingsMigrationError => error
         raise ToolError, error.message
       end
@@ -288,7 +312,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(upload!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.upload!(arguments, guardian:)
         guardian.ensure_is_admin!
         raise Discourse::InvalidAccess if !::Theme.allowed_remote_theme_ids.nil?
         filename = arguments.fetch("filename")
@@ -301,7 +328,7 @@ module DiscourseMcp
             UploadCreator.new(file, filename, for_theme: true).create_for(guardian.user.id)
           end
         raise ToolError, upload.errors.full_messages.join(", ") if upload.errors.present?
-        ToolHelpers.text_and_structured(upload_id: upload.id, attached: false)
+        { upload_id: upload.id, attached: false }
       end
     end
 
@@ -327,13 +354,16 @@ module DiscourseMcp
         SchemaDefinition.object(name: SchemaDefinition.string, value: SchemaDefinition::ANY)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.update!(arguments, guardian:, require_confirmation: true)
         theme = ThemeManagementSupport.find!(guardian, arguments.fetch("theme_id"))
         name = arguments.fetch("name")
         setting = theme.settings[name.to_sym]
         raise Discourse::NotFound unless setting
         if arguments.fetch("operation") == "revert"
-          ThemeManagementSupport.confirm!(arguments["confirm"])
+          ThemeManagementSupport.confirm!(arguments["confirm"]) if require_confirmation
           if arguments.key?("value")
             raise ToolError, I18n.t("mcp.errors.theme_setting_value_invalid")
           end
@@ -360,7 +390,7 @@ module DiscourseMcp
         end
         ThemeSettingUpdater.update(guardian, theme, name, value)
         ThemeSupport.record_site_customization(theme, guardian.user)
-        ToolHelpers.text_and_structured(name:, value: theme.reload.cached_settings[name.to_sym])
+        { name:, value: theme.reload.cached_settings[name.to_sym] }
       rescue Discourse::NotFound
         raise ToolError, I18n.t("mcp.errors.theme_setting_not_found")
       rescue Discourse::InvalidParameters => error
@@ -394,7 +424,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.update!(arguments, guardian:, require_confirmation: true)
         guardian.ensure_is_admin!
         locale = arguments.fetch("locale")
         if I18n.available_locales.exclude?(locale.to_sym)
@@ -402,20 +435,22 @@ module DiscourseMcp
         end
         I18n.with_locale(locale) do
           theme = ThemeManagementSupport.find!(guardian, arguments.fetch("theme_id"))
-          ThemeManagementSupport.check_name!(theme, arguments.fetch("expected_name"))
+          if require_confirmation
+            ThemeManagementSupport.check_name!(theme, arguments.fetch("expected_name"))
+          end
           original = ThemeSerializer.new(theme, root: false).to_json
           ::Theme.transaction do
             ThemeTranslationUpdater.assign(guardian, theme, arguments.fetch("translations"))
             theme.save!
             StaffActionLogger.new(guardian.user).log_theme_change(original, theme)
           end
-          ToolHelpers.text_and_structured(
+          {
             locale:,
             translations:
               theme.reload.translations.map do |entry|
                 { key: entry.key, value: entry.value, default: entry.default }
               end,
-          )
+          }
         end
       rescue Discourse::NotFound
         raise ToolError, I18n.t("mcp.errors.theme_translation_not_found")

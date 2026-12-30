@@ -13,6 +13,7 @@ import {
   offset,
   type Padding,
   type Placement,
+  platform,
   shift,
   size,
   type Strategy,
@@ -122,6 +123,11 @@ export async function updatePosition(
   );
 
   content.dataset.strategy = options.strategy || "absolute";
+
+  // The positioning pass resolves off a promise, after the float's content has rendered and
+  // measured itself. Content that sizes itself from the float, such as a windowed list, would
+  // otherwise measure at the float's own width and correct itself a frame later.
+  matchTriggerSize(content.style, options, triggerWidth(trigger, content));
 
   const result = await computePosition(trigger, content, {
     // `options.placement` may be the `"center"` sentinel, but that path is handled
@@ -337,20 +343,47 @@ function buildMatchSizeMiddleware(options: PositioningOptions) {
   if (options.matchTriggerWidth || options.matchTriggerMinWidth) {
     return size({
       apply({ rects, elements }: SizeApplyState) {
-        const { style } = elements.floating;
-
-        if (options.matchTriggerWidth) {
-          matchWidth(style, "width", rects.reference.width);
-        }
-
-        if (options.matchTriggerMinWidth) {
-          matchWidth(style, "minWidth", rects.reference.width);
-        }
+        matchTriggerSize(
+          elements.floating.style,
+          options,
+          rects.reference.width
+        );
       },
     });
   }
 
   return null;
+}
+
+/** Applies the trigger's width to a float, as its `matchTriggerWidth` options ask. */
+function matchTriggerSize(
+  style: CSSStyleDeclaration,
+  options: PositioningOptions,
+  width: number
+) {
+  if (options.matchTriggerWidth) {
+    matchWidth(style, "width", width);
+  }
+
+  if (options.matchTriggerMinWidth) {
+    matchWidth(style, "minWidth", width);
+  }
+}
+
+/**
+ * The trigger's width as the positioning pass reads it: its rendered width, divided by the scale
+ * of the float's offset parent. Reading it the same way keeps the pass from writing a slightly
+ * different width afterwards.
+ */
+function triggerWidth(trigger: FloatKitTrigger, content: HTMLElement): number {
+  // floating-ui's DOM platform answers these synchronously. Its types allow promises because
+  // other platforms may need them.
+  const offsetParent = platform.getOffsetParent(content) as Element | Window;
+  const scale =
+    offsetParent instanceof HTMLElement
+      ? (platform.getScale(offsetParent) as { x: number }).x
+      : 1;
+  return trigger.getBoundingClientRect().width / scale;
 }
 
 /**
@@ -386,7 +419,6 @@ function buildConstrainHeightMiddleware(
 
   return size({
     apply({ availableHeight, elements }: SizeApplyState) {
-      const max = Math.max(50, (availableHeight ?? 0) - 4);
       const inner = elements.floating.querySelector<HTMLElement>(
         ".fk-d-menu__inner-content"
       );
@@ -394,17 +426,46 @@ function buildConstrainHeightMiddleware(
       const hideElement =
         options.minHeight && availableHeight < options.minHeight;
 
+      // The cap leaves exactly the room the flip measured. A float that fits its side but is
+      // cut anyway changes size while it is positioned, which raises a ResizeObserver loop.
       if (inner) {
+        const around =
+          elements.floating.offsetHeight -
+          inner.offsetHeight +
+          verticalBoxExtra(inner);
         inner.style.display = hideElement ? "none" : "";
-        Object.assign(inner.style, { maxHeight: `${max}px` });
+        Object.assign(inner.style, {
+          maxHeight: `${Math.max(50, availableHeight - around)}px`,
+        });
       } else {
+        const max = availableHeight - verticalBoxExtra(elements.floating);
         elements.floating.style.display = hideElement ? "none" : "";
         Object.assign(elements.floating.style, {
-          maxHeight: `${max}px`,
+          maxHeight: `${Math.max(50, max)}px`,
           overflow: "auto",
         });
       }
     },
     ...detectOverflowOptions,
   });
+}
+
+/**
+ * The padding and border that a `max-height` on the element leaves out: none under
+ * `box-sizing: border-box`.
+ *
+ * @param element - The element the cap is set on.
+ * @returns The vertical padding and border, in pixels.
+ */
+function verticalBoxExtra(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  if (style.boxSizing === "border-box") {
+    return 0;
+  }
+  return (
+    parseFloat(style.paddingTop) +
+    parseFloat(style.paddingBottom) +
+    parseFloat(style.borderTopWidth) +
+    parseFloat(style.borderBottomWidth)
+  );
 }

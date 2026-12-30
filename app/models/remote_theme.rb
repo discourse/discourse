@@ -321,7 +321,8 @@ class RemoteTheme < ActiveRecord::Base
     before_save: nil,
     raise_on_import_error: false,
     refresh_name_and_type: false,
-    guardian: nil
+    guardian: nil,
+    sync_child_components: false
   )
     cleanup = false
 
@@ -463,8 +464,9 @@ class RemoteTheme < ActiveRecord::Base
 
     if !skip_update
       self.remote_updated_at = Time.zone.now
-      self.remote_version = importer.version
-      self.local_version = importer.version
+      version = importer.version
+      self.remote_version = version
+      self.local_version = version
       self.local_compat_ref = self.remote_compat_ref = importer.compatibility_resolved_ref
       self.commits_behind = 0
     end
@@ -522,8 +524,12 @@ class RemoteTheme < ActiveRecord::Base
     # A new theme installed them when it was created. A child may need repository access of its own,
     # so failing to install one must not block finishing, nor hold the caller's transaction open.
     if was_placeholder && !new_theme && theme.errors.empty?
-      DB.after_commit do
+      if sync_child_components
         @skipped_child_components = theme.update_child_components(skip_failures: true)
+      else
+        DB.after_commit do
+          @skipped_child_components = theme.update_child_components(skip_failures: true)
+        end
       end
     end
 

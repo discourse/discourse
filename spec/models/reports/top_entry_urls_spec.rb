@@ -11,7 +11,9 @@ RSpec.describe Reports::TopEntryUrls do
     )
   end
 
-  it "ranks entry URLs and calculates percentages from all qualifying pageviews" do
+  it "ranks entry URLs and calculates percentages using only days with qualifying pageviews" do
+    SiteSetting.improved_crawler_detection = true
+
     Fabricate(
       :browser_pageview_entry_url_daily_rollup,
       date: start_date,
@@ -29,6 +31,20 @@ RSpec.describe Reports::TopEntryUrls do
       date: start_date,
       entry_url: "/faq",
       count: 2,
+    )
+    Fabricate(
+      :browser_pageview_entry_url_daily_rollup,
+      date: end_date,
+      entry_url: "/faq",
+      count: 4,
+      likely_crawler_count: 4,
+    )
+    Fabricate(
+      :browser_pageview_entry_url_daily_rollup,
+      date: end_date,
+      entry_url: "/latest",
+      count: 4,
+      likely_crawler_count: 4,
     )
 
     expect(Report.find("top_entry_urls", start_date:, end_date:).data).to eq(

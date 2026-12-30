@@ -152,7 +152,7 @@ task "topics:remap_titles", %i[old_string new_string] => [:environment] do |_, a
     count = 0
     matching_topics.find_each do |topic|
       old_title = topic.title
-      new_title = topic.title.gsub(old_string, new_string)
+      new_title = topic.title.gsub(old_string) { new_string }
 
       # Only update if there's an actual change
       if old_title != new_title

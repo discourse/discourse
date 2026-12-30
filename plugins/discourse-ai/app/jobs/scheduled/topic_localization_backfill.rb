@@ -10,10 +10,8 @@ module Jobs
 
       topic_title_llm =
         find_llm_model_for_agent(SiteSetting.ai_translation_topic_title_translator_agent)
-      post_raw_llm = find_llm_model_for_agent(SiteSetting.ai_translation_post_raw_translator_agent)
 
-      if (topic_title_llm && !LlmCreditAllocation.credits_available?(topic_title_llm)) ||
-           (post_raw_llm && !LlmCreditAllocation.credits_available?(post_raw_llm))
+      if topic_title_llm && !LlmCreditAllocation.credits_available?(topic_title_llm)
         Rails.logger.info(
           "Topic localization backfill skipped: insufficient credits. Will resume when credits reset.",
         )

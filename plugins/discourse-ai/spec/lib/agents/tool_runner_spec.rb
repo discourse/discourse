@@ -43,6 +43,22 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
       expect(result["result"]).to eq("hello world")
     end
 
+    it "accepts console calls" do
+      tool.update!(script: "function invoke() { console.log('hi'); return 1; }")
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+      expect(runner.invoke).to eq(1)
+    end
+
+    it "lets a script reuse the names of the framework's private helpers" do
+      tool.update!(script: <<~JS)
+        const toBytes = (value) => "mine: " + value;
+        function fromBytes(value) { return value; }
+        function invoke() { return [toBytes("a"), crypto.sha256Bytes(crypto.randomBytes(4)).length]; }
+      JS
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+      expect(runner.invoke).to eq(["mine: a", 32])
+    end
+
     it "exposes discourse.baseUrl" do
       tool.update!(script: "function invoke() { return { baseUrl: discourse.baseUrl }; }")
       runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
@@ -105,38 +121,69 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
   end
 
   describe "#eval_with_timeout" do
-    it "releases the watchdog promptly after script and attached callback errors" do
+    it "raises script, syntax and host function errors" do
       runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
-      runner.mini_racer_context.attach(
-        "failCallback",
-        -> { raise ArgumentError, "callback failed" },
-      )
-      threads = Thread.list
-      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       expect { runner.eval_with_timeout('throw new Error("script failed")') }.to raise_error(
-        MiniRacer::RuntimeError,
+        QuickRacer::RuntimeError,
         /script failed/,
       )
-      expect { runner.eval_with_timeout("function {") }.to raise_error(MiniRacer::ParseError)
-      expect { runner.eval_with_timeout("failCallback()") }.to raise_error(
-        ArgumentError,
-        "callback failed",
+      expect { runner.eval_with_timeout("function {") }.to raise_error(QuickRacer::ParseError)
+      expect { runner.eval_with_timeout("secrets.get('missing')") }.to raise_error(
+        QuickRacer::ScriptError,
       )
-
-      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).to be < 1
-      expect(Thread.list - threads).to be_empty
+      expect(
+        runner.eval_with_timeout("try { secrets.get('missing') } catch (e) { e.message }"),
+      ).to include("missing")
+      expect {
+        runner.eval_with_timeout(
+          "try { secrets.get('missing') } catch (e) {}; throw new Error('script failed')",
+        )
+      }.to raise_error(QuickRacer::RuntimeError, /script failed/)
       expect(runner.eval_with_timeout("1 + 1")).to eq(2)
     end
 
-    it "terminates runaway scripts and releases their watchdog" do
-      tool.update!(script: "function invoke() { while (true) {} }")
-      runner =
-        described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool, timeout: 10)
-      threads = Thread.list
+    it "raises a host function error that reaches the top of the script" do
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+      error = StandardError.new("")
+      runner.js_context.attach("explode", ->(*) { raise error })
 
-      expect(runner.invoke).to eq(error: "Script terminated due to timeout")
-      expect(Thread.list - threads).to be_empty
+      expect { runner.eval_with_timeout("explode()") }.to raise_error(error)
+    end
+
+    it "hides the message of an unexpected host function error from the script" do
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+      runner.js_context.attach("explode", ->(*) { raise "secret detail" })
+
+      expect(runner.eval_with_timeout("try { explode() } catch (e) { e.message }")).to eq(
+        "host function failed",
+      )
+    end
+
+    it "limits how often a script can call each host function" do
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+      count_calls = ->(call) { runner.eval_with_timeout(<<~JS) }
+          (() => {
+            let calls = 0;
+            try { while (true) { #{call}; calls++; } } catch (e) { return [calls, e.message]; }
+          })()
+        JS
+
+      expect(count_calls.call("crypto.sha256('x')")).to eq(
+        [500, "_crypto_sha256_hex was called more than 500 times"],
+      )
+      expect(count_calls.call("upload.getUrl('upload://missing')").first).to eq(500)
+      expect(count_calls.call("_discourse_set_custom_field('bogus', 1, 'k', 'v')").first).to eq(200)
+      expect(count_calls.call("index.getFile('missing')").first).to eq(50)
+    end
+
+    it "terminates runaway scripts when they run out of fuel and starts a new context" do
+      tool.update!(script: "function invoke() { while (true) {} }")
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+
+      stub_const(described_class, :FUEL, 100_000_000) do
+        expect(runner.invoke).to eq(error: "all fuel consumed by JavaScript")
+      end
       expect(runner.eval_with_timeout("1 + 1")).to eq(2)
     end
 
@@ -144,6 +191,42 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
       runner =
         described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool, timeout: 10)
       expect(runner.eval_with_timeout("sleep(50); 42")).to eq(42)
+    end
+
+    it "caps the total sleep time of a run" do
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+
+      stub_const(described_class, :MAX_TOTAL_SLEEP_MS, 30) do
+        expect(runner.eval_with_timeout(<<~JS)).to eq("Total sleep time cannot exceed 30ms per run")
+            sleep(20);
+            sleep(10);
+            try { sleep(1); } catch (e) { e.message }
+          JS
+      end
+    end
+
+    it "stops a script that keeps catching errors from attached functions once the timeout passes" do
+      runner =
+        described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool, timeout: 10)
+
+      expect { runner.eval_with_timeout(<<~JS) }.to raise_error(
+          while (true) {
+            try { secrets.get('missing') } catch (e) {}
+            for (let i = 0; i < 20000; i++) {}
+          }
+        JS
+        QuickRacer::ScriptTerminatedError,
+        /timeout/,
+      )
+    end
+  end
+
+  describe "#details" do
+    it "returns an empty string once the context is disposed" do
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+      runner.invoke
+      runner.js_context.dispose
+      expect(runner.details).to eq("")
     end
   end
 

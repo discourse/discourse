@@ -29,6 +29,12 @@ module DiscourseAi::ChatBotHelper
     end
   end
 
+  # a PM with only the system bot, which agent tools count as a private conversation
+  def private_conversation_context(user)
+    topic = Fabricate(:private_message_topic, user:, recipient: Discourse.system_user)
+    DiscourseAi::Agents::BotContext.new(user:, topic:, messages: [])
+  end
+
   def enable_legacy_discover
     SiteSetting.provider.save(:ai_discover_enabled, "t", SiteSetting.types[:bool])
     SiteSetting.refresh!

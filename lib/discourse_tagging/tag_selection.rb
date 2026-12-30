@@ -24,22 +24,33 @@ module DiscourseTagging
   # tags. We can check `selection.valid?` before moving the topic, then call
   # `selection.apply` on the same selection afterwards.
   class TagSelection
-    def initialize(topic:, guardian:, tags:, category: topic.category, append: false)
+    def initialize(
+      topic:,
+      guardian:,
+      tags:,
+      category: topic.category,
+      append: false,
+      current_tag_names: nil
+    )
       @topic = topic
       @guardian = guardian
       @category = category
       @input = tags
       @append = append
       @moving = category&.id != topic.category_id
+      @current_names = current_tag_names
+      @unresolved_id_count = 0
     end
 
     def submitted_tag_names
       @submitted_tag_names ||=
         begin
           names = DiscourseTagging.tags_for_saving(input_names, guardian) || []
+          kept_proposed = input_names.select { |name| current_names.include?(name) } - names
+          names += kept_proposed if kept_proposed.present?
           synonyms =
-            Tag
-              .where_name(names)
+            DiscourseTagging
+              .filter_visible(Tag.where_name(names), guardian)
               .where.not(target_tag_id: nil)
               .includes(:target_tag)
               .index_by(&:name)
@@ -48,7 +59,8 @@ module DiscourseTagging
     end
 
     def missing_parent_tags
-      @missing_parent_tags ||= Tag.where(id: parents_by_child.values.flatten).to_a
+      @missing_parent_tags ||=
+        Tag.where(id: parents_by_child.values.flatten.uniq & allowed_parent_ids.to_a).to_a
     end
 
     def resolved_tags
@@ -63,8 +75,8 @@ module DiscourseTagging
       return @valid if defined?(@valid)
 
       @valid =
-        permitted? && allowed_in_category? && valid_groups? && meets_requirements? &&
-          valid_selection?
+        permitted? && allowed_in_category? && valid_parent_tags? && valid_groups? &&
+          meets_requirements? && valid_selection?
     end
 
     def apply
@@ -91,20 +103,42 @@ module DiscourseTagging
     attr_reader :topic, :guardian, :category
 
     def input_names
-      return @input if @input.blank? || @input.first.is_a?(String)
+      @input_names ||= resolve_input_names
+    end
 
-      ids = @input.filter_map { |tag| tag[:id]&.to_i }
-      names = @input.filter_map { |tag| tag[:id].blank? && tag[:name].presence }
-      scope = @moving ? Tag.visible(guardian) : Tag
-      names + scope.where(id: ids).pluck(:name)
+    def unresolved_id_count
+      input_names
+      @unresolved_id_count
+    end
+
+    def resolve_input_names
+      return [] if @input.blank?
+      items = Array(@input)
+      return items if items.all?(String)
+
+      ids = []
+      names = []
+      items.each do |tag|
+        if tag.is_a?(String)
+          names << tag if tag.present?
+        elsif tag.is_a?(Hash) || tag.is_a?(ActionController::Parameters)
+          id = tag[:id].presence || tag["id"].presence
+          if id.is_a?(Integer) || (id.is_a?(String) && id.match?(/\A\d+\z/))
+            ids << id.to_i
+          elsif id.nil? && (name = tag[:name].presence || tag["name"].presence).is_a?(String)
+            names << name
+          end
+        end
+      end
+      return names if ids.empty?
+
+      visible_names = Tag.visible(guardian).where(id: ids).pluck(:name)
+      @unresolved_id_count = ids.uniq.size - visible_names.size
+      names + visible_names
     end
 
     def current_names
       @current_names ||= topic.tags.pluck(:name)
-    end
-
-    def hidden_names
-      @hidden_names ||= DiscourseTagging.hidden_tag_names(guardian)
     end
 
     def permitted?
@@ -113,15 +147,23 @@ module DiscourseTagging
         return false
       end
 
+      added = submitted_tag_names - current_names
+      unusable_count =
+        unresolved_id_count + DiscourseTagging.invisible_tag_names(added, guardian).size
+      if unusable_count > 0
+        topic.errors.add(:base, I18n.t("tags.forbidden.invalid", count: unusable_count))
+        return false
+      end
+
       readonly = DiscourseTagging.readonly_tag_names(guardian)
       readonly -= DiscourseTagging.permitted_tag_names(guardian) if readonly.present?
-      disallowed = (submitted_tag_names - current_names) & (readonly | hidden_names)
+      disallowed = added & readonly
       if disallowed.present?
         topic.errors.add(:base, I18n.t("tags.restricted_tag_disallowed", tag: disallowed.join(" ")))
         return false
       end
 
-      removed = (current_names - submitted_tag_names) & readonly
+      removed = (current_names - selected_names) & readonly
       if removed.present?
         topic.errors.add(
           :base,
@@ -145,9 +187,12 @@ module DiscourseTagging
       )
     end
 
+    def invisible_current_names
+      @invisible_current_names ||= DiscourseTagging.invisible_tag_names(current_names, guardian)
+    end
+
     def selected_names
-      @selected_names ||=
-        submitted_tag_names | (@append ? current_names : current_names & hidden_names)
+      @selected_names ||= submitted_tag_names | (@append ? current_names : invisible_current_names)
     end
 
     def existing_tags
@@ -184,17 +229,63 @@ module DiscourseTagging
       @parents_by_child ||= DiscourseTagging.missing_tag_parents(existing_tags.map(&:id), category:)
     end
 
-    def valid_groups?
-      unless DiscourseTagging.validate_one_tag_from_group_per_topic(
-               nil,
-               topic,
-               category,
-               existing_tags,
-             )
-        return false
-      end
-      return true if missing_parent_tags.empty?
+    def allowed_parent_ids
+      @allowed_parent_ids ||=
+        begin
+          parent_ids = parents_by_child.values.flatten.uniq
+          if parent_ids.empty?
+            Set.new
+          elsif guardian.is_admin?
+            Tag.where(id: parent_ids).pluck(:id).to_set
+          else
+            candidate_tags = Tag.where(id: parent_ids).to_a
+            existing_on_topic_ids =
+              candidate_tags.filter_map { |t| t.id if current_names.include?(t.name) }.to_set
+            visible_ids =
+              DiscourseTagging.visible_tags(guardian).where(id: parent_ids).pluck(:id).to_set
+            readonly = DiscourseTagging.readonly_tag_names(guardian)
+            readonly -= DiscourseTagging.permitted_tag_names(guardian) if readonly.present?
+            restricted_to =
+              DiscourseTagging.restricted_category_ids_by_tag_name(candidate_tags.map(&:name))
 
+            candidate_tags.each_with_object(existing_on_topic_ids.dup) do |tag, allowed|
+              next if visible_ids.exclude?(tag.id)
+              next if readonly.include?(tag.name)
+              if restricted_to.key?(tag.name) &&
+                   (category.blank? || !restricted_to[tag.name].include?(category.id))
+                next
+              end
+              allowed << tag.id
+            end
+          end
+        end
+    end
+
+    def valid_parent_tags?
+      return true if parents_by_child.empty?
+
+      tags_by_id = existing_tags.index_by(&:id)
+      blocked =
+        parents_by_child.filter_map do |child_id, parent_ids|
+          tag = tags_by_id[child_id]
+          next if tag.nil? || (!@moving && current_names.include?(tag.name))
+          tag.name if (parent_ids & allowed_parent_ids.to_a).empty?
+        end
+      return true if blocked.empty?
+
+      visible_blocked =
+        DiscourseTagging.filter_visible(Tag.where(name: blocked), guardian).pluck(:name)
+      msg =
+        if visible_blocked.size == blocked.size
+          I18n.t("tags.restricted_tag_disallowed", tag: blocked.join(" "))
+        else
+          I18n.t("tags.forbidden.invalid", count: blocked.size)
+        end
+      topic.errors.add(:base, msg)
+      false
+    end
+
+    def valid_groups?
       conflicts =
         DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
           nil,
@@ -210,10 +301,10 @@ module DiscourseTagging
         parent_ids.each { |parent_id| children[parent_id] = tags_by_id.fetch(child_id).name }
       end
       conflicts.each_value do |tags|
-        conflicting_names = tags.map { |tag| children.fetch(tag.id, tag.name) }.uniq.sort
+        conflicting_names = tags.map { |tag| children.fetch(tag.id, tag.name) }
         topic.errors.add(
           :base,
-          I18n.t("tags.limited_to_one_tag_from_group", tags: conflicting_names.join(", ")),
+          DiscourseTagging.limited_to_one_tag_from_group_error(conflicting_names, guardian),
         )
       end
       false

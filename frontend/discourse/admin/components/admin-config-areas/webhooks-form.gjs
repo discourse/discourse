@@ -13,6 +13,8 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasWebhookForm extends Component {
@@ -143,13 +145,10 @@ export default class AdminConfigAreasWebhookForm extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.contentTypes as |contentType|}}
-                      <select.Option
-                        @value={{contentType.id}}
-                      >{{contentType.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.contentTypes}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 <form.Field
@@ -217,10 +216,24 @@ export default class AdminConfigAreasWebhookForm extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <CategorySelector
-                      @categories={{field.value}}
-                      @onChange={{field.set}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectCategory
+                        @describedBy={{field.describedBy}}
+                        @disabled={{field.disabled}}
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @multiple={{true}}
+                        @onChange={{field.set}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      <CategorySelector
+                        @categories={{field.value}}
+                        @onChange={{field.set}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 
@@ -253,11 +266,29 @@ export default class AdminConfigAreasWebhookForm extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <GroupSelector
-                      @groupFinder={{this.webhook.groupFinder}}
-                      @groupNames={{field.value}}
-                      @onChange={{field.set}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectGroup
+                        @describedBy={{field.describedBy}}
+                        @disabled={{field.disabled}}
+                        @emit="names"
+                        @everyone={{false}}
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @multiple={{true}}
+                        @onChange={{field.set}}
+                        @pseudogroups={{false}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      <GroupSelector
+                        @groupFinder={{this.webhook.groupFinder}}
+                        @groupNames={{field.value}}
+                        @onChange={{field.set}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 

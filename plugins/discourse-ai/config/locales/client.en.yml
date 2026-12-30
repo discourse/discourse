@@ -367,10 +367,26 @@ en:
           one: "Apply %{count} suggestion"
           other: "Apply %{count} suggestions"
         refresh: "Refresh"
+        rescan:
+          title:
+            one: "%{count} suggestion needs updating"
+            other: "%{count} suggestions need updating"
+          description: "Some actions are no longer available. Re-scan all affected items."
+          action: "Re-scan"
+          confirm:
+            one: "Re-scan %{count} item with an unavailable action? This may use AI credits. No moderation actions will be applied."
+            other: "Re-scan %{count} items with unavailable actions across the entire queue? This may use AI credits. No moderation actions will be applied."
+          running: "Re-scanning suggestions with unavailable actions…"
+          running_progress: "Re-scanning suggestions with unavailable actions: %{done} of %{total} done. You can leave this page."
+          deferred:
+            one: "AI couldn’t update %{count} suggestion. You can retry it after a 10-minute delay."
+            other: "AI couldn’t update %{count} suggestions. You can retry them after a 10-minute delay."
+        eligible_only: "Eligible only"
         select_all: "Select eligible on this page"
         select_item: "Select review item %{id}"
         open_item: "Open review item %{id}"
         none: "There are no matching pending review items."
+        none_eligible: "No matching items are eligible for bulk actions."
         user_conflict: "Conflicting actions selected for %{users}."
         confirm:
           one: "Apply the suggested action to %{count} review item?"
@@ -410,7 +426,6 @@ en:
           one: "%{scanned} of %{count} item scanned"
           other: "%{scanned} of %{count} items scanned"
         all: "All"
-        in_filter: "In filter:"
         scan_remaining: "Scan remaining"
         pause_scan: "Pause scan"
         instructions: "AI instructions"
@@ -433,7 +448,7 @@ en:
           rescan_uncertain:
             one: "Re-scan %{count} uncertain item"
             other: "Re-scan %{count} uncertain items"
-          rescan_description: "Uses the model when you save. No actions are applied."
+          rescan_description: "Uses the AI model when you save and may consume credits. No moderation actions are applied."
           rescan_failed: "Settings saved, but the re-scan could not start."
           saved_and_rescanning: "Saved. Re-scanning uncertain items."
       copied: "Copied"
@@ -795,6 +810,7 @@ en:
         select_option: "Select an option..."
 
       layout:
+        label: "Layout"
         table: "Table"
         card: "Card"
 
@@ -1117,6 +1133,7 @@ en:
         unattributed: "Unattributed"
         search_placeholder: "Search by @username or ID (e.g. @user1 topic:123 log:45)"
         feature_placeholder: "Feature name"
+        filter_by_feature: "Filter by “%{feature}”"
         time: "Time"
         when: "When"
         outcome: "Outcome"
@@ -1453,6 +1470,7 @@ en:
           mcp_group_count: "%{name}, %{count} of %{total} tools selected"
           mcp_group_ratio: "%{count} / %{total}"
           mcp_tool_unavailable: "The MCP server currently does not list this tool."
+          tool_unavailable: "Not available on this site right now. The agent does not use it until it is available again."
           mcp_use_server: "Use this server’s tools when available"
           mcp_no_tools: "The server currently lists no tools."
           mcp_server_assigned: "Assigned"
@@ -1908,9 +1926,34 @@ en:
           open_filter: "Open in /filter"
           ranking: "Top concepts"
           empty: "No concept activity matches these filters."
-          zoom_in: "Zoom in (or hold Ctrl / ⌘ and scroll)"
-          zoom_out: "Zoom out (or hold Ctrl / ⌘ and scroll)"
-          fit: "Fit to screen"
+          all_concepts: "All concepts"
+          back_to_ranking: "Top concepts"
+          filter_placeholder: "Filter concepts…"
+          zoom_into_group: "Zoom into %{name}"
+          zoom_in_group: "Zoom in"
+          concepts_count:
+            one: "%{count} concept"
+            other: "%{count} concepts"
+          percent: "%{value}%"
+          sentiment: "Sentiment"
+          summary_views:
+            one: "%{formatted_number} logged-in view"
+            other: "%{formatted_number} logged-in views"
+          summary_post_reads:
+            one: "%{formatted_number} post read"
+            other: "%{formatted_number} post reads"
+          summary_posts:
+            one: "%{formatted_number} post"
+            other: "%{formatted_number} posts"
+          summary_topics:
+            one: "%{formatted_number} topic"
+            other: "%{formatted_number} topics"
+          summary_positive: "%{percent}% positive"
+          summary_neutral: "%{percent}% neutral"
+          summary_negative: "%{percent}% negative"
+          no_matches: 'No concepts match "%{query}".'
+          tooltip_hint: "Click to inspect"
+          tooltip_branch_hint: "Click to inspect · Double-click to zoom"
         hierarchy:
           heading: "Hierarchy"
           lineage_label: "Parent concepts"
@@ -2815,6 +2858,14 @@ en:
           show_all_matching: "Show all matching topics"
       user_preferences:
         empty: "There are no relevant settings available at this time"
+      command_center:
+        group: "AI"
+        new_conversation: "New AI conversation"
+        new_conversation_with_agent: "New AI conversation with agent"
+        conversation_subtitle: "AI conversation"
+        ask_ai: "Ask AI about \"%{query}\""
+        summarize_topic: "Summarize topic with AI"
+        summarize_chat: "Summarize chat channel with AI"
     review:
       statuses:
         approved_tool_action:

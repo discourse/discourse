@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 describe "Admin Customize Form Templates" do
+  with_select_controls(false)
+
   let(:form_template_page) { PageObjects::Pages::FormTemplate.new }
   let(:structure_editor) do
     PageObjects::Components::CodeEditor.new(".form-templates__structure-editor")
   end
   let(:output_editor) { PageObjects::Components::CodeEditor.new(".form-templates__output-editor") }
+  let(:toasts) { PageObjects::Components::Toasts.new }
 
   fab!(:admin)
   fab!(:form_template)
@@ -19,7 +22,7 @@ describe "Admin Customize Form Templates" do
   describe "when visiting the page to customize form templates" do
     before { category.update!(form_template_ids: [form_template.id]) }
 
-    it "shows the template, the categories using it, and its structure and preview" do
+    it "shows the template, previews it, navigates to edit, and deletes it from the view modal" do
       form_template_page.visit
 
       expect(form_template_page).to have_form_template_table
@@ -31,56 +34,49 @@ describe "Admin Customize Form Templates" do
 
       form_template_page.click_toggle_preview
       expect(form_template_page).to have_input_field("input")
-    end
 
-    context "when using the view template modal" do
-      it "opens the edit page from the edit button" do
-        form_template_page.visit
-        form_template_page.click_view_form_template
-        form_template_page.find(".d-modal__footer .btn-primary").click
-        expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
-      end
+      form_template_page.find(".d-modal__footer .btn-primary").click
+      expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
 
-      it "deletes the form template from the delete button" do
-        form_template_page.visit
-        original_template_name = form_template.name
-        form_template_page.click_view_form_template
-        form_template_page.find(".d-modal__footer .btn-danger").click
-        form_template_page.find(".dialog-footer .btn-primary").click
+      form_template_page.visit
+      original_template_name = form_template.name
+      form_template_page.click_view_form_template
+      form_template_page.find(".d-modal__footer .btn-danger").click
+      form_template_page.find(".dialog-footer .btn-primary").click
 
-        expect(form_template_page).to have_no_form_template(original_template_name)
-      end
+      expect(form_template_page).to have_no_form_template(original_template_name)
     end
   end
 
   describe "when visiting the page to edit a form template" do
-    it "omits partial tags from output template autocomplete" do
+    it "prefills form data, filters output autocomplete, and saves a new name and output template" do
       visit("/admin/customize/form-templates/#{form_template.id}")
+      expect(form_template_page).to have_name_value(form_template.name)
+      expect(structure_editor).to have_value(form_template.template)
 
       suggestions = output_editor.completions_for("{% ")
       expect(suggestions).to include("assign")
       expect(suggestions).not_to include("include", "render")
-    end
 
-    it "saves and reloads an output template" do
-      visit("/admin/customize/form-templates/#{form_template.id}")
       output = "## Report\n{{ answers.name }}"
       output_editor.set_input(output)
+      form_template_page.type_in_template_name("Renamed template")
       form_template_page.click_save_button
-      expect(form_template_page).to have_form_template(form_template.name)
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+      expect(form_template_page).to have_header_title("Renamed template")
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(output_editor).to have_value(output)
-    end
-
-    it "prefills the form data" do
-      visit("/admin/customize/form-templates/#{form_template.id}")
-      expect(form_template_page).to have_name_value(form_template.name)
-      expect(structure_editor).to have_value(form_template.template)
     end
   end
 
   describe "when visiting the page to create a new form template" do
-    it "keeps Save and Preview disabled until the form is complete, then lets the admin preview and save" do
+    it "keeps Save and Preview disabled until complete, renders every input type in preview, and saves" do
+      tag1 = Fabricate(:tag)
+      tag2 = Fabricate(:tag)
+      tag3 = Fabricate(:tag)
+      tag_group = Fabricate(:tag_group, tags: [tag1, tag2, tag3])
+
       form_template_page.visit_new
 
       expect(form_template_page).to have_save_button_with_state(disabled: true)
@@ -95,44 +91,6 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_save_button_with_state(disabled: false)
       expect(form_template_page).to have_preview_button_with_state(disabled: false)
 
-      structure_editor.type_input("\n  id: name")
-
-      form_template_page.click_preview_button
-      expect(form_template_page).to have_preview_modal
-      expect(form_template_page).to have_input_field("input")
-
-      PageObjects::Modals::Base.new.close
-      expect(form_template_page).to have_no_preview_modal
-
-      form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
-      expect(form_template_page).to have_form_template_table
-      expect(form_template_page).to have_form_template(sample_name)
-    end
-
-    it "shows the validation options and lets the admin save without previewing" do
-      form_template_page.visit_new
-      form_template_page.click_validations_button
-      expect(form_template_page).to have_validations_modal
-      PageObjects::Modals::Base.new.close
-      expect(PageObjects::Modals::Base.new).to be_closed
-
-      sample_name = "My First Template"
-      form_template_page.type_in_template_name(sample_name)
-      structure_editor.type_input("- type: input\n  id: name")
-      form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
-      expect(form_template_page).to have_form_template_table
-      expect(form_template_page).to have_form_template(sample_name)
-    end
-
-    it "renders every input type in the preview" do
-      tag1 = Fabricate(:tag)
-      tag2 = Fabricate(:tag)
-      tag3 = Fabricate(:tag)
-      tag_group = Fabricate(:tag_group, tags: [tag1, tag2, tag3])
-      form_template_page.visit_new
-      form_template_page.type_in_template_name("New Template")
       template = <<~YAML
         - type: input
           id: i1
@@ -151,8 +109,9 @@ describe "Admin Customize Form Templates" do
           tag_group: "#{tag_group.name}"
       YAML
 
-      structure_editor.type_input(template)
+      structure_editor.set_input(template)
       form_template_page.click_preview_button
+      expect(form_template_page).to have_preview_modal
 
       YAML
         .safe_load(template)
@@ -161,11 +120,24 @@ describe "Admin Customize Form Templates" do
         end
 
       tag_group.tags.each { |tag| expect(form_template_page).to have_tag_chooser_tag(tag) }
+
+      PageObjects::Modals::Base.new.close
+      expect(form_template_page).to have_no_preview_modal
+
+      form_template_page.click_save_button
+      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(form_template_page).to have_name_value(sample_name)
     end
 
-    it "inserts checkbox, short-answer, and long-answer fields" do
+    it "shows validations, quick-inserts all field snippets, and saves without previewing" do
       form_template_page.visit_new
-      form_template_page.type_in_template_name("New Template")
+      form_template_page.click_validations_button
+      expect(form_template_page).to have_validations_modal
+      PageObjects::Modals::Base.new.close
+      expect(PageObjects::Modals::Base.new).to be_closed
+
+      sample_name = "My First Template"
+      form_template_page.type_in_template_name(sample_name)
 
       {
         "checkbox" => <<~YAML.chomp,
@@ -194,18 +166,6 @@ describe "Admin Customize Form Templates" do
             validations:
               # enter validations here
         YAML
-      }.each do |field_type, snippet|
-        structure_editor.set_input("")
-        form_template_page.click_quick_insert(field_type)
-        expect(structure_editor).to have_value_including(snippet)
-      end
-    end
-
-    it "inserts dropdown, upload, and multiple-choice fields" do
-      form_template_page.visit_new
-      form_template_page.type_in_template_name("New Template")
-
-      {
         "dropdown" => <<~YAML.chomp,
           - type: dropdown
             id: enter-id-here
@@ -247,6 +207,11 @@ describe "Admin Customize Form Templates" do
         form_template_page.click_quick_insert(field_type)
         expect(structure_editor).to have_value_including(snippet)
       end
+
+      structure_editor.set_input("- type: input\n  id: name")
+      form_template_page.click_save_button
+      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(form_template_page).to have_name_value(sample_name)
     end
   end
 
@@ -288,7 +253,7 @@ describe "Admin Customize Form Templates" do
       expect(translations_page).to have_translation("Device", "Plateforme")
 
       form_template_page.visit_edit(bug_report)
-      structure_editor.set_input(bug_report.reload.template.sub("[PC]", "[Mac]"))
+      structure_editor.set_input(bug_report.reload.template.sub("[PC]", "[Mac, Linux]"))
       form_template_page.click_save_button
       expect(dialog).to have_content(
         I18n.t(
@@ -298,7 +263,12 @@ describe "Admin Customize Form Templates" do
         ),
       )
       dialog.click_yes
-      expect(page).to have_current_path("/admin/customize/form-templates")
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/admin/customize/form-templates/#{bug_report.id}")
+      form_template_page.click_translate_tab
+      expect(page).to have_current_path(
+        "/admin/customize/form-templates/#{bug_report.id}/translations",
+      )
     end
   end
 end

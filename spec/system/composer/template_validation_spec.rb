@@ -69,49 +69,13 @@ describe "Composer Form Template Validations" do
     sign_in user
   end
 
-  context "when user is using preview" do
-    context "when user is typing" do
-      it "shows the cooked form if the user doesn't fill the required field first" do
-        category_page.visit(category_with_template)
-        category_page.new_topic_button.click
-
-        composer.fill_title(topic_title)
-        textarea = find("textarea")
-        message = "This is a test message!"
-
-        textarea.fill_in(with: message)
-
-        expect(composer).to have_no_form_template_field_error(
-          I18n.t("js.form_templates.errors.value_missing.default"),
-        )
-
-        preview = find(".d-editor-preview")
-        expect(preview).to have_content(message)
-      end
-    end
-  end
-
-  it "shows an asterisk on the label of the required fields" do
+  it "validates required, email type, min length, preview, inline layout, and stale error clearing" do
     category_page.visit(category_with_template)
     category_page.new_topic_button.click
+
     expect(composer).to have_form_template_field_required_indicator("input")
-  end
 
-  it "shows an error when a required input is not filled in" do
-    category_page.visit(category_with_template)
-    category_page.new_topic_button.click
-    composer.fill_title(topic_title)
     composer.create
-    expect(composer).to have_form_template_field_error(
-      I18n.t("js.form_templates.errors.value_missing.default"),
-    )
-  end
-
-  it "shows the title and required field errors together" do
-    category_page.visit(category_with_template)
-    category_page.new_topic_button.click
-    composer.create
-
     expect(composer).to have_form_template_field_error(
       I18n.t("js.form_templates.errors.value_missing.default"),
     )
@@ -119,13 +83,6 @@ describe "Composer Form Template Validations" do
       ".title-input .popup-tip",
       text: I18n.t("js.composer.error.title_missing"),
     )
-  end
-
-  it "shows one inline error below the required input until the user fills it in" do
-    category_page.visit(category_with_template)
-    category_page.new_topic_button.click
-    composer.fill_title(topic_title)
-    composer.create
 
     field = composer.form_template_field("input")
     error = field.find(".form-template-field__error")
@@ -136,15 +93,41 @@ describe "Composer Form Template Validations" do
     ).to eq(true)
     expect(field).to have_css("input[aria-invalid='true'][aria-describedby='#{error[:id]}']")
 
+    composer.fill_title(topic_title)
     composer.create
     expect(field).to have_css(".form-template-field__error", count: 1, visible: :all)
+
+    composer.fill_form_template_field("input", "Bruce Wayne")
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.type_mismatch.email"),
+    )
+
+    composer.fill_form_template_field("input", "b@b.com")
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.too_short", count: 10),
+    )
 
     composer.fill_form_template_field("input", "bruce@example.com")
     expect(field).to have_no_css(".form-template-field__error", visible: :all)
     expect(field).to have_css("input[aria-invalid='false']:not([aria-describedby])")
-  end
 
-  it "clears a stale field error on the next submission without a field event" do
+    category_page.visit(category_with_template)
+    category_page.new_topic_button.click
+    composer.fill_title(topic_title)
+    textarea = find("textarea")
+    message = "This is a test message!"
+    textarea.fill_in(with: message)
+
+    expect(composer).to have_no_form_template_field_error(
+      I18n.t("js.form_templates.errors.value_missing.default"),
+    )
+    expect(find(".d-editor-preview")).to have_content(message)
+
+    composer.create
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.value_missing.default"),
+    )
+
     category_page.visit(category_with_template)
     category_page.new_topic_button.click
     composer.create
@@ -164,7 +147,7 @@ describe "Composer Form Template Validations" do
     expect(field).to have_css("input[aria-invalid='false']:not([aria-describedby])")
   end
 
-  it "shows an error until the user checks a required checkbox" do
+  it "validates required checkboxes, required uploads, and pattern constraints" do
     form_template_with_checkbox =
       Fabricate(:form_template, name: "Checkbox Required", template: <<~YAML)
           - type: checkbox
@@ -174,44 +157,8 @@ describe "Composer Form Template Validations" do
             validations:
               required: true
         YAML
-    category = Fabricate(:category, form_template_ids: [form_template_with_checkbox.id])
+    checkbox_category = Fabricate(:category, form_template_ids: [form_template_with_checkbox.id])
 
-    category_page.visit(category)
-    category_page.new_topic_button.click
-    composer.fill_title(topic_title)
-    composer.create
-
-    expect(composer).to have_form_template_field_error(
-      I18n.t("js.form_templates.errors.value_missing.checkbox"),
-    )
-    field = composer.form_template_field("checkbox")
-    field.find("input").check
-    expect(field).to have_no_css(".form-template-field__error", visible: :all)
-  end
-
-  it "shows an error when an input filled doesn't satisfy the type expected" do
-    category_page.visit(category_with_template)
-    category_page.new_topic_button.click
-    composer.fill_title(topic_title)
-    composer.create
-    composer.fill_form_template_field("input", "Bruce Wayne")
-    expect(composer).to have_form_template_field_error(
-      I18n.t("js.form_templates.errors.type_mismatch.email"),
-    )
-  end
-
-  it "shows an error when an input doesn't satisfy the min length expected" do
-    category_page.visit(category_with_template)
-    category_page.new_topic_button.click
-    composer.fill_title(topic_title)
-    composer.create
-    composer.fill_form_template_field("input", "b@b.com")
-    expect(composer).to have_form_template_field_error(
-      I18n.t("js.form_templates.errors.too_short", count: 10),
-    )
-  end
-
-  it "shows an error when a required upload field has no file" do
     form_template_with_upload =
       Fabricate(
         :form_template,
@@ -226,7 +173,7 @@ describe "Composer Form Template Validations" do
           validations:
             required: true),
       )
-    category =
+    upload_category =
       Fabricate(
         :category,
         name: "Uploads",
@@ -234,7 +181,19 @@ describe "Composer Form Template Validations" do
         form_template_ids: [form_template_with_upload.id],
       )
 
-    category_page.visit(category)
+    category_page.visit(checkbox_category)
+    category_page.new_topic_button.click
+    composer.fill_title(topic_title)
+    composer.create
+
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.value_missing.checkbox"),
+    )
+    field = composer.form_template_field("checkbox")
+    field.find("input").check
+    expect(field).to have_no_css(".form-template-field__error", visible: :all)
+
+    category_page.visit(upload_category)
     category_page.new_topic_button.click
     composer.fill_title(topic_title)
     composer.create
@@ -242,9 +201,7 @@ describe "Composer Form Template Validations" do
     expect(composer).to have_form_template_field_error(
       I18n.t("js.form_templates.errors.value_missing.default"),
     )
-  end
 
-  it "shows an error when an input doesn't satisfy the requested pattern" do
     category_page.visit(category_with_template_2)
     category_page.new_topic_button.click
     composer.fill_title(topic_title)

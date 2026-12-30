@@ -62,9 +62,15 @@ class FormTemplateLocalization < ActiveRecord::Base
     self.translations = updated
   end
 
-  # Keeps only entries for texts the source template still has.
-  def prune(items)
-    kept = items.filter_map { |item| [item, entry(item)] if entry(item) }
+  # Keeps only entries for texts the source template still has. A renamed choice
+  # keeps its entry with the old source, so the editor asks for a review.
+  def prune(items, renames = {})
+    kept =
+      items.filter_map do |item|
+        previous = renames[[item.field_id, item.choice]] if item.choice?
+        entry = entry(item) || (entry(item.with(choice: previous)) if previous)
+        [item, entry] if entry
+      end
     self.translations = {}
     kept.each { |item, entry| store(item, text: entry["text"], source: entry["source"]) }
   end

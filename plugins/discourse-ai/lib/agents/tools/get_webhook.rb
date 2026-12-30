@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetWebhook < McpTool
+        prepend PrivateConversationOnly
+
         MCP_IDENTIFIER = "discourse_get_webhook"
 
         def self.signature
@@ -21,7 +23,7 @@ module DiscourseAi
 
         def invoke
           # only the requester can authorize this, never the bot's own account
-          mcp_operation.read!(mcp_arguments, guardian: Guardian.new(context.user))
+          mcp_operation.read!(mcp_arguments, guardian: context.user.guardian)
         rescue Discourse::InvalidAccess
           error_response(I18n.t("discourse_ai.ai_bot.webhooks.errors.not_allowed"))
         rescue DiscourseMcp::ToolError => e

@@ -843,7 +843,9 @@ RSpec.describe FinalDestination do
       end
 
       it "returns true if the host is in allowed_internal_hosts" do
-        SiteSetting.allowed_internal_hosts = %w[minio.local discoursetest.minio.local].join("|")
+        GlobalSetting.stubs(:allowed_internal_hosts).returns(
+          %w[minio.local discoursetest.minio.local].join("|"),
+        )
         expect(fd("http://discoursetest.minio.local:9000").validate_uri_format).to eq(true)
       end
     end
@@ -868,6 +870,48 @@ RSpec.describe FinalDestination do
       fd_stub_request(:head, "https://wikipedia.com/image2.png")
 
       fd("http://wikipedia.com/image2.png").resolve
+    end
+
+    it "does not cache HTTPS lookups across different hosts in #resolve" do
+      fd_stub_request(:head, "http://eviltrout.com/image.png").to_return(
+        status: 302,
+        body: "",
+        headers: {
+          location: "https://wikipedia.com/image.png",
+        },
+      )
+      fd_stub_request(:head, "https://wikipedia.com/image.png")
+      http_request = fd_stub_request(:head, "http://wikipedia.com/image2.png")
+
+      expect(fd("http://eviltrout.com/image.png").resolve.to_s).to eq(
+        "https://wikipedia.com/image.png",
+      )
+      expect(FinalDestination.is_https_domain?("wikipedia.com")).to eq(false)
+      expect(fd("http://wikipedia.com/image2.png").resolve.to_s).to eq(
+        "http://wikipedia.com/image2.png",
+      )
+      expect(http_request).to have_been_requested
+    end
+
+    it "does not cache HTTPS lookups across different hosts in #get" do
+      fd_stub_request(:get, "http://eviltrout.com/image.png").to_return(
+        status: 302,
+        body: "",
+        headers: {
+          location: "https://wikipedia.com/image.png",
+        },
+      )
+      fd_stub_request(:get, "https://wikipedia.com/image.png").to_return(status: 200, body: "ok")
+      http_request =
+        fd_stub_request(:get, "http://wikipedia.com/image2.png").to_return(
+          status: 200,
+          body: "http",
+        )
+
+      expect(fd("http://eviltrout.com/image.png").get {}).to eq("https://wikipedia.com/image.png")
+      expect(FinalDestination.is_https_domain?("wikipedia.com")).to eq(false)
+      expect(fd("http://wikipedia.com/image2.png").get {}).to eq("http://wikipedia.com/image2.png")
+      expect(http_request).to have_been_requested
     end
   end
 

@@ -6,7 +6,6 @@ import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-ar
 import DMenu from "discourse/float-kit/components/d-menu";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import { escapeExpression } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
@@ -22,7 +21,7 @@ export default class LiveRoomList extends Component {
   async endCall(room) {
     await this.dialog.yesNoConfirm({
       message: i18n("live.admin.end_call.confirm", {
-        name: escapeExpression(room.name),
+        name: room.name,
       }),
       didConfirm: async () => {
         try {
@@ -43,7 +42,7 @@ export default class LiveRoomList extends Component {
 
     await this.dialog.deleteConfirm({
       message: i18n("live.admin.destroy_room.confirm", {
-        name: escapeExpression(room.name),
+        name: room.name,
       }),
       didConfirm: async () => {
         try {

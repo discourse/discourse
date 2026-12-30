@@ -8,6 +8,7 @@ module DiscourseTopicVoting
 
     before_create :unarchive_votes
     before_destroy :archive_votes
+    after_destroy :reset_voting_cache
     after_save :reset_voting_cache
 
     def unarchive_votes

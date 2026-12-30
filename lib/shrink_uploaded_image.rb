@@ -194,21 +194,26 @@ class ShrinkUploadedImage
   private
 
   def transform_post(post, upload_before, upload_after)
-    post.raw.gsub!(
-      %r{upload://#{upload_before.base62_sha1}(\.#{upload_before.extension})?}i,
-      upload_after.short_url,
-    )
-    post.raw.gsub!(
-      Discourse.store.cdn_url(upload_before.url),
-      Discourse.store.cdn_url(upload_after.url),
-    )
-    post.raw.gsub!(
-      "#{Discourse.base_url}#{upload_before.short_path}",
-      "#{Discourse.base_url}#{upload_after.short_path}",
-    )
+    post
+      .raw
+      .gsub!(%r{upload://#{upload_before.base62_sha1}(\.#{upload_before.extension})?}i) do
+        upload_after.short_url
+      end
+    post
+      .raw
+      .gsub!(Discourse.store.cdn_url(upload_before.url)) do
+        Discourse.store.cdn_url(upload_after.url)
+      end
+    post
+      .raw
+      .gsub!("#{Discourse.base_url}#{upload_before.short_path}") do
+        "#{Discourse.base_url}#{upload_after.short_path}"
+      end
 
     if SiteSetting.enable_s3_uploads
-      post.raw.gsub!(Discourse.store.url_for(upload_before), Discourse.store.url_for(upload_after))
+      post
+        .raw
+        .gsub!(Discourse.store.url_for(upload_before)) { Discourse.store.url_for(upload_after) }
 
       path = SiteSetting.Upload.s3_upload_bucket.split("/", 2)[1]
       post
@@ -218,10 +223,11 @@ class ShrinkUploadedImage
         ) { "![#{$~[:alt]}|#{$~[:width]}x#{$~[:height]}](#{upload_after.short_url})" }
     end
 
-    post.raw.gsub!(
-      %r{!\[(.*?)\]\(/uploads/.+?/#{upload_before.sha1}(\.#{upload_before.extension})?\)}i,
-      "![\\1](#{upload_after.short_url})",
-    )
+    post
+      .raw
+      .gsub!(
+        %r{!\[(.*?)\]\(/uploads/.+?/#{upload_before.sha1}(\.#{upload_before.extension})?\)}i,
+      ) { "![#{Regexp.last_match(1)}](#{upload_after.short_url})" }
   end
 
   def log(*args)

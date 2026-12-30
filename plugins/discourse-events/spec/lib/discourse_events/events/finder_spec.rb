@@ -473,4 +473,27 @@ describe DiscourseEvents::Events::Finder do
       end
     end
   end
+
+  describe "by no_tags" do
+    before { SiteSetting.tagging_enabled = true }
+
+    it "includes events carrying only hidden tags" do
+      hidden_tag = Fabricate(:tag, name: "event-hidden-tag")
+      visible_tag = Fabricate(:tag, name: "event-visible-tag")
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [hidden_tag],
+      )
+      hidden_event =
+        Fabricate(:event, post: Fabricate(:post, topic: Fabricate(:topic, tags: [hidden_tag])))
+      Fabricate(:event, post: Fabricate(:post, topic: Fabricate(:topic, tags: [visible_tag])))
+
+      results = finder.search(current_user, { no_tags: true })
+
+      expect(results).to contain_exactly(hidden_event)
+    end
+  end
 end

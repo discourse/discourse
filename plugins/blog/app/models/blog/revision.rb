@@ -62,7 +62,7 @@ module ::Blog
         else
           author.avatar_template
         end
-      UrlHelper.absolute(template.gsub("{size}", size.to_s))
+      UrlHelper.absolute(template.gsub("{size}") { size.to_s })
     end
 
     def self.image_url_for(upload)

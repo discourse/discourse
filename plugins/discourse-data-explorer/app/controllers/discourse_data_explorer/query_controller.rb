@@ -106,7 +106,8 @@ module DiscourseDataExplorer
     end
 
     def groups
-      render json: Group.all.select(:id, :name).as_json(only: %i[id name]), root: false
+      render json: Group.all.select(:id, :name, :full_name).as_json(only: %i[id name full_name]),
+             root: false
     end
 
     def tags

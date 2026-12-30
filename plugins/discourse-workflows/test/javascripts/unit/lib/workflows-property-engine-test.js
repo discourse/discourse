@@ -335,6 +335,12 @@ module("Unit | Utility | workflows property engine", function () {
       "Custom (Cron)"
     );
     assert.strictEqual(
+      propertyOptionLabel("trigger:form", "field_type", {
+        value: "hiddenField",
+      }),
+      "Hidden field"
+    );
+    assert.strictEqual(
       propertyOptionLabel("trigger:post_edited", "trust_levels", {
         value: "0",
         label_key: "trust_levels.names.newuser",

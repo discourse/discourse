@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -12,12 +13,16 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { bind } from "discourse/lib/decorators";
 import getURL from "discourse/lib/get-url";
+import highlightSearch from "discourse/lib/highlight-search";
 import discourseLater from "discourse/lib/later";
 import {
   applyBehaviorTransformer,
   applyValueTransformer,
 } from "discourse/lib/transformer";
-import { updateUserStatusOnMention } from "discourse/lib/update-user-status-on-mention";
+import {
+  destroyUserStatusOnMentions,
+  updateUserStatusOnMention,
+} from "discourse/lib/update-user-status-on-mention";
 import isZoomed from "discourse/lib/zoom-check";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -51,6 +56,7 @@ export default class ChatMessage extends Component {
   @service modal;
   @service interactedChatMessage;
 
+  @tracked highlightTerm;
   @tracked isActive = false;
 
   toggleCheckIfPossible = modifier((element) => {
@@ -80,6 +86,11 @@ export default class ChatMessage extends Component {
       }
     };
   });
+
+  constructor() {
+    super(...arguments);
+    this.highlightTerm = this.args.highlightTerm ?? null;
+  }
 
   get pane() {
     return this.threadContext ? this.chatThreadPane : this.chatChannelPane;
@@ -334,8 +345,12 @@ export default class ChatMessage extends Component {
   @action
   refreshStatusOnMentions() {
     schedule("afterRender", () => {
+      if (this.isDestroying || !this.messageContainer) {
+        return;
+      }
+
       this.args.message.mentionedUsers.forEach((user) => {
-        const href = `/u/${user.username.toLowerCase()}`;
+        const href = getURL(`/u/${user.username.toLowerCase()}`);
         const mentions = this.messageContainer.querySelectorAll(
           `a.mention[href="${href}"]`
         );
@@ -388,9 +403,20 @@ export default class ChatMessage extends Component {
     });
   }
 
+  @action
+  updateHighlightTerm(_element, [term = null]) {
+    if (term !== this.highlightTerm) {
+      this.highlightTerm = term;
+    }
+  }
+
   @bind
-  decorateCookedMessage(element, helper) {
-    this.messageContainer = element.closest(".chat-confirmation") || element;
+  decorateCookedMessage(element, helper, decorateArgs) {
+    const nextContainer = element.closest(".chat-confirmation") || element;
+    if (this.messageContainer && this.messageContainer !== nextContainer) {
+      destroyUserStatusOnMentions(this.messageContainer);
+    }
+    this.messageContainer = nextContainer;
     this.initMentionedUsers();
     applyBehaviorTransformer(
       "chat-message-decorate",
@@ -402,6 +428,9 @@ export default class ChatMessage extends Component {
         channel: this.args.message.channel,
       }
     );
+    highlightSearch(element, decorateArgs?.highlightTerm, {
+      defaultClassName: true,
+    });
   }
 
   @action
@@ -615,6 +644,11 @@ export default class ChatMessage extends Component {
       user.statusManager.stopTrackingStatus();
       user.off("status-changed", this, "refreshStatusOnMentions");
     });
+
+    if (this.messageContainer) {
+      destroyUserStatusOnMentions(this.messageContainer);
+      this.messageContainer = null;
+    }
   }
 
   @bind
@@ -699,6 +733,7 @@ export default class ChatMessage extends Component {
         data-id={{@message.id}}
         data-thread-id={{@message.thread.id}}
         ...attributes
+        {{didUpdate this.updateHighlightTerm @highlightTerm}}
         {{willDestroy this.willDestroyMessage}}
         {{on "focusin" this.onFocusIn passive=true}}
         {{on "focusout" this.onFocusOut passive=true}}
@@ -777,6 +812,7 @@ export default class ChatMessage extends Component {
                   <ChatMessageText
                     @cooked={{@message.cooked}}
                     @decorate={{this.decorateCookedMessage}}
+                    @decorateArgs={{hash highlightTerm=this.highlightTerm}}
                     @edited={{@message.edited}}
                     @uploads={{@message.uploads}}
                   />

@@ -3,7 +3,6 @@ import fontScale from "../components/sections/atoms/01-font-scale.gjs";
 import buttons from "../components/sections/atoms/02-buttons.gjs";
 import colors from "../components/sections/atoms/03-colors.gjs";
 import icons from "../components/sections/atoms/04-icons.gjs";
-import forms from "../components/sections/atoms/05-forms.gjs";
 import spinners from "../components/sections/atoms/06-spinners.gjs";
 import otp from "../components/sections/atoms/07-otp.gjs";
 import dateTimeInputs from "../components/sections/atoms/08-date-time-inputs.gjs";
@@ -29,6 +28,7 @@ import postMenu from "../components/sections/molecules/post-menu.gjs";
 import reorderableList from "../components/sections/molecules/reorderable-list.gjs";
 import rovingFocus from "../components/sections/molecules/roving-focus.gjs";
 import segmentedControl from "../components/sections/molecules/segmented-control.gjs";
+import select from "../components/sections/molecules/select.gjs";
 import signupCta from "../components/sections/molecules/signup-cta.gjs";
 import tabs from "../components/sections/molecules/tabs.gjs";
 import toasts from "../components/sections/molecules/toasts.gjs";
@@ -46,6 +46,7 @@ import topicList from "../components/sections/organisms/05-topic-list.gjs";
 import basicTopicList from "../components/sections/organisms/basic-topic-list.gjs";
 import categoriesList from "../components/sections/organisms/categories-list.gjs";
 import dockedComposer from "../components/sections/organisms/docked-composer.gjs";
+import forms from "../components/sections/organisms/forms.gjs";
 import modal from "../components/sections/organisms/modal.gjs";
 import moreTopics from "../components/sections/organisms/more-topics.gjs";
 import navigation from "../components/sections/organisms/navigation.gjs";
@@ -64,12 +65,6 @@ const SECTIONS = [
   { component: buttons, category: "atoms", id: "buttons", priority: 2 },
   { component: colors, category: "atoms", id: "colors", priority: 3 },
   { component: icons, category: "atoms", id: "icons", priority: 4 },
-  {
-    component: forms,
-    category: "atoms",
-    id: "forms",
-    priority: 5,
-  },
   { component: spinners, category: "atoms", id: "spinners", priority: 6 },
   { component: otp, category: "atoms", id: "otp", priority: 7 },
   { component: dateTimeInputs, category: "atoms", id: "date-time-inputs" },
@@ -96,6 +91,7 @@ const SECTIONS = [
   },
   { component: postMenu, category: "molecules", id: "post-menu" },
   { component: rovingFocus, category: "molecules", id: "roving-focus" },
+  { component: select, category: "molecules", id: "select" },
   { component: tooltips, category: "molecules", id: "tooltips" },
   { component: menus, category: "molecules", id: "menus" },
   { component: contextMenu, category: "molecules", id: "context-menu" },
@@ -143,6 +139,7 @@ const SECTIONS = [
   { component: basicTopicList, category: "organisms", id: "basic-topic-list" },
   { component: categoriesList, category: "organisms", id: "categories-list" },
   { component: dockedComposer, category: "organisms", id: "docked-composer" },
+  { component: forms, category: "organisms", id: "forms" },
   { component: modal, category: "organisms", id: "modal" },
   { component: navigation, category: "organisms", id: "navigation" },
   { component: siteHeader, category: "organisms", id: "site-header" },

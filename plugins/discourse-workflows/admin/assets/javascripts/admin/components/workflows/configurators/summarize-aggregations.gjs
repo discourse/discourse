@@ -105,13 +105,12 @@ export default class SummarizeAggregations extends Component {
             @type="select"
             as |field|
           >
-            <field.Control @includeNone={{false}} as |select|>
-              {{#each this.aggregationOptions key="value" as |choice|}}
-                <select.Option @value={{choice.value}}>
-                  {{choice.label}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @includeNone={{false}}
+              @labelField="label"
+              @options={{this.aggregationOptions}}
+              @valueField="value"
+            />
           </row.object.Field>
 
           {{#if (isVisible (this.fieldSchema "field") row.item)}}
@@ -153,13 +152,13 @@ export default class SummarizeAggregations extends Component {
               @type="select"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.separatorOptions key="value" as |choice|}}
-                  <select.Option @value={{choice.value}}>
-                    {{choice.label}}
-                  </select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @includeNone={{false}}
+                @labelField="label"
+                @options={{this.separatorOptions}}
+                @valueField="value"
+                @variant="static"
+              />
             </row.object.Field>
           </div>
         {{/if}}

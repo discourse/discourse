@@ -7,6 +7,7 @@ import {
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Topic - Set Slow Mode", function (needs) {
@@ -90,5 +91,35 @@ acceptance("Topic - Set Slow Mode", function (needs) {
     assert
       .dom(".slow-mode-notice")
       .exists("updates topic view with returned banner immediately");
+  });
+
+  test("limits replies to the picked groups with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    updateCurrentUser({ moderator: true });
+    await visit("/t/internationalization-localization");
+    await click(".toggle-admin-menu");
+    await click(".topic-admin-slow-mode button");
+    await click(".slow-mode-modal__limit-groups-toggle");
+
+    const groups = dSelect(".slow-mode-modal__reveal .d-select");
+    assert
+      .dSelect(".slow-mode-modal__reveal .d-select")
+      .hasAccessibleName(i18n("topic.slow_mode_update.limit_groups_title"));
+
+    await groups.open();
+    assert
+      .dSelect(".slow-mode-modal__reveal .d-select")
+      .hasOption(11)
+      .hasNoOption(0, "everyone can't be limited to")
+      .hasNoOption(4, "nor anonymous users")
+      .hasNoOption(5, "nor logged in users");
+
+    await groups.select(11);
+    await click(".slow-mode-modal__submit");
+
+    assert.true(
+      lastSlowModeRequest.includes("allowed_group_ids%5B%5D=11"),
+      "sends selected allowed group id"
+    );
   });
 });
