@@ -10,6 +10,7 @@ module ::Documentation
           [
             Documentation::AgentTools::ReadDocumentationIndex,
             Documentation::AgentTools::ListUnindexedDocumentationTopics,
+            Documentation::AgentTools::EditDocumentationIndex,
           ],
           plugin:,
         )

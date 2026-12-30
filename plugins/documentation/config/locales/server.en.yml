@@ -55,6 +55,7 @@ en:
       catalog_names:
         read_documentation_index: "Read documentation index"
         list_unindexed_documentation_topics: "List unindexed documentation topics"
+        edit_documentation_index: "Edit documentation index"
     ai_bot:
       tool_options:
         discourse_documentation_index_read:
@@ -64,12 +65,15 @@ en:
       tool_summary:
         discourse_documentation_index_read: "Read documentation index"
         discourse_documentation_index_list_unindexed_topics: "List unindexed documentation topics"
+        discourse_documentation_index_patch: "Edit documentation index"
       tool_help:
         discourse_documentation_index_read: "Read a category's documentation sidebar"
         discourse_documentation_index_list_unindexed_topics: "List a category's topics that are missing from its documentation sidebar"
+        discourse_documentation_index_patch: "Apply an edit to a category's documentation sidebar"
       tool_description:
         discourse_documentation_index_read: "Read the documentation sidebar of category %{category_id}"
         discourse_documentation_index_list_unindexed_topics: "Listed unindexed topics in category %{category_id}"
+        discourse_documentation_index_patch: "Apply %{operation} to documentation sidebar of category %{category_id}"
 
   mcp_tools:
     index_page_structured: "The documentation index page is in the structured result."
