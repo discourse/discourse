@@ -110,14 +110,28 @@ class PushNotificationPusher
   end
 
   def self.subscriptions(user)
+<<<<<<< refs/backport/target
     user.push_subscriptions.order(id: :desc).limit(MAX_SUBSCRIPTIONS_PER_USER)
+=======
+    user
+      .push_subscriptions
+      .with_unexpired_login
+      .within_size_limit
+      .order(id: :desc)
+      .limit(MAX_SUBSCRIPTIONS_PER_USER)
+>>>>>>> refs/backport/source
   end
 
   def self.clear_subscriptions(user)
     user.push_subscriptions.clear
   end
 
+<<<<<<< refs/backport/target
   def self.subscribe(user, push_params, send_confirmation)
+=======
+  def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:)
+    raise Discourse::InvalidParameters.new(:subscription) if !valid_subscription?(push_params)
+>>>>>>> refs/backport/source
     return if revoked_endpoint?(push_params[:endpoint])
 
     data = push_params.to_json
@@ -160,6 +174,15 @@ class PushNotificationPusher
   # Keeps the newest subscriptions so the most recently registered browsers still
   # receive pushes, since users have no UI to manage older ones.
   def self.prune_subscriptions(user)
+<<<<<<< refs/backport/target
+=======
+    subscriptions = user.push_subscriptions
+    subscriptions.oversized.delete_all
+    live_login =
+      UserAuthToken.unexpired.where("user_auth_tokens.id = push_subscriptions.user_auth_token_id")
+    subscriptions.where.not(user_auth_token_id: nil).where.not(live_login.arel.exists).delete_all
+
+>>>>>>> refs/backport/source
     untrusted_kept = 0
     total_kept = 0
 
@@ -182,7 +205,14 @@ class PushNotificationPusher
   end
 
   def self.unsubscribe(user, subscription)
+    return if !valid_subscription?(subscription)
+
     PushSubscription.where(user: user, data: subscription.to_json).delete_all
+  end
+
+  def self.valid_subscription?(push_params)
+    values = [push_params[:endpoint], *push_params[:keys]&.values]
+    values.all?(String) && values.sum(&:bytesize) <= PushSubscription::MAX_DATA_BYTES
   end
 
   def self.get_badge
@@ -295,4 +325,5 @@ class PushNotificationPusher
   private_class_method :prune_subscriptions
   private_class_method :endpoint_host
   private_class_method :revoked_endpoint?
+  private_class_method :valid_subscription?
 end
