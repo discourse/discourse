@@ -1000,12 +1000,10 @@ class PostRevisor
   def alert_users(old_raw)
     return if @editor.id == Discourse::SYSTEM_USER_ID || @opts[:skip_post_alert]
 
-    added_mentions =
-      if old_raw == @post.raw
-        []
-      else
-        @post.raw_mentions - PostAnalyzer.new(old_raw, @post.topic_id).raw_mentions
-      end
+    added_mentions = old_raw == @post.raw ? [] : @post.raw_mentions
+    if added_mentions.present?
+      added_mentions -= PostAnalyzer.new(old_raw, @post.topic_id).raw_mentions
+    end
 
     Jobs.enqueue(
       :post_alert,

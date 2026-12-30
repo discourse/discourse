@@ -256,8 +256,7 @@ module DiscourseNarrativeBot
     end
 
     def bot_mentioned?
-      @bot_mentioned ||=
-        PostAnalyzer.new(@post.raw, @post.topic_id).raw_mentions.include?(discobot_username)
+      @bot_mentioned ||= @post.cooked_mentions.include?(discobot_username)
     end
 
     def public_reply?

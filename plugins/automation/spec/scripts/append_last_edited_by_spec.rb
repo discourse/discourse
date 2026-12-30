@@ -65,4 +65,17 @@ describe "AppendLastEditedBy" do
       ).to be_truthy
     end
   end
+
+  it "does not notify the user named in the footer" do
+    SiteSetting.discourse_automation_enabled = true
+    automation.update!(trigger: DiscourseAutomation::Triggers::AFTER_POST_COOK)
+    PostRevisor.new(post).revise!(moderator, raw: "this is a post with an edit")
+    post.rebake!
+    expect(post.reload.mentions).to eq([moderator.username_lower])
+
+    expect { PostAlerter.new.after_save_post(post, editor_id: post.user_id) }.not_to change(
+      moderator.notifications,
+      :count,
+    )
+  end
 end

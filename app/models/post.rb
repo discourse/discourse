@@ -1417,6 +1417,13 @@ class Post < ActiveRecord::Base
     PrettyText.extract_mentions(Nokogiri::HTML5.fragment(cooked))
   end
 
+  # Leaves out quotes and oneboxes like `raw_mentions`, but reads the saved HTML.
+  def cooked_mentions
+    return raw_mentions if cooked.blank? || cook_method != Post.cook_methods[:regular]
+
+    PrettyText.extract_mentions(PostStripper.strip(Nokogiri::HTML5.fragment(cooked)))
+  end
+
   def embedded_media_limit(writer)
     return if writer.staff?
     return 0 if !writer.guardian.can_embed_media?

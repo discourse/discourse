@@ -999,6 +999,56 @@ RSpec.describe PostAlerter do
       expect(evil_trout.notifications.last.notification_type).to eq(Notification.types[:mentioned])
     end
 
+    it "reads mentions from the saved HTML, outside quotes and oneboxes" do
+      post = Fabricate(:post, user: user, raw: <<~MD)
+        Hello @eviltrout
+
+        [quote="someone"]
+        @codinghorror
+        [/quote]
+      MD
+      post.update_columns(
+        cooked:
+          "#{post.cooked}<aside class='onebox'><a class='mention'>@#{walterwhite.username}</a></aside>",
+      )
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      PostAlerter.post_created(Post.find(post.id))
+
+      expect(Notification.where(post_number: post.post_number, topic_id: post.topic_id)).to(
+        contain_exactly(
+          have_attributes(
+            user_id: evil_trout.id,
+            notification_type: Notification.types[:mentioned],
+          ),
+        ),
+      )
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
+    # `process_post` can still be working on the previous raw when an edit is saved
+    it "notifies about an added mention when the saved HTML is stale" do
+      post = Fabricate(:post, user: user, raw: "Hello @eviltrout")
+      post.update_columns(cooked: "<p>Hello</p>")
+
+      expect {
+        PostAlerter.new.after_save_post(post, added_mentions: ["eviltrout"])
+      }.to add_notification(evil_trout, :mentioned)
+    end
+
+    # `EmailCook` does not link mentions
+    it "notifies a user mentioned in an email post" do
+      post =
+        Fabricate(
+          :post,
+          user: user,
+          raw: "[plaintext]\nHello @eviltrout\n[/plaintext]",
+          cook_method: Post.cook_methods[:email],
+        )
+
+      expect { PostAlerter.post_created(post) }.to add_notification(evil_trout, :mentioned)
+    end
+
     it "doesn't notify the user who created the topic in regular mode" do
       topic.notify_regular!(user)
       mention_post
