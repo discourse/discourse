@@ -145,6 +145,10 @@ export default class ToolbarPopupMenuOptions extends Component {
         ? i18n(content.title)
         : labelText;
 
+    if (labelText && shortcutKeys && title === labelText) {
+      return;
+    }
+
     if (labelText || !shortcutKeys || !this.capabilities.hasKeyboard) {
       return title;
     }
@@ -165,7 +169,11 @@ export default class ToolbarPopupMenuOptions extends Component {
       @onRegisterApi={{this.onRegisterApi}}
       @onShow={{@onOpen}}
       @placement="bottom"
-      @triggerClass={{dConcatClass "toolbar__button" @class}}
+      @triggerClass={{dConcatClass
+        "toolbar__button"
+        @class
+        (if @active "--active")
+      }}
     >
       <:trigger>
         {{dIcon (this.getIcon this.args)}}
