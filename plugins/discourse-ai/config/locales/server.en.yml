@@ -504,6 +504,8 @@ en:
         get_report: "Get report"
         list_site_settings: "List site settings"
         list_user_accounts: "List user accounts"
+        create_user_account: "Create user account"
+        manage_user_activation: "Manage user activation"
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
@@ -1320,6 +1322,8 @@ en:
         discourse_get_report: "Get report"
         discourse_list_site_settings: "List site settings"
         discourse_list_users: "List user accounts"
+        discourse_create_user: "Create user"
+        discourse_manage_user_activation: "Manage user activation"
         discourse_source_version: "Get source version"
         discourse_read_source: "Read source"
         discourse_search_source: "Search source"
@@ -1454,6 +1458,8 @@ en:
         discourse_get_report: "Read one admin report, with dates and filters"
         discourse_list_site_settings: "List site settings and their values, with secrets masked"
         discourse_list_users: "List user accounts for staff"
+        discourse_create_user: "Create a user account as an administrator"
+        discourse_manage_user_activation: "Activate, approve, or deactivate a user account"
         discourse_source_version: "Report this site's Discourse version and Git revision"
         discourse_read_source: "Read a source file in this site's Discourse checkout"
         discourse_search_source: "Find text in this site's Discourse source files"
@@ -1605,6 +1611,8 @@ en:
         discourse_get_report: "Read the %{report_type} report"
         discourse_list_site_settings: "Listed the site settings"
         discourse_list_users: "Listed user accounts"
+        discourse_create_user: "Create user '%{username}'"
+        discourse_manage_user_activation: "Run '%{action}' on user '%{username}'"
         discourse_source_version: "Checked the site's Discourse version"
         discourse_read_source: "Read the source file %{path}"
         discourse_search_source: "Searched the source for '%{query}'"
@@ -1936,6 +1944,12 @@ en:
       list_user_accounts:
         errors:
           not_allowed: "Only staff can list user accounts."
+      create_user_account:
+        errors:
+          not_allowed: "Only administrators can create user accounts."
+      manage_user_activation:
+        errors:
+          not_allowed: "Only staff can manage user activation."
       source:
         errors:
           not_allowed: "Only administrators can read the site's source code."

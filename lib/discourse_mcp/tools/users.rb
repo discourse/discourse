@@ -182,7 +182,70 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = UserCreator.create(request_context.guardian, arguments)
+        ToolHelpers.text_and_structured(create!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        guardian.ensure_is_admin!
+
+        if (error = UserCreator.registration_error(invite_code: arguments["invite_code"]))
+          raise ToolError, I18n.t(error)
+        end
+
+        candidate = User.new
+        field_error =
+          UserCreator.assign_signup_fields(candidate, signup_only: false) do |field|
+            UserCreator.clean_custom_field_values(
+              field,
+              arguments.dig("user_fields", field.id.to_s),
+            )
+          end
+        raise ToolError, candidate.errors.full_messages.to_sentence if field_error
+
+        if arguments["upload_id"].present?
+          upload = Upload.find_by(id: arguments["upload_id"])
+          if !upload ||
+               (
+                 upload.user_id != guardian.user.id &&
+                   !UserUpload.exists?(upload_id: upload.id, user_id: guardian.user.id)
+               )
+            raise ToolError, I18n.t("mcp.errors.upload_not_found")
+          end
+        end
+
+        email = Email.downcase(arguments.fetch("email"))
+        password = arguments.fetch("password")
+        raise ToolError, User.new.errors.full_message(:password, :blank) if password.blank?
+
+        staged_user = User.where(staged: true).find_by_email(email)
+        if staged_user
+          staged_user.assign_attributes(
+            staged: false,
+            username: arguments.fetch("username"),
+            name: arguments.fetch("name"),
+            password:,
+          )
+          candidate = staged_user
+        else
+          candidate.assign_attributes(
+            email:,
+            username: arguments.fetch("username"),
+            name: arguments.fetch("name"),
+            password:,
+          )
+        end
+        candidate.password_required!
+        if !candidate.valid?
+          raise ToolError,
+                candidate.errors.full_messages.to_sentence.presence ||
+                  I18n.t("mcp.errors.user_create_failed")
+        end
+
+        nil
+      end
+
+      def self.create!(arguments, guardian:)
+        user = UserCreator.create(guardian, arguments)
         if !user.persisted? || user.errors.present?
           message =
             user.errors.full_messages.to_sentence.presence ||
@@ -190,7 +253,7 @@ module DiscourseMcp
           raise ToolError, message
         end
 
-        ToolHelpers.text_and_structured(
+        {
           created: true,
           user_id: user.id,
           username: user.username,
@@ -199,7 +262,7 @@ module DiscourseMcp
           active: user.active?,
           approved: user.approved?,
           avatar_updated: arguments["upload_id"].present?,
-        )
+        }
       rescue UserCreator::UploadNotFound
         raise ToolError, I18n.t("mcp.errors.upload_not_found")
       end
@@ -227,6 +290,35 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(manage!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        guardian.ensure_is_staff!
+        user = User.find_by_username(arguments.fetch("username"))
+        raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
+
+        case arguments.fetch("action")
+        when "activate"
+          guardian.ensure_can_activate!(user)
+        when "approve"
+          guardian.ensure_can_approve!(user)
+        when "activate_and_approve"
+          guardian.ensure_can_activate!(user)
+          raise Discourse::InvalidAccess if user.approved?
+        when "deactivate"
+          guardian.ensure_can_deactivate!(user)
+          if ReviewableUser.pending.exists?(target: user)
+            raise ToolError, I18n.t("mcp.errors.user_deactivation_pending_review")
+          end
+        else
+          raise ToolError, I18n.t("mcp.errors.invalid_arguments")
+        end
+
+        user
+      end
+
+      def self.manage!(arguments, guardian:, log_context: "MCP user activation")
         user = User.find_by_username(arguments.fetch("username"))
         raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
 
@@ -234,30 +326,32 @@ module DiscourseMcp
         completed_actions = action == "activate_and_approve" ? %w[activate approve] : [action]
         User.transaction do
           completed_actions.each do |completed_action|
-            perform_action(completed_action, request_context.guardian, user)
+            perform_action(completed_action, guardian, user, log_context:)
           end
         end
         user.reload
-        ToolHelpers.text_and_structured(
+        {
           success: true,
           username: user.username,
           requested_action: action,
           completed_actions:,
           active: user.active?,
           approved: user.approved?,
-        )
+        }
       rescue UserDeactivator::PendingReview
         raise ToolError, I18n.t("mcp.errors.user_deactivation_pending_review")
       end
 
-      def self.perform_action(action, guardian, user)
+      def self.perform_action(action, guardian, user, log_context:)
         case action
         when "activate"
           UserActivator.activate(guardian, user)
         when "approve"
           UserApprover.approve(guardian, user)
         when "deactivate"
-          UserDeactivator.deactivate(guardian, user, context: { context: "MCP user activation" })
+          UserDeactivator.deactivate(guardian, user, context: { context: log_context })
+        else
+          raise ToolError, I18n.t("mcp.errors.invalid_arguments")
         end
       end
       private_class_method :perform_action
