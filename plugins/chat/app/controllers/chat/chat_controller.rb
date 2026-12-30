@@ -7,6 +7,7 @@ module Chat
                   except: %i[respond set_user_chat_status dismiss_retention_reminder rebake]
 
     DIRECTORY_PAGE_SIZE = Chat::ChannelFetcher::MAX_PUBLIC_CHANNEL_RESULTS
+    MAX_QUOTED_MESSAGES = 200
 
     def respond
       raise ApplicationController::RenderEmpty if !use_crawler_layout? || current_user
@@ -99,15 +100,19 @@ module Chat
     end
 
     def quote_messages
-      params.require(:message_ids)
+      message_ids = params.permit(message_ids: [])[:message_ids]
 
-      message_ids = params[:message_ids].map(&:to_i)
+      if message_ids.blank? || message_ids.size > MAX_QUOTED_MESSAGES
+        raise Discourse::InvalidParameters.new(:message_ids)
+      end
+
       markdown =
         Chat::TranscriptService.new(
           @chat_channel,
           current_user,
-          messages_or_ids: message_ids,
+          messages_or_ids: message_ids.map(&:to_i),
           opts: {
+            expand_thread: true,
             nested_transcripts: true,
           },
         ).generate_markdown
