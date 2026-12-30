@@ -1,3 +1,4 @@
+import { waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -5,7 +6,9 @@ import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
 import {
   registerCommandCenterAction,
   registerCommandCenterProvider,
+  registerCommandCenterUserLink,
 } from "discourse/lib/command-center/registry";
+import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
@@ -14,20 +17,23 @@ import {
   resetCustomCategoryLockIcon,
   resetCustomCategorySectionLinkPrefix,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
-import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
 import { resetTransformers } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 import { resetUserSearchCache } from "discourse/lib/user-search";
 import Category from "discourse/models/category";
 import { addNavItem, clearNavItems } from "discourse/models/nav-item";
+import Topic from "discourse/models/topic";
 import {
   buildContext,
   executeItem,
   filterStaleAsyncItems,
   getAsyncItems,
   getRecentItems,
+  getSubMenuItems,
   getSyncItems,
   groupItems,
+  recordSelection,
+  sanitizeItem,
 } from "discourse/static/command-center/engine";
 import { MATCH_TIER } from "discourse/static/command-center/fuzzy-match";
 import {
@@ -41,7 +47,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import I18n from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 function makeItem(id, label, group, extra = {}) {
   return { id, label, group, ...extra };
@@ -82,7 +88,7 @@ module("Unit | Service | command-center", function (hooks) {
       .removeKeys((key) => key.includes("command-center-recents"));
   });
 
-  test("lazily loads runtime bundle and refuses to open for anonymous users", async function (assert) {
+  test("lazily loads runtime bundle and allows anonymous open unless login_required is enabled", async function (assert) {
     const commandCenter = this.owner.lookup("service:command-center");
     const runtime = await commandCenter.loadRuntime();
 
@@ -103,15 +109,30 @@ module("Unit | Service | command-center", function (hooks) {
     this.owner.unregister("service:current-user");
     this.owner.register("service:current-user", null, { instantiate: false });
 
-    const result = await commandCenter.open();
+    siteSettings.login_required = true;
+    const blockedResult = await commandCenter.open();
     assert.strictEqual(
-      result,
+      blockedResult,
       null,
-      "returns null when currentUser is not logged in"
+      "returns null when anonymous on a login_required site"
     );
     assert.false(
       commandCenter.isOpen,
-      "keeps command center closed for anonymous users"
+      "keeps command center closed for anonymous users when login_required is true"
+    );
+
+    siteSettings.login_required = false;
+    const openPromise = commandCenter.open();
+    await waitUntil(() => commandCenter.isOpen);
+    assert.true(
+      commandCenter.isOpen,
+      "opens command center for anonymous users when login_required is false"
+    );
+    await commandCenter.close();
+    await openPromise;
+    assert.false(
+      commandCenter.isOpen,
+      "closes command center cleanly for anonymous users"
     );
   });
 
@@ -203,6 +224,25 @@ module("Unit | Service | command-center", function (hooks) {
       "includes extra registered nav bar items"
     );
     assert.true(
+      getSyncItems({ query: "", context })
+        .filter((item) => item.group === "navigation")
+        .every((item) => item.subtitle === undefined),
+      "omits subtitles from navigation items"
+    );
+    assert.strictEqual(
+      matchesFor("custom tab").find(
+        (item) => item.id === "nav:extra:custom-nav"
+      )?.subtitle,
+      undefined,
+      "omits subtitle from extra nav bar items"
+    );
+    assert.strictEqual(
+      matchesFor("everything").find((item) => item.id === "sidebar:Everything")
+        ?.subtitle,
+      undefined,
+      "omits subtitle from sidebar navigation items"
+    );
+    assert.true(
       matchesFor("support").some(
         (item) => item.id === "category:1" && item.color === "0088CC"
       ),
@@ -231,6 +271,53 @@ module("Unit | Service | command-center", function (hooks) {
     assert.true(
       matchesFor("hot", anonContext).some((item) => item.id === "nav:hot"),
       "keeps anonymous-allowed top menu items for visitors"
+    );
+  });
+
+  test("only offers plugin user shortcuts visible to the current user", function (assert) {
+    withPluginApi((api) => {
+      api.registerCommandCenterUserLink("activity", {
+        name: "custom-activity",
+        route: "userActivity.custom",
+        label: "user.activity_stream",
+        displayed: ({ currentUser }) => currentUser.staff,
+      });
+    });
+
+    const shortcut = () =>
+      getSyncItems({ query: "custom activity", owner: this.owner }).find(
+        (item) => item.id === "user-nav:activity:custom-activity"
+      );
+
+    updateCurrentUser({ admin: true });
+    assert.strictEqual(
+      shortcut()?.url,
+      "/userActivity/custom",
+      "staff can open the registered route"
+    );
+
+    updateCurrentUser({ admin: false, moderator: false });
+    assert.strictEqual(
+      shortcut(),
+      undefined,
+      "the shortcut is hidden from other members"
+    );
+  });
+
+  test("a failing plugin user shortcut leaves other navigation available", function (assert) {
+    registerCommandCenterUserLink("activity", {
+      name: "broken-activity",
+      route: "userActivity.broken",
+      label: "user.activity_stream",
+      displayed() {
+        throw new Error("Missing plugin state");
+      },
+    });
+
+    const items = getSyncItems({ query: "interface", owner: this.owner });
+    assert.true(
+      items.some((item) => item.url?.includes("/preferences/interface")),
+      "preferences still appear after the broken shortcut"
     );
   });
 
@@ -558,6 +645,107 @@ module("Unit | Service | command-center", function (hooks) {
     );
   });
 
+  test("places lowPriority groups below standard groups and keeps search pinned last", function (assert) {
+    const itemsWithBodyTopic = [
+      makeItem("search:all", 'Search all for "deploy"', "search", {
+        url: "/search?q=deploy",
+        matchTier: MATCH_TIER.DIRECT,
+      }),
+      makeItem("low:1", "Deploy message", "low-results", {
+        url: "/low/1",
+        groupLabel: "Low results",
+        lowPriority: true,
+        matchTier: MATCH_TIER.DIRECT,
+      }),
+      makeItem("group:deploy", "Deploy team", "groups", {
+        url: "/g/deploy",
+        matchTier: MATCH_TIER.PARTIAL,
+      }),
+      makeItem("user:deploy", "deploybot", "users", {
+        url: "/u/deploybot",
+        matchTier: MATCH_TIER.PARTIAL,
+      }),
+      makeItem("topic:1", "Release checklist", "topics", {
+        url: "/t/release-checklist/1",
+        matchTier: 0,
+      }),
+    ];
+
+    assert.deepEqual(
+      groupItems(itemsWithBodyTopic).map((group) => group.key),
+      ["users", "groups", "topics", "low-results", "search"],
+      "keeps lowPriority group below body-matched topics, users, and groups and above search"
+    );
+    assert.deepEqual(
+      groupItems(itemsWithBodyTopic, { isAdmin: true }).map(
+        (group) => group.key
+      ),
+      ["users", "groups", "topics", "low-results", "search"],
+      "keeps lowPriority group below standard groups on admin routes"
+    );
+
+    const itemsWithWordTopic = itemsWithBodyTopic.map((item) =>
+      item.id === "topic:1" ? { ...item, matchTier: MATCH_TIER.WORD } : item
+    );
+    assert.deepEqual(
+      groupItems(itemsWithWordTopic).map((group) => group.key),
+      ["topics", "users", "groups", "low-results", "search"],
+      "places word-tier topics ahead of partial users/groups and lowPriority groups"
+    );
+
+    const mixedGroupItems = [
+      makeItem("topic:1", "Deploy guide", "topics", {
+        url: "/t/deploy-guide/1",
+        matchTier: MATCH_TIER.WORD,
+      }),
+      makeItem("mixed:low", "Mixed low", "plugin-mixed", {
+        url: "/mixed/low",
+        groupLabel: "Mixed",
+        lowPriority: true,
+        score: 900,
+        matchTier: MATCH_TIER.WORD,
+      }),
+      makeItem("mixed:normal", "Mixed normal", "plugin-mixed", {
+        url: "/mixed/normal",
+        groupLabel: "Mixed",
+        score: 100,
+        matchTier: MATCH_TIER.WORD,
+      }),
+    ];
+
+    const mixedGrouped = groupItems(mixedGroupItems);
+    assert.deepEqual(
+      mixedGrouped.map((group) => group.key),
+      ["plugin-mixed", "topics"],
+      "keeps group in the standard bucket when not all items are lowPriority"
+    );
+    assert.deepEqual(
+      mixedGrouped[0].items.map((item) => item.id),
+      ["mixed:normal", "mixed:low"],
+      "sorts normal items ahead of lowPriority items within the same group"
+    );
+
+    const lockedLayout = {
+      groupOrder: ["search"],
+      itemOrderByGroup: new Map([["search", new Map([["search:all", 0]])]]),
+    };
+    assert.deepEqual(
+      groupItems(
+        [
+          makeItem("search:all", 'Search all for "deploy"', "search", {
+            url: "/search?q=deploy",
+          }),
+          makeItem("topic:1", "Deploy guide", "topics", {
+            url: "/t/deploy-guide/1",
+          }),
+        ],
+        { lockedLayout }
+      ).map((group) => group.key),
+      ["topics", "search"],
+      "keeps search pinned last even when included in lockedLayout"
+    );
+  });
+
   test("caps prioritized groups on empty queries, omits recent duplicates, and boosts search scores", async function (assert) {
     sinon.stub(DiscourseURL, "routeTo");
 
@@ -860,7 +1048,7 @@ module("Unit | Service | command-center", function (hooks) {
       customFilter: (category) => category?.id === 5,
       customHref: (category) => `/c/${category.slug}/${category.id}/l/votes`,
     });
-    addUserNavSidebarLink("preferences", {
+    registerCommandCenterUserLink("preferences", {
       name: "custom-pref",
       text: "Custom Pref",
       href: "/my/preferences/custom",
@@ -1433,6 +1621,11 @@ module("Unit | Service | command-center", function (hooks) {
       "assigns DIRECT matchTier to exact username match"
     );
     const topicItem = asyncResults.find((item) => item.id === "topic:901");
+    assert.strictEqual(
+      topicItem.icon,
+      "layer-group",
+      "uses the layer-group sidebar topic icon for topic search results"
+    );
     assert.strictEqual(
       topicItem.matchTier,
       MATCH_TIER.WORD,
@@ -2380,6 +2573,1283 @@ module("Unit | Service | command-center", function (hooks) {
       } else {
         delete I18n.translations.en_GB;
       }
+    }
+  });
+
+  test("surfaces prioritized composer actions and executes popup menu options when composer is open", async function (assert) {
+    const closedItems = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      closedItems.some((item) => item.group === "composer"),
+      "omits composer actions when composer is closed"
+    );
+
+    const realComposer = this.owner.lookup("service:composer");
+    const leafActionSpy = sinon.spy();
+    const subActionSpy = sinon.spy();
+
+    withPluginApi((api) => {
+      api.addComposerToolbarPopupMenuOption({
+        name: "custom-details",
+        translatedLabel: "Insert custom details",
+        icon: "caret-right",
+        shortcut: "alt+d",
+        condition: true,
+        action: leafActionSpy,
+      });
+      api.addComposerToolbarPopupMenuOption({
+        name: "hidden-opt",
+        translatedLabel: "Hidden option",
+        condition: false,
+        action: () => {},
+      });
+      api.addComposerToolbarPopupMenuOption({
+        name: "custom-sub",
+        translatedLabel: "Custom submenu",
+        icon: ({ state }) => (state?.inWrap ? "check" : "folder"),
+        condition: true,
+        submenu: [
+          {
+            name: "sub-leaf",
+            translatedTitle: "Sub leaf title",
+            condition: true,
+            action: subActionSpy,
+          },
+        ],
+      });
+    });
+
+    realComposer.set("model", {
+      viewOpenOrFullscreen: true,
+      composeState: "fullscreen",
+    });
+
+    try {
+      const storeToolbarState = sinon.spy();
+      const onPopupMenuAction = sinon.spy((option, event) => {
+        if (typeof option.action === "function") {
+          option.action(event);
+        }
+      });
+      const togglePreview = sinon.spy();
+      const toggleFullscreen = sinon.spy();
+      const toolbarEvent = {
+        state: { inWrap: true },
+        selected: { start: 0, end: 0, value: "" },
+        getText: () => "hello",
+      };
+
+      const composerContext = {
+        ...buildContext(this.owner, { composerToolbarEvent: toolbarEvent }),
+        composer: {
+          model: realComposer.model,
+          allowPreview: true,
+          allowUpload: false,
+          popupMenuOptions: realComposer.popupMenuOptions,
+          createToolbarEvent: () => null,
+          storeToolbarState,
+          onPopupMenuAction,
+          togglePreview,
+          toggleFullscreen,
+        },
+      };
+
+      const emptyGroups = groupItems(
+        getSyncItems({ query: "", context: composerContext })
+      );
+      assert.strictEqual(
+        emptyGroups[0]?.key,
+        "composer",
+        "places composer group first ahead of navigation and actions"
+      );
+
+      const detailsItems = getSyncItems({
+        query: "custom details",
+        context: composerContext,
+      });
+      const customDetailsItem = detailsItems.find(
+        (item) => item.id === "composer:popup:custom-details"
+      );
+      assert.strictEqual(
+        customDetailsItem?.shortcut,
+        "mod+alt+d",
+        "prepends mod+ to popup menu option shortcuts to match DEditor bindings"
+      );
+
+      const hiddenItems = getSyncItems({
+        query: "hidden option",
+        context: composerContext,
+      });
+      assert.false(
+        hiddenItems.some((item) => item.id === "composer:popup:hidden-opt"),
+        "excludes popup menu options whose condition is false"
+      );
+
+      const submenuItem = getSyncItems({
+        query: "custom submenu",
+        context: composerContext,
+      }).find((item) => item.id === "composer:popup:custom-sub");
+      assert.strictEqual(
+        submenuItem?.icon,
+        "check",
+        "resolves function-based popup icons using toolbar state"
+      );
+      assert.strictEqual(
+        submenuItem?.children?.[0]?.id,
+        "composer:popup:sub-leaf",
+        "maps submenu entries into command center children"
+      );
+      assert.strictEqual(
+        submenuItem?.children?.[0]?.label,
+        "Sub leaf title",
+        "falls back to translatedTitle when popup label is omitted"
+      );
+
+      const insertLinkItem = getSyncItems({
+        query: "insert link",
+        context: composerContext,
+      }).find((item) => item.id === "composer:insert-link");
+      assert.strictEqual(
+        insertLinkItem?.shortcut,
+        "mod+k",
+        "exposes composer insert-link action with mod+k shortcut"
+      );
+      assert.true(
+        getSyncItems({
+          query: "add a link to a topic",
+          context: composerContext,
+        }).some((item) => item.id === "composer:insert-link"),
+        "matches composer insert-link action when searching for adding a topic link"
+      );
+
+      await executeItem(customDetailsItem, composerContext);
+      assert.true(
+        storeToolbarState.calledOnceWithExactly(toolbarEvent),
+        "stores snapshotted toolbar state before running popup action"
+      );
+      assert.true(
+        onPopupMenuAction.calledOnce,
+        "dispatches popup action through composer service"
+      );
+      assert.strictEqual(
+        onPopupMenuAction.firstCall.args[1],
+        toolbarEvent,
+        "passes snapshotted toolbarEvent even when createToolbarEvent returns null"
+      );
+      assert.true(
+        leafActionSpy.calledOnceWithExactly(toolbarEvent),
+        "invokes custom popup option action with snapshotted toolbarEvent"
+      );
+    } finally {
+      realComposer.set("model", null);
+      clearPopupMenuOptions();
+    }
+  });
+
+  test("hides editor-dependent composer actions when no editor is registered", async function (assert) {
+    const realComposer = this.owner.lookup("service:composer");
+    realComposer.set("model", {
+      viewOpenOrFullscreen: true,
+      composeState: "open",
+    });
+
+    const existingUploader = document.getElementById("file-uploader");
+    let tempUploader = null;
+    if (!existingUploader) {
+      tempUploader = document.createElement("input");
+      tempUploader.id = "file-uploader";
+      tempUploader.type = "file";
+      document.body.appendChild(tempUploader);
+    }
+
+    try {
+      const noEditorComposer = {
+        model: realComposer.model,
+        allowPreview: true,
+        allowUpload: true,
+        popupMenuOptions: realComposer.popupMenuOptions,
+        createToolbarEvent: () => null,
+        togglePreview: () => {},
+        toggleFullscreen: () => {},
+      };
+
+      const noEditorContext = {
+        ...buildContext(this.owner, { composerToolbarEvent: null }),
+        composer: noEditorComposer,
+      };
+
+      const noEditorIds = getSyncItems({
+        query: "",
+        context: noEditorContext,
+      }).map((item) => item.id);
+
+      assert.false(
+        noEditorIds.includes("composer:insert-link"),
+        "hides insert-link on empty query when no editor is registered"
+      );
+      assert.false(
+        noEditorIds.some((id) => id.startsWith("composer:popup:")),
+        "hides popup menu options on empty query when no editor is registered"
+      );
+      assert.false(
+        getSyncItems({ query: "insert table", context: noEditorContext }).some(
+          (item) => item.id === "composer:popup:toggle-spreadsheet"
+        ),
+        "hides insert-table search match when no editor is registered"
+      );
+      assert.false(
+        getSyncItems({ query: "upload file", context: noEditorContext }).some(
+          (item) => item.id === "composer:upload-file"
+        ),
+        "hides upload-file search match when no editor is registered"
+      );
+      assert.true(
+        noEditorIds.includes("composer:toggle-preview"),
+        "keeps toggle-preview available without an editor"
+      );
+      assert.true(
+        noEditorIds.includes("composer:toggle-fullscreen"),
+        "keeps toggle-fullscreen available without an editor"
+      );
+
+      const withEditorContext = {
+        ...buildContext(this.owner, {
+          composerToolbarEvent: {
+            state: {},
+            selected: { start: 0, end: 0, value: "" },
+            getText: () => "",
+          },
+        }),
+        composer: noEditorComposer,
+      };
+
+      assert.true(
+        getSyncItems({
+          query: "insert table",
+          context: withEditorContext,
+        }).some((item) => item.id === "composer:popup:toggle-spreadsheet"),
+        "includes insert-table when an editor is registered"
+      );
+      assert.true(
+        getSyncItems({ query: "upload file", context: withEditorContext }).some(
+          (item) => item.id === "composer:upload-file"
+        ),
+        "includes upload-file when an editor is registered"
+      );
+    } finally {
+      realComposer.set("model", null);
+      tempUploader?.remove();
+    }
+  });
+
+  test("exposes minimize, discard, save-and-close, and toggle actions for open and minimized composer states", async function (assert) {
+    const shrinkSpy = sinon.spy();
+    const unshrinkSpy = sinon.spy();
+    const focusSpy = sinon.spy();
+    const cancelSpy = sinon.spy();
+    const saveAndCloseSpy = sinon.spy();
+    const toggleFullscreenSpy = sinon.spy();
+    const baseComposer = {
+      allowPreview: true,
+      showPreview: true,
+      shrink: shrinkSpy,
+      unshrink: unshrinkSpy,
+      focusComposer: focusSpy,
+      cancelComposer: cancelSpy,
+      saveAndCloseComposer: saveAndCloseSpy,
+      toggleFullscreen: toggleFullscreenSpy,
+      togglePreview: () => {},
+      createToolbarEvent: () => null,
+      popupMenuOptions: [],
+    };
+    const buildComposerContext = (model, composerOverrides = {}) => ({
+      ...buildContext(this.owner),
+      composer: { ...baseComposer, ...composerOverrides, model },
+    });
+    const mapById = (context) =>
+      new Map(
+        getSyncItems({ query: "", context }).map((item) => [item.id, item])
+      );
+
+    const openContext = buildComposerContext({
+      composeState: "open",
+      viewOpenOrFullscreen: true,
+      viewFullscreen: false,
+      viewDraft: false,
+      anyDirty: true,
+      editingPost: false,
+    });
+    const openById = mapById(openContext);
+    assert.strictEqual(
+      openById.get("composer:minimize")?.label,
+      "Minimize composer"
+    );
+    assert.strictEqual(
+      openById.get("composer:discard")?.label,
+      "Discard draft"
+    );
+    assert.strictEqual(
+      openById.get("composer:save-and-close")?.label,
+      "Save draft and close"
+    );
+    assert.strictEqual(
+      openById.get("composer:toggle-preview")?.label,
+      "Hide preview"
+    );
+    assert.strictEqual(
+      openById.get("composer:toggle-fullscreen")?.label,
+      "Enter fullscreen composer"
+    );
+
+    await executeItem(openById.get("composer:minimize"), openContext);
+    await executeItem(openById.get("composer:discard"), openContext);
+    await executeItem(openById.get("composer:save-and-close"), openContext);
+    assert.true(shrinkSpy.calledOnce, "calls shrink for minimize");
+    assert.true(cancelSpy.calledOnce, "calls cancelComposer for discard");
+    assert.true(saveAndCloseSpy.calledOnce, "calls saveAndCloseComposer");
+
+    const fullscreenById = mapById(
+      buildComposerContext(
+        {
+          composeState: "fullscreen",
+          viewOpenOrFullscreen: true,
+          viewFullscreen: true,
+          viewDraft: false,
+          anyDirty: true,
+          editingPost: true,
+        },
+        { showPreview: false }
+      )
+    );
+    assert.strictEqual(
+      fullscreenById.get("composer:toggle-fullscreen")?.label,
+      "Exit fullscreen composer"
+    );
+    assert.strictEqual(
+      fullscreenById.get("composer:toggle-preview")?.label,
+      "Show preview"
+    );
+    assert.strictEqual(
+      fullscreenById.get("composer:discard")?.label,
+      "Discard changes"
+    );
+
+    const minimizedContext = buildComposerContext({
+      composeState: "draft",
+      viewOpenOrFullscreen: false,
+      viewFullscreen: false,
+      viewDraft: true,
+      anyDirty: true,
+      editingPost: false,
+    });
+    const minimizedById = mapById(minimizedContext);
+    assert.false(minimizedById.has("composer:insert-link"));
+    assert.false(minimizedById.has("composer:minimize"));
+    assert.false(minimizedById.has("composer:toggle-preview"));
+    assert.strictEqual(
+      minimizedById.get("composer:resume-draft")?.group,
+      "composer"
+    );
+    assert.strictEqual(
+      minimizedById.get("composer:toggle-fullscreen")?.label,
+      "Enter fullscreen composer"
+    );
+    assert.true(minimizedById.has("composer:save-and-close"));
+    assert.true(minimizedById.has("composer:discard"));
+
+    await executeItem(
+      minimizedById.get("composer:resume-draft"),
+      minimizedContext
+    );
+    assert.true(unshrinkSpy.calledOnce, "calls unshrink when resuming draft");
+    assert.true(focusSpy.calledOnce, "focuses composer when resuming draft");
+
+    unshrinkSpy.resetHistory();
+    focusSpy.resetHistory();
+    await executeItem(
+      minimizedById.get("composer:toggle-fullscreen"),
+      minimizedContext
+    );
+    assert.true(
+      unshrinkSpy.calledBefore(toggleFullscreenSpy),
+      "unshrinks minimized composer before toggling fullscreen"
+    );
+    assert.true(toggleFullscreenSpy.calledOnce, "calls toggleFullscreen");
+    assert.true(focusSpy.calledOnce, "focuses composer after fullscreen");
+
+    const cleanById = mapById(
+      buildComposerContext({
+        composeState: "open",
+        viewOpenOrFullscreen: true,
+        viewDraft: false,
+        anyDirty: false,
+      })
+    );
+    assert.false(cleanById.has("composer:save-and-close"));
+    assert.true(cleanById.has("composer:discard"));
+
+    const savingItems = getSyncItems({
+      query: "",
+      context: buildComposerContext({
+        composeState: "saving",
+        viewOpenOrFullscreen: false,
+        viewDraft: false,
+      }),
+    });
+    assert.false(savingItems.some((item) => item.group === "composer"));
+  });
+
+  test("keeps Recent heading distinct from plugin groupLabel and preserves core group labels", async function (assert) {
+    sinon.stub(DiscourseURL, "routeTo");
+
+    registerCommandCenterProvider({
+      id: "chat-like-recents-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          ...Array.from({ length: 6 }, (_, index) =>
+            makeItem(
+              `chat:channel:${index + 1}`,
+              `Channel ${index + 1}`,
+              "chat",
+              {
+                url: `/chat/c/channel-${index + 1}/${index + 1}`,
+                groupLabel: "Chat",
+                prioritized: true,
+              }
+            )
+          ),
+          makeItem("chat:channel:7", "Overflow Channel", "chat", {
+            url: "/chat/c/overflow/7",
+            groupLabel: "Chat",
+          }),
+        ];
+      },
+    });
+
+    await executeItem(
+      {
+        id: "chat:channel:7",
+        label: "Overflow Channel",
+        url: "/chat/c/overflow/7",
+        group: "chat",
+        groupLabel: "Chat",
+      },
+      { owner: this.owner }
+    );
+
+    const emptyResults = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    const recentItem = emptyResults.find(
+      (item) => item.group === "recent" && item.id === "chat:channel:7"
+    );
+    assert.strictEqual(
+      recentItem?.groupLabel,
+      undefined,
+      "clears plugin groupLabel when promoting a live item into recent"
+    );
+
+    const grouped = groupItems(emptyResults);
+    const recentGroup = grouped.find((group) => group.key === "recent");
+    const chatGroup = grouped.find((group) => group.key === "chat");
+    assert.strictEqual(
+      chatGroup?.label,
+      "Chat",
+      "keeps plugin label on the chat group"
+    );
+    assert.strictEqual(
+      recentGroup?.label,
+      i18n("command_center.groups.recent"),
+      "uses the Recent group heading instead of duplicating Chat"
+    );
+
+    const coreLabelOverride = groupItems([
+      makeItem("nav:override", "Latest", "navigation", {
+        url: "/latest",
+        groupLabel: "Wrong Heading",
+      }),
+    ]);
+    assert.strictEqual(
+      coreLabelOverride[0]?.label,
+      i18n("command_center.groups.navigation"),
+      "ignores custom groupLabel overrides on core groups"
+    );
+  });
+
+  test("uses exclude_topics /search/query for anonymous users without calling tag or user endpoints", async function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+    siteSettings.min_search_term_length = 2;
+
+    let tagSearchRequests = 0;
+    let userSearchRequests = 0;
+    const searchQueryRequests = [];
+
+    pretender.get("/tags/filter/search", () => {
+      tagSearchRequests++;
+      return response({ results: [] });
+    });
+    pretender.get("/u/search/users", () => {
+      userSearchRequests++;
+      return response({ users: [], groups: [] });
+    });
+    pretender.get("/search/query", (request) => {
+      searchQueryRequests.push(request.queryParams);
+      return response({
+        posts: [{ id: 1, topic_id: 99 }],
+        topics: [{ id: 99, title: "Monkey topic", slug: "monkey-topic" }],
+        tags: [{ id: 5, name: "monkey-tag", slug: "monkey-tag" }],
+        users: [
+          {
+            id: 42,
+            username: "monkey_user",
+            name: "Monkey User",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/m/8c91f0/{size}.png",
+          },
+        ],
+        groups: [
+          {
+            id: 7,
+            name: "monkey-team",
+            full_name: "Monkey Team",
+          },
+        ],
+        categories: [],
+        grouped_search_result: {},
+      });
+    });
+
+    const baseContext = buildContext(this.owner);
+    const anonContext = {
+      ...baseContext,
+      currentUser: null,
+      site: { ...baseContext.site, can_search: true },
+      sessionCache: new Map(),
+    };
+
+    const items = await getAsyncItems({
+      query: "monkey",
+      context: anonContext,
+    });
+
+    assert.strictEqual(
+      tagSearchRequests,
+      0,
+      "does not request /tags/filter/search when anonymous"
+    );
+    assert.strictEqual(
+      userSearchRequests,
+      0,
+      "does not request /u/search/users when anonymous"
+    );
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "issues one /search/query request"
+    );
+    assert.strictEqual(
+      searchQueryRequests[0].type_filter,
+      "exclude_topics",
+      "sends type_filter=exclude_topics when anonymous"
+    );
+    assert.true(
+      items.some((item) => item.id === "tag:monkey-tag"),
+      "maps tags from exclude_topics search response"
+    );
+    assert.true(
+      items.some((item) => item.id === "user:monkey_user"),
+      "maps users from exclude_topics search response"
+    );
+    assert.true(
+      items.some((item) => item.id === "group:monkey-team"),
+      "maps groups from exclude_topics search response"
+    );
+    assert.true(
+      items.some((item) => item.id === "search:all:monkey"),
+      "includes full-page search fallback on default queries"
+    );
+    assert.false(
+      items.some((item) => item.group === "topics"),
+      "does not return topic results when exclude_topics is active"
+    );
+
+    const prefixedTagItems = await getAsyncItems({
+      query: "#monkey",
+      context: anonContext,
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "reuses sessionCache for repeat exclude_topics queries"
+    );
+    assert.true(
+      prefixedTagItems.some((item) => item.id === "tag:monkey-tag"),
+      "supports # tag prefix for anonymous users"
+    );
+    assert.false(
+      prefixedTagItems.some((item) => item.id === "search:all:monkey"),
+      "omits search:all fallback for prefixed # queries"
+    );
+
+    const prefixedUserItems = await getAsyncItems({
+      query: "@monkey",
+      context: anonContext,
+    });
+    assert.true(
+      prefixedUserItems.some((item) => item.id === "user:monkey_user"),
+      "supports @ user prefix for anonymous users"
+    );
+    assert.false(
+      prefixedUserItems.some((item) => item.id === "search:all:monkey"),
+      "omits search:all fallback for prefixed @ queries"
+    );
+
+    const noSearchContext = {
+      ...anonContext,
+      site: { ...anonContext.site, can_search: false },
+      topic: {
+        id: 123,
+        url: "/t/example/123",
+        details: {},
+      },
+      sessionCache: new Map(),
+    };
+    const noSearchAsync = await getAsyncItems({
+      query: "monkey",
+      context: noSearchContext,
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "skips /search/query when site.can_search is false"
+    );
+    assert.strictEqual(
+      noSearchAsync.length,
+      0,
+      "returns no async search items or fallback when site.can_search is false"
+    );
+
+    const noSearchSync = getSyncItems({
+      query: "",
+      context: noSearchContext,
+    });
+    assert.false(
+      noSearchSync.some((item) => item.id === "topic:search-in-topic"),
+      "hides search-this-topic action when site.can_search is false"
+    );
+  });
+
+  test("gates search requests and full-page fallback on siteSettings.min_search_term_length", async function (assert) {
+    resetUserSearchCache();
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+
+    const searchQueryRequests = [];
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
+    pretender.get("/search/query", (request) => {
+      searchQueryRequests.push(request.queryParams);
+      return response({
+        posts: [],
+        topics: [{ id: 501, title: "猫 discussion", slug: "cat-discussion" }],
+        tags: [{ id: 8, name: "猫", slug: "cat" }],
+        users: [],
+        groups: [],
+        categories: [],
+        grouped_search_result: {},
+      });
+    });
+
+    const baseContext = buildContext(this.owner);
+    const anonContext = {
+      ...baseContext,
+      currentUser: null,
+      site: { ...baseContext.site, can_search: true },
+      sessionCache: new Map(),
+    };
+
+    siteSettings.min_search_term_length = 3;
+
+    const shortLoggedInItems = await getAsyncItems({
+      query: "go",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      shortLoggedInItems.some((item) => item.id === "search:all:go"),
+      "omits search:all fallback when query is shorter than min_search_term_length for logged-in users"
+    );
+
+    const shortAnonItems = await getAsyncItems({
+      query: "go",
+      context: anonContext,
+    });
+    assert.deepEqual(
+      shortAnonItems,
+      [],
+      "returns no async items when query is shorter than min_search_term_length for anonymous visitors"
+    );
+    assert.strictEqual(
+      searchQueryRequests.length,
+      0,
+      "does not request /search/query below min_search_term_length"
+    );
+
+    siteSettings.min_search_term_length = 1;
+
+    const singleCharAnonItems = await getAsyncItems({
+      query: "猫",
+      context: { ...anonContext, sessionCache: new Map() },
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "issues /search/query for 1-char query when min_search_term_length is 1 (anonymous)"
+    );
+    assert.strictEqual(
+      searchQueryRequests[0].type_filter,
+      "exclude_topics",
+      "keeps type_filter=exclude_topics for 1-char anonymous search"
+    );
+    assert.true(
+      singleCharAnonItems.some((item) => item.id === "tag:猫"),
+      "returns tag result from 1-char anonymous search"
+    );
+    assert.true(
+      singleCharAnonItems.some((item) => item.id === "search:all:猫"),
+      "returns search:all fallback for 1-char anonymous search when min_search_term_length is 1"
+    );
+
+    const singleCharLoggedInItems = await getAsyncItems({
+      query: "猫",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      2,
+      "issues /search/query for 1-char query when min_search_term_length is 1 (logged-in)"
+    );
+    assert.strictEqual(
+      searchQueryRequests[1].type_filter,
+      undefined,
+      "does not set type_filter for logged-in search"
+    );
+    const singleCharTopic = singleCharLoggedInItems.find(
+      (item) => item.id === "topic:501"
+    );
+    assert.strictEqual(
+      singleCharTopic?.icon,
+      "layer-group",
+      "returns topic result with layer-group icon for 1-char logged-in search"
+    );
+    assert.true(
+      singleCharLoggedInItems.some((item) => item.id === "search:all:猫"),
+      "returns search:all fallback for 1-char logged-in search when min_search_term_length is 1"
+    );
+  });
+
+  test("records sync perform-only actions in recents without storing labels, and ignores async or submenu items", function (assert) {
+    const keyValueStore = this.owner.lookup("service:key-value-store");
+
+    const syncAction = makeItem(
+      "action:toggle-sidebar",
+      "Toggle sidebar",
+      "actions",
+      {
+        perform: () => {},
+      }
+    );
+    const asyncTopic = makeItem("topic:999", "Async topic", "topics", {
+      url: "/t/async-topic/999",
+      _async: true,
+    });
+    const subMenuItem = makeItem("sub:1", "Submenu choice", "actions", {
+      url: "/sub/1",
+      _submenuPick: true,
+    });
+    const contextualItem = makeItem(
+      "topic:reply",
+      "Reply to topic",
+      "contextual",
+      {
+        perform: () => {},
+      }
+    );
+
+    recordSelection(syncAction, keyValueStore);
+    recordSelection(asyncTopic, keyValueStore);
+    recordSelection(subMenuItem, keyValueStore);
+    recordSelection(contextualItem, keyValueStore);
+
+    const recents = getRecentItems(keyValueStore);
+    assert.deepEqual(
+      recents.map((item) => item.id),
+      ["action:toggle-sidebar"],
+      "keeps sync perform-only action in recents and skips async, submenu, and contextual items"
+    );
+    assert.strictEqual(
+      recents[0].url,
+      undefined,
+      "does not synthesize a fake URL for perform-only action recents"
+    );
+
+    const parsed = keyValueStore.getObject("command-center-recents:/:anon");
+    assert.strictEqual(
+      parsed.recents[0].label,
+      undefined,
+      "never persists item label in localStorage"
+    );
+    assert.strictEqual(
+      parsed.counts["topic:999"]?.count,
+      1,
+      "still tracks frecency count for async selections"
+    );
+    assert.strictEqual(
+      parsed.counts["action:toggle-sidebar"]?.count,
+      1,
+      "tracks frecency count for sync action selections"
+    );
+
+    const parent = sanitizeItem({
+      id: "action:switch-language",
+      label: "Switch language",
+      children: [
+        { id: "action:language:en", label: "English", perform: () => {} },
+        {
+          id: "action:language:de",
+          label: "Deutsch",
+          children: [
+            {
+              id: "action:language:de-formal",
+              label: "Deutsch (formal)",
+              perform: () => {},
+            },
+          ],
+        },
+      ],
+    });
+    assert.strictEqual(parent._submenuPick, undefined);
+    assert.true(parent.children.every((child) => child._submenuPick));
+    assert.true(
+      parent.children[1].children.every((child) => child._submenuPick)
+    );
+
+    recordSelection(parent.children[0], keyValueStore);
+    recordSelection(parent.children[1].children[0], keyValueStore);
+    assert.deepEqual(
+      getRecentItems(keyValueStore).map((item) => item.id),
+      ["action:toggle-sidebar"],
+      "static and nested submenu picks do not enter recents"
+    );
+  });
+
+  test("sanitizes badgeCount and badgeHighlight on items", function (assert) {
+    const valid = sanitizeItem({
+      id: "chat:ch:1",
+      label: "General",
+      url: "/chat/c/general/1",
+      badgeCount: 12,
+      badgeHighlight: true,
+    });
+    const invalid = sanitizeItem({
+      id: "chat:ch:2",
+      label: "Zero",
+      url: "/chat/c/zero/2",
+      badgeCount: 0,
+      badgeHighlight: "yes",
+    });
+    assert.strictEqual(valid.badgeCount, 12);
+    assert.true(valid.badgeHighlight);
+    assert.strictEqual(invalid.badgeCount, undefined);
+    assert.strictEqual(invalid.badgeHighlight, undefined);
+  });
+
+  test("evaluates sync and async getSubMenuItems with filtering, preserveOrder, and abort support", async function (assert) {
+    const context = buildContext(this.owner);
+
+    const syncSubMenu = {
+      id: "menu:sync",
+      getChildren: () => [
+        { id: "c:1", label: "Watching", perform: () => {} },
+        { id: "c:2", label: "Muted", perform: () => {} },
+      ],
+    };
+
+    const allSync = await getSubMenuItems(syncSubMenu, { query: "", context });
+    assert.deepEqual(
+      allSync.map((i) => i.id),
+      ["c:1", "c:2"],
+      "returns all sync getChildren items on empty query"
+    );
+
+    const filteredSync = await getSubMenuItems(syncSubMenu, {
+      query: "watch",
+      context,
+    });
+    assert.deepEqual(
+      filteredSync.map((i) => i.id),
+      ["c:1"],
+      "filters and highlights sync getChildren items by query"
+    );
+
+    const asyncSubMenu = {
+      id: "menu:async",
+      getChildren: async (query) => [
+        {
+          id: "dyn:a",
+          label: "First Choice",
+          matchAll: true,
+          preserveOrder: true,
+          url: "/a",
+        },
+        {
+          id: "dyn:b",
+          label: `Second ${query}`,
+          matchAll: true,
+          preserveOrder: true,
+          url: "/b",
+        },
+      ],
+    };
+
+    const ordered = await getSubMenuItems(asyncSubMenu, {
+      query: "Second",
+      context,
+    });
+    assert.deepEqual(
+      ordered.map((i) => i.id),
+      ["dyn:a", "dyn:b"],
+      "respects matchAll and preserveOrder for async server-ranked results"
+    );
+
+    const controller = new AbortController();
+    controller.abort();
+    const aborted = await getSubMenuItems(asyncSubMenu, {
+      query: "Second",
+      context,
+      signal: controller.signal,
+    });
+    assert.deepEqual(aborted, [], "returns empty list when aborted");
+
+    const throwingSubMenu = {
+      id: "menu:err",
+      getChildren: async () => {
+        throw new Error("boom");
+      },
+    };
+    assert.deepEqual(
+      await getSubMenuItems(throwingSubMenu, { query: "", context }),
+      [],
+      "returns empty list if getChildren rejects"
+    );
+  });
+
+  test("registers personal, topic, category, and tag actions with submenus and handles errors", async function (assert) {
+    updateCurrentUser({
+      username: "alice",
+      can_send_private_messages: true,
+      can_create_topic: true,
+      can_edit_tags: true,
+      moderator: true,
+      admin: true,
+      all_unread_notifications_count: 3,
+      status: { description: "Focus", emoji: "computer" },
+      user_option: { hide_presence: false },
+    });
+
+    const site = this.owner.lookup("service:site");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    const currentUser = this.owner.lookup("service:current-user");
+    const dialog = this.owner.lookup("service:dialog");
+    const userStatus = this.owner.lookup("service:user-status");
+
+    siteSettings.tagging_enabled = true;
+    siteSettings.enable_user_status = true;
+    site.set("can_tag_topics", false);
+    site.set("categories", [
+      { id: 5, name: "Support", slug: "support", canCreateTopic: true },
+      { id: 6, name: "Meta", slug: "meta", canCreateTopic: true },
+    ]);
+
+    let tagSearchParams = null;
+    pretender.get("/tags/filter/search", (request) => {
+      tagSearchParams = request.queryParams;
+      return response({ results: [{ id: 2, name: "bug", slug: "bug" }] });
+    });
+    pretender.get("/search/query", () =>
+      response({
+        posts: [
+          {
+            id: 99,
+            topic_id: 77,
+            post_number: 4,
+            username: "bob",
+            blurb: "Search hit",
+          },
+        ],
+        topics: [{ id: 77, title: "Topic 77", slug: "topic-77" }],
+        users: [],
+        categories: [],
+        tags: [],
+      })
+    );
+
+    const failure = {
+      jqXHR: { status: 500, responseJSON: { errors: ["boom"] } },
+    };
+    let editCalled = false;
+    const topic = {
+      id: 77,
+      title: "Topic 77",
+      slug: "topic-77",
+      category_id: 5,
+      tags: [{ id: 1, name: "existing" }],
+      highest_post_number: 25,
+      isPrivateMessage: false,
+      details: {
+        can_create_post: true,
+        can_edit: true,
+        can_flag_topic: true,
+        can_delete: true,
+        can_close_topic: true,
+        can_pin_unpin_topic: true,
+        can_archive_topic: true,
+        can_toggle_topic_visibility: true,
+        can_convert_topic: true,
+        notification_level: 1,
+        updateNotifications: async () => {
+          throw failure;
+        },
+      },
+    };
+    const category = {
+      id: 5,
+      name: "Support",
+      slug: "support",
+      color: "0088cc",
+      notification_level: 1,
+      setNotification: async () => {
+        throw failure;
+      },
+    };
+    const tagContextExtras = {
+      routeName: "tag.show",
+      tag: { name: "bugs", slug: "bugs", id: 9 },
+      router: {
+        urlFor: (...args) =>
+          this.owner.lookup("service:router").urlFor(...args),
+        currentRoute: {
+          attributes: {
+            tagNotification: {
+              notification_level: 1,
+              update: async () => {
+                throw failure;
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const topicControllerStub = {
+      model: topic,
+      send(action) {
+        if (action === "editTopic") {
+          editCalled = true;
+        }
+      },
+      print() {},
+    };
+    const origLookup = this.owner.lookup.bind(this.owner);
+    sinon
+      .stub(this.owner, "lookup")
+      .callsFake((name) =>
+        name === "controller:topic" ? topicControllerStub : origLookup(name)
+      );
+
+    const updateStub = sinon.stub(Topic, "update").resolves({});
+    const alertStub = sinon.stub(dialog, "alert");
+    const saveStub = sinon.stub(currentUser, "save").rejects(failure);
+    const clearStub = sinon.stub(userStatus, "clear").rejects(failure);
+
+    try {
+      const baseContext = buildContext(this.owner);
+      for (const [query, expectedId] of [
+        ["status", "action:set-status"],
+        ["disturb", "action:do-not-disturb"],
+        ["presence", "action:toggle-presence"],
+        ["mark all notifications", "action:mark-notifications-read"],
+      ]) {
+        assert.true(
+          getSyncItems({ query, context: baseContext }).some(
+            (item) => item.id === expectedId
+          ),
+          `includes ${expectedId} personal action`
+        );
+      }
+
+      assert.false(
+        getSyncItems({ query: "", context: { ...baseContext, topic } }).some(
+          (item) => item.id === "topic:add-tag"
+        ),
+        "hides topic:add-tag when site.can_tag_topics is false"
+      );
+
+      site.set("can_tag_topics", true);
+      const topicContext = { ...baseContext, topic };
+      const topicItems = getSyncItems({ query: "", context: topicContext });
+      for (const id of [
+        "topic:edit",
+        "topic:move-to-category",
+        "topic:add-tag",
+        "topic:jump-to-post",
+        "topic:search-in-topic",
+        "topic:flag",
+        "topic:print",
+        "topic:timer",
+        "topic:delete",
+        "topic:convert",
+        "topic:slow-mode",
+        "topic:reset-bump",
+        "topic:change-timestamp",
+        "topic:moderation-history",
+      ]) {
+        assert.true(
+          topicItems.some((item) => item.id === id),
+          `includes contextual ${id} action`
+        );
+      }
+
+      topicItems.find((item) => item.id === "topic:edit").perform();
+      assert.true(editCalled, "triggers topic edit action");
+
+      const jumpChildren = await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:jump-to-post"),
+        { query: "12", context: topicContext }
+      );
+      assert.true(
+        jumpChildren.some((item) => item.id === "topic:jump-post:12"),
+        "builds parameterized jump-to-post #12 entry"
+      );
+
+      await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:add-tag"),
+        { query: "bug", context: topicContext }
+      );
+      const selectedTagIds =
+        tagSearchParams["selected_tag_ids[]"] ||
+        tagSearchParams.selected_tag_ids;
+      const selectedTags =
+        tagSearchParams["selected_tags[]"] || tagSearchParams.selected_tags;
+      assert.deepEqual(
+        selectedTagIds,
+        ["1"],
+        "sends selected_tag_ids for tag objects"
+      );
+      assert.strictEqual(
+        selectedTags,
+        undefined,
+        "does not send deprecated selected_tags when tags have ids"
+      );
+
+      const searchResults = await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:search-in-topic"),
+        { query: "hit", context: topicContext }
+      );
+      assert.strictEqual(
+        searchResults[0]?.label,
+        i18n("command_center.actions.post_number_by_user", {
+          number: 4,
+          username: "bob",
+        }),
+        "labels in-topic search hits with post number and author"
+      );
+
+      const categoryItems = getSyncItems({
+        query: "",
+        context: { ...baseContext, category },
+      });
+      for (const id of [
+        "category:notifications:5",
+        "category:search:5",
+        "category:copy-link:5",
+      ]) {
+        assert.true(
+          categoryItems.some((item) => item.id === id),
+          `includes category action ${id}`
+        );
+      }
+
+      const tagItems = getSyncItems({
+        query: "",
+        context: { ...baseContext, ...tagContextExtras },
+      });
+      for (const id of [
+        "tag:new-topic:bugs",
+        "tag:notifications:bugs",
+        "tag:search:bugs",
+        "tag:copy-link:bugs",
+        "tag:edit:bugs",
+      ]) {
+        assert.true(
+          tagItems.some((item) => item.id === id),
+          `includes tag action ${id}`
+        );
+      }
+
+      const moveChildren = await getSubMenuItems(
+        topicItems.find((item) => item.id === "topic:move-to-category"),
+        { query: "", context: topicContext }
+      );
+      await moveChildren
+        .find((item) => item.id === "topic:move-category:5")
+        .perform();
+      assert.true(
+        updateStub.notCalled,
+        "does not call Topic.update when selecting the topic's current category"
+      );
+
+      const togglePresence = getSyncItems({
+        query: "presence",
+        context: topicContext,
+      }).find((item) => item.id === "action:toggle-presence");
+      await togglePresence.perform();
+      assert.false(
+        currentUser.user_option.hide_presence,
+        "rolls back hide_presence when save fails"
+      );
+      assert.strictEqual(alertStub.callCount, 1);
+
+      const errorActions = [
+        topicItems.find((item) => item.id === "topic:notifications")
+          .children[0],
+        categoryItems.find((item) => item.id === "category:notifications:5")
+          .children[0],
+        tagItems.find((item) => item.id === "tag:notifications:bugs")
+          .children[0],
+        getSyncItems({ query: "clear status", context: topicContext }).find(
+          (item) => item.id === "action:clear-status"
+        ),
+      ];
+      for (const [index, action] of errorActions.entries()) {
+        await action.perform();
+        assert.strictEqual(
+          alertStub.callCount,
+          index + 2,
+          `surfaces error for ${action.id}`
+        );
+      }
+    } finally {
+      this.owner.lookup.restore();
+      updateStub.restore();
+      alertStub.restore();
+      saveStub.restore();
+      clearStub.restore();
     }
   });
 });

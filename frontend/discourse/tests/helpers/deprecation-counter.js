@@ -269,12 +269,14 @@ export default class DeprecationCounter {
 function captureStack() {
   const previousLimit = Error.stackTraceLimit;
 
-  // Browsers default to a handful of frames, which never reaches the caller.
-  Error.stackTraceLimit = MAX_STACK_FRAMES;
-  const { stack } = new Error();
-  Error.stackTraceLimit = previousLimit;
-
-  return stack || "";
+  try {
+    // Browsers default to a handful of frames, which never reaches the caller.
+    Error.stackTraceLimit = MAX_STACK_FRAMES;
+    const { stack } = new Error();
+    return stack || "";
+  } finally {
+    Error.stackTraceLimit = previousLimit;
+  }
 }
 
 function reportDeprecationToTestem(id, origin) {

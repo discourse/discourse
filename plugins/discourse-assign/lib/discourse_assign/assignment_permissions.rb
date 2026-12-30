@@ -21,6 +21,25 @@ module DiscourseAssign
         User.from("(#{admin_ids.to_sql} UNION #{member_ids.to_sql}) AS users").select(:id)
       end
 
+      def assignment_audience(target, topic:)
+        assignable_users = assignable_user_ids(target)
+        public_topic =
+          topic.regular? && topic.visible? && !topic.shared_draft? && !topic.trashed? &&
+            topic.category.present? && !topic.category.read_restricted?
+        public_target =
+          target.is_a?(Topic) ||
+            (target.post_type == Post.types[:regular] && !target.hidden? && !target.trashed?)
+        return assignable_users.pluck(:id) if public_topic && public_target
+
+        User
+          .where(id: assignable_users)
+          .find_each
+          .filter_map do |user|
+            guardian = user.guardian
+            user.id if guardian.can_discover_topic?(topic) && guardian.can_see?(target)
+          end
+      end
+
       def assignable_groups(target, assigner:)
         groups = Group.assignable(assigner)
         return groups if !target

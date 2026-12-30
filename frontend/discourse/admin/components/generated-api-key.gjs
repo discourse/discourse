@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import ApiKeyIpSummary from "discourse/admin/components/api-key-ip-summary";
 import { formatApiKeyExpiry } from "discourse/admin/lib/api-keys";
 import { clipboardCopy } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
@@ -63,6 +64,20 @@ export default class GeneratedApiKey extends Component {
               }}</span>
             <span>{{formatApiKeyExpiry @apiKey.expires_at}}</span>
           </div>
+          {{#unless (eq @apiKey.allowed_ips undefined)}}
+            <div class="generated-api-key__detail-row">
+              <span class="generated-api-key__label">{{i18n
+                  "admin.api.ip.title"
+                }}</span>
+              <ApiKeyIpSummary
+                @defaultInvalid={{@apiKey.default_allowed_ips_invalid}}
+                @defaults={{@apiKey.default_allowed_ips}}
+                @entries={{@apiKey.allowed_ips}}
+                @generated={{true}}
+                @invalid={{@apiKey.allowed_ips_invalid}}
+              />
+            </div>
+          {{/unless}}
           {{#if (eq @apiKey.scope_mode "granular")}}
             <div class="generated-api-key__detail-row">
               <span class="generated-api-key__label">{{i18n

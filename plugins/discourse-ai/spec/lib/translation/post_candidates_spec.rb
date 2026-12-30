@@ -236,6 +236,36 @@ describe DiscourseAi::Translation::PostCandidates do
         },
       )
     end
+
+    it "requires distinct supported languages when the source language is unsupported" do
+      topic = Fabricate(:topic, category: target_category)
+      post = Fabricate(:post, locale: "de", topic:)
+      Fabricate(:post_localization, post:, locale: "fr_FR")
+      Fabricate(:post_localization, post:, locale: "fr_CA")
+      Fabricate(:post_localization, post:, locale: "es")
+
+      expect(described_class.progress_summary[:translated_count]).to eq(0)
+
+      Fabricate(:post_localization, post:, locale: "en_US")
+      expect(described_class.progress_summary[:translated_count]).to eq(1)
+    end
+
+    it "counts native posts as translated when a single supported locale is configured" do
+      SiteSetting.content_localization_supported_locales = "en_GB"
+      topic = Fabricate(:topic, category: target_category)
+      Fabricate(:post, locale: "en_US", topic:)
+      Fabricate(:post, locale: "fr", topic:)
+
+      expect(described_class.progress_summary[:translated_count]).to eq(1)
+    end
+
+    it "excludes empty posts from both progress counts" do
+      post = Fabricate(:post, locale: "en_US", topic: Fabricate(:topic, category: target_category))
+      post.update_column(:raw, "")
+
+      expect(described_class.progress_summary[:total_count]).to eq(0)
+      expect(described_class.progress_details[:locales].pluck(:eligible_count)).to eq([0, 0])
+    end
   end
 
   describe ".progress_details" do

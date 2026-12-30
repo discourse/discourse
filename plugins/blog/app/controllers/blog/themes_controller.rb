@@ -14,11 +14,13 @@ module ::Blog
     def authoring
       BlogTheme::ListSampleArticles.call(service_params) do
         on_success do |publications:, publication:|
+          listing = publications.first(LISTING_SAMPLE_SIZE)
           variables =
             TemplateVariables.new(
-              publications: publications.first(LISTING_SAMPLE_SIZE),
+              publications: listing,
               article:
                 publication ? ArticleVariables.new(publication) : ArticleVariables.placeholder,
+              related: -> { listing.first(Publication::RELATED_LIMIT) },
             )
           render json:
                    ThemeAuthoringSerializer.new(
@@ -36,7 +38,9 @@ module ::Blog
     end
 
     def working_preview
-      BlogTheme::CreateWorkingPreview.call(service_params.deep_merge(params: theme_params)) do
+      BlogTheme::CreateWorkingPreview.call(
+        service_params.deep_merge(params: theme_params.merge(theme_id: params[:theme_id])),
+      ) do
         on_success do |preview_token:, preview_path:|
           render json: {
                    url: ThemePreview.url(preview_token, path: preview_path),
@@ -84,7 +88,9 @@ module ::Blog
     end
 
     def create
-      BlogTheme::Create.call(service_params.deep_merge(params: theme_params)) do
+      BlogTheme::Create.call(
+        service_params.deep_merge(params: theme_params.merge(assets_from: params[:assets_from])),
+      ) do
         on_success do |theme:|
           render json: BlogThemeSerializer.new(theme, root: false).as_json, status: :created
         end

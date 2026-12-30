@@ -70,7 +70,7 @@ RSpec.describe HasPostUploadReferences do
 
         before do
           SiteSetting.video_thumbnails_enabled = true
-          thumbnail_upload.update!(original_filename: "#{video_upload.sha1}.png")
+          Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload:)
         end
 
         it "links video thumbnails" do
@@ -191,7 +191,7 @@ RSpec.describe HasPostUploadReferences do
 
       before do
         SiteSetting.video_thumbnails_enabled = true
-        thumbnail_upload.update!(original_filename: "#{video_upload.sha1}.png")
+        Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload:)
       end
 
       it "sets topic image_upload_id for first posts" do

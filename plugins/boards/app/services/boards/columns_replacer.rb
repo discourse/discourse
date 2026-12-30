@@ -54,7 +54,9 @@ module Boards
         removed_columns = board.columns.where.not(id: kept_column_ids)
         removed_column_ids = removed_columns.pluck(:id)
 
-        board.cards.where(column_id: removed_column_ids).delete_all if removed_column_ids.present?
+        if removed_column_ids.present?
+          Card.destroy_with_attachments!(board.cards.where(column_id: removed_column_ids))
+        end
 
         removed_columns.delete_all
 

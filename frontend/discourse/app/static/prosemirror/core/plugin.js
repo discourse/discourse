@@ -1,4 +1,5 @@
 import { Plugin } from "prosemirror-state";
+import { reportClientError } from "discourse/lib/report-client-error";
 import GlimmerNodeView from "../lib/glimmer-node-view.js";
 
 /*
@@ -66,37 +67,27 @@ export function extractNodeViews(extensions, pluginParams) {
   return allNodeViews;
 }
 
-export function extractPlugins(extensions, params, view) {
-  return (
-    extensions
-      .flatMap((extension) => extension.plugins || [])
-      .flatMap((plugin) => processPlugin(plugin, params, view))
-      // filter async plugins from initial load
-      .filter(Boolean)
-  );
+export function extractPlugins(extensions, params, handleAsyncPlugins) {
+  return extensions
+    .flatMap((extension) => extension.plugins || [])
+    .flatMap((plugin) => {
+      const result = typeof plugin === "function" ? plugin(params) : plugin;
+      if (result instanceof Promise) {
+        result
+          .then(normalizePlugins)
+          .then(handleAsyncPlugins)
+          .catch((error) =>
+            reportClientError(error, "broken_rich_editor_plugin_alert")
+          );
+        return [];
+      }
+      return normalizePlugins(result);
+    });
 }
 
-function processPlugin(pluginArg, params, handleAsyncPlugin) {
-  if (typeof pluginArg === "function") {
-    const ret = pluginArg(params);
-
-    if (ret instanceof Promise) {
-      ret.then((plugin) => handleAsyncPlugin(processPlugin(plugin, params)));
-      return;
-    }
-
-    return processPlugin(ret, params, handleAsyncPlugin);
-  }
-
-  if (pluginArg instanceof Array) {
-    return pluginArg.map((plugin) =>
-      processPlugin(plugin, params, handleAsyncPlugin)
-    );
-  }
-
-  if (pluginArg instanceof Plugin) {
-    return pluginArg;
-  }
-
-  return new Plugin(pluginArg);
+function normalizePlugins(result) {
+  const plugins = Array.isArray(result) ? result : [result];
+  return plugins.map((plugin) =>
+    plugin instanceof Plugin ? plugin : new Plugin(plugin)
+  );
 }

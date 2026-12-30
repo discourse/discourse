@@ -214,6 +214,18 @@ RSpec.describe Topic do
           ).to be_empty
         end
       end
+
+      it "skips max_emojis validation when the title exceeds max_topic_title_length" do
+        SiteSetting.max_emojis_in_title = 1
+
+        base = "The quick brown fox jumps over the lazy dog near the river bank. "
+        title = "#{base * 5}:smile: :smile: :smile:"
+        topic = Fabricate.build(:topic, title: title)
+
+        expect(topic).not_to be_valid
+        expect(topic.errors[:title].size).to eq(1)
+        expect(topic.errors[:title].first).to include("is too long")
+      end
     end
   end
 
@@ -704,7 +716,20 @@ RSpec.describe Topic do
     it "escapes markdown metacharacters that can break a link title" do
       topic = Fabricate.build(:topic, title: "Party](https://evil.example) \\ oops")
 
-      expect(topic.markdown_link_title).to eq("Party\\]\\(https://evil.example\\) \\\\ oops")
+      expect(topic.markdown_link_title).to eq("Party\\](https://evil.example) \\\\ oops")
+    end
+
+    it "preserves the intended link destination when the title contains parentheses" do
+      topic =
+        Fabricate.build(:topic, title: "Party](https://evil.example) (archived event) \\ oops")
+
+      markdown = "[#{topic.markdown_link_title}](https://safe.example/topic)"
+      fragment = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+      links = fragment.css("a")
+
+      expect(links.length).to eq(1)
+      expect(links.first["href"]).to eq("https://safe.example/topic")
+      expect(links.first.text).to eq(topic.title)
     end
   end
 
@@ -843,6 +868,50 @@ RSpec.describe Topic do
       SiteSetting.search_ignore_accents = true
 
       expect(Topic.similar_to("'bad quotes'", "'bad quotes'")).to eq([])
+    end
+
+    it "rejects titles exceeding search term length or operand limits" do
+      at_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS).map { |index| "w#{index}" }.join(" ")
+      over_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS + 1).map { |index| "w#{index}" }.join(" ")
+      at_length_limit = "a" * Search::MAX_SEARCH_TERM_LENGTH
+      over_length_limit = "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)
+
+      expect { Topic.similar_to(at_word_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(at_length_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(over_word_limit, "") }.to raise_error(Discourse::InvalidParameters)
+      expect { Topic.similar_to(over_length_limit, "") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { Topic.similar_to("a" * 301 + "'" * 199, "'" * 100 + "b" * 100) }.not_to raise_error
+    end
+
+    it "keeps the combined title and body ranking query within MAX_SEARCH_TERM_WORDS" do
+      title = (1..30).map { |index| "titlew#{index}" }.join(" ")
+      raw = (1..25).map { |index| "bodyw#{index}" }.join(" ")
+
+      queries = track_sql_queries { Topic.similar_to(title, raw) }
+      rank_sql = queries.find { |sql| sql.include?("ts_rank(") }
+      expect(rank_sql).to be_present
+
+      tsquery_expr = rank_sql[/ts_rank\(search_data,\s*(.+?)\)\s+DESC/m, 1]
+      expect(tsquery_expr).to be_present
+      operands = (DB.query_single("SELECT numnode(#{tsquery_expr})").first.to_i + 1) / 2
+      expect(operands).to be <= Search::MAX_SEARCH_TERM_WORDS
+    end
+
+    it "accepts in-budget titles and bodies that expand past 500 characters after unaccenting" do
+      SiteSetting.search_ignore_accents = true
+      german_title = ("straße " * 11) + ("a" * 413)
+
+      expect { Topic.similar_to(german_title, "\u2026" * 170) }.not_to raise_error
+      expect { Search.execute(german_title) }.not_to raise_error
+    end
+
+    it "avoids extra NUMNODE queries for ordinary ASCII similar topic lookups" do
+      long_body = ("Hello, world! I need help configuring SSO login on my forum. " * 10)
+      queries = track_sql_queries { Topic.similar_to("How to configure Discourse SSO?", long_body) }
+
+      expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
     end
 
     context "with plugin similar_topic_candidate_ids modifier" do
@@ -2692,6 +2761,31 @@ RSpec.describe Topic do
         expect(Topic.for_digest(user, 1.year.ago, top_order: true)).to eq([topic])
       end
 
+      it "ignores hidden tags when filtering muted tags from digests" do
+        SiteSetting.tagging_enabled = true
+        muted_tag = Fabricate(:tag, name: "digest-muted-tag")
+        other_visible_tag = Fabricate(:tag, name: "digest-other-tag")
+        hidden_tag = Fabricate(:tag, name: "digest-hidden-tag")
+        Fabricate(
+          :tag_group,
+          permissions: {
+            "staff" => TagGroupPermission.permission_types[:full],
+          },
+          tags: [hidden_tag],
+        )
+        TagUser.change(user.id, muted_tag.id, NotificationLevels.all[:muted])
+        TagUser.change(user.id, hidden_tag.id, NotificationLevels.all[:muted])
+
+        hidden_only_topic = Fabricate(:topic, created_at: 1.minute.ago, tags: [hidden_tag])
+        Fabricate(:topic, created_at: 1.minute.ago, tags: [muted_tag, hidden_tag])
+        muted_and_visible_topic =
+          Fabricate(:topic, created_at: 1.minute.ago, tags: [muted_tag, other_visible_tag])
+
+        digest_topics = Topic.for_digest(user, 1.year.ago, top_order: true)
+
+        expect(digest_topics).to contain_exactly(hidden_only_topic, muted_and_visible_topic)
+      end
+
       it "doesn't return topics from muted categories" do
         category = Fabricate(:category_with_definition, created_at: 2.minutes.ago)
         Fabricate(:topic, category: category, created_at: 1.minute.ago)
@@ -3561,6 +3655,19 @@ RSpec.describe Topic do
       expect(topic.errors[:featured_link]).to be_present
     end
 
+    it "only reports the category error when the category is missing" do
+      SiteSetting.allow_uncategorized_topics = false
+      Category.find(SiteSetting.uncategorized_category_id).update!(
+        topic_featured_link_allowed: false,
+      )
+      topic.category = nil
+      topic.featured_link = "https://github.com/discourse/discourse"
+
+      expect(topic).not_to be_valid
+      expect(topic.errors[:category_id]).to be_present
+      expect(topic.errors[:featured_link]).to be_empty
+    end
+
     context "when category restricts present" do
       let!(:link_category) { Fabricate(:link_category) }
       let(:link_topic) { Fabricate(:topic, category: link_category) }
@@ -3575,6 +3682,9 @@ RSpec.describe Topic do
         topic.category = Fabricate(:category_with_definition, topic_featured_link_allowed: false)
         topic.featured_link = "https://github.com/discourse/discourse"
         expect(topic.save).to be_falsey
+        expect(topic.errors.full_messages).to contain_exactly(
+          "Featured Link is not allowed in this category.",
+        )
       end
 
       it "if category changes to disallow it, topic remains valid" do
@@ -4503,6 +4613,21 @@ RSpec.describe Topic do
 
   describe "#is_category_topic?" do
     fab!(:topic)
+
+    it "preloads positive and negative results in one query" do
+      category_topic = Fabricate(:topic)
+      Fabricate(:category, topic_id: category_topic.id)
+      topics = [topic, category_topic]
+
+      queries =
+        track_sql_queries do
+          Topic.preload_category_topic_status(topics)
+          expect(topic.is_category_topic?).to be(false)
+          expect(category_topic.is_category_topic?).to be(true)
+        end
+
+      expect(queries.size).to eq(1)
+    end
 
     it "memoizes false results and resets on reload" do
       fresh_topic = Topic.find(topic.id)

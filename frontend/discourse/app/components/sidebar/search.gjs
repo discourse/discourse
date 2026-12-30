@@ -12,6 +12,10 @@ export default class Search extends Component {
     return this.sidebarState.currentPanel.searchable;
   }
 
+  get shortcutKeys() {
+    return this.sidebarState.currentPanel.searchShortcut ?? "mod+/";
+  }
+
   @action
   onClick(event) {
     event?.preventDefault();
@@ -27,7 +31,7 @@ export default class Search extends Component {
             @action={{this.onClick}}
             @icon="magnifying-glass"
           />
-          <DShortcut @keys="mod+/" as |shortcut|>
+          <DShortcut @keys={{this.shortcutKeys}} as |shortcut|>
             {{! eslint-disable ember/template-no-pointer-down-event-binding }}
             <input
               aria-keyshortcuts={{shortcut.aria}}

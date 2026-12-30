@@ -284,6 +284,16 @@ RSpec.describe PushNotificationPusher do
       expect(subscription.error_count).to eq(1)
     end
 
+    it "handles endpoints that send an oversized response" do
+      WebPush.expects(:payload_send).raises(FinalDestination::ResponseTooLarge.new("too large"))
+      subscription = create_subscription
+
+      expect { execute_push }.to_not raise_exception
+
+      subscription.reload
+      expect(subscription.error_count).to eq(1)
+    end
+
     def create_untrusted_subscription(endpoint = "https://push.attacker.test/1")
       PushSubscription.create!(
         user: user,
@@ -349,6 +359,22 @@ RSpec.describe PushNotificationPusher do
       expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
     end
 
+    it "defers endpoints on other ports or without TLS on trusted hosts to a background job" do
+      create_untrusted_subscription("https://fcm.googleapis.com:81/fcm/send/endpoint")
+      create_untrusted_subscription("http://fcm.googleapis.com:443/fcm/send/endpoint")
+      WebPush.expects(:payload_send).never
+
+      expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
+    it "ignores blank entries in the trusted hosts setting" do
+      SiteSetting.push_notification_trusted_hosts = "fcm.googleapis.com||push.apple.com"
+      create_untrusted_subscription("https://push.attacker.test./1")
+      WebPush.expects(:payload_send).never
+
+      expect_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
     it "delivers only to the newest subscriptions" do
       subscriptions =
         Array.new(PushNotificationPusher::MAX_SUBSCRIPTIONS_PER_USER + 1) do |index|
@@ -374,6 +400,27 @@ RSpec.describe PushNotificationPusher do
       )
     end
 
+    def create_oversized_subscription
+      PushSubscription.create!(
+        user: user,
+        user_auth_token_id:,
+        data: {
+          endpoint: "https://fcm.googleapis.com/fcm/send/#{"a" * PushSubscription::MAX_DATA_BYTES}",
+          keys: {
+            p256dh: "p256dh",
+            auth: "auth",
+          },
+        }.to_json,
+      )
+    end
+
+    it "does not deliver to stored subscriptions over the size limit" do
+      create_oversized_subscription
+      WebPush.expects(:payload_send).never
+
+      expect_not_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
     it "passes a total delivery deadline to the push request" do
       create_subscription
       WebPush.expects(:payload_send).with(
@@ -395,6 +442,22 @@ RSpec.describe PushNotificationPusher do
 
     describe ".push_untrusted" do
       let(:message) { { title: "title", body: "body", url: "/t/1/2" } }
+
+      shared_examples "a failed push request" do |error|
+        it "continues to the next subscription after #{error}" do
+          older = create_untrusted_subscription("https://push.example.com/1")
+          newer = create_untrusted_subscription("https://push.example.com/2")
+          WebPush.expects(:payload_send).twice.raises(error).then.returns(nil)
+
+          PushNotificationPusher.push_untrusted(user, message)
+
+          expect(newer.reload.error_count).to eq(1)
+          expect(older.reload.error_count).to eq(0)
+        end
+      end
+
+      include_examples "a failed push request", EOFError
+      include_examples "a failed push request", Errno::ECONNRESET
 
       it "removes an untrusted subscription after a timeout and a slow delivery" do
         subscription = create_untrusted_subscription
@@ -430,6 +493,25 @@ RSpec.describe PushNotificationPusher do
           send_confirmation,
           user_auth_token_id:,
         )
+      end
+
+      it "rejects subscriptions over the size limit when stored as JSON" do
+        endpoint =
+          "https://fcm.googleapis.com/fcm/send/".ljust(PushSubscription::MAX_DATA_BYTES - 20, "a")
+
+        expect { subscribe(endpoint) }.to raise_error(Discourse::InvalidParameters)
+      end
+
+      it "rejects subscriptions with values that are not text" do
+        expect { subscribe(1234) }.to raise_error(Discourse::InvalidParameters)
+      end
+
+      it "deletes stored subscriptions over the size limit" do
+        oversized = create_oversized_subscription
+
+        subscribe("https://fcm.googleapis.com/fcm/send/new")
+
+        expect(user.push_subscriptions).not_to include(oversized)
       end
 
       it "keeps the newest ten subscriptions with at most two on untrusted hosts" do

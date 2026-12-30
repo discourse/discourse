@@ -3,6 +3,7 @@
 module Boards
   class UpdateBoard
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :id, :integer
@@ -14,7 +15,9 @@ module Boards
     model :board
     policy :can_manage
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_manage
       step :update_acl
       step :update_board
       step :remove_non_matching_cards

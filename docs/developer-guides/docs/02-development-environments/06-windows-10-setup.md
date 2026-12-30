@@ -94,13 +94,13 @@ bundle exec rake db:migrate
 RAILS_ENV=test bundle exec rake db:create db:migrate
 ```
 
-Try running the specs:
+To check that your test setup works, run one spec file:
 
 ```sh
-bundle exec rake autospec
+bin/rspec spec/models/user_field_spec.rb
 ```
 
-All the tests should pass.
+All the tests in the file should pass. The full suite takes a long time, so run only the spec files you are working on.
 
 Start rails server:
 

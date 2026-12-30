@@ -23,6 +23,7 @@ import Group from "discourse/models/group";
  */
 export default class UsersController extends Controller {
   @service modal;
+  @service site;
   @service siteSettings;
 
   @tracked period = "weekly";
@@ -62,12 +63,31 @@ export default class UsersController extends Controller {
   /** @type {{ name: string, id: string }[] | null} */
   groupOptions = null;
 
+  /**
+   * The groups whose members the viewer can see.
+   *
+   * @type {Group[] | null}
+   */
+  directoryGroups = null;
+
   /** @type {DirectoryParams | null} */
   params = null;
 
   @computed("currentUser", "groupOptions")
   get showGroupFilter() {
     return this.currentUser && this.groupOptions;
+  }
+
+  /**
+   * The groups the filter offers: the directory's, and the one the URL holds when it's another
+   * group the site knows, such as an automatic one. The select lists a repeated group once.
+   */
+  @computed("group", "directoryGroups")
+  get filterGroups() {
+    return [
+      ...(this.directoryGroups ?? []),
+      ...this.site.groups.filter((group) => group.name === this.group),
+    ];
   }
 
   @dependentKeyCompat
@@ -119,15 +139,14 @@ export default class UsersController extends Controller {
   loadGroups() {
     if (this.currentUser) {
       return Group.findAll({ ignore_automatic: true }).then((groups) => {
-        const groupOptions = groups
-          .filter((group) => group.can_see_members)
-          .map((group) => {
-            return {
-              name: group.full_name || group.name,
-              id: group.name,
-            };
-          });
-        this.set("groupOptions", groupOptions);
+        const directoryGroups = groups.filter((group) => group.can_see_members);
+        const groupOptions = directoryGroups.map((group) => {
+          return {
+            name: group.full_name || group.name,
+            id: group.name,
+          };
+        });
+        this.setProperties({ groupOptions, directoryGroups });
       });
     }
   }
@@ -136,6 +155,12 @@ export default class UsersController extends Controller {
   groupChanged(_, groupAttrs) {
     // First param is the group name, which include none or 'all groups'. Ignore this and look at second param.
     this.set("group", groupAttrs?.id);
+  }
+
+  /** Filters by the picked group's name, or by none. */
+  @action
+  filterByGroup(name) {
+    this.set("group", name);
   }
 
   @action

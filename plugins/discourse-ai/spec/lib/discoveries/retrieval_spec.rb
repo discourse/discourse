@@ -571,6 +571,34 @@ describe DiscourseAi::Discoveries::Retrieval do
       { "kind" => "external", "source_name" => "Help center", "title" => title, "url" => url }
     end
 
+    def search_with_slow_source(sources)
+      SiteSetting.ai_ask_ai_external_sources_timeout = 1
+
+      slow = sources.index_by(&:name).fetch("Slow")
+      started = Queue.new
+      release = Queue.new
+      allow(slow).to receive(:call).and_wrap_original do |search, **queries|
+        started << Thread.current
+        results = search.call(**queries)
+        release.pop(timeout: 5)
+        results
+      end
+
+      retrieval =
+        described_class.new(
+          user:,
+          lexical_retriever: ->(_query) { [] },
+          semantic_retriever: ->(_query) { [] },
+          external_sources: sources,
+        )
+      begin
+        retrieval.call("docs")
+      ensure
+        release.close
+        Timeout.timeout(5) { started.pop.join }
+      end
+    end
+
     it "fuses external results with the forum's and passes them the prepared queries" do
       received = nil
       help_center =
@@ -607,20 +635,11 @@ describe DiscourseAi::Discoveries::Retrieval do
       failing = external_source(name: "Broken") { |**| raise "down" }
       slow =
         external_source(name: "Slow") do |**|
-          sleep 2
           [external_result("Late", "https://kb.example.com/late")]
         end
       working = external_source { |**| [external_result("Docs", "https://kb.example.com/docs")] }
 
-      SiteSetting.ai_ask_ai_external_sources_timeout = 1
-
-      result =
-        described_class.new(
-          user:,
-          lexical_retriever: ->(_query) { [] },
-          semantic_retriever: ->(_query) { [] },
-          external_sources: [failing, slow, working],
-        ).call("docs")
+      result = search_with_slow_source([failing, slow, working])
 
       expect(result.candidates.pluck("url")).to eq(["https://kb.example.com/docs"])
     end
@@ -650,21 +669,15 @@ describe DiscourseAi::Discoveries::Retrieval do
     end
 
     it "records how each source's search ended" do
-      SiteSetting.ai_ask_ai_external_sources_timeout = 1
       scripts = {
         "Fast" => "function invoke() { return []; }",
-        "Slow" => "function invoke() { sleep(3000); return []; }",
+        "Slow" => "function invoke() { return []; }",
         "Broken" => "function invoke() { throw new Error('down'); }",
       }
       tools = scripts.map { |name, script| Fabricate(:ai_tool, name:, script:) }
+      sources = tools.map { |tool| DiscourseAi::Discoveries::ExternalSource.new(tool, user:) }
 
-      described_class.new(
-        user:,
-        lexical_retriever: ->(_query) { [] },
-        semantic_retriever: ->(_query) { [] },
-        external_sources:
-          tools.map { |tool| DiscourseAi::Discoveries::ExternalSource.new(tool, user:) },
-      ).call("docs")
+      search_with_slow_source(sources)
 
       outcomes =
         tools.to_h do |tool|

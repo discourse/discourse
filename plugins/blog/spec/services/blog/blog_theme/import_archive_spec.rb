@@ -67,6 +67,23 @@ RSpec.describe Blog::BlogTheme::ImportArchive do
       end
     end
 
+    context "when an asset can't be stored" do
+      let(:theme_attributes) do
+        super().merge(
+          "assets" => Blog::ThemeAssets.store({ "body.woff2" => "font" }, user: acting_user),
+        )
+      end
+
+      # An upload that already exists is reused without being checked again.
+      before do
+        archive
+        Upload.where(id: theme_attributes["assets"].values).destroy_all
+        SiteSetting.theme_authorized_extensions = "png"
+      end
+
+      it { is_expected.to fail_with_exception(Blog::ThemeImporter::InvalidTheme) }
+    end
+
     context "when the theme limit is reached" do
       around { |example| stub_const(Blog::BlogTheme, :MAX_THEMES, 0) { example.run } }
 
@@ -91,6 +108,20 @@ RSpec.describe Blog::BlogTheme::ImportArchive do
         expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq(
           Blog::ThemePresets::DEFAULT_ID,
         )
+      end
+
+      context "with assets in the archive" do
+        let(:files) { { "fonts/body.woff2" => "font bytes".b, "logo.png" => "image bytes".b } }
+        let(:theme_attributes) do
+          super().merge("assets" => Blog::ThemeAssets.store(files, user: acting_user))
+        end
+
+        it "stores them as uploads the new draft keeps" do
+          expect(Blog::ThemeAssets.read(result.theme)).to eq(files)
+          expect(
+            UploadReference.where(target_type: "PluginStoreRow").pluck(:upload_id),
+          ).to match_array(result.theme["assets"].values)
+        end
       end
     end
   end

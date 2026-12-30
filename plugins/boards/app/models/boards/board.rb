@@ -189,31 +189,43 @@ module Boards
       category_ids.present? || tag_ids.present?
     end
 
-    def topic_matches?(topic)
-      return false unless has_constraints?
-
-      cat_match = category_ids.blank? || category_ids.include?(topic.category_id)
-      tag_match = tag_ids.blank? || (topic.tag_ids & tag_ids).any?
-      cat_match && tag_match
+    def lock_for_card_changes!
+      lock!("FOR NO KEY UPDATE")
     end
 
-    def topic_will_match_after_mutation?(topic, column)
-      return true unless has_constraints?
+    def resolve_constraint_fix(fix)
+      return nil, [] if fix.blank?
 
-      effective_category_id = column&.move_to_category_id || topic.category_id
-      cat_match = category_ids.blank? || category_ids.include?(effective_category_id)
+      fix = fix.to_h.stringify_keys
+      value = fix["category_id"].presence
+      category_id = Integer(value.to_s, 10, exception: false) if value
+      names = Array(fix["tag_names"]).uniq
+      requested_ids = Tag.where(id: tag_ids, name: names).ids
 
-      effective_tag_ids = topic.tag_ids.dup
-      if column
-        column_tag_ids = columns.filter_map { |candidate| candidate.tag_id.presence }.uniq
-        sibling_tag_ids = column_tag_ids - [column.tag_id].compact
-        effective_tag_ids -= sibling_tag_ids
-        effective_tag_ids << column.tag_id if column.tag_id.present?
-        effective_tag_ids.uniq!
+      if (value && category_ids.exclude?(category_id)) || requested_ids.size != names.size
+        raise Discourse::InvalidParameters.new(
+                I18n.t("boards.errors.topic_does_not_match_constraints"),
+              )
       end
-      tag_match = tag_ids.blank? || (effective_tag_ids & tag_ids).any?
 
-      cat_match && tag_match
+      [category_id, requested_ids]
+    end
+
+    def matches_category?(topic)
+      category_ids.blank? || category_ids.include?(topic.category_id)
+    end
+
+    def matches_tags?(topic)
+      tag_ids.blank? || tag_ids.intersect?(topic.tag_ids)
+    end
+
+    def matches_constraints?(topic)
+      matches_category?(topic) && matches_tags?(topic)
+    end
+
+    # Unfiltered boards accept manual placements but never add topics automatically.
+    def topic_matches?(topic)
+      has_constraints? && matches_constraints?(topic)
     end
 
     def first_matching_column(topic)

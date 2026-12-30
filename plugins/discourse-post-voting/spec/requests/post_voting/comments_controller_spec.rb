@@ -208,6 +208,22 @@ RSpec.describe PostVoting::CommentsController do
     context "with post approval rules" do
       let(:raw) { "I have a follow-up question about this answer." }
 
+      it "returns a length error instead of requiring approval for an oversized comment with media" do
+        SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
+        oversized =
+          "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" +
+            ("a" * SiteSetting.post_voting_comment_max_raw_length)
+
+        expect do
+          post "/post_voting/comments.json", params: { post_id: answer.id, raw: oversized }
+        end.not_to change { PostVotingComment.count }
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"].first).to start_with(
+          "Raw is limited to #{SiteSetting.post_voting_comment_max_raw_length} characters",
+        )
+      end
+
       it "refuses a comment when the member is outside the allowed groups" do
         held_user = Fabricate(:user, trust_level: TrustLevel[0])
         SiteSetting.approve_unless_allowed_groups = [

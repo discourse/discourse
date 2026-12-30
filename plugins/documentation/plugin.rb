@@ -9,6 +9,10 @@
 
 enabled_site_setting :documentation_enabled
 
+load_assets_when_disabled do |request|
+  Documentation::Categories::Types::Documentation.visible? && AdminConstraint.new.matches?(request)
+end
+
 register_asset "stylesheets/common.scss"
 
 GlobalSetting.add_default :docs_path, "docs"
@@ -60,8 +64,11 @@ after_initialize do
   ) { GlobalSetting.docs_path }
 
   documentation_field = Documentation::Categories::Types::Documentation::CUSTOM_FIELD
+  simple_mode_field = Documentation::Categories::Types::Documentation::SIMPLE_MODE_FIELD
   register_category_custom_field_type(documentation_field, :boolean)
   register_preloaded_category_custom_fields(documentation_field)
+  register_category_custom_field_type(simple_mode_field, :boolean)
+  register_preloaded_category_custom_fields(simple_mode_field)
 
   reloadable_patch do
     Topic.prepend ::Documentation::Initializers::PlaceNewTopic::TopicPlacement

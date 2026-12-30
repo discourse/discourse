@@ -82,7 +82,14 @@ expectTypeOf(list.topic_list.filter_new_topic_ids).toEqualTypeOf<
   number[] | undefined
 >();
 expectTypeOf(list.topic_list.top_tags).toEqualTypeOf<
-  { id: number; name: string; slug: string }[] | undefined
+  | {
+      id: number;
+      name: string;
+      slug: string;
+      description?: string;
+      count?: number;
+    }[]
+  | undefined
 >();
 expectTypeOf(list.topic_list.filter_option_info).not.toBeAny();
 expectTypeOf<
@@ -268,6 +275,15 @@ const empty: TopicListEnvelope = {
   },
 };
 expectTypeOf(empty.users).not.toBeAny();
+expectTypeOf(list.topic_list.filter_option_info?.[0]?.icon).toEqualTypeOf<
+  string | undefined
+>();
+expectTypeOf(
+  list.topic_list.filter_option_info?.[0]?.chip_merge?.mode
+).toEqualTypeOf<"all" | "any" | "replace" | "same_type" | undefined>();
+expectTypeOf(
+  list.topic_list.filter_option_info?.[0]?.extra_entries
+).toEqualTypeOf<{ name: string; description: string }[] | undefined>();
 expectTypeOf<TopicListEnvelope["flair_groups"]>().toEqualTypeOf<
   | {
       id: number;

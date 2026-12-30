@@ -270,9 +270,16 @@ RSpec.describe Upload do
 
       upload.fix_dimensions!
 
-      expect(
-        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height"),
-      ).to eq("width" => 115, "height" => 86, "thumbnail_width" => 115, "thumbnail_height" => 86)
+      # Read the persisted columns: the thumbnail_* readers substitute the site
+      # maxima when the column is NULL. tiny.svg is 115.2 x 86.4 px at 96 dpi,
+      # which libvips <= 8.18 rounds to nearest and libvips >= 8.19 rounds up.
+      persisted =
+        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height")
+
+      expect(persisted["width"]).to be_within(1).of(115.2)
+      expect(persisted["height"]).to be_within(1).of(86.4)
+      expect(persisted["thumbnail_width"]).to be_within(1).of(115.2)
+      expect(persisted["thumbnail_height"]).to be_within(1).of(86.4)
     end
 
     it "stores the detected dimensions for a zero-sized SVG" do
@@ -313,6 +320,12 @@ RSpec.describe Upload do
   it "extracts file extension" do
     created_upload = UploadCreator.new(image, image_filename).create_for(user_id)
     expect(created_upload.extension).to eq("png")
+  end
+
+  it "shortens original filenames while preserving the extension" do
+    created_upload = Fabricate(:upload, original_filename: "#{"中" * 300}.png")
+
+    expect(created_upload.reload.original_filename).to eq("#{"中" * 251}.png")
   end
 
   it "creates an invalid upload when the filename is blank" do
@@ -437,6 +450,40 @@ RSpec.describe Upload do
         expect(Upload.get_from_url(URI.join(cdn_url, path).to_s)).to eq(upload)
       ensure
         Rails.configuration.action_controller.asset_host = original_asset_host
+      end
+    end
+
+    describe "when the filename in the URL is not the upload's sha1" do
+      let(:path) { "/original/3X/d/d/#{"d" * 40}.png" }
+
+      it "finds a local upload by its CDN URL" do
+        set_subfolder "/forum"
+        set_cdn_url "https://my.cdn.com/site"
+        upload.update!(url: "#{Discourse.store.relative_base_url}#{path}")
+
+        expect(Upload.get_from_url(UrlHelper.absolute(upload.url))).to eq(upload)
+      end
+
+      it "finds an S3 upload in a bucket folder by its CDN URL" do
+        setup_s3
+        SiteSetting.s3_upload_bucket = "s3-upload-bucket/folder"
+        SiteSetting.s3_cdn_url = "https://my.cdn.com"
+        upload.update!(url: "#{SiteSetting.Upload.s3_base_url}#{path}")
+
+        expect(Upload.get_from_url(Discourse.store.cdn_url(upload.url))).to eq(upload)
+      end
+
+      it "finds an S3 upload stored with a previous hostname by its URL" do
+        setup_s3
+        upload.update!(url: "//s3-upload-bucket.s3-us-west-1.amazonaws.com#{path}")
+
+        expect(Upload.get_from_url("https:#{upload.url}")).to eq(upload)
+      end
+
+      it "does not find an upload whose URL only ends with the same path" do
+        upload.update!(url: "/uploads/other#{path}")
+
+        expect(Upload.get_from_url(path)).to eq(nil)
       end
     end
   end
@@ -908,6 +955,13 @@ RSpec.describe Upload do
       expect(user.user_profile.card_background_upload_id).to eq(nil)
       expect(user.user_profile.profile_background_upload_id).to eq(nil)
     end
+
+    it "removes the video thumbnail links of a destroyed video or thumbnail" do
+      Fabricate(:video_thumbnail).upload.destroy!
+      Fabricate(:video_thumbnail).thumbnail_upload.destroy!
+
+      expect(VideoThumbnail.count).to eq(0)
+    end
   end
 
   describe ".secure_uploads_url_from_upload_url" do
@@ -1193,7 +1247,7 @@ RSpec.describe Upload do
 
     it "correctly handles error when file has HTTP error" do
       white_image.stubs(:local?).returns(false)
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("Error", nil))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("Error"))
 
       expect(white_image.dominant_color).to eq(nil)
       expect(white_image.dominant_color(calculate_if_missing: true)).to eq("")

@@ -4,10 +4,11 @@ export default <template>
   <RedesignedAdminDashboard
     @loadedSections={{@controller.loadedSections}}
     @loadingSections={{@controller.loadingSections}}
+    @loadSection={{@controller.loadSection}}
     @onIgnoreProblem={{@controller.ignoreProblem}}
     @onRefreshProblems={{@controller.refreshSiteAdvice}}
     @problems={{@controller.problems}}
-    @refreshSections={{@controller.fetchSections}}
+    @refreshSection={{@controller.refreshSection}}
     @reorderSections={{@controller.reorderSections}}
     @requestedEndDate={{@controller.endDate}}
     @requestedPeriod={{@controller.safePeriod}}

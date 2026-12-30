@@ -51,6 +51,3 @@ gl:
   user_notifications:
     chat_summary:
       from: "%{site_name}"
-  unsubscribe:
-    chat_summary:
-      never: Nunca

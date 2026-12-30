@@ -2,6 +2,10 @@ import { ajax } from "discourse/lib/ajax";
 import EmbedMode from "discourse/lib/embed-mode";
 import DiscourseURL from "discourse/lib/url";
 
+export function lookupPermalink(path) {
+  return ajax("/permalink-check.json", { data: { path } });
+}
+
 /**
  * Looks up a permalink for `path` and redirects to its target. Returns
  * `{ type: "redirect" }` once handled, or `{ type: "not-found", html }`
@@ -11,7 +15,7 @@ import DiscourseURL from "discourse/lib/url";
  * navigate within the router, external ones full-page (new tab when embedded).
  */
 export default async function resolvePermalink(path, transition, router) {
-  const results = await ajax("/permalink-check.json", { data: { path } });
+  const results = await lookupPermalink(path);
 
   if (!results.found) {
     return { type: "not-found", html: results.html };

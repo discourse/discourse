@@ -365,7 +365,6 @@ da:
   removed_direct_reply_full_quotes: "Automatisk fjernet citat af hele forrige indlæg."
   watched_words_auto_tag: "Automatisk mærket emne"
   create_pm_on_existing_topic: "Beklager, du kan ikke oprette en PM på et eksisterende emne."
-  slow_mode_enabled: "Dette emne er i langsom tilstand."
   just_posted_that: "ligner et andet indlæg for meget, som du har skrevet for nyligt"
   invalid_characters: "indeholder ugyldige tegn"
   is_invalid: "lader til at være uklart - er det en komplet sætning?"
@@ -576,8 +575,6 @@ da:
   staff_category_description: "Privat kategori for personale diskussioner. Emner er kun synlige for administratorer og moderatorer."
   category:
     topic_prefix: "Kategoridefinition for %{category}"
-    replace_paragraph: "(Erstat dette første afsnit med en kort beskrivelse af din nye kategori. Denne vejledning vises i kategoriudvælgelsesområdet, så prøv at holde det under 200 tegn)."
-    post_template: "%{replace_paragraph}\n\nBrug de følgende afsnit for en længere beskrivelse, eller introducere kategorien:\n\n- Hvorfor skal man anvende denne kategori? Hvad er formålet?\n\n- Hvordan er kategorien anderledes end de eksisterende kategorier?\n\n- Hvad skal emner i denne kategori indeholde?\n\n- Behøver vi denne kategori? Kan vi ikke flette indholdet ind i en eksisterende kategori, eller subkategori?\n"
     errors:
       not_found: "Denne kategori blev ikke fundet!"
       uncategorized_parent: "Ukategoriserede kan ikke have en overordnede kategori"
@@ -869,30 +866,14 @@ da:
   unsubscribed:
     title: "E-mail-præferencer opdateret!"
     topic_description: "For at følge %{link}, brug notifikationsindstillinger i bunden, eller til højre for emnet."
-    private_topic_description: "For at genabonnere skal du bruge notifikationskontrollen nederst eller til højre for emnet."
   uploads:
     marked_insecure_from_theme_component_reason: "overførsel anvendt i temakomponenten"
   unsubscribe:
     unsubscribe: "Frameld"
-    stop_watching_topic: "Følg ikke længere dette emne, %{link}"
-    mute_topic: "Tavshed fra alle notifikationer for dette emne/indlæg, %{link}"
     unwatch_category: "Følg ikke længere disse emner i %{category}"
-    mailing_list_mode: "Sluk mailing list modus"
     all: "Send mig ikke nogen mail fra %{sitename}"
     different_user_description: "Du er i øjeblikket logget ind som en anden bruger, end den vi har emailet. Venligst log ud, eller gå i anonym modus, og prøv igen"
     log_out: "Log ud"
-    submit: "Gem indstillinger"
-    digest_frequency:
-      title: "Du modtager oversigtsmails %{frequency}"
-      never_title: "Du modtager ikke oversigtsmails"
-      select_title: "Angiv hyppighed af oversigtsmails til"
-      never: "aldrig"
-      every_30_minutes: "hvert 30. minut"
-      every_hour: "hver time"
-      daily: "dagligt"
-      weekly: "ugenligt"
-      every_month: "hver måned"
-      every_six_months: "hver sjette måned"
   user_api_key:
     authorize: "Autoriser"
     deny: "Annuller"

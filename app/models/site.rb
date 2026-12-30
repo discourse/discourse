@@ -95,12 +95,27 @@ class Site
     }
   end
 
-  def self.categories_cache_key
-    "site_categories_#{I18n.locale}_#{Discourse.git_version}"
+  def self.categories_cache_key(locale = I18n.locale)
+    "site_categories_#{locale}_#{Discourse.git_version}"
   end
 
   def self.clear_cache
     Discourse.cache.delete(categories_cache_key)
+  end
+
+  def self.clear_category_localization_cache(translated_locale: nil)
+    locales = [I18n.locale] | I18n.available_locales
+    if translated_locale &&
+         !(
+           SiteSetting.content_localization_use_default_locale_when_unsupported &&
+             LocaleNormalizer.is_same?(translated_locale, SiteSetting.default_locale)
+         )
+      locales =
+        [translated_locale] |
+          locales.select { |locale| LocaleNormalizer.is_same?(locale, translated_locale) }
+    end
+    Discourse.cache.delete_multi(locales.map { |locale| categories_cache_key(locale) })
+    clear_anon_cache!
   end
 
   def self.all_categories_cache
@@ -127,6 +142,7 @@ class Site
                 .joins("LEFT JOIN topics t on t.id = categories.topic_id")
                 .select("categories.*, t.slug topic_slug")
                 .order(:position)
+            query = query.includes(:localizations) if SiteSetting.content_localization_enabled
             query =
               DiscoursePluginRegistry.apply_modifier(:site_all_categories_cache_query, query, self)
             query.to_a

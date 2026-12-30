@@ -8,12 +8,10 @@ export default class AiToolEditor extends Component {
   @service store;
 
   get selectedPreset() {
-    if (!this.args.selectedPreset) {
-      return this.args.presets.find((item) => item.preset_id === "empty_tool");
-    }
-
-    return this.args.presets.find(
-      (item) => item.preset_id === this.args.selectedPreset
+    return (
+      this.args.presets.find(
+        (item) => item.preset_id === this.args.selectedPreset
+      ) ?? this.args.presets.find((item) => item.preset_id === "empty_tool")
     );
   }
 

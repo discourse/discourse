@@ -27,7 +27,7 @@ const MODULES = [
   "discourse/connectors/user-menu/chat.gjs",
   "discourse/routes/chat/channel.js",
   "discourse/controllers/chat/channel.js",
-  "discourse/templates/chat/channel.hbs",
+  "discourse/templates/chat/channel.gjs",
   "discourse/lib/chat-utils.js",
   "discourse/helpers/format-chat-date.js",
 ];
@@ -38,10 +38,7 @@ describe("virtual:entrypoint", () => {
       const output = entrypoint(MODULES);
 
       for (const filename of MODULES) {
-        // Connectors keep their extension; everything else is stripped.
-        const importPath = filename.includes("/connectors/")
-          ? filename
-          : filename.replace(/\.\w+$/, "");
+        const importPath = filename.replace(/\.\w+$/, "");
         expect(output, filename).toContain(`from "./${importPath}"`);
       }
 
@@ -54,11 +51,19 @@ describe("virtual:entrypoint", () => {
       const output = entrypoint([
         "discourse/lib/types.d.ts",
         "discourse/lib/notes.md",
+        "discourse/connectors/outlet/legacy.hbs",
+        "discourse/initializers/legacy.js.es6",
         "discourse/services/chat.js",
       ]);
 
       expect(output).not.toContain("types.d.ts");
       expect(output).toContain("Unsupported file type: discourse/lib/notes.md");
+      expect(output).toContain(
+        "Unsupported file type: discourse/connectors/outlet/legacy.hbs"
+      );
+      expect(output).toContain(
+        "Unsupported file type: discourse/initializers/legacy.js.es6"
+      );
       expect(output).toContain('from "./discourse/services/chat"');
     });
   });
@@ -105,7 +110,7 @@ describe("virtual:entrypoint", () => {
           "discourse/lib/discourse-markdown/spoiler.js",
           "discourse-markdown/graphviz.js",
           "pre-initializers/h-captcha.js",
-          "discourse/templates/connectors/user-menu/chat.hbs",
+          "discourse/templates/connectors/user-menu/chat.gjs",
         ],
         { frontendConfig: { staticModules: true } }
       );
@@ -115,7 +120,7 @@ describe("virtual:entrypoint", () => {
         "discourse/lib/discourse-markdown/spoiler",
         "discourse-markdown/graphviz",
         "pre-initializers/h-captcha",
-        "discourse/templates/connectors/user-menu/chat",
+        "discourse/connectors/user-menu/chat",
       ]) {
         expect(nested, name).toContain(`"${name}":`);
       }
@@ -256,13 +261,13 @@ describe("virtual:entrypoint", () => {
       "discourse/routes/chat.js",
       "discourse/routes/chat/channel.js",
       "discourse/controllers/chat/channel.js",
-      "discourse/templates/chat/channel.hbs",
+      "discourse/templates/chat/channel.gjs",
       "discourse/routes/chat/visualizer.js",
-      "discourse/templates/chat/visualizer.hbs",
+      "discourse/templates/chat/visualizer.gjs",
       "discourse/routes/browse.js",
       "discourse/services/chat.js",
-      "discourse/templates/connectors/user-menu/chat.hbs",
-      "discourse/templates/components/chat-message.hbs",
+      "discourse/templates/connectors/user-menu/chat.gjs",
+      "discourse/templates/components/chat-message.gjs",
       // Chat really has these: components in a directory called `routes`.
       "discourse/components/chat/routes/channel.gjs",
     ];
@@ -429,7 +434,7 @@ describe("routeNamesFor", () => {
       ...routeNamesFor(["discourse/routes/chat.js"], bundleByRoute),
     ]).toEqual(["chat"]);
     expect([
-      ...routeNamesFor(["discourse/templates/admin/hooks.hbs"], bundleByRoute),
+      ...routeNamesFor(["discourse/templates/admin/hooks.gjs"], bundleByRoute),
     ]).toEqual(["admin.hooks"]);
     expect([
       ...routeNamesFor(["discourse/services/chat.js"], bundleByRoute),

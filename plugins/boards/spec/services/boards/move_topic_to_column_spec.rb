@@ -87,14 +87,14 @@ RSpec.describe Boards::MoveTopicToColumn do
       it { is_expected.to fail_a_policy(:can_see_topic) }
     end
 
-    context "when user cannot edit topic" do
+    context "when the user cannot edit the topic and no topic changes are needed" do
       fab!(:other_user, :user)
 
       let(:dependencies) { { guardian: other_user.guardian } }
 
       before { write_group.add(other_user) }
 
-      it { is_expected.to fail_a_policy(:can_edit_topic) }
+      it { is_expected.to run_successfully }
     end
 
     context "when column is not found" do

@@ -109,7 +109,6 @@ export default <template>
 
     <div>
       <PluginOutlet
-        @connectorTagName="div"
         @name="tags-below-title"
         @outletArgs={{lazyHash model=@controller.model}}
       />

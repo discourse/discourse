@@ -121,6 +121,7 @@ module DiscourseAi
             {}
           end
         if history_snapshot
+          history_snapshot.preload_forum_visibility(custom_prompts.values)
           requester_id = nil
           messages.each do |entry|
             if !bot_user_ids.include?(entry.user_id)
@@ -293,6 +294,7 @@ module DiscourseAi
             page =
               visible_query.order(post_number: :desc).limit(MAX_CONTEXT_MESSAGES).pluck(*columns)
             break if page.empty?
+            history_snapshot.preload_forum_visibility(page.map { |row| row[2] })
             if !coverage_boundary
               carrier =
                 page.find do |row|
@@ -324,6 +326,9 @@ module DiscourseAi
               bot_usernames: bot_usernames,
               capture_metadata: false,
             )
+        if !history_snapshot || public_context
+          evidence_snapshot.preload_forum_visibility(context.map { |row| row[2] })
+        end
         requester_id = nil
         context.reverse_each do |row|
           if !bot_usernames.include?(row[1])
@@ -455,6 +460,7 @@ module DiscourseAi
               .where(message_id: page.map(&:id))
               .pluck(:message_id, :custom_prompt)
               .to_h
+          snapshot.preload_forum_visibility(prompts.values)
           if !coverage_boundary
             carrier =
               page.find do |entry|

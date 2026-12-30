@@ -11,14 +11,34 @@ RSpec.describe DiscourseSolved::AnswerController do
   before do
     SiteSetting.solved_enabled = true
     SiteSetting.allow_solved_on_all_topics = true
-    category.custom_fields[DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD] = "true"
-    category.save_custom_fields
+    category.enable_accepted_answers = true
+    category.save!
 
     # Give permission to accept solutions
     user.update!(trust_level: 1)
 
     # Make user the topic creator so they can accept answers
     topic.update!(user_id: user.id)
+  end
+
+  describe "#show" do
+    it "returns accepted answers using the current viewer's permissions" do
+      solved_topic = Fabricate(:solved_topic, topic:)
+      Fabricate(:topic_answer, solved_topic:, post: solution_post, accepter: staff_user)
+      solution_post.update!(hidden: true)
+
+      get "/solution/accepted_answers.json", params: { topic_id: topic.id }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to be_nil
+
+      sign_in(staff_user)
+      get "/solution/accepted_answers.json", params: { topic_id: topic.id }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.first).to include(
+        "id" => solution_post.id,
+        "cooked" => solution_post.cooked,
+      )
+    end
   end
 
   describe "#accept" do

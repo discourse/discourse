@@ -111,13 +111,96 @@ describe "Doc Category Sidebar" do
     Site.clear_cache
   end
 
-  context "when browsing regular pages" do
-    it "displays the main sidebar" do
-      visit("/categories")
-      expect(sidebar).to have_section("categories")
+  context "with mobile footer navigation", mobile: true do
+    include ThemeScreenshotMarker
 
-      visit("/t/#{topic.slug}/#{topic.id}")
-      expect(sidebar).to have_section("categories")
+    let(:sidebar) { PageObjects::Components::DocCategorySidebar.new }
+    let(:tab_bar) { PageObjects::Components::MobileTabBar.new }
+    let(:menu) { PageObjects::Components::SidebarHeaderDropdown.new }
+    let(:topic_page) { PageObjects::Pages::Topic.new }
+
+    before { SiteSetting.mobile_footer_navigation = true }
+
+    it "opens the inherited index, switches on resize, manages keyboard focus, and hides for articles" do
+      visit(documentation_subcategory.url)
+      expect(sidebar).to have_index_before_filters
+      screenshot_marker(label: "doc-mobile-index-list", only: :mobile)
+
+      sidebar.open_index
+      expect_docs_sidebar_to_be_correct
+      screenshot_marker(label: "doc-mobile-index-sheet", only: :mobile)
+      sidebar.click_section_link(documentation_topic.title)
+      expect(page).to have_current_path(documentation_topic.relative_url)
+      expect(topic_page).to have_post_number(1)
+      expect(menu).to be_hidden
+      expect(sidebar).to have_no_index_button
+
+      page.send_keys("=")
+      expect(sidebar).to have_category_section_link(documentation_category)
+      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
+      page.send_keys(:escape)
+      expect(menu).to be_hidden
+
+      page.go_back
+      expect(sidebar).to have_index_before_filters
+
+      visit(documentation_category.url)
+      expect(sidebar).to have_index_before_filters
+
+      resize_window(width: 812, height: 375) do
+        expect(sidebar).to be_visible
+        expect_docs_sidebar_to_be_correct
+      end
+
+      expect(sidebar).to have_index_before_filters
+      tab_bar.open_menu
+      expect(sidebar).to have_category_section_link(documentation_category)
+      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
+      page.send_keys(:escape)
+      expect(menu).to be_hidden
+
+      sidebar.open_index_with_keyboard
+      expect(sidebar).to have_focused_index_link
+
+      page.send_keys(:escape)
+      expect(menu).to be_hidden
+      expect(sidebar).to have_focused_index_button
+
+      sidebar.open_index_with_keyboard
+      expect(sidebar).to have_focused_index_link
+      page.send_keys("=")
+      expect(sidebar).to have_category_section_link(documentation_category)
+      page.send_keys(:escape)
+      expect(menu).to be_hidden
+      expect(sidebar).to have_focused_index_button
+    end
+
+    it "hides the index for ordinary categories and empty overrides" do
+      Fabricate(:documentation_index, category: documentation_subcategory, index_topic_id: -1)
+      Site.clear_cache
+      visit(documentation_subcategory.url)
+      expect(tab_bar).to be_visible
+      expect(sidebar).to have_no_index_button
+
+      visit(category.url)
+      expect(tab_bar).to be_visible
+      expect(sidebar).to have_no_index_button
+    end
+
+    it "keeps the forum menu separate from the category index" do
+      sign_in(admin)
+      visit(documentation_category.url)
+      expect(sidebar).to have_index_before_filters
+      screenshot_marker(label: "doc-mobile-index-tabs", only: :mobile)
+
+      tab_bar.open_menu
+      expect(sidebar).to have_category_section_link(documentation_category)
+      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
+      menu.click_outside
+      expect(menu).to be_hidden
+
+      sidebar.open_index
+      expect_docs_sidebar_to_be_correct
     end
   end
 
@@ -162,7 +245,66 @@ describe "Doc Category Sidebar" do
     expect(sidebar).to have_no_section_link("No link")
   end
 
-  context "when browsing a documentation category" do
+  context "when browsing categories and documentation topics" do
+    it "shows main sidebar on regular pages and docs sidebar on category, subcategory, and topics" do
+      visit("/categories")
+      expect(sidebar).to have_section("categories")
+
+      visit("/t/#{topic.slug}/#{topic.id}")
+      expect(sidebar).to have_section("categories")
+
+      visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
+      expect(sidebar).to be_visible
+      expect_docs_sidebar_to_be_correct
+
+      visit("/c/#{documentation_subcategory.slug}/#{documentation_subcategory.id}")
+      expect(sidebar).to be_visible
+      expect_docs_sidebar_to_be_correct
+
+      visit("/t/#{documentation_topic.slug}/#{documentation_topic.id}")
+      expect(sidebar).to be_visible
+      expect_docs_sidebar_to_be_correct
+      expect(page).to have_css(
+        ".sidebar-section-link.active[data-link-name*='#{documentation_topic.title.parameterize}']",
+      )
+
+      visit("/t/#{documentation_topic3.slug}/#{documentation_topic3.id}")
+      expect(page).to have_css(
+        ".sidebar-section-link.active[data-link-name*='#{documentation_topic3.title.parameterize}']",
+      )
+    end
+
+    it "displays correctly the subcategory index when different from the parent category" do
+      subcategory_index_topic = Fabricate(:topic, category: documentation_subcategory)
+      Fabricate(:post, topic: subcategory_index_topic, raw: <<~MD)
+        # Subcategory Index
+        * [#{documentation_topic.title}](/t/#{documentation_topic.slug}/#{documentation_topic.id})
+        * #{documentation_topic2.slug}: [#{documentation_topic2.title}](/t/#{documentation_topic2.slug}/#{documentation_topic2.id})
+      MD
+      create_documentation_index(
+        category: documentation_subcategory,
+        index_topic: subcategory_index_topic,
+        sections: [
+          {
+            title: "Subcategory Index",
+            links: [
+              doc_link_for(documentation_topic),
+              doc_link_for(documentation_topic2, title: documentation_topic2.slug),
+            ],
+          },
+        ],
+      )
+      Site.clear_cache
+
+      visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
+      expect(sidebar).to be_visible
+      expect_docs_sidebar_to_be_correct
+
+      visit("/c/#{documentation_subcategory.slug}/#{documentation_subcategory.id}")
+      expect(sidebar).to be_visible
+      expect(sidebar).to have_section(docs_section_name("Subcategory Index"))
+    end
+
     it "fades the edge of overflowing sidebar link labels" do
       long_title =
         "Getting started with the documentation index and organizing topics into sections"
@@ -179,20 +321,6 @@ describe "Doc Category Sidebar" do
         )
         expect(find(label, exact_text: "Overview")).to match_style("mask-image" => "none")
       end
-    end
-
-    it "displays the docs sidebar correctly" do
-      visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
-
-      expect(sidebar).to be_visible
-      expect_docs_sidebar_to_be_correct
-    end
-
-    it "inherits the docs sidebar from the parent category if available" do
-      visit("/c/#{documentation_subcategory.slug}/#{documentation_subcategory.id}")
-
-      expect(sidebar).to be_visible
-      expect_docs_sidebar_to_be_correct
     end
 
     it "shows the main sidebar until the subcategory's own index has a visible link" do
@@ -224,52 +352,29 @@ describe "Doc Category Sidebar" do
       documentation_subcategory.reload.publish_category
       expect(sidebar).to have_section("categories")
     end
-
-    it "displays correctly the subcategory index when different from the parent category" do
-      subcategory_index_topic = Fabricate(:topic, category: documentation_subcategory)
-
-      Fabricate(:post, topic: subcategory_index_topic, raw: <<~MD)
-        # Subcategory Index
-        * [#{documentation_topic.title}](/t/#{documentation_topic.slug}/#{documentation_topic.id})
-        * #{documentation_topic2.slug}: [#{documentation_topic2.title}](/t/#{documentation_topic2.slug}/#{documentation_topic2.id})
-      MD
-
-      create_documentation_index(
-        category: documentation_subcategory,
-        index_topic: subcategory_index_topic,
-        sections: [
-          {
-            title: "Subcategory Index",
-            links: [
-              doc_link_for(documentation_topic),
-              doc_link_for(documentation_topic2, title: documentation_topic2.slug),
-            ],
-          },
-        ],
-      )
-      Site.clear_cache
-
-      visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
-
-      expect(sidebar).to be_visible
-      expect_docs_sidebar_to_be_correct
-
-      visit("/c/#{documentation_subcategory.slug}/#{documentation_subcategory.id}")
-
-      expect(sidebar).to be_visible
-      expect(sidebar).to have_section(docs_section_name("Subcategory Index"))
-    end
   end
 
-  context "when in category settings" do
+  context "when signed in as admin" do
     before do
       Jobs.run_immediately!
-      SiteSetting.enable_simplified_category_creation = true
       SiteSetting.documentation_index_editor = true
       sign_in(admin)
     end
 
-    it "correctly saves the new index topic" do
+    it "never shows docs sidebar in admin, links back to forum, and saves a new index topic" do
+      visit("/admin/config/permalinks/#{permalink.id}")
+      expect(sidebar).to be_visible
+      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
+      expect(page).to have_css(".admin-panel")
+
+      visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
+      page.first(".sidebar-section-link-content-text").click
+      visit(
+        "/c/#{documentation_category.slug}/#{documentation_subcategory.slug}/#{documentation_subcategory.id}",
+      )
+      sidebar.click_back_to_forum
+      expect(page).to have_current_path("/")
+
       new_doc_topic = Fabricate(:topic_with_op, category: documentation_category)
       another_doc_topic = Fabricate(:topic_with_op, category: documentation_category)
       new_index_topic =
@@ -328,34 +433,6 @@ describe "Doc Category Sidebar" do
       )
       expect(sidebar).to have_no_section(docs_section_name("General Usage"))
       expect(sidebar).to have_no_section(docs_section_name("Writing"))
-    end
-  end
-
-  context "when using admin sidebar" do
-    before { sign_in(admin) }
-
-    it "never displays the docs sidebar" do
-      visit("/admin/config/permalinks/#{permalink.id}")
-      expect(sidebar).to be_visible
-      expect(sidebar).to have_no_section(docs_section_name("General Usage"))
-      expect(page).to have_css(".admin-panel")
-    end
-  end
-
-  context "when browsing a documentation topic" do
-    it "displays the docs sidebar correctly" do
-      visit("/t/#{documentation_topic.slug}/#{documentation_topic.id}")
-
-      expect(sidebar).to be_visible
-      expect_docs_sidebar_to_be_correct
-      expect(page).to have_css(
-        ".sidebar-section-link.active[data-link-name*='#{documentation_topic.title.parameterize}']",
-      )
-
-      visit("/t/#{documentation_topic3.slug}/#{documentation_topic3.id}")
-      expect(page).to have_css(
-        ".sidebar-section-link.active[data-link-name*='#{documentation_topic3.title.parameterize}']",
-      )
     end
   end
 
@@ -445,18 +522,5 @@ describe "Doc Category Sidebar" do
         "/search?q=missing%20category%3A#{documentation_subsubcategory.id}",
       )
     end
-  end
-
-  it "links correctly back to forum" do
-    sign_in(admin)
-
-    visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
-    page.first(".sidebar-section-link-content-text").click
-    visit(
-      "/c/#{documentation_category.slug}/#{documentation_subcategory.slug}/#{documentation_subcategory.id}",
-    )
-    sidebar.click_back_to_forum
-
-    expect(page).to have_current_path("/")
   end
 end

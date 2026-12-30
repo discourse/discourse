@@ -192,7 +192,7 @@ export default class TopicFromParams extends DiscourseRoute {
     nestedController.topic = null;
   }
 
-  setupController(controller, params, { _discourse_anchor }) {
+  setupController(controller, params, { _discourse_anchor, data }) {
     // Don't do anything else if we couldn't load
     // TODO: Tests require this but it seems bad
     if (params._loading_error) {
@@ -201,6 +201,7 @@ export default class TopicFromParams extends DiscourseRoute {
 
     if (params._nested) {
       this.#setupNestedController(params._nested);
+      this.#setupComposer(params._nested.topic, data.editFirstPost);
       return;
     }
 
@@ -269,15 +270,7 @@ export default class TopicFromParams extends DiscourseRoute {
       }
     }
 
-    if (!isEmpty(topic.draft) && !EmbedMode.enabled) {
-      this.composer.open({
-        draft: Draft.getLocal(topic.draft_key, topic.draft),
-        draftKey: topic.draft_key,
-        draftSequence: topic.draft_sequence,
-        ignoreIfChanged: true,
-        topic,
-      });
-    }
+    this.#setupComposer(topic, data.editFirstPost);
   }
 
   @action
@@ -354,6 +347,10 @@ export default class TopicFromParams extends DiscourseRoute {
           siteSettings: this.siteSettings,
           store: this.store,
         });
+
+    // Topic lists share this model, and a cached list is restored without
+    // refetching, so the visit has to clear the dot here.
+    params._nested.topic.set("has_new_replies", false);
 
     await Topic.applyTransformations([params._nested.topic]);
 
@@ -536,22 +533,27 @@ export default class TopicFromParams extends DiscourseRoute {
     nestedController.subscribe();
     this.screenTrack.start(model.topic.id, nestedController);
 
-    if (!isEmpty(model.topic.draft) && !EmbedMode.enabled) {
-      this.composer.open({
-        draft: Draft.getLocal(model.topic.draft_key, model.topic.draft),
-        draftKey: model.topic.draft_key,
-        draftSequence: model.topic.draft_sequence,
-        ignoreIfChanged: true,
-        topic: model.topic,
-      });
-    }
-
     if (restoringFromCache?.scrollAnchor) {
       schedule("afterRender", () =>
         this.#restoreScrollAnchor(restoringFromCache.scrollAnchor)
       );
     } else if (!model.contextMode) {
       schedule("afterRender", () => window.scrollTo(0, 0));
+    }
+  }
+
+  #setupComposer(topic, editFirstPost) {
+    if (editFirstPost) {
+      const topicController = this.controllerFor("topic");
+      schedule("afterRender", () => topicController.editFirstPost());
+    } else if (!isEmpty(topic.draft) && !EmbedMode.enabled) {
+      this.composer.open({
+        draft: Draft.getLocal(topic.draft_key, topic.draft),
+        draftKey: topic.draft_key,
+        draftSequence: topic.draft_sequence,
+        ignoreIfChanged: true,
+        topic,
+      });
     }
   }
 

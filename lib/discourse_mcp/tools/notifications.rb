@@ -19,49 +19,88 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          list!(
+            arguments,
+            guardian: request_context.guardian,
+            private_messages: request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+            chat: request_context.has_scopes?(CHAT_READ_SCOPE),
+            moderation: request_context.has_scopes?(Scopes::MODERATION_READ),
+          ),
+        )
+      end
+
+      def self.list!(arguments, guardian:, private_messages:, chat:, moderation:)
         limit = arguments.fetch("limit", 50).to_i.clamp(1, 100)
         page =
-          request_context
-            .guardian
+          guardian
             .user
             .notification_feed
             .page(limit:) do |list|
-              list = filter_chat_notifications_by_scope(list, request_context)
-              next list if request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+              list = without_chat_notifications(list) if !chat
+              next list if private_messages
 
               list
                 .where.not(notification_type: Notification.types[:group_message_summary])
                 .left_joins(:topic)
                 .where("topics.id IS NULL OR topics.archetype <> ?", Archetype.private_message)
+                .where(<<~SQL, Archetype.private_message)
+                  notifications.topic_id IS NOT NULL
+                  OR notifications.data::json ->> 'original_post_id' IS NULL
+                  OR EXISTS (
+                    SELECT 1
+                    FROM posts
+                    JOIN topics post_topics ON post_topics.id = posts.topic_id
+                    WHERE posts.id = (notifications.data::json ->> 'original_post_id')::bigint
+                      AND post_topics.archetype <> ?
+                  )
+                SQL
             end
         notifications = page.notifications
-        notifications = filter_reviewable_mentions_by_scope(notifications, request_context)
+        notifications = filter_reviewable_mentions(notifications, private_messages:, moderation:)
         notifications = Notification.populate_acting_user(notifications)
         serialized =
           notifications.map do |notification|
-            NotificationSerializer.new(
-              notification,
-              scope: request_context.guardian,
-              root: false,
-            ).as_json
+            NotificationSerializer.new(notification, scope: guardian, root: false).as_json
           end
-        ToolHelpers.text_and_structured(notifications: serialized)
+        rebase_topic_titles(serialized, guardian) if !private_messages
+        { notifications: serialized }
       end
+
+      def self.rebase_topic_titles(notifications, guardian)
+        rows =
+          notifications.select do |notification|
+            notification[:topic_id].nil? && notification[:data].key?("topic_title")
+          end
+        posts =
+          Post
+            .includes(topic: :category)
+            .where(id: rows.map { |notification| notification[:data][:original_post_id] })
+            .index_by(&:id)
+
+        rows.each do |notification|
+          data = notification[:data]
+          topic = posts[data[:original_post_id].to_i]&.topic
+          data.delete("topic_title")
+          if topic && !topic.private_message? && guardian.can_see?(topic)
+            data["topic_title"] = topic.title
+          end
+        end
+      end
+      private_class_method :rebase_topic_titles
 
       # Applied to the relation so chat notifications never consume the caller's
       # page, and later pages cannot reveal them either.
-      def self.filter_chat_notifications_by_scope(notifications, request_context)
-        return notifications if request_context.has_scopes?(CHAT_READ_SCOPE)
-
+      def self.without_chat_notifications(notifications)
         notifications.where.not(
           notification_type: CHAT_NOTIFICATION_TYPES.map { |type| Notification.types[type] },
         )
       end
-      private_class_method :filter_chat_notifications_by_scope
+      private_class_method :without_chat_notifications
 
       # Reviewable mentions carry no topic, so the PM gate above never sees them;
-      # hold them to the scopes the moderation tools require instead.
-      def self.filter_reviewable_mentions_by_scope(notifications, request_context)
+      # hold them to the access the moderation tools require instead.
+      def self.filter_reviewable_mentions(notifications, private_messages:, moderation:)
         reviewable_ids =
           notifications
             .select(&:reviewable_mention?)
@@ -70,11 +109,11 @@ module DiscourseMcp
         return notifications if reviewable_ids.empty?
 
         allowed_ids =
-          if request_context.has_scopes?(Scopes::MODERATION_READ)
+          if moderation
             topic_id_by_reviewable_id =
               Reviewable.where(id: reviewable_ids).pluck(:id, :topic_id).to_h
             private_message_topic_ids =
-              if request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+              if private_messages
                 []
               else
                 # Unscoped so trashed private messages stay hidden too.
@@ -99,7 +138,7 @@ module DiscourseMcp
             !allowed_ids.include?(notification.data_hash[:reviewable_id].to_i)
         end
       end
-      private_class_method :filter_reviewable_mentions_by_scope
+      private_class_method :filter_reviewable_mentions
     end
   end
 end

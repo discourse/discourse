@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 DiscourseSolved::Engine.routes.draw do
+  get "/accepted_answers" => "answer#show"
   post "/accept" => "answer#accept"
   post "/unaccept" => "answer#unaccept"
 

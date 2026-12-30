@@ -11,7 +11,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <PluginOutlet @connectorTagName="div" @name="admin-email-templates-edit">
+  <PluginOutlet @name="admin-email-templates-edit">
     <div class="email-template">
       <div class="back-to-email-templates">
         <LinkTo @route="adminEmailTemplates">
@@ -70,6 +70,13 @@ export default <template>
         @saved={{@controller.saved}}
         @saveDisabled={{@controller.saveDisabled}}
       >
+        <DButton
+          class="btn-default email-template__preview"
+          rel="noopener noreferrer"
+          target="_blank"
+          @href={{@controller.previewUrl}}
+          @label="admin.email.preview_saved_template"
+        />
         {{#if @controller.emailTemplate.can_revert}}
           <DButton
             @action={{@controller.revertChanges}}

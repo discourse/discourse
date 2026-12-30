@@ -37,7 +37,7 @@ const CreateControls: TemplateOnlyComponent<CreateControlsSignature> =
       {{on "keydown" @onKeydown}}
     />
     <DButton
-      class="btn-flat d-reorderable-list__create-button"
+      class="btn-flat btn-small d-reorderable-list__create-button"
       @action={{@submit}}
       @icon="plus"
       @translatedAriaLabel={{i18n "reorder.add_item"}}

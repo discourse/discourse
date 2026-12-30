@@ -130,7 +130,7 @@ This step will run coercions and validations defined in the provided block. If t
 
 This step is a bit special, as it will wrap any other steps defined in its block inside a SQL transaction.
 
-Any step that fails inside the transaction block will cause a rollback of the transaction.
+If the step opens a transaction and a nested step fails, it rolls back the writes in the block. By default, the step joins an open, joinable transaction. Use `transaction(requires_new: true)` when the block must roll back its own writes independently of the caller's transaction.
 
 ### `try`
 
@@ -421,9 +421,9 @@ The step will fail if the policy returns a falsy value. Its result object can be
 
 - _reason_: the reason why the policy failed if a policy class was used.
 
-### `transaction(&block)`
+### `transaction(requires_new: false, &block)`
 
-This step is a bit special as its only purpose is to wrap other steps inside a SQL transaction. It cannot fail by itself but if a step fails inside the transaction block, the transaction will rollback.
+Runs the enclosed steps in a SQL transaction. Set `requires_new: true` to create a savepoint inside an open transaction. A failed step then rolls back to that savepoint, and the caller can continue its transaction.
 
 ### `try(*exceptions, &block)`
 

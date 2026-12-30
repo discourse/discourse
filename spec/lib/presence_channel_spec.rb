@@ -7,11 +7,15 @@ RSpec.describe PresenceChannel do
   fab!(:group) { Fabricate(:group).tap { |g| g.add(user) } }
   fab!(:user2, :user)
 
+  let(:other_group) { Fabricate(:group) }
+  let(:both_groups_user) { Fabricate(:user).tap { |u| group.add(u) && other_group.add(u) } }
+
   before do
     PresenceChannel.clear_all!
 
     secure_user = Fabricate(:user)
     secure_group = Fabricate(:group)
+    required_group = other_group
     PresenceChannel.register_prefix("test") do |channel|
       case channel
       when %r{\A/test/public\d*\z}
@@ -30,6 +34,23 @@ RSpec.describe PresenceChannel do
         PresenceChannel::Config.new(allowed_group_ids: [Group::AUTO_GROUPS[:everyone]])
       when "/test/loggedingroup"
         PresenceChannel::Config.new(allowed_group_ids: [Group::AUTO_GROUPS[:logged_in_users]])
+      when "/test/intersectedgroup"
+        PresenceChannel::Config.new(
+          allowed_group_ids: [group.id],
+          required_group_ids: [required_group.id],
+          publish_group_ids: ["synthetic-#{group.id}"],
+        )
+      when "/test/requiredbutempty"
+        PresenceChannel::Config.new(
+          allowed_group_ids: [group.id],
+          required_group_ids: [],
+          publish_group_ids: [],
+        )
+      when "/test/publishaudience"
+        PresenceChannel::Config.new(
+          allowed_group_ids: [group.id],
+          publish_group_ids: ["synthetic-#{group.id}"],
+        )
       when "/test/noaccess"
         PresenceChannel::Config.new
       when "/test/countonly"
@@ -271,6 +292,97 @@ RSpec.describe PresenceChannel do
     expect(messages.count).to eq(1)
     expect(messages[0].user_ids).to eq(nil)
     expect(messages[0].group_ids).to eq([group.id])
+  end
+
+  it "requires membership of every group audience when required_group_ids is set" do
+    channel = PresenceChannel.new("/test/intersectedgroup")
+
+    expect(channel.can_view?(user_id: user.id)).to eq(false)
+    expect(channel.can_enter?(user_id: user.id)).to eq(false)
+    expect(channel.can_view?(user_id: both_groups_user.id)).to eq(true)
+    expect(channel.can_enter?(user_id: both_groups_user.id)).to eq(true)
+    expect(channel.can_view?(user_id: nil)).to eq(false)
+  end
+
+  it "lets nobody in when required_group_ids is present but empty" do
+    channel = PresenceChannel.new("/test/requiredbutempty")
+
+    expect(channel.can_view?(user_id: user.id)).to eq(false)
+    expect(channel.can_view?(user_id: nil)).to eq(false)
+  end
+
+  it "rejects required_group_ids without publish_group_ids" do
+    expect { PresenceChannel::Config.new(required_group_ids: [other_group.id]) }.to raise_error(
+      PresenceChannel::InvalidConfig,
+    )
+    expect { PresenceChannel::Config.new(required_group_ids: []) }.to raise_error(
+      PresenceChannel::InvalidConfig,
+    )
+  end
+
+  it "rejects mutating a config into required_group_ids without publish_group_ids" do
+    config = PresenceChannel::Config.new
+    expect { config.required_group_ids = [other_group.id] }.to raise_error(
+      PresenceChannel::InvalidConfig,
+    )
+    expect(config.required_group_ids).to be_nil
+
+    config =
+      PresenceChannel::Config.new(
+        allowed_group_ids: [group.id],
+        required_group_ids: [other_group.id],
+        publish_group_ids: ["synthetic-#{group.id}"],
+      )
+    expect { config.publish_group_ids = nil }.to raise_error(PresenceChannel::InvalidConfig)
+    expect(config.publish_group_ids).to eq(["synthetic-#{group.id}"])
+  end
+
+  it "rejects cached configs with required_group_ids but no publish_group_ids" do
+    expect {
+      PresenceChannel::Config.from_json({ required_group_ids: [other_group.id] }.to_json)
+    }.to raise_error(PresenceChannel::InvalidConfig)
+  end
+
+  it "keeps the required and publish audiences across the config cache" do
+    PresenceChannel.new("/test/intersectedgroup")
+
+    config = PresenceChannel.new("/test/intersectedgroup").config
+    expect(config.allowed_group_ids).to eq([group.id])
+    expect(config.required_group_ids).to eq([other_group.id])
+    expect(config.publish_group_ids).to eq(["synthetic-#{group.id}"])
+
+    publish_config = PresenceChannel.new("/test/publishaudience").config
+    expect(publish_config.publish_group_ids).to eq(["synthetic-#{group.id}"])
+
+    PresenceChannel.new("/test/requiredbutempty")
+    required_but_empty_config = PresenceChannel.new("/test/requiredbutempty").config
+    expect(required_but_empty_config.required_group_ids).to eq([])
+    expect(required_but_empty_config.publish_group_ids).to eq([])
+  end
+
+  it "publishes to publish_group_ids when it is set" do
+    channel = PresenceChannel.new("/test/publishaudience")
+    messages =
+      MessageBus.track_publish(channel.message_bus_channel_name) do
+        channel.present(user_id: user.id, client_id: "a")
+      end
+
+    expect(messages.count).to eq(1)
+    expect(messages[0].user_ids).to eq(nil)
+    expect(messages[0].group_ids).to eq(["synthetic-#{group.id}"])
+  end
+
+  it "publishes to publish_group_ids for an intersected audience" do
+    channel = PresenceChannel.new("/test/intersectedgroup")
+    messages =
+      MessageBus.track_publish(channel.message_bus_channel_name) do
+        channel.present(user_id: both_groups_user.id, client_id: "a")
+      end
+
+    expect(messages.count).to eq(1)
+    expect(messages[0].user_ids).to eq(nil)
+    expect(messages[0].group_ids).to eq(["synthetic-#{group.id}"])
+    expect(messages[0].group_ids).not_to include(group.id)
   end
 
   it "publishes messages correctly in count_only mode" do

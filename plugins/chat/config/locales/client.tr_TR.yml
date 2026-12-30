@@ -166,7 +166,6 @@ tr_TR:
       email_frequency:
         description: "Yalnızca sizi son 15 dakika içinde görmediğimiz takdirde size e-posta göndeririz."
         never: "Asla"
-        title: "Bana doğrudan mesaj veya grup sohbeti gönderildiğinde bana e-posta gönderin."
         when_away: "Sadece uzaktayken"
       header_indicator_preference:
         title: "Etkinlik göstergesini başlıkta gösterin"

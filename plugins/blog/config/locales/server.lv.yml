@@ -13,6 +13,7 @@ lv:
     about: Par
     community: Kopiena
     preview: Priekšskatījums
+    tags: birkas
     search: Meklēt
     replies:
       zero: "%{count} atbildes"

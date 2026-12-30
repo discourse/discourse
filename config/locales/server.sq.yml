@@ -447,15 +447,8 @@ sq:
     topic_description: "Për t'u ri-abonuar tek %{link}, përdorni kontrollin e njoftimeve në fund apo në të djathtë të temës."
   unsubscribe:
     unsubscribe: "Çregjistrohuni"
-    stop_watching_topic: "Ndaloni së ndjekuri këtë temë, %{link}"
     unwatch_category: "Ndaloni së ndjekuri të gjitha temat në %{category}"
     log_out: "Shkëputu"
-    digest_frequency:
-      never: "asnjëherë"
-      every_30_minutes: "çdo 30 minuta"
-      every_hour: "çdo orë"
-      daily: "çdo ditë"
-      weekly: "çdo javë"
   user_api_key:
     authorize: "Autorizo"
     deny: "Anulo"

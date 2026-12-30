@@ -296,6 +296,11 @@ class TopicTrackingState
   end
 
   def self.new_and_unread_sql(topic_id, user, tag_ids)
+    hidden_tag_ids =
+      if tag_ids.present? && SiteSetting.remove_muted_tags_from_latest == "only_muted"
+        DiscourseTagging.invisible_tag_ids(user&.guardian)
+      end
+
     sql =
       report_raw_sql(
         topic_id: topic_id,
@@ -306,6 +311,7 @@ class TopicTrackingState
         whisperer: user.whisperer?,
         user: user,
         muted_tag_ids: tag_ids,
+        hidden_tag_ids: hidden_tag_ids,
       )
 
     sql << "\nUNION ALL\n\n"
@@ -320,6 +326,7 @@ class TopicTrackingState
       whisperer: user.whisperer?,
       user: user,
       muted_tag_ids: tag_ids,
+      hidden_tag_ids: hidden_tag_ids,
     )
   end
 
@@ -347,6 +354,7 @@ class TopicTrackingState
   def self.report_raw_sql(
     user:,
     muted_tag_ids:,
+    hidden_tag_ids: nil,
     topic_id: nil,
     filter_old_unread: false,
     skip_new: false,
@@ -450,9 +458,12 @@ class TopicTrackingState
           ) AND
         SQL
       else # only muted
+        hidden_tag_ids ||= DiscourseTagging.invisible_tag_ids(user&.guardian)
+        excluded_tag_ids = (muted_tag_ids + hidden_tag_ids).uniq
         tags_filter = <<~SQL
           NOT (
-            COALESCE(#{existing_tags_sql}, ARRAY[-999]) <@ #{muted_tags_array_sql}
+            COALESCE(#{existing_tags_sql}, ARRAY[]::int[]) && #{muted_tags_array_sql} AND
+            #{existing_tags_sql} <@ ARRAY[#{excluded_tag_ids.join(",")}]
           ) AND
         SQL
       end

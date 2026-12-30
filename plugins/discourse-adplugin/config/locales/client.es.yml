@@ -8,6 +8,12 @@ es:
   js:
     adplugin:
       advertisement_label: "PUBLICIDAD"
+      gam_adunit: "Bloque de anuncios de GAM"
+      gam_adunit_placeholder: "p. ej., /6355419/Travel/Europe/France/Paris"
+      gam_keywords: "Palabras clave de GAM"
+      gam_keywords_placeholder: "Separadas por comas, p. ej., viajes,europa"
+      gtm_taxonomy: "Taxonomía de GTM"
+      gtm_taxonomy_placeholder: "p. ej., viajes/europa/francia/paris"
   admin_js:
     admin:
       site_settings:
@@ -59,6 +65,9 @@ es:
           tabs:
             ads: "Anuncios"
             settings: "Ajustes"
+          above_site_header:
+            title: "Encima del encabezado del sitio"
+            description: "Anuncios a mostrar en la parte superior de la página, encima del encabezado del sitio."
           topic_list_top:
             title: "Anuncios destacados de la lista de temas"
             description: "Anuncios a mostrar en la parte superior de las listas de temas."
@@ -74,7 +83,29 @@ es:
           topic_list_between:
             title: "Entre temas"
             description: "Anuncios que se mostrarán entre temas, después de cada N temas."
+          nested_roots_between:
+            title: "Entre respuestas raíz anidadas"
+            description: "Anuncios a mostrar entre las respuestas raíz en la vista de respuestas anidadas, cada N respuestas raíz."
         dfp_settings:
+          title: "DFP / GAM"
+          nav_title: "DFP / GAM"
+          description: "Establece bloques de anuncios de GAM, palabras clave de segmentación y taxonomías de GTM para categorías concretas. Las categorías sin una entrada utilizan los ajustes globales de DFP."
+          nav_description: "Bloques de anuncios de GAM, palabras clave y taxonomías de GTM por categoría."
           category: "Categoría"
+          category_description: "Selecciona la categoría que utilizará esta configuración. Las subcategorías necesitan su propia configuración."
+          gam_adunit_description: "La ruta completa del bloque de anuncios de Google Ad Manager. Deja en blanco para usar el bloque de anuncios global."
+          gam_keywords_description: "Valores de segmentación separados por comas que se envían con las solicitudes de anuncios de esta categoría."
+          gtm_taxonomy_description: "Metadatos opcionales para integraciones con temas. Para enviarlos a Google Tag Manager se necesita un componente del tema."
+          add: "Añadir configuración de categoría"
+          back: "Configuraciones de categorías"
+          new_title: "Añadir configuración de categoría"
+          edit_title: "Editar configuración de categoría"
+          edit: "Editar configuración de categoría"
+          delete: "Eliminar configuración de categoría"
+          confirm_delete: "¿Seguro que quieres eliminar esta configuración de categoría?"
+          empty: "Todavía no se ha añadido ninguna configuración de GAM específica para categorías."
           not_set: "No establecido"
+          unknown_category: "Categoría desconocida"
           save: "Guardar"
+          save_success: "Configuración de categoría guardada."
+          delete_success: "Configuración de categoría eliminada."

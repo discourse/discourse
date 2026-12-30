@@ -282,6 +282,8 @@ class UploadCreator
         UserUpload.find_or_create_by!(user_id: user_id, upload_id: @upload.id) if user_id
       end
 
+      VideoThumbnail.link(@upload) if @upload.errors.empty? && is_thumbnail
+
       @upload
     end
   ensure

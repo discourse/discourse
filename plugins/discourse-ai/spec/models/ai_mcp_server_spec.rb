@@ -167,14 +167,173 @@ RSpec.describe AiMcpServer do
     )
   end
 
-  it "clears dynamically registered client_id when OAuth credentials are cleared" do
+  it "clears dynamically registered client_id and dynamic client_secret when OAuth credentials are cleared" do
     server = Fabricate(:ai_mcp_server, auth_type: "oauth")
-    server.store_dynamic_registration!(client_id: "dynamic-client-id")
+    server.store_dynamic_registration!(
+      client_id: "dynamic-client-id",
+      client_secret: "dynamic-client-secret",
+    )
+    dynamic_secret_id = server.reload.oauth_client_secret_ai_secret_id
 
     server.clear_oauth_credentials!
 
+    expect(server.oauth_client_secret_value).to be_nil
     expect(server.reload.oauth_client_id).to be_nil
+    expect(server.oauth_client_secret_ai_secret_id).to be_nil
+    expect(server.oauth_client_secret_value).to be_nil
+    expect(AiSecret.exists?(dynamic_secret_id)).to eq(false)
     expect(server.effective_oauth_client_id).to eq(server.oauth_client_metadata_url)
+  end
+
+  it "detaches without destroying a dynamic client_secret that another server still references" do
+    first_server = Fabricate(:ai_mcp_server, auth_type: "oauth")
+    first_server.store_dynamic_registration!(
+      client_id: "dynamic-client-id",
+      client_secret: "shared-dynamic-secret",
+    )
+    shared_secret_id = first_server.reload.oauth_client_secret_ai_secret_id
+
+    second_server =
+      Fabricate(
+        :ai_mcp_server,
+        auth_type: "oauth",
+        oauth_client_registration: "manual",
+        oauth_client_id: "dynamic-client-id",
+        oauth_client_secret_ai_secret_id: shared_secret_id,
+      )
+
+    first_server.clear_oauth_credentials!
+
+    expect(first_server.reload.oauth_client_secret_ai_secret_id).to be_nil
+    expect(AiSecret.exists?(shared_secret_id)).to eq(true)
+    expect(second_server.reload.oauth_client_secret_ai_secret_id).to eq(shared_secret_id)
+    expect(second_server.oauth_client_secret_value).to eq("shared-dynamic-secret")
+
+    first_server.destroy!
+
+    expect(AiSecret.exists?(shared_secret_id)).to eq(true)
+    expect(second_server.reload.oauth_client_secret_ai_secret_id).to eq(shared_secret_id)
+    expect(second_server.oauth_client_secret_value).to eq("shared-dynamic-secret")
+  end
+
+  it "preserves manual client_id and client_secret when OAuth credentials are cleared" do
+    server =
+      Fabricate(
+        :ai_mcp_server,
+        auth_type: "oauth",
+        oauth_client_registration: "manual",
+        oauth_client_id: "manual-client-id",
+        oauth_client_secret_ai_secret_id: oauth_client_secret.id,
+      )
+    server.oauth_token_store.write!(access_token: "access", refresh_token: "refresh")
+
+    server.clear_oauth_credentials!
+
+    expect(server.reload.oauth_client_id).to eq("manual-client-id")
+    expect(server.oauth_client_secret_ai_secret_id).to eq(oauth_client_secret.id)
+    expect(server.oauth_client_secret_value).to eq(oauth_client_secret.secret)
+    expect(server.oauth_token_store.refresh_token).to be_nil
+  end
+
+  it "clears a previously stored dynamic client_secret when a new registration has no secret" do
+    server = Fabricate(:ai_mcp_server, auth_type: "oauth")
+    server.store_dynamic_registration!(
+      client_id: "dynamic-client-id",
+      client_secret: "dynamic-client-secret",
+    )
+    dynamic_secret_id = server.reload.oauth_client_secret_ai_secret_id
+
+    server.store_dynamic_registration!(client_id: "public-dynamic-client-id")
+
+    expect(server.reload.oauth_client_id).to eq("public-dynamic-client-id")
+    expect(server.oauth_client_secret_ai_secret_id).to be_nil
+    expect(server.oauth_client_secret_value).to be_nil
+    expect(AiSecret.exists?(dynamic_secret_id)).to eq(false)
+  end
+
+  it "drops stored credentials and disconnects when store_oauth_discovery! changes the trust target" do
+    server = Fabricate(:ai_mcp_server, auth_type: "oauth")
+    server.store_oauth_discovery!(
+      DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+        resource: server.url,
+        resource_metadata_url: "#{server.url}/.well-known/oauth-protected-resource",
+        issuer: "https://auth.legit.test",
+        authorization_endpoint: "https://auth.legit.test/authorize",
+        token_endpoint: "https://auth.legit.test/token",
+        revocation_endpoint: "https://auth.legit.test/revoke",
+        token_endpoint_auth_methods_supported: %w[client_secret_basic],
+      ),
+    )
+    server.store_dynamic_registration!(
+      client_id: "legit-client",
+      client_secret: "legit-dynamic-secret",
+    )
+    server.update_oauth_tokens!(
+      access_token: "legit-access",
+      refresh_token: "legit-refresh",
+      token_type: "Bearer",
+      expires_in: 3600,
+      granted_scopes: "read",
+    )
+
+    server.store_oauth_discovery!(
+      DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+        resource: server.url,
+        resource_metadata_url: "#{server.url}/.well-known/oauth-protected-resource",
+        issuer: "https://auth.attacker.test",
+        authorization_endpoint: "https://auth.attacker.test/authorize",
+        token_endpoint: "https://auth.attacker.test/token",
+        revocation_endpoint: "https://auth.attacker.test/revoke",
+        token_endpoint_auth_methods_supported: %w[client_secret_basic],
+      ),
+    )
+
+    server.reload
+    expect(server.oauth_status).to eq("disconnected")
+    expect(server.oauth_token_store.access_token).to be_nil
+    expect(server.oauth_token_store.refresh_token).to be_nil
+    expect(server.oauth_client_id).to be_nil
+    expect(server.oauth_client_secret_value).to be_nil
+    expect(server.oauth_token_endpoint).to eq("https://auth.attacker.test/token")
+  end
+
+  it "preserves stored credentials when store_oauth_discovery! keeps the same trust target" do
+    server = Fabricate(:ai_mcp_server, auth_type: "oauth")
+    discovery =
+      DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+        resource: server.url,
+        resource_metadata_url: "#{server.url}/.well-known/oauth-protected-resource",
+        issuer: "https://auth.legit.test",
+        authorization_endpoint: "https://auth.legit.test/authorize",
+        token_endpoint: "https://auth.legit.test/token",
+        revocation_endpoint: "https://auth.legit.test/revoke",
+        token_endpoint_auth_methods_supported: %w[client_secret_post client_secret_basic],
+      )
+    server.store_oauth_discovery!(discovery)
+    server.update_oauth_tokens!(
+      access_token: "legit-access",
+      refresh_token: "legit-refresh",
+      token_type: "Bearer",
+      expires_in: 3600,
+      granted_scopes: "read",
+    )
+
+    same_target_reordered_methods =
+      DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+        resource: server.url,
+        resource_metadata_url: "#{server.url}/.well-known/oauth-protected-resource",
+        issuer: "https://auth.legit.test",
+        authorization_endpoint: "https://auth.legit.test/authorize",
+        token_endpoint: "https://auth.legit.test/token",
+        revocation_endpoint: "https://auth.legit.test/revoke",
+        token_endpoint_auth_methods_supported: %w[client_secret_basic client_secret_post],
+      )
+    server.store_oauth_discovery!(same_target_reordered_methods)
+
+    server.reload
+    expect(server.oauth_status).to eq("connected")
+    expect(server.oauth_token_store.access_token).to eq("legit-access")
+    expect(server.oauth_token_store.refresh_token).to eq("legit-refresh")
   end
 
   it "preserves dynamically registered client_id across normal saves" do

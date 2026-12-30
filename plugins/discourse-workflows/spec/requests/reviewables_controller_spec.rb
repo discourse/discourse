@@ -127,8 +127,10 @@ RSpec.describe ReviewablesController do
       )
     end
 
-    it "adds workflows to Type and current workflow names to Reason" do
+    it "offers only workflows with reviews in Reason, including resolved reviews" do
+      Fabricate(:discourse_workflows_workflow)
       workflow.update!(name: "Renamed workflow")
+      user_reviewable.update!(status: Reviewable.statuses[:approved])
 
       get "/review.json"
 
@@ -136,12 +138,28 @@ RSpec.describe ReviewablesController do
       expect(response.parsed_body.dig("meta", "reviewable_types")).to include(
         "discourse_workflows:workflow",
       )
-      expect(response.parsed_body.dig("meta", "score_types")).to include(
+      workflow_options =
+        response
+          .parsed_body
+          .dig("meta", "score_types")
+          .select { |option| option["id"].to_s.start_with?("discourse_workflows:workflow:") }
+      expect(workflow_options).to contain_exactly(
         { "id" => "discourse_workflows:workflow:#{workflow.id}", "name" => workflow.name },
         {
           "id" => "discourse_workflows:workflow:#{other_workflow.id}",
           "name" => other_workflow.name,
         },
+      )
+    end
+
+    it "omits a workflow whose only review was bulk-deleted" do
+      Reviewable.where(id: post_reviewable.id).delete_all
+
+      get "/review.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("meta", "score_types")).not_to include(
+        { "id" => "discourse_workflows:workflow:#{workflow.id}", "name" => workflow.name },
       )
     end
 

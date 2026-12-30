@@ -94,6 +94,21 @@ RSpec.describe Blog::BlogTheme::Create do
         )
       end
 
+      context "when started from a draft that has assets" do
+        fab!(:upload)
+
+        let(:original) do
+          create_blog_theme(params, user: acting_user, assets: { "logo.png" => upload.id })
+        end
+        let(:copy) do
+          described_class.call(params: params.merge(assets_from: original["id"]), **dependencies)
+        end
+
+        it "keeps using that draft's files" do
+          expect(copy.theme["assets"]).to eq("logo.png" => upload.id)
+        end
+      end
+
       it "logs the save" do
         expect { result }.to change {
           UserHistory.where(acting_user_id: acting_user.id, custom_type: "blog_theme_save").count

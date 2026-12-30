@@ -3,12 +3,15 @@
 module DiscourseAi
   module Agents
     module Tools
-      class PerformReviewableAction < Tool
+      class PerformReviewableAction < McpTool
+        MCP_IDENTIFIER = "discourse_perform_reviewable_action"
+        LEGACY_NAME = "perform_reviewable_action"
+
         def self.signature
           {
             name: name,
             description:
-              "Performs an action on a review queue item. Use list_reviewables first to discover available actions for each item. Common actions include: agree_and_keep, agree_and_hide, disagree, ignore_and_do_nothing, delete_and_agree, approve_post, reject_post, approve_user, delete_user.",
+              "Performs an action on a review queue item. Use discourse_list_reviewables first to discover available actions for each item. Common actions include: agree_and_keep, agree_and_hide, disagree, ignore_and_do_nothing, delete_and_agree, approve_post, reject_post, approve_user, delete_user.",
             parameters: [
               {
                 name: "reviewable_id",
@@ -33,8 +36,19 @@ module DiscourseAi
           }
         end
 
-        def self.name
-          "perform_reviewable_action"
+        def self.automation_context?(context)
+          return false if !context
+
+          context.feature_context.key?(:automation_id) ||
+            %w[llm_triage llm_tagger ai_report ai_tool_action].include?(context.feature_name)
+        end
+
+        def self.available_for_context?(context)
+          return false if !super || !context&.user&.guardian&.can_see_review_queue?
+          return true if context.reviewable_id.present? || automation_context?(context)
+
+          conversational = context.topic_id.present? || context.channel_id.present?
+          !conversational || !!context.private_conversation_for_tools?
         end
 
         def self.requires_approval?
@@ -50,6 +64,14 @@ module DiscourseAi
             )
           end
 
+          if context&.reviewable_id.blank? && !self.class.automation_context?(context) &&
+               (context&.topic_id.present? || context&.channel_id.present?) &&
+               !McpAppSetup.private_conversation?(context)
+            return(
+              error_response(I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"))
+            )
+          end
+
           if reason.blank?
             return(
               error_response(
@@ -58,92 +80,35 @@ module DiscourseAi
             )
           end
 
-          # AI tool approvals require a person's decision, not another agent tool call.
-          reviewable =
-            Reviewable
-              .viewable_by(guardian.user)
-              .where.not(type: ReviewableAiToolAction.sti_name)
-              .find_by(id: parameters[:reviewable_id])
-          if !reviewable
-            return(
-              error_response(
-                I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.not_found"),
-              )
+          action_id = parameters[:action_id].to_s
+          result =
+            mcp_operation.perform!(
+              { "reviewable_id" => parameters[:reviewable_id], "action_id" => action_id },
+              guardian:,
+              actor: acting_user,
+              require_confirmation: false,
+              private_messages: false,
+              # AI tool approvals require a person's decision, not another agent tool call.
+              exclude_types: [ReviewableAiToolAction.sti_name],
+              decision_automation:,
+              note: reason,
+              enforce_claim: !self.class.automation_context?(context),
+              send_rejection_email: false,
             )
-          end
 
-          action_id = parameters[:action_id].to_s.to_sym
-          available_actions = reviewable.actions_for(guardian)
-          valid_action_ids =
-            available_actions.bundles.flat_map do |bundle|
-              bundle.actions.map { |a| a.server_action.to_sym }
-            end
-
-          if !valid_action_ids.include?(action_id)
-            return(
-              error_response(
-                I18n.t(
-                  "discourse_ai.ai_bot.perform_reviewable_action.errors.invalid_action",
-                  action: action_id,
-                  available: valid_action_ids.join(", "),
-                ),
-              )
-            )
-          end
-
-          note = reviewable.reviewable_notes.build(user: acting_user, content: reason)
-          if !note.save
-            return(
-              error_response(
-                note.errors.full_messages.join(", ").presence ||
-                  I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.action_failed"),
-              )
-            )
-          end
-
-          begin
-            result =
-              reviewable.perform(
-                acting_user,
-                action_id,
-                version: reviewable.version,
-                guardian: guardian,
-                decision_automation: decision_automation,
-              )
-          rescue Reviewable::InvalidAction
-            return(
-              error_response(
-                I18n.t(
-                  "discourse_ai.ai_bot.perform_reviewable_action.errors.invalid_action",
-                  action: action_id,
-                  available: valid_action_ids.join(", "),
-                ),
-              )
-            )
-          rescue Reviewable::UpdateConflict
-            return(
-              error_response(
-                I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.conflict"),
-              )
-            )
-          end
-
-          if result.success?
-            {
-              status: "success",
-              message:
-                I18n.t(
-                  "discourse_ai.ai_bot.perform_reviewable_action.success",
-                  action: action_id,
-                  reviewable_id: reviewable.id,
-                ),
-            }
-          else
-            error_response(
-              result.errors&.full_messages&.join(", ").presence ||
-                I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.action_failed"),
-            )
-          end
+          {
+            status: "success",
+            message:
+              I18n.t(
+                "discourse_ai.ai_bot.perform_reviewable_action.success",
+                action: action_id,
+                reviewable_id: result[:reviewable_id],
+              ),
+          }
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.not_allowed"))
+        rescue DiscourseMcp::ToolError => e
+          error_response(e.message)
         end
 
         def description_args
@@ -154,10 +119,7 @@ module DiscourseAi
 
         def decision_automation
           return :partial if context.reviewable_id
-          if context.feature_context.key?(:automation_id) ||
-               %w[llm_triage llm_tagger ai_report ai_tool_action].include?(context.feature_name)
-            return :full
-          end
+          return :full if self.class.automation_context?(context)
           :partial if context.feature_name == "bot" && (context.post_id || context.message_id)
         end
       end

@@ -64,7 +64,12 @@ module DiscourseMcp
       def category_description(category, plain_text: false)
         return "" if plain_text && category.description.blank?
 
-        raw = category.topic&.first_post&.raw
+        raw =
+          if category.description_mode_simple?
+            category.simple_description
+          else
+            category.topic&.first_post&.raw
+          end
         if plain_text
           raw.presence || category.plain_text_description.to_s
         else

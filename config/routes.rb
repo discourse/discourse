@@ -165,6 +165,8 @@ Discourse::Application.routes.draw do
            :constraints => ImpersonatorConstraint.new
 
     namespace :admin, constraints: StaffConstraint.new do
+      get "" => "dashboard#show",
+          :constraints => ->(request) { request.format.html? && !request.xhr? }
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
@@ -270,8 +272,17 @@ Discourse::Application.routes.draw do
         collection do
           get "server-settings" => "email#server_settings"
           post "test"
-          get "preview-digest" => "email#preview_digest"
-          post "send-digest" => "email#send_digest"
+          get "preview" => "email#preview"
+          get "preview-digest" => "email#preview",
+              :constraints => ->(request) { request.format.json? },
+              :as => nil,
+              :defaults => {
+                email_type: "digest",
+              }
+          get "preview-digest" => "email#preview_redirect"
+          get "preview-types" => "email#preview_types"
+          post "send-preview" => "email#send_preview"
+          post "send-digest" => "email#send_preview", :defaults => { email_type: "digest" }
           get "smtp_should_reject"
           post "handle_mail"
           get "advanced-test"
@@ -349,6 +360,11 @@ Discourse::Application.routes.draw do
       scope "/customize", constraints: AdminConstraint.new do
         resources :form_templates, constraints: AdminConstraint.new, path: "/form-templates" do
           collection { get "preview" => "form_templates#preview" }
+          member do
+            get "translations" => "form_template_translations#show"
+            put "translations/:locale" => "form_template_translations#update"
+            delete "translations/:locale" => "form_template_translations#destroy"
+          end
         end
 
         get "themes/:id/:target/:field_name/edit" => "themes#index"
@@ -414,6 +430,9 @@ Discourse::Application.routes.draw do
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new
+      get "dashboard/sections/traffic/cards" => "dashboard#traffic_cards",
+          :constraints => AdminConstraint.new
+      get "dashboard/sections/:section_id" => "dashboard#section"
       put "dashboard/configuration" => "dashboard#update_configuration",
           :constraints => AdminConstraint.new
       put "dashboard/sections/:section_id/settings/:setting_key" =>
@@ -1610,6 +1629,7 @@ Discourse::Application.routes.draw do
     resources :similar_topics, only: [:index]
 
     get "topics/feature_stats"
+    get "topics/lookup"
 
     scope "/topics", username: RouteFormat.username do
       get "created-by/:username" => "list#topics_by",
@@ -2163,6 +2183,12 @@ Discourse::Application.routes.draw do
       get "/test_net_http_timeouts" => "test_requests#test_net_http_timeouts"
       get "/test_net_http_headers" => "test_requests#test_net_http_headers"
       get "/test_postgres_readonly" => "test_requests#test_postgres_readonly"
+      get "/test_csp_svg" => "test_requests#test_csp_svg"
+      get "/test_csp_svg_with_policy" => "test_requests#test_csp_svg_with_policy"
+      get "/test_csp_file" => "test_requests#test_csp_file"
+      get "/test_csp_text" => "test_requests#test_csp_text"
+      get "/test_csp_hijacked_svg" => "test_requests#test_csp_hijacked_svg"
+      get "/test_csp_hijacked_file" => "test_requests#test_csp_hijacked_file"
     end
 
     namespace :api do

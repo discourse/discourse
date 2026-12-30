@@ -70,7 +70,7 @@ describe "fix query ids rake task" do
   end
 
   describe "query groups" do
-    let(:group) { Fabricate(:group) }
+    let(:group) { Fabricate(:group, id: 101_001) }
 
     it "fixes the query group's query_id" do
       original_query_id = 4

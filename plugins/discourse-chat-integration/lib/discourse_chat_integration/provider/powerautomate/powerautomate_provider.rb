@@ -17,7 +17,7 @@ module DiscourseChatIntegration::Provider::PowerAutomateProvider
     http = FinalDestination::HTTP.new(uri.host, uri.port)
     http.use_ssl = (uri.scheme == "https")
 
-    req = Net::HTTP::Post.new(uri, "Content-Type" => "application/json")
+    req = FinalDestination::HTTP::Post.new(uri, "Content-Type" => "application/json")
     req.body = message.to_json
     response = http.request(req)
 

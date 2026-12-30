@@ -31,6 +31,56 @@ function storeDevice(key, deviceId) {
   }
 }
 
+const STORAGE_KEYS_BY_KIND = {
+  audioinput: INPUT_STORAGE_KEY,
+  audiooutput: OUTPUT_STORAGE_KEY,
+  videoinput: VIDEO_INPUT_STORAGE_KEY,
+};
+
+/**
+ * Saves the browser's name for the held device of a kind when a listing includes it, so a device
+ * that is later unplugged can still be named. Only the held device's name is kept.
+ */
+function rememberHeldDeviceName(kind, devices) {
+  const key = STORAGE_KEYS_BY_KIND[kind];
+  const heldId = readStoredDevice(key);
+  // Browsers reuse ids such as "default" across kinds.
+  const held = devices.find(
+    (device) =>
+      device.kind === kind && device.deviceId === heldId && device.label
+  );
+  if (!held) {
+    return;
+  }
+  try {
+    localStorage.setItem(
+      `${key}_name`,
+      JSON.stringify({ id: held.deviceId, name: held.label })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/**
+ * The name a held device had the last time the browser listed it, for naming it while it is
+ * missing. A device the browser lists now should be named from that listing instead.
+ *
+ * @param kind - The device kind: `"audioinput"`, `"audiooutput"` or `"videoinput"`.
+ * @param deviceId - The held device's id.
+ * @returns The saved name, or `undefined` when none was saved for this device.
+ */
+export function rememberedDeviceName(kind, deviceId) {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(`${STORAGE_KEYS_BY_KIND[kind]}_name`)
+    );
+    return saved?.id === deviceId ? saved.name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function preferredInputDeviceId() {
   return readStoredDevice(INPUT_STORAGE_KEY);
 }
@@ -121,9 +171,15 @@ export function outputSelectionSupported() {
   );
 }
 
+/**
+ * Lists the browser's microphones and speakers. `inputsWithheld` and `outputsWithheld` say the
+ * browser withheld that kind's devices, which it does until the microphone permission is granted.
+ */
 export async function enumerateAudioDevices() {
   const inputs = [];
   const outputs = [];
+  let inputsWithheld = false;
+  let outputsWithheld = false;
 
   if (!navigator.mediaDevices?.enumerateDevices) {
     return { inputs, outputs };
@@ -144,6 +200,11 @@ export async function enumerateAudioDevices() {
     // Before mic permission is granted browsers return placeholder entries
     // with empty deviceIds; they can't be selected, so skip them.
     if (!device.deviceId) {
+      if (device.kind === "audioinput") {
+        inputsWithheld = true;
+      } else {
+        outputsWithheld = true;
+      }
       continue;
     }
 
@@ -158,25 +219,37 @@ export async function enumerateAudioDevices() {
     });
   }
 
-  return { inputs, outputs };
+  rememberHeldDeviceName("audioinput", devices);
+  rememberHeldDeviceName("audiooutput", devices);
+
+  return { inputs, outputs, inputsWithheld, outputsWithheld };
 }
 
+/**
+ * Lists the browser's cameras. `withheld` says the browser withheld them, which it does until the
+ * camera permission is granted.
+ */
 export async function enumerateVideoDevices() {
   const inputs = [];
+  let withheld = false;
 
   if (!navigator.mediaDevices?.enumerateDevices) {
-    return inputs;
+    return { inputs, withheld };
   }
 
   let devices;
   try {
     devices = await navigator.mediaDevices.enumerateDevices();
   } catch {
-    return inputs;
+    return { inputs, withheld };
   }
 
   for (const device of devices) {
-    if (device.kind !== "videoinput" || !device.deviceId) {
+    if (device.kind !== "videoinput") {
+      continue;
+    }
+    if (!device.deviceId) {
+      withheld = true;
       continue;
     }
 
@@ -190,7 +263,9 @@ export async function enumerateVideoDevices() {
     });
   }
 
-  return inputs;
+  rememberHeldDeviceName("videoinput", devices);
+
+  return { inputs, withheld };
 }
 
 export function applyOutputDevice(element, deviceId) {

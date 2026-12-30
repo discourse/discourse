@@ -95,6 +95,63 @@ RSpec.describe Service do
         end
       end
     end
+
+    describe "Transaction step" do
+      subject(:result) { service_class.call(topic: service_topic) }
+
+      fab!(:service_topic, :topic)
+      fab!(:caller_topic, :topic)
+
+      let(:transaction_options) { {} }
+
+      before do
+        options = transaction_options
+        service_class.class_eval do
+          transaction(**options) do
+            step :rename_topic
+            step :reject_rename
+          end
+
+          def rename_topic(topic:)
+            topic.update!(title: "Title updated by the service")
+          end
+
+          def reject_rename
+            fail!("Rejected rename")
+          end
+        end
+      end
+
+      it "joins the existing transaction so the caller can commit the service write" do
+        Topic.transaction(requires_new: true) do
+          expect(result).to fail_a_step(:reject_rename)
+          caller_topic.update!(title: "Title updated by the caller")
+        end
+
+        expect(service_topic.reload.title).to eq("Title updated by the service")
+        expect(caller_topic.reload.title).to eq("Title updated by the caller")
+      end
+
+      context "when requires_new is true" do
+        let(:transaction_options) { { requires_new: true } }
+
+        it "rolls back the service write and lets the caller commit its own writes" do
+          original_title = service_topic.title
+
+          Topic.transaction(requires_new: true) do
+            caller_topic.update!(title: "Title updated by the caller")
+            expect(result).to fail_a_step(:reject_rename)
+            caller_topic.update!(visible: false)
+          end
+
+          expect(service_topic.reload.title).to eq(original_title)
+          expect(caller_topic.reload).to have_attributes(
+            title: "Title updated by the caller",
+            visible: false,
+          )
+        end
+      end
+    end
   end
 
   describe "Parameters handling" do

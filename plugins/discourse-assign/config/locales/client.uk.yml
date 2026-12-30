@@ -96,7 +96,6 @@ uk:
         help: "Призначте тему собі"
       assign_mailer:
         never: "Ніколи"
-        different_users: "Тільки якщо правонаступник і передавач є різними користувачами"
         always: "Завжди"
       reminders_frequency:
         description: "Частота прийому нагадувань про призначені теми"

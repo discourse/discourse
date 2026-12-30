@@ -13,7 +13,12 @@ module DiscourseZendeskPlugin
       guardian.ensure_can_see!(topic)
 
       if topic.custom_fields[DiscourseZendeskPlugin::ZENDESK_ID_FIELD].blank?
-        create_ticket(topic.first_post)
+        first_post = topic.first_post
+        if first_post.blank? || first_post.whisper?
+          return render json: failed_json, status: :unprocessable_entity
+        end
+
+        create_ticket(first_post)
       end
 
       topic_view = ::TopicView.new(topic.id, current_user)

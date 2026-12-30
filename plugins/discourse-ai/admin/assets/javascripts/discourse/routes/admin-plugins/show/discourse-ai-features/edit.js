@@ -1,5 +1,7 @@
 import { service } from "@ember/service";
-import SiteSetting from "discourse/admin/models/site-setting";
+import SiteSetting, {
+  isSettingValueTrue,
+} from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import DiscourseRoute from "discourse/routes/discourse";
 import { getSettingGroupsForFeature } from "discourse/plugins/discourse-ai/discourse/lib/ai-feature-setting-groups";
@@ -53,6 +55,17 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
       currentFeature.formData[setting.setting] = value;
     });
 
+    if (
+      currentFeature.module_name === "review_queue" &&
+      isSettingValueTrue(
+        currentFeature.formData.ai_reviewable_action_suggestions_enabled
+      )
+    ) {
+      currentFeature.reviewScanSummary = await ajax(
+        "/review/bulk/summary.json"
+      ).catch(() => null);
+    }
+
     return currentFeature;
   }
 
@@ -67,9 +80,24 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
     }
   }
 
-  setupController(controller, model) {
-    super.setupController(controller, model);
+  setupController(controller, model, transition) {
+    super.setupController(...arguments);
 
     controller.set("settings", model.feature_settings);
+
+    const from = transition.from;
+    // Saving refreshes the editor without changing where Back should go.
+    if (
+      from?.name === this.routeName &&
+      from.params.id === transition.to.params.id
+    ) {
+      return;
+    }
+
+    controller.reviewOrigin =
+      model.module_name === "review_queue" &&
+      ["review.index", "review.bulk"].includes(from?.name)
+        ? { route: from.name, query: from.queryParams }
+        : null;
   }
 }

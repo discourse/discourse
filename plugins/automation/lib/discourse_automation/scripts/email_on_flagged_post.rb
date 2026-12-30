@@ -16,19 +16,32 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::EMAIL_ON_FLAGG
   field :recipients, component: :users, required: true
 
   script do |context, fields, automation|
-    recipients = fields.dig("recipients", "value").uniq
-    next if recipients.blank?
+    recipients_field = fields["recipients"] || {}
+    values = Array(recipients_field["value"])
+    user_ids = recipients_field["user_ids"]
+    user_ids = nil unless user_ids.is_a?(Array) && user_ids.length == values.length
 
     to_emails = []
-    to_emails = to_emails.concat(recipients.select { |r| Email.is_valid?(r) })
-    to_users = recipients - to_emails
+    bound_user_ids = []
 
-    to_users.each_slice(User::MAX_FILTER_TERMS) do |usernames|
-      primary_emails = User.includes(:primary_email).filter_by_username(usernames).map(&:email)
-      to_emails.concat(primary_emails)
+    values.each_with_index do |entry, index|
+      id = user_ids ? user_ids[index].to_i : 0
+
+      if id != 0
+        bound_user_ids << id
+      elsif Email.is_valid?(entry.to_s)
+        to_emails << entry
+      end
     end
 
+    bound_user_ids
+      .uniq
+      .each_slice(User::MAX_FILTER_TERMS) do |ids|
+        to_emails.concat(User.includes(:primary_email).where(id: ids).map(&:email))
+      end
+
     to_emails.uniq!
+    next if to_emails.blank?
 
     automation_email_template_field_id = automation.fields.where(name: "email_template").pick(:id)
 

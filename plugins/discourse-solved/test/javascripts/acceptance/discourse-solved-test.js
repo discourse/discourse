@@ -5,7 +5,11 @@ import pretender, {
   fixturesByUrl,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  publishToMessageBus,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
 import { postStreamWithAcceptedAnswerExcerpt } from "../helpers/discourse-solved-helpers.js";
 
 acceptance(`Discourse Solved Plugin`, function (needs) {
@@ -38,6 +42,29 @@ acceptance(`Discourse Solved Plugin`, function (needs) {
       .dom(`${ITEM_SELECTOR} .d-post-accordion-item--has-content`)
       .doesNotExist();
     assert.dom(`${ITEM_SELECTOR} ${BODY_SELECTOR}`).doesNotExist();
+  });
+
+  test("staff keep their accepted answer after a live solution update", async function (assert) {
+    updateCurrentUser({ admin: true });
+    let excerpt = "Staff-visible answer";
+    const topicResponse = () =>
+      response(postStreamWithAcceptedAnswerExcerpt(excerpt));
+    pretender.get("/t/23.json", topicResponse);
+    pretender.get("/solution/accepted_answers.json", () =>
+      response(postStreamWithAcceptedAnswerExcerpt(excerpt).accepted_answers)
+    );
+    await visit("/t/test-solved/23");
+
+    await publishToMessageBus("/topic/23", {
+      type: "accepted_solution",
+      accepted_answers: null,
+    });
+    assert.dom(`${ITEM_SELECTOR} ${CONTENT_SELECTOR}`).hasText(excerpt);
+
+    excerpt = "Updated staff-visible answer";
+    await publishToMessageBus("/topic/23", { type: "unaccepted_solution" });
+
+    assert.dom(`${ITEM_SELECTOR} ${CONTENT_SELECTOR}`).hasText(excerpt);
   });
 
   test("A topic with an accepted answer shows/hides the accepter based on site setting", async function (assert) {

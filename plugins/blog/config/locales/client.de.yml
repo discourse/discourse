@@ -27,7 +27,6 @@ de:
         go_to_editor: Zum Editor
         view_blog: Blog ansehen
         open_blog: Blog öffnen
-        safe_mode: Ohne benutzerdefinierten Code öffnen
         blog_title: Blog-Name
         tagline: Untertitel
         accent: Akzentfarbe
@@ -146,6 +145,8 @@ de:
         preview_short: Entwurf in der Vorschau anzeigen
         new_theme_short: Neues Theme
         git_source: Git-Quelle
+        theme_assets: Schriftarten und Bilder
+        theme_assets_hint: "Diese Dateien wurden mit dem Theme geliefert. Verwende eine davon im CSS als %{css} oder in einer Vorlage als %{liquid}, jeweils mit ihrem Pfad nach dem Ordner „assets“. Um sie zu ändern, importiere das Theme erneut oder ziehe es aus Git."
         themes: Themes
         themes_description: Behalte mehrere Designs und iteriere, ohne den Live-Blog zu verändern. Leser sehen den zuletzt aktivierten Snapshot, nicht deine Entwurfsänderungen oder Git-Updates.
         theme_name: Theme-Name
@@ -155,7 +156,6 @@ de:
         theme_actions: Theme-Aktionen
         local_edits_badge: Lokale Änderungen
         preset_description: Im Blog enthalten
-        customize: Anpassen
         customized_theme_name: "%{name} (benutzerdefiniert)"
         new_theme_name: Neues Blog-Theme
         start_from: Starten mit
@@ -168,11 +168,11 @@ de:
         import_file: ZIP-Datei
         theme_file: Theme-Datei
         choose_theme_file: ZIP-Datei auswählen
-        import_file_description: "Wähle eine exportierte Blog-Theme-ZIP-Datei (bis zu 2 MB). Exporte von Discourse-Forum-Themes werden nicht unterstützt."
+        import_file_description: "Wähle eine ZIP-Datei mit einem exportierten Blog-Theme aus (bis zu 10 MB). Exporte von Discourse-Forum-Themes werden nicht unterstützt."
         export: Exportieren
         export_description: "Lade die zuletzt gespeicherte Version als ZIP-Datei herunter. Speichere alle Änderungen vor dem Exportieren."
         import_git: Git-Repository
-        git_description: "Importiere ein öffentliches HTTPS-Repository, das blog-theme.json (version, name, accent_color, paper_color, ink_color), optional blog.css und blog.js sowie, für Version 2, optionale templates/*.liquid-Überschreibungen in seinem Stammverzeichnis enthält. Die Dateien sind einfach gehalten, ohne Build-Schritt. Beim Import werden nur Entwürfe erstellt."
+        git_description: "Importiere ein öffentliches HTTPS-Repository, das in seinem Stammverzeichnis blog-theme.json (version, name, accent_color, paper_color, ink_color), optional blog.css und blog.js sowie für Version 2 optional Überschreibungen in templates/*.liquid enthält. Schriftarten und Bilder gehören in einen Ordner „assets“. Die Dateien sind unverarbeitet, ohne Build-Schritt. Beim Import werden nur Entwürfe erstellt."
         repository: URL des öffentlichen Git-Repositorys
         branch: Branch (leer lassen für den Standard)
         active_theme: "Aktives Design: %{name} · Überarbeitung %{revision}"
@@ -217,7 +217,6 @@ de:
         last_published: "Zuletzt veröffentlicht am %{date}"
         unpublished_notice: Die öffentliche Diskussion bleibt geöffnet
         preview: Vorschau
-        preview_scheduled: Vorschau der geplanten Version
         share_for_review: Vorschau-Link erstellen
         share_for_review_hint: Privates Feedback zum Entwurf einholen
         publish_changes: Änderungen veröffentlichen
@@ -252,6 +251,7 @@ de:
           canonical_url: kanonische URL
           cover: Titelbild
           co_authors: Mitverfasser
+          author: autor
           featured: Hervorhebung
           page: eigenständige Seite
           tags: Schlagwörter
@@ -259,9 +259,7 @@ de:
         show_diff: Diff anzeigen
         hide_diff: Diff ausblenden
         diff_error: Die Änderung ist zu umfangreich, um sie als Diff anzuzeigen. Verwende stattdessen die Vorschau.
-        settings: Artikeleinstellungen
-        page_settings: Seiteneinstellungen
-        settings_button: Einstellungen
+        settings: Einstellungen
         feedback:
           none: Noch kein privates Feedback
           show: Feedback anzeigen
@@ -359,16 +357,16 @@ de:
       load_more: Mehr laden
       unpublish_confirm: Diesen Artikel aus dem Blog entfernen? Das Thema und seine Antworten bleiben in der Community öffentlich. Vorhandene Kopien in Feeds und Suchmaschinen können nicht zurückgerufen werden.
       article_settings:
+        kind: Typ
         kind_article: Artikel
         kind_page: Seite
-        search: Suchmaschinen
-        options: Verfasser und Optionen
+        tab_general: Allgemein
+        tab_seo: SEO
+        tab_authors: Verfasser
         discard_confirm: Deine nicht gespeicherten Änderungen verwerfen?
       blog_field: Blog
       blog_field_hint: Bis zur ersten Veröffentlichung kann ein Artikel in einen anderen Blog verschoben werden.
-      path: Artikelpfad
-      path_hint: Wird bis zur Veröffentlichung an den Titel angepasst.
-      path_hint_dated: Wird bis zur Veröffentlichung an Titel und Datum angepasst.
+      path: URL
       excerpt: Auszug
       excerpt_hint: Eine kurze Einführung für Artikelkarten und Suchvorschauen.
       cover: Titelbild
@@ -377,12 +375,12 @@ de:
       cover_alt_hint: Beschreibt das Titelbild für Menschen, die es nicht sehen können.
       co_authors: Mitverfasser
       co_authors_hint: Werden in der Verfasserzeile neben dem Verfasser genannt und der Artikel erscheint auf ihren eigenen Verfasserseiten.
+      author: Autor
+      author_hint: Wird in der Autorenzeile an erster Stelle genannt. Kann ein Benutzer oder eine Gruppe sein.
       meta_description: Meta-Beschreibung
       meta_description_hint: Die Zusammenfassung, die Suchmaschinen und Link-Vorschauen anzeigen.
       canonical_url: Kanonische URL
       canonical_url_hint: Die ursprüngliche URL, falls dieser Artikel zuerst an anderer Stelle veröffentlicht wurde.
-      date: Veröffentlichungsdatum
-      date_hint: Leer lassen, um den Zeitpunkt der ersten Veröffentlichung zu verwenden. Datumsangaben beziehen sich auf die UTC-Zeitzone.
       featured: Auf der Startseite hervorheben
       save: Einstellungen speichern
       unpublish: Veröffentlichung aufheben

@@ -150,6 +150,9 @@ describe DiscoursePolicy do
       end
 
       it "removes all users from the group upon version change" do
+        group2.add(user1)
+        PolicyUser.add!(user1, post_policy)
+
         updated_policy = <<~MD
           [policy group=#{group.name} version=2 add-users-to-group=#{group2.name}]
             Here's the new policy
@@ -160,7 +163,66 @@ describe DiscoursePolicy do
         post.rebake!
         post_policy.reload
 
-        expect(group2.users).to contain_exactly
+        expect(group2.reload.users).to contain_exactly
+      end
+    end
+
+    context "when a post is a wiki" do
+      fab!(:admin)
+      fab!(:target_group, :group)
+
+      it "does not persist a policy introduced via an unvalidated revision and cleans up legacy wiki policies" do
+        wiki_post = Fabricate(:post, user: admin, wiki: true, raw: "Wiki body")
+        policy_raw = <<~MD
+          [policy group=#{group.name} add-users-to-group=#{target_group.name}]
+          I agree
+          [/policy]
+        MD
+
+        wiki_post.revise(Discourse.system_user, { raw: policy_raw }, skip_validations: true)
+        expect(wiki_post.reload.post_policy).to be_nil
+
+        policy_post = create_post(user: admin, raw: policy_raw)
+        policy_post.update_column(:wiki, true)
+        policy_post.rebake!
+        expect(policy_post.reload.post_policy).to be_nil
+      end
+    end
+
+    context "when a post is edited by another user" do
+      fab!(:admin)
+      fab!(:editor, :trust_level_4)
+      fab!(:target_group, :group)
+
+      it "blocks editors without permission from creating a policy or widening a target group grant via unvalidated revision" do
+        post = Fabricate(:post, user: admin, raw: "Original text")
+        post.revise(editor, { raw: "Edited text" })
+
+        policy_raw = <<~MD
+          [policy group=#{group.name} add-users-to-group=#{target_group.name}]
+          I agree
+          [/policy]
+        MD
+
+        post.revise(Discourse.system_user, { raw: policy_raw }, skip_validations: true)
+        expect(post.reload.post_policy).to be_nil
+
+        audience_group = Fabricate(:group)
+        policy_post = create_post(user: admin, raw: policy_raw)
+        policy_post.revise(moderator, { raw: "#{policy_raw}\nExtra line" })
+
+        widened_raw =
+          policy_raw.sub("group=#{group.name}", "group=#{audience_group.name} version=2")
+        policy_post.revise(Discourse.system_user, { raw: widened_raw }, skip_validations: true)
+
+        policy_post.reload
+        expect(policy_post.post_policy.groups).to contain_exactly(group)
+        expect(policy_post.post_policy.version).to be_nil
+
+        policy_node = Nokogiri::HTML5.fragment(policy_post.cooked).at_css(".policy")
+        expect(policy_node["data-groups"]).to eq(group.name)
+        expect(policy_node["data-group"]).to be_nil
+        expect(policy_node["data-version"]).to eq("1")
       end
     end
   end

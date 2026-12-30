@@ -726,6 +726,42 @@ RSpec.describe Category do
     end
   end
 
+  it "does not publish the About topic instructions when switching modes in another locale" do
+    category = I18n.with_locale(:en) { Fabricate(:category_with_definition) }
+    category.update!(description_mode: :simple, simple_description: "A simple description")
+
+    I18n.with_locale(:fr) { category.update!(description_mode: :topic) }
+
+    expect(category.reload.description).to be_nil
+  end
+
+  it "keeps the original stock About topic instructions out of the description" do
+    category = Fabricate(:category_with_definition)
+    category.update!(description_mode: :simple)
+    category.topic.first_post.revise(
+      category.user,
+      raw:
+        "(Replace this first paragraph with a brief description of your new category. This guidance will appear in the category selection area, so try to keep it below 200 characters.)",
+    )
+
+    category.update!(description_mode: :topic)
+
+    expect(category.reload.description).to be_nil
+  end
+
+  it "recognizes customized About topic instructions in the creator's locale" do
+    placeholder = "Décrivez le rôle de cette catégorie et les sujets qu’elle peut accueillir."
+    TranslationOverride.upsert!("fr", "category.replace_paragraph", placeholder)
+    category = I18n.with_locale(:fr) { Fabricate(:category_with_definition) }
+    expect(category.topic.first_post.raw).to start_with(placeholder)
+    category.update!(description_mode: :simple, simple_description: "A simple description")
+    TranslationOverride.upsert!("fr", "category.replace_paragraph", "Un nouveau texte par défaut.")
+
+    I18n.with_locale(:en) { category.update!(description_mode: :topic) }
+
+    expect(category.reload.description).to be_nil
+  end
+
   describe "description_text" do
     it "correctly generates text description as needed" do
       c = Category.new

@@ -22,4 +22,31 @@ module("Unit | Lib | escape-layer", function (hooks) {
       "the next key reaches the layer below"
     );
   });
+
+  test("only modal layers count for the top modal", function (assert) {
+    const lower = new EscapeLayer({}, undefined, { modal: true });
+    const upper = new EscapeLayer({}, undefined, { modal: true });
+    const popup = new EscapeLayer({});
+    const event = new KeyboardEvent("keydown", { key: "Enter" });
+
+    assert.true(
+      upper.isTopModal(event),
+      "the newest modal takes the key past a popup above it"
+    );
+    assert.true(
+      popup.isTop(new KeyboardEvent("keydown", { key: "Escape" })),
+      "the popup is still the top layer"
+    );
+
+    upper.destroy();
+
+    assert.false(
+      lower.isTopModal(event),
+      "a modal that closes while a key is handled leaves that key to no one else"
+    );
+    assert.true(
+      lower.isTopModal(new KeyboardEvent("keydown", { key: "Enter" })),
+      "the next key reaches the modal below"
+    );
+  });
 });

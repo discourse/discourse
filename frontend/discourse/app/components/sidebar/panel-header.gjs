@@ -38,40 +38,17 @@ export default class PanelHeader extends Component {
     }
   }
 
-  get showFilter() {
-    const minimum = this.panel.filterableMinLinks;
-
-    if (!minimum || this.sidebarState.filter) {
-      return true;
-    }
-
-    const links = this.sections.reduce(
-      (total, section) =>
-        total +
-        section.sidebarItems.filter((item) => item.type === "link").length +
-        (section.moreLinks?.length ?? 0),
-      0
-    );
-
-    return links >= minimum;
-  }
-
   <template>
     {{#if this.shouldDisplay}}
       <div class="sidebar-panel-header">
         {{#unless this.emptyState}}
           <div class="sidebar-panel-header__row">
-            <BackToForum
-              @href={{this.panel.backLink.href}}
-              @label={{this.panel.backLink.label}}
-            />
+            <BackToForum />
             <ToggleAllSections @sections={{this.sections}} />
           </div>
           <div class="sidebar-panel-header__row">
             <Search />
-            {{#if this.showFilter}}
-              <Filter />
-            {{/if}}
+            <Filter />
           </div>
         {{/unless}}
         <FilterNoResults

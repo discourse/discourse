@@ -24,6 +24,39 @@ RSpec.describe Onebox::Engine::GithubGistOnebox do
     end
   end
 
+  describe "gist files" do
+    def gist_file(content)
+      described_class::GistFile.new("filename" => "a.rb", "content" => content)
+    end
+
+    it "keeps the first lines of the file" do
+      file = gist_file((1..12).map(&:to_s).join("\n") + "\n\n")
+
+      expect(file.content).to eq((1..10).map(&:to_s).join("\n"))
+      expect(file).to be_truncated
+    end
+
+    it "ignores trailing blank lines when deciding whether to truncate" do
+      file = gist_file("1\n" * 10 + "\n\n")
+
+      expect(file.content).to eq(%w[1] * 10 * "\n")
+      expect(file).not_to be_truncated
+    end
+
+    it "allocates as much for a long file as for a short one" do
+      allocations = ->(content) do
+        file = gist_file(content)
+        allocated_before = GC.stat(:total_allocated_objects)
+        file.content
+        file.truncated?
+        GC.stat(:total_allocated_objects) - allocated_before
+      end
+      allocations.call("x\n")
+
+      expect(allocations.call("x\n" * 10_000)).to be_within(100).of(allocations.call("x\n" * 1_000))
+    end
+  end
+
   describe "#to_html" do
     it "shows the preview type and repository in the header" do
       header = Nokogiri::HTML5.fragment(html).at_css("aside > header")

@@ -133,9 +133,22 @@ pt_BR:
           message_5: "Seus canais favoritos:"
           dancing_baby_alt: "Bebê dançante"
         live_usage:
+          title: Conta de telefone
+          subtitle: Seu extrato de chamadas de voz
+          subtitle_others: "Extrato de chamadas de voz de %{username}"
+          total_airtime: Tempo total de ligação
+          call_count:
+            one: "em %{count} chamada"
+            other: "em %{count} chamadas"
+          top_contacts: Com quem você mais falou
+          top_rooms: Salas favoritas
+          hours:
+            one: "%{count} h"
+            other: "%{count} h"
           minutes:
             one: "%{count} minuto"
             other: "%{count} minutos"
+          amount_due: "Valor a pagar: nada, as chamadas são por conta da casa"
         invites:
           guest_book_title: Livro de visitas
           guest_book_subtitle: Seus convites comunitários

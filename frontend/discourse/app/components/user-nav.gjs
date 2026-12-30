@@ -70,7 +70,6 @@ const UserNav = <template>
       {{/if}}
 
       <PluginOutlet
-        @connectorTagName="li"
         @name="user-main-nav"
         @outletArgs={{lazyHash model=@user}}
       />

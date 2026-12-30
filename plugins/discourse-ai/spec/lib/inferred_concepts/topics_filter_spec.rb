@@ -168,6 +168,21 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
       expect(filter("concept:legacy-vm")).to be_empty
     end
 
+    it "includes topics of non-retired descendant concepts" do
+      helm.update!(parent: kubernetes)
+      legacy_vm.update!(parent: helm)
+
+      expect(filter("concept:kubernetes")).to contain_exactly(
+        k8s_topic.id,
+        both_topic.id,
+        helm_topic.id,
+        webrtc_helm_topic.id,
+        auth_helm_topic.id,
+      )
+      expect(filter("concept:helm")).not_to include(k8s_topic.id, retired_only_topic.id)
+      expect(filter("-concept:kubernetes")).not_to include(helm_topic.id)
+    end
+
     it "treats concept: as a no-op when inferred concepts are disabled" do
       SiteSetting.inferred_concepts_enabled = false
 
@@ -188,6 +203,10 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
         alias: "concepts:",
         priority: 1,
         type: "concept",
+        chip_merge: {
+          mode: "all",
+          quoted: true,
+        },
       )
       expect(concept_option[:delimiters].map { |d| d[:name] }).to eq(%w[, +])
       expect(concept_option[:prefixes].map { |p| p[:name] }).to eq(%w[-])

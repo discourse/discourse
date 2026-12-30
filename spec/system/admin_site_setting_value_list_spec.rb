@@ -7,45 +7,13 @@ describe "Admin Site Setting Value Lists" do
   before { sign_in(admin) }
 
   describe "reordering items in value lists" do
-    context "when on non-touch devices" do
-      before { SiteSetting.enable_new_reordering_controls = false }
-
-      it "hides reorder buttons by default for simple-list settings" do
-        settings_page.visit("top_menu")
-        expect(page).to have_css("html.discourse-no-touch")
-        expect(settings_page).to have_hidden_reorder_buttons("top_menu")
-      end
-
-      it "hides reorder buttons by default for emoji-list settings" do
-        settings_page.visit("default_emoji_reactions")
-        expect(page).to have_css("html.discourse-no-touch")
-        expect(settings_page).to have_hidden_reorder_buttons("default_emoji_reactions")
-      end
-    end
-
-    context "when on touch devices", mobile: true do
-      before { SiteSetting.enable_new_reordering_controls = false }
-
-      it "shows reorder buttons by default for simple-list settings" do
-        settings_page.visit("top_menu")
-        expect(page).to have_css("html.discourse-touch")
-        expect(settings_page).to have_visible_reorder_buttons("top_menu")
-      end
-
-      it "shows reorder buttons by default for emoji-list settings" do
-        settings_page.visit("default_emoji_reactions")
-        expect(page).to have_css("html.discourse-touch")
-        expect(settings_page).to have_visible_reorder_buttons("default_emoji_reactions")
-      end
-    end
-
     # The reorder control used to be revealed on hover, which a touch screen has
     # no way to trigger, so these settings were unreorderable on a phone. It is
     # permanent on every device behind the change, and that parity is what the
     # first four guard.
     #
-    # TODO (ui-kit-reorderable-list-cleanup) fold these over the contexts above
-    # once the change ships.
+    # TODO (ui-kit-reorderable-list-cleanup) drop the context once the setting
+    # is removed.
     context "when enable_new_reordering_controls is enabled" do
       before { SiteSetting.enable_new_reordering_controls = true }
 

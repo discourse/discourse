@@ -55,8 +55,8 @@ class FormTemplate::OutputRenderer
     end
   end
 
-  def self.render(field_values, source)
-    return FormTemplate::DefaultRenderer.render(field_values) if source.blank?
+  def self.render(field_values, source, translations: nil)
+    return FormTemplate::DefaultRenderer.render(field_values, translations:) if source.blank?
 
     template = parse(source)
     template.resource_limits.render_length_limit = SiteSetting.max_post_length * 4

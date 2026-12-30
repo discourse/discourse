@@ -27,7 +27,6 @@ ca:
         theme_name: Nom de l'aparença
         edit: Edita
         preview: Previsualitza
-        customize: Personalitza
         import: Importa
         export: Exporta
         active: Actiu
@@ -40,8 +39,9 @@ ca:
         change:
           title: títol
           body: cos
+          author: autor
           tags: etiquetes
-        settings_button: Configuració
+        settings: Configuració
       review:
         copy: Còpia
         open: Obre
@@ -59,4 +59,10 @@ ca:
       all: Tots
       drafts: Esborranys
       preview: Previsualitza
+      article_settings:
+        kind: Tipus
+        tab_general: General
+        tab_seo: SEO
+      path: URL
+      author: Autor
       appearance_link: Aparença

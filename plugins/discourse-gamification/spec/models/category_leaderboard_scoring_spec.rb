@@ -35,19 +35,26 @@ RSpec.describe DiscourseGamification::GamificationLeaderboardScore, type: :model
     )
   end
 
-  before do
+  fab!(:activity_timestamp) do
     today = DB.query_single("SELECT CURRENT_DATE").first
-    freeze_time Time.utc(today.year, today.month, today.day, 12)
+    Time.utc(today.year, today.month, today.day, 12)
+  end
 
+  fab!(:seeded_activity) do
     [building_category, building_tools_category].each do |category|
-      Fabricate(:topic, user: user, category: category)
+      Fabricate(:topic, user: user, category: category, created_at: activity_timestamp)
     end
 
     20.times do
-      topic = Fabricate(:topic, user: user, category: support_category)
-      Fabricate(:post, user: user, topic: topic, post_number: 2)
+      topic =
+        Fabricate(:topic, user: user, category: support_category, created_at: activity_timestamp)
+      Fabricate(:post, user: user, topic: topic, post_number: 2, created_at: activity_timestamp)
     end
+
+    nil
   end
+
+  before { freeze_time activity_timestamp }
 
   def calculate_and_read_scores(for_user, since_date: Date.current, period: "all_time")
     [builders, help, support].map do |leaderboard|

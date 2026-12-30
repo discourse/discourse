@@ -53,20 +53,21 @@ Recovery warnings include the stage, message index, adjacent roles, and reason, 
 
 ### Admin Assistant tool loading
 
-The Admin Assistant initially exposes website lookup, Meta search, local navigation,
-Upcoming Changes, and `load_admin_tools`. Domain schemas are exposed only after the
-model loads `settings`, `categories_tags`, `moderation`, or `appearance`; a request can
-load several groups. Discovery returns the available tool names and their workflow
-instructions. The next completion receives their schemas, without restarting the turn.
-Loading tools does not execute an administrative action or bypass approval.
+The Admin Assistant uses the same tool discovery as other agents. In replies that
+allow discovery, the available tool definitions must total at least
+`ai_tool_discovery_min_tokens` tokens (default: 3,000). Otherwise, all available
+tools load at the start of the reply.
 
-Loaded groups live on the conversation context. New contexts restore them from discovery
-results and domain tool calls in retained history, including approval follow-ups. If
-history trimming or compression removes that evidence, the model can load the group
-again. Availability is rechecked against the current site, user, and plugin restrictions.
-Ungrouped tools added by `admin_assistant_tools` remain immediately available for
-backward compatibility; removing a tool through that modifier still excludes it from
-loaded groups. Keep new built-in domain tools in `AdminAssistant::TOOL_GROUPS`.
+Tools that set `upfront?` start loaded, together with the agent's `upfront_tools`.
+For the Admin Assistant, these include settings search, navigation, the website page,
+Upcoming Changes, MCP activity and tools that plugins add through `admin_assistant_tools`.
+The model can load up to 16 more tools per reply with `tool_discovery`. Each
+tool's instructions arrive with it. The appearance options, including the site's themes,
+arrive with `generate_appearance_change`, so the system prompt tells the model to load it
+for questions about the site's look. Loading a tool does not execute an administrative
+action or bypass approval. Discovery starts again on
+each reply, and availability is checked against the current site, user and plugin
+restrictions.
 
 ### Workflow AI usage
 

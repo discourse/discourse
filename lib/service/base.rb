@@ -105,7 +105,8 @@
 #     #   end
 #
 #     # @!scope class
-#     # @!method transaction(&block)
+#     # @!method transaction(requires_new: false, &block)
+#     # @param requires_new [Boolean] isolate the steps with a savepoint when a transaction is already open
 #     # @param block [Proc] a block containing steps to be run inside a transaction
 #     # Runs steps inside a DB transaction.
 #     #

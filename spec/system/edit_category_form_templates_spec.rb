@@ -60,4 +60,29 @@ describe "Edit Category Form Templates" do
       expect(category_page).to have_selected_template(selected_templates)
     end
   end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    it "saves the picked form templates and shows them again" do
+      category.update(form_template_ids: [])
+      category_page.visit_edit_template(category)
+      category_page.toggle_form_templates
+      category_page.select_form_template(form_template.name)
+      category_page.select_form_template(form_template_2.name)
+      category_page.save_settings
+
+      try_until_success(reason: "saving the form templates") do
+        expect(Category.find_by_id(category.id).form_template_ids).to eq(
+          [form_template.id, form_template_2.id],
+        )
+      end
+
+      page.refresh
+
+      expect(category_page).to have_form_template_enabled
+      selected_templates = "#{form_template.name},#{form_template_2.name}"
+      expect(category_page).to have_selected_template(selected_templates)
+    end
+  end
 end

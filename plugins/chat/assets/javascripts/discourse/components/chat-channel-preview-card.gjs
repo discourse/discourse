@@ -43,7 +43,6 @@ export default class ChatChannelPreviewCard extends Component {
       {{#if this.showJoinButton}}
         <div class="chat-channel-preview-card --logged-in">
           <PluginOutlet
-            @defaultGlimmer={{true}}
             @name="chat-channel-preview-card-content"
             @outletArgs={{lazyHash channel=@channel context=@context}}
           >

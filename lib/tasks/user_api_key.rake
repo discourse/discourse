@@ -4,8 +4,6 @@ require "base64"
 require "cgi"
 require "fileutils"
 require "json"
-require "net/http"
-require "net/https"
 require "openssl"
 require "securerandom"
 require "uri"
@@ -165,9 +163,9 @@ module UserApiKeyDeviceAuthRake
       request =
         case method
         when :get
-          Net::HTTP::Get.new(uri)
+          FinalDestination::HTTP::Get.new(uri)
         when :post
-          Net::HTTP::Post.new(uri)
+          FinalDestination::HTTP::Post.new(uri)
         else
           raise ArgumentError, "Unsupported HTTP method: #{method}"
         end
@@ -181,9 +179,12 @@ module UserApiKeyDeviceAuthRake
       end
 
       response =
-        Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
-          http.request(request)
-        end
+        FinalDestination::HTTP.start(
+          uri.hostname,
+          uri.port,
+          use_ssl: uri.scheme == "https",
+          allow_private_addresses: true,
+        ) { |http| http.request(request) }
 
       parsed = response.body.present? ? JSON.parse(response.body) : {}
       unless response.is_a?(Net::HTTPSuccess)

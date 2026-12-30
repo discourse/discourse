@@ -1,6 +1,20 @@
 {
   "compilerOptions": {
-    "target": "es2022",
+    "target": "es2023",
+    // Setting `lib` replaces the default for `target`, so this list repeats
+    // that default and adds `es2024.promise` for the `Promise.withResolvers`
+    // polyfill in `discourse/polyfills`. Review it when raising `target` or
+    // dropping the polyfill, and keep it and `target` in step with
+    // core's config (`tsconfig-base.json`).
+    "lib": [
+      "es2023",
+      "es2024.promise",
+      "dom",
+      "dom.iterable",
+      "dom.asynciterable",
+      "webworker.importscripts",
+      "scripthost"
+    ],
     "module": "es2022",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,

@@ -28,7 +28,6 @@ hy:
         edit: Խմբագրել
         activate: Ակտիվացնել
         preview: Նախադիտում
-        customize: Անհատականացնել
         import: Ներմուծել
         export: Արտահանել
         active: Ակտիվ
@@ -41,8 +40,9 @@ hy:
         change:
           title: վերնագիր
           body: բովանդակություն
+          author: հեղինակ
           tags: պիտակներ
-        settings_button: Կարգավորումներ
+        settings: Կարգավորումներ
       review:
         copy: Կրկնօրինակել
         open: Բացել
@@ -62,5 +62,11 @@ hy:
       all: Բոլոր
       drafts: Սևագրեր
       preview: Նախադիտում
+      article_settings:
+        kind: Տիպ
+        tab_general: Ընդհանուր
+        tab_seo: SEO
+      path: URL
+      author: Հեղինակ
       unpublish: Հրապարակումը չեղարկել
       appearance_link: Արտաքին տեսք

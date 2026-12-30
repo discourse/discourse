@@ -20,7 +20,12 @@ es:
     patreon_verbose_log: 'habilitar el registro detallado de la carga útil de Patreon'
     patreon_donation_prompt_enabled: "¿Activar el aviso de donación?"
     patreon_donation_prompt_show_after_topics: "Mostrar aviso de donación después de n temas"
+    patreon_api_version: "Versión de la API de Patreon. Patreon ha retirado la versión 1; crea un nuevo cliente OAuth v2 en Patreon y cambia a la versión 2."
     patreon_donation_prompt_campaign_url: "URL de la campaña de donación"
+  dashboard:
+    problem:
+      access_token_invalid: "Patreon ha rechazado el token de acceso del creador. Patreon ha retirado la API v1, así que, si tus credenciales provienen de un cliente v1, <a href='https://www.patreon.com/portal/registration/register-clients'>crea un nuevo cliente OAuth v2 en Patreon</a> y copia su id del cliente, secreto del cliente, token de acceso del creador y token de actualización del creador en los <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon'>ajustes del sitio</a>. De lo contrario, copia tokens de creador nuevos desde tu cliente de Patreon actual."
+      patreon_api_v1_deprecated: "Estás utilizando la API v1 de Patreon, que Patreon ha retirado. La sincronización con Patreon y el inicio de sesión dejarán de funcionar. <a href='https://www.patreon.com/portal/registration/register-clients'>Crea un nuevo cliente OAuth v2 en Patreon</a>, actualiza tus credenciales y cambia a la API v2 en los <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon_api_version'>ajustes del sitio</a>."
   patreon:
     error:
       invalid_response: "Respuesta no válida de la API de Patreon"

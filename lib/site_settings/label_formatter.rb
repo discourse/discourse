@@ -254,7 +254,7 @@ module SiteSettings
         result = words.join(" ")
 
         HUMANIZED_MIXED_CASE_REGEX.each do |regex, replacement|
-          result = result.gsub(regex, replacement)
+          result = result.gsub(regex) { replacement }
         end
 
         result = result.sub(/ #{Regexp.escape(unit.tr("_", " "))}\z/i, "") if unit.present?

@@ -11,6 +11,12 @@ pt_BR:
         categories:
           discourse_post_event: "Evento do Discourse"
           discourse_events: "Eventos"
+      web_hooks:
+        calendar_event:
+          group_name: "Evento do calendário"
+          calendar_event_created: "Evento do calendário criado"
+          calendar_event_updated: "Evento do calendário atualizado"
+          calendar_event_destroyed: "Evento do calendário excluído"
   js:
     notifications:
       titles:
@@ -27,15 +33,49 @@ pt_BR:
               label: ID do tópico
     discourse_events:
       title: "Eventos"
+      recurring_topic_mode:
+        reuse_topic: "Reutilizar o mesmo tópico"
+        create_next_topic: "Criar um novo tópico para cada ocorrência"
       livestream:
         zoom:
+          join: "Entrar no Zoom"
+          frame_title: "Webinar do Zoom"
+          open_in_zoom: "Abrir no Zoom"
+          pause_notifications:
+            paused: "As notificações estão pausadas até você sair do webinar."
+            resume: "Retomar notificações"
+          load_error: "Você saiu do webinar ou não foi possível carregar o Zoom nesta página."
+          too_early: "Você poderá entrar no webinar mais perto do horário de início do evento"
+          view_topic: "Visualizar tópico do evento"
           guest_prompt:
+            title: "Participar do webinar"
+            message: "Você precisará se cadastrar neste site para participar do chat da transmissão ao vivo. Deseja se cadastrar ou pular?"
             register: "Cadastrar"
+            skip: "Pular"
+        chat:
+          sign_up_to_chat: "Cadastre-se para participar do chat"
+          rsvp_to_event: "Confirme presença no evento para começar a participar do chat"
+          rsvp_to_event_with_link: "Confirme presença <a href='%{url}'>no evento</a> para começar a participar do chat"
+          rsvp_body: "Conecte-se com outros participantes antes, durante e depois do evento."
+      calendar_prompt:
+        title: "Adicionar este evento ao seu calendário?"
+        subscribed: 'Este evento será adicionado ao seu <a href="%{calendarUrl}">calendário assinado</a>.'
+        dismiss: "Descartar aviso do calendário"
+        subscribe: "Assinar seus eventos"
+        subscribe_with_preferences: "Assinar eventos ou alterar preferências de notificação"
       preferences:
         reminders:
+          title: "Lembretes de eventos"
+          description: "Para eventos em que você marcou \"Vou\" ou \"Interessado\". O organizador escolhe quando os lembretes são enviados."
+          preference: "Enviar lembretes de eventos por"
           preferences:
+            personal_message: "Enviar uma mensagem pessoal"
             notification: "Notificação"
             none: "Nenhum"
+        all_events: "Eventos do Discourse - Todos os eventos"
+        all_events_description: "Todos os eventos do fórum"
+        my_events: "Eventos do Discourse - Meus eventos"
+        my_events_description: "Eventos em que você marcou \"Vou\" ou \"Interessado\""
       on_holiday: "No feriado"
       disable_holiday: "Desativar"
       enable_holiday: "Ativar"
@@ -332,9 +372,22 @@ pt_BR:
       search: "Pesquisar..."
       group_availability: "disponibilidade de %{group}"
     discourse_workflows:
+      node_unavailable:
+        requires_post_event: "Requer que os eventos estejam ativados"
+      nodes:
+        "trigger:event_ended": "Evento encerrado"
+        "trigger:event_participation_changed": "Participação no evento alterada"
+      node_descriptions:
+        "trigger:event_ended": "É acionado quando uma ocorrência do evento atinge o horário de término"
+        "trigger:event_participation_changed": "É acionado quando um usuário adiciona, altera ou retira a confirmação de presença"
       post_event:
         topic_id: "ID do tópico"
+        topic_id_description: "Acionar somente para eventos neste tópico. Deixe em branco para corresponder a todos os eventos."
     discourse_post_event:
+      new_event: "Novo evento"
+      onebox:
+        all_day: "O dia todo"
+        all_day_range: "O dia todo · %{start} → %{end}"
       notifications:
         before_event_reminder: "Um evento está prestes a começar"
         after_event_reminder: "Um evento foi encerrado"
@@ -364,9 +417,15 @@ pt_BR:
       edit_event: "Editar evento"
       export_event: "Exportar evento"
       created_by: "Criado(a) por"
+      created_and_hosted_by: "Criado e organizado por"
+      hosted_by: "Organizado por"
+      co_hosted_by: "Coorganizado por"
       other_hosts:
         one: "e %{count} outro"
         other: "e %{count} outros"
+      all_hosts:
+        one: "%{count} host"
+        other: "%{count} hosts"
       bulk_invite: "Convite em massa"
       close_event: "Encerrar evento"
       open_event: "Evento aberto"
@@ -377,6 +436,8 @@ pt_BR:
         filter_placeholder: "Filtrar usuários(as)"
         remove_invitee: "Remover convidado(a) da lista"
         add_invitee: "Adicionar convidado(a) à lista"
+        this_event: "Este evento"
+        first_event_only: "Apenas o primeiro evento"
       bulk_invite_modal:
         confirm: "confirmar"
         text: "Carregar arquivo CSV"
@@ -388,11 +449,25 @@ pt_BR:
         description_private: "Eventos públicos só aceitam nomes de usuários(as) para convites em massa."
         download_sample_csv: "Faça o download de um arquivo CSV de exemplo"
         send_bulk_invites: "Enviar convites"
+        add_attendee: "Adicionar participante"
         group_selector_placeholder: "Fechar grupo..."
         user_selector_placeholder: "Escolha o(a) usuário(a)..."
+        attendance_label: "Presença"
+        recurring: "Aplicar a presença a este evento e a todos os eventos seguintes"
         inline_title: "Convite em massa embutido"
         csv_title: "Convite em massa CSV"
       upcoming_events:
+        agenda:
+          show_earlier: "Exibir eventos anteriores"
+          show_later: "Exibir eventos posteriores"
+          loaded_earlier:
+            one: "%{count} evento anterior carregado."
+            other: "%{count} eventos anteriores carregados."
+          loaded_later:
+            one: "%{count} evento posterior carregado."
+            other: "%{count} eventos posteriores carregados."
+          no_more_earlier: "Não há mais eventos anteriores."
+          no_more_later: "Não há mais eventos posteriores."
         title: "Próximos eventos"
         creator: "Criador(a)"
         status: "Status"
@@ -402,6 +477,7 @@ pt_BR:
       upcoming_events_list:
         title: "Próximos eventos"
         empty: "Nenhum evento próximo"
+        all_day: "O dia todo"
         error: "Falha ao recuperar eventos"
         try_again: "Tentar novamente"
         view_all: "Visualizar tudo"
@@ -415,9 +491,12 @@ pt_BR:
       models:
         invitee:
           no_users: "Nenhum usuário(a) encontrado(a)"
+          this_event: "Este evento"
+          this_and_following: "Este evento e todos os seguintes"
           leave_event: "Sair do evento"
           status:
             going: "Eu vou"
+            not_going: "Não vou"
             interested: "Interessado"
             going_count:
               one: "%{count} vai"
@@ -432,6 +511,7 @@ pt_BR:
               one: "%{count} usuário(a) convidado(a)"
               other: "%{count} usuários(as) convidados(as)"
         event:
+          expired: "Encerrado"
           closed: "Fechados"
           full: "Lotado"
           status:
@@ -444,15 +524,37 @@ pt_BR:
             private:
               title: "Privado(a)"
               description: "Um evento privado só pode ter a participação de usuários(as) convidados(as)."
+      allow_anonymous_livestream: "Permitir que visitantes anônimos assistam a esta transmissão ao vivo"
+      recording:
+        watch: "Assistir à gravação"
+        add: "Adicionar link da gravação"
       recording_modal:
+        add_title: "Adicionar gravação"
+        edit_title: "Editar gravação"
+        label: "Link da gravação"
         save: "Salvar"
+        remove: "Remover gravação"
+        edit_reason: "Link da gravação atualizado"
+        no_event: "Não foi possível encontrar o evento na postagem."
       composer:
         name_placeholder: "Nome do evento"
+        end_date_placeholder: "Data de término"
         location_or_url_placeholder: "Adicionar local ou URL"
+        location_placeholder: "Adicionar local"
         url_placeholder: "Adicionar URL"
+        recording_placeholder: "Adicione um link para a gravação"
+        max_attendees_placeholder: "Participantes ilimitados"
+        max_attendees_display:
+          one: "Máx. %{count} participante"
+          other: "Máx. %{count} participantes"
+        no_rsvps_label: "Sem registro de presença"
         description_placeholder: "Adicionar descrição do evento"
         event_title_placeholder: "Nome do evento"
         create_event_button: "Criar evento"
+        action_title: "Criar um novo evento"
+        all_day: "O dia todo"
+        livestream: "Transmissão ao vivo"
+        livestream_chat_disabled: "Ative o chat para criar canais de transmissão ao vivo."
         reminder:
           units:
             minutes:
@@ -467,9 +569,18 @@ pt_BR:
             weeks:
               one: "semana"
               other: "semanas"
+          before: "%{unit} antes"
+          after: "%{unit} depois"
+          notification_title: "Notificar participantes"
+          bump_topic_title: "Impulsionar tópico automaticamente"
+          remove: "Remover lembrete"
       composer_actions:
         create_event:
           label: "Criar evento"
+          desc: "Criar um novo evento nesta categoria"
+        create_topic:
+          label: "Criar tópico"
+          desc: "Criar um tópico comum em vez de um evento"
       builder_modal:
         custom_fields:
           label: "Campos personalizados"
@@ -493,8 +604,16 @@ pt_BR:
           remove_timezone: Sem fuso horário (UTC)
         starts_at:
           label: "Data de início"
+        ends_at:
+          label: "Data de término"
+        all_day:
+          label: "Evento de dia inteiro"
+          description: "Um evento de dia inteiro não terá horários específicos, apenas uma data. O evento durará do início ao fim do dia."
         reminders:
           label: "Lembretes"
+          types:
+            bump_topic: "Impulsionar tópico automaticamente"
+            notification: "Notificar participantes"
           units:
             minutes: "minutos"
             hours: "horas"
@@ -503,23 +622,43 @@ pt_BR:
           periods:
             before: "antes"
             after: "depois"
+        recurrence_until:
+          label: "Até (incluindo esta data)"
         recurrence:
           label: "Recorrência"
           none: "Sem recorrência"
           every_day: "Todos os dias"
           every_weekday: "Todos os dias da semana"
+          every_week: "Toda semana, %{weekday}"
+          every_two_weeks: "A cada duas semanas, %{weekday}"
+          every_four_weeks: "A cada 4 semanas, %{weekday}"
+          every_month: "%{weekday} da %{ordinal} semana de cada mês"
           ordinals:
+            first: "primeira"
+            second: "segunda"
+            third: "terceira"
+            fourth: "quarta"
             last: "último"
         max_attendees:
           label: "Máximo de participantes"
           placeholder: "Sem limite"
         attendance:
+          label: "Quantos membros podem confirmar presença neste evento?"
+          unlimited: "Ilimitado"
+          up_to: "Até..."
           none: "Nenhum"
         allow_chat:
           label: "Integração com chat"
           checkbox_label: "Criar e gerenciar canal de chat específico de evento"
+        livestream:
+          label: "Transmissão ao vivo"
+          checkbox_label: "Incorporar a URL como vídeo e abrir o chat da transmissão ao vivo para os participantes"
+        recording:
+          label: "Gravação"
+          placeholder: "Adicione um link para a gravação"
         location:
           label: "Local"
+          label_or_url: "Local ou URL"
           placeholder: "Adicione um link, local ou qualquer outra coisa."
         url:
           label: "URL"
@@ -535,10 +674,18 @@ pt_BR:
           label: "Grupos convidados"
         hosts:
           label: "Hosts"
+          description: "Os hosts são exibidos no evento junto com quem o criou."
         event_type:
+          label: "Tipo de participação"
           public:
             title: "Pública"
+            description: "Qualquer pessoa pode participar."
+          private:
+            title: "Somente com convite"
+            description: "Somente membros dos grupos selecionados podem participar."
         delete_confirmation_message: "Excluir este evento?"
+        image:
+          label: "Imagem do evento"
       invite_user_or_group:
         title: "Notificar usuário(s) ou grupo(s)"
         invite: "Enviar"

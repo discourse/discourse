@@ -103,4 +103,26 @@ describe PrettyText do
 
     expect(post.cooked.strip).to eq(html.strip)
   end
+
+  it "bounds reference expansion inside inline footnotes" do
+    title = "x" * 15_900
+    raw = %([a]: /u "#{title}"\n\nNote^[#{"[a] " * 200}])
+
+    cooked = PrettyText.cook(raw)
+
+    expect(cooked.bytesize).to be < 200_000
+    expect(cooked).to include('href="/u"')
+    expect(cooked).to include("[a]")
+  end
+
+  it "bounds reference expansion inside inline footnotes placed in image alt text" do
+    title = "x" * 15_900
+    raw = %([a]: /u "#{title}"\n\n![^[#{"[a] " * 200}]](/i.png))
+
+    cooked = PrettyText.cook(raw)
+
+    expect(cooked.bytesize).to be < 200_000
+    expect(cooked).to include('href="/u"')
+    expect(cooked).to include("[a]")
+  end
 end

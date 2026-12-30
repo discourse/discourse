@@ -1,13 +1,14 @@
 import { cached } from "@glimmer/tracking";
 import { trustHTML } from "@ember/template";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
-import getURL, { samePrefix } from "discourse/lib/get-url";
+import getURL, { samePrefix, withoutPrefix } from "discourse/lib/get-url";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
 import DiscourseURL from "discourse/lib/url";
 import { escapeExpression, unicodeSlugify } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import { SIDEBAR_DOCS_PANEL } from "../services/doc-category-sidebar.js";
+import { sidebarLinkUrl } from "./doc-index-tree.js";
 
 const sidebarPanelClassBuilder = (BaseCustomSidebarPanel) =>
   class DocCategorySidebarPanel extends BaseCustomSidebarPanel {
@@ -210,22 +211,21 @@ class DocCategorySidebarSectionLink extends BaseCustomSidebarSectionLink {
     const currentTopicRouteInfo = this.#router.currentRoute?.find(
       (route) => route.name === "topic"
     );
+    const href = this.href;
 
     if (
       !currentTopicRouteInfo ||
-      !DiscourseURL.isInternal(this.href) ||
-      !samePrefix(this.href)
+      !DiscourseURL.isInternal(href) ||
+      !samePrefix(href)
     ) {
       return false;
     }
 
     const { slug, id } = currentTopicRouteInfo.params;
 
-    const path = new URL(this.href, window.location.origin).pathname;
+    const path = withoutPrefix(new URL(href, window.location.origin).pathname);
     return (
-      path === `/t/${slug}/${id}` ||
-      path === `/t/${slug}` ||
-      path === `/t/${id}`
+      path === `/t/${slug}/${id}` || path === `/t/${slug}` || path === `/t/${id}`
     );
   }
 
@@ -234,7 +234,7 @@ class DocCategorySidebarSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get href() {
-    return this.#data.href;
+    return sidebarLinkUrl(this.#data.href);
   }
 
   get text() {

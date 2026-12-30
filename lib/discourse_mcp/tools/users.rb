@@ -20,17 +20,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = request_context.user or raise Discourse::InvalidAccess
         ToolHelpers.text_and_structured(
+          read!(user: request_context.user).merge(
+            scopes: request_context.scopes.to_a.sort,
+            resource: DiscourseMcp.resource_url,
+          ),
+        )
+      end
+
+      def self.read!(user:)
+        raise Discourse::InvalidAccess if user.blank?
+        {
           id: user.id,
           username: user.username,
           name: user.name,
           trust_level: user.trust_level,
           admin: user.admin,
           moderator: user.moderator,
-          scopes: request_context.scopes.to_a.sort,
-          resource: DiscourseMcp.resource_url,
-        )
+        }
       end
     end
 
@@ -62,7 +69,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:, log_context: "MCP user listing")
         raise Discourse::InvalidAccess if !guardian.is_staff?
 
         page = arguments.fetch("page", 0)
@@ -86,11 +96,11 @@ module DiscourseMcp
         users = users.first(limit)
 
         if include_emails
-          StaffActionLogger.new(guardian.user).log_show_emails(users, context: "MCP user listing")
+          StaffActionLogger.new(guardian.user).log_show_emails(users, context: log_context)
         end
 
         rows = users.map { |user| user_json(user, guardian, include_emails:) }
-        ToolHelpers.text_and_structured(
+        {
           users: rows,
           meta: {
             page:,
@@ -99,7 +109,7 @@ module DiscourseMcp
             has_more:,
             next_page: has_more ? page + 1 : nil,
           },
-        )
+        }
       end
 
       def self.user_json(user, guardian, include_emails:)
@@ -172,7 +182,70 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = UserCreator.create(request_context.guardian, arguments)
+        ToolHelpers.text_and_structured(create!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        guardian.ensure_is_admin!
+
+        if (error = UserCreator.registration_error(invite_code: arguments["invite_code"]))
+          raise ToolError, I18n.t(error)
+        end
+
+        candidate = User.new
+        field_error =
+          UserCreator.assign_signup_fields(candidate, signup_only: false) do |field|
+            UserCreator.clean_custom_field_values(
+              field,
+              arguments.dig("user_fields", field.id.to_s),
+            )
+          end
+        raise ToolError, candidate.errors.full_messages.to_sentence if field_error
+
+        if arguments["upload_id"].present?
+          upload = Upload.find_by(id: arguments["upload_id"])
+          if !upload ||
+               (
+                 upload.user_id != guardian.user.id &&
+                   !UserUpload.exists?(upload_id: upload.id, user_id: guardian.user.id)
+               )
+            raise ToolError, I18n.t("mcp.errors.upload_not_found")
+          end
+        end
+
+        email = Email.downcase(arguments.fetch("email"))
+        password = arguments.fetch("password")
+        raise ToolError, User.new.errors.full_message(:password, :blank) if password.blank?
+
+        staged_user = User.where(staged: true).find_by_email(email)
+        if staged_user
+          staged_user.assign_attributes(
+            staged: false,
+            username: arguments.fetch("username"),
+            name: arguments.fetch("name"),
+            password:,
+          )
+          candidate = staged_user
+        else
+          candidate.assign_attributes(
+            email:,
+            username: arguments.fetch("username"),
+            name: arguments.fetch("name"),
+            password:,
+          )
+        end
+        candidate.password_required!
+        if !candidate.valid?
+          raise ToolError,
+                candidate.errors.full_messages.to_sentence.presence ||
+                  I18n.t("mcp.errors.user_create_failed")
+        end
+
+        nil
+      end
+
+      def self.create!(arguments, guardian:)
+        user = UserCreator.create(guardian, arguments)
         if !user.persisted? || user.errors.present?
           message =
             user.errors.full_messages.to_sentence.presence ||
@@ -180,7 +253,7 @@ module DiscourseMcp
           raise ToolError, message
         end
 
-        ToolHelpers.text_and_structured(
+        {
           created: true,
           user_id: user.id,
           username: user.username,
@@ -189,7 +262,7 @@ module DiscourseMcp
           active: user.active?,
           approved: user.approved?,
           avatar_updated: arguments["upload_id"].present?,
-        )
+        }
       rescue UserCreator::UploadNotFound
         raise ToolError, I18n.t("mcp.errors.upload_not_found")
       end
@@ -217,6 +290,35 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(manage!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        guardian.ensure_is_staff!
+        user = User.find_by_username(arguments.fetch("username"))
+        raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
+
+        case arguments.fetch("action")
+        when "activate"
+          guardian.ensure_can_activate!(user)
+        when "approve"
+          guardian.ensure_can_approve!(user)
+        when "activate_and_approve"
+          guardian.ensure_can_activate!(user)
+          raise Discourse::InvalidAccess if user.approved?
+        when "deactivate"
+          guardian.ensure_can_deactivate!(user)
+          if ReviewableUser.pending.exists?(target: user)
+            raise ToolError, I18n.t("mcp.errors.user_deactivation_pending_review")
+          end
+        else
+          raise ToolError, I18n.t("mcp.errors.invalid_arguments")
+        end
+
+        user
+      end
+
+      def self.manage!(arguments, guardian:, log_context: "MCP user activation")
         user = User.find_by_username(arguments.fetch("username"))
         raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
 
@@ -224,30 +326,32 @@ module DiscourseMcp
         completed_actions = action == "activate_and_approve" ? %w[activate approve] : [action]
         User.transaction do
           completed_actions.each do |completed_action|
-            perform_action(completed_action, request_context.guardian, user)
+            perform_action(completed_action, guardian, user, log_context:)
           end
         end
         user.reload
-        ToolHelpers.text_and_structured(
+        {
           success: true,
           username: user.username,
           requested_action: action,
           completed_actions:,
           active: user.active?,
           approved: user.approved?,
-        )
+        }
       rescue UserDeactivator::PendingReview
         raise ToolError, I18n.t("mcp.errors.user_deactivation_pending_review")
       end
 
-      def self.perform_action(action, guardian, user)
+      def self.perform_action(action, guardian, user, log_context:)
         case action
         when "activate"
           UserActivator.activate(guardian, user)
         when "approve"
           UserApprover.approve(guardian, user)
         when "deactivate"
-          UserDeactivator.deactivate(guardian, user, context: { context: "MCP user activation" })
+          UserDeactivator.deactivate(guardian, user, context: { context: log_context })
+        else
+          raise ToolError, I18n.t("mcp.errors.invalid_arguments")
         end
       end
       private_class_method :perform_action
@@ -280,6 +384,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         unless SiteSetting.enable_user_directory?
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_directory_disabled")
         end
@@ -292,10 +400,7 @@ module DiscourseMcp
         limit = arguments.fetch("limit", DirectoryItemsQuery::PAGE_SIZE)
         begin
           query_result =
-            ::DirectoryItemsQuery.new(
-              user: request_context.user,
-              guardian: request_context.guardian,
-            ).call(
+            ::DirectoryItemsQuery.new(user: guardian.user, guardian:).call(
               period_type:,
               group_name: arguments["group"],
               exclude_group_names: arguments["exclude_groups"],
@@ -316,7 +421,7 @@ module DiscourseMcp
           end
         has_more = (page + 1) * limit < query_result.total
 
-        ToolHelpers.text_and_structured(
+        {
           directory_items: rows,
           meta: {
             page:,
@@ -327,7 +432,7 @@ module DiscourseMcp
             next_page: has_more ? page + 1 : nil,
             last_updated_at: query_result.last_updated_at&.iso8601,
           },
-        )
+        }
       end
 
       def self.item_json(item, period_type, active_attributes)
@@ -375,9 +480,15 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), request_context.guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("username"), guardian: request_context.guardian),
+        )
+      end
 
-        details = {
+      def self.read!(username, guardian:)
+        user = ToolHelpers.visible_user!(username, guardian)
+
+        {
           id: user.id,
           username: user.username,
           name: SiteSetting.enable_names? ? user.name : nil,
@@ -387,7 +498,6 @@ module DiscourseMcp
           admin: user.admin,
           moderator: user.moderator,
         }
-        ToolHelpers.text_and_structured(details)
       end
     end
 
@@ -407,14 +517,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
+        ToolHelpers.text_and_structured(
+          list!(
+            arguments.fetch("username"),
+            guardian: request_context.guardian,
+            page: arguments["page"],
+            limit: arguments["limit"],
+          ),
+        )
+      end
+
+      def self.list!(username, guardian:, page: nil, limit: nil)
+        user = ToolHelpers.visible_user!(username, guardian)
         unless guardian.can_see_user_actions?(user, [UserAction::NEW_TOPIC, UserAction::REPLY])
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found")
         end
 
-        page = arguments.fetch("page", 0)
-        limit = arguments.fetch("limit", 30)
+        page ||= 0
+        limit ||= 30
         actions =
           UserAction.stream(
             user_id: user.id,
@@ -428,7 +548,7 @@ module DiscourseMcp
         has_more = actions.length > limit
         posts = actions.first(limit).map { |action| ToolHelpers.user_post_json(action) }
 
-        ToolHelpers.text_and_structured(posts:, meta: { page:, limit:, has_more: })
+        { posts:, meta: { page:, limit:, has_more: } }
       end
     end
 
@@ -476,8 +596,13 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("username"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(username, guardian:)
+        user = ToolHelpers.visible_user!(username, guardian)
         summary =
           UserSummarySerializer.new(UserSummary.new(user, guardian), scope: guardian, root: false)
         serialized = summary.as_json.deep_symbolize_keys
@@ -491,7 +616,7 @@ module DiscourseMcp
         result[:most_replied_to_users] = serialized[:most_replied_to_users] || []
         result[:top_categories] = serialized[:top_categories] || []
         result[:badges] = serialized[:badges] || []
-        ToolHelpers.text_and_structured(result)
+        result
       end
     end
 
@@ -535,7 +660,15 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian) do
+            request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+          end,
+        )
+      end
+
+      # The block says whether private message activity can be included. Without one, it never is.
+      def self.list!(arguments, guardian:)
         user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
         requested_types = Array(arguments["action_types"]).map { |name| ACTION_TYPES.fetch(name) }
         if !guardian.can_see_user_actions?(user, requested_types)
@@ -557,16 +690,14 @@ module DiscourseMcp
             limit: limit + 1,
             action_types:,
             guardian:,
-            ignore_private_messages:
-              arguments["action_types"].blank? ||
-                !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+            ignore_private_messages: arguments["action_types"].blank? || !block_given? || !yield,
             acting_username: arguments["acting_username"],
           ).to_a
         has_more = actions.length > limit
         rows = actions.first(limit).map { |action| action_json(action) }
         categories = categories_json(actions.first(limit), guardian)
 
-        ToolHelpers.text_and_structured(
+        {
           actions: rows,
           categories:,
           meta: {
@@ -576,7 +707,7 @@ module DiscourseMcp
             has_more:,
             next_offset: has_more ? offset + rows.length : nil,
           },
-        )
+        }
       end
 
       def self.action_json(action)

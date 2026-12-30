@@ -12,6 +12,7 @@ en:
           trigger_blank: "Trigger cannot be blank"
           script_missing_required_fields: "Script is missing required fields: %{fields}"
           trigger_missing_required_fields: "Trigger is missing required fields: %{fields}"
+          unresolved_bindings: "This automation is bound to an account that can no longer be used and cannot be enabled until a replacement is selected for: %{fields}"
       fields:
         required_field: Field `%{name}` must be filled on `%{target}:%{target_name}`.
         invalid_field: Field’s component `%{component}` is not usable on `%{target}:%{target_name}`.

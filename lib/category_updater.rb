@@ -77,10 +77,12 @@ class CategoryUpdater
 
     Category.transaction do
       begin
-        updated = category.update(attributes)
+        updated = category.update(attributes.merge(acting_user: guardian.user))
       rescue ArgumentError => error
         category.errors.add(:base, error.message)
         return false
+      ensure
+        category.acting_user = nil
       end
 
       if updated

@@ -165,7 +165,6 @@ hu:
       email_frequency:
         description: "Csak akkor küldünk e-mailt, ha az elmúlt 15 percben nem láttuk."
         never: "Soha"
-        title: "E-mailt kérek, ha közvetlen csevegési üzenetet vagy csoportos csevegést kapok"
         when_away: "Csak ha távol van"
       header_indicator_preference:
         title: "Aktivitásjelző megjelenítése a fejlécben"

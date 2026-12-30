@@ -78,7 +78,8 @@ module DiscourseChatIntegration::Provider::SlackProvider
         response =
           build_post_request_response(channel, tokens, slack_channel_id, channel_name, response_url)
         http = DiscourseChatIntegration::Provider::SlackProvider.slack_api_http
-        req = Net::HTTP::Post.new(URI(response_url), "Content-Type" => "application/json")
+        req =
+          FinalDestination::HTTP::Post.new(URI(response_url), "Content-Type" => "application/json")
         req.body = response.to_json
         http.request(req)
       end
@@ -152,7 +153,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
 
           # Send a loading modal within 3 seconds:
           req =
-            Net::HTTP::Post.new(
+            FinalDestination::HTTP::Post.new(
               "https://slack.com/api/views.open",
               "Content-Type" => "application/json",
               "Authorization" => "Bearer #{SiteSetting.chat_integration_slack_access_token}",
@@ -167,7 +168,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
 
           # Then update the modal with the transcript link:
           req =
-            Net::HTTP::Post.new(
+            FinalDestination::HTTP::Post.new(
               "https://slack.com/api/views.update",
               "Content-Type" => "application/json",
               "Authorization" => "Bearer #{SiteSetting.chat_integration_slack_access_token}",
@@ -176,7 +177,11 @@ module DiscourseChatIntegration::Provider::SlackProvider
           response = http.request(req)
         else
           # Button clicked in one of our interactive messages
-          req = Net::HTTP::Post.new(URI(json[:response_url]), "Content-Type" => "application/json")
+          req =
+            FinalDestination::HTTP::Post.new(
+              URI(json[:response_url]),
+              "Content-Type" => "application/json",
+            )
           req.body = build_interactive_response(json).to_json
           response = http.request(req)
         end

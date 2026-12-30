@@ -141,6 +141,73 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GoogleVertexAi do
     )
   end
 
+  describe "Gemini 4 Hydrogen" do
+    before do
+      model.update!(
+        name: "google/gemini-4-hydrogen",
+        api_key: "vertex-token",
+        max_prompt_tokens: 1_048_576,
+        max_output_tokens: 65_536,
+        provider_params: {
+          project_id: "discourse-project",
+          region: "global",
+          enable_thinking: true,
+          thinking_tokens: 10_000,
+        },
+      )
+    end
+
+    it "sends supported thinking levels without sampling parameters or thinking budgets" do
+      SiteSetting.ai_llm_temperature_top_p_enabled = true
+      url =
+        "https://aiplatform.googleapis.com/v1/projects/discourse-project/locations/global/publishers/google/models/gemini-4-hydrogen:generateContent"
+      configs = []
+      stub_request(:post, url).to_return do |request|
+        configs << JSON.parse(request.body, symbolize_names: true).fetch(:generationConfig)
+        {
+          body: {
+            candidates: [
+              { content: { parts: [{ text: "Done" }], role: "model" }, finishReason: "STOP" },
+            ],
+          }.to_json,
+        }
+      end
+
+      llm = model.to_llm
+      llm.generate(
+        "Think",
+        user:,
+        temperature: 0.4,
+        top_p: 0.8,
+        extra_model_params: {
+          :topK => 40,
+          :thinkingConfig => {
+            thinkingBudget: 500,
+          },
+          "thinking_config" => {
+            "thinking_budget" => 500,
+          },
+        },
+      )
+      %w[none minimal medium high xhigh max].each do |thinking_effort|
+        llm.generate("Think", user:, thinking_effort:)
+      end
+
+      expect(configs.first).to eq(maxOutputTokens: 65_536)
+      expect(configs.drop(1).pluck(:thinkingConfig)).to eq(
+        %w[LOW LOW MEDIUM HIGH XHIGH XHIGH].map { |level| { thinkingLevel: level } },
+      )
+    end
+
+    it "reserves space for output within the shared Gemini 4 context" do
+      prompt = DiscourseAi::Completions::Prompt.new("Summarize this topic")
+      opts = endpoint.prepare_model_params({})
+      dialect = DiscourseAi::Completions::Dialects::Gemini.new(prompt, model, opts:)
+
+      expect(dialect.max_prompt_tokens).to eq(1_048_576 - 65_536)
+    end
+  end
+
   describe "credential resolution" do
     it "prefers a configured API key over environment credentials" do
       model.update!(api_key: "configured-key")

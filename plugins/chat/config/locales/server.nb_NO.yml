@@ -57,6 +57,3 @@ nb_NO:
   user_notifications:
     chat_summary:
       deleted_user: "Slettet bruker"
-  unsubscribe:
-    chat_summary:
-      never: Aldri

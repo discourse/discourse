@@ -133,11 +133,32 @@ module DiscourseAi
             Tools::FindCategory,
             Tools::GetCategory,
             Tools::ListUsers,
+            Tools::ListUserAccounts,
+            Tools::CreateUserAccount,
+            Tools::ManageUserActivation,
+            Tools::GetCurrentUser,
+            Tools::ListBookmarks,
+            Tools::ListNotifications,
+            Tools::GetDraft,
+            Tools::ListPrivateMessages,
+            Tools::ReadPrivateMessage,
+            Tools::GetUser,
+            Tools::GetUserSummary,
+            Tools::ListUserPosts,
+            Tools::ListUserActions,
+            Tools::ListDirectoryItems,
             Tools::Time,
             Tools::Search,
             Tools::SearchUploadedDocuments,
             Tools::Read,
+            Tools::ReadTopicPosts,
             Tools::ReadPost,
+            Tools::GetPostReplies,
+            Tools::GetTopicViewStats,
+            Tools::ListLatestPosts,
+            Tools::ListTopics,
+            Tools::FilterTopics,
+            Tools::SearchPosts,
             Tools::FlagPost,
             Tools::CloseTopic,
             Tools::SuspendUser,
@@ -151,11 +172,34 @@ module DiscourseAi
             Tools::SetCategoryPermissions,
             Tools::DeleteCategory,
             Tools::ChangeTopicCategory,
+            Tools::ListTagGroups,
+            Tools::GetTagGroup,
+            Tools::CreateTagGroup,
+            Tools::UpdateTagGroup,
+            Tools::DeleteTagGroup,
             Tools::SetTopicTimer,
             Tools::SetSlowMode,
             Tools::MovePosts,
             Tools::GrantBadge,
+            Tools::ListGroups,
+            Tools::GetGroup,
+            Tools::ListGroupMembers,
+            Tools::ListGroupMembershipRequests,
+            Tools::CreateGroup,
+            Tools::UpdateGroup,
+            Tools::DeleteGroup,
+            Tools::ManageGroupMembers,
+            Tools::InviteGroupMembers,
+            Tools::ManageGroupOwners,
+            Tools::ManageGroupMembership,
+            Tools::HandleGroupMembershipRequest,
+            Tools::ListGroupPosts,
             Tools::ListReviewables,
+            Tools::GetReviewQueueCount,
+            Tools::GetReviewable,
+            Tools::ListReviewableTopics,
+            Tools::GetPostRevision,
+            Tools::GetUserModerationSummary,
             Tools::PerformReviewableAction,
             Tools::AddReviewableNote,
             Tools::DbSchema,
@@ -163,10 +207,26 @@ module DiscourseAi
             Tools::SearchDiscourseNavigation,
             Tools::SettingContext,
             Tools::ReadSiteSetting,
+            Tools::ListSiteSettings,
+            Tools::GetSetupGuide,
+            Tools::ListReports,
+            Tools::GetReport,
+            Tools::GetSourceVersion,
+            Tools::ReadSource,
+            Tools::SearchSource,
+            Tools::ListAuthoringGuides,
+            Tools::ReadAuthoringGuide,
             Tools::ListUpcomingChanges,
             Tools::ListMcpActivity,
             Tools::ConnectAiApp,
-            Tools::LoadAdminTools,
+            Tools::ListWebhooks,
+            Tools::GetWebhook,
+            Tools::ListWebhookDeliveries,
+            Tools::CreateWebhook,
+            Tools::UpdateWebhook,
+            Tools::DeleteWebhook,
+            Tools::PingWebhook,
+            Tools::RedeliverWebhookEvent,
             Tools::ChangeSiteSetting,
             Tools::GenerateAppearanceChange,
             Tools::SaveAppearanceChange,
@@ -174,6 +234,8 @@ module DiscourseAi
             Tools::RevertAppearanceChange,
             Tools::ListAppearanceChanges,
             Tools::InstallPopularTheme,
+            Tools::ListThemes,
+            Tools::GetTheme,
             Tools::ThemeAppHandoff,
             Tools::EnableMcpThemeAccess,
             Tools::RandomPicker,
@@ -200,6 +262,7 @@ module DiscourseAi
             tools << Tools::CreateTag
             tools << Tools::EditTag
             tools << Tools::ChangeTopicTags
+            tools << Tools::SearchTagGroups
           end
 
           # Image generation tools - use custom UI-configured tools
@@ -346,6 +409,11 @@ module DiscourseAi
         []
       end
 
+      # tools this agent loads at the start of every reply, even when tool discovery is on
+      def upfront_tools
+        []
+      end
+
       def forced_tool_count
         -1
       end
@@ -472,6 +540,9 @@ module DiscourseAi
         tools = context.tool_discovery.active_tools
         return if tools == context.runtime_tools
 
+        (tools - Array(context.runtime_tools)).each do |tool|
+          prompt.append_system_instructions(tool.system_message_for(context))
+        end
         context.runtime_tools = tools
         context.runtime_tools_llm_model_id = llm&.llm_model&.id
         prompt.tools = tools.map(&:signature)
@@ -482,15 +553,18 @@ module DiscourseAi
         []
       end
 
+      def hidden_forced_tool_message(tool)
+        "The #{tool.name} tool is not available in this conversation. Do not call it. If the user asks for something that needs it, tell them it is not available here."
+      end
+
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
+        hidden_forced_tools = force_tool_use - available_tools
+        # site context can be what the model needs to decide which tool to load
+        context_tools = available_tools
         context.tool_discovery =
-          if context.allow_tool_discovery && context.server_owned_tools && @ai_agent
-            selected_tool_count =
-              @ai_agent.tools.to_a.size + available_tools.count { |tool| tool <= Tools::Mcp }
-            if selected_tool_count >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
-              ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
-            end
+          if context.allow_tool_discovery && context.server_owned_tools
+            ToolDiscovery.for(available_tools, forced_tools: force_tool_use, upfront_tools:)
           end
         available_tools = context.tool_discovery.active_tools if context.tool_discovery
         context.runtime_tools = available_tools
@@ -500,8 +574,9 @@ module DiscourseAi
 
         prompt_insts = <<~TEXT.strip
           #{system_insts}
-          #{available_tools.map(&:custom_system_message).compact_blank.join("\n")}
+          #{available_tools.map { |tool| tool.system_message_for(context) }.compact_blank.join("\n")}
           #{unavailable_feature_messages(context).join("\n")}
+          #{hidden_forced_tools.map { |tool| hidden_forced_tool_message(tool) }.join("\n")}
           TEXT
 
         if (catalog = context.tool_discovery&.prompt_catalog.presence)
@@ -535,7 +610,7 @@ module DiscourseAi
         prompt.max_pixels = self.class.vision_max_pixels if self.class.vision_enabled
         prompt.tools = available_tools.map(&:signature) if available_tools
         prompt.native_tools = native_tools if native_tools.present?
-        available_tools.each do |tool|
+        context_tools.each do |tool|
           tool.inject_prompt(prompt: prompt, context: context, agent: self)
         end
         prompt

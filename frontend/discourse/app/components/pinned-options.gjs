@@ -6,6 +6,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const UNPINNED = "unpinned";
@@ -67,6 +68,9 @@ class PinnedOptionsTrigger extends Component {
 }
 
 export default class PinnedOptions extends Component {
+  @service site;
+  @service siteSettings;
+
   get options() {
     const globally = this.args.topic?.pinned_globally ? GLOBALLY : "";
 
@@ -86,6 +90,19 @@ export default class PinnedOptions extends Component {
     ];
   }
 
+  get heldOption() {
+    const state = this.args.value ? PINNED : UNPINNED;
+    return this.options.find(({ id }) => id === state);
+  }
+
+  get showsOnlyIcon() {
+    return !(this.args.showFullTitle ?? true);
+  }
+
+  get showCaret() {
+    return this.site.desktopView && (this.args.showCaret ?? true);
+  }
+
   @action
   registerDmenuApi(api) {
     this.dmenuApi = api;
@@ -94,7 +111,11 @@ export default class PinnedOptions extends Component {
   @action
   async setPinnedState(value) {
     await this.dmenuApi.close({ focusTrigger: true });
+    await this.savePinnedState(value);
+  }
 
+  @action
+  async savePinnedState(value) {
     const topic = this.args.topic;
     if (value === UNPINNED) {
       await topic.clearPin();
@@ -110,56 +131,78 @@ export default class PinnedOptions extends Component {
   }
 
   <template>
-    <DMenu
-      ...attributes
-      @autofocus={{false}}
-      @contentClass={{@contentClass}}
-      @identifier="pinned-options"
-      @modalForMobile={{true}}
-      @onRegisterApi={{this.registerDmenuApi}}
-      @triggerClass={{dConcatClass
-        "btn-default"
-        "pinned-options-trigger-btn"
-        @triggerClass
-      }}
-      @triggerComponent={{component
-        PinnedOptionsTrigger
-        showFullTitle=@showFullTitle
-        showCaret=@showCaret
-        value=@value
-        topic=@topic
-      }}
-    >
-      <:content>
-        <DDropdownMenu as |dropdown|>
-          {{#each this.options as |option|}}
-            <dropdown.item>
-              <DButton
-                class={{dConcatClass
-                  "pinned-options-btn"
-                  (this.isSelectedClass option.id)
-                }}
-                data-pinned-state={{option.id}}
-                @action={{fn this.setPinnedState option.id}}
-              >
-                <div class="pinned-options-btn__icons">
-                  {{dIcon option.icon}}
-                </div>
-                <div class="pinned-options-btn__texts">
-                  <span class="pinned-options-btn__label">
-                    {{option.title}}
-                  </span>
-                  {{#if option.description}}
-                    <span class="pinned-options-btn__description">
-                      {{option.description}}
+    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+    {{#if this.siteSettings.enable_new_select_controls}}
+      <DSelect
+        class={{dConcatClass "pinned-options-trigger-btn" @triggerClass}}
+        ...attributes
+        @clearMode="never"
+        @contentClass={{@contentClass}}
+        @descriptionField="description"
+        @icon={{if this.showsOnlyIcon this.heldOption.icon}}
+        @iconField="icon"
+        @iconOnly={{this.showsOnlyIcon}}
+        @identifier="pinned-options"
+        @labelField="title"
+        @onChange={{this.savePinnedState}}
+        @options={{this.options}}
+        @showCaret={{this.showCaret}}
+        @texts={{hash ariaLabel=(i18n "topic_statuses.pin_label")}}
+        @value={{this.heldOption.id}}
+        @variant="static"
+      />
+    {{else}}
+      <DMenu
+        ...attributes
+        @autofocus={{false}}
+        @contentClass={{@contentClass}}
+        @identifier="pinned-options"
+        @modalForMobile={{true}}
+        @onRegisterApi={{this.registerDmenuApi}}
+        @triggerClass={{dConcatClass
+          "btn-default"
+          "pinned-options-trigger-btn"
+          @triggerClass
+        }}
+        @triggerComponent={{component
+          PinnedOptionsTrigger
+          showFullTitle=@showFullTitle
+          showCaret=@showCaret
+          value=@value
+          topic=@topic
+        }}
+      >
+        <:content>
+          <DDropdownMenu as |dropdown|>
+            {{#each this.options as |option|}}
+              <dropdown.item>
+                <DButton
+                  class={{dConcatClass
+                    "pinned-options-btn"
+                    (this.isSelectedClass option.id)
+                  }}
+                  data-pinned-state={{option.id}}
+                  @action={{fn this.setPinnedState option.id}}
+                >
+                  <div class="pinned-options-btn__icons">
+                    {{dIcon option.icon}}
+                  </div>
+                  <div class="pinned-options-btn__texts">
+                    <span class="pinned-options-btn__label">
+                      {{option.title}}
                     </span>
-                  {{/if}}
-                </div>
-              </DButton>
-            </dropdown.item>
-          {{/each}}
-        </DDropdownMenu>
-      </:content>
-    </DMenu>
+                    {{#if option.description}}
+                      <span class="pinned-options-btn__description">
+                        {{option.description}}
+                      </span>
+                    {{/if}}
+                  </div>
+                </DButton>
+              </dropdown.item>
+            {{/each}}
+          </DDropdownMenu>
+        </:content>
+      </DMenu>
+    {{/if}}
   </template>
 }

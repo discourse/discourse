@@ -52,6 +52,14 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       expect(build_tool.invoke).to include(status: "ok", post_id: post.id, username: nil)
     end
 
+    it "keeps direct admin post access when secured categories are suppressed" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+      expect(build_tool(read_private: true, user: Fabricate(:admin)).invoke[:content]).to eq(
+        post.raw,
+      )
+    end
+
     it "treats a live reply in a deleted topic as not found for an admin" do
       admin = Fabricate(:admin)
       topic.trash!(admin)
@@ -235,6 +243,79 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
 
       expect(result[:returned_tokens]).to be <= described_class::DEFAULT_CONTENT_TOKENS
       expect(result[:returned_tokens]).to be > described_class::CONTENT_TOKEN_LIMITS.first
+    end
+
+    it "supports post_id lookup matching MCP, excludes PMs, keeps whispers in private conversations, and preserves legacy lookup" do
+      expect(described_class.name).to eq("discourse_read_post")
+      expect(described_class::LEGACY_NAME).to eq("read_post")
+
+      admin = Fabricate(:admin)
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      whisper = Fabricate(:post, topic: topic, user: admin, post_type: Post.types[:whisper])
+      pm_post = Fabricate(:post, topic: Fabricate(:private_message_topic, user: admin), user: admin)
+
+      agent_result =
+        described_class.new(
+          { post_id: post.id },
+          bot_user: bot_user,
+          llm: llm,
+          context: DiscourseAi::Agents::BotContext.new(user: admin),
+        ).invoke
+      mcp_result =
+        DiscourseMcp::Tools::GetPost.call(
+          arguments: {
+            "post_id" => post.id,
+          },
+          request_context:
+            instance_double(
+              DiscourseMcp::RequestContext,
+              user: admin,
+              guardian: admin.guardian,
+              has_scopes?: true,
+            ),
+        ).fetch(:structuredContent)
+
+      expect(agent_result[:post_id]).to eq(mcp_result[:id])
+      expect(agent_result[:content]).to eq(mcp_result[:raw])
+
+      shared_ctx = DiscourseAi::Agents::BotContext.new(user: admin, topic: topic)
+      private_ctx = private_conversation_context(admin)
+      expect(
+        described_class.new(
+          { post_id: whisper.id },
+          bot_user: bot_user,
+          llm: llm,
+          agent_options: {
+            "read_private" => true,
+          },
+          context: shared_ctx,
+        ).invoke,
+      ).to eq(status: "not_found", post_id: whisper.id)
+      expect(
+        described_class.new(
+          { post_id: whisper.id },
+          bot_user: bot_user,
+          llm: llm,
+          agent_options: {
+            "read_private" => true,
+          },
+          context: private_ctx,
+        ).invoke,
+      ).to include(status: "ok", post_id: whisper.id, content: whisper.raw)
+
+      expect(
+        described_class.new(
+          { post_id: pm_post.id },
+          bot_user: bot_user,
+          llm: llm,
+          agent_options: {
+            "read_private" => true,
+          },
+          context: private_ctx,
+        ).invoke,
+      ).to eq(status: "not_found", post_id: pm_post.id)
+
+      expect(AiToolAction.new(tool_name: "read_post").tool_class).to eq(described_class)
     end
   end
 

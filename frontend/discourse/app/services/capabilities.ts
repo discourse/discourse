@@ -1,6 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import deprecated from "discourse/lib/deprecated";
-import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import Mobile from "discourse/lib/mobile";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
@@ -137,8 +135,7 @@ class _Capabilities {
    * - `xl` is true if the viewport width is at least 80rem.
    * - `2xl` is true if the viewport width is at least 96rem.
    *
-   * Reading a breakpoint during the site initialization phase throws in tests and is deprecated
-   * elsewhere.
+   * Reading a breakpoint during the site initialization phase throws.
    */
   viewport = Array.from(
     // Values match those in viewport.scss
@@ -157,22 +154,9 @@ class _Capabilities {
         )?._booted;
 
         if (!siteInitialized) {
-          if (isTesting() || isRailsTesting()) {
-            throw new Error(
-              `Accessing \`capabilities.viewport.${key}\` during the site initialization phase. Move these checks ` +
-                `to a component, transformer, or API callback that executes during page rendering.`
-            );
-          }
-
-          deprecated(
-            `Accessing \`capabilities.viewport.${key}\` during the site initialization phase is not recommended. ` +
-              `Using these values during initialization can lead to errors and inconsistencies when the browser ` +
-              `window is resized. Please move these checks to a component, transformer, or API callback that ` +
-              `executes during page rendering.`,
-            {
-              id: "discourse.static-viewport-initialization",
-              url: "https://meta.discourse.org/t/367810",
-            }
+          throw new Error(
+            `Accessing \`capabilities.viewport.${key}\` during the site initialization phase. Move these checks ` +
+              `to a component, transformer, or API callback that executes during page rendering.`
           );
         }
 

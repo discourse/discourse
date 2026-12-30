@@ -432,6 +432,42 @@ RSpec.describe TopicViewSerializer do
       json = serialize_topic(slow_topic, user)
       expect(json[:slow_mode_enabled_until]).to eq(execute_at.as_json)
     end
+
+    it "serializes allowed groups, cooked notice, restricted status, and moderator-only raw notice" do
+      visible_group = Fabricate(:group, visibility_level: Group.visibility_levels[:public])
+      secret_group = Fabricate(:group, visibility_level: Group.visibility_levels[:staff])
+      slow_topic = Fabricate(:topic, slow_mode_seconds: 3600)
+      Fabricate(:post, topic: slow_topic)
+      TopicSlowMode.create!(
+        topic: slow_topic,
+        allowed_group_ids: [visible_group.id, secret_group.id],
+        notice: "Read **carefully**.",
+      )
+
+      member_json = serialize_topic(slow_topic, user)
+      expect(member_json[:slow_mode_allowed_groups]).to eq(
+        [{ id: visible_group.id, name: visible_group.name }],
+      )
+      expect(member_json[:slow_mode_notice]).to include("<strong>carefully</strong>")
+      expect(member_json).not_to have_key(:slow_mode_notice_raw)
+      expect(member_json[:slow_mode_restricted]).to eq(true)
+      expect(member_json[:details]).not_to have_key(:can_create_post)
+
+      admin_json = serialize_topic(slow_topic, admin)
+      expect(admin_json[:slow_mode_allowed_groups]).to contain_exactly(
+        { id: visible_group.id, name: visible_group.name },
+        { id: secret_group.id, name: secret_group.name },
+      )
+      expect(admin_json[:slow_mode_notice_raw]).to eq("Read **carefully**.")
+      expect(admin_json[:slow_mode_restricted]).to eq(false)
+      expect(admin_json[:details][:can_create_post]).to eq(true)
+
+      disabled_json = serialize_topic(topic, admin)
+      expect(disabled_json).not_to have_key(:slow_mode_allowed_groups)
+      expect(disabled_json).not_to have_key(:slow_mode_notice)
+      expect(disabled_json).not_to have_key(:slow_mode_notice_raw)
+      expect(disabled_json).not_to have_key(:slow_mode_restricted)
+    end
   end
 
   context "without an enabled queue" do
@@ -790,6 +826,27 @@ RSpec.describe TopicViewSerializer do
         standalone.topic_view = topic_view
         expect(serialized_posts[idx][:actions_summary]).to eq(standalone.actions_summary)
       end
+    end
+  end
+
+  describe "skip_post_stream option" do
+    it "omits post_stream, timeline_lookup, and user_badges without serializing posts" do
+      Fabricate(:post, topic: topic, user: user)
+      topic_view = TopicView.new(topic.id, user)
+      serializer =
+        TopicViewSerializer.new(
+          topic_view,
+          scope: Guardian.new(user),
+          root: false,
+          skip_post_stream: true,
+        )
+
+      json = serializer.as_json
+
+      expect(json).not_to have_key(:post_stream)
+      expect(json).not_to have_key(:timeline_lookup)
+      expect(json).not_to have_key(:user_badges)
+      expect(json[:id]).to eq(topic.id)
     end
   end
 end

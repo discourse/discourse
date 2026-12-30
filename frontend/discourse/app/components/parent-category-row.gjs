@@ -148,7 +148,6 @@ export default class ParentCategoryRow extends CategoryListItem {
           >
             <CategoryTitleLink @category={{this.category}} />
             <PluginOutlet
-              @connectorTagName="div"
               @name="below-category-title-link"
               @outletArgs={{lazyHash category=this.category}}
             />

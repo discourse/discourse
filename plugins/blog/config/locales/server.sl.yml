@@ -13,6 +13,7 @@ sl:
     about: O nas
     community: Skupnost
     preview: Predogled
+    tags: oznake
     search: Išči
     replies:
       one: "%{count} odgovor"

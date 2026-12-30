@@ -2,6 +2,7 @@ import ColorListControl from "discourse/admin/components/setting-field/color-lis
 import EmojiListControl from "discourse/admin/components/setting-field/emoji-list";
 import FileSizeRestrictionControl from "discourse/admin/components/setting-field/file-size-restriction";
 import FileTypesListControl from "discourse/admin/components/setting-field/file-types-list";
+import IpAddressListControl from "discourse/admin/components/setting-field/ip-address-list";
 import MobileFooterTabsControl from "discourse/admin/components/setting-field/mobile-footer-tabs";
 import SecretListControl from "discourse/admin/components/setting-field/secret-list";
 import SimpleListControl from "discourse/admin/components/setting-field/simple-list";
@@ -10,6 +11,10 @@ import UploadedImageListControl from "discourse/admin/components/setting-field/u
 import ValueListControl, {
   VARIANTS as VALUE_LIST_VARIANTS,
 } from "discourse/admin/components/setting-field/value-list";
+import {
+  splitIpSettingEntries,
+  validateIpList,
+} from "discourse/admin/lib/ip-address-list";
 import {
   CUSTOM_CONTROL,
   registerSettingFieldType,
@@ -37,3 +42,12 @@ const RENDERERS = {
 for (const [type, renderer] of Object.entries(RENDERERS)) {
   registerSettingFieldType(type, { ...CUSTOM_CONTROL, renderer });
 }
+
+registerSettingFieldType("ip_address_list", {
+  ...CUSTOM_CONTROL,
+  renderer: IpAddressListControl,
+  validate(value) {
+    const entries = splitIpSettingEntries(value);
+    return validateIpList(!entries.length && value?.trim() ? [""] : entries);
+  },
+});

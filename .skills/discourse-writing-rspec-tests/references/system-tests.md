@@ -193,7 +193,7 @@ Because the addon strips these in production, never use `data-test-*` for stylin
 
 ## Page Objects
 
-**Always use page objects** - never write raw selectors or Capybara finders directly in test files. Encapsulate all selectors and interactions in page object classes. Only add methods that are actually used by your tests - don't add methods speculatively.
+**Always use page objects** - never write raw selectors or Capybara finders directly in test files. A select built on `DSelect` already has one, `PageObjects::Components::UiKit::DSelect` (see "Testing" in `docs/developer-guides/docs/03-code-internals/34-select.md`). Encapsulate all selectors and interactions in page object classes. Only add methods that are actually used by your tests - don't add methods speculatively.
 
 **Design page object APIs from the call site.** Page object methods should make the spec read in product and user language. Prefer explicit methods and named arguments that describe the behavior being exercised over generic helpers that require the spec to know implementation details. Domain objects and product-facing values are valid arguments, but route or query-parameter names, selector fragments, and serialized keys belong inside the page object so the spec remains stable when implementation details change.
 
@@ -295,6 +295,8 @@ def has_no_spinner?
   !has_css?(".loading-spinner")
 end
 ```
+
+A page object's own matchers don't get that routing. `expect(component).not_to have_spinner` calls `has_spinner?` and waits the whole Capybara timeout for it to return false. So give every waiting `has_foo?` a `has_no_foo?` twin, and write `to have_no_foo` in the spec, never `not_to have_foo`. The same goes for a state pair such as `open?`: add `closed?` and write `to be_closed`.
 
 ## Composing Page Objects
 

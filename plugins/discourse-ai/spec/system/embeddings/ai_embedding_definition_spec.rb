@@ -21,9 +21,7 @@ RSpec.describe "Managing Embeddings configurations" do
     find("[data-model-type='embedding'] button").click()
     find("[data-template-id='text-embedding-3-small'] button").click()
 
-    secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
-    secret_selector.expand
-    secret_selector.select_row_by_value(ai_secret.id)
+    PageObjects::Components::AiSelect.new(".ai-secret-selector__dropdown").pick_value(ai_secret.id)
 
     form.submit
 
@@ -56,9 +54,7 @@ RSpec.describe "Managing Embeddings configurations" do
     form.field("provider").select(EmbeddingDefinition::OPEN_AI)
     form.field("url").fill_in("https://api.openai.com/v1/embeddings")
 
-    secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
-    secret_selector.expand
-    secret_selector.select_row_by_value(ai_secret.id)
+    PageObjects::Components::AiSelect.new(".ai-secret-selector__dropdown").pick_value(ai_secret.id)
 
     form.field("tokenizer_class").select("DiscourseAi::Tokenizer::OpenAiCl100kTokenizer")
 

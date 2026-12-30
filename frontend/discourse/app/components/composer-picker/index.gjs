@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import ComposerPickerContent from "discourse/components/composer-picker/content";
 import DMenu from "discourse/float-kit/components/d-menu";
+import { COMPOSER_PICKER_MAX_WIDTH } from "discourse/lib/composer-picker";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 
 export default class ComposerPicker extends Component {
@@ -27,7 +28,7 @@ export default class ComposerPicker extends Component {
       @groupIdentifier="composer-picker"
       @identifier="composer-picker"
       @inline={{@inline}}
-      @maxWidth={{500}}
+      @maxWidth={{COMPOSER_PICKER_MAX_WIDTH}}
       @modalForMobile={{this.modalForMobile}}
       @onClose={{@onClose}}
       @onRegisterApi={{this.onRegisterMenu}}

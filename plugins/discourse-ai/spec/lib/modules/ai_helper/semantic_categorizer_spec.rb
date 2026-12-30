@@ -57,8 +57,8 @@ RSpec.describe DiscourseAi::AiHelper::SemanticCategorizer do
     expect(inner_vector.vdef.pg_function).to eq("<=>")
   end
 
-  def seed_candidate_tagged_with(tag)
-    topic = Fabricate(:topic)
+  def seed_candidate_tagged_with(tag, category: nil)
+    topic = category ? Fabricate(:topic, category:) : Fabricate(:topic)
     Fabricate(:topic_tag, topic:, tag:)
     vector.generate_representation_from(topic)
   end
@@ -117,6 +117,35 @@ RSpec.describe DiscourseAi::AiHelper::SemanticCategorizer do
           .tags
           .map { |t| t[:name] }
       expect(with_selection).not_to include(sibling_tag.name)
+    end
+  end
+
+  describe "topics in categories the viewer cannot read" do
+    fab!(:private_group, :group)
+    fab!(:private_category) { Fabricate(:private_category, group: private_group) }
+    fab!(:viewer) { Fabricate(:user, refresh_auto_groups: true) }
+
+    let(:categorizer) { described_class.new(viewer, { text: "hello" }) }
+
+    before do
+      seed_candidate_tagged_with(Fabricate(:tag, name: "public-tag"), category:)
+      seed_candidate_tagged_with(
+        Fabricate(:tag, name: "restricted-tag"),
+        category: private_category,
+      )
+    end
+
+    it "excludes tags from topics in a category the viewer cannot read" do
+      expect(categorizer.tags.map { |t| t[:name] }).to contain_exactly("public-tag")
+    end
+
+    it "includes tags from a restricted category the viewer is a member of" do
+      private_group.add(viewer)
+
+      expect(categorizer.tags.map { |t| t[:name] }).to contain_exactly(
+        "public-tag",
+        "restricted-tag",
+      )
     end
   end
 end

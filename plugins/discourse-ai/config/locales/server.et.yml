@@ -113,3 +113,8 @@ et:
           neutral: "Neutraalne 😐"
         sentiment_analysis:
           neutral: "Neutraalne"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Vaatamisi"
+          posts: "Postitust"

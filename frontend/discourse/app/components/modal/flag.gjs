@@ -302,7 +302,6 @@ export default class Flag extends Component {
         <p>{{trustHTML (i18n "flagging.review_process_description")}}</p>
         {{#if this.supportsPostActions}}
           <PluginOutlet
-            @connectorTagName="div"
             @name="after-flag-modal-review-process-description"
             @outletArgs={{lazyHash post=@model.flagModel}}
           />
@@ -353,7 +352,6 @@ export default class Flag extends Component {
         </form>
         {{#if this.supportsPostActions}}
           <PluginOutlet
-            @connectorTagName="div"
             @name="flag-modal-bottom"
             @outletArgs={{lazyHash post=@model.flagModel}}
           />

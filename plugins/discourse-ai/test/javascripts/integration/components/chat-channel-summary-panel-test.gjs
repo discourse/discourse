@@ -15,7 +15,6 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
-import ChatChannelSummaryButton from "discourse/plugins/discourse-ai/discourse/components/chat-channel-summary-button";
 import ChatChannelSummaryPanel from "discourse/plugins/discourse-ai/discourse/components/chat-channel-summary-panel";
 
 function publishUnsettled(channelPath, payload) {
@@ -300,8 +299,16 @@ module("Integration | Component | ChatChannelSummaryPanel", function (hooks) {
   });
 
   test("closes cleanly when switching channels and stays closed on return", async function (assert) {
-    const channelA = { id: 21, lastVisitMessageId: null };
-    const channelB = { id: 22, lastVisitMessageId: null };
+    const channelA = {
+      id: 21,
+      lastVisitMessageId: null,
+      messageListMeta: { can_summarize_chat: true },
+    };
+    const channelB = {
+      id: 22,
+      lastVisitMessageId: null,
+      messageListMeta: { can_summarize_chat: true },
+    };
     const activeChannel = tracked(channelA);
 
     pretender.post("/discourse-ai/summarization/channels/21.json", () => {
@@ -316,16 +323,13 @@ module("Integration | Component | ChatChannelSummaryPanel", function (hooks) {
     await render(
       <template>
         <DMenus />
-        <ChatChannelSummaryButton
-          @outletArgs={{hash channel=activeChannel.value}}
-        />
         {{#each (array activeChannel.value) as |channel|}}
           <ChatChannelSummaryPanel @outletArgs={{hash channel=channel}} />
         {{/each}}
       </template>
     );
 
-    await click(".c-navbar__ai-summary-btn");
+    summaryService.toggle(21);
     await waitFor(".chat-channel-summary-panel .generated-summary");
     assert.true(summaryService.isOpenFor(21));
 

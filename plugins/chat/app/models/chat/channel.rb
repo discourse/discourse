@@ -118,6 +118,8 @@ module Chat
     %i[allowed_user_ids allowed_group_ids chatable_url].each { |name| define_method(name) { nil } }
 
     def enqueue_channel_hashtag_remap
+      return if !public_channel? || trashed?
+
       old_ref = slug_before_last_save
       return if old_ref.blank? || old_ref.casecmp?(slug.to_s)
 
@@ -171,11 +173,11 @@ module Chat
     end
 
     def url
-      "#{Discourse.base_url}/chat/c/#{slug || "-"}/#{id}"
+      "#{Discourse.base_url}/chat/c/#{slug.presence || "-"}/#{id}"
     end
 
     def relative_url
-      "#{Discourse.base_path}/chat/c/#{slug || "-"}/#{id}"
+      "#{Discourse.base_path}/chat/c/#{slug.presence || "-"}/#{id}"
     end
 
     def update_last_message_id!

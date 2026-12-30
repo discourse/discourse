@@ -167,15 +167,16 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian, modifier_context: request_context),
+        )
+      end
+
+      def self.list!(arguments, guardian:, modifier_context: nil)
         page = arguments.fetch("page", 0)
         limit = arguments.fetch("limit", 36)
         result =
-          GroupDirectoryQuery.new(
-            user: request_context.user,
-            guardian:,
-            modifier_context: request_context,
-          ).call(
+          GroupDirectoryQuery.new(user: guardian.user, guardian:, modifier_context:).call(
             username: arguments["username"],
             filter: arguments["filter"],
             type: arguments["type"],
@@ -197,7 +198,7 @@ module DiscourseMcp
             .pluck(:id)
             .to_set
 
-        ToolHelpers.text_and_structured(
+        {
           groups:
             groups.map do |group|
               GroupSupport.group_json(
@@ -213,7 +214,7 @@ module DiscourseMcp
             total: result.total,
             has_more: (page + 1) * limit < result.total,
           },
-        )
+        }
       rescue Discourse::NotFound
         raise ToolError, I18n.t("mcp.errors.group_not_found")
       end
@@ -230,10 +231,12 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(group: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        group = GroupSupport.find_visible!(arguments, request_context.guardian)
-        ToolHelpers.text_and_structured(
-          group: GroupSupport.group_detail_json(group, request_context.guardian),
-        )
+        ToolHelpers.text_and_structured(read!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.read!(arguments, guardian:)
+        group = GroupSupport.find_visible!(arguments, guardian)
+        { group: GroupSupport.group_detail_json(group, guardian) }
       end
     end
 
@@ -255,11 +258,14 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_see_group_members!(group)
 
-        users = group.listed_users.includes(:user_option, :user_stat)
+        users = group.listed_users(guardian).includes(:user_option, :user_stat)
         users = GroupSupport.filter_users(users, arguments["filter"], guardian)
         direction = arguments.fetch("ascending", true) ? "ASC" : "DESC"
         order =
@@ -279,7 +285,7 @@ module DiscourseMcp
         users = users.offset(offset).limit(limit).to_a
         memberships = group.group_users.where(user: users).index_by(&:user_id)
 
-        ToolHelpers.text_and_structured(
+        {
           members:
             users.map do |member|
               membership = memberships.fetch(member.id)
@@ -302,7 +308,7 @@ module DiscourseMcp
             total:,
             has_more: offset + limit < total,
           },
-        )
+        }
       end
     end
 
@@ -323,7 +329,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_edit!(group)
 
@@ -340,7 +349,7 @@ module DiscourseMcp
         limit = arguments.fetch("limit", 50)
         requests = requests.offset(offset).limit(limit)
 
-        ToolHelpers.text_and_structured(
+        {
           requests:
             requests.map do |request|
               {
@@ -357,7 +366,7 @@ module DiscourseMcp
             total:,
             has_more: offset + limit < total,
           },
-        )
+        }
       end
     end
 
@@ -420,7 +429,27 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(create!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        raise Discourse::InvalidAccess if !guardian.can_create_group?
+        if arguments["allow_membership_requests"] &&
+             User.where(username: Array(arguments["owner_usernames"])).none?
+          raise ToolError, I18n.t("groups.errors.cant_allow_membership_requests")
+        end
+
+        candidate = Group.new(name: arguments["name"])
+        if !candidate.valid?
+          raise ToolError,
+                candidate.errors.full_messages.to_sentence.presence ||
+                  I18n.t("mcp.errors.group_create_failed")
+        end
+
+        nil
+      end
+
+      def self.create!(arguments, guardian:)
         created = nil
         message = nil
 
@@ -438,11 +467,7 @@ module DiscourseMcp
           raise ToolError, message.presence || I18n.t("mcp.errors.group_create_failed")
         end
 
-        ToolHelpers.text_and_structured(
-          id: created.id,
-          name: created.name,
-          full_name: created.full_name,
-        )
+        { id: created.id, name: created.name, full_name: created.full_name }
       end
     end
 
@@ -476,10 +501,35 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(group: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:, strict_permissions: false)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
-        attributes = arguments.slice(*GroupUpdater.permitted_names(guardian, group:))
+        guardian.ensure_can_edit!(group) if !guardian.can_admin_group?(group)
+        permitted = GroupUpdater.permitted_names(guardian, group:)
+        if strict_permissions &&
+             (arguments.except("group_id", "update_existing_users").keys - permitted).present?
+          raise Discourse::InvalidAccess
+        end
+        attributes = arguments.slice(*permitted)
         raise ToolError, I18n.t("mcp.errors.group_update_required") if attributes.empty?
+        if strict_permissions
+          GroupUpdater.check_existing_users_confirmation!(
+            guardian,
+            group,
+            attributes,
+            update_existing_users: arguments["update_existing_users"],
+          )
+        end
+        [group, attributes]
+      rescue GroupUpdater::ExistingUsersConfirmationRequired => error
+        raise ToolError,
+              I18n.t("mcp.errors.group_update_existing_users_required", count: error.user_count)
+      end
+
+      def self.update!(arguments, guardian:)
+        group, attributes = check!(arguments, guardian:)
 
         updated =
           GroupUpdater.update(
@@ -494,9 +544,7 @@ module DiscourseMcp
                   I18n.t("mcp.errors.group_update_failed")
         end
 
-        ToolHelpers.text_and_structured(
-          group: GroupSupport.group_detail_json(group.reload, guardian),
-        )
+        { group: GroupSupport.group_detail_json(group.reload, guardian) }
       rescue GroupUpdater::ExistingUsersConfirmationRequired => error
         raise ToolError,
               I18n.t("mcp.errors.group_update_existing_users_required", count: error.user_count)
@@ -519,20 +567,32 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(delete!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
         GroupDestroyer.ensure_allowed!(guardian, group)
+        group
+      rescue GroupMutations::AutomaticGroup => error
+        raise ToolError, error.message
+      end
 
-        if arguments["confirm"] != true
-          raise ToolError, I18n.t("mcp.errors.group_delete_confirmation_required")
-        end
-        if arguments.fetch("expected_name") != group.name
-          raise ToolError, I18n.t("mcp.errors.group_delete_name_mismatch")
+      def self.delete!(arguments, guardian:, require_confirmation: true)
+        group = check!(arguments, guardian:)
+
+        if require_confirmation
+          if arguments["confirm"] != true
+            raise ToolError, I18n.t("mcp.errors.group_delete_confirmation_required")
+          end
+          if arguments.fetch("expected_name") != group.name
+            raise ToolError, I18n.t("mcp.errors.group_delete_name_mismatch")
+          end
         end
 
         group_id = group.id
         GroupDestroyer.destroy(guardian, group)
-        ToolHelpers.text_and_structured(deleted: true, group_id:)
+        { deleted: true, group_id: }
       rescue GroupMutations::AutomaticGroup => error
         raise ToolError, error.message
       end
@@ -580,10 +640,28 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(manage!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
+        GroupMutations.ensure_not_automatic!(group)
+        guardian.ensure_can_edit!(group)
+        if ACTIONS.exclude?(arguments.fetch("action"))
+          raise ToolError, I18n.t("mcp.errors.invalid_arguments")
+        end
+        selectors = GroupSupport.user_selectors!(arguments)
+        GroupMutations.resolve_users(guardian:, **selectors)
+        [group, selectors]
+      rescue GroupMutations::AutomaticGroup, GroupMutations::UnknownUsers => error
+        raise ToolError, error.message
+      end
+
+      def self.manage!(arguments, guardian:)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
         selectors = GroupSupport.user_selectors!(arguments)
         action = arguments.fetch("action")
+        raise ToolError, I18n.t("mcp.errors.invalid_arguments") if ACTIONS.exclude?(action)
 
         result =
           if action == "add"
@@ -597,16 +675,17 @@ module DiscourseMcp
             GroupMemberRemover.remove(guardian, group, **selectors)
           end
 
-        ToolHelpers.text_and_structured(
+        {
           action:,
           group_id: group.id,
           usernames: action == "add" ? result[:added_usernames] : result[:usernames],
           skipped_usernames: result[:skipped_usernames] || [],
           user_count: group.reload.user_count,
-        )
+        }
       rescue GroupMemberAdder::EmailsNotAllowed,
              GroupMemberAdder::TooManyUsers,
              GroupMemberAdder::AlreadyMembers,
+             GroupMutations::AutomaticGroup,
              GroupMutations::UnknownUsers => error
         raise ToolError, error.message
       end
@@ -635,7 +714,20 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(invite!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
+        GroupMutations.ensure_not_automatic!(group)
+        guardian.ensure_can_edit!(group)
+        guardian.ensure_can_see_emails!
+        group
+      rescue GroupMutations::AutomaticGroup => error
+        raise ToolError, error.message
+      end
+
+      def self.invite!(arguments, guardian:)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
         # GroupMutations guards the user_emails selector, but this tool passes
         # addresses as `emails`, and the response names the accounts they matched.
@@ -649,12 +741,10 @@ module DiscourseMcp
             skip_email: arguments.fetch("skip_email", false),
           )
 
-        ToolHelpers.text_and_structured(
-          group_id: group.id,
-          usernames: result[:usernames],
-          emails: result[:emails],
-        )
-      rescue GroupMemberAdder::EmailsNotAllowed, GroupMemberAdder::AlreadyMembers => error
+        { group_id: group.id, usernames: result[:usernames], emails: result[:emails] }
+      rescue GroupMemberAdder::EmailsNotAllowed,
+             GroupMemberAdder::AlreadyMembers,
+             GroupMutations::AutomaticGroup => error
         raise ToolError, error.message
       end
     end
@@ -678,10 +768,31 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(manage!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
+        GroupMutations.ensure_not_automatic!(group)
+        guardian.ensure_can_edit_group!(group)
+        action = arguments.fetch("action")
+        raise ToolError, I18n.t("mcp.errors.invalid_arguments") if ACTIONS.exclude?(action)
+        raise Discourse::InvalidAccess if action == "remove" && !guardian.is_staff?
+        if action == "add" && arguments["notify_users"] && guardian.is_silenced?
+          raise Discourse::InvalidAccess
+        end
+        selectors = GroupSupport.user_selectors!(arguments)
+        GroupMutations.resolve_users(guardian:, **selectors)
+        [group, selectors]
+      rescue GroupMutations::AutomaticGroup, GroupMutations::UnknownUsers => error
+        raise ToolError, error.message
+      end
+
+      def self.manage!(arguments, guardian:)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
         selectors = GroupSupport.user_selectors!(arguments)
         action = arguments.fetch("action")
+        raise ToolError, I18n.t("mcp.errors.invalid_arguments") if ACTIONS.exclude?(action)
 
         result =
           if action == "add"
@@ -695,7 +806,7 @@ module DiscourseMcp
             GroupOwnerManager.remove(guardian, group, **selectors)
           end
 
-        ToolHelpers.text_and_structured(action:, group_id: group.id, usernames: result[:usernames])
+        { action:, group_id: group.id, usernames: result[:usernames] }
       rescue GroupMutations::AutomaticGroup, GroupMutations::UnknownUsers => error
         raise ToolError, error.message
       end
@@ -722,7 +833,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(manage!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.manage!(arguments, guardian:)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
         action = arguments.fetch("action")
         topic_id = nil
@@ -733,21 +847,23 @@ module DiscourseMcp
             GroupSelfMembership.join(guardian, group)
           when "leave"
             GroupSelfMembership.leave(guardian, group)
-          else
+          when "request"
             reason = arguments["reason"].to_s.strip
             raise ToolError, I18n.t("mcp.errors.group_request_reason_required") if reason.blank?
 
             topic_id = GroupMembershipRequester.request(guardian, group, reason).topic_id
             true
+          else
+            raise ToolError, I18n.t("mcp.errors.invalid_arguments")
           end
 
-        ToolHelpers.text_and_structured(
+        {
           action:,
           group_id: group.id,
           changed:,
-          member: group.users.exists?(id: request_context.user_id),
+          member: group.users.exists?(id: guardian.user&.id),
           topic_id:,
-        )
+        }
       rescue GroupMembershipRequester::AlreadyRequested => error
         raise ToolError, error.message
       end
@@ -771,7 +887,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(handle!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
         guardian.ensure_can_edit!(group)
 
@@ -782,15 +901,17 @@ module DiscourseMcp
         end
 
         action = arguments.fetch("action")
+        raise ToolError, I18n.t("mcp.errors.invalid_arguments") if ACTIONS.exclude?(action)
+
+        [group, user, action]
+      end
+
+      def self.handle!(arguments, guardian:)
+        group, user, action = check!(arguments, guardian:)
         accepted = action == "approve"
         GroupMembershipRequestHandler.handle(guardian, group, user, accept: accepted)
 
-        ToolHelpers.text_and_structured(
-          group_id: group.id,
-          username: user.username,
-          action:,
-          accepted:,
-        )
+        { group_id: group.id, username: user.username, action:, accepted: }
       end
     end
 
@@ -812,11 +933,14 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         if arguments["before_post_id"].present? && arguments["before"].present?
           raise ToolError, I18n.t("mcp.errors.group_post_single_cursor")
         end
 
-        guardian = request_context.guardian
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_see_group_members!(group)
         limit = arguments.fetch("limit", 20)
@@ -829,7 +953,7 @@ module DiscourseMcp
         has_more = posts.length > limit
         posts = posts.first(limit)
 
-        ToolHelpers.text_and_structured(
+        {
           posts:
             posts.map do |post|
               ToolHelpers.evidence_post_json(
@@ -842,7 +966,7 @@ module DiscourseMcp
             has_more:,
             next_before_post_id: has_more ? posts.last&.id : nil,
           },
-        )
+        }
       end
     end
   end

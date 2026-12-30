@@ -14,8 +14,10 @@ vi:
     about: Giới thiệu
     community: Cộng đồng
     preview: Xem trước
+    tags: Thẻ
     author: Tác giả
     search: Tìm
+    search_placeholder: "Tìm kiếm…"
     replies:
       other: "%{count} trả lời"
     themes:

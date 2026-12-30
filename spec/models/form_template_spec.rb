@@ -124,6 +124,7 @@ RSpec.describe FormTemplate, type: :model do
       )
       expect(g2["attributes"]["tag_group"]).to eq(tag_group2.name)
       expect(g2["attributes"]["multiple"]).to eq(true)
+      expect(g1["attributes"]["tag_group"]).to eq(tag_group.name)
     end
   end
 
@@ -140,5 +141,109 @@ RSpec.describe FormTemplate, type: :model do
 
     expect(template).not_to be_valid
     expect(template.errors[:output_template].join).to include("(line 1): Unexpected character =")
+  end
+
+  it "uses a stable normalized locale match regardless of creation order" do
+    template =
+      Fabricate(
+        :form_template,
+        locale: "en",
+        template: "- type: input\n  id: name\n  attributes:\n    label: Name\n",
+      )
+    traditional = Fabricate(:form_template_localization, form_template: template, locale: "zh_TW")
+    simplified = Fabricate(:form_template_localization, form_template: template, locale: "zh_CN")
+
+    expect(template.reload.get_localization("zh_HK", fallback: false)).to eq(simplified)
+    expect(template.get_localization("zh_TW", fallback: false)).to eq(traditional)
+  end
+
+  it "drops translations of removed fields and choices and keeps edited and renamed texts for review" do
+    template = Fabricate(:form_template, locale: "en", template: <<~YAML)
+      - type: dropdown
+        id: platform
+        attributes:
+          label: Platform
+        choices: [PC, Mac]
+      - type: input
+        id: build
+        attributes:
+          label: Build
+    YAML
+    localization =
+      Fabricate(
+        :form_template_localization,
+        form_template: template,
+        translations: {
+          "fields" => {
+            "platform" => {
+              "label" => {
+                "text" => "Plateforme",
+                "source" => "Platform",
+              },
+              "choices" => {
+                "PC" => {
+                  "text" => "Ordinateur",
+                  "source" => "PC",
+                },
+              },
+            },
+            "build" => {
+              "label" => {
+                "text" => "Version",
+                "source" => "Build",
+              },
+            },
+          },
+        },
+      )
+
+    template.assign_attributes(template: <<~YAML)
+      - type: dropdown
+        id: platform
+        attributes:
+          label: Gaming platform
+        choices: [Windows PC, Mac]
+    YAML
+    expect(template.translation_removals).to eq("fr" => 1)
+
+    template.save!
+
+    expect(localization.reload.translations).to eq(
+      "fields" => {
+        "platform" => {
+          "label" => {
+            "text" => "Plateforme",
+            "source" => "Platform",
+          },
+          "choices" => {
+            "Windows PC" => {
+              "text" => "Ordinateur",
+              "source" => "PC",
+            },
+          },
+        },
+      },
+    )
+
+    template.update!(template: <<~YAML)
+      - type: dropdown
+        id: platform
+        attributes:
+          label: Gaming platform
+        choices: [Mac]
+    YAML
+    expect(localization.reload.translations.dig("fields", "platform")).not_to have_key("choices")
+
+    template.update!(template: "- type: checkbox\n  id: agree\n")
+    expect(FormTemplateLocalization.exists?(localization.id)).to eq(false)
+  end
+
+  it "leaves an unset source locale unchanged when saving" do
+    SiteSetting.default_locale = "es"
+    template = Fabricate(:form_template)
+
+    template.update!(name: "New name")
+
+    expect(template.reload.locale).to be_nil
   end
 end

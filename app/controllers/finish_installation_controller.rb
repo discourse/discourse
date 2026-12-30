@@ -35,6 +35,7 @@ class FinishInstallationController < ApplicationController
       @user.password_required!
 
       if @user.save
+        session[SessionController::ACTIVATE_USER_KEY] = @user.id
         @user.change_trust_level!(1) if @user.trust_level < 1
         send_signup_email
         redirect_confirm(@user.email)

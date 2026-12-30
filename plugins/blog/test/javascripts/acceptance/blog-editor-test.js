@@ -12,6 +12,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,
@@ -160,10 +161,14 @@ acceptance("Blog editor", function (needs) {
       );
     assert
       .dom('[data-topic-id="124"] .blog-dashboard__edit-private')
-      .hasText("Edit", "live articles are edited through their working copy");
+      .hasAria(
+        "label",
+        "Edit",
+        "live articles are edited through their working copy"
+      );
     assert
       .dom('[data-topic-id="123"] .blog-dashboard__edit-private')
-      .hasText("Edit", "drafts use the same edit action");
+      .hasAria("label", "Edit", "drafts use the same edit action");
     await click('[data-topic-id="124"] .blog-dashboard__more-actions');
     assert
       .dom(".blog-dashboard__discussion")
@@ -300,7 +305,11 @@ acceptance("Blog editor", function (needs) {
     await visit("/blog-editor");
     assert
       .dom('[data-topic-id="124"] .blog-dashboard__edit-private')
-      .hasText("Edit", "creating a working copy uses the same edit action");
+      .hasAria(
+        "label",
+        "Edit",
+        "creating a working copy uses the same edit action"
+      );
     await click('[data-topic-id="124"] .blog-dashboard__edit-private');
     assert.verifySteps(["prepare"], "a working copy is created on demand");
     assert.strictEqual(
@@ -625,6 +634,20 @@ acceptance("Blog editor with several blogs", function (needs) {
       currentURL().includes("blog=1"),
       "the chosen blog is kept in the URL"
     );
+  });
+
+  test("picks the blog from a typeahead with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/blog-editor?blog=2");
+
+    assert.dom(".d-filter-controls__dropdown--blog").hasClass("--typeahead");
+    assert
+      .dom(".d-filter-controls__dropdown--status")
+      .doesNotHaveClass("--typeahead");
+
+    await dSelect(".d-filter-controls__dropdown--blog").select(1);
+
+    assert.strictEqual(requests.at(-1).blog, "1");
   });
 
   test("ignores a blog the site does not have", async function (assert) {

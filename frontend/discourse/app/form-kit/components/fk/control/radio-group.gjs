@@ -3,8 +3,6 @@ import FKFieldset from "discourse/form-kit/components/fk/fieldset";
 import FKControlRadioGroupRadio from "./radio-group/radio.gjs";
 
 export default class FKControlRadioGroup extends FKBaseControl {
-  static controlType = "radio-group";
-
   <template>
     <FKFieldset
       aria-describedby={{@field.describedBy}}

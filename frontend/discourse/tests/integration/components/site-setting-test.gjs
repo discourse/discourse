@@ -1,13 +1,19 @@
+import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import {
+  clearRender,
   click,
   fillIn,
+  find,
+  findAll,
   render,
   settled,
   triggerEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import SiteSettingComponent from "discourse/admin/components/site-setting";
 import ThemeSiteSettingEditor from "discourse/admin/components/theme-site-setting-editor";
 import ThemeTranslation from "discourse/admin/components/theme-translation";
@@ -27,6 +33,7 @@ import {
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 function captureSave(setting) {
@@ -380,7 +387,29 @@ module("Integration | Component | SiteSetting", function (hooks) {
       .hasClass("is-selected", "the stored category is highlighted");
   });
 
-  test("an unset category setting offers a none option", async function (assert) {
+  test("a category setting can be cleared from the dropdown", async function (assert) {
+    const body = captureSave("default_composer_category");
+
+    await renderSetting({
+      setting: "default_composer_category",
+      value: String(Site.current().categories[0].id),
+      default: "",
+      type: "category",
+    });
+
+    const chooser = selectKit(".category-chooser");
+    await chooser.expand();
+    await chooser.selectRowByName(i18n("admin.site_settings.no_category"));
+    await click(".setting-controls__ok");
+
+    assert.strictEqual(
+      body.default_composer_category,
+      "",
+      "choosing no category saves an empty value"
+    );
+  });
+
+  test("an unset category setting shows no category", async function (assert) {
     await renderSetting({
       setting: "shared_drafts_category",
       value: "",
@@ -391,9 +420,44 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert
       .dom(".category-chooser .selected-name")
       .hasText(
-        i18n("category.none"),
-        "an unset category setting offers a none option rather than uncategorized"
+        i18n("admin.site_settings.no_category"),
+        "the empty header uses the no category label"
       );
+  });
+
+  test("a category setting can be cleared with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const body = captureSave("default_composer_category");
+
+    await renderSetting({
+      setting: "default_composer_category",
+      value: String(Site.current().categories[0].id),
+      default: "",
+      type: "category",
+    });
+
+    const select = ".form-kit__field .d-select";
+    assert.dSelect(select).hasClear();
+    await dSelect(select).open();
+    assert
+      .dSelect(select)
+      .hasNoNoneOption("no category isn't a choice, just an empty setting");
+
+    await dSelect(select).clear();
+    assert
+      .dSelect(select)
+      .hasPlaceholder(
+        i18n("admin.site_settings.no_category"),
+        "the empty field says no category"
+      )
+      .hasNoClear("there is nothing left to clear");
+    await click(".setting-controls__ok");
+
+    assert.strictEqual(
+      body.default_composer_category,
+      "",
+      "clearing saves an empty value"
+    );
   });
 
   test("a disabled tag list setting cannot be edited", async function (assert) {
@@ -551,6 +615,62 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.strictEqual(body.test_types, "mov|mp4|webm|m4v|3gp|ogv|avi|mpeg");
   });
 
+  test("a file types list setting picks its types with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    let body;
+    pretender.put("/admin/site_settings/test_types", (request) => {
+      body = parsePostData(request.requestBody);
+      return response(200, {});
+    });
+
+    await renderSetting({
+      setting: "test_types",
+      value: "jpg|png",
+      type: "file_types_list",
+    });
+
+    const control = ".form-kit__field .file-types-list .d-select";
+    assert.dSelect(control).hasName("jpg,png");
+    assert
+      .dom(dSelect(control).combobox())
+      .hasAria("label", "test_types", "the picker is named after the setting");
+
+    assert
+      .dom(".file-types-list > .file-types-list__button")
+      .doesNotExist("the add-types buttons aren't drawn under the field");
+
+    await dSelect(control).selectCreate("mp3");
+
+    const buttons = dSelect(control).footerElement();
+    const labelId = buttons
+      .querySelector(".file-types-list__buttons")
+      ?.getAttribute("aria-labelledby");
+    assert
+      .dom(".file-types-list__buttons", buttons)
+      .hasAttribute("role", "group", "the add-types buttons form a group");
+    assert
+      .dom(labelId ? `#${labelId}` : ".no-label")
+      .hasText(
+        i18n("admin.site_settings.file_types_list.add_common_types"),
+        "named by the label drawn before them"
+      );
+
+    await click(
+      dSelect(control)
+        .footerElement()
+        .querySelector(".file-types-list__button.document")
+    );
+    assert
+      .dSelect(control)
+      .hasName(
+        "jpg,png,mp3,txt,pdf,doc,docx,csv",
+        "a typed type and the default document types join the list"
+      );
+
+    await click(".setting-controls__ok");
+    assert.strictEqual(body.test_types, "jpg|png|mp3|txt|pdf|doc|docx|csv");
+  });
+
   test("a file types list setting only offers the default types it would add", async function (assert) {
     await renderSetting({
       setting: "test_types",
@@ -597,6 +717,57 @@ module("Integration | Component | SiteSetting", function (hooks) {
       );
   });
 
+  test("a file types list setting only offers the default types it would add with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await renderSetting({
+      setting: "test_types",
+      value: "gif|png|jpeg|jpg|heic|heif|webp|avif|svg|mp4",
+      type: "file_types_list",
+    });
+
+    const control = ".form-kit__field .file-types-list .d-select";
+    await dSelect(control).open();
+    // The footer draws its buttons again after each change, so look them up each time.
+    const button = (type) =>
+      dSelect(control)
+        .footerElement()
+        .querySelector(`.file-types-list__button.${type}`);
+
+    assert
+      .dom(button("image"))
+      .isDisabled("every image type is allowed already")
+      .hasAttribute(
+        "title",
+        i18n("admin.site_settings.file_types_list.already_allowed", {
+          types: "gif, png, jpeg, jpg, heic, heif, webp, avif, svg",
+        }),
+        "and the title says so"
+      );
+    assert
+      .dom(button("video"))
+      .isEnabled("some video types are missing")
+      .hasAttribute(
+        "title",
+        i18n("admin.site_settings.file_types_list.add_types_title", {
+          types: "mov, webm, m4v, 3gp, ogv, avi, mpeg",
+        }),
+        "and the title lists only those"
+      );
+
+    await dSelect(control).select("png");
+
+    assert
+      .dom(button("image"))
+      .isEnabled("removing an image type offers it again")
+      .hasAttribute(
+        "title",
+        i18n("admin.site_settings.file_types_list.add_types_title", {
+          types: "png",
+        })
+      );
+  });
+
   test("a disabled file types list setting disables its add-types buttons", async function (assert) {
     await renderSetting({
       setting: "test_types",
@@ -608,6 +779,50 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert
       .dom(".form-kit__field .file-types-list__button.video")
       .isDisabled("even when it would add types");
+  });
+
+  test("a disabled file types list setting can't be changed with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await renderSetting({
+      setting: "test_types",
+      value: "jpg",
+      type: "file_types_list",
+      disabled: true,
+    });
+
+    assert
+      .dSelect(".form-kit__field .file-types-list .d-select")
+      .isDisabled("the picker follows the setting");
+    assert
+      .dom(".file-types-list__button")
+      .doesNotExist(
+        "the add-types buttons stay in the panel, which can't open"
+      );
+  });
+
+  test("an enum setting whose default is blank can be cleared with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    let body;
+    pretender.put("/admin/site_settings/onebox_locale", (request) => {
+      body = parsePostData(request.requestBody);
+      return response(200, {});
+    });
+
+    await renderSetting({
+      setting: "onebox_locale",
+      type: "enum",
+      value: "fr",
+      default: "",
+      valid_values: [
+        { name: "English", value: "en" },
+        { name: "French", value: "fr" },
+      ],
+    });
+
+    await dSelect(".form-kit__field .d-select").clear();
+    await click(".setting-controls__ok");
+    assert.strictEqual(body.onebox_locale, "", "saves the blank default");
   });
 
   test("an upload setting shows its restrictions and saves a removed file", async function (assert) {
@@ -1610,6 +1825,317 @@ module(
       assert
         .dom("[data-setting='child_value']")
         .hasNoClass("disabled-by-dependency");
+    });
+  }
+);
+
+module(
+  "Integration | Component | SiteSetting | ip_address list type",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(async function () {
+      const setting = SiteSetting.create({
+        setting: "api_key_default_allowed_ips",
+        value: "0.0.0.0/0|::/0",
+        default: "0.0.0.0/0|::/0",
+        type: "list",
+        list_type: "ip_address",
+        requires_confirmation: "simple",
+      });
+      this.body = captureSave(setting.setting);
+      pretender.get("/admin/api/keys.json", () =>
+        response({ total_keys_using_default: 2 })
+      );
+      this.alert = sinon
+        .stub(this.owner.lookup("service:dialog"), "alert")
+        .callsFake(({ buttons }) => buttons[0].action());
+      await render(
+        <template>
+          <SiteSettingComponent @setting={{setting}} />
+          <AdminSiteSettingsChangesBanner />
+        </template>
+      );
+    });
+
+    test("validates before saving the row and confirms the corrected draft", async function (assert) {
+      await fillIn(".ip-address-list__input", "default");
+      await click(".setting-controls__ok");
+
+      assert.false(this.alert.called, "skips confirmation");
+      assert.dom(".ip-address-list__error").doesNotExist("no duplicate error");
+      assert.dom(".validation-error:not(.hidden)").hasText(
+        i18n("admin.site_settings.ip_address_list.invalid_entry", {
+          entry: "default",
+        }),
+        "identifies the offending entry"
+      );
+
+      await fillIn(".ip-address-list__input", "198.51.100.0/24");
+      assert
+        .dom(".validation-error:not(.hidden)")
+        .doesNotExist("clears the error on correction");
+      await click(".setting-controls__ok");
+      assert.true(this.alert.calledOnce, "asks before saving");
+      assert.strictEqual(
+        this.body.api_key_default_allowed_ips,
+        "0.0.0.0/0|::/0|198.51.100.0/24",
+        "saves the pending address without Enter"
+      );
+    });
+
+    test("edits a saved list that uses commas and newlines", async function (assert) {
+      await clearRender();
+      await renderSetting({
+        setting: "test_ip_allowlist",
+        value: "192.0.2.1, 198.51.100.0/24\n2001:db8::/32",
+        type: "list",
+        list_type: "ip_address",
+      });
+      const body = captureSave("test_ip_allowlist");
+      const row = '[data-setting="test_ip_allowlist"]';
+      assert
+        .dom(`${row} .ip-address-list__item`)
+        .exists({ count: 3 }, "shows each saved entry separately");
+
+      await click(`${row} .ip-address-list__remove`);
+      await click(`${row} .setting-controls__ok`);
+
+      assert.strictEqual(
+        body.test_ip_allowlist,
+        "198.51.100.0/24|2001:db8::/32",
+        "saves the remaining entries with pipe separators"
+      );
+    });
+
+    test("allows saving an empty list after confirmation", async function (assert) {
+      await click(".ip-address-list__remove");
+      await click(".ip-address-list__remove");
+      await click(".setting-controls__ok");
+
+      assert.true(this.alert.calledOnce, "asks before clearing the list");
+      assert.strictEqual(
+        this.body.api_key_default_allowed_ips,
+        "",
+        "saves an empty wire string"
+      );
+    });
+
+    for (const [mode, selector] of [
+      ["inline", ".setting-controls__ok"],
+      ["bulk", ".d-floating-control-bar .btn-primary"],
+    ]) {
+      test(`${mode} save submits the allowlist that was confirmed and keeps later edits`, async function (assert) {
+        let pending;
+        pretender.get(
+          "/admin/api/keys.json",
+          (request) => {
+            pending = request;
+            return response({ total_keys_using_default: 2 });
+          },
+          true
+        );
+        let submitted;
+        if (mode === "bulk") {
+          pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+            submitted = new URLSearchParams(request.requestBody).get(
+              "settings[api_key_default_allowed_ips][value]"
+            );
+            return response({ success: "OK" });
+          });
+        }
+
+        await click(".ip-address-list__remove");
+        const saving = click(selector);
+        await waitUntil(() => pending);
+        try {
+          find(".ip-address-list__remove").click();
+          await waitUntil(() => !find(".ip-address-list__remove"));
+        } finally {
+          pretender.resolve(pending);
+          await saving;
+        }
+
+        assert.true(this.alert.calledOnce, "asks about the submitted policy");
+        assert.strictEqual(
+          mode === "inline" ? this.body.api_key_default_allowed_ips : submitted,
+          "::/0",
+          "writes the confirmed nonempty list"
+        );
+        assert
+          .dom(".ip-address-list__item")
+          .doesNotExist("keeps the newer empty draft visible");
+        assert
+          .dom(".setting-controls__ok")
+          .exists("the newer draft can still be saved separately");
+      });
+    }
+
+    for (const [first, second, expected] of [
+      [".setting-controls__ok", ".d-floating-control-bar .btn-primary", "row"],
+      [
+        ".d-floating-control-bar .btn-primary",
+        ".setting-controls__ok",
+        "banner",
+      ],
+    ]) {
+      test(`${expected} save prevents a second confirmation while counting affected keys`, async function (assert) {
+        let pending;
+        let countRequests = 0;
+        pretender.get(
+          "/admin/api/keys.json",
+          (request) => {
+            countRequests++;
+            if (countRequests === 1) {
+              pending = request;
+            }
+            return response({ total_keys_using_default: 2 });
+          },
+          () => countRequests === 1
+        );
+        const writes = [];
+        pretender.put(
+          "/admin/site_settings/api_key_default_allowed_ips",
+          () => {
+            writes.push("row");
+            return response({ success: "OK" });
+          }
+        );
+        pretender.put("/admin/site_settings/bulk_update.json", () => {
+          writes.push("banner");
+          return response({ success: "OK" });
+        });
+
+        await click(".ip-address-list__remove");
+        const saving = click(first);
+        await waitUntil(() => pending);
+        try {
+          find(second).click();
+        } finally {
+          pretender.resolve(pending);
+          await saving;
+        }
+
+        assert.strictEqual(countRequests, 1, "counts affected keys only once");
+        assert.true(this.alert.calledOnce, "shows only one confirmation");
+        assert.deepEqual(writes, [expected], "only the first save submits");
+      });
+    }
+
+    test("banner discard is disabled during a row save and re-enabled on cancellation", async function (assert) {
+      let pending;
+      pretender.get(
+        "/admin/api/keys.json",
+        (request) => {
+          pending = request;
+          return response({ total_keys_using_default: 2 });
+        },
+        true
+      );
+      this.alert.callsFake(({ didCancel }) => didCancel());
+      const discard = ".d-floating-control-bar .btn-default";
+
+      await click(".ip-address-list__remove");
+      const saving = click(".setting-controls__ok");
+      await waitUntil(() => pending);
+      try {
+        assert
+          .dom(discard)
+          .isDisabled("cannot discard while the row is saving");
+      } finally {
+        pretender.resolve(pending);
+        await saving;
+      }
+
+      assert.deepEqual(this.body, {}, "cancellation sends no update");
+      assert
+        .dom(discard)
+        .isNotDisabled("can discard the draft after cancellation");
+      await click(discard);
+      assert
+        .dom(".ip-address-list__item")
+        .exists({ count: 2 }, "restores both saved entries");
+    });
+
+    test("a row that leaves the page while the affected-key count loads cancels its save", async function (assert) {
+      const counts = [];
+      pretender.get(
+        "/admin/api/keys.json",
+        (request) => {
+          counts.push(request);
+          return response({ total_keys_using_default: 2 });
+        },
+        true
+      );
+      const attrs = {
+        setting: "api_key_default_allowed_ips",
+        value: "0.0.0.0/0|::/0",
+        default: "0.0.0.0/0|::/0",
+        type: "list",
+        list_type: "ip_address",
+        requires_confirmation: "simple",
+      };
+      const current = tracked(SiteSetting.create(attrs));
+      const shown = tracked(true);
+      await clearRender();
+      await render(
+        <template>
+          {{#if shown.value}}
+            <SiteSettingComponent @setting={{current.value}} />
+          {{/if}}
+        </template>
+      );
+      // `settled` would wait on the held count requests
+      const rendered = () => new Promise((resolve) => setTimeout(resolve));
+
+      find(".ip-address-list__remove").click();
+      await rendered();
+      find(".setting-controls__ok").click();
+      await waitUntil(() => counts.length === 1);
+
+      // like switching to the keys tab and back, which reloads the setting
+      shown.value = false;
+      await rendered();
+      current.value = SiteSetting.create(attrs);
+      shown.value = true;
+      await rendered();
+      findAll(".ip-address-list__remove")[1].click();
+      await rendered();
+      find(".setting-controls__ok").click();
+      await waitUntil(() => counts.length === 2);
+
+      pretender.resolve(counts[0]);
+      await rendered();
+      assert.false(this.alert.called, "the departed row asks nothing");
+
+      pretender.resolve(counts[1]);
+      await settled();
+      assert.true(this.alert.calledOnce, "the current row asks once");
+      assert.strictEqual(
+        this.body.api_key_default_allowed_ips,
+        "0.0.0.0/0",
+        "only the current row's draft is saved"
+      );
+      assert.false(
+        current.value.isSaving,
+        "the current row is not left saving"
+      );
+    });
+
+    test("bulk save validates before confirmation and cancelling resets the draft", async function (assert) {
+      await fillIn(".ip-address-list__input", "bogus");
+      await click(".d-floating-control-bar .btn-primary");
+      assert.false(this.alert.called, "skips confirmation");
+      assert.dom(".validation-error:not(.hidden)").includesText("bogus");
+      await click(".setting-controls__cancel");
+
+      assert.dom(".ip-address-list__input").hasValue("", "clears the draft");
+      assert
+        .dom(".ip-address-list__item")
+        .exists({ count: 2 }, "restores saved entries");
+      assert
+        .dom(".validation-error:not(.hidden)")
+        .doesNotExist("clears the validation error");
     });
   }
 );

@@ -169,6 +169,63 @@ module(
       assert.dom("[name='multi']").hasValue("Option 1");
     });
 
+    test("restores a dropdown selection by source value when two choices have the same translated label", async function (assert) {
+      pretender.get("/form-templates/1.json", () => {
+        return response({
+          form_template: {
+            id: 1,
+            name: "Reports",
+            template: `
+              - type: dropdown
+                id: impact
+                choices: [High, Low]
+            `,
+            field_translations: {
+              impact: { choices: { High: "Priorité", Low: "Priorité" } },
+            },
+          },
+        });
+      });
+
+      await render(
+        <template>
+          <Wrapper @id={{1}} @initialValues={{hash impact="Low"}} />
+        </template>
+      );
+
+      assert
+        .dom("select[name='impact']")
+        .hasValue("Low", "restores the selected source value");
+      assert
+        .dom("select[name='impact'] option:checked")
+        .hasText("Priorité", "renders the localized label for that value");
+    });
+
+    test("renders localized labels for scientific-notation numeric choices while keeping source values", async function (assert) {
+      pretender.get("/form-templates/1.json", () => {
+        return response({
+          form_template: {
+            id: 1,
+            name: "Thresholds",
+            template: `
+              - type: dropdown
+                id: threshold
+                choices: [0.0000001]
+            `,
+            field_translations: {
+              threshold: { choices: { "1e-7": "Cent milliardièmes" } },
+            },
+          },
+        });
+      });
+
+      await render(<template><Wrapper @id={{1}} /></template>);
+
+      assert
+        .dom("select[name='threshold'] option[value='1e-7']")
+        .hasText("Cent milliardièmes");
+    });
+
     test("renders a component based on the component type found in the content YAML when passed ids", async function (assert) {
       pretender.get("/form-templates/1.json", () => {
         return response({

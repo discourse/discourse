@@ -14,7 +14,7 @@ module DiscourseAi
             description:
               "Edits an existing category's name, description, or colors. Only include fields the administrator explicitly asked to change; omit other fields. At least one editable field must be provided.",
             parameters: [
-              *category_parameters(:category_id, *EDITABLE_PARAMS),
+              *mcp_parameters(:category_id, *EDITABLE_PARAMS),
               {
                 name: "reason",
                 description: "Short explanation of why the category is being edited",
@@ -55,7 +55,7 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.edit_category.errors.no_reason"))
           end
 
-          if !category_operation.valid?(category, changes)
+          if !mcp_operation.valid?(category, changes)
             error_response(category.errors.full_messages.to_sentence)
           end
         end
@@ -149,7 +149,7 @@ module DiscourseAi
 
         def changes
           @changes ||=
-            category_operation
+            mcp_operation
               .category_attributes(parameters.slice(*EDITABLE_PARAMS).stringify_keys)
               .symbolize_keys
               .reject do |field, value|
@@ -159,7 +159,7 @@ module DiscourseAi
         end
 
         def perform_edit
-          if category_operation.update(category, changes, guardian:)
+          if mcp_operation.update(category, changes, guardian:)
             {
               status: "success",
               message: I18n.t("discourse_ai.ai_bot.edit_category.success", name: category.name),

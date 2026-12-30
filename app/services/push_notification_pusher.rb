@@ -2,7 +2,6 @@
 
 class PushNotificationPusher
   TOKEN_VALID_FOR_SECONDS = 5 * 60
-  CONNECTION_TIMEOUT_SECONDS = 5
   DELIVERY_DEADLINE_SECONDS = 10
   SLOW_DELIVERY_SECONDS = 3
   MAX_SUBSCRIPTIONS_PER_USER = 10
@@ -67,13 +66,11 @@ class PushNotificationPusher
   end
 
   def self.trusted?(subscription)
-    host = endpoint_host(subscription.parsed_data["endpoint"])
-    return false if host.blank?
+    uri = URI.parse(subscription.parsed_data["endpoint"].to_s)
+    return false if !uri.is_a?(URI::HTTPS) || uri.port != URI::HTTPS.default_port
 
-    SiteSetting.push_notification_trusted_hosts_map.any? do |trusted_host|
-      host == trusted_host || host.end_with?(".#{trusted_host}")
-    end
-  rescue JSON::ParserError
+    HostnameNormalizer.any_within?(uri.host, SiteSetting.push_notification_trusted_hosts_map)
+  rescue JSON::ParserError, URI::InvalidURIError
     false
   end
 
@@ -117,7 +114,12 @@ class PushNotificationPusher
   end
 
   def self.subscriptions(user)
-    user.push_subscriptions.with_unexpired_login.order(id: :desc).limit(MAX_SUBSCRIPTIONS_PER_USER)
+    user
+      .push_subscriptions
+      .with_unexpired_login
+      .within_size_limit
+      .order(id: :desc)
+      .limit(MAX_SUBSCRIPTIONS_PER_USER)
   end
 
   def self.clear_subscriptions(user)
@@ -125,6 +127,7 @@ class PushNotificationPusher
   end
 
   def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:)
+    raise Discourse::InvalidParameters.new(:subscription) if !valid_subscription?(push_params)
     return if revoked_endpoint?(push_params[:endpoint])
 
     data = push_params.to_json
@@ -171,6 +174,7 @@ class PushNotificationPusher
   # receive pushes, since users have no UI to manage older ones.
   def self.prune_subscriptions(user)
     subscriptions = user.push_subscriptions
+    subscriptions.oversized.delete_all
     live_login =
       UserAuthToken.unexpired.where("user_auth_tokens.id = push_subscriptions.user_auth_token_id")
     subscriptions.where.not(user_auth_token_id: nil).where.not(live_login.arel.exists).delete_all
@@ -196,7 +200,15 @@ class PushNotificationPusher
   end
 
   def self.unsubscribe(user, subscription)
+    return if !valid_subscription?(subscription)
+
     PushSubscription.where(user: user, data: subscription.to_json).delete_all
+  end
+
+  def self.valid_subscription?(push_params)
+    values = [push_params[:endpoint], *push_params[:keys]&.values]
+    values.all?(String) && values.sum(&:bytesize) <= PushSubscription::MAX_DATA_BYTES &&
+      push_params.to_json.bytesize <= PushSubscription::MAX_DATA_BYTES
   end
 
   def self.get_badge
@@ -257,9 +269,9 @@ class PushNotificationPusher
       return
     end
 
-    begin
-      started_at = monotonic_now
+    started_at = monotonic_now
 
+    begin
       WebPush.payload_send(
         endpoint: endpoint,
         message: message.to_json,
@@ -271,19 +283,8 @@ class PushNotificationPusher
           private_key: SiteSetting.vapid_private_key,
           expiration: TOKEN_VALID_FOR_SECONDS,
         },
-        open_timeout: CONNECTION_TIMEOUT_SECONDS,
-        read_timeout: CONNECTION_TIMEOUT_SECONDS,
-        ssl_timeout: CONNECTION_TIMEOUT_SECONDS,
         total_timeout: DELIVERY_DEADLINE_SECONDS,
       )
-
-      if monotonic_now - started_at > SLOW_DELIVERY_SECONDS && !trusted?(subscription)
-        record_error(subscription)
-      elsif subscription.first_error_at || subscription.error_count != 0
-        subscription.update_columns(error_count: 0, first_error_at: nil)
-      end
-
-      DiscourseEvent.trigger(:push_notification_sent, user, message)
     rescue WebPush::ExpiredSubscription
       subscription.destroy!
     rescue WebPush::ResponseError => e
@@ -292,13 +293,16 @@ class PushNotificationPusher
       else
         handle_generic_error(subscription, e, user, endpoint, message)
       end
-    rescue Timeout::Error => e
+    rescue FinalDestination::RequestError => e
       handle_generic_error(subscription, e, user, endpoint, message)
-    rescue OpenSSL::SSL::SSLError => e
-      handle_generic_error(subscription, e, user, endpoint, message)
-    rescue FinalDestination::SSRFDetector::LookupFailedError,
-           FinalDestination::SSRFDetector::DisallowedIpError => e
-      handle_generic_error(subscription, e, user, endpoint, message)
+    else
+      if monotonic_now - started_at > SLOW_DELIVERY_SECONDS && !trusted?(subscription)
+        record_error(subscription)
+      elsif subscription.first_error_at || subscription.error_count != 0
+        subscription.update_columns(error_count: 0, first_error_at: nil)
+      end
+
+      DiscourseEvent.trigger(:push_notification_sent, user, message)
     end
   end
 
@@ -310,4 +314,5 @@ class PushNotificationPusher
   private_class_method :prune_subscriptions
   private_class_method :endpoint_host
   private_class_method :revoked_endpoint?
+  private_class_method :valid_subscription?
 end

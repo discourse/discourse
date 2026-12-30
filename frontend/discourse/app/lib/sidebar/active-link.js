@@ -1,3 +1,17 @@
+import { withoutPrefix } from "discourse/lib/get-url";
+
+/**
+ * Whether a link's URL is the page being viewed. The router's URL never carries
+ * the subfolder, while a link's URL may.
+ *
+ * @param {string | undefined} url
+ * @param {RouterService} router
+ * @returns {boolean}
+ */
+export function isCurrentURL(url, router) {
+  return Boolean(url) && router.currentURL === (withoutPrefix(url) || "/");
+}
+
 /**
  * Finds the link in a sidebar section that corresponds to the page being
  * viewed. Sections use it to know whether they hold the current page, which
@@ -31,7 +45,7 @@ export function isActiveLink(link, router) {
     const href = link.href ?? link.value;
 
     if (!link.route && href) {
-      return router.currentURL === href;
+      return isCurrentURL(href, router);
     }
 
     const queryParams = link.query || {};

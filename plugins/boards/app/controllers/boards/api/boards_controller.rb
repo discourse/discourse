@@ -98,6 +98,15 @@ module Boards
         assignments_by_topic = preload_all_assignments(cards, visible_topic_ids)
         topic_users_by_topic = preload_topic_users(cards, visible_topic_ids)
         tags_by_id = preload_visible_card_tags(cards, visible_topic_ids)
+        card_ids_with_attachments =
+          UploadReference
+            .where(
+              target_type: Card.polymorphic_name,
+              target_id: cards.filter_map { |card| card.id if card.floater? },
+            )
+            .distinct
+            .pluck(:target_id)
+            .to_set
 
         tag_name_map = build_tag_name_map(@board)
         board_columns = @board.columns.to_a
@@ -112,6 +121,7 @@ module Boards
             root: false,
             tag_name_map:,
             cards_by_column:,
+            card_ids_with_attachments:,
             assignments_by_topic:,
             topic_users_by_topic:,
             tags_by_id:,

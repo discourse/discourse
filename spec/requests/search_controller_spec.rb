@@ -288,6 +288,19 @@ RSpec.describe SearchController do
       end
     end
 
+    it "responds with an error when the search query exceeds the statement timeout" do
+      slow_posts = Post.where("(SELECT true FROM pg_sleep(0.3))")
+
+      stub_const(Topic::KeywordSearch, :STATEMENT_TIMEOUT_MS, 50) do
+        slow_posts.scoping { get "/search/query.json", params: { term: "awesome" } }
+      end
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("invalid_params", message: I18n.t("search.keyword_search_timeout")),
+      )
+    end
+
     it "logs the search term" do
       SiteSetting.log_search_queries = true
       get "/search/query.json", params: { term: "wookie" }

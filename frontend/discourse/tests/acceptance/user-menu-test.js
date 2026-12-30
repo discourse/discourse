@@ -1027,7 +1027,10 @@ acceptance("User menu - Dismiss button", function (needs) {
 
     assert
       .dom("#user-menu-button-bookmarks .badge-notification")
-      .hasText("103", "bookmarks tab has bubble with count");
+      .hasText("99+", "bookmarks tab has bubble with count");
+    assert
+      .dom("#user-menu-button-bookmarks")
+      .hasAttribute("title", "Bookmarks (99+)");
 
     await click("#user-menu-button-bookmarks");
     assert
@@ -1040,8 +1043,8 @@ acceptance("User menu - Dismiss button", function (needs) {
     await click(".user-menu .notifications-dismiss");
 
     assert.dom(".dismiss-notification-confirmation .d-modal__body").hasText(
-      i18n("notifications.dismiss_confirmation.body.bookmarks", {
-        count: 103,
+      i18n("notifications.dismiss_confirmation.body.bookmarks_capped", {
+        count: "99+",
       }),
       "confirmation modal is shown when there are unread bookmark reminder notifications"
     );

@@ -58,10 +58,7 @@ describe "Admin Reports" do
     expect(reports_page).to have_rendered_report("activity_by_category")
     expect(reports_page).to have_category_filter
 
-    filter = reports_page.category_filter
-    filter.expand
-    filter.select_row_by_value(category_1.id)
-    filter.select_row_by_value(category_2.id)
+    reports_page.select_categories(category_1, category_2)
 
     expect(reports_page).to have_selected_category(category_1)
     expect(reports_page).to have_selected_category(category_2)

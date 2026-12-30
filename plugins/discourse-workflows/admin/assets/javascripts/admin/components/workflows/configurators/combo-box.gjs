@@ -1,19 +1,29 @@
 import Component from "@glimmer/component";
-import { action } from "@ember/object";
+import { tracked } from "@glimmer/tracking";
+import { action, computed, get } from "@ember/object";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
+import { makeArray } from "discourse/lib/helpers";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import {
   fieldType,
   formatOptionValue,
+  isExpression,
   normalizeOptions,
   propertyOptionLabel,
   propertySelectNoneKey,
 } from "../../../lib/workflows/property-engine.js";
 import ExpressionWrapper from "./expression-wrapper.gjs";
+import OptionsSelect from "./options-select.gjs";
 
 export class DynamicOptionsComboBox extends ComboBox {
+  @computed("content.[]", "selectedOption", "selectKit.noneItem", "value")
+  get selectedContent() {
+    return this.selectedOption ?? super.selectedContent;
+  }
+
   search(filter) {
     if (this.loadOptions) {
       return this.loadOptions(filter);
@@ -41,7 +51,36 @@ function usesFieldValue(model) {
 
 export default class ComboBoxField extends Component {
   @service router;
+  @service siteSettings;
   @service workflowsNodeTypes;
+
+  loadSelectedOption = modifier((_element, [key, value]) => {
+    if (!key || this.selectedOption) {
+      return;
+    }
+
+    let active = true;
+    this.loadRemoteOptions(String(value), { showError: false }).then(
+      (options) => {
+        if (!active || key !== this.selectedOptionKey) {
+          return;
+        }
+
+        const option = options?.find(
+          (item) => String(item.id) === String(value)
+        );
+        if (option) {
+          this.#selectedOption.value = { key, option };
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+    };
+  });
+
+  #selectedOption = tracked(null);
 
   get methodName() {
     return this.args.schema?.type_options?.load_options_method;
@@ -64,20 +103,25 @@ export default class ComboBoxField extends Component {
     );
   }
 
-  get hasLoadOptionsDependencies() {
-    const dependencies =
-      this.args.schema?.type_options?.load_options_depends_on;
+  get loadOptionsDependencies() {
+    return makeArray(this.args.schema?.type_options?.load_options_depends_on);
+  }
 
-    return Array.isArray(dependencies)
-      ? dependencies.length > 0
-      : Boolean(dependencies);
+  /** The parameters the remote options depend on, so a change to one asks again. */
+  get optionDependencies() {
+    const parameters = this.args.nodeParameters || this.args.configuration;
+    return Object.fromEntries(
+      makeArray(this.args.schema?.type_options?.load_options_depends_on).map(
+        (name) => [name, parameters?.[name]]
+      )
+    );
   }
 
   get usesRemoteOptions() {
     return Boolean(
       this.methodName &&
       this.identifier &&
-      (!this.localOptions || this.hasLoadOptionsDependencies)
+      (!this.localOptions || this.loadOptionsDependencies.length > 0)
     );
   }
 
@@ -197,6 +241,17 @@ export default class ComboBoxField extends Component {
     }));
   }
 
+  get selectedOptionKey() {
+    return this.#keyForSelectedOption(this.args.field.value);
+  }
+
+  get selectedOption() {
+    const selected = this.#selectedOption.value;
+    return selected && selected.key === this.selectedOptionKey
+      ? selected.option
+      : null;
+  }
+
   formatOptions(options) {
     return options.map((option) => ({
       id: optionValue(option, this.valueProperty),
@@ -221,7 +276,7 @@ export default class ComboBoxField extends Component {
   }
 
   @action
-  async loadRemoteOptions(filter = null) {
+  async loadRemoteOptions(filter = null, requestOptions) {
     if (!this.usesRemoteOptions) {
       return null;
     }
@@ -230,14 +285,39 @@ export default class ComboBoxField extends Component {
       this.identifier,
       this.methodName,
       this.typeVersion,
-      this.remoteOptionsContext(filter)
+      this.remoteOptionsContext(filter),
+      requestOptions
     );
 
     return this.formatOptions(options);
   }
 
+  /**
+   * Names saved values that the remote list's first page may leave out, by searching for each.
+   * A failed search leaves the value unnamed without an error dialog.
+   *
+   * @param {Array<string|number>} values - The saved values to name.
+   * @returns {Promise<Array<Object>>} The options whose ids match the values.
+   */
+  @action
+  async resolveSavedOptions(values) {
+    const ids = values.map(String);
+    const answers = await Promise.all(
+      ids.map((id) => this.loadRemoteOptions(id, { showError: false }))
+    );
+    return answers
+      .flat()
+      .filter((option) => option && ids.includes(String(option.id)));
+  }
+
   @action
   handleChange(value, selectedItem = null) {
+    if (selectedItem) {
+      const key = this.#keyForSelectedOption(value);
+      if (key) {
+        this.#selectedOption.value = { key, option: selectedItem };
+      }
+    }
     this.args.field.set(value);
 
     const selectedOption =
@@ -277,6 +357,35 @@ export default class ComboBoxField extends Component {
     this.router.transitionTo(this.actionRoute, ...this.actionRouteModels);
   }
 
+  #keyForSelectedOption(value) {
+    if (
+      !this.controlOptions.load_selected_option ||
+      !this.usesRemoteOptions ||
+      !hasValue(value) ||
+      isExpression(value) ||
+      this.options.some((option) => String(option.id) === String(value))
+    ) {
+      return null;
+    }
+
+    const parameters =
+      this.args.nodeParameters || this.args.configuration || {};
+    const dependencies = this.loadOptionsDependencies.map((name) =>
+      get(parameters, name)
+    );
+    if (dependencies.some(isExpression)) {
+      return null;
+    }
+
+    return JSON.stringify([
+      this.identifier,
+      this.typeVersion,
+      this.methodName,
+      String(value),
+      dependencies,
+    ]);
+  }
+
   <template>
     <ExpressionWrapper
       @dynamicValueHint={{@dynamicValueHint}}
@@ -286,7 +395,36 @@ export default class ComboBoxField extends Component {
       @session={{@session}}
       @supportsExpression={{@supportsExpression}}
     >
-      {{#if this.showActionButton}}
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <div class="workflows-property-engine__select-with-action">
+          <OptionsSelect
+            @field={{@field}}
+            @fixed={{not this.methodName}}
+            @load={{if this.usesRemoteOptions this.loadRemoteOptions}}
+            @loadContext={{this.optionDependencies}}
+            @none={{this.none}}
+            @noneLabel={{this.translatedNone}}
+            @onChange={{this.handleChange}}
+            @options={{this.options}}
+            @required={{@schema.required}}
+            @resolveValues={{if
+              this.controlOptions.load_selected_option
+              this.resolveSavedOptions
+            }}
+            @value={{@field.value}}
+          />
+          {{#if this.showActionButton}}
+            <DButton
+              class="btn-default"
+              @action={{this.performAction}}
+              @ariaLabel={{this.actionLabel}}
+              @icon={{this.actionIcon}}
+              @title={{this.actionLabel}}
+            />
+          {{/if}}
+        </div>
+      {{else}}
         <div class="workflows-property-engine__select-with-action">
           <DynamicOptionsComboBox
             @content={{this.options}}
@@ -299,32 +437,21 @@ export default class ComboBoxField extends Component {
               translatedNone=this.translatedNone
               castInteger=this.castInteger
             }}
+            @selectedOption={{this.selectedOption}}
             @value={{@field.value}}
             @valueProperty="id"
+            {{this.loadSelectedOption this.selectedOptionKey @field.value}}
           />
-          <DButton
-            class="btn-default"
-            @action={{this.performAction}}
-            @ariaLabel={{this.actionLabel}}
-            @icon={{this.actionIcon}}
-            @title={{this.actionLabel}}
-          />
+          {{#if this.showActionButton}}
+            <DButton
+              class="btn-default"
+              @action={{this.performAction}}
+              @ariaLabel={{this.actionLabel}}
+              @icon={{this.actionIcon}}
+              @title={{this.actionLabel}}
+            />
+          {{/if}}
         </div>
-      {{else}}
-        <DynamicOptionsComboBox
-          @content={{this.options}}
-          @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-          @nameProperty="name"
-          @onChange={{this.handleChange}}
-          @options={{hash
-            filterable=this.filterable
-            none=this.none
-            translatedNone=this.translatedNone
-            castInteger=this.castInteger
-          }}
-          @value={{@field.value}}
-          @valueProperty="id"
-        />
       {{/if}}
     </ExpressionWrapper>
   </template>

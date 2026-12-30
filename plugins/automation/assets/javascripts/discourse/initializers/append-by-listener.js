@@ -17,12 +17,12 @@ function _initializeAppendByListener(api) {
 }
 
 function _decorateCheckedButton(element, postDecorator) {
-  if (!postDecorator) {
+  const postModel = postDecorator?.getModel();
+  if (!postModel) {
     return;
   }
 
   const elems = element.querySelectorAll(".btn-checked");
-  const postModel = postDecorator.getModel();
 
   Array.from(elems).forEach((elem) => {
     elem.postId = postModel.id;

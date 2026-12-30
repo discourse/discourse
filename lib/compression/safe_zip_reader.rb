@@ -2,6 +2,10 @@
 
 require "zip"
 
+if ::Zip.respond_to?(:validate_declared_number_of_entries=)
+  ::Zip.validate_declared_number_of_entries = true
+end
+
 module Compression
   class SafeZipReader
     Error = Class.new(StandardError)
@@ -11,10 +15,15 @@ module Compression
     SuspiciousEntryError = Class.new(Error)
 
     DEFAULT_READ_CHUNK_BYTES = 16 * 1024
+    LOCAL_FILE_HEADER_FIXED_BYTES = 30
+    private_constant :LOCAL_FILE_HEADER_FIXED_BYTES
 
     attr_reader :zip_file, :remaining_total_bytes
 
     def self.open(path, **kwargs)
+      max_entries = kwargs[:max_entries]
+      validate_entry_count!(path, max_entries) if max_entries
+
       ::Zip::File.open(path) do |zip_file|
         reader = new(zip_file, **kwargs)
         reader.validate!
@@ -22,6 +31,15 @@ module Compression
         yield(reader)
       end
     end
+
+    def self.validate_entry_count!(path, max_entries)
+      return if !::Zip::File.respond_to?(:count_entries)
+
+      if ::Zip::File.count_entries(path) > max_entries
+        raise TooManyEntriesError, "Zip archive has too many entries"
+      end
+    end
+    private_class_method :validate_entry_count!
 
     def initialize(
       zip_file,
@@ -41,6 +59,8 @@ module Compression
       if @max_entries && entries.size > @max_entries
         raise TooManyEntriesError, "Zip archive has too many entries"
       end
+
+      validate_no_overlapping_entries!
 
       self
     end
@@ -136,9 +156,44 @@ module Compression
       limit
     end
 
+    def validate_no_overlapping_entries!
+      sorted_entries =
+        entries.sort_by do |entry|
+          offset = entry_local_header_offset(entry)
+          compressed_size = entry.compressed_size
+          if offset.nil? || offset.negative? || compressed_size.nil? || compressed_size.negative?
+            raise SuspiciousEntryError, "Zip entry #{entry.name} has invalid header offsets"
+          end
+          offset
+        end
+
+      previous_end = 0
+      sorted_entries.each do |entry|
+        offset = entry_local_header_offset(entry)
+        if offset < previous_end
+          raise SuspiciousEntryError, "Zip archive contains overlapping entries"
+        end
+
+        previous_end =
+          offset + LOCAL_FILE_HEADER_FIXED_BYTES + entry.name.bytesize + entry.compressed_size
+      end
+    end
+
+    def entry_local_header_offset(entry)
+      if entry.zip64? && entry.extra[:zip64]&.relative_header_offset
+        entry.extra[:zip64].relative_header_offset
+      else
+        entry.local_header_offset
+      end
+    end
+
     def validate_entry_metadata!(entry, limit)
       if entry.size && entry.size > limit
         raise EntryTooLargeError, "Zip entry #{entry.name} is too large"
+      end
+
+      if entry.size&.positive? && (entry.compressed_size.nil? || entry.compressed_size <= 0)
+        raise SuspiciousEntryError, "Zip entry #{entry.name} has invalid compressed size"
       end
 
       return if @max_compression_ratio.nil?

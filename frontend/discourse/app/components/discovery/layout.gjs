@@ -54,7 +54,6 @@ export default class Layout extends Component {
         @when={{this.hasSidebarLayout}}
       >
         <PluginOutlet
-          @connectorTagName="div"
           @name="discovery-list-controls-above"
           @outletArgs={{lazyHash
             category=@model.category
@@ -64,7 +63,6 @@ export default class Layout extends Component {
         />
         <div class="list-controls">
           <PluginOutlet
-            @connectorTagName="div"
             @name="discovery-navigation-bar-above"
             @outletArgs={{lazyHash category=@model.category tag=@model.tag}}
           />
@@ -79,7 +77,6 @@ export default class Layout extends Component {
         @when={{this.hasSidebarLayout}}
       >
         <PluginOutlet
-          @connectorTagName="div"
           @name="discovery-above"
           @outletArgs={{lazyHash
             category=@model.category
@@ -112,7 +109,6 @@ export default class Layout extends Component {
               />
               <div id="list-area">
                 <PluginOutlet
-                  @defaultGlimmer={{true}}
                   @name="discovery-list-area"
                   @outletArgs={{lazyHash
                     category=@model.category
@@ -121,7 +117,6 @@ export default class Layout extends Component {
                   }}
                 >
                   <PluginOutlet
-                    @connectorTagName="span"
                     @name="discovery-list-container-top"
                     @outletArgs={{lazyHash
                       category=@model.category
@@ -145,7 +140,6 @@ export default class Layout extends Component {
         {{/if}}
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="discovery-below"
           @outletArgs={{lazyHash category=@model.category tag=@model.tag}}
         />

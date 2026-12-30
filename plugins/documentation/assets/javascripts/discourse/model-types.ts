@@ -17,6 +17,18 @@ interface SidebarSection {
   )[];
 }
 
+interface DocEditor {
+  id: number;
+  username: string;
+  name?: string | null;
+  avatar_template: string;
+}
+
+interface DocEditors {
+  users: DocEditor[];
+  total_count: number;
+}
+
 declare module "discourse/models/category" {
   interface CategoryFields {
     /** Visible sidebar sections. An empty array blocks inheritance from a parent category. */
@@ -29,6 +41,12 @@ declare module "discourse/models/category" {
     /** Slots occupied by retained hidden links, keyed by section ID in the admin editor. */
     doc_index_hidden_link_counts?: Record<string, number>;
     doc_index_revision?: string;
+  }
+}
+
+declare module "discourse/models/post" {
+  interface PostFields {
+    doc_editors?: DocEditors | null;
   }
 }
 

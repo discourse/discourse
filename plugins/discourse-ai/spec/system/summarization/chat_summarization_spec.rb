@@ -5,6 +5,9 @@ RSpec.describe "Summarize a chat channel" do
   fab!(:other_user, :user)
   fab!(:group)
   fab!(:channel, :chat_channel)
+  fab!(:earliest_message) do
+    Fabricate(:chat_message, chat_channel: channel, user: other_user, created_at: 2.days.ago)
+  end
   fab!(:old_message) do
     Fabricate(:chat_message, chat_channel: channel, user: other_user, message: "Old discussion")
   end
@@ -19,6 +22,7 @@ RSpec.describe "Summarize a chat channel" do
 
   let(:chat) { PageObjects::Pages::Chat.new }
   let(:chat_drawer) { PageObjects::Pages::ChatDrawer.new }
+  let(:channel_page) { PageObjects::Pages::ChatChannel.new }
 
   before do
     enable_current_plugin
@@ -58,10 +62,9 @@ RSpec.describe "Summarize a chat channel" do
       find(".chat-composer-dropdown__trigger-btn").click
       expect(page).to have_no_css(".chat-composer-dropdown__action-btn.channel-summary")
 
-      # Header button opens inline floating panel (not a modal) and auto-summarizes since last visit
-      find(".c-navbar__ai-summary-btn").click
+      # Navbar action opens inline floating panel (not a modal) and auto-summarizes since last visit
+      channel_page.click_navbar_action("ai-summary")
 
-      expect(page).to have_css(".c-navbar__ai-summary-btn.active")
       expect(page).to have_css(".chat-channel-summary-panel")
       expect(page).to have_no_css(".d-modal")
       expect(page).to have_css(
@@ -99,10 +102,9 @@ RSpec.describe "Summarize a chat channel" do
       )
       expect(spy.completions).to eq(2)
 
-      # Clicking the header button again toggles the panel closed
-      find(".c-navbar__ai-summary-btn").click
+      # Clicking the action again toggles the panel closed
+      channel_page.click_navbar_action("ai-summary")
       expect(page).to have_no_css(".chat-channel-summary-panel")
-      expect(page).to have_no_css(".c-navbar__ai-summary-btn.active")
     end
   end
 
@@ -112,7 +114,7 @@ RSpec.describe "Summarize a chat channel" do
 
     DiscourseAi::Completions::Llm.with_prepared_responses([summary]) do
       chat.visit_channel(channel)
-      find(".c-navbar__ai-summary-btn").click
+      channel_page.click_navbar_action("ai-summary")
 
       expect(page).to have_css(".chat-channel-summary-panel")
       expect(page).to have_css(".chat-channel-summary-panel .generated-summary", text: summary)
@@ -129,7 +131,7 @@ RSpec.describe "Summarize a chat channel" do
       visit("/")
       chat_drawer.visit_channel(channel)
 
-      find(".chat-drawer .c-navbar__ai-summary-btn").click
+      channel_page.click_navbar_action("ai-summary")
 
       expect(page).to have_css(".chat-drawer.is-expanded")
       expect(page).to have_css(
@@ -150,12 +152,12 @@ RSpec.describe "Summarize a chat channel" do
 
     DiscourseAi::Completions::Llm.with_prepared_responses([summary]) do
       chat.visit_channel(channel)
-      find(".c-navbar__ai-summary-btn").click
+      channel_page.click_navbar_action("ai-summary")
       expect(page).to have_css(".chat-channel-summary-panel .generated-summary", text: summary)
 
       chat.visit_channel(other_channel)
       expect(page).to have_no_css(".chat-channel-summary-panel")
-      expect(page).to have_no_css(".c-navbar__ai-summary-btn.active")
+      expect(channel_page).to have_no_navbar_action("ai-summary")
 
       chat.visit_channel(channel)
       expect(page).to have_no_css(".chat-channel-summary-panel")

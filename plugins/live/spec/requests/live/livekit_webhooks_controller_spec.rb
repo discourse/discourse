@@ -18,6 +18,7 @@ RSpec.describe Live::LivekitWebhooksController do
 
   after do
     Live::ParticipantTracker.clear(room.id)
+    Live::ParticipantTracker.clear_ingresses(room.id)
     Discourse.redis.del(Live::Livekit::LAST_WEBHOOK_KEY)
   end
 
@@ -187,7 +188,7 @@ RSpec.describe Live::LivekitWebhooksController do
 
       it "rejects a body that does not match the signed hash" do
         signed_body = event_for.to_json
-        tampered_body = event_for(identity: "999").to_json
+        tampered_body = event_for(identity: (user.id + 1).to_s).to_json
 
         post "/live/livekit/webhook", params: tampered_body, headers: signed_headers(signed_body)
 
@@ -501,6 +502,141 @@ RSpec.describe Live::LivekitWebhooksController do
       post_webhook
 
       expect(response.status).to eq(404)
+    end
+
+    context "with OBS ingress events" do
+      before do
+        SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+        SiteSetting.live_screen_share_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+        SiteSetting.live_livekit_ingress_enabled = true
+        SiteSetting.live_livekit_ingress_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+        Live::ParticipantTracker.pin_transport!(room.id, "livekit")
+        Live::ParticipantTracker.add(room.id, user.id)
+        Live::ParticipantTracker.set_livekit_sid(room.id, user.id, "PA_human")
+        Live::ParticipantTracker.set_ingress(
+          room.id,
+          user.id,
+          ingress_id: "IN_1",
+          user_id: user.id,
+          input_type: "WHIP_INPUT",
+          mode: "whip_passthrough",
+          created_at: Time.now.to_f,
+          active: false,
+        )
+      end
+
+      it "handles ingress_started and ingress_ended in camelCase and snake_case" do
+        post_webhook(
+          {
+            "event" => "ingress_started",
+            "ingressInfo" => {
+              "ingressId" => "IN_1",
+              "roomName" => Live::Livekit.room_name(room),
+              "participantIdentity" => Live::Livekit.obs_identity(user.id),
+            },
+          },
+        )
+        expect(response.status).to eq(200)
+        expect(Live::ParticipantTracker.get_ingress(room.id, user.id)[:active]).to eq(true)
+        expect(Live::ParticipantTracker.get_metadata(room.id, user.id)[:is_screen_sharing]).to eq(
+          true,
+        )
+
+        Live::ParticipantTracker.clear_transport_pin(room.id)
+        post_webhook(
+          {
+            "event" => "ingress_ended",
+            "ingress_info" => {
+              "ingress_id" => "IN_1",
+              "room_name" => Live::Livekit.room_name(room),
+              "participant_identity" => Live::Livekit.obs_identity(user.id),
+            },
+          },
+        )
+        expect(response.status).to eq(200)
+        expect(Live::ParticipantTracker.get_ingress(room.id, user.id)[:active]).to eq(false)
+        expect(Live::ParticipantTracker.get_metadata(room.id, user.id)[:is_screen_sharing]).to eq(
+          false,
+        )
+      end
+
+      it "does not overwrite human livekit_sid or expire human presence on obs participant events" do
+        post_webhook(
+          event_for(
+            event: "participant_joined",
+            identity: Live::Livekit.obs_identity(user.id),
+            sid: "PA_obs",
+          ),
+        )
+        expect(response.status).to eq(200)
+        expect(Live::ParticipantTracker.livekit_sid(room.id, user.id)).to eq("PA_human")
+
+        post_webhook(
+          event_for(
+            event: "participant_left",
+            identity: Live::Livekit.obs_identity(user.id),
+            sid: "PA_obs",
+          ),
+        )
+        expect(response.status).to eq(200)
+        expect(Live::ParticipantTracker.user_ids(room.id)).to include(user.id)
+      end
+
+      it "expels an unauthorized obs participant join" do
+        SiteSetting.live_livekit_ingress_allowed_groups = ""
+        delete_stub =
+          stub_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress",
+          ).to_return(status: 200, body: "{}")
+        expel_stub =
+          stub_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+          ).with(
+            body: {
+              identity: Live::Livekit.obs_identity(user.id),
+              room: Live::Livekit.room_name(room),
+            }.to_json,
+          ).to_return(status: 200, body: "{}")
+
+        post_webhook(
+          event_for(
+            event: "participant_joined",
+            identity: Live::Livekit.obs_identity(user.id),
+            sid: "PA_obs",
+          ),
+        )
+
+        expect(response.status).to eq(200)
+        expect(delete_stub).to have_been_requested.once
+        expect(expel_stub).to have_been_requested.once
+      end
+
+      it "ignores an obs participant_joined webhook for another site's room prefix" do
+        Live::ParticipantTracker.clear_ingresses(room.id)
+        SiteSetting.live_livekit_ingress_enabled = false
+        delete_stub =
+          stub_request(:post, "https://livekit.example.com/twirp/livekit.Ingress/DeleteIngress")
+        expel_stub =
+          stub_request(
+            :post,
+            "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+          )
+
+        post_webhook(
+          event_for(
+            event: "participant_joined",
+            room_name: "othersite-r#{room.id}",
+            identity: Live::Livekit.obs_identity(user.id),
+            sid: "PA_obs_foreign",
+          ),
+        )
+
+        expect(response.status).to eq(200)
+        expect(delete_stub).not_to have_been_requested
+        expect(expel_stub).not_to have_been_requested
+      end
     end
   end
 end

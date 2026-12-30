@@ -1,29 +1,14 @@
 import {
   getComponentTemplate,
   hasInternalComponentManager,
-  setComponentTemplate,
 } from "@glimmer/manager";
-import templateOnly from "@ember/component/template-only";
-import deprecated from "discourse/lib/deprecated";
 
 let _connectorCache;
-let _extraConnectorClasses = {};
 let _extraConnectorComponents = {};
 let debugOutletCallback;
 
-export function resetExtraClasses() {
-  _extraConnectorClasses = {};
+export function resetExtraComponents() {
   _extraConnectorComponents = {};
-}
-
-// Note: In plugins, define a class by path and it will be wired up automatically
-// eg: discourse/connectors/<OUTLET NAME>/<CONNECTOR NAME>
-export function extraConnectorClass(name, obj) {
-  deprecated(
-    "Defining connector classes via registerConnectorClass is deprecated. See https://meta.discourse.org/t/32727 for more modern patterns.",
-    { id: "discourse.register-connector-class-legacy" }
-  );
-  _extraConnectorClasses[name] = obj;
 }
 
 export function extraConnectorComponent(outletName, klass) {
@@ -43,37 +28,10 @@ export function extraConnectorComponent(outletName, klass) {
 }
 
 const OUTLET_REGEX =
-  /^discourse(\/[^\/]+)*?(?<template>\/templates)?\/connectors\/(?<outlet>[^\/]+)\/(?<name>[^\/\.]+)$/;
-
-function findOutlets(keys, callback) {
-  return keys.forEach((res) => {
-    const match = res.match(OUTLET_REGEX);
-    if (match) {
-      callback({
-        outletName: match.groups.outlet,
-        connectorName: match.groups.name,
-        moduleName: res,
-        isTemplate: !!match.groups.template,
-      });
-    }
-  });
-}
+  /^discourse(\/[^\/]+)*?\/connectors\/(?<outlet>[^\/]+)\/(?<name>[^\/\.]+)$/;
 
 export function clearCache() {
   _connectorCache = null;
-}
-
-/**
- * Sets component template, ignoring errors if it's already set to the same template
- */
-function safeSetComponentTemplate(template, component) {
-  try {
-    setComponentTemplate(template, component);
-  } catch (e) {
-    if (getComponentTemplate(component) !== template) {
-      throw e;
-    }
-  }
 }
 
 /**
@@ -86,7 +44,6 @@ export function expireConnectorCache() {
 
 class ConnectorInfo {
   #componentClass;
-  #templateOnly;
 
   constructor(outletName, connectorName) {
     this.outletName = outletName;
@@ -97,99 +54,42 @@ class ConnectorInfo {
     return (this.#componentClass ??= this.#buildComponentClass());
   }
 
-  get templateOnly() {
-    return (this.#templateOnly ??= this.#buildTemplateOnlyClass());
-  }
-
-  get classicClassNames() {
-    return `${this.outletName}-outlet ${this.connectorName}`;
-  }
-
   get connectorClass() {
-    if (this.classModule) {
-      return this.classModule;
-    } else if (this.classModuleName) {
-      return require(this.classModuleName).default;
-    } else {
-      return _extraConnectorClasses[`${this.outletName}/${this.connectorName}`];
-    }
-  }
-
-  get template() {
-    if (this.templateModule) {
-      return require(this.templateModule).default;
-    }
+    return this.classModule ?? require(this.moduleName).default;
   }
 
   get humanReadableName() {
-    return `${this.outletName}/${this.connectorName} (${
-      this.classModuleName || this.templateModule
-    })`;
+    return `${this.outletName}/${this.connectorName} (${this.moduleName})`;
   }
 
   #buildComponentClass() {
     const klass = this.connectorClass;
+
     if (klass && hasInternalComponentManager(klass)) {
-      if (this.template) {
-        safeSetComponentTemplate(this.template, klass);
-      }
-      this.#warnUnusableHooks();
       return klass;
-    } else {
-      return false;
     }
-  }
 
-  #buildTemplateOnlyClass() {
-    const component = templateOnly();
-    setComponentTemplate(this.template, component);
-    this.#warnUnusableHooks();
-    return component;
-  }
-
-  #warnUnusableHooks() {
-    for (const methodName of [
-      "actions",
-      "setupComponent",
-      "teardownComponent",
-    ]) {
-      if (this.connectorClass?.[methodName]) {
-        deprecated(
-          `actions, setupComponent and teardownComponent hooks cannot be used with Glimmer plugin outlets. Define a component class instead. (${this.outletName}/${this.connectorName}).`,
-          { id: "discourse.plugin-outlet-classic-hooks" }
-        );
-      }
-    }
+    // eslint-disable-next-line no-console
+    console.error(
+      `The connector ${this.humanReadableName} does not export a component, so it was not rendered.`
+    );
+    return false;
   }
 }
 
 function buildConnectorCache() {
   _connectorCache = {};
 
-  const outletsByModuleName = {};
-  findOutlets(
-    Object.keys(require.entries),
-    ({ outletName, connectorName, moduleName, isTemplate }) => {
-      let key = isTemplate
-        ? moduleName.replace("/templates/", "/")
-        : moduleName;
+  for (const moduleName of Object.keys(require.entries)) {
+    const match = moduleName.match(OUTLET_REGEX);
 
-      let info = (outletsByModuleName[key] ??= new ConnectorInfo(
-        outletName,
-        connectorName
-      ));
+    if (match) {
+      const info = new ConnectorInfo(match.groups.outlet, match.groups.name);
+      info.moduleName = moduleName;
 
-      if (isTemplate) {
-        info.templateModule = moduleName;
-      } else {
-        info.classModuleName = moduleName;
-      }
+      _connectorCache[info.outletName] ??= [];
+      _connectorCache[info.outletName].push(info);
     }
-  );
-
-  for (const info of Object.values(outletsByModuleName)) {
-    _connectorCache[info.outletName] ??= [];
-    _connectorCache[info.outletName].push(info);
   }
 
   for (const [outletName, components] of Object.entries(
@@ -234,8 +134,9 @@ export function renderedConnectorsFor(
 ) {
   return connectorsFor(outletName, args, options).filter((con) => {
     return (
-      !con.connectorClass?.shouldRender ||
-      con.connectorClass?.shouldRender(args, context, owner)
+      con.componentClass &&
+      (!con.connectorClass?.shouldRender ||
+        con.connectorClass.shouldRender(args, context, owner))
     );
   });
 }

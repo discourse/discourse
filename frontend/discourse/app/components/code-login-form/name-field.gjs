@@ -12,6 +12,12 @@ export default class CodeLoginNameField extends Component {
     );
   }
 
+  get label() {
+    return this.args.required
+      ? i18n("user.name.title")
+      : i18n("user.name.title_optional");
+  }
+
   get instructions() {
     return this.args.required
       ? i18n("user.name.instructions_required")
@@ -21,7 +27,7 @@ export default class CodeLoginNameField extends Component {
   <template>
     <div class="code-login-form__name-field">
       <label for="code-login-name">
-        {{i18n "user.name.title"}}
+        {{this.label}}
       </label>
       <input
         aria-describedby="code-login-name-instructions code-login-name-error"

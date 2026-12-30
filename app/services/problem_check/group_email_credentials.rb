@@ -33,7 +33,7 @@ class ProblemCheck::GroupEmailCredentials < ProblemCheck
   private
 
   def translation_data(group)
-    { group_name: group.name, group_full_name: group.full_name }
+    { group_name: group.name, group_full_name: ERB::Util.html_escape(group.full_name) }
   end
 
   def try_validate(group, &blk)

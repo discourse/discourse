@@ -1,18 +1,19 @@
 import { setOwner } from "@ember/owner";
 import getURL from "discourse/lib/get-url";
 import CommonCommunitySection from "discourse/lib/sidebar/common/community-section/section";
-import { ADMIN_PANEL, USER_NAV_PANEL } from "discourse/lib/sidebar/panels";
+import { ADMIN_PANEL } from "discourse/lib/sidebar/panels";
 import {
   getCustomCategoryLockIcon,
   getCustomCategorySectionLinkPrefix,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
 import PMTagSectionLink from "discourse/lib/sidebar/user/tags-section/pm-tag-section-link";
-import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
 import { defaultHomepage } from "discourse/lib/utilities";
 import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
+import { collectUserItems } from "discourse/static/command-center/providers/user-navigation";
 import {
   buildTagUrl,
+  normalizeUrl,
   sanitizeCommandUrl,
 } from "discourse/static/command-center/url-utils";
 import I18n, { i18n } from "discourse-i18n";
@@ -30,25 +31,22 @@ const TOP_MENU_ICONS = {
   read: "check",
 };
 
+const TOP_MENU_SHORTCUTS = {
+  latest: "g l",
+  new: "g n",
+  unread: "g u",
+  unseen: "g y",
+  categories: "g c",
+  top: "g t",
+  bookmarks: "g b",
+};
+
 const PRIMARY_TOP_MENU_ORDER = ["latest", "new", "categories"];
 const PRIMARY_TOP_MENU_SET = new Set(PRIMARY_TOP_MENU_ORDER);
 
 function lookupTranslation(key) {
   const value = I18n.findTranslationWithFallback(key, {});
   return typeof value === "string" ? value : null;
-}
-
-function normalizeUrl(url) {
-  if (!url) {
-    return null;
-  }
-
-  const trimmed = url.trim();
-  if (trimmed === "/") {
-    return "/";
-  }
-
-  return trimmed.replace(/\/+$/, "");
 }
 
 function resolveLinkUrl(link, router) {
@@ -116,7 +114,7 @@ function collectPanelSectionItems(
   }
 }
 
-function addPanelLink(link, sectionTitle, router, items) {
+function addPanelLink(link, sectionTitle, router, items, { currentUser } = {}) {
   if (!link || link.shouldDisplay === false) {
     return;
   }
@@ -139,10 +137,14 @@ function addPanelLink(link, sectionTitle, router, items) {
     ...(link.keywords?.navigation || []),
   ].filter(Boolean);
 
+  const reviewCount =
+    link.name === "review" && currentUser?.reviewable_count > 0
+      ? currentUser.reviewable_count
+      : undefined;
+
   items.push({
     id: `sidebar:${link.name || url}`,
     label: text,
-    subtitle: sectionTitle || undefined,
     icon:
       link.prefixType === "icon" || !link.prefixType
         ? link.prefixValue || "arrow-right"
@@ -150,19 +152,19 @@ function addPanelLink(link, sectionTitle, router, items) {
     url,
     group: "navigation",
     modes: ["default"],
+    ...(reviewCount ? { badgeCount: reviewCount, badgeHighlight: true } : {}),
     keywords,
   });
 }
 
 function collectCoreDiscoveryItems(context) {
   const { currentUser, router, site, siteSettings } = context;
-  const discoverySubtitle = i18n("command_center.subtitles.discovery");
   const items = [
     {
       id: "nav:home",
       label: i18n("home"),
-      subtitle: discoverySubtitle,
       icon: "house",
+      shortcut: "g h",
       url: getURL("/"),
       group: "navigation",
       modes: ["default"],
@@ -241,11 +243,12 @@ function collectCoreDiscoveryItems(context) {
     const helpText = lookupTranslation(helpKey);
     const isPrimary = PRIMARY_TOP_MENU_SET.has(filterType);
 
+    const shortcut = TOP_MENU_SHORTCUTS[filterType];
     const item = {
       id: `nav:${filterType}`,
       label,
-      subtitle: discoverySubtitle,
       icon: TOP_MENU_ICONS[filterType] || "list",
+      ...(shortcut ? { shortcut } : {}),
       url,
       group: "navigation",
       modes: ["default"],
@@ -311,9 +314,6 @@ function collectCoreDiscoveryItems(context) {
           items.push({
             id: `nav:extra:${navItem.name || url}`,
             label,
-            subtitle: context.category
-              ? `${discoverySubtitle} · ${context.category.name}`
-              : discoverySubtitle,
             icon: "arrow-right",
             url,
             group: "navigation",
@@ -362,9 +362,6 @@ function collectCoreDiscoveryItems(context) {
           items.push({
             id: `nav:extra:${descriptor.name || url}`,
             label,
-            subtitle: context.category
-              ? `${discoverySubtitle} · ${context.category.name}`
-              : discoverySubtitle,
             icon: "arrow-right",
             url,
             group: "navigation",
@@ -390,7 +387,6 @@ function collectCoreDiscoveryItems(context) {
       items.push({
         id: "nav:tags",
         label: tagsLabel,
-        subtitle: discoverySubtitle,
         icon: "tags",
         url,
         group: "navigation",
@@ -427,7 +423,7 @@ function collectSidebarSectionItems(context) {
         instance.teardown?.();
 
         for (const link of allLinks) {
-          addPanelLink(link, sectionData.title, router, items);
+          addPanelLink(link, sectionData.title, router, items, { currentUser });
         }
       } catch {
         // Ignore if community section cannot be constructed in current state.
@@ -452,7 +448,7 @@ function collectSidebarSectionItems(context) {
 
   const panels = sidebarState?.panels || [];
   for (const panel of panels) {
-    if (panel.key === ADMIN_PANEL || panel.key === USER_NAV_PANEL) {
+    if (panel.key === ADMIN_PANEL) {
       continue;
     }
 
@@ -477,7 +473,7 @@ function collectSidebarSectionItems(context) {
   return items;
 }
 
-function buildCategoryPrefix(category, parentCategory, context) {
+export function buildCategoryPrefix(category, parentCategory, context) {
   const customPrefix = getCustomCategorySectionLinkPrefix(category.id);
   const prefixBadge = category.read_restricted
     ? getCustomCategoryLockIcon() || "category.restricted"
@@ -532,40 +528,40 @@ function buildCategoryPrefix(category, parentCategory, context) {
   return {};
 }
 
+export function buildCategoryItemBase(category, categoriesById, context) {
+  const parentCategory =
+    category.parentCategory ||
+    (category.parent_category_id != null
+      ? categoriesById.get(category.parent_category_id)
+      : null);
+
+  return {
+    label: category.name,
+    subtitle: parentCategory?.name || i18n("command_center.subtitles.category"),
+    icon: "hashtag",
+    color: category.color,
+    ...buildCategoryPrefix(category, parentCategory, context),
+    keywords: [category.slug, parentCategory?.name, "category"].filter(Boolean),
+  };
+}
+
 function collectCategoryItems(context) {
-  const { site } = context;
-  const categories = site?.categories || [];
+  const categories = context.site?.categories || [];
   const categoriesById = new Map(
     categories
       .filter((category) => category?.id != null)
       .map((category) => [category.id, category])
   );
 
-  return categories.map((category) => {
-    const parentCategory =
-      category.parentCategory ||
-      (category.parent_category_id != null
-        ? categoriesById.get(category.parent_category_id)
-        : null);
-
-    return {
-      id: `category:${category.id}`,
-      label: category.name,
-      subtitle:
-        parentCategory?.name || i18n("command_center.subtitles.category"),
-      icon: "hashtag",
-      color: category.color,
-      ...buildCategoryPrefix(category, parentCategory, context),
-      url:
-        sanitizeCommandUrl(category.url) ||
-        getURL(`/c/${category.slug}/${category.id}`),
-      group: "categories",
-      modes: ["default", "entities"],
-      keywords: [category.slug, parentCategory?.name, "category"].filter(
-        Boolean
-      ),
-    };
-  });
+  return categories.map((category) => ({
+    id: `category:${category.id}`,
+    ...buildCategoryItemBase(category, categoriesById, context),
+    url:
+      sanitizeCommandUrl(category.url) ||
+      getURL(`/c/${category.slug}/${category.id}`),
+    group: "categories",
+    modes: ["default", "entities"],
+  }));
 }
 
 function collectTagItems(context) {
@@ -637,6 +633,15 @@ export const navigationProvider = {
 
       const existing = itemsByUrl.get(normalized);
       if (existing) {
+        if (!existing.shortcut && item.shortcut) {
+          existing.shortcut = item.shortcut;
+        }
+        if (!existing.badgeCount && item.badgeCount) {
+          existing.badgeCount = item.badgeCount;
+          if (item.badgeHighlight) {
+            existing.badgeHighlight = true;
+          }
+        }
         const extraKeywords = [
           item.label,
           ...(Array.isArray(item.keywords)
@@ -668,24 +673,7 @@ export const navigationProvider = {
 
     collectCoreDiscoveryItems(context).forEach(addUniqueNav);
     collectSidebarSectionItems(context).forEach(addUniqueNav);
-
-    if (context.currentUser) {
-      for (const link of getUserNavLinksForUser(
-        context.owner,
-        context.currentUser
-      )) {
-        addUniqueNav({
-          id: link.id,
-          label: link.label,
-          subtitle: link.sectionTitle || i18n("command_center.groups.user"),
-          icon: link.icon || "user",
-          url: link.url,
-          group: "user",
-          modes: ["default"],
-          keywords: link.keywords,
-        });
-      }
-    }
+    collectUserItems(context).forEach(addUniqueNav);
 
     return [
       ...navItems,

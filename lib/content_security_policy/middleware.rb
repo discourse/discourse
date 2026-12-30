@@ -9,8 +9,9 @@ class ContentSecurityPolicy
 
     def call(env)
       request = Rack::Request.new(env)
-      _, headers, _ = response = @app.call(env)
+      _, headers, body = response = @app.call(env)
 
+      ContentSecurityPolicy.sandbox!(headers, file: body.respond_to?(:to_path))
       return response if headers["Content-Security-Policy"].present?
       return response unless html_response?(headers)
 

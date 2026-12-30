@@ -11,14 +11,13 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::CLOSE_TOPIC) d
 
   script do |context, fields|
     message = fields.dig("message", "value")
-    username = fields.dig("user", "value") || Discourse.system_user.username
+    user = utils.resolve_actor(fields["user"])
+    next unless user
 
     topic_id = fields.dig("topic", "value") || context.dig("topic", "id")
     next unless topic_id
     next unless topic = Topic.find_by(id: topic_id)
 
-    user = User.find_by_username(username)
-    next unless user
     next unless Guardian.new(user).can_moderate?(topic)
 
     topic.update_status("closed", true, user)

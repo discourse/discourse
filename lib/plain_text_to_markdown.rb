@@ -165,8 +165,7 @@ class PlainTextToMarkdown
       escaped = Regexp.escape(url)
       text.gsub!(
         Regexp.new(%Q|#{escaped}\s*[#{BEFORE}]?#{escaped}[#{AFTER}]?|, Regexp::IGNORECASE),
-        url,
-      )
+      ) { url }
     end
 
     text
@@ -188,12 +187,12 @@ class PlainTextToMarkdown
 
     hoisted = urls.index_by { |url| SecureRandom.hex }
 
-    hoisted.each { |h, url| text.gsub!(url, h) }
+    hoisted.each { |h, url| text.gsub!(url) { h } }
 
     text.gsub!(/[\\`*_{}\[\]()#+\-.!~]/) { |c| "\\#{c}" }
     text = CGI.escapeHTML(text)
 
-    hoisted.each { |h, url| text.gsub!(h, url) }
+    hoisted.each { |h, url| text.gsub!(h) { url } }
 
     text
   end

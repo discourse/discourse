@@ -45,6 +45,18 @@ RSpec.describe AdminDashboard::Reports::Registry do
   describe ".providers" do
     before { DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin) }
 
+    it "uses the current provider class after a code reload" do
+      Rails.application.config.stubs(:enable_reloading).returns(true)
+      replacement =
+        Class.new(AdminDashboard::Reports::SourceProvider) { def self.source_name = "fake_source" }
+
+      stub_const(AdminDashboard::Reports, :ExampleProvider, fake_provider) do
+        stub_const(AdminDashboard::Reports, :ExampleProvider, replacement) do
+          expect(described_class.provider_for("fake_source")).to eq(replacement)
+        end
+      end
+    end
+
     it "combines core providers and plugin-registered providers" do
       expect(described_class.providers).to include(fake_provider)
       described_class::CORE_PROVIDERS.each { |p| expect(described_class.providers).to include(p) }

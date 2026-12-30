@@ -16,12 +16,17 @@
 # of the username and datetime of the message.
 module Chat
   class TranscriptService
+    MAX_EXPANDED_THREAD_REPLIES = 20
     CHAINED_ATTR = "chained=\"true\""
     MULTIQUOTE_ATTR = "multiQuote=\"true\""
     NO_LINK_ATTR = "noLink=\"true\""
 
     # Keep in sync with frontend/discourse-markdown-it/src/features/bbcode-block.js
     QUOTATION_MARKS = ["\"\"", "''", "«»", "“”", "””", "‘’", "„“", "‚’", "‹›"].freeze
+
+    # A [chat] tag only counts alone on its line, an [excerpt] one also counts
+    # in lists and quotes, and when closed on the same line.
+    ESCAPED_TAGS = %r{^[ \t]*\K\[/?chat(?![-\w])(?=.*\][[:space:]]*$)|\[/?excerpt(?![-\w])}i
 
     class TranscriptBBCode
       attr_reader :channel,
@@ -31,7 +36,8 @@ module Chat
                   :no_link,
                   :include_reactions,
                   :thread_id,
-                  :thread_ranges
+                  :thread_ranges,
+                  :nested_transcripts
 
       def initialize(
         channel: nil,
@@ -42,7 +48,8 @@ module Chat
         no_link: false,
         include_reactions: false,
         thread_id: nil,
-        thread_ranges: {}
+        thread_ranges: {},
+        nested_transcripts: false
       )
         @channel = channel
         @channel_id = channel&.id || channel_id
@@ -55,6 +62,7 @@ module Chat
         @message_data = []
         @threads_markdown = {}
         @thread_id = thread_id
+        @nested_transcripts = nested_transcripts
       end
 
       def add(message:, reactions: nil)
@@ -98,7 +106,7 @@ module Chat
       def render_messages
         @message_data
           .map do |msg_data|
-            rendered_message = msg_data[:message].to_markdown
+            rendered_message = message_markdown(msg_data[:message])
 
             if msg_data[:message].thread_id.present?
               thread_data = @threads_markdown[msg_data[:message].thread_id]
@@ -113,6 +121,14 @@ module Chat
             end
           end
           .join("\n\n")
+      end
+
+      def message_markdown(message)
+        markdown = message.to_markdown
+        return markdown if nested_transcripts
+
+        # markdown-it breaks lines on \r too
+        markdown.gsub(/\r\n?/, "\n").gsub(ESCAPED_TAGS) { "\\#{it}" }
       end
 
       def reactions_attr
@@ -152,6 +168,9 @@ module Chat
       end
 
       def serialize_attr(name, value)
+        # The opening tag's line must stay whole and must not start a table
+        value = value.squish.tr("|", "¦")
+
         QUOTATION_MARKS.each do |pair|
           open, close = pair.chars
           next if value.include?(open) || value.include?(close)
@@ -180,16 +199,23 @@ module Chat
 
       previous_message = nil
       rendered_markdown = []
-      rendered_thread_markdown = []
+      omitted_replies_count = 0
       threading_enabled = @channel.threading_enabled?
       thread_id = threading_enabled ? messages.first.thread_id : nil
       thread = Chat::Thread.find_by(id: thread_id) if thread_id.present? && threading_enabled
 
       # We are getting only the OP of the thread, let's expand it to
-      # include all the replies for the thread.
-      if !@opts[:no_thread_expansion] && messages.count == 1 &&
+      # include the first replies for the thread.
+      if @opts[:expand_thread] && messages.count == 1 &&
            thread&.original_message_id == messages.first.id
-        @messages = [messages.first] + messages.first.thread.replies
+        replies =
+          thread
+            .replies
+            .reorder(:id)
+            .limit(MAX_EXPANDED_THREAD_REPLIES)
+            .sort_by { |reply| [reply.created_at, reply.id] }
+        omitted_replies_count = thread.replies.count - replies.size
+        @messages = [messages.first] + replies
       end
 
       all_messages_same_user = messages.map(&:user_id).uniq.count == 1
@@ -204,6 +230,7 @@ module Chat
           thread_id: thread_id,
           thread_ranges: @thread_ranges,
           include_reactions: @opts[:include_reactions],
+          nested_transcripts: @opts[:nested_transcripts],
         )
 
       (threading_enabled ? group_messages(messages) : messages).each do |message_data|
@@ -227,6 +254,7 @@ module Chat
               thread_id: thread_id,
               thread_ranges: @thread_ranges,
               include_reactions: @opts[:include_reactions],
+              nested_transcripts: @opts[:nested_transcripts],
             )
         end
 
@@ -239,9 +267,10 @@ module Chat
         previous_message = message
         next if !threading_enabled
 
+        rendered_thread_markdown = []
+
         if message_data.length > 1
           previous_thread_message = nil
-          rendered_thread_markdown.clear
 
           thread_bbcode_tag =
             TranscriptBBCode.new(
@@ -249,6 +278,7 @@ module Chat
               chained: !all_messages_same_user,
               no_link: @opts[:no_link],
               include_reactions: @opts[:include_reactions],
+              nested_transcripts: @opts[:nested_transcripts],
             )
 
           message_data[1..].each do |thread_message|
@@ -262,6 +292,7 @@ module Chat
                   chained: !all_messages_same_user,
                   no_link: @opts[:no_link],
                   include_reactions: @opts[:include_reactions],
+                  nested_transcripts: @opts[:nested_transcripts],
                 )
             end
 
@@ -276,6 +307,14 @@ module Chat
             previous_thread_message = thread_message
           end
           rendered_thread_markdown << thread_bbcode_tag.render
+
+          if omitted_replies_count > 0
+            rendered_thread_markdown << I18n.t(
+              "chat.transcript.more_replies",
+              count: omitted_replies_count,
+              url: thread.relative_url,
+            )
+          end
         end
         thread_id = message_data.first.thread_id
         if thread_id.present?

@@ -21,7 +21,6 @@ module DiscourseAi
 
       def perform!(content, task: nil)
         headers = { "Referer" => referer, "Content-Type" => "application/json" }
-        url = "#{embedding_url}\?key\=#{api_key}"
         body = { content: { parts: [{ text: content }] } }
         if task.present?
           body[:taskType] = TASK_TYPES.fetch(task.to_sym) do
@@ -32,10 +31,16 @@ module DiscourseAi
           body.merge!({ embedding_config: { output_dimensionality: @dimensions } })
         end
 
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
-        response = conn.post(url, body.to_json, headers)
+        uri = URI(embedding_url)
+        uri.query = [uri.query.presence, URI.encode_www_form({ key: api_key })].compact.join("&")
+        response =
+          FinalDestination::HTTP.post(
+            uri,
+            JSON.generate(body),
+            headers.merge({ "Content-Type" => "application/json" }),
+          )
 
-        if response.status == 200
+        if response.code.to_i == 200
           JSON.parse(response.body, symbolize_names: true).dig(:embedding, :values)
         else
           raise EmbeddingInferenceError.from_response(

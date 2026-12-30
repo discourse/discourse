@@ -102,6 +102,8 @@ interface ExpectedCategoryFields {
   icon: string | null;
   emoji: string | null;
   description?: string | null;
+  description_mode?: "topic" | "simple";
+  simple_description?: string | null;
   description_text?: string | null;
   description_excerpt?: string | null;
   topic_url?: string | null;

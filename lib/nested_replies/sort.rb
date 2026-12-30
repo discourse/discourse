@@ -21,8 +21,15 @@ module NestedReplies
       end
     end
 
+    def self.sql_join_clause(algorithm, posts_table: "posts")
+      raise ArgumentError, "Invalid sort algorithm: #{algorithm}" unless valid?(algorithm)
+
+      algorithm == "hot" ? hot_score_join_sql(posts_table: posts_table) : ""
+    end
+
     def self.apply(scope, algorithm)
-      scope = scope.joins(hot_score_join_sql) if algorithm == "hot"
+      join_sql = sql_join_clause(algorithm)
+      scope = scope.joins(join_sql) if join_sql.present?
       scope.order(Arel.sql(sql_order_expression(algorithm)))
     end
 

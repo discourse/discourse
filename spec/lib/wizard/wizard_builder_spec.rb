@@ -56,19 +56,16 @@ RSpec.describe Wizard::Builder do
     it "sets the default privacy field values" do
       SiteSetting.login_required = true
       SiteSetting.invite_only = false
-      SiteSetting.must_approve_users = true
 
       fields = setup_step.fields
       login_required_field = fields[2]
       invite_only_field = fields[3]
-      must_approve_users_field = fields[4]
 
       expect(login_required_field.id).to eq("login_required")
       expect(login_required_field.value).to eq("private")
       expect(invite_only_field.id).to eq("invite_only")
       expect(invite_only_field.value).to eq("sign_up")
-      expect(must_approve_users_field.id).to eq("must_approve_users")
-      expect(must_approve_users_field.value).to eq("yes")
+      expect(fields.map(&:id)).to eq(%w[title default_locale login_required invite_only])
     end
   end
 end

@@ -5,6 +5,9 @@ class Blog::BlogTheme::Create
   include Service::Base
 
   params(base_class: Blog::BlogTheme::AttributesContract) do
+    # The draft this one was started from, whose files it keeps using.
+    attribute :assets_from, :string
+
     validate :templates_compile
 
     private
@@ -20,8 +23,13 @@ class Blog::BlogTheme::Create
     end
   end
 
-  # Provenance of a Git import, set by ImportRepository rather than by request params.
-  options { attribute :source }
+  # Provenance and files of an import, set by the import services rather than by
+  # request params.
+
+  options do
+    attribute :source
+    attribute :assets
+  end
 
   policy :can_manage_themes
   policy :custom_themes_allowed, class_name: Blog::BlogTheme::Policy::CustomThemesAllowed
@@ -41,7 +49,11 @@ class Blog::BlogTheme::Create
   end
 
   def create_theme(params:, options:)
-    Blog::BlogTheme.create(params.theme_attributes, source: options.source)
+    Blog::BlogTheme.create(
+      params.theme_attributes,
+      source: options.source,
+      assets: options.assets || Blog::BlogTheme.assets_of(params.assets_from),
+    )
   end
 
   def log_save(guardian:, theme:)

@@ -344,7 +344,6 @@ vi:
   removed_direct_reply_full_quotes: "Đã tự động xóa trích dẫn của toàn bộ tút trước đó."
   watched_words_auto_tag: "Chủ đề được gắn thẻ tự động"
   create_pm_on_existing_topic: "Xin lỗi, bạn không thể tạo PM về một chủ đề hiện có."
-  slow_mode_enabled: "Chủ đề này đang ở chế độ chậm."
   just_posted_that: "rất giống với những gì bạn đã viết gần đây"
   invalid_characters: "chứa các kí tự không hợp lệ"
   is_invalid: "có vẻ không rõ ràng, nó là một câu hoàn chỉnh?"
@@ -538,8 +537,6 @@ vi:
     invalid_date: "Ngày không đúng định dạng, hãy sử dụng YYYY-MM-DD"
   category:
     topic_prefix: "Giới thiệu chuyên mục %{category}"
-    replace_paragraph: "(Thay thế đoạn đầu tiên này bằng một mô tả ngắn gọn về chuyên mục mới của bạn. Hướng dẫn này sẽ xuất hiện trong vùng chọn danh mục, vì vậy hãy cố gắng giữ cho nó dưới 200 ký tự.)"
-    post_template: "%{replace_paragraph}\n\nSử dụng những đoạn sau để viết mô tả dài, hướng dẫn sử dụng hoặc điều luật sử dụng:\n\n- Mục đích sử dụng của category này là gì?\n\n- Category này khác với những cái khác như thế nào?\n\n- Những topic trong category này thường có nội dung gì?\n\n- Chúng ta có thể ghép với category khác không?\n"
     errors:
       not_found: "Không tìm thấy chuyên mục!"
       self_lockout: "Bạn sắp thay đổi quyền truy cập chuyên mục theo cách sẽ loại bỏ quyền truy cập của chính bạn. Bạn có chắc muốn tiếp tục?"
@@ -754,17 +751,8 @@ vi:
     title: "Đã cập nhật tùy chọn email!"
   unsubscribe:
     unsubscribe: "Bỏ theo dõi"
-    stop_watching_topic: "Ngừng giám sát chủ đề này, %{link}"
     unwatch_category: "Ngừng giám sát tất cả chủ đề trong %{category}"
     log_out: "Đăng Xuất"
-    digest_frequency:
-      never: "không bao giờ"
-      every_30_minutes: "mỗi 30 phút"
-      every_hour: "hàng giờ"
-      daily: "hàng ngày"
-      weekly: "hàng tuần"
-      every_month: "mỗi tháng"
-      every_six_months: "mỗi sáu tháng"
   user_api_key:
     deny: "Hủy"
     read: "đã đọc"

@@ -127,3 +127,8 @@ ko:
     ai_staff_action_logger:
       updated: "업데이트"
       removed: "제거됨"
+    concepts:
+      activity_report:
+        metrics:
+          views: "조회"
+          posts: "글"

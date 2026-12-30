@@ -36,12 +36,9 @@ module DiscourseAi
             headers["Authorization"] = "Bearer #{SiteSetting.ai_hugging_face_tei_reranker_api_key}"
           end
 
-          conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
-          response = conn.post("#{api_endpoint}/rerank", body, headers)
+          response = FinalDestination::HTTP.post(URI("#{api_endpoint}/rerank"), body, headers)
 
-          if response.status != 200
-            raise Net::HTTPBadResponse.new("Status: #{response.status}\n\n#{response.body}")
-          end
+          raise Net::HTTPBadResponse.new("HTTP #{response.code}") if response.code.to_i != 200
 
           JSON.parse(response.body, symbolize_names: true)
         end
@@ -55,7 +52,7 @@ module DiscourseAi
 
       def perform!(content, task: nil)
         response = request(content)
-        if response.status != 200
+        if response.code.to_i != 200
           raise EmbeddingInferenceError.from_response(
                   provider: EmbeddingDefinition::HUGGING_FACE,
                   response: response,
@@ -69,7 +66,7 @@ module DiscourseAi
 
       def do_request!(content)
         response = request(content)
-        raise Net::HTTPBadResponse.new(response.body.to_s) if response.status != 200
+        raise Net::HTTPBadResponse.new("HTTP #{response.code}") if response.code.to_i != 200
 
         response
       end
@@ -83,8 +80,7 @@ module DiscourseAi
           headers["Authorization"] = "Bearer #{key}"
         end
 
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
-        conn.post(endpoint, body, headers)
+        FinalDestination::HTTP.post(URI(endpoint), body, headers)
       end
     end
   end

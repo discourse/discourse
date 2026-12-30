@@ -29,6 +29,25 @@ describe Post do
 
             expect(post.reload.event).to be(nil)
           end
+
+          it "rejects the removal when the editor is not allowed to manage the event" do
+            post = create_post_with_event(user)
+            editor = Fabricate(:user, refresh_auto_groups: true)
+
+            revised =
+              PostRevisor.new(post, post.topic).revise!(
+                editor,
+                raw: "The event is over. Come back another day.",
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t(
+                "discourse_post_event.errors.models.event.acting_user_not_allowed_to_act_on_this_event",
+              ),
+            )
+            expect(post.reload.event).to be_present
+          end
         end
 
         context "when event is on going" do

@@ -39,6 +39,24 @@ describe "EmailOnFlaggedPost" do
     end.not_to change { Jobs::DiscourseAutomation::SendFlagEmail.jobs.length }
   end
 
+  it "matches configured usernames exactly, ignoring other usernames that contain them" do
+    configured = Fabricate(:user, username: "flag_target", email: "target@example.com")
+    Fabricate(:user, username: "flag_target_extra", email: "extra@example.com")
+    Fabricate(:user, username: "flag_targets", email: "targets@example.com")
+
+    automation.upsert_field!(
+      "recipients",
+      "users",
+      { value: ["Flag_Target", "MISSING_TARGET", recipient.email, recipient.email] },
+    )
+
+    result = PostActionCreator.spam(flagger, post)
+    expect(result.success).to eq(true)
+
+    emails = Jobs::DiscourseAutomation::SendFlagEmail.jobs.map { |job| job["args"].first["email"] }
+    expect(emails).to contain_exactly(configured.email, recipient.email)
+  end
+
   it "deduplicates email addresses" do
     automation.upsert_field!("recipients", "users", { value: [recipient.email, recipient.email] })
 

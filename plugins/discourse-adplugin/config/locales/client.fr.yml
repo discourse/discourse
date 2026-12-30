@@ -8,6 +8,12 @@ fr:
   js:
     adplugin:
       advertisement_label: "PUBLICITÉ"
+      gam_adunit: "Bloc d'annonces GAM"
+      gam_adunit_placeholder: "p. ex. /6355419/Travel/Europe/France/Paris"
+      gam_keywords: "Mots clés GAM"
+      gam_keywords_placeholder: "Séparés par des virgules, p. ex. voyage,europe"
+      gtm_taxonomy: "Taxonomie GTM"
+      gtm_taxonomy_placeholder: "p. ex. voyage/europe/france/paris"
   admin_js:
     admin:
       site_settings:
@@ -59,6 +65,9 @@ fr:
           tabs:
             ads: "Publicités"
             settings: "Paramètres"
+          above_site_header:
+            title: "Au-dessus de l'en-tête du site"
+            description: "Annonces à afficher en haut de la page, au-dessus de l'en-tête du site."
           topic_list_top:
             title: "Annonces de la liste des sujets"
             description: "Annonces à afficher en haut des pages de la liste des sujets"
@@ -78,6 +87,25 @@ fr:
             title: "Entre les racines imbriquées"
             description: "Publicités à afficher entre les réponses racines dans l'affichage des réponses imbriquées, après chaque groupe de N réponses racines."
         dfp_settings:
+          title: "DFP / GAM"
+          nav_title: "DFP / GAM"
+          description: "Définissez des blocs d'annonces GAM, des mots clés de ciblage et des taxonomies GTM pour chaque catégorie. Les catégories sans configuration utilisent les paramètres DFP globaux."
+          nav_description: "Blocs d'annonces GAM, mots clés et taxonomies GTM par catégorie."
           category: "Catégorie"
+          category_description: "Sélectionnez la catégorie qui utilisera cette configuration. Les sous-catégories nécessitent leur propre configuration."
+          gam_adunit_description: "Chemin complet du bloc d'annonces Google Ad Manager. Laissez vide pour utiliser le bloc d'annonces global."
+          gam_keywords_description: "Valeurs de ciblage, séparées par des virgules, envoyées avec les demandes d'annonces pour cette catégorie."
+          gtm_taxonomy_description: "Métadonnées facultatives pour les intégrations de thème. Leur envoi à Google Tag Manager nécessite un composant de thème."
+          add: "Ajouter une configuration de catégorie"
+          back: "Configurations des catégories"
+          new_title: "Ajouter une configuration de catégorie"
+          edit_title: "Modifier la configuration de la catégorie"
+          edit: "Modifier la configuration de la catégorie"
+          delete: "Supprimer la configuration de la catégorie"
+          confirm_delete: "Voulez-vous vraiment supprimer cette configuration de catégorie ?"
+          empty: "Aucune configuration GAM propre à une catégorie n'a encore été ajoutée."
           not_set: "Non défini"
+          unknown_category: "Catégorie inconnue"
           save: "Enregistrer"
+          save_success: "Configuration de la catégorie enregistrée."
+          delete_success: "Configuration de la catégorie supprimée."

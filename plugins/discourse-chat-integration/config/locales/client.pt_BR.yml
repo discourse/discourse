@@ -14,8 +14,40 @@ pt_BR:
     chat_integration:
       menu_title: "Integrações de chat"
       settings: "Configurações"
+      nav:
+        providers: "Provedores"
+        providers_description: "Configurar integrações com provedores de chat"
+      add_provider: "Adicionar provedor"
+      view_provider_settings: "Visualizar configurações do provedor"
       more_providers: "Mais"
+      confirm_setup_provider: "Tem certeza de que deseja ativar o provedor %{provider}? Ele pode ser desativado depois na aba Configurações."
+      setup_provider_modal:
+        title: "Configurar provedor %{provider}"
+        setup_instructions: "Forneça os seguintes detalhes para configurar o provedor %{provider}. %{additionalInstructions}"
+        confirm_setup: "Confirmar configuração"
+        success: "Provedor %{provider} configurado com sucesso"
+        slack:
+          instructions: "É necessário informar o token de acesso ou a URL do webhook de saída."
+          at_least_one_required: "Digite um token de acesso ou uma URL de webhook de saída."
+          access_token:
+            title: "Token de acesso"
+            description: "O token de acesso OAuth do bot do Slack"
+          outbound_webhook_url:
+            title: "URL do webhook de saída"
+            description: "A URL do webhook de saída do Slack"
+        telegram:
+          instructions: "O token de acesso será validado ao salvar."
+          access_token:
+            title: "Token de acesso"
+            description: "O token de acesso do bot do Telegram fornecido pelo BotFather"
+      empty_state:
+        title: "Conecte sua plataforma de chat"
+        body: "Envie notificações do Discourse para o chat da sua equipe. Escolha um provedor para começar."
       channels_title: "Canais"
+      channels_description: "Configure os canais do provedor %{provider}."
+      no_channels: "Nenhum canal foi configurado ainda."
+      channel_actions: "Ações do canal"
+      add_first_channel: "Adicione seu primeiro canal do %{provider}"
       channels_with_errors: "Alguns canais deste provedor falharam na última vez em que as mensagens foram enviadas. Clique no(s) ícone(s) de erro para saber mais."
       channel_exception: "Ocorreu um erro desconhecido última vez que uma mensagem foi enviada para este canal."
       group_mention_template: "Menções de: @%{name}"
@@ -23,6 +55,8 @@ pt_BR:
       choose_group: "(Fechar grupo)"
       all_categories: "(Todas as categorias)"
       all_tags: "(Todas as etiquetas)"
+      create_rule: "Criar regra"
+      add_channel: "Adicionar canal"
       delete_channel: "Excluir"
       test_channel: "Testar"
       edit_channel: "Editar"
@@ -30,11 +64,14 @@ pt_BR:
       test_modal:
         title: "Enviar uma mensagem de teste"
         topic: "Tópico"
+        send: "Enviar mensagem de teste"
         close: "Fechar"
         error: "Ocorreu um erro desconhecido durante o envio da mensagem. Verifique os logs do site para mais informações."
         success: "Mensagem enviada com sucesso"
       type:
         normal: Normal
+        group_message: Mensagem de grupo
+        group_mention: Menção de grupo
       filter:
         mute: 'Silenciar'
         follow: 'Apenas primeira postagem'
@@ -52,6 +89,9 @@ pt_BR:
         cancel: "Cancelar"
         provider: "Provedor"
       edit_rule_modal:
+        edit_title: Editar regra
+        create_title: Criar regra
+        save: Salvar regra
         cancel: Cancelar
         provider: Provedor
         type: Tipo
@@ -72,7 +112,11 @@ pt_BR:
           param:
             identifier:
               title: Canal
+              help: "Por exemplo, #channel ou @username"
           errors:
+            at_least_one_required: "Digite um token de acesso ou uma URL de webhook de saída."
+            invalid_webhook_url: "A URL do webhook de saída deve ser um link https://hooks.slack.com/services/... válido."
+            auth_error: "O token de autenticação fornecido é inválido"
             action_prohibited: "Este robô não tem permissão para postar naquele canal"
             channel_not_found: "O canal especificado não existe no Slack"
         telegram:
@@ -85,8 +129,12 @@ pt_BR:
               title: ID do chat
               help: Um número dado a você pelo robô, ou um identificador do canal de transmissão no formato @nome_do_canal
           errors:
+            access_token_required: "É necessário um token de acesso do bot."
+            webhook_setup_failed: "Não foi possível registrar o webhook no Telegram. Verifique o token e tente novamente."
             channel_not_found: "O canal especificado não existe no Telegram"
             forbidden: "O robô não tem permissão para postar neste canal"
+            invalid_api_base_url: "A configuração do site URL base da API do Telegram não é uma URL HTTPS válida."
+            api_base_url_blocked: "Os pedidos para a URL base da API do Telegram foram bloqueados. Hosts em redes privadas devem ser adicionados à configuração do site hosts internos permitidos."
         discord:
           title: "Discord"
           param:
@@ -95,6 +143,7 @@ pt_BR:
               help: "Um nome para descrever o canal. Não é usado para a conexão ao Discord."
             webhook_url:
               title: URL do webhook
+              help: A URL do webhook criada nas configurações do seu servidor do Discord deve estar no formato https://discord.com/api/webhooks/<webhook-id>/<webhook-token>
         guilded:
           title: "Guilded"
           param:
@@ -109,6 +158,7 @@ pt_BR:
           param:
             identifier:
               title: Canal
+              help: "Por exemplo, #channel ou @username"
           errors:
             channel_not_found: "O canal especificado não existe no Mattermost"
         matrix:
@@ -139,6 +189,7 @@ pt_BR:
           param:
             identifier:
               title: Canal
+              help: "Por exemplo, #channel ou @username"
           errors:
             invalid_channel: "Este canal não existe no Rocket Chat"
         gitter:
@@ -146,6 +197,7 @@ pt_BR:
           param:
             name:
               title: "Nome"
+              help: "O nome de uma sala do Gitter, por exemplo, gitterHQ/services"
             webhook_url:
               title: "URL do webhook"
               help: "A URL fornecida quando você cria uma nova integração em uma sala Gitter."
@@ -221,6 +273,12 @@ pt_BR:
             provider:
               label: Provedor
     discourse_workflows:
+      node_unavailable:
+        requires_chat_integration: "Requer que o plugin Chat Integration esteja ativado"
+      nodes:
+        "action:send_chat_integration_message": "Enviar mensagem de integração com chat"
+      node_descriptions:
+        "action:send_chat_integration_message": "Enviar uma notificação para um canal de integração com chat (Slack, Discord, Telegram etc.)"
       send_chat_integration_message:
         channel_id: "Canal"
         configure: "Configurar"

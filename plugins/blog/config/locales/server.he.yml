@@ -16,8 +16,10 @@ he:
     about: אודות
     community: קהילה
     preview: תצוגה מקדימה
+    tags: תגיות
     author: מחבר/ת
     search: חיפוש
+    search_placeholder: "חיפוש…"
     replies:
       one: "תגובה"
       two: "שתי תגובות"

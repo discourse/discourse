@@ -9,8 +9,13 @@ pt_BR:
     user_notes:
       title: "Anotações de usuário(a)"
       attach: "Adicionar anotação de usuário(a)"
+      attach_note_description: "adicionar uma anotação sobre este usuário que somente a equipe pode ver"
       remove: "Remover anotação de usuário(a)"
       show: "Anotações de usuário(a) (%{count})"
+      title_for_user: "Anotações sobre %{username}"
+      show_for_user:
+        one: "%{count} anotação sobre %{username}"
+        other: "%{count} anotações sobre %{username}"
       delete_confirm: "Tem certeza de que deseja excluir esta anotação de usuário(a)?"
       show_post: "Mostrar postagem"
       show_flag: "Mostrar denúncia"

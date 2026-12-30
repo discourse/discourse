@@ -15,7 +15,9 @@ module DiscourseSolved
     end
 
     def can_have_answer
-      return false if !object.category&.empty_box_on_unsolved?
+      if !DiscourseSolved::AcceptedAnswerCache.empty_box_on_unsolved?(object.category_id)
+        return false
+      end
       return true if SiteSetting.allow_solved_on_all_topics
       return false if !object.private_message? && (object.closed || object.archived)
       scope.allow_accepted_answers?(object)

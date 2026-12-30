@@ -318,14 +318,25 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
     expect(chat_message.reload.deleted_at).not_to be_present
   end
 
-  context "when the flagged message author is silenced" do
+  it "keeps a moderator's unrelated silence when dismissing a flag" do
+    UserSilencer.silence(user, moderator, reason: "Unrelated conduct")
+    reviewable.update!(target_created_by: user)
+
+    reviewable.perform(moderator, :disagree)
+
+    expect(user.reload).to be_silenced
+  end
+
+  context "when the message triggered an automatic silence" do
     before do
       UserSilencer.silence(
         user,
         Discourse.system_user,
         silenced_till: 10.minutes.from_now,
+        reviewable_id: reviewable.id,
         reason: I18n.t("chat.errors.auto_silence_from_flags"),
       )
+      reviewable.update!(target_created_by: user)
     end
 
     it "perform_disagree unsilences the user" do

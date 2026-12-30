@@ -91,11 +91,7 @@ class Blog::Article::List
   def paginate_publications(params:, blog:, publications:)
     per_page = blog.posts_per_page
     window =
-      publications
-        .offset(params.offset(per_page))
-        .limit(per_page + 1)
-        .includes(:published_revision, discussion_topic: %i[first_post user image_upload tags])
-        .to_a
+      publications.offset(params.offset(per_page)).limit(per_page + 1).with_article_details.to_a
     { publications: window.first(per_page), has_more: window.size > per_page }
   end
 end

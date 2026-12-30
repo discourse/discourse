@@ -15,7 +15,7 @@ RSpec.describe ::Documentation::DocsLegacyController do
       context "when redirecting to a topic" do
         fab!(:topic)
 
-        it "redirects /docs?topic=ID to /t/slug/id if the topics exists and the user can see it" do
+        it "redirects to a visible topic" do
           get "/docs?topic=#{topic.id}"
 
           expect(response).to redirect_to(topic.relative_url)
@@ -43,14 +43,21 @@ RSpec.describe ::Documentation::DocsLegacyController do
           expect(response.status).to eq(302)
         end
 
-        it "redirects /docs?topic=ID to 404 if the topics exists and the user can't see it" do
-          get "/docs?topic=#{topic.id}"
+        it "returns 404 for a missing topic" do
+          get "/docs?topic=0"
 
-          expect(response).to redirect_to(topic.relative_url)
-          expect(response.status).to eq(302)
+          expect(response).to have_http_status(:not_found)
         end
 
-        it "redirects /docs?topic=ID to 404 if the topic doesn't exist" do
+        it "rejects malformed topic IDs" do
+          get "/docs?topic=#{topic.id}abc"
+          expect(response).to have_http_status(:not_found)
+
+          get "/docs?topic[]=#{topic.id}"
+          expect(response).to have_http_status(:not_found)
+        end
+
+        it "returns 404 for a private topic the reader cannot see" do
           private_group = Fabricate(:group)
           private_category = Fabricate(:private_category, group: private_group)
           private_topic = Fabricate(:topic, category: private_category)
@@ -69,11 +76,53 @@ RSpec.describe ::Documentation::DocsLegacyController do
           expect(response.status).to eq(302)
         end
 
-        it "redirects /docs keeping query parameters" do
-          get "/docs?test=true"
+        it "adds query parameters before the configured homepage fragment" do
+          SiteSetting.documentation_homepage = "/about?section=team#staff"
+          get "/docs?lang=en"
 
-          expect(response).to redirect_to("/redirect-test?test=true")
-          expect(response.status).to eq(302)
+          expect(response).to redirect_to("/about?section=team&lang=en#staff")
+        end
+
+        it "redirects an empty topic to the homepage with the remaining query parameters" do
+          get "/docs?topic=&lang=en"
+
+          expect(response).to redirect_to("/redirect-test?lang=en")
+        end
+
+        it "prefixes local homepage paths with the forum subfolder" do
+          set_subfolder "/forum"
+          SiteSetting.documentation_homepage = "/about"
+
+          get "/docs?lang=en"
+          expect(response).to redirect_to("/forum/about?lang=en")
+
+          SiteSetting.documentation_homepage = "/forum-guides"
+          get "/knowledge-explorer"
+          expect(response).to redirect_to("/forum/forum-guides")
+        end
+
+        it "keeps homepage URLs that already include the forum subfolder" do
+          set_subfolder "/forum"
+          SiteSetting.documentation_homepage = "/forum/about"
+
+          get "/docs"
+          expect(response).to redirect_to("/forum/about")
+
+          SiteSetting.documentation_homepage = "/forum?lang=en"
+          get "/docs"
+          expect(response).to redirect_to("/forum?lang=en")
+        end
+
+        it "leaves external homepage URLs unchanged on subfolder installs" do
+          set_subfolder "/forum"
+          SiteSetting.documentation_homepage = "https://example.com/about"
+
+          get "/docs"
+          expect(response).to redirect_to("https://example.com/about")
+
+          SiteSetting.documentation_homepage = "//example.com/about"
+          get "/docs"
+          expect(response).to redirect_to("//example.com/about")
         end
 
         it "re-encodes query parameters that would otherwise produce an invalid URL" do
@@ -112,7 +161,7 @@ RSpec.describe ::Documentation::DocsLegacyController do
           expect(response.status).to eq(404)
         end
 
-        it "redirects /docs.json?topic=ID to /t/slug/id.json" do
+        it "returns 404 for a JSON topic request" do
           get "/docs.json?topic=#{topic.id}&test=true"
 
           expect(response.status).to eq(404)

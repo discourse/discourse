@@ -126,3 +126,8 @@ da:
     ai_staff_action_logger:
       updated: "opdateret"
       removed: "fjernet"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Visninger"
+          posts: "Indlæg"

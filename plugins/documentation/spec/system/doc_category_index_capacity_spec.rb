@@ -19,7 +19,6 @@ RSpec.describe "Doc index capacity" do
   before do
     SiteSetting.documentation_enabled = true
     SiteSetting.documentation_index_editor = true
-    SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
   end
 

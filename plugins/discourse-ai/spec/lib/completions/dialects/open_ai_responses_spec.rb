@@ -5,6 +5,26 @@ RSpec.describe DiscourseAi::Completions::Dialects::OpenAiResponses do
 
   before { enable_current_plugin }
 
+  describe "#max_prompt_tokens" do
+    let(:prompt) { DiscourseAi::Completions::Prompt.new("Summarize this topic") }
+
+    it "respects the separate GPT-6 input limit with a small output reservation" do
+      %w[gpt-6.2-sol gpt-6-luna gpt-6.3-astra].each do |name|
+        llm_model.update!(name:, max_prompt_tokens: 1_050_000)
+        dialect = described_class.new(prompt, llm_model, opts: { max_tokens: 1000 })
+
+        expect(dialect.max_prompt_tokens).to eq(922_000 - 50)
+      end
+    end
+
+    it "reserves output within a smaller configured context window" do
+      llm_model.update!(name: "gpt-6.2-sol", max_prompt_tokens: 200_000)
+      dialect = described_class.new(prompt, llm_model, opts: { reserved_output_tokens: 20_000 })
+
+      expect(dialect.max_prompt_tokens).to eq(180_000 - 50)
+    end
+  end
+
   describe "#tools" do
     it "makes optional built-in tool parameters nullable in strict mode" do
       prompt =
@@ -112,6 +132,34 @@ RSpec.describe DiscourseAi::Completions::Dialects::OpenAiResponses do
         id: "fc_1",
         call_id: "call_1",
         name: "echo",
+      )
+    end
+
+    it "preserves next_message_phase on assistant messages without emitting empty reasoning nodes" do
+      prompt = DiscourseAi::Completions::Prompt.new("You are a bot")
+      prompt.push(type: :user, content: "Answer")
+      prompt.push(
+        type: :model,
+        content: "Final answer",
+        thinking_provider_info: {
+          open_ai_responses: {
+            next_message_id: "msg_2",
+            next_message_phase: "final_answer",
+          },
+        },
+      )
+
+      translated = described_class.new(prompt, llm_model).translate
+
+      expect(translated.drop(2)).to eq(
+        [
+          {
+            role: "assistant",
+            id: "msg_2",
+            phase: "final_answer",
+            content: [{ type: "output_text", text: "Final answer" }],
+          },
+        ],
       )
     end
 

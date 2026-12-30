@@ -67,6 +67,17 @@ export default class AdminFlagsForm extends Component {
     }
   }
 
+  get permalinkTypes() {
+    return [
+      { id: "topic", name: i18n("admin.permalink.topic_title") },
+      { id: "post", name: i18n("admin.permalink.post_title") },
+      { id: "category", name: i18n("admin.permalink.category_title") },
+      { id: "tag", name: i18n("admin.permalink.tag_title") },
+      { id: "external_url", name: i18n("admin.permalink.external_url") },
+      { id: "user", name: i18n("admin.permalink.user_title") },
+    ];
+  }
+
   get header() {
     return this.isUpdate
       ? "admin.permalink.form.edit_header"
@@ -148,26 +159,10 @@ export default class AdminFlagsForm extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |select|>
-                  <select.Option @value="topic">{{i18n
-                      "admin.permalink.topic_title"
-                    }}</select.Option>
-                  <select.Option @value="post">{{i18n
-                      "admin.permalink.post_title"
-                    }}</select.Option>
-                  <select.Option @value="category">{{i18n
-                      "admin.permalink.category_title"
-                    }}</select.Option>
-                  <select.Option @value="tag">{{i18n
-                      "admin.permalink.tag_title"
-                    }}</select.Option>
-                  <select.Option @value="external_url">{{i18n
-                      "admin.permalink.external_url"
-                    }}</select.Option>
-                  <select.Option @value="user">{{i18n
-                      "admin.permalink.user_title"
-                    }}</select.Option>
-                </field.Control>
+                <field.Control
+                  @options={{this.permalinkTypes}}
+                  @variant="static"
+                />
               </form.Field>
               {{#if (eq transientData.permalinkType "topic")}}
                 <form.Field

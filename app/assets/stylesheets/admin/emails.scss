@@ -135,6 +135,25 @@
   padding: 0.25em 0;
 }
 
+.email-preview .inline-form .d-select {
+  width: var(--form-kit-large-input);
+  max-width: 100%;
+}
+
+.email-preview {
+  &__subject,
+  &__template-notice,
+  &__missing-translations {
+    margin: 1em 0.5em;
+  }
+
+  &__subject {
+    display: flex;
+    gap: 0.5em;
+    overflow-wrap: anywhere;
+  }
+}
+
 .email-preview-digest {
   .controls {
     margin: 1em 0.5em;

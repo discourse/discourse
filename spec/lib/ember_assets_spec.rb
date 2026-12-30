@@ -36,8 +36,8 @@ describe EmberAssets do
     end
   end
 
-  describe ".import_map" do
-    before { EmberAssets.unstub(:import_map) }
+  describe ".import_map", :real_ember_assets do
+    before { EmberAssets.clear_cache! }
     after { EmberAssets.clear_cache! }
 
     it "returns the stable-to-hashed chunk mapping as logical paths" do

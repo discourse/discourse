@@ -135,6 +135,18 @@ RSpec.describe Theme do
     expect(Theme.lookup_field(theme.id, :desktop, :body_tag)).to match(%r{<b>test</b>})
   end
 
+  it "can set and look up email header and footer fields" do
+    theme.set_field(target: :email, name: "header", value: "<h1>Header</h1>")
+    theme.set_field(target: :email, name: "footer", value: "<p>Footer</p>")
+    theme.save!
+
+    expect(theme.theme_fields.pluck(:type_id)).to eq(
+      [ThemeField.types[:html], ThemeField.types[:html]],
+    )
+    expect(Theme.lookup_field(theme.id, :email, "header")).to eq("<h1>Header</h1>")
+    expect(Theme.lookup_field(theme.id, :email, "footer")).to eq("<p>Footer</p>")
+  end
+
   describe "#switch_to_component!" do
     it "correctly converts a theme to component" do
       theme.add_relative_theme!(:child, child)
@@ -512,6 +524,7 @@ RSpec.describe Theme do
   it "correctly notifies about theme changes" do
     cs1 = Fabricate(:color_scheme)
     cs2 = Fabricate(:color_scheme)
+    cs3 = Fabricate(:color_scheme)
 
     theme = Fabricate(:theme, user_selectable: true, user: user, color_scheme_id: cs1.id)
 
@@ -527,10 +540,24 @@ RSpec.describe Theme do
     expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(:common_theme)
 
     # With color scheme change:
+    Stylesheet::Manager.cache.hash.clear
+    allow(Stylesheet::Manager.cache).to receive(:clear).and_call_original
     messages =
       MessageBus
         .track_publish do
           theme.color_scheme_id = cs2.id
+          theme.save!
+        end
+        .filter { |m| m.channel == "/file-change" }
+    expect(Stylesheet::Manager.cache).to have_received(:clear)
+    expect(messages.count).to eq(1)
+    expect(messages.first.data.map { |d| d[:target] }).to contain_exactly(:common_theme)
+
+    theme.set_default!
+    messages =
+      MessageBus
+        .track_publish do
+          theme.color_scheme_id = cs3.id
           theme.save!
         end
         .filter { |m| m.channel == "/file-change" }
@@ -540,6 +567,17 @@ RSpec.describe Theme do
       :admin,
       :common_theme,
     )
+
+    messages =
+      MessageBus
+        .track_publish do
+          ActiveRecord::Base.transaction do
+            created = Fabricate(:theme, user: user, color_scheme_id: cs1.id)
+            created.set_default!
+          end
+        end
+        .filter { |m| m.channel == "/file-change" }
+    expect(messages.flat_map(&:data).map { |d| d[:target] }).to include(:common, :admin)
   end
 
   it "includes theme_uploads in settings" do
@@ -769,7 +807,7 @@ RSpec.describe Theme do
   describe "automatic recompile" do
     it "must recompile after bumping theme_field version" do
       child.set_field(target: :common, name: "header", value: "World")
-      child.set_field(target: :extra_js, name: "test.js.es6", value: "const hello = 'world';")
+      child.set_field(target: :extra_js, name: "test.js", value: "const hello = 'world';")
       child.save!
 
       first_common_value = Theme.lookup_field(child.id, :desktop, "header")
@@ -784,7 +822,7 @@ RSpec.describe Theme do
           new_common_compiler_version =
             ThemeField.find_by(theme_id: child.id, name: "header").compiler_version
           new_extra_js_compiler_version =
-            ThemeField.find_by(theme_id: child.id, name: "test.js.es6").compiler_version
+            ThemeField.find_by(theme_id: child.id, name: "test.js").compiler_version
 
           expect(first_common_value).to eq(second_common_value)
           expect(first_extra_js_value).to eq(second_extra_js_value)
@@ -795,7 +833,7 @@ RSpec.describe Theme do
     end
 
     it "rebuilds the javascript cache when saved with a stale compiler version" do
-      theme.set_field(target: :extra_js, name: "test.js.es6", value: "const hello = 'world';")
+      theme.set_field(target: :extra_js, name: "test.js", value: "const hello = 'world';")
       theme.save!
       theme.reload.javascript_cache.update_columns(content: "stale")
 
@@ -1191,7 +1229,7 @@ RSpec.describe Theme do
     end
 
     it "updates the theme settings after running migration" do
-      theme.set_field(target: :extra_js, name: "test.js.es6", value: "const hello = 'world';")
+      theme.set_field(target: :extra_js, name: "test.js", value: "const hello = 'world';")
       theme.save!
 
       expect(theme.settings[:list_setting].value).to eq("aa,bb")

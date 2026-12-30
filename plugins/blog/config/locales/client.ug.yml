@@ -32,7 +32,6 @@ ug:
         edit: تەھرىر
         activate: ئاكتىپلا
         preview: ئالدىن كۆزەت
-        customize: ئىختىيارى
         export: چىقار
         active: ئاكتىپ
   js:
@@ -44,8 +43,9 @@ ug:
         change:
           title: ئاتاق
           body: مەزمۇن
+          author: يازغۇچى
           tags: بەلگە
-        settings_button: تەڭشەك
+        settings: تەڭشەك
       review:
         create: ئۇلانما قۇر
         copy: كۆچۈر
@@ -69,6 +69,11 @@ ug:
       pages: بەت
       preview: ئالدىن كۆزەت
       article_settings:
+        kind: تىپى
         kind_page: بەت
+        tab_general: ئادەتتىكى
+        tab_seo: ئىزدەش موتورىغا ئەلالاشتۇرۇش
+      path: تور ئادرېسى
+      author: يازغۇچى
       unpublish: تارقاتما
       appearance_link: كۆرۈنۈش

@@ -410,6 +410,7 @@ export default class NestedPost extends Component {
         expanded: this.expanded,
         collapsed: this.collapsed,
       });
+      this.appEvents.trigger("nested-replies:tree-changed");
       return;
     }
 
@@ -431,6 +432,7 @@ export default class NestedPost extends Component {
       expanded: this.expanded,
       collapsed: this.collapsed,
     });
+    this.appEvents.trigger("nested-replies:tree-changed");
   }
 
   collapsePost() {
@@ -445,6 +447,7 @@ export default class NestedPost extends Component {
       expanded: this.expanded,
       collapsed: this.collapsed,
     });
+    this.appEvents.trigger("nested-replies:tree-changed");
   }
 
   async childrenForMobileFocus() {
@@ -706,6 +709,8 @@ export default class NestedPost extends Component {
         collapsed: false,
       });
     }
+
+    this.appEvents.trigger("nested-replies:tree-changed");
 
     if (isOwnPost && this.mobileFocusEnabled) {
       this.args.focusPost(this.childPathWithNewChild(childPost));

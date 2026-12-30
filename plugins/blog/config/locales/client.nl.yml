@@ -34,7 +34,6 @@ nl:
         edit: Bewerken
         activate: Activeren
         preview: Voorbeeld
-        customize: Aanpassen
         customized_theme_name: "%{name} (aangepast)"
         import: Importeren
         export: Exporteren
@@ -48,8 +47,9 @@ nl:
         change:
           title: titel
           body: inhoud
+          author: auteur
           tags: tags
-        settings_button: Instellingen
+        settings: Instellingen
       review:
         create: Link maken
         copy: Kopiëren
@@ -73,6 +73,11 @@ nl:
       pages: Pagina's
       preview: Voorbeeld
       article_settings:
+        kind: Type
         kind_page: Pagina
+        tab_general: Algemeen
+        tab_seo: SEO
+      path: URL
+      author: Auteur
       unpublish: Depubliceren
       appearance_link: Vormgeving

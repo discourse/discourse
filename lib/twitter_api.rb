@@ -106,7 +106,7 @@ class TwitterApi
     end
 
     def twitter_get(uri)
-      request = Net::HTTP::Get.new(uri)
+      request = FinalDestination::HTTP::Get.new(uri)
       request.add_field "Authorization", "Bearer #{bearer_token}"
       response = http(uri).request(request)
 
@@ -118,7 +118,7 @@ class TwitterApi
     end
 
     def authorization
-      request = Net::HTTP::Post.new(auth_uri)
+      request = FinalDestination::HTTP::Post.new(auth_uri)
 
       request.add_field "Authorization", "Basic #{bearer_token_credentials}"
       request.add_field "Content-Type", "application/x-www-form-urlencoded;charset=UTF-8"
@@ -143,7 +143,7 @@ class TwitterApi
     end
 
     def http(uri)
-      Net::HTTP.new(uri.host, uri.port).tap { |http| http.use_ssl = true }
+      FinalDestination::HTTP.new(uri.host, uri.port).tap { |http| http.use_ssl = true }
     end
 
     def consumer_key

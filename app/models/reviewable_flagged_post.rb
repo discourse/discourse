@@ -170,7 +170,7 @@ class ReviewableFlaggedPost < Reviewable
       end
     end
 
-    if can_ignore || user_penalized_for_deleted_post?
+    if can_ignore || !ignore_restricted_to_system?
       build_action(actions, :ignore_and_do_nothing, icon: "xmark", bundle: disagree_bundle)
     end
     if can_delete_existing_post_or_topic
@@ -222,6 +222,11 @@ class ReviewableFlaggedPost < Reviewable
 
   def user_silenced_for_post?
     post.user_deleted? && post.user&.silenced? && UserSilencer.was_silenced_for?(post)
+  end
+
+  # Ignoring would leave the post hidden, so staff must restore or delete it instead.
+  def ignore_restricted_to_system?
+    post.hidden? && !post.trashed? && !user_penalized_for_deleted_post?
   end
 
   def user_penalized_for_deleted_post?

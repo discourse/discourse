@@ -18,6 +18,7 @@ fr:
           trigger_blank: "Le déclencheur ne peut pas être vide"
           script_missing_required_fields: "Ces champs obligatoires sont manquants dans le script : %{fields}"
           trigger_missing_required_fields: "Ces champs obligatoires sont manquants dans le déclencheur : %{fields}"
+          unresolved_bindings: "Cette automatisation est liée à un compte qui ne peut plus être utilisé et ne pourra pas être activée tant qu'un remplacement n'aura pas été sélectionné pour : %{fields}"
       fields:
         required_field: Le champ « %{name} » doit être rempli sur « %{target}:%{target_name} ».
         invalid_field: Le composant du champ « %{component} » n'est pas utilisable sur « %{target}:%{target_name} ».

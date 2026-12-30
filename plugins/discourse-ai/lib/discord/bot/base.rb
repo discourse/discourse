@@ -15,11 +15,10 @@ module DiscourseAi
 
       def create_reply(reply)
         api_endpoint = "https://discord.com/api/webhooks/#{SiteSetting.ai_discord_app_id}/#{@token}"
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
         response =
-          conn.post(
-            api_endpoint,
-            { content: reply }.to_json,
+          FinalDestination::HTTP.post(
+            URI(api_endpoint),
+            JSON.generate({ content: reply }),
             { "Content-Type" => "application/json" },
           )
         @reply_response = JSON.parse(response.body, symbolize_names: true)
@@ -28,13 +27,19 @@ module DiscourseAi
       def update_reply(reply)
         api_endpoint =
           "https://discord.com/api/webhooks/#{SiteSetting.ai_discord_app_id}/#{@token}/messages/@original"
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
+        uri = URI(api_endpoint)
         response =
-          conn.patch(
-            api_endpoint,
-            { content: reply }.to_json,
-            { "Content-Type" => "application/json" },
-          )
+          FinalDestination::HTTP.start(
+            uri.hostname,
+            uri.port,
+            use_ssl: uri.is_a?(URI::HTTPS),
+          ) do |http|
+            http.patch(
+              uri.request_uri,
+              JSON.generate({ content: reply }),
+              { "Content-Type" => "application/json" },
+            )
+          end
         @last_update_response = JSON.parse(response.body, symbolize_names: true)
       end
     end

@@ -66,7 +66,7 @@ after_initialize do
     scope.user ? object.topic.user_voted?(scope.user) : false
   end
 
-  TopicQuery.results_filter_callbacks << ->(_type, result, user, options) do
+  votes_filter = ->(_type, result, user, options) do
     return result unless SiteSetting.topic_voting_enabled
 
     result = result.preload(:topic_vote_count)
@@ -97,6 +97,7 @@ after_initialize do
 
     result
   end
+  reloadable_patch { TopicQuery.results_filter_callbacks << votes_filter }
 
   register_category_custom_field_type(DiscourseTopicVoting::ENABLE_TOPIC_VOTING_SETTING, :boolean)
   register_preloaded_category_custom_fields DiscourseTopicVoting::ENABLE_TOPIC_VOTING_SETTING
@@ -139,11 +140,19 @@ after_initialize do
       [
         {
           name: "votes-min:",
+          icon: "check-to-slot",
+          chip_merge: {
+            mode: "replace",
+          },
           description: I18n.t("topic_voting.filter.description.topic_votes_min"),
           type: "number",
         },
         {
           name: "votes-max:",
+          icon: "check-to-slot",
+          chip_merge: {
+            mode: "replace",
+          },
           description: I18n.t("topic_voting.filter.description.topic_votes_max"),
           type: "number",
         },

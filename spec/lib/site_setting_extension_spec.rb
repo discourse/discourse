@@ -1083,6 +1083,17 @@ RSpec.describe SiteSettingExtension do
       expect(secret_setting).to be_present
       expect(secret_setting[:secret]).to eq(true)
     end
+
+    it "redacts the value when secret values are not included" do
+      secret_setting =
+        settings
+          .all_settings(include_secret_values: false)
+          .find { |s| s[:setting] == :superman_identity }
+
+      expect(secret_setting[:secret]).to eq(true)
+      expect(secret_setting[:value]).to be_nil
+      expect(secret_setting[:default]).to be_nil
+    end
   end
 
   describe "locale default overrides are respected" do

@@ -33,33 +33,48 @@ ru:
               label: ID темы
     discourse_events:
       title: "События"
+      recurring_topic_mode:
+        reuse_topic: "Использовать ту же тему"
+        create_next_topic: "Создавать новую тему для каждого повторения"
       livestream:
         zoom:
           join: "Присоединяйтесь к Zoom"
           frame_title: "Вебинар в Zoom"
           open_in_zoom: "Открыть в Zoom"
+          pause_notifications:
+            paused: "Уведомления приостановлены, пока вы не покинете вебинар."
+            resume: "Возобновить уведомления"
           load_error: "Вы покинули вебинар, или нам не удается загрузить Zoom на этой странице."
           too_early: "Вы сможете присоединиться к вебинару ближе к началу мероприятия."
           view_topic: "Посмотреть тему мероприятия"
           guest_prompt:
+            title: "Присоединиться к вебинару"
+            message: "Чтобы участвовать в чате трансляции, нужно зарегистрироваться на этом сайте. Зарегистрироваться или пропустить?"
             register: "Зарегистрировать"
+            skip: "Пропустить"
         chat:
+          sign_up_to_chat: "Зарегистрироваться, чтобы присоединиться к чату"
           rsvp_to_event: "Зарегистрируйтесь на мероприятие, чтобы начать общение."
           rsvp_to_event_with_link: "Зарегистрируйтесь на <a href='%{url}'>мероприятие</a> , чтобы начать общение."
           rsvp_body: "Общайтесь с другими участниками до, во время и после мероприятия."
       calendar_prompt:
         title: "Добавить это событие в свой календарь?"
         subscribed: 'Это событие будет добавлено в ваш <a href="%{calendarUrl}">календарь, на который вы подписаны</a>.'
+        dismiss: "Закрыть подсказку календаря"
         subscribe: "Подпишись на свои мероприятия"
         subscribe_with_preferences: "Подписаться на события или изменить настройки уведомлений"
       preferences:
         reminders:
           title: "Напоминания о мероприятиях"
+          description: "Для событий, на которые вы ответили «Пойду» или «Интересно». Время отправки напоминаний выбирает организатор."
+          preference: "Способ отправки напоминаний о событиях"
           preferences:
             personal_message: "Отправить личное сообщение"
             notification: "Уведомления"
             none: "Нет"
+        all_events: "События Discourse — все события"
         all_events_description: "Все события форума"
+        my_events: "События Discourse — мои события"
         my_events_description: "Мероприятия, которые вы собираетесь посетить или которыми вы интересуетесь."
       on_holiday: "Выходные"
       disable_holiday: "Отключить"
@@ -357,9 +372,13 @@ ru:
       search: "Поиск…"
       group_availability: "доступность %{group}"
     discourse_workflows:
+      node_unavailable:
+        requires_post_event: "Требуется включить события"
       nodes:
+        "trigger:event_ended": "Событие завершилось"
         "trigger:event_participation_changed": "Изменение условий участия в мероприятии"
       node_descriptions:
+        "trigger:event_ended": "Срабатывает, когда наступает время окончания очередного повторения события"
         "trigger:event_participation_changed": "Срабатывает, когда пользователь добавляет, изменяет или отзывает своё подтверждение участия."
       post_event:
         topic_id: "ID темы"
@@ -408,6 +427,11 @@ ru:
         few: "и ещё %{count}"
         many: "и ещё %{count}"
         other: "и ещё %{count}"
+      all_hosts:
+        one: "%{count} хост"
+        few: "%{count} хоста"
+        many: "%{count} хостов"
+        other: "%{count} хоста"
       bulk_invite: "Массовое приглашение"
       close_event: "Закрыть мероприятие"
       open_event: "Открыть мероприятие"
@@ -419,6 +443,7 @@ ru:
         remove_invitee: "Удалить приглашенного из списка"
         add_invitee: "Добавить приглашенного в список"
         this_event: "Это событие"
+        first_event_only: "Только первое событие"
       bulk_invite_modal:
         confirm: "подтвердить"
         text: "Загрузить CSV-файл"
@@ -438,6 +463,21 @@ ru:
         inline_title: "Массовое приглашение"
         csv_title: "Массовое приглашение через CSV-файл"
       upcoming_events:
+        agenda:
+          show_earlier: "Показать предыдущие"
+          show_later: "Показать следующие"
+          loaded_earlier:
+            one: "Загружено %{count} предыдущее событие."
+            few: "Загружено %{count} предыдущих события."
+            many: "Загружено %{count} предыдущих событий."
+            other: "Загружено %{count} предыдущего события."
+          loaded_later:
+            one: "Загружено %{count} следующее событие."
+            few: "Загружено %{count} следующих события."
+            many: "Загружено %{count} следующих событий."
+            other: "Загружено %{count} следующего события."
+          no_more_earlier: "Более ранних событий нет."
+          no_more_later: "Более поздних событий нет."
         title: "Предстоящие мероприятия"
         creator: "Автор"
         status: "Статус"
@@ -489,6 +529,7 @@ ru:
               many: "%{count} пользователей приглашены"
               other: "Приглашено пользователей: %{count}"
         event:
+          expired: "Завершено"
           closed: "Закрытое"
           full: "Полный"
           status:
@@ -501,6 +542,7 @@ ru:
             private:
               title: "Закрытое"
               description: "К закрытому мероприятию могут присоединиться только приглашенные пользователи."
+      allow_anonymous_livestream: "Разрешить анонимным посетителям смотреть эту трансляцию"
       recording:
         watch: "Посмотреть запись"
         add: "Добавить ссылку на запись"
@@ -520,6 +562,11 @@ ru:
         url_placeholder: "Добавить URL"
         recording_placeholder: "Добавить ссылку на запись"
         max_attendees_placeholder: "Неограниченное количество участников"
+        max_attendees_display:
+          one: "Макс %{count} участник"
+          few: "Макс. %{count} участника"
+          many: "Макс. %{count} участников"
+          other: "Макс. %{count} участника"
         no_rsvps_label: "Не ведется учет посещаемости"
         description_placeholder: "Добавить описание события"
         event_title_placeholder: "Название события"
@@ -611,6 +658,9 @@ ru:
           every_day: "Каждый день"
           every_weekday: "Каждый будний день"
           every_week: "Каждый %{weekday}"
+          every_two_weeks: "Раз в две недели: %{weekday}"
+          every_four_weeks: "Раз в 4 недели: %{weekday}"
+          every_month: "Ежемесячно: %{ordinal}, %{weekday}"
           ordinals:
             first: "первый"
             second: "второй"
@@ -628,8 +678,15 @@ ru:
         allow_chat:
           label: "Интеграция чата"
           checkbox_label: "Создать и настроить чат-канал для конкретного события"
+        livestream:
+          label: "Прямая трансляция"
+          checkbox_label: "Встроить URL-адрес как видео и открыть чат трансляции для участников"
+        recording:
+          label: "Запись"
+          placeholder: "Добавьте ссылку на запись"
         location:
           label: "Расположение"
+          label_or_url: "Местоположение или URL-адрес"
           placeholder: "Добавьте местоположение, ссылку или что-то еще."
         url:
           label: "URL-адрес"
@@ -645,6 +702,7 @@ ru:
           label: "Приглашённые группы"
         hosts:
           label: "Хосты"
+          description: "Хосты отображаются в событии вместе с его создателем."
         event_type:
           label: "Тип посещаемости"
           public:

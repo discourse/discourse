@@ -7,7 +7,7 @@ export default {
 
   initialize() {
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("activity", {
+      api.registerCommandCenterUserLink("activity", {
         name: "activity-votes",
         route: "userActivity.votes",
         label: "topic_voting.vote_title_plural",

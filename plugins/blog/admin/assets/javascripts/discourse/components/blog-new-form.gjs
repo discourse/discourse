@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -86,34 +85,30 @@ export default class BlogNewForm extends Component {
       @onSubmit={{this.create}}
       as |form|
     >
-      <AdminConfigAreaCard
-        @description="blog.admin.new_blog_description"
-        @heading="blog.admin.new_blog"
+      <form.Section
+        @subtitle={{i18n "blog.admin.new_blog_description"}}
+        @title={{i18n "blog.admin.new_blog"}}
       >
-        <:content>
-          <form.Section>
-            <form.Field
-              @format="max"
-              @name="name"
-              @onSet={{this.setName}}
-              @title={{i18n "blog.admin.blog_title"}}
-              @type="input"
-              @validation="required"
-              as |field|
-            ><field.Control /></form.Field>
-            <form.Field
-              @description={{i18n "blog.admin.blog_slug_description"}}
-              @format="max"
-              @name="slug"
-              @onSet={{this.setSlug}}
-              @title={{i18n "blog.admin.blog_slug"}}
-              @type="input"
-              @validation="required"
-              as |field|
-            ><field.Control placeholder="engineering" /></form.Field>
-          </form.Section>
-        </:content>
-      </AdminConfigAreaCard>
+        <form.Field
+          @format="max"
+          @name="name"
+          @onSet={{this.setName}}
+          @title={{i18n "blog.admin.blog_title"}}
+          @type="input"
+          @validation="required"
+          as |field|
+        ><field.Control /></form.Field>
+        <form.Field
+          @description={{i18n "blog.admin.blog_slug_description"}}
+          @format="max"
+          @name="slug"
+          @onSet={{this.setSlug}}
+          @title={{i18n "blog.admin.blog_slug"}}
+          @type="input"
+          @validation="required"
+          as |field|
+        ><field.Control placeholder="engineering" /></form.Field>
+      </form.Section>
       <form.Actions><form.Submit
           @disabled={{this.saving}}
           @label="blog.admin.create_blog"

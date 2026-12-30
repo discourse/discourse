@@ -7,3 +7,7 @@
 es:
   site_settings:
     checklist_enabled: "¿Activar el plugin de la lista de verificación?"
+  checklist:
+    checkboxes_changed: "Esta publicación ha cambiado desde que se cargó. Actualiza la página e inténtalo de nuevo."
+    checkbox_locked: "Este elemento de la lista de verificación no se puede cambiar."
+    revision_failed: "No se ha podido actualizar la casilla."

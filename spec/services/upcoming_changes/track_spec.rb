@@ -36,9 +36,11 @@ RSpec.describe UpcomingChanges::Track do
       end
     end
 
-    it "calls TrackRemovedChanges" do
+    it "calls TrackRemovedChanges with correct arguments" do
       result
-      expect(UpcomingChanges::Action::TrackRemovedChanges).to have_received(:call)
+      expect(UpcomingChanges::Action::TrackRemovedChanges).to have_received(:call) do |args|
+        expect(args[:all_admins]).to contain_exactly(admin_1, admin_2)
+      end
     end
 
     it "calls TrackStatusChanges with correct arguments" do

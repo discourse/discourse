@@ -7,7 +7,9 @@ describe "Composer - ProseMirror - Keyboard shortcuts" do
     Fabricate(:category, slug: "cat", emoji: "cat", style_type: "emoji")
   end
 
-  it "applies inline formatting shortcuts to independent documents", aggregate_failures: true do
+  it "handles inline, link, block, undo/redo, enter/backspace, hashtag, and editor toggle shortcuts",
+     aggregate_failures: true do
+    hyperlink_modal = PageObjects::Modals::Base.new
     open_composer
 
     aggregate_failures("supports Ctrl + B to create a bold text") do
@@ -25,24 +27,22 @@ describe "Composer - ProseMirror - Keyboard shortcuts" do
 
       expect(rich).to have_css("em", text: "This is italic")
     end
-  end
 
-  it "supports Ctrl + K to create a link" do
-    hyperlink_modal = PageObjects::Modals::Base.new
-    open_composer
-    page.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "k"])
-    expect(hyperlink_modal).to be_open
-    expect(hyperlink_modal.header).to have_content(I18n.t("js.composer.link_dialog_title"))
-    page.send_keys("https://www.example.com")
-    page.send_keys(:tab)
-    page.send_keys("This is a link")
-    page.send_keys(:enter)
+    reset_composer
 
-    expect(rich).to have_css("a", text: "This is a link")
-  end
+    aggregate_failures("supports Ctrl + K to create a link") do
+      page.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "k"])
+      expect(hyperlink_modal).to be_open
+      expect(hyperlink_modal.header).to have_content(I18n.t("js.composer.link_dialog_title"))
+      page.send_keys("https://www.example.com")
+      page.send_keys(:tab)
+      page.send_keys("This is a link")
+      page.send_keys(:enter)
 
-  it "applies block formatting shortcuts to independent documents", aggregate_failures: true do
-    open_composer
+      expect(rich).to have_css("a", text: "This is a link")
+    end
+
+    reset_composer
 
     aggregate_failures("supports Ctrl + Shift + 7 to create an ordered list") do
       composer.type_content("Item 1")
@@ -103,22 +103,21 @@ describe "Composer - ProseMirror - Keyboard shortcuts" do
 
       expect(rich).to have_css("hr")
     end
-  end
 
-  it "supports Ctrl + Z and Ctrl + Shift + Z to undo and redo" do
-    open_composer
-    cdp.copy_paste("This is a test")
-    composer.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "z"])
+    reset_composer
 
-    expect(rich).not_to have_css("p", text: "This is a test")
+    aggregate_failures("supports Ctrl + Z and Ctrl + Shift + Z to undo and redo") do
+      cdp.copy_paste("This is a test")
+      composer.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "z"])
 
-    composer.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, :shift, "z"])
+      expect(rich).not_to have_css("p", text: "This is a test")
 
-    expect(rich).to have_css("p", text: "This is a test")
-  end
+      composer.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, :shift, "z"])
 
-  it "edits independent documents with enter and backspace", aggregate_failures: true do
-    open_composer
+      expect(rich).to have_css("p", text: "This is a test")
+    end
+
+    reset_composer
 
     aggregate_failures(
       "creates hard break when pressing Enter after double space at end of line",
@@ -179,10 +178,8 @@ describe "Composer - ProseMirror - Keyboard shortcuts" do
       composer.toggle_rich_editor
       expect(composer).to have_value("\n![image](https://example.com/image.png)\n\nThis is a test")
     end
-  end
 
-  it "decorates independent hashtags with return and backspace", aggregate_failures: true do
-    open_composer
+    reset_composer
 
     aggregate_failures("supports hashtag decoration when pressing return") do
       composer.type_content("##{category_with_emoji.slug}")
@@ -208,24 +205,24 @@ describe "Composer - ProseMirror - Keyboard shortcuts" do
 
       expect(rich).to have_css("a.hashtag-cooked .emoji[alt='#{category_with_emoji.emoji}']")
     end
-  end
 
-  it "supports Ctrl + M to toggle between rich and markdown editors" do
-    open_composer
+    reset_composer
 
-    composer.type_content("> This is a test")
+    aggregate_failures("supports Ctrl + M to toggle between rich and markdown editors") do
+      composer.type_content("> This is a test")
 
-    expect(composer).to have_value(nil)
-    expect(rich).to have_css("blockquote", text: "This is a test")
+      expect(composer).to have_value(nil)
+      expect(rich).to have_css("blockquote", text: "This is a test")
 
-    composer.send_keys([:control, "m"])
+      composer.send_keys([:control, "m"])
 
-    expect(composer).to have_value("> This is a test")
-    expect(composer).to have_no_rich_editor
+      expect(composer).to have_value("> This is a test")
+      expect(composer).to have_no_rich_editor
 
-    composer.send_keys([:control, "m"])
+      composer.send_keys([:control, "m"])
 
-    expect(composer).to have_value(nil)
-    expect(rich).to have_css("blockquote", text: "This is a test")
+      expect(composer).to have_value(nil)
+      expect(rich).to have_css("blockquote", text: "This is a test")
+    end
   end
 end

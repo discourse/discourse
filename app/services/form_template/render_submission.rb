@@ -80,6 +80,10 @@ class FormTemplate::RenderSubmission
   end
 
   def render(field_values:, form_template:)
-    context[:raw] = FormTemplate::OutputRenderer.render(field_values, form_template.output_template)
+    context[:raw] = FormTemplate::OutputRenderer.render(
+      field_values,
+      form_template.output_template,
+      translations: form_template.field_translations,
+    )
   end
 end

@@ -17,6 +17,7 @@ discourse_assign:
     client: true
     default: "/u/{username}/activity/assigned"
   assign_mailer:
+    client: true
     default: "never"
     enum: "AssignMailerSiteSettings"
   remind_assigns_frequency:

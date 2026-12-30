@@ -11,7 +11,7 @@ en:
     unassign_on_close: "Automatically unassign the topic when it is closed. NOTE: No tracking post will be created."
     reassign_on_open: "When a topic is opened reassign previously assigned users/groups"
     invite_on_assign: "When a personal message is assigned to a user or group, invite them to the PM if they are not already a participant."
-    assign_mailer: "When to send notification email for assignments"
+    assign_mailer: "Default for when users are emailed about topics and posts assigned to them. Users can override this in their email preferences."
     remind_assigns: "Remind users about pending assigns."
     remind_assigns_frequency: "Frequency for reminding users about assigned topics."
     pending_assign_reminder_threshold: "Number of pending assignments that triggers a reminder notification."
@@ -76,6 +76,9 @@ en:
 
       If you're interested, click the link below:
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "Don’t email me when I am assigned a topic or post"
   pending_assigns_reminder:
     title: "You have %{pending_assignments} pending assignments"
     body: |

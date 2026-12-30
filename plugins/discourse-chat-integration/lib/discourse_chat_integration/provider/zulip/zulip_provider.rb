@@ -18,7 +18,7 @@ module DiscourseChatIntegration
         http = FinalDestination::HTTP.new(uri.host, uri.port)
         http.use_ssl = (uri.scheme == "https")
 
-        req = Net::HTTP::Post.new(uri)
+        req = FinalDestination::HTTP::Post.new(uri)
         req.basic_auth(
           SiteSetting.chat_integration_zulip_bot_email_address,
           SiteSetting.chat_integration_zulip_bot_api_key,

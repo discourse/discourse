@@ -148,12 +148,7 @@ module OmniAuth
         rescue SubVerifyError => e
           fail!(:openid_connect_sub_mismatch, e)
         rescue Faraday::Error => e
-          detail =
-            if e.is_a?(Faraday::TimeoutError)
-              "timed out after #{GlobalSetting.openid_connect_request_timeout_seconds}s"
-            else
-              "failed"
-            end
+          detail = e.is_a?(Faraday::TimeoutError) ? "timed out" : "failed"
           Rails.logger.error("OIDC Log: request #{detail}: #{e.class} #{e.message}")
           fail!(:openid_connect_request_failed, e)
         end

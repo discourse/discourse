@@ -11,7 +11,7 @@ export default <template>
   {{bodyClass "user-activity-bookmarks-page"}}
 
   <DConditionalLoadingSpinner @condition={{@controller.loading}}>
-    <PluginOutlet @connectorTagName="div" @name="above-user-bookmarks" />
+    <PluginOutlet @name="above-user-bookmarks" />
 
     {{#if @controller.permissionDenied}}
       <div class="alert alert-info">{{i18n

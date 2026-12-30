@@ -20,9 +20,14 @@ module DiscourseAi
           gpt-5.5
           gpt-5.5-pro
         ].freeze
-        # GPT-6 Astra and GPT-6.1 Sol reject none/minimal; low is the lowest
-        # effort they support.
-        OPEN_AI_LOW_EFFORT_FLOOR_MODELS = %w[gpt-6-astra gpt-6.1-sol].freeze
+        # These models reject attempts to turn reasoning off.
+        OPEN_AI_LOW_EFFORT_FLOOR_MODELS = %w[
+          gpt-6-astra
+          gpt-6.1-sol
+          gpt-6.2-sol
+          gpt-6.2-astra
+          gpt-6.3-astra
+        ].freeze
         OPEN_AI_MODEL_SNAPSHOT_SUFFIX = /-\d{4}-\d{2}-\d{2}\z/
         OPEN_AI_REASONING_MODEL_NAME = /\A(o\d|gpt-[5-9])/
         OPEN_AI_REASONING_OUTPUT_RESERVATION = 25_000
@@ -104,7 +109,9 @@ module DiscourseAi
           effort ||= legacy_reasoning_effort
 
           if effort.blank?
-            return default_reasoning_mode_thinking_config(model_params) if reasoning_mode
+            if reasoning_mode || low_effort_floor_model? || normalized_model_name == "gpt-6-luna"
+              return default_reasoning_mode_thinking_config(model_params)
+            end
             return DiscourseAi::Completions::ThinkingConfig.disabled
           end
 
@@ -148,7 +155,8 @@ module DiscourseAi
           return @reasoning_mode if defined?(@reasoning_mode)
 
           @reasoning_mode = llm_model.lookup_custom_param("reasoning_mode")
-          if !LlmModel::OPEN_AI_REASONING_MODES.include?(@reasoning_mode) ||
+          if (@reasoning_mode == "pro" && normalized_model_name == "gpt-6.3-astra") ||
+               !LlmModel::OPEN_AI_REASONING_MODES.include?(@reasoning_mode) ||
                !supports_reasoning_mode?
             @reasoning_mode = nil
           end
@@ -233,7 +241,7 @@ module DiscourseAi
             headers["OpenAI-Organization"] = org_id if org_id.present?
           end
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def final_log_update(log)

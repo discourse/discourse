@@ -20,23 +20,27 @@ describe Chat::MessageSerializer do
   end
 
   describe "#blocks" do
-    it "serializes confirmation cards and cooks the question using the message author's permissions" do
+    it "serializes confirmation cards and scopes hashtags to the destination channel audience" do
       private_category = Fabricate(:private_category, group: Group[:staff])
-      message_1.update!(
-        user: Fabricate(:admin),
-        blocks: [
-          {
-            type: "confirmation",
-            title: "Editing category: ##{private_category.slug_ref}::category",
-            description_label: "Duration:",
-            question: "Change ##{private_category.slug_ref}::category?",
-            parameters: [{ label: "name", value: "<new name>" }],
-            elements: [{ type: "button", text: { type: "plain_text", text: "Yes" } }],
-          },
-        ],
-      )
+      staff_channel = Fabricate(:category_channel, chatable: private_category)
+      staff_message =
+        Fabricate(
+          :chat_message,
+          chat_channel: staff_channel,
+          user: Fabricate(:admin),
+          blocks: [
+            {
+              type: "confirmation",
+              title: "Editing category: ##{private_category.slug_ref}::category",
+              description_label: "Duration:",
+              question: "Change ##{private_category.slug_ref}::category?",
+              parameters: [{ label: "name", value: "<new name>" }],
+              elements: [{ type: "button", text: { type: "plain_text", text: "Yes" } }],
+            },
+          ],
+        )
 
-      card = serializer.as_json[:blocks].first
+      card = described_class.new(staff_message, scope: guardian, root: nil).as_json[:blocks].first
 
       title = Nokogiri::HTML5.fragment(card[:cooked_title])
       expect(title.at_css("a.hashtag-cooked")["data-id"]).to eq(private_category.id.to_s)
@@ -45,15 +49,38 @@ describe Chat::MessageSerializer do
       question = Nokogiri::HTML5.fragment(card[:cooked_question])
       expect(question.at_css("a.hashtag-cooked")["data-id"]).to eq(private_category.id.to_s)
 
-      message_1.blocks.first["status"] = "Approved by @#{message_1.user.username}."
-      message_1.blocks.first["elements"] = []
-      message_1.save!
+      staff_message.blocks.first["status"] = "Approved by @#{staff_message.user.username}."
+      staff_message.blocks.first["elements"] = []
+      staff_message.save!
       resolved =
-        Chat::MessageSerializer.new(message_1, scope: guardian, root: false).as_json[:blocks].first
+        Chat::MessageSerializer.new(staff_message, scope: guardian, root: false).as_json[
+          :blocks
+        ].first
 
       expect(resolved[:elements]).to be_empty
       status = Nokogiri::HTML5.fragment(resolved[:cooked_status])
-      expect(status.at_css("a.mention").text).to eq("@#{message_1.user.username}")
+      expect(status.at_css("a.mention").text).to eq("@#{staff_message.user.username}")
+
+      message_1.update!(
+        user: staff_message.user,
+        blocks: [
+          {
+            type: "confirmation",
+            title: "Editing category: ##{private_category.slug_ref}::category",
+            question: "Change ##{private_category.slug_ref}::category?",
+            parameters: [],
+            elements: [],
+          },
+        ],
+      )
+      public_card = serializer.as_json[:blocks].first
+
+      expect(
+        Nokogiri::HTML5.fragment(public_card[:cooked_title]).at_css("a.hashtag-cooked"),
+      ).to be_nil
+      expect(
+        Nokogiri::HTML5.fragment(public_card[:cooked_question]).at_css("a.hashtag-cooked"),
+      ).to be_nil
     end
 
     it "serializes button presentation without its private value" do

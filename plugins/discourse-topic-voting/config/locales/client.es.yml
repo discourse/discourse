@@ -5,6 +5,11 @@
 # https://translate.discourse.org/
 
 es:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_topic_voting: "Votación de temas de Discourse"
   js:
     category:
       sort_options:
@@ -12,15 +17,20 @@ es:
     topic_voting:
       notification_label:
         vote_released: "Voto devuelto"
+        voting_closed: "Votación cerrada"
+      hot_nav_help: "temas recientes más populares, incluidos los que tienen votos recientes"
       voted: "Votaste sobre este tema"
       vote_title: "Votar"
       vote_title_plural: "Votos"
+      voting_closed_description: "La votación está cerrada para este tema"
       see_votes: "Te quedan %{count}/%{max} votos"
       locked_description: "Aumenta tu nivel de confianza para votar"
       votes:
         one: "%{count} voto"
         other: "%{count} votos"
       remove_vote: "Eliminar voto"
+      watch_topic: "Notificarme sobre nuevas publicaciones"
+      no_votes_yet: "Nadie ha votado todavía"
       and_more_voters: "y %{count} más..."
       show_voters: "Mostrar quién votó"
       vote_count_thousands: "%{count}k"
@@ -29,6 +39,7 @@ es:
     filters:
       votes:
         title: "Votos"
+        help: "temas con más votos de todos los tiempos"
       my_votes:
         title: "Mis votos"
         help: "temas en los que has votado"
@@ -41,5 +52,13 @@ es:
           topic_upvote: "Cuando un usuario vota sobre un tema"
           topic_unvote: "Cuando un usuario cancela el voto sobre un tema"
     discourse_workflows:
+      node_unavailable:
+        requires_topic_voting: "Requiere que la votación de temas esté activada"
+      nodes:
+        "trigger:topic_received_vote": "Tema recibió un voto"
+      node_descriptions:
+        "trigger:topic_received_vote": "Se activa cuando un usuario vota en un tema"
       topic_received_vote:
+        category_ids_description: "Activar solo para temas de estas categorías. Deja en blanco para incluir todas las categorías."
         tag_names: "Etiquetas"
+        tag_names_description: "Activar solo para temas que tengan al menos una de estas etiquetas"

@@ -14,8 +14,10 @@ ko:
     about: 소개
     community: 커뮤니티
     preview: 미리 보기
+    tags: 태그
     author: 저자
     search: 검색
+    search_placeholder: "검색…"
     replies:
       other: "%{count} 댓글"
     themes:

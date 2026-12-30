@@ -26,7 +26,17 @@ ru:
         setup_instructions: "Пожалуйста, предоставьте следующие данные для настройки провайдера %{provider} %{additionalInstructions}"
         confirm_setup: "Подтвердите настройку"
         success: "Поставщик %{provider} успешно настроен"
+        slack:
+          instructions: "Необходимо указать токен доступа или URL-адрес исходящего вебхука."
+          at_least_one_required: "Введите токен доступа или URL-адрес исходящего вебхука."
+          access_token:
+            title: "Токен доступа"
+            description: "OAuth-токен доступа бота Slack"
+          outbound_webhook_url:
+            title: "URL-адрес исходящего вебхука"
+            description: "URL-адрес исходящего вебхука Slack"
         telegram:
+          instructions: "Токен доступа будет проверен при сохранении."
           access_token:
             title: "токен доступа"
             description: "Токен доступа к Telegram-боту от BotFather"
@@ -123,6 +133,8 @@ ru:
             webhook_setup_failed: "Не удалось зарегистрировать веб-хук в Telegram. Проверьте токен и повторите попытку."
             channel_not_found: "Указанный канал не существует в Telegram"
             forbidden: "Бот не имеет разрешения на публикацию на этот канал"
+            invalid_api_base_url: "В настройке сайта «Базовый URL-адрес API Telegram» указан недопустимый HTTPS-адрес."
+            api_base_url_blocked: "Запросы к базовому URL-адресу API Telegram заблокированы. Хосты в частных сетях необходимо добавить в настройку сайта «Разрешённые внутренние хосты»."
         discord:
           title: "Discord"
           param:
@@ -261,6 +273,12 @@ ru:
             provider:
               label: Поставщик
     discourse_workflows:
+      node_unavailable:
+        requires_chat_integration: "Для работы требуется включить плагин Chat Integration"
+      nodes:
+        "action:send_chat_integration_message": "Отправить сообщение через Chat Integration"
+      node_descriptions:
+        "action:send_chat_integration_message": "Отправляет уведомление в канал интеграции с чатами (Slack, Discord, Telegram и т. д.)"
       send_chat_integration_message:
         channel_id: "Канал"
         configure: "Настроить"

@@ -167,7 +167,7 @@ RSpec.describe "Notification visibility", type: :request do
     end
 
     it "hides the notification when the post becomes a whisper" do
-      post.update!(post_type: Post.types[:whisper])
+      post.update_column(:post_type, Post.types[:whisper])
 
       expect_no_visible_notification
     end

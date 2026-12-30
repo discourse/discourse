@@ -17,7 +17,7 @@ fr:
     unassign_on_close: "Annule automatiquement l'attribution du sujet lorsqu'il est fermé. Remarque : aucune publication de suivi ne sera créée."
     reassign_on_open: "Lorsqu'un sujet est ouvert, réattribuer les utilisateurs/groupes précédemment attribués"
     invite_on_assign: "Lorsqu'un message privé est attribué à un utilisateur ou à un groupe, invitez-le dans le MP s'il n'est pas déjà participant."
-    assign_mailer: "Quand envoyer un e-mail de notification pour les attributions"
+    assign_mailer: "Valeur par défaut pour l'envoi d'e-mails aux utilisateurs concernant les sujets et les publications qui leur sont assignés. Les utilisateurs peuvent modifier ce réglage dans leurs préférences d'e-mail."
     remind_assigns: "Rappelle aux utilisateurs les attributions en attente."
     remind_assigns_frequency: "Fréquence à laquelle rappeler les attributions aux utilisateurs."
     pending_assign_reminder_threshold: "Nombre d'attributions en attente qui déclenchent une notification de rappel."
@@ -46,6 +46,7 @@ fr:
     already_assigned: "Le sujet est déjà attribué à @%{username}"
     too_many_assigns: "@%{username} a atteint le nombre maximal de sujets attribués (%{max})."
     too_many_assigns_for_topic: "La limite de %{limit} attributions par sujet a été atteinte."
+    assignment_note_too_long: "La note d'attribution doit comporter au maximum %{note_max} caractères."
     forbidden_assigner_not_allowed: "Vous pouvez uniquement attribuer des sujets dans les catégories autorisées pour vos groupes."
     forbidden_assign_to: "@%{username} ne peut pas recevoir d'attribution, car il ou elle n'appartient pas aux groupes autorisés attribués."
     forbidden_assignee_not_pm_participant: "@%{username} ne peut pas recevoir d'attribution, car il ou elle n'a pas accès à ce MP. Vous pouvez accorder l'accès à %{username} en l'invitant dans ce MP."
@@ -64,6 +65,11 @@ fr:
       weekly: "chaque semaine"
       monthly: "chaque mois"
       quarterly: "chaque trimestre"
+    discourse_workflows:
+      assign_topic:
+        error: "Échec de l'attribution : %{reason}"
+      check_assignment:
+        unknown_target_type: "Type de cible d'attribution inconnu : %{target_type}"
   assign_mailer:
     title: "Attribuer un expéditeur"
     subject_template: "[%{email_prefix}] %{assignee_name} vous a attribué le sujet « %{topic_title} » !"
@@ -76,6 +82,9 @@ fr:
 
       Si cela vous intéresse, cliquez sur le lien suivant :
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "Ne pas m'envoyer d'e-mail lorsqu'on m'assigne un sujet ou une publication"
   pending_assigns_reminder:
     title: "Vous avez %{pending_assignments} attribution(s) en attente"
     body: |

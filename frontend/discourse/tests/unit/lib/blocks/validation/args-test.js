@@ -17,6 +17,7 @@ import {
   validateConstraints,
   validateConstraintsSchema,
 } from "discourse/lib/blocks/-internals/validation/constraints";
+import RestModel from "discourse/models/rest";
 
 module("Unit | Lib | blocks/validation/args", function () {
   module("validateArgsSchema", function () {
@@ -1800,7 +1801,6 @@ module("Unit | Lib | blocks/validation/args", function () {
 
     test("validates instanceOf with model string - valid RestModel with __type", function (assert) {
       // Create a mock that passes instanceof RestModel check
-      const RestModel = require("discourse/models/rest").default;
       const mockModel = Object.create(RestModel.prototype);
       mockModel.__type = "user";
 
@@ -1814,7 +1814,6 @@ module("Unit | Lib | blocks/validation/args", function () {
     });
 
     test("validates instanceOf with model string - wrong __type fails", function (assert) {
-      const RestModel = require("discourse/models/rest").default;
       const mockModel = Object.create(RestModel.prototype);
       mockModel.__type = "post";
 

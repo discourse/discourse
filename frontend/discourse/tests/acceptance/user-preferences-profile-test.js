@@ -1,9 +1,13 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import userFixtures from "discourse/tests/fixtures/user-fixtures";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance(
   "User - Preferences - Profile - Hide Profile Allowed",
@@ -87,6 +91,102 @@ acceptance("User - Preferences - Profile - Featured topic", function (needs) {
 });
 
 acceptance(
+  "User - Preferences - Profile - Featured topic with the new select controls",
+  function (needs) {
+    const FIELD = "[data-setting-name='user-featured-topic'] .d-select";
+    let saves, featureRequests;
+
+    needs.user();
+    needs.settings({
+      allow_featured_topic_on_user_profiles: true,
+      enable_new_select_controls: true,
+    });
+    needs.hooks.beforeEach(() => {
+      saves = [];
+      featureRequests = [];
+    });
+
+    needs.pretender((server, helper) => {
+      const topic = { id: 280, title: "Some topic", fancy_title: "Some topic" };
+      server.get("/search/query", () =>
+        helper.response({
+          topics: [topic],
+          posts: [{ id: 2800, topic_id: 280 }],
+        })
+      );
+      server.get("/topics/lookup.json", () =>
+        helper.response({ topics: [topic] })
+      );
+      server.put("/u/eviltrout.json", (request) => {
+        saves.push(new URLSearchParams(request.requestBody));
+        return helper.response({ user: {} });
+      });
+      server.put("/u/eviltrout/feature-topic", () => {
+        featureRequests.push("feature");
+        return helper.response({ success: true });
+      });
+      server.put("/u/eviltrout/clear-featured-topic", () => {
+        featureRequests.push("clear");
+        return helper.response({ success: true });
+      });
+    });
+
+    test("picks the featured topic in the form and saves it with the profile, not when untouched", async function (assert) {
+      await visit("/u/eviltrout/preferences/profile");
+
+      assert
+        .dom(".feature-topic-on-profile-btn")
+        .doesNotExist("no modal to open");
+
+      await click(".save-changes");
+
+      assert.strictEqual(saves.length, 1);
+      assert.false(
+        saves[0].has("featured_topic_id"),
+        "the held topic is left as it is when the field is untouched"
+      );
+
+      const select = dSelect(FIELD);
+      await select.search("some");
+      await select.selectByName("Some topic");
+
+      assert.deepEqual(featureRequests, [], "nothing is saved on pick");
+
+      await click(".save-changes");
+
+      assert.strictEqual(saves.length, 2);
+      assert.strictEqual(saves[1].get("featured_topic_id"), "280");
+      assert.deepEqual(featureRequests, [], "the profile save carries it");
+    });
+
+    test("clearing the field clears the featured topic on save", async function (assert) {
+      pretender.get("/u/eviltrout.json", () => {
+        const json = cloneJSON(userFixtures["/u/eviltrout.json"]);
+        json.user.can_edit = true;
+        json.user.featured_topic = {
+          id: 280,
+          title: "Some topic",
+          fancy_title: "Some topic",
+          slug: "some-topic",
+        };
+        return response(json);
+      });
+      await visit("/u/eviltrout/preferences/profile");
+
+      const select = dSelect(FIELD);
+      assert.dSelect(select).hasValue(280, "the topic is held");
+
+      await select.clear();
+      await click(".save-changes");
+
+      assert.strictEqual(saves[0].get("featured_topic_id"), "");
+      assert.dSelect(select).hasNoSelection("and stays cleared");
+      assert.deepEqual(featureRequests, [], "the profile save carries it");
+    });
+  }
+);
+
+acceptance(
   "User - Preferences - Profile - No default calendar set",
   function (needs) {
     needs.user();
@@ -140,6 +240,96 @@ acceptance(
           `${calendar} is available as a default calendar`
         );
       }
+    });
+  }
+);
+
+const TIMEZONE_FIELD = "[data-identifier='user-timezone'][data-trigger]";
+
+acceptance(
+  "User - Preferences - Profile - Time zone with the new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+    needs.hooks.beforeEach(() => {
+      sinon.stub(moment.tz, "guess").returns("Europe/Lisbon");
+    });
+
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+    });
+
+    test("offers the device's zone in the list instead of a separate button, and names the default calendar", async function (assert) {
+      await visit("/my/preferences/profile");
+      const select = dSelect(TIMEZONE_FIELD);
+      await select.open();
+
+      assert.strictEqual(
+        select.options()[0].value,
+        "Europe/Lisbon",
+        "the device's zone comes first"
+      );
+      assert
+        .dom(".pref-timezone .btn")
+        .doesNotExist("no button repeats what the list offers");
+
+      await select.close();
+
+      assert
+        .dom("#user-default-calendar")
+        .hasAria("labelledby", "user-default-calendar-label");
+      assert
+        .dom("#user-default-calendar-label")
+        .hasText(i18n("download_calendar.default_calendar"));
+
+      await dSelect(
+        "[data-setting-name='user-default-calendar'] .d-select"
+      ).select("outlook");
+      await click(".save-changes");
+
+      assert
+        .dom("#user-default-calendar")
+        .hasText(i18n("download_calendar.outlook"));
+      assert.strictEqual(putRequestData.default_calendar, "outlook");
+    });
+
+    test("doesn't suggest the viewer's zone on another user's profile", async function (assert) {
+      await visit("/u/charlie/preferences/profile");
+      await dSelect(TIMEZONE_FIELD).open();
+
+      assert.true(
+        dSelect(TIMEZONE_FIELD).groupHeaders().length > 0,
+        "the zones are listed by region"
+      );
+      assert.false(
+        dSelect(TIMEZONE_FIELD)
+          .groupHeaders()
+          .includes(i18n("timezone_input.device")),
+        "no group offers the viewer's own zone"
+      );
+    });
+  }
+);
+
+acceptance(
+  "User - Preferences - Profile - Time zone with the legacy select",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: false });
+
+    test("keeps the button that fills in the device's zone", async function (assert) {
+      await visit("/my/preferences/profile");
+
+      assert.dom(".pref-timezone .btn").exists();
     });
   }
 );

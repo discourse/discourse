@@ -14,8 +14,10 @@ cs:
     about: O tomto webu
     community: Komunita
     preview: Náhled
+    tags: štítky
     author: Autor
     search: Vyhledat
+    search_placeholder: "Vyhledat..."
     replies:
       one: "%{count} odpověď"
       few: "%{count} odpovědí"

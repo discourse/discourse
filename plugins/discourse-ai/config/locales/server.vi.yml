@@ -153,3 +153,8 @@ vi:
     ai_staff_action_logger:
       updated: "đã cập nhật"
       removed: "đã xóa"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Xem"
+          posts: "Số lượng bài viết"

@@ -85,6 +85,7 @@ en:
       queue_timed_out:
         one: "Execution was queued for more than %{count} minute without starting"
         other: "Execution was queued for more than %{count} minutes without starting"
+      form_rate_limited: "This form is getting a lot of responses right now, so yours hasn't been sent yet. Your answers are still here. Please try again in a minute."
       rate_limited:
         global:
           one: "This workflow wasn't run because %{count} workflow execution already started in the last minute across all workflows, which is the most allowed. Runs will go through again once fewer workflow executions have started in the last minute."

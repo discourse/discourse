@@ -88,7 +88,7 @@ export class IndexEditorLink extends Component {
   }
 
   get isDuplicate() {
-    return this.args.duplicateHrefs?.has(this.args.link.href);
+    return this.args.isDuplicateHref(this.args.link.href);
   }
 
   get displayTitle() {

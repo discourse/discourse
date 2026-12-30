@@ -2,7 +2,10 @@
 
 RSpec.describe DiscourseWorkflows::Nodes::HttpRequest::ResponseParser do
   def build_response(status:, body:, headers: {})
-    instance_double(Faraday::Response, status: status, body: body, headers: headers)
+    response = Net::HTTPResponse.new("1.1", status.to_s, "OK")
+    headers.each { |key, value| response[key] = value }
+    allow(response).to receive(:body).and_return(body)
+    response
   end
 
   describe ".parse" do

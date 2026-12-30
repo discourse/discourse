@@ -14,8 +14,10 @@ bg:
     about: Относно
     community: Общност
     preview: Преглед
+    tags: тагове
     last_author_separator: " и "
     search: Търсене
+    search_placeholder: "Търсене…"
     replies:
       one: "%{count} отговор"
       other: "%{count} отговора"

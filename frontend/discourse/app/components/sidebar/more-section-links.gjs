@@ -112,6 +112,19 @@ export default class SidebarMoreSectionLinks extends Component {
               />
             {{/each}}
 
+            {{#each @sectionButtons as |button|}}
+              <dropdown.item>
+                <SectionLinkButton
+                  @action={{button.action}}
+                  @icon={{button.icon}}
+                  @name={{button.name}}
+                  @shortcut={{button.shortcut}}
+                  @text={{button.text}}
+                  @toggleNavigationMenu={{@toggleNavigationMenu}}
+                />
+              </dropdown.item>
+            {{/each}}
+
             {{#if @moreButtonAction}}
               <dropdown.divider />
 

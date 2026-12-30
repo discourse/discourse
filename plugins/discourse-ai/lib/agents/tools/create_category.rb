@@ -14,7 +14,7 @@ module DiscourseAi
             description:
               "Creates a new category and returns its ID and full URL to link to it. Copy the returned URL unchanged; it already includes the category ID, so never append an ID or number. Create parent categories before their subcategories, and use #{ListCategories.name} to find parent category IDs.",
             parameters: [
-              *category_parameters(*FIELDS),
+              *mcp_parameters(*FIELDS),
               {
                 name: "reason",
                 description: "Short explanation of why the category is being created",
@@ -49,7 +49,7 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.no_reason"))
           end
 
-          candidate = category_operation.prepare(category_arguments, user: guardian.user)
+          candidate = mcp_operation.prepare(category_arguments, user: guardian.user)
           if candidate.parent_category_id && !candidate.parent_category
             return(
               error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.parent_not_found"))
@@ -91,7 +91,7 @@ module DiscourseAi
         end
 
         def perform_create
-          category = category_operation.create(category_arguments, guardian:)
+          category = mcp_operation.create(category_arguments, guardian:)
 
           if category.persisted?
             {

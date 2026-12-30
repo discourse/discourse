@@ -21,6 +21,7 @@ pt_BR:
     github_gold_badge_min_commits: "Número mínimo de confirmações para emblema de ouro"
     errors:
       invalid_badge_repo: "Você deve informar uma URL do GitHub ou o nome do repositório no formato github_user/repository_name"
+      invalid_badge_repo_value: "\"%{repo}\" não é uma URL do GitHub ou um nome de repositório válido. Use o formato github_user/repository_name."
   github_linkback:
     commit_template: |
       A confirmação foi mencionada em **%{title}**. Pode haver detalhes importantes:
@@ -34,3 +35,8 @@ pt_BR:
       Este problema foi mencionado em **%{title}**. Pode haver detalhes importantes:
 
       %{post_url}
+  dashboard:
+    problem:
+      github_linkback_access_token_invalid: "O GitHub rejeitou a configuração {{setting:github_linkback_access_token}}. Gere um novo token e atualize a configuração."
+      github_badges_repo_not_found: "O repositório do GitHub <code>%{repo}</code> em {{setting:github_badges_repos}} não existe ou o token definido em {{setting:github_linkback_access_token}} não consegue acessá-lo, então as contribuições dele não são contabilizadas para emblemas."
+      github_badges_repo_moved: "O repositório do GitHub <code>%{repo}</code> foi movido para <code>%{new_name}</code>. Atualize {{setting:github_badges_repos}} para usar o novo nome."

@@ -4,6 +4,9 @@ module DiscourseAi
   module Agents
     module Tools
       class Google < Tool
+        ERROR_MESSAGE =
+          "Google Custom Search returned an error. Let the user know there is a problem."
+
         def self.signature
           {
             name: name,
@@ -13,6 +16,10 @@ module DiscourseAi
               { name: "query", description: "The search query", type: "string", required: true },
             ],
           }
+        end
+
+        def self.upfront?
+          true
         end
 
         def self.custom_system_message
@@ -47,9 +54,11 @@ module DiscourseAi
               "#{SiteSetting.ai_google_custom_search_url}?key=#{api_key}&cx=#{cx}&q=#{escaped_query}&num=10",
             )
 
-          body = Net::HTTP.get(uri)
+          return ERROR_MESSAGE if !FinalDestination.new(uri.to_s).validate_uri
 
-          parse_search_json(body, escaped_query, llm)
+          body = FinalDestination::HTTP.get_response(uri).body
+
+          parse_search_json(body, escaped_query)
         end
 
         attr_reader :results_count
@@ -66,7 +75,7 @@ module DiscourseAi
 
         private
 
-        def minimize_field(result, field, llm, max_tokens: 100)
+        def minimize_field(result, field, max_tokens: 100)
           data = result[field]
           return "" if data.blank?
 
@@ -76,7 +85,7 @@ module DiscourseAi
             .squish
         end
 
-        def parse_search_json(json_data, escaped_query, llm)
+        def parse_search_json(json_data, escaped_query)
           parsed = JSON.parse(json_data)
           error_code = parsed.dig("error", "code")
           if error_code == 429
@@ -88,7 +97,7 @@ module DiscourseAi
             )
           elsif error_code
             Rails.logger.warn("Google Custom Search returned an error. #{json_data[0..1000]}")
-            return "Google Custom Search returned an error. Let the user know there is a problem."
+            return ERROR_MESSAGE
           end
 
           results = parsed["items"]
@@ -97,11 +106,11 @@ module DiscourseAi
 
           format_results(results, args: escaped_query) do |result|
             {
-              title: minimize_field(result, "title", llm),
-              link: minimize_field(result, "link", llm),
-              snippet: minimize_field(result, "snippet", llm, max_tokens: 120),
-              displayLink: minimize_field(result, "displayLink", llm),
-              formattedUrl: minimize_field(result, "formattedUrl", llm),
+              title: minimize_field(result, "title"),
+              link: minimize_field(result, "link"),
+              snippet: minimize_field(result, "snippet", max_tokens: 120),
+              displayLink: minimize_field(result, "displayLink"),
+              formattedUrl: minimize_field(result, "formattedUrl"),
             }
           end
         end

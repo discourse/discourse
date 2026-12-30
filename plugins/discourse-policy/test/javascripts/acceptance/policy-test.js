@@ -13,6 +13,7 @@ import {
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("post", function (needs) {
@@ -170,5 +171,31 @@ acceptance("post", function (needs) {
     await click(".btn-revoke-policy");
 
     assert.dom(".btn-accept-policy").exists();
+  });
+});
+
+acceptance("Policy email preferences | new select controls", function (needs) {
+  needs.user();
+  needs.settings({ policy_enabled: true, enable_new_select_controls: true });
+
+  let savedData;
+  needs.pretender((server, helper) => {
+    server.put("/u/eviltrout.json", (request) => {
+      savedData = helper.parsePostData(request.requestBody);
+      return helper.response({ user: {} });
+    });
+  });
+
+  test("names the policy email frequency with its caption and saves the pick", async function (assert) {
+    await visit("/u/eviltrout/preferences/emails");
+
+    assert
+      .dom("#user_policy_email_frequency")
+      .hasAria("labelledby", "user_policy_email_frequency_label");
+
+    await dSelect(".policy-setting .d-select").select("always");
+    await click(".save-changes");
+
+    assert.strictEqual(savedData.policy_email_frequency, "always");
   });
 });

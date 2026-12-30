@@ -1,9 +1,9 @@
 /* eslint-disable ember/no-classic-components */
-/* eslint-disable discourse/no-test-context-set -- classic connectors read the test context */
+/* eslint-disable discourse/no-test-context-set -- hbs templates read the test context */
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import ClassicComponent from "@ember/component";
-import templateOnly from "@ember/component/template-only";
+import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { click, find, render, settled } from "@ember/test-helpers";
 import hbs from "htmlbars-inline-precompile";
@@ -14,14 +14,8 @@ import PluginOutlet, {
 } from "discourse/components/plugin-outlet";
 import deprecatedOutletArgument from "discourse/helpers/deprecated-outlet-argument";
 import lazyHash from "discourse/helpers/lazy-hash";
-import deprecated, {
-  withSilencedDeprecations,
-  withSilencedDeprecationsAsync,
-} from "discourse/lib/deprecated";
-import {
-  extraConnectorClass,
-  extraConnectorComponent,
-} from "discourse/lib/plugin-connectors";
+import deprecated from "discourse/lib/deprecated";
+import { extraConnectorComponent } from "discourse/lib/plugin-connectors";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   restoreCountingDeprecation,
@@ -33,109 +27,81 @@ import {
   enableRaiseOnDeprecation,
 } from "../../helpers/raise-on-deprecation.js";
 
-const TEMPLATE_PREFIX = "discourse/plugins/some-plugin/templates/connectors";
-const CLASS_PREFIX = "discourse/plugins/some-plugin/connectors";
+const PREFIX = "discourse/plugins/some-plugin/connectors";
 
 module("Integration | Component | PluginOutlet", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    registerTemporaryModule(`${CLASS_PREFIX}/test-name/hello`, {
-      actions: {
+    registerTemporaryModule(
+      `${PREFIX}/test-name/hello`,
+      class extends Component {
+        @tracked hello = "";
+
+        @action
         sayHello() {
-          this.set("hello", `${this.hello || ""}hello!`);
-        },
-      },
-    });
+          this.hello += "hello!";
+        }
 
-    registerTemporaryModule(`${CLASS_PREFIX}/test-name/hi`, {
-      setupComponent() {
-        this.appEvents.on("hi:sayHi", this, this.say);
-      },
-
-      teardownComponent() {
-        this.appEvents.off("hi:sayHi", this, this.say);
-      },
-
-      actions: {
-        say() {
-          this.set("hi", "hi!");
-        },
-
-        sayHi() {
-          this.appEvents.trigger("hi:sayHi");
-        },
-      },
-    });
-
-    registerTemporaryModule(`${CLASS_PREFIX}/test-name/conditional-render`, {
-      shouldRender(args, context, owner) {
-        return (
-          args.shouldDisplay ||
-          context.siteSettings.always_display ||
-          owner.lookup("service:site-settings").alternativeAccess
-        );
-      },
-    });
-
-    registerTemporaryModule(
-      `${TEMPLATE_PREFIX}/test-name/hello`,
-      hbs`
-        <span class="hello-username">{{this.username}}</span>
-        <button
-          type="button"
-          class="say-hello"
-          {{on "click" (action "sayHello")}}
-        ></button>
-        <button
-          type="button"
-          class="say-hello-using-this"
-          {{on "click" this.sayHello}}
-        ></button>
-        <span class="hello-result">{{this.hello}}</span>
-      `
+        <template>
+          <span class="hello-username">{{@outletArgs.username}}</span>
+          <button
+            class="say-hello"
+            type="button"
+            {{on "click" this.sayHello}}
+          ></button>
+          <span class="hello-result">{{this.hello}}</span>
+        </template>
+      }
     );
 
     registerTemporaryModule(
-      `${TEMPLATE_PREFIX}/test-name/hi`,
-      hbs`
-        <button
-          type="button"
-          class="say-hi"
-          {{on "click" (action "sayHi")}}
-        ></button>
-        <span class="hi-result">{{this.hi}}</span>
-      `
+      `${PREFIX}/test-name/conditional-render`,
+      class extends Component {
+        static shouldRender(args, context, owner) {
+          return (
+            args.shouldDisplay ||
+            context.siteSettings.always_display ||
+            owner.lookup("service:site-settings").alternativeAccess
+          );
+        }
+
+        <template>
+          <span class="conditional-render">I only render sometimes</span>
+        </template>
+      }
     );
 
     registerTemporaryModule(
-      `${TEMPLATE_PREFIX}/test-name/conditional-render`,
-      hbs`
-        <span class="conditional-render">I only render sometimes</span>
-      `
+      `${PREFIX}/outlet-with-default/my-connector`,
+      class extends Component {
+        static shouldRender(args) {
+          return args.shouldDisplay;
+        }
+
+        <template>
+          <span class="result">Plugin implementation{{#if
+              @outletArgs.yieldCore
+            }}
+              {{yield}}{{/if}}</span>
+        </template>
+      }
     );
 
     registerTemporaryModule(
-      `${TEMPLATE_PREFIX}/outlet-with-default/my-connector`,
-      hbs`
-        <span class="result">Plugin implementation{{#if @outletArgs.yieldCore}}
-            {{yield}}{{/if}}</span>
-      `
-    );
+      `${PREFIX}/outlet-with-default/clashing-connector`,
+      class extends Component {
+        static shouldRender(args) {
+          return args.enableClashingConnector;
+        }
 
-    registerTemporaryModule(
-      `${TEMPLATE_PREFIX}/outlet-with-default/clashing-connector`,
-      hbs`This will override my-connector and raise an error`
+        <template>This will override my-connector and raise an error</template>
+      }
     );
   });
 
-  test("Renders a template into the outlet", async function (assert) {
-    await withSilencedDeprecationsAsync(
-      "discourse.template-action",
-      async () => {
-        await render(hbs`<PluginOutlet @name="test-name" />`);
-      }
-    );
+  test("Renders a connector into the outlet", async function (assert) {
+    await render(<template><PluginOutlet @name="test-name" /></template>);
 
     assert
       .dom(".hello-username")
@@ -145,18 +111,31 @@ module("Integration | Component | PluginOutlet", function (hooks) {
       .doesNotExist("doesn't render conditional outlet");
 
     await click(".say-hello");
-    assert.dom(".hello-result").hasText("hello!", "actions delegate properly");
+    assert.dom(".hello-result").hasText("hello!", "connector state works");
+  });
 
-    await click(".say-hello-using-this");
-    assert
-      .dom(".hello-result")
-      .hasText(
-        "hello!hello!",
-        "actions are made available on `this` and are bound correctly"
-      );
+  test("skips connectors that do not export a component", async function (assert) {
+    const consoleErrorStub = sinon.stub(console, "error");
+    registerTemporaryModule(`${PREFIX}/plain-object/my-connector`, {
+      shouldRender() {
+        return true;
+      },
+    });
 
-    await click(".say-hi");
-    assert.dom(".hi-result").hasText("hi!", "actions delegate properly");
+    await render(
+      <template>
+        <div class="test-wrapper"><PluginOutlet
+            @name="plain-object"
+          >foo</PluginOutlet></div>
+      </template>
+    );
+
+    assert.dom(".test-wrapper").hasText("foo", "renders the wrapped content");
+    assert.true(
+      consoleErrorStub.calledWith(sinon.match(/does not export a component/)),
+      "logs an error"
+    );
+    consoleErrorStub.restore();
   });
 
   module(
@@ -168,24 +147,6 @@ module("Integration | Component | PluginOutlet", function (hooks) {
         this.shouldDisplay = false;
         this.yieldCore = false;
         this.enableClashingConnector = false;
-
-        registerTemporaryModule(
-          `${CLASS_PREFIX}/outlet-with-default/my-connector`,
-          {
-            shouldRender(args) {
-              return args.shouldDisplay;
-            },
-          }
-        );
-
-        registerTemporaryModule(
-          `${CLASS_PREFIX}/outlet-with-default/clashing-connector`,
-          {
-            shouldRender(args) {
-              return args.enableClashingConnector;
-            },
-          }
-        );
 
         this.template = hbs`
           <PluginOutlet
@@ -278,10 +239,10 @@ module("Integration | Component | PluginOutlet", function (hooks) {
 
       test("can render content in a automatic outlet generated before the wrapped content", async function (assert) {
         registerTemporaryModule(
-          `${TEMPLATE_PREFIX}/outlet-with-default__before/my-connector`,
-          hbs`
+          `${PREFIX}/outlet-with-default__before/my-connector`,
+          <template>
             <span class="before-result">Before wrapped content</span>
-          `
+          </template>
         );
 
         await render(hbs`
@@ -299,18 +260,18 @@ module("Integration | Component | PluginOutlet", function (hooks) {
 
       test("can render multiple connector `before` the same wrapped content", async function (assert) {
         registerTemporaryModule(
-          `${TEMPLATE_PREFIX}/outlet-with-default__before/my-connector`,
-          hbs`
+          `${PREFIX}/outlet-with-default__before/my-connector`,
+          <template>
             <span class="before-result">First connector before the wrapped
               content</span>
-          `
+          </template>
         );
         registerTemporaryModule(
-          `${TEMPLATE_PREFIX}/outlet-with-default__before/my-connector2`,
-          hbs`
+          `${PREFIX}/outlet-with-default__before/my-connector2`,
+          <template>
             <span class="before-result2">Second connector before the wrapped
               content</span>
-          `
+          </template>
         );
 
         await render(hbs`
@@ -333,10 +294,10 @@ module("Integration | Component | PluginOutlet", function (hooks) {
 
       test("can render content in a automatic outlet generated after the wrapped content", async function (assert) {
         registerTemporaryModule(
-          `${TEMPLATE_PREFIX}/outlet-with-default__after/my-connector`,
-          hbs`
+          `${PREFIX}/outlet-with-default__after/my-connector`,
+          <template>
             <span class="after-result">After wrapped content</span>
-          `
+          </template>
         );
 
         await render(hbs`
@@ -354,17 +315,17 @@ module("Integration | Component | PluginOutlet", function (hooks) {
 
       test("can render multiple connector `after` the same wrapped content", async function (assert) {
         registerTemporaryModule(
-          `${TEMPLATE_PREFIX}/outlet-with-default__after/my-connector`,
-          hbs`
+          `${PREFIX}/outlet-with-default__after/my-connector`,
+          <template>
             <span class="after-result">First connector after the wrapped content</span>
-          `
+          </template>
         );
         registerTemporaryModule(
-          `${TEMPLATE_PREFIX}/outlet-with-default__after/my-connector2`,
-          hbs`
+          `${PREFIX}/outlet-with-default__after/my-connector2`,
+          <template>
             <span class="after-result2">Second connector after the wrapped
               content</span>
-          `
+          </template>
         );
 
         await render(hbs`
@@ -401,17 +362,12 @@ module("Integration | Component | PluginOutlet", function (hooks) {
 
   test("Reevaluates shouldRender for argument changes", async function (assert) {
     this.shouldDisplay = false;
-    await withSilencedDeprecationsAsync(
-      "discourse.template-action",
-      async () => {
-        await render(hbs`
+    await render(hbs`
           <PluginOutlet
             @name="test-name"
             @outletArgs={{lazyHash shouldDisplay=this.shouldDisplay}}
           />
         `);
-      }
-    );
     assert
       .dom(".conditional-render")
       .doesNotExist("doesn't render conditional outlet");
@@ -422,12 +378,7 @@ module("Integration | Component | PluginOutlet", function (hooks) {
   });
 
   test("Reevaluates shouldRender for other autotracked changes", async function (assert) {
-    await withSilencedDeprecationsAsync(
-      "discourse.template-action",
-      async () => {
-        await render(hbs`<PluginOutlet @name="test-name" />`);
-      }
-    );
+    await render(hbs`<PluginOutlet @name="test-name" />`);
     assert
       .dom(".conditional-render")
       .doesNotExist("doesn't render conditional outlet");
@@ -438,12 +389,7 @@ module("Integration | Component | PluginOutlet", function (hooks) {
   });
 
   test("shouldRender receives an owner argument", async function (assert) {
-    await withSilencedDeprecationsAsync(
-      "discourse.template-action",
-      async () => {
-        await render(hbs`<PluginOutlet @name="test-name" />`);
-      }
-    );
+    await render(hbs`<PluginOutlet @name="test-name" />`);
     assert
       .dom(".conditional-render")
       .doesNotExist("doesn't render conditional outlet");
@@ -455,17 +401,12 @@ module("Integration | Component | PluginOutlet", function (hooks) {
 
   test("Other outlets are not re-rendered", async function (assert) {
     this.shouldDisplay = false;
-    await withSilencedDeprecationsAsync(
-      "discourse.template-action",
-      async () => {
-        await render(hbs`
+    await render(hbs`
           <PluginOutlet
             @name="test-name"
             @outletArgs={{lazyHash shouldDisplay=this.shouldDisplay}}
           />
         `);
-      }
-    );
 
     find(".hello-username").someUniqueProperty = true;
 
@@ -502,20 +443,15 @@ module("Integration | Component | PluginOutlet", function (hooks) {
     });
 
     test("deprecated parameters with default message", async function (assert) {
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(
-            <template>
-              <PluginOutlet
-                @deprecatedArgs={{lazyHash
-                  shouldDisplay=(deprecatedOutletArgument value=true)
-                }}
-                @name="test-name"
-              />
-            </template>
-          );
-        }
+      await render(
+        <template>
+          <PluginOutlet
+            @deprecatedArgs={{lazyHash
+              shouldDisplay=(deprecatedOutletArgument value=true)
+            }}
+            @name="test-name"
+          />
+        </template>
       );
 
       // deprecated argument still works
@@ -535,25 +471,20 @@ module("Integration | Component | PluginOutlet", function (hooks) {
     });
 
     test("deprecated parameters with custom deprecation data", async function (assert) {
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(
-            <template>
-              <PluginOutlet
-                @deprecatedArgs={{lazyHash
-                  shouldDisplay=(deprecatedOutletArgument
-                    value=true
-                    message="The 'shouldDisplay' is deprecated on this test"
-                    id="discourse.plugin-connector.deprecated-arg.test"
-                    since="3.3.0.beta4-dev"
-                  )
-                }}
-                @name="test-name"
-              />
-            </template>
-          );
-        }
+      await render(
+        <template>
+          <PluginOutlet
+            @deprecatedArgs={{lazyHash
+              shouldDisplay=(deprecatedOutletArgument
+                value=true
+                message="The 'shouldDisplay' is deprecated on this test"
+                id="discourse.plugin-connector.deprecated-arg.test"
+                since="3.3.0.beta4-dev"
+              )
+            }}
+            @name="test-name"
+          />
+        </template>
       );
 
       // deprecated argument still works
@@ -596,23 +527,18 @@ module("Integration | Component | PluginOutlet", function (hooks) {
         },
       };
 
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(
-            <template>
-              <PluginOutlet
-                @deprecatedArgs={{lazyHash
-                  shouldDisplay=(deprecatedOutletArgument
-                    value=deprecatedData.display
-                    silence="discourse.deprecation-that-should-not-be-logged"
-                  )
-                }}
-                @name="test-name"
-              />
-            </template>
-          );
-        }
+      await render(
+        <template>
+          <PluginOutlet
+            @deprecatedArgs={{lazyHash
+              shouldDisplay=(deprecatedOutletArgument
+                value=deprecatedData.display
+                silence="discourse.deprecation-that-should-not-be-logged"
+              )
+            }}
+            @name="test-name"
+          />
+        </template>
       );
 
       // deprecated argument still works
@@ -642,21 +568,16 @@ module("Integration | Component | PluginOutlet", function (hooks) {
     });
 
     test("unused arguments", async function (assert) {
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(
-            <template>
-              <PluginOutlet
-                @deprecatedArgs={{lazyHash
-                  argNotUsed=(deprecatedOutletArgument value=true)
-                }}
-                @name="test-name"
-                @outletArgs={{lazyHash shouldDisplay=true}}
-              />
-            </template>
-          );
-        }
+      await render(
+        <template>
+          <PluginOutlet
+            @deprecatedArgs={{lazyHash
+              argNotUsed=(deprecatedOutletArgument value=true)
+            }}
+            @name="test-name"
+            @outletArgs={{lazyHash shouldDisplay=true}}
+          />
+        </template>
       );
 
       // deprecated argument still works
@@ -679,13 +600,6 @@ module(
     hooks.beforeEach(function () {
       skipCountingDeprecation("discourse.plugin-connector.deprecated-arg");
       skipCountingDeprecation("discourse.plugin-connector.deprecated-arg.test");
-
-      registerTemporaryModule(
-        `${TEMPLATE_PREFIX}/test-name/my-connector`,
-        hbs`
-          <span class="outletArgHelloValue">{{@outletArgs.hello}}</span>
-          <span class="thisHelloValue">{{this.hello}}</span>`
-      );
     });
 
     hooks.afterEach(function () {
@@ -695,106 +609,37 @@ module(
       );
     });
 
-    test("uses classic PluginConnector by default", async function (assert) {
-      await render(hbs`
-        <PluginOutlet @name="test-name" @outletArgs={{lazyHash hello="world"}} />
-      `);
-
-      assert.dom(".outletArgHelloValue").hasText("world");
-      assert.dom(".thisHelloValue").hasText("world");
-    });
-
-    test("uses templateOnly by default when @defaultGlimmer=true", async function (assert) {
-      await render(hbs`
-        <PluginOutlet
-          @name="test-name"
-          @outletArgs={{lazyHash hello="world"}}
-          @defaultGlimmer={{true}}
-        />
-      `);
-
-      assert.dom(".outletArgHelloValue").hasText("world");
-      assert.dom(".thisHelloValue").hasText(""); // `this.` unavailable in templateOnly components
-    });
-
-    test("uses simple object if provided", async function (assert) {
-      this.someBoolean = true;
-
-      registerTemporaryModule(`${CLASS_PREFIX}/test-name/my-connector`, {
-        shouldRender(args) {
-          return args.someBoolean;
-        },
-
-        setupComponent(args, component) {
-          component.reopen({
-            get hello() {
-              return args.hello + " from setupComponent";
-            },
-          });
-        },
-      });
-
-      await render(hbs`
-        <PluginOutlet
-          @name="test-name"
-          @outletArgs={{lazyHash hello="world" someBoolean=this.someBoolean}}
-        />
-      `);
-
-      assert.dom(".outletArgHelloValue").hasText("world");
-      assert.dom(".thisHelloValue").hasText("world from setupComponent");
-
-      this.set("someBoolean", false);
-      await settled();
-
-      assert.dom(".outletArgHelloValue").doesNotExist();
-    });
-
-    test("ignores classic hooks for glimmer components", async function (assert) {
-      registerTemporaryModule(`${CLASS_PREFIX}/test-name/my-connector`, {
-        setupComponent(args, component) {
-          component.reopen({
-            get hello() {
-              return args.hello + " from setupComponent";
-            },
-          });
-        },
-      });
-
-      await withSilencedDeprecationsAsync(
-        "discourse.plugin-outlet-classic-hooks",
-        async () => {
-          await render(
-            <template>
-              <PluginOutlet
-                @defaultGlimmer={{true}}
-                @name="test-name"
-                @outletArgs={{lazyHash hello="world"}}
-              />
-            </template>
-          );
-        }
-      );
-
-      assert.dom(".outletArgHelloValue").hasText("world");
-      assert.dom(".thisHelloValue").hasText("");
-    });
-
-    test("uses custom component class if provided", async function (assert) {
-      this.someBoolean = true;
-
+    function registerComponentConnector() {
       registerTemporaryModule(
-        `${CLASS_PREFIX}/test-name/my-connector`,
+        `${PREFIX}/test-name/my-connector`,
         class MyOutlet extends Component {
           static shouldRender(args) {
-            return args.someBoolean;
+            return args.someBoolean ?? true;
           }
 
           get hello() {
             return this.args.outletArgs.hello + " from custom component";
           }
+
+          <template>
+            <span class="outletArgHelloValue">{{@outletArgs.hello}}</span>
+            <span class="thisHelloValue">{{this.hello}}</span>
+          </template>
         }
       );
+    }
+
+    function registerTemplateOnlyConnector() {
+      const connector = <template>
+        <span class="outletArgHelloValue">{{@outletArgs.hello}}</span>
+      </template>;
+      connector.shouldRender = (args) => args.someBoolean ?? true;
+      registerTemporaryModule(`${PREFIX}/test-name/my-connector`, connector);
+    }
+
+    test("uses custom component class if provided", async function (assert) {
+      this.someBoolean = true;
+      registerComponentConnector();
 
       await render(hbs`
         <PluginOutlet
@@ -812,17 +657,9 @@ module(
       assert.dom(".outletArgHelloValue").doesNotExist();
     });
 
-    test("uses custom templateOnly() if provided", async function (assert) {
+    test("uses a template-only connector if provided", async function (assert) {
       this.someBoolean = true;
-
-      registerTemporaryModule(
-        `${CLASS_PREFIX}/test-name/my-connector`,
-        Object.assign(templateOnly(), {
-          shouldRender(args) {
-            return args.someBoolean;
-          },
-        })
-      );
+      registerTemplateOnlyConnector();
 
       await render(hbs`
         <PluginOutlet
@@ -832,7 +669,6 @@ module(
       `);
 
       assert.dom(".outletArgHelloValue").hasText("world");
-      assert.dom(".thisHelloValue").hasText(""); // `this.` unavailable in templateOnly components
 
       this.set("someBoolean", false);
       await settled();
@@ -851,113 +687,8 @@ module(
         enableRaiseOnDeprecation();
       });
 
-      test("using classic PluginConnector by default", async function (assert) {
-        await render(hbs`
-        <PluginOutlet @name="test-name" @deprecatedArgs={{lazyHash hello=(deprecated-outlet-argument value="world")}} />
-      `);
-
-        // deprecated argument still works
-        assert.dom(".outletArgHelloValue").hasText("world");
-        assert.dom(".thisHelloValue").hasText("world");
-
-        assert.strictEqual(
-          this.consoleWarnStub.callCount,
-          2,
-          "console warn was called twice"
-        );
-        assert.true(
-          this.consoleWarnStub.calledWith(
-            "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [deprecation id: discourse.plugin-connector.deprecated-arg]"
-          ),
-          "logs the expected message for @outletArgs.hello"
-        );
-        assert.true(
-          this.consoleWarnStub.calledWith(
-            "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [used on connector discourse/plugins/some-plugin/templates/connectors/test-name/my-connector] [deprecation id: discourse.plugin-connector.deprecated-arg]"
-          ),
-          "logs the expected message for this.hello"
-        );
-      });
-
-      test("using templateOnly by default when @defaultGlimmer=true", async function (assert) {
-        await render(hbs`
-        <PluginOutlet
-          @name="test-name"
-          @deprecatedArgs={{lazyHash hello=(deprecated-outlet-argument value="world")}}
-          @defaultGlimmer={{true}}
-        />
-      `);
-
-        // deprecated argument still works
-        assert.dom(".outletArgHelloValue").hasText("world");
-        assert.dom(".thisHelloValue").hasText(""); // `this.` unavailable in templateOnly components
-
-        assert.strictEqual(
-          this.consoleWarnStub.callCount,
-          1,
-          "console warn was called once"
-        );
-        assert.true(
-          this.consoleWarnStub.calledWith(
-            "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [deprecation id: discourse.plugin-connector.deprecated-arg]"
-          ),
-          "logs the expected message for @outletArgs.hello"
-        );
-        assert.false(
-          this.consoleWarnStub.calledWith(
-            "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [used on connector discourse/plugins/some-plugin/templates/connectors/test-name/my-connector] [deprecation id: discourse.plugin-connector.deprecated-arg]"
-          ),
-          "does not log the message for this.hello"
-        );
-      });
-
-      test("using simple object when provided", async function (assert) {
-        registerTemporaryModule(`${CLASS_PREFIX}/test-name/my-connector`, {
-          setupComponent(args, component) {
-            component.reopen({
-              get hello() {
-                return args.hello + " from setupComponent";
-              },
-            });
-          },
-        });
-
-        await render(hbs`
-        <PluginOutlet @name="test-name" @deprecatedArgs={{lazyHash hello=(deprecated-outlet-argument value="world")}} />
-      `);
-
-        // deprecated argument still works
-        assert.dom(".outletArgHelloValue").hasText("world");
-        assert.dom(".thisHelloValue").hasText("world from setupComponent");
-
-        assert.strictEqual(
-          this.consoleWarnStub.callCount,
-          2,
-          "console warn was called twice"
-        );
-        assert.true(
-          this.consoleWarnStub.calledWith(
-            "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [deprecation id: discourse.plugin-connector.deprecated-arg]"
-          ),
-          "logs the expected message for @outletArgs.hello"
-        );
-        assert.true(
-          this.consoleWarnStub.calledWith(
-            "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [used on connector discourse/plugins/some-plugin/connectors/test-name/my-connector] [deprecation id: discourse.plugin-connector.deprecated-arg]"
-          ),
-          "logs the expected message for this.hello"
-        );
-      });
-
       test("using custom component class if provided", async function (assert) {
-        registerTemporaryModule(
-          `${CLASS_PREFIX}/test-name/my-connector`,
-          class MyOutlet extends Component {
-            get hello() {
-              return this.args.outletArgs.hello + " from custom component";
-            }
-          }
-        );
+        registerComponentConnector();
 
         await render(hbs`
         <PluginOutlet @name="test-name" @deprecatedArgs={{lazyHash hello=(deprecated-outlet-argument value="world")}} />
@@ -973,24 +704,15 @@ module(
           "console warn was called twice"
         );
         assert.true(
-          this.consoleWarnStub.calledWith(
+          this.consoleWarnStub.alwaysCalledWith(
             "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [deprecation id: discourse.plugin-connector.deprecated-arg]"
           ),
-          "logs the expected message for @outletArgs.hello"
-        );
-        assert.true(
-          this.consoleWarnStub.calledWith(
-            "DEPRECATION NOTICE: outlet arg `hello` is deprecated on the outlet `test-name` [deprecation id: discourse.plugin-connector.deprecated-arg]"
-          ),
-          "logs the expected message for this.hello"
+          "logs the expected message"
         );
       });
 
-      test("using custom templateOnly() if provided", async function (assert) {
-        registerTemporaryModule(
-          `${CLASS_PREFIX}/test-name/my-connector`,
-          templateOnly()
-        );
+      test("using a template-only connector if provided", async function (assert) {
+        registerTemplateOnlyConnector();
 
         await render(hbs`
         <PluginOutlet @name="test-name" @deprecatedArgs={{lazyHash hello=(deprecated-outlet-argument value="world")}} />
@@ -998,12 +720,11 @@ module(
 
         // deprecated argument still works
         assert.dom(".outletArgHelloValue").hasText("world");
-        assert.dom(".thisHelloValue").hasText(""); // `this.` unavailable in templateOnly components
 
         assert.strictEqual(
           this.consoleWarnStub.callCount,
           1,
-          "console warn was called twice"
+          "console warn was called once"
         );
         assert.true(
           this.consoleWarnStub.calledWith(
@@ -1014,18 +735,18 @@ module(
       });
 
       test("unused arguments", async function (assert) {
+        registerComponentConnector();
+
         await render(hbs`
           <PluginOutlet @name="test-name" @outletArgs={{lazyHash hello="world"}} @deprecatedArgs={{lazyHash argNotUsed=(deprecated-outlet-argument value="not used")}} />
         `);
 
-        // deprecated argument still works
         assert.dom(".outletArgHelloValue").hasText("world");
-        assert.dom(".thisHelloValue").hasText("world");
 
         assert.strictEqual(
           this.consoleWarnStub.callCount,
           0,
-          "console warn was called twice"
+          "console warn not called"
         );
       });
     });
@@ -1039,7 +760,7 @@ module(
 
     hooks.beforeEach(function () {
       registerTemporaryModule(
-        `${CLASS_PREFIX}/test-name/my-connector`,
+        `${PREFIX}/test-name/my-connector`,
         <template>
           <span class="gjs-test">Hello world</span>
         </template>
@@ -1088,37 +809,6 @@ module(
       assert.throws(() => {
         extraConnectorComponent("test-name", class extends Component {});
       }, /connector component has no associated template/);
-    });
-  }
-);
-
-module(
-  "Integration | Component | PluginOutlet | legacy extraConnectorClass",
-  function (hooks) {
-    setupRenderingTest(hooks);
-
-    hooks.beforeEach(function () {
-      registerTemporaryModule(
-        `${TEMPLATE_PREFIX}/test-name/my-legacy-connector`,
-        hbs`
-          <span class="legacy-test">Hello world {{this.someVar}}</span>
-        `
-      );
-
-      withSilencedDeprecations(
-        "discourse.register-connector-class-legacy",
-        () =>
-          extraConnectorClass("test-name/my-legacy-connector", {
-            setupComponent(outletArgs, component) {
-              component.set("someVar", "from legacy");
-            },
-          })
-      );
-    });
-
-    test("links up template with extra connector class", async function (assert) {
-      await render(hbs`<PluginOutlet @name="test-name" />`);
-      assert.dom(".legacy-test").hasText("Hello world from legacy");
     });
   }
 );
@@ -1207,36 +897,6 @@ module(
         </template>
       );
       assert.dom(".classic-test").hasText("Hello world from classic");
-    });
-
-    test("guards against name clashes in classic components", async function (assert) {
-      extraConnectorComponent(
-        "test-name",
-        class extends ClassicComponent {
-          get arg1() {
-            return "overridden";
-          }
-
-          <template>
-            <span class="classic-test">{{this.arg1}} from classic</span>
-          </template>
-        }
-      );
-
-      await withSilencedDeprecationsAsync(
-        "discourse.plugin-outlet-classic-args-clash",
-        async () => {
-          await render(
-            <template>
-              <PluginOutlet
-                @name="test-name"
-                @outletArgs={{lazyHash arg1="Hello world"}}
-              />
-            </template>
-          );
-        }
-      );
-      assert.dom(".classic-test").hasText("overridden from classic");
     });
   }
 );
@@ -1594,8 +1254,10 @@ module(
 
     test("file-based connectors under alias name render in canonical outlet", async function (assert) {
       registerTemporaryModule(
-        `${TEMPLATE_PREFIX}/old-file-outlet/my-connector`,
-        hbs`<span class="file-alias">File-based alias connector</span>`
+        `${PREFIX}/old-file-outlet/my-connector`,
+        <template>
+          <span class="file-alias">File-based alias connector</span>
+        </template>
       );
 
       await render(
@@ -1762,60 +1424,6 @@ module(
       );
 
       assert.dom(".targeted").doesNotExist();
-    });
-
-    test("position-targeted alias with connectorTagName preserves wrapper element", async function (assert) {
-      registerTemporaryModule(
-        `${TEMPLATE_PREFIX}/old-tagged-outlet/my-connector`,
-        hbs`<span class="legacy-content">Legacy connector</span>`
-      );
-
-      await render(
-        <template>
-          <PluginOutlet
-            @aliases={{array
-              (hash
-                name="old-tagged-outlet"
-                position="after"
-                connectorTagName="span"
-              )
-            }}
-            @name="new-wrapper-with-tag"
-          >
-            <span class="wrapped">Wrapped</span>
-          </PluginOutlet>
-        </template>
-      );
-
-      assert.dom(".wrapped").hasText("Wrapped");
-      assert.dom(".legacy-content").hasText("Legacy connector");
-      const wrapper = find(".legacy-content").parentElement;
-      assert.strictEqual(
-        wrapper.tagName,
-        "SPAN",
-        "legacy connector is wrapped in a <span> from connectorTagName"
-      );
-    });
-
-    test("position-targeted alias without connectorTagName renders tagless", async function (assert) {
-      registerTemporaryModule(
-        `${TEMPLATE_PREFIX}/old-tagless-outlet/my-connector`,
-        hbs`<span class="tagless-content">Tagless connector</span>`
-      );
-
-      await render(
-        <template>
-          <PluginOutlet
-            @aliases={{array (hash name="old-tagless-outlet" position="after")}}
-            @name="new-wrapper-tagless"
-          >
-            <span class="wrapped">Wrapped</span>
-          </PluginOutlet>
-        </template>
-      );
-
-      assert.dom(".wrapped").hasText("Wrapped");
-      assert.dom(".tagless-content").hasText("Tagless connector");
     });
 
     test("position-targeted alias with deprecation emits warning", async function (assert) {

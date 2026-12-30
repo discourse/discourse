@@ -2,8 +2,10 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
+import { allowedIpsFor, ipFormData } from "discourse/admin/lib/api-key-ips";
 import {
   buildScopesFormData,
   loadApiKeyScopes,
@@ -14,9 +16,11 @@ import { handleApiKeyError } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 
 /** @import { ApiKeyScopeDefinition } from "discourse/admin/lib/api-key-scopes" */
@@ -42,10 +46,14 @@ function expiryDescription(expiry) {
 }
 
 export default class AdminConfigAreasApiKeysNew extends Component {
+  @service dialog;
   @service router;
   @service store;
+  @service siteSettings;
 
   @tracked loadingScopes = false;
+  @tracked defaultAllowedIps = [];
+  @tracked defaultAllowedIpsInvalid = false;
 
   /** @type {Record<string, ApiKeyScopeDefinition[]> | null} */
   @tracked scopes = null;
@@ -83,6 +91,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
       scopes: buildScopesFormData(this.scopes),
       expiry: "six_months",
       expires_at: null,
+      ...ipFormData(),
     };
   }
 
@@ -107,10 +116,21 @@ export default class AdminConfigAreasApiKeysNew extends Component {
 
   @action
   async save(data) {
+    if (data.ipMode === "site" && !this.defaultAllowedIps.length) {
+      const confirmed = await this.dialog.confirm({
+        message: i18n("admin.api.ip.confirm_create_blocked"),
+        confirmButtonLabel: "admin.api.ip.create_blocked",
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+
     const payload = {
       description: data.description,
       scope_mode: data.scope_mode,
       expires_at: this.#expiresAt(data),
+      allowed_ips: allowedIpsFor(data),
     };
 
     const scopes = scopesPayload(
@@ -149,9 +169,11 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   async #loadScopes() {
     try {
       this.loadingScopes = true;
-      const { globalScopes, scopes } = await loadApiKeyScopes();
-      this.globalScopes = globalScopes;
-      this.scopes = scopes;
+      const result = await loadApiKeyScopes();
+      this.globalScopes = result.globalScopes;
+      this.scopes = result.scopes;
+      this.defaultAllowedIps = result.defaultAllowedIps;
+      this.defaultAllowedIpsInvalid = result.defaultAllowedIpsInvalid;
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -205,13 +227,10 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.userModes as |userMode|}}
-                      <select.Option
-                        @value={{userMode.id}}
-                      >{{userMode.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.userModes}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if (eq transientData.user_mode "single")}}
@@ -224,14 +243,36 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                     as |field|
                   >
                     <field.Control>
-                      <EmailGroupUserChooser
-                        @onChange={{fn this.updateUsername field}}
-                        @options={{hash
-                          maximum=1
-                          filterPlaceholder="admin.api.user_placeholder"
-                        }}
-                        @value={{field.value}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectUser
+                          @describedBy={{field.describedBy}}
+                          @disabled={{field.disabled}}
+                          @id={{field.id}}
+                          @invalid={{if field.error true false}}
+                          @onChange={{legacyPickOne
+                            (fn this.updateUsername field)
+                          }}
+                          @texts={{hash
+                            ariaLabel=field.title
+                            placeholder=(i18n "admin.api.user_placeholder")
+                            searchPlaceholder=(i18n
+                              "admin.api.user_placeholder"
+                            )
+                          }}
+                          @value={{field.value}}
+                        />
+                      {{else}}
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        <EmailGroupUserChooser
+                          @onChange={{fn this.updateUsername field}}
+                          @options={{hash
+                            maximum=1
+                            filterPlaceholder="admin.api.user_placeholder"
+                          }}
+                          @value={{field.value}}
+                        />
+                      {{/if}}
                     </field.Control>
                   </form.Field>
                 {{/if}}
@@ -250,13 +291,10 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.expiryOptions as |option|}}
-                      <select.Option
-                        @value={{option.id}}
-                      >{{option.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.expiryOptions}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if (eq transientData.expiry "custom")}}
@@ -279,6 +317,13 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                     {{i18n "admin.api.expiry.never_warning"}}
                   </form.Alert>
                 {{/if}}
+
+                <ApiKeyIpFields
+                  @data={{transientData}}
+                  @defaultInvalid={{this.defaultAllowedIpsInvalid}}
+                  @defaults={{this.defaultAllowedIps}}
+                  @form={{form}}
+                />
 
                 <form.Actions>
                   <form.Submit class="save" @label="admin.api_keys.save" />

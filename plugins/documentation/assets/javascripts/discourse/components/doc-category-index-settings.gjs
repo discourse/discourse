@@ -1,7 +1,11 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import lazyComponent from "discourse/lib/lazy-component";
 import { i18n } from "discourse-i18n";
-import DocCategoryIndexTab from "./doc-category-index-tab.gjs";
+
+const DocCategoryIndexTab = lazyComponent(
+  () => import("./doc-category-index-tab.gjs")
+);
 
 export default class DocCategoryIndexSettings extends Component {
   static shouldRender({ category, categoryType }, { siteSettings }) {
@@ -9,7 +13,7 @@ export default class DocCategoryIndexSettings extends Component {
       categoryType === "documentation" &&
       category?.categoryTypes?.documentation &&
       siteSettings.documentation_index_editor &&
-      siteSettings.documentation_enabled
+      (siteSettings.documentation_enabled || category.isNew)
     );
   }
 

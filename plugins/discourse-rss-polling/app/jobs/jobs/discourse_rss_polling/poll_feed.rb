@@ -199,19 +199,20 @@ module Jobs
         image_uri = nil
 
         fd = FinalDestination.new(image_link)
-        fd.get do |response, chunk, uri|
-          throw :done if uri.blank? || !response.is_a?(Net::HTTPSuccess)
+        completed =
+          fd.get do |response, chunk, uri|
+            throw :done if uri.blank? || !response.is_a?(Net::HTTPSuccess)
 
-          if tmp.nil?
-            image_uri = uri
-            tmp = Tempfile.new("downloaded_image")
-            tmp.binmode
+            if tmp.nil?
+              image_uri = uri
+              tmp = Tempfile.new("downloaded_image")
+              tmp.binmode
+            end
+
+            tmp.write(chunk)
           end
 
-          tmp.write(chunk)
-        end
-
-        return if tmp.nil?
+        return if !completed || tmp.nil?
 
         tmp.rewind
         source_filename = File.basename(image_uri.path)

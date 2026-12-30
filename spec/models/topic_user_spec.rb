@@ -75,21 +75,60 @@ RSpec.describe TopicUser do
   end
 
   describe "notifications" do
-    it "triggers the notification-level Discourse event" do
-      called = false
-      blk = Proc.new { called = true }
-      begin
-        DiscourseEvent.on(:topic_notification_level_changed, &blk)
+    it "publishes the notification level to the affected user on commit" do
+      messages =
+        MessageBus.track_publish("/topic/#{topic.id}") do
+          TopicUser.transaction(requires_new: true) do
+            TopicUser.change(user, topic, notification_level: tracking)
+          end
+        end
 
-        TopicUser.change(
-          user.id,
-          topic.id,
-          notification_level: TopicUser.notification_levels[:tracking],
-        )
+      expect(messages).to contain_exactly(
+        have_attributes(
+          user_ids: [user.id],
+          data: {
+            notification_level_change: tracking,
+            notifications_reason_id: TopicUser.notification_reasons[:user_changed],
+          },
+        ),
+      )
+    end
 
-        expect(called).to eq(true)
-      ensure
-        DiscourseEvent.off(:topic_notification_level_changed, &blk)
+    it "discards the notification level change when the transaction rolls back" do
+      messages =
+        MessageBus.track_publish("/topic/#{topic.id}") do
+          TopicUser.transaction(requires_new: true) do
+            TopicUser.change(user, topic, notification_level: watching)
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(messages).to be_empty
+    end
+
+    it "skips the notification level change if the user loses access before commit" do
+      category = Fabricate(:private_category, group: Fabricate(:group))
+      messages =
+        MessageBus.track_publish("/topic/#{topic.id}") do
+          TopicUser.transaction(requires_new: true) do
+            TopicUser.change(user, topic, notification_level: watching)
+            topic.update!(category:)
+          end
+        end
+
+      expect(messages).to be_empty
+    end
+
+    it "triggers the notification-level Discourse event before commit" do
+      args = [tracking, user.id, topic.id]
+
+      TopicUser.transaction(requires_new: true) do
+        event =
+          DiscourseEvent.track(:topic_notification_level_changed, args:) do
+            TopicUser.change(user, topic, notification_level: tracking)
+          end
+
+        expect(event).to be_present
       end
     end
 

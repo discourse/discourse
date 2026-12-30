@@ -9,6 +9,9 @@ cs:
     overall_sentiment:
       yaxis: "Datum"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Pouze pro zvané"
     tools:
       catalog_names:
         create_category: "Vytvořit kategorii"
@@ -165,3 +168,8 @@ cs:
     ai_staff_action_logger:
       updated: "aktualizováno"
       removed: "odstraněno"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Zobrazení"
+          posts: "Příspěvky"

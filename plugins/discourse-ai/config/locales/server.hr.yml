@@ -123,3 +123,8 @@ hr:
     ai_staff_action_logger:
       updated: "ažurirano"
       removed: "uklonjeno"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Pregledi"
+          posts: "Postovi"

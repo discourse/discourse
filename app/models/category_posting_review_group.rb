@@ -13,9 +13,10 @@ class CategoryPostingReviewGroup < ActiveRecord::Base
   enum :post_type, { topic: 0, reply: 1 }
 
   def self.user_in_group?(category:, user:, post_type:)
-    where(category: category, post_type: post_type).where(
-      group_id: [Group::AUTO_GROUPS[:everyone]] + user.belonging_to_group_ids,
-    ).exists?
+    group_ids = [Group::AUTO_GROUPS[:everyone], *user.belonging_to_group_ids]
+    group_ids << Group::AUTO_GROUPS[:logged_in_users] unless user.staged?
+
+    where(category:, post_type:, group_id: group_ids).exists?
   end
 end
 

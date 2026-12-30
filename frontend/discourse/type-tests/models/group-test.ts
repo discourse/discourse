@@ -122,10 +122,17 @@ group.destroy();
 /* Activity. */
 
 expectTypeOf(group.findLogs()).resolves.toExtend<{
+  actions: string[];
   logs: GroupHistory[];
   all_loaded: boolean;
 }>();
-group.findLogs(2, { action: "change_group_setting", acting_user: "sam" });
+group.findLogs(2, {
+  action: "change_group_setting",
+  acting_user: "sam",
+  subject_contains: "visibility",
+  start_date: "2026-01-01T00:00:00Z",
+  end_date: "2026-01-02T00:00:00Z",
+});
 expectTypeOf(
   group.findPosts({ type: "mentions", categoryId: 3, before: undefined })
 ).resolves.toExtend<{ user: User; topic: Topic; category?: Category }[]>();

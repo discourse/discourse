@@ -32,15 +32,13 @@ export default <template>
 
   <div class="signup-fullpage">
     <DFlashMessage
+      @announce={{true}}
       @flash={{@controller.flash}}
       @type={{@controller.flashType}}
     />
 
     <div class={{dConcatClass "signup-body" @controller.bodyClasses}}>
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="create-account-before-modal-body"
-      />
+      <PluginOutlet @name="create-account-before-modal-body" />
 
       <div
         class={{dConcatClass

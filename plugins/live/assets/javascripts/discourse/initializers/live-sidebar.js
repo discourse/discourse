@@ -627,9 +627,11 @@ export default {
         return true;
       };
 
-      if (siteSettings.chat_enabled && !registerChatRoomsSection()) {
-        // The panel never appears for users who can't chat; give up quietly
-        // after a few seconds.
+      if (
+        siteSettings.chat_enabled &&
+        currentUser.has_chat_enabled &&
+        !registerChatRoomsSection()
+      ) {
         let attempts = 0;
         const retryRegistration = () => {
           if (registerChatRoomsSection() || ++attempts >= 50) {

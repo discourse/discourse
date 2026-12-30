@@ -282,7 +282,6 @@ class TopicOgImageGenerator
         max_file_size: 1.megabyte,
         tmp_file_name: "og_image_asset",
         follow_redirect: true,
-        read_timeout: 10,
       )
     return nil if tmp.nil?
 

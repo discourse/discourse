@@ -40,7 +40,7 @@ module DiscourseAi
           include_condition: -> { include_can_edit? && can_edit },
         ) { DiscourseAi::Discoveries.eligible_for_user?(object) }
 
-        UserUpdater::OPTION_ATTR.push(:ai_search_discoveries)
+        plugin.register_editable_user_option(:ai_search_discoveries)
         plugin.add_to_serializer(
           :user_option,
           :ai_search_discoveries,

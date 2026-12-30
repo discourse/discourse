@@ -72,6 +72,14 @@ export default class AiArtifactOptionsModal extends Component {
     return i18n("discourse_ai.ai_artifact.editor.autorun_default_description");
   }
 
+  get policyOptions() {
+    return [
+      { id: "default", name: i18n("discourse_ai.ai_artifact.editor.default") },
+      { id: "true", name: i18n("discourse_ai.ai_artifact.editor.option_on") },
+      { id: "false", name: i18n("discourse_ai.ai_artifact.editor.option_off") },
+    ];
+  }
+
   @action
   validate(data, { addError, removeError }) {
     for (const name of ["reference", "version", "height"]) {
@@ -185,17 +193,11 @@ export default class AiArtifactOptionsModal extends Component {
           @type="select"
           as |field|
         >
-          <field.Control as |select|>
-            <select.Option @value="default">{{i18n
-                "discourse_ai.ai_artifact.editor.default"
-              }}</select.Option>
-            <select.Option @value="true">{{i18n
-                "discourse_ai.ai_artifact.editor.option_on"
-              }}</select.Option>
-            <select.Option @value="false">{{i18n
-                "discourse_ai.ai_artifact.editor.option_off"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @clearMode="never"
+            @options={{this.policyOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -217,17 +219,11 @@ export default class AiArtifactOptionsModal extends Component {
           @type="select"
           as |field|
         >
-          <field.Control as |select|>
-            <select.Option @value="default">{{i18n
-                "discourse_ai.ai_artifact.editor.default"
-              }}</select.Option>
-            <select.Option @value="true">{{i18n
-                "discourse_ai.ai_artifact.editor.option_on"
-              }}</select.Option>
-            <select.Option @value="false">{{i18n
-                "discourse_ai.ai_artifact.editor.option_off"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @clearMode="never"
+            @options={{this.policyOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Actions>

@@ -7,7 +7,7 @@ module DiscourseAi
 
       before_action :find_ai_mcp_server, only: %i[edit update destroy oauth_start oauth_disconnect]
       before_action :ensure_interactive_session, only: %i[oauth_start oauth_callback]
-      skip_before_action :check_xhr, :preload_json, only: %i[oauth_start oauth_callback]
+      skip_before_action :check_xhr, :preload_json, only: %i[oauth_callback]
 
       def index
         render json: {
@@ -81,13 +81,11 @@ module DiscourseAi
           return render_json_error(I18n.t("discourse_ai.mcp_servers.errors.oauth_not_configured"))
         end
 
-        redirect_to(
-          DiscourseAi::Mcp::OAuthFlow.start!(server: @ai_mcp_server, user: current_user),
-          allow_other_host: true,
-        )
+        authorization_url =
+          DiscourseAi::Mcp::OAuthFlow.start!(server: @ai_mcp_server, user: current_user)
+        render json: { authorization_url: authorization_url }
       rescue StandardError => e
-        @ai_mcp_server.mark_oauth_error!(e.message)
-        redirect_to @ai_mcp_server.admin_edit_url
+        render_json_error e.message, status: 400
       end
 
       def oauth_callback
@@ -133,15 +131,14 @@ module DiscourseAi
           )
         end
 
-        # For connected OAuth servers, use the persisted record directly so
+        # For persisted OAuth servers, use the persisted record directly so
         # the token association is intact. Form params may dirty fields
         # (e.g. "" vs nil) causing false reauth detection.
         # However, if OAuth-relevant fields changed, build an ephemeral server
         # without stale tokens so the new configuration is tested cleanly.
-        if persisted_server&.oauth? && persisted_server.oauth_status == "connected"
+        if persisted_server&.oauth?
           if (ai_mcp_server.changes.keys & AiMcpServer::OAUTH_REAUTH_TRIGGER_FIELDS).any?
             ai_mcp_server = AiMcpServer.new(ai_mcp_server_params)
-            restore_dynamic_oauth_credentials!(ai_mcp_server, persisted_server)
           else
             ai_mcp_server = persisted_server.reload
           end
@@ -167,11 +164,11 @@ module DiscourseAi
         @ai_mcp_server = AiMcpServer.find(params[:id])
       end
 
-      # The OAuth start/callback actions are interactive, browser-driven redirect
-      # flows that persist discovery state and replace the shared connection's
-      # tokens. They must never be reachable via API keys (including read-only
-      # scoped keys that are only permitted GET requests), which would otherwise
-      # let a read-only key perform these writes.
+      # The OAuth start/callback actions are interactive, browser-driven flows
+      # that initiate OAuth state and replace the shared connection's tokens.
+      # They must never be reachable via API keys (including read-only scoped
+      # keys that are only permitted GET requests), which would otherwise let a
+      # read-only key perform these writes.
       def ensure_interactive_session
         raise Discourse::InvalidAccess if is_api? || is_user_api?
       end

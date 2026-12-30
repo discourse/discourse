@@ -66,4 +66,22 @@ RSpec.describe NestedReplies::Sort do
       expect { described_class.sql_order_expression("bogus") }.to raise_error(ArgumentError)
     end
   end
+
+  describe ".sql_join_clause" do
+    it "returns the hot score join for hot sort" do
+      join = described_class.sql_join_clause("hot", posts_table: "candidate_posts")
+      expect(join).to include("LEFT JOIN nested_hot_post_scores")
+      expect(join).to include("candidate_posts.id")
+    end
+
+    it "returns an empty string for non-hot core sorts" do
+      %w[top new old].each do |algorithm|
+        expect(described_class.sql_join_clause(algorithm)).to eq("")
+      end
+    end
+
+    it "raises on invalid algorithm" do
+      expect { described_class.sql_join_clause("bogus") }.to raise_error(ArgumentError)
+    end
+  end
 end

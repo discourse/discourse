@@ -5,14 +5,38 @@
 # https://translate.discourse.org/
 
 ru:
+  discourse_captcha:
+    configuration_test:
+      v3_success: "Ключи reCAPTCHA v3 работают. Результат проверки: %{score}, что соответствует порогу регистрации %{threshold}."
+      v3_low_score: "Ключи reCAPTCHA v3 работают, но результат проверки — %{score}, что ниже порога регистрации %{threshold}."
+      success: "Проверка прошла успешно. Сохранённые ключи CAPTCHA работают на этом сайте."
+      errors:
+        not_configured: "Перед проверкой выберите поставщика CAPTCHA и сохраните оба ключа в настройках."
+        configuration_changed: "Конфигурация CAPTCHA изменилась. Перезагрузите страницу и повторите попытку."
+        invalid_secret: "Поставщик CAPTCHA отклонил секретный ключ. Проверьте сохранённый секретный ключ в настройках."
+        key_mismatch: "Ключ сайта и секретный ключ не совпадают. Убедитесь, что оба ключа относятся к одной и той же конфигурации у поставщика."
+        invalid_response: "Недопустимый ответ CAPTCHA. Начните новую проверку и повторите попытку."
+        expired: "Срок действия проверки истёк, или она уже пройдена. Начните новую проверку и пройдите её ещё раз."
+        unavailable: "Не удалось связаться с поставщиком CAPTCHA, или он вернул неожиданный ответ. Повторите попытку позже."
+        verification_failed: "Поставщик CAPTCHA отклонил проверку. Проверьте сохранённые ключи и конфигурацию поставщика, затем повторите попытку."
   dashboard:
     problem:
       hcaptcha_configuration: "Возникла проблема с конфигурацией ключей `site_key` или `secret_key для hCaptcha"
       recaptcha_configuration: "Возникла проблема с конфигурацией `site_key` или `secret_key` вашей ReCaptcha."
+      recaptcha_v3_configuration: "Возникла проблема с конфигурацией `site_key` или `secret_key` ReCaptcha v3"
+  admin:
+    site_settings:
+      categories:
+        discourse_captcha: "Плагин капчи"
   site_settings:
     discourse_captcha_enabled: "Включите проверку капчи при регистрации новых пользователей. Для этого необходимо настроить либо hCaptcha, либо reCaptcha, как указано ниже."
     discourse_captcha_provider: "Выберите поставщика капчи. Для этого вам потребуется иметь учетную запись выбранного поставщика."
     hcaptcha_site_key: "Ключ сайта hCaptcha из вашего аккаунта <a target='blank' href='https://hcaptcha.com'>hcaptcha.com</a>"
     hcaptcha_secret_key: "Секретный ключ hCaptcha из вашего аккаунта <a target='blank' href='https://hcaptcha.com'>hcaptcha.com</a>"
+    recaptcha_v2_site_key: "Ключ сайта ReCaptcha v2 из аккаунта <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>. Используется, только если в качестве поставщика капчи выбран reCaptcha v2."
+    recaptcha_v2_secret_key: "Секретный ключ ReCaptcha v2 из аккаунта <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>. Используется, только если в качестве поставщика капчи выбран reCaptcha v2."
+    recaptcha_v3_site_key: "Ключ сайта ReCaptcha v3 из аккаунта <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>"
+    recaptcha_v3_secret_key: "Секретный ключ ReCaptcha v3 из аккаунта <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>"
+    recaptcha_v3_score_threshold: "Минимальный результат проверки reCaptcha v3, необходимый для принятия регистрации. Чем ниже значение, тем мягче проверка; чем выше, тем надёжнее защита от ботов."
   captcha_verification_failed: "Проверка капчи не удалась"
   captcha_not_configured: "Функция Captcha включена, но настроена неправильно. Пожалуйста, свяжитесь с администратором сайта."

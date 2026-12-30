@@ -212,6 +212,9 @@ martin</div>
         channel,
         message1.user,
         messages_or_ids: [message1.id],
+        opts: {
+          nested_transcripts: true,
+        },
       ).generate_markdown
     post.update!(raw: md_for_post)
     expect(post.cooked.chomp).to eq(<<~COOKED.chomp)

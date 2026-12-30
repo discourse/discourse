@@ -52,11 +52,7 @@ export default class DEditorPreview extends Component {
         @html={{trustHTML @preview}}
       />
       <span class="d-editor-plugin">
-        <PluginOutlet
-          @connectorTagName="div"
-          @name="editor-preview"
-          @outletArgs={{@outletArgs}}
-        />
+        <PluginOutlet @name="editor-preview" @outletArgs={{@outletArgs}} />
       </span>
     </div>
   </template>

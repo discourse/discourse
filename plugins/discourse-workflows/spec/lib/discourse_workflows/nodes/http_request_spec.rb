@@ -19,6 +19,31 @@ RSpec.describe DiscourseWorkflows::Nodes::HttpRequest::V1 do
       expect(result).to eq("result" => "ok")
     end
 
+    it "keeps the configured prefix above the default transport limit" do
+      WebMock.enable!(except: [:final_destination])
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: #{7.megabytes}\r\n\r\n")
+          client.write("x" * (6.megabytes + 2))
+        ensure
+          client&.close
+        end
+      url = "http://example.com:#{server.addr[1]}/data"
+      config = { "method" => "GET", "url" => url, "max_response_size_kb" => 6144 }
+
+      result = execute_node(configuration: config, item: item)
+
+      expect(result.fetch("data").bytesize).to eq(6.megabytes)
+    ensure
+      responder&.kill&.join
+      server&.close
+      WebMock.enable!
+    end
+
     it "returns full response data when enabled" do
       stub_request(:get, "https://api.example.com/data").to_return(
         status: 200,

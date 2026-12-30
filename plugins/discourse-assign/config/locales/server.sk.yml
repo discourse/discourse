@@ -16,7 +16,6 @@ sk:
     unassign_on_group_archive: "Keď je správa archivovaná skupinou, zrušte priradenie správy (opätovné priradenie, ak je presunutá späť do doručenej pošty)."
     reassign_on_open: "Pri otvorení témy opätovne priradiť predtým priradených používateľov/skupiny"
     invite_on_assign: "Keď je osobná správa priradená používateľovi alebo skupine, pozvite ho do PM, ak ešte nie je účastníkom."
-    assign_mailer: "Kedy odoslať e-mail s oznámením o priradení"
     remind_assigns: "Upozorniť používateľov na čakajúce priradenia."
     remind_assigns_frequency: "Frekvencia pripomínania pridelených tém používateľom."
     pending_assign_reminder_threshold: "Počet nevyriešených úloh, ktoré spúšťajú upozornenie na pripomenutie."

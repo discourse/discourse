@@ -115,6 +115,27 @@ RSpec.describe PrettyText do
     expect(doc.css("#pwn")).to be_empty
   end
 
+  it "omits transcripts nested past the Markdown nesting limit" do
+    usernames = Array.new(21) { |index| "user#{index}" }
+    cooked = PrettyText.cook(<<~MD)
+      #{usernames.map { |username| "[chat quote=#{username};1;2]" }.join("\n")}
+      #{"[/chat]\n" * usernames.size}
+    MD
+
+    transcripts = Nokogiri::HTML5.fragment(cooked).css(".chat-transcript")
+    expect(transcripts.map { |transcript| transcript["data-username"] }).to eq(usernames.first(20))
+  end
+
+  it "does not count sibling transcripts towards the nesting limit" do
+    cooked = PrettyText.cook(<<~MD)
+      [chat quote=parent;1;2]
+      #{"[chat quote=sibling;3;4]\nreply\n[/chat]\n" * 21}
+      [/chat]
+    MD
+
+    expect(Nokogiri::HTML5.fragment(cooked).css(".chat-transcript").size).to eq(22)
+  end
+
   it "keeps transcript bodies sanitized when the parent cook disables sanitization" do
     cooked = PrettyText.cook(<<~MD, sanitize: false)
       <kbd data-label="outer">A</kbd>

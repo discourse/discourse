@@ -64,6 +64,9 @@ export default class ReviewIndexController extends Controller {
   additional_filters = null;
 
   /** @type {number | string | null} */
+  score_type = null;
+
+  /** @type {number | string | null} */
   filterScoreType = null;
   unknownTypeSource = REVIEWABLE_UNKNOWN_TYPE_SOURCE;
 
@@ -238,6 +241,16 @@ export default class ReviewIndexController extends Controller {
       nextOrder = "created_at";
     }
 
+    const nextScoreType = isPresent(this.filterScoreType)
+      ? String(this.filterScoreType)
+      : null;
+    const nextAdditional = Object.keys(this.additionalFilters || {}).length
+      ? JSON.stringify(this.additionalFilters)
+      : null;
+    const willAutoRefresh =
+      (isPresent(this.score_type) ? String(this.score_type) : null) !==
+        nextScoreType || (this.additional_filters || null) !== nextAdditional;
+
     this.setProperties({
       type: this.filterType,
       priority: this.filterPriority,
@@ -247,7 +260,7 @@ export default class ReviewIndexController extends Controller {
       reviewed_by: this.filterReviewedBy,
       claimed_by: this.filterClaimedBy,
       flagged_by: this.filterFlaggedBy,
-      score_type: this.filterScoreType,
+      score_type: nextScoreType,
       from_date: isPresent(this.filterFromDate)
         ? this.filterFromDate.toISOString(true).split("T")[0]
         : null,
@@ -255,10 +268,12 @@ export default class ReviewIndexController extends Controller {
         ? this.filterToDate.toISOString(true).split("T")[0]
         : null,
       sort_order: nextOrder,
-      additional_filters: JSON.stringify(this.additionalFilters),
+      additional_filters: nextAdditional,
     });
 
-    this.refreshModel();
+    if (!willAutoRefresh) {
+      this.refreshModel();
+    }
   }
 
   @action

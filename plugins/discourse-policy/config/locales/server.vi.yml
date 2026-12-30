@@ -9,8 +9,3 @@ vi:
     unaccepted-policies:
       labels:
         topic_id: ID Chủ đề
-  unsubscribe:
-    policy_emails:
-      never: Không bao giờ
-      when_away: Khi vắng mặt
-      always: Luôn luôn

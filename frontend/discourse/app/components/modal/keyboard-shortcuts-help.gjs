@@ -114,7 +114,8 @@ export default class KeyboardShortcutsHelp extends Component {
           filter_sidebar: buildShortcut("application.filter_sidebar", {
             keys1: [META, "/"],
           }),
-          ...(this.currentUser && this.siteSettings.enable_command_center
+          ...(this.siteSettings.enable_command_center &&
+          (this.currentUser || !this.siteSettings.login_required)
             ? {
                 command_center: buildShortcut("application.command_center", {
                   keys1: [META, "k"],
@@ -327,7 +328,12 @@ export default class KeyboardShortcutsHelp extends Component {
     shortcuts.admin = {
       shortcuts: {
         admin_search_open: buildShortcut("admin.search_open", {
-          keys1: [META, "/"],
+          keys1: this.siteSettings.enable_command_center
+            ? [META, "k"]
+            : [META, "/"],
+          ...(this.siteSettings.enable_command_center
+            ? { keys2: [META, "/"], shortcutsDelimiter: "or" }
+            : {}),
         }),
         admin_search_prev_next: buildShortcut("admin.search_prev_next", {
           keys1: ["up"],

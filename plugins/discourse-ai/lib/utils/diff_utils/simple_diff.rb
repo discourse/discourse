@@ -22,7 +22,7 @@ module DiscourseAi
           raise ArgumentError, "replace cannot be nil" if replace.nil?
           raise ArgumentError, "search cannot be empty" if search.empty?
 
-          return content.gsub(search, replace) if content.include?(search)
+          return content.gsub(search) { replace } if content.include?(search)
 
           lines = content.split("\n")
           search_lines = search.split("\n")

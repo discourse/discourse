@@ -14,8 +14,10 @@ it:
     about: Informazioni su
     community: Community
     preview: Anteprima
+    tags: etichette
     author: Autore
     search: Cerca
+    search_placeholder: "Cerca…"
     replies:
       one: "%{count} risposta"
       other: "%{count} risposte"

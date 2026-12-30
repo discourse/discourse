@@ -11,6 +11,7 @@ import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
 import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { isEmpty, isPresent } from "@ember/utils";
 import { observes } from "@ember-decorators/object";
 import { Promise } from "rsvp";
@@ -525,9 +526,11 @@ export default class TopicController extends Controller {
       );
 
       return this.dialog.alert({
-        message: i18n("topic.localizations.title_edit_warning.message", {
-          language,
-        }),
+        message: trustHTML(
+          i18n("topic.localizations.title_edit_warning.message", {
+            language: escapeExpression(language),
+          })
+        ),
         buttons: [
           {
             label: i18n(
@@ -1089,7 +1092,7 @@ export default class TopicController extends Controller {
 
     return this.modal.show(PermanentlyDeleteConfirmModal, {
       model: {
-        message,
+        message: trustHTML(message),
         confirmPhrase: i18n("post.controls.permanently_delete_confirm_phrase"),
         didConfirm: () => {
           this.send("deletePost", post, { force_destroy: true });
@@ -1129,9 +1132,11 @@ export default class TopicController extends Controller {
 
       const language = this.languageNameLookup.getLanguageName(post.language);
       return this.dialog.alert({
-        message: i18n("post.localizations.edit_warning.message", {
-          language,
-        }),
+        message: trustHTML(
+          i18n("post.localizations.edit_warning.message", {
+            language: escapeExpression(language),
+          })
+        ),
         buttons: [
           {
             label: i18n("post.localizations.edit_warning.action_original"),
@@ -1721,6 +1726,7 @@ export default class TopicController extends Controller {
     if (data.reload_topic) {
       topic.reload(opts).then(() => {
         this.appEvents.trigger("header:update-topic", topic);
+        this.appEvents.trigger("topic:reloaded", topic);
         if (data.refresh_stream) {
           this.send("postChangedRoute", currentPostNumber || 1);
           postStream.refresh({ nearPost: currentPostNumber });
@@ -1881,9 +1887,10 @@ export default class TopicController extends Controller {
     const topic = this.model;
 
     if (data.reload_topic) {
-      topic
-        .reload()
-        .then(() => this.appEvents.trigger("header:update-topic", topic));
+      topic.reload().then(() => {
+        this.appEvents.trigger("header:update-topic", topic);
+        this.appEvents.trigger("topic:reloaded", topic);
+      });
       return;
     }
 

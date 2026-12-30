@@ -237,7 +237,7 @@ call fails: client re-mints via `livekit_token` and reconnects.
 
 Twirp-JSON POSTs — `RemoveParticipant`, `UpdateParticipant`, `DeleteRoom` — to
 `/twirp/livekit.RoomService/*` with a short-lived `roomAdmin` JWT bearer, via
-core HTTP conventions (`FinalDestination`/Excon). Timeout 2 s, always rescued:
+`FinalDestination::HTTP` with the default limits, always rescued:
 LiveKit being down must never fail a Discourse request. Every failure log
 prefixed `[live-livekit]`.
 

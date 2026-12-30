@@ -11,11 +11,6 @@ class SiteCategorySerializer < BasicCategorySerializer
     object.form_template_ids.sort
   end
 
-  def category_types
-    return {} if !SiteSetting.enable_simplified_category_creation
-    object.category_types
-  end
-
   def include_allow_global_tags?
     SiteSetting.tagging_enabled
   end
@@ -44,13 +39,17 @@ class SiteCategorySerializer < BasicCategorySerializer
 
   def description_text
     return super if object.uncategorized?
-    return localization.description_text if localized_description
+    if localized_description
+      return localization.description_text(full: object.description_mode_simple?)
+    end
     object.description_text
   end
 
   def description_excerpt
     return super if object.uncategorized?
-    return localization.description_excerpt if localized_description
+    if localized_description
+      return localization.description_excerpt(full: object.description_mode_simple?)
+    end
     object.description_excerpt
   end
 
@@ -69,6 +68,7 @@ class SiteCategorySerializer < BasicCategorySerializer
 
   def localized_description
     return @localized_description if defined?(@localized_description)
-    @localized_description = localization&.description_first_paragraph.presence
+    @localized_description =
+      localization&.description_html(full: object.description_mode_simple?).presence
   end
 end

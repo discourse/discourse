@@ -110,7 +110,7 @@ module("Unit | Route | topic.from-params", function (hooks) {
             sort: "top",
           },
         },
-        {}
+        { data: {} }
       );
 
       assert.strictEqual(

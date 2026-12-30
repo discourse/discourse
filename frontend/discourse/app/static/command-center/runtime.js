@@ -5,6 +5,7 @@ export {
   executeItem,
   getAsyncItems,
   getRecentItems,
+  getSubMenuItems,
   getSyncItems,
   groupItems,
   recordSelection,

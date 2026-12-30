@@ -469,6 +469,8 @@ module DiscourseAi
         cooked_suggestion = PrettyText.cook(suggestion)
 
         DiscourseDiff.new(cooked_text, cooked_suggestion).inline_html
+      rescue ONPDiff::DiffLimitExceeded
+        nil
       end
     end
   end

@@ -174,7 +174,6 @@ export default class CategoriesOnly extends Component {
     </PluginOutlet>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="below-categories-only"
       @outletArgs={{lazyHash categories=@categories showTopics=@showTopics}}
     />

@@ -104,6 +104,24 @@ RSpec.describe Jobs::ReindexSearch do
 
       expect(FakeIndexer.posts).to contain_exactly(post)
     end
+
+    it "indexes the latest content of posts edited while the job is running" do
+      posts = Fabricate.times(2, :post)
+      PostSearchData.update_all(version: SearchIndexer::REINDEX_VERSION)
+
+      edited_post = nil
+      allow(SearchIndexer).to receive(:index).and_wrap_original do |original, record, **options|
+        if edited_post.nil?
+          edited_post = posts.find { |post| post != record }
+          edited_post.update!(cooked: "<p>edited content</p>")
+        end
+        original.call(record, **options)
+      end
+
+      job.rebuild_posts
+
+      expect(edited_post.post_search_data.reload.raw_data).to eq("edited content")
+    end
   end
 
   describe "rebuild_registered_search_handlers" do

@@ -40,6 +40,19 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
   include_context "with AI bot enabled"
 
   describe "#invoke" do
+    it "omits tags restricted to inaccessible categories from otherwise visible results" do
+      SiteSetting.tagging_enabled = true
+      Fabricate(:post, topic: topic_with_tags)
+      CategoryTag.create!(category: private_category, tag: tag_sad)
+      context = DiscourseAi::Agents::BotContext.new(user:)
+      options = { "search_private" => true }
+      search =
+        described_class.new({ order: "latest" }, bot_user:, llm:, context:, agent_options: options)
+
+      results = search.invoke(&progress_blk)
+      expect(results[:rows].first[results[:column_names].index("tags")]).to eq(tag_funny.name)
+    end
+
     it "can retrieve options from agent correctly" do
       agent_options = {
         "base_query" => "#funny",
@@ -301,6 +314,44 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
 
       replies = row[results[:column_names].index("topic_replies")]
       expect(replies).to eq(1)
+    end
+
+    it "shares MCP search and keeps legacy resolution" do
+      expect(described_class.name).to eq("discourse_search")
+      expect(described_class::LEGACY_NAME).to eq("search")
+
+      user = Fabricate(:user)
+      public_post = Fabricate(:post, raw: "uniquequokka public forum post")
+      SearchIndexer.index(public_post.topic, force: true)
+      SearchIndexer.index(public_post, force: true)
+
+      agent_result =
+        described_class.new(
+          { search_query: "uniquequokka" },
+          bot_user:,
+          llm:,
+          context: DiscourseAi::Agents::BotContext.new(user:),
+        ).invoke(&progress_blk)
+      mcp_result =
+        DiscourseMcp::Tools::Search.call(
+          arguments: {
+            "query" => "uniquequokka",
+          },
+          request_context:
+            instance_double(
+              DiscourseMcp::RequestContext,
+              user:,
+              guardian: user.guardian,
+              has_scopes?: false,
+            ),
+        ).fetch(:structuredContent)
+
+      url_idx = agent_result[:column_names].index("url")
+      expect(agent_result[:rows].length).to eq(mcp_result[:results].length)
+      expect(agent_result[:rows].first[url_idx]).to include(public_post.topic.slug)
+
+      expect(AiToolAction.new(tool_name: "search").tool_class).to eq(described_class)
+      expect(DiscourseAi::Agents::WorkflowTool.find("builtin:search")).to be_present
     end
   end
 end

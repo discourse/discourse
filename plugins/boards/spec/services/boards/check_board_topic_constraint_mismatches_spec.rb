@@ -194,6 +194,16 @@ RSpec.describe Boards::CheckBoardTopicConstraintMismatches do
         end
       end
 
+      it "matches a board tag supplied by an implicit parent in the destination category" do
+        SiteSetting.tagging_enabled = true
+        child_group = Fabricate(:tag_group, tags: [target_tag], parent_tag_id: board_tag.id)
+        other_category.update!(allowed_tag_groups: [child_group.name], allow_global_tags: false)
+        board.update!(tag_ids: [board_tag.id])
+        target_column.update!(tag: target_tag, move_to_category_id: other_category.id)
+
+        expect(result[:tags_needed]).to be_empty
+      end
+
       context "when only a sibling column tag matches" do
         fab!(:topic) { Fabricate(:topic, category:, tags: [sibling_tag]) }
 

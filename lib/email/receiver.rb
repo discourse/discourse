@@ -389,7 +389,7 @@ module Email
 
         mail[field].each do |address_field|
           address_field.decoded
-          recipients << address_field.address.downcase
+          recipients << address_field.address.downcase if address_field.address
         end
       end
 
@@ -454,11 +454,10 @@ module Email
     end
 
     def bounce_key
-      @bounce_key ||=
-        begin
-          verp = all_destinations.select { |to| to[/\+verp-\h{32}@/] }.first
-          verp && verp[/\+verp-(\h{32})@/, 1]
-        end
+      return @bounce_key if defined?(@bounce_key)
+
+      verp = all_destinations.select { |to| to[/\+verp-\h{32}@/] }.first
+      @bounce_key = verp && verp[/\+verp-(\h{32})@/, 1]
     end
 
     def email_log
@@ -836,10 +835,19 @@ module Email
 
       return unless mail[:from]
 
+      from_header_address, from_header_name =
+        Email::Receiver.extract_email_address_and_name(mail[:from])
+
+      if process_forwarded_emails &&
+           rewritten_sender?(from: mail[:from], address: from_header_address)
+        return
+      end
+
       # For forwarded emails, where the from address matches a group incoming
       # email, we want to use the from address of the original email sender,
       # which we can extract from embedded_email_raw.
-      if process_forwarded_emails && has_been_forwarded? && sent_by_group_mailbox?(mail)
+      if process_forwarded_emails && has_been_forwarded? &&
+           sent_by_group_mailbox?(mail: mail, address: from_header_address)
         if embedded_email && embedded_email[:from].errors.blank?
           from_address, from_display_name =
             Email::Receiver.extract_email_address_and_name(embedded_email[:from])
@@ -847,8 +855,7 @@ module Email
         end
       end
 
-      from_header_address, from_header_name =
-        Email::Receiver.extract_email_address_and_name(mail[:from])
+      return from_header_address, from_header_name if destinations.any?(PostReplyKey)
 
       # extract proper sender when using mailman mailing list
       if mail[:x_mailman_version].present?
@@ -968,11 +975,19 @@ module Email
     end
 
     def all_destinations
-      @all_destinations ||= [
-        @mail.destinations,
-        [@mail[:x_forwarded_to]].flatten.compact.map(&:decoded),
-        [@mail[:delivered_to]].flatten.compact.map(&:decoded),
-      ].flatten.select(&:present?).uniq.lazy
+      @all_destinations ||=
+        [
+          @mail.destinations,
+          [@mail[:x_forwarded_to]].flatten.compact.map(&:decoded),
+          [@mail[:delivered_to]].flatten.compact.map(&:decoded),
+        ].flat_map do |addresses|
+            addresses
+              .select(&:present?)
+              .uniq
+              .first(SiteSetting.maximum_recipients_per_new_group_email)
+          end
+          .uniq
+          .lazy
     end
 
     def destinations
@@ -1010,7 +1025,7 @@ module Email
     end
 
     def process_destination(destination, user, body, elided)
-      if SiteSetting.forwarded_emails_behaviour != "hide" && has_been_forwarded? &&
+      if !is_bounce? && SiteSetting.forwarded_emails_behaviour != "hide" && has_been_forwarded? &&
            process_forwarded_email(destination, user)
         return
       end
@@ -1113,7 +1128,7 @@ module Email
       if target_post.blank? || too_old_for_group_smtp
         create_topic(
           user: user,
-          raw: new_group_topic_body(body, target_post, too_old_for_group_smtp),
+          raw: new_group_topic_body(body, target_post, too_old_for_group_smtp, user),
           elided: elided,
           title: subject,
           archetype: Archetype.private_message,
@@ -1141,8 +1156,10 @@ module Email
       end
     end
 
-    def new_group_topic_body(body, target_post, too_old_for_group_smtp)
+    def new_group_topic_body(body, target_post, too_old_for_group_smtp, user)
       return body if !too_old_for_group_smtp
+      return body if !can_reference_target_post?(target_post, user)
+
       body + "\n\n----\n\n" +
         I18n.t(
           "emails.incoming.continuing_old_discussion",
@@ -1150,6 +1167,43 @@ module Email
           title: target_post.topic.title,
           count: SiteSetting.disallow_reply_by_email_after_days,
         )
+    end
+
+    def can_reference_target_post?(target_post, user)
+      return false if !Guardian.new(user).can_see_post?(target_post)
+
+      mail_objects = [[@mail, user]]
+      mail_objects << [embedded_email, @forwarded_by_user || user] if has_been_forwarded?
+
+      mail_objects.all? do |mail_object, sender|
+        next true if mail_object.blank?
+        next true if user_restriction_error(original_sender(sender))
+
+        inviteable_emails(mail_object).all? do |email|
+          recipient = User.find_by_email(email)
+          if recipient
+            Guardian.new(recipient).can_see_post?(target_post)
+          else
+            !SiteSetting.enable_staged_users || !EmailValidator.allowed?(email)
+          end
+        end
+      end
+    end
+
+    def inviteable_emails(mail_object)
+      %i[to cc bcc]
+        .flat_map do |field|
+          next [] if mail_object[field].blank?
+
+          emails = []
+          mail_object[field].each do |address_field|
+            address_field.decoded
+            email = address_field.address.downcase
+            emails << email if email.include?("@") && should_invite?(email)
+          end
+          emails
+        end
+        .uniq
     end
 
     def forwarded_reply_key?(post_reply_key, user)
@@ -1212,6 +1266,12 @@ module Email
         if embedded_email_raw.present?
           mail = Mail.new(embedded_email_raw)
           Email::Validator.ensure_valid_address_lists!(mail)
+
+          if (get_all_recipients(@mail) | get_all_recipients(mail)).size >
+               SiteSetting.maximum_recipients_per_new_group_email
+            %i[to cc bcc].each { |field| mail[field] = nil }
+          end
+
           mail
         else
           nil
@@ -1408,10 +1468,10 @@ module Email
 
     # A From header with more than one address can name the group mailbox
     # without being sent by it.
-    def sent_by_group_mailbox?(mail)
-      return false unless mail.from in [sender_address]
+    def sent_by_group_mailbox?(mail:, address:)
+      return false unless mail.from in [_]
 
-      group_incoming_emails.include?(sender_address.downcase)
+      group_incoming_emails.include?(address)
     end
 
     def category_email_in_regex
@@ -1598,6 +1658,7 @@ module Email
 
       added_attachments = []
       rejected_attachments = []
+      inline_uploads = {}
 
       attachments.each do |attachment|
         tmp = Tempfile.new(["discourse-email-attachment", File.extname(attachment.filename)])
@@ -1612,18 +1673,10 @@ module Email
             # try to inline images
             if attachment.content_type&.start_with?("image/")
               if raw[attachment.url]
-                raw.sub!(attachment.url, upload.url)
-
-                InlineUploads.match_img(
-                  raw,
-                  uploads: {
-                    upload.url => upload,
-                  },
-                ) do |match, src, replacement, _|
-                  raw = raw.sub(match, replacement) if src == upload.url
-                end
+                raw.sub!(attachment.url) { upload.url }
+                inline_uploads[upload.url] = upload
               elsif raw[/\[image:[^\]]*\]/i]
-                raw.sub!(/\[image:[^\]]*\]/i, UploadMarkdown.new(upload).to_markdown)
+                raw.sub!(/\[image:[^\]]*\]/i) { UploadMarkdown.new(upload).to_markdown }
               elsif !is_duplicate[upload.id, upload_sha, attachment]
                 added_attachments << upload
               end
@@ -1637,6 +1690,18 @@ module Email
         ensure
           tmp&.close!
         end
+      end
+
+      if inline_uploads.present?
+        replacements = {}
+        InlineUploads.match_img(
+          raw,
+          uploads: inline_uploads,
+          with_index: false,
+        ) do |match, src, replacement|
+          replacements[match] = replacement if inline_uploads.key?(src)
+        end
+        raw.gsub!(InlineUploads::IMG_TAG_REGEXP) { |tag| replacements.fetch(tag, tag) }
       end
 
       if rejected_attachments.present? && !user.staged?
@@ -1806,15 +1871,17 @@ module Email
       return if user_restriction_error(original_sender(sender))
 
       max_staged_users_post = nil
+      seen_emails = Set.new
 
       %i[to cc bcc].each do |d|
         next if mail_object[d].blank?
 
         mail_object[d].each do |address_field|
           address_field.decoded
-          email = address_field.address.downcase
+          email = address_field.address&.downcase
           display_name = address_field.display_name.try(:to_s)
-          next if !email.include?("@")
+          next if !email&.include?("@")
+          next if !seen_emails.add?(email)
 
           if should_invite?(email)
             user = User.find_by_email(email)
@@ -1903,6 +1970,15 @@ module Email
     end
 
     private
+
+    def rewritten_sender?(from:, address:)
+      return false if address.blank?
+
+      return true if from.errors.present?
+
+      output_type = from.value.include?("=?") ? :encode : :decode
+      !from.addrs.first&.address(output_type)&.casecmp?(address)
+    end
 
     def remove_with_following_siblings(doc, predicate:, standalone_predicate: nil)
       matches = "descendant-or-self::*[#{predicate}]"

@@ -137,8 +137,14 @@ RSpec.describe DiscourseEvents::Livestream do
 
           channel = malicious.reload.topic_chat_channel.chat_channel
           message = Chat::Message.find_by(chat_channel: channel, user: Discourse.system_user)
-          expect(message.message).to include("Party\\]\\(https://evil.example\\) oops")
+          expect(message.message).to include("Party\\](https://evil.example) oops")
           expect(message.message).not_to include("[Party](")
+
+          links = Nokogiri::HTML5.fragment(message.cooked).css("a")
+
+          expect(links.size).to eq(1)
+          expect([malicious.relative_url, malicious.url]).to include(links.first["href"])
+          expect(links.first.text).to eq(malicious.title)
         end
 
         it "updated the chat channel when the topic category is updated" do

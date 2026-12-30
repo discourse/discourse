@@ -21,25 +21,49 @@ module Jobs
 
     def execute(args)
       return if quit_email_early?
-      email = args[:email]
-      recipient_user = User.find_by_email(email, primary: true)
+
+      args = args.with_indifferent_access
+
+      queued_group = Group.find_by(id: args[:group_id])
+      return if queued_group.blank?
 
       post = Post.find_by(id: args[:post_id])
-      return skip(email, nil, recipient_user, :group_smtp_post_deleted) if post.blank?
+      queued_email = args[:email]
+      recipient_user = User.find_by_email(queued_email, primary: true)
+      return skip(queued_email, nil, recipient_user, :group_smtp_post_deleted) if post.blank?
 
-      group = Group.find_by(id: args[:group_id])
-      return if group.blank?
-
-      if !group.smtp_enabled
-        return skip(email, post, recipient_user, :group_smtp_disabled_for_group)
+      if !queued_group.smtp_enabled
+        return skip(queued_email, post, recipient_user, :group_smtp_disabled_for_group)
       end
 
       if !Topic.exists?(id: post.topic_id)
-        return skip(email, post, recipient_user, :group_smtp_topic_deleted)
+        return skip(queued_email, post, recipient_user, :group_smtp_topic_deleted)
       end
 
+      # Group SMTP only notifies about regular posts, so the post may have
+      # been converted into a whisper after this job was queued.
+      return if post.post_type != Post.types[:regular]
+
+      return if !post.topic.allowed_groups.exists?(id: queued_group.id)
+
+      if args.key?(:recipient_user_ids)
+        recipient_user_ids = Array(args[:recipient_user_ids])
+      else
+        # Jobs queued before recipient snapshots only carry addresses, so resolve
+        # them against current primary addresses and drop any unknown identities.
+        recipient_user_ids =
+          [queued_email, *Array(args[:cc_emails])].filter_map do |email|
+            User.find_by_email(email, primary: true)&.id
+          end
+      end
+
+      recipients = PostAlerter.new.group_smtp_recipients(post, user_ids: recipient_user_ids)
+      return if recipients.blank? || recipients[:to_address].blank?
+
+      email = recipients[:to_address]
+      recipient_user = User.find_by_email(email, primary: true)
       cc_addresses =
-        args[:cc_emails].filter { |address| EmailAddressValidator.valid_value?(address) }
+        recipients[:cc_addresses].filter { |address| EmailAddressValidator.valid_value?(address) }
 
       # Mask the email addresses of non-staged users so
       # they are not revealed unnecessarily when we are sending
@@ -52,7 +76,7 @@ module Jobs
       if mask_to_address
         recipient_user ||= User.find_by_email(email)
         bcc_addresses << email
-        to_address = group.smtp_from_address
+        to_address = queued_group.smtp_from_address
       else
         to_address = email
       end
@@ -62,7 +86,7 @@ module Jobs
       # cross referencing.
       message =
         GroupSmtpMailer.send_mail(
-          group,
+          queued_group,
           to_address,
           post,
           cc_addresses: cc_addresses,

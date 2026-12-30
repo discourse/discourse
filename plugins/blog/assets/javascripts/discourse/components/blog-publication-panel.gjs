@@ -14,7 +14,6 @@ import DComboButton from "discourse/ui-kit/d-combo-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import BlogArticleSettings from "./modal/blog-article-settings.gjs";
 import BlogReviews from "./modal/blog-reviews.gjs";
@@ -44,6 +43,7 @@ const FeedbackEntry = <template>
 
 export default class BlogPublicationPanel extends Component {
   @service appEvents;
+  @service currentUser;
   @service dialog;
   @service modal;
   @service toasts;
@@ -57,7 +57,6 @@ export default class BlogPublicationPanel extends Component {
   @tracked feedbackOpen = false;
   @tracked olderFeedbackOpen = false;
   #feedbackPage = 0;
-  #menu;
   #replaced;
   @tracked _publication;
 
@@ -111,11 +110,24 @@ export default class BlogPublicationPanel extends Component {
 
   get headline() {
     if (this.status === "scheduled") {
-      return i18n("blog.panel.headline.scheduled", {
-        date: longDate(new Date(this.publication.scheduled_at)),
-      });
+      // The badge already says it is scheduled, and the date alone fits beside it.
+      const date = moment(this.publication.scheduled_at);
+      const format = date.isSame(moment(), "year")
+        ? "blog.panel.scheduled_date"
+        : "blog.panel.scheduled_date_with_year";
+      return date.format(i18n(format));
     }
     return i18n(`blog.panel.headline.${this.status}`);
+  }
+
+  get scheduledBy() {
+    const username = this.publication.scheduled_by;
+    if (!username) {
+      return;
+    }
+    return username === this.currentUser.username
+      ? i18n("blog.panel.scheduled_by_you")
+      : i18n("blog.panel.scheduled_by", { user: username });
   }
 
   // Always relative ("6 days ago"); the exact time is in the tooltip.
@@ -172,7 +184,30 @@ export default class BlogPublicationPanel extends Component {
     );
   }
 
+  get isScheduled() {
+    return this.status === "scheduled";
+  }
+
+  get previewUrl() {
+    return this.isScheduled
+      ? this.publication.scheduled_revision.preview_url
+      : this.publication.preview_url;
+  }
+
+  get canSharePreview() {
+    return !!this.publication.source_topic_id;
+  }
+
+  get previewLinksLabel() {
+    return this.hasReviews
+      ? "blog.panel.manage_preview_links"
+      : "blog.panel.share_for_review";
+  }
+
   get canRelease() {
+    if (this.isScheduled) {
+      return this.publication.can_publish;
+    }
     return !this.publication.published || this.hasPendingChanges;
   }
 
@@ -180,14 +215,24 @@ export default class BlogPublicationPanel extends Component {
     if (!this.publication.can_publish) {
       return "blog.panel.submit";
     }
-    return this.hasPendingChanges
+    return this.hasPendingChanges && !this.isScheduled
       ? "blog.panel.publish_changes"
       : "blog.panel.publish_now";
   }
 
+  // A menu left open would sit on top of the dialog its item opens.
   @action
-  registerMenu(api) {
-    this.#menu = api;
+  async fromMenu(menu, run) {
+    await menu.close();
+    return run();
+  }
+
+  @action
+  release() {
+    if (this.isScheduled) {
+      return this.publishRevision(this.publication.scheduled_revision);
+    }
+    return this.publication.can_publish ? this.publish() : this.submit();
   }
 
   @action
@@ -257,8 +302,7 @@ export default class BlogPublicationPanel extends Component {
   }
 
   @action
-  async publish() {
-    await this.#menu?.close();
+  publish() {
     const correction = this.hasPendingChanges;
     this.dialog.confirm({
       message: i18n(
@@ -290,15 +334,18 @@ export default class BlogPublicationPanel extends Component {
   }
 
   @action
-  async submit() {
-    await this.#menu?.close();
-    await this.#mutate("/submit");
+  submit() {
+    return this.#mutate("/submit");
   }
 
   @action
-  async openSchedule() {
-    await this.#menu?.close();
-    this.modal.show(BlogSchedule, { model: { onSchedule: this.schedule } });
+  openSchedule() {
+    this.modal.show(BlogSchedule, {
+      model: {
+        onSchedule: this.schedule,
+        scheduledAt: this.publication.scheduled_at,
+      },
+    });
   }
 
   @action
@@ -324,8 +371,7 @@ export default class BlogPublicationPanel extends Component {
   }
 
   @action
-  async unpublish() {
-    await this.#menu?.close();
+  unpublish() {
     this.dialog.confirm({
       message: i18n("blog.unpublish_confirm"),
       didConfirm: () => this.#mutate("", {}, "DELETE"),
@@ -334,7 +380,6 @@ export default class BlogPublicationPanel extends Component {
 
   @action
   saveSettings(data) {
-    const current = this.publication.published_at;
     // The URL only previews the upload; the server stores its id.
     const settings = { ...data };
     delete settings.cover_url;
@@ -346,10 +391,6 @@ export default class BlogPublicationPanel extends Component {
           // Form encoding drops empty arrays, so clearing the list needs a string.
           co_authors: (data.co_authors || []).join(","),
           author: data.author?.[0] || "",
-          published_at:
-            data.published_at === current?.slice(0, 10)
-              ? current
-              : data.published_at || null,
         },
       },
       "PUT"
@@ -358,7 +399,6 @@ export default class BlogPublicationPanel extends Component {
 
   @action
   async shareForReview() {
-    await this.#menu?.close();
     const result = await this.modal.show(BlogReviews, {
       model: { topicId: this.publication.source_topic_id, draft: true },
     });
@@ -513,15 +553,14 @@ export default class BlogPublicationPanel extends Component {
               {{/if}}
             {{else}}
               <p class="blog-publication-panel__meta">
-                {{#if (eq this.status "scheduled")}}
-                  {{i18n
-                    "blog.panel.scheduled_revision"
-                    user=this.publication.scheduled_revision.approved_by
-                  }}
-                  <span
-                    aria-hidden="true"
-                    class="blog-publication-panel__sep"
-                  >·</span>
+                {{#if this.isScheduled}}
+                  {{#if this.scheduledBy}}
+                    {{this.scheduledBy}}
+                    <span
+                      aria-hidden="true"
+                      class="blog-publication-panel__sep"
+                    >·</span>
+                  {{/if}}
                   {{i18n "blog.panel.scheduled_notice"}}
                 {{else if (eq this.status "unpublished")}}
                   {{i18n "blog.panel.last_published" date=this.publishedDate}}
@@ -563,212 +602,135 @@ export default class BlogPublicationPanel extends Component {
               @action={{this.openSettings}}
               @disabled={{this.busy}}
               @icon="gear"
-              @label="blog.panel.settings_button"
+              @label="blog.panel.settings"
             />
-            {{#if (eq this.status "scheduled")}}
-              <a
-                class="btn btn-default blog-publication-panel__preview"
-                href={{this.publication.scheduled_revision.preview_url}}
+            <DComboButton
+              class="blog-publication-panel__preview-group"
+              @btnTypeClass="btn-default"
+              @hasMenu={{this.canSharePreview}}
+              as |combo|
+            >
+              <combo.Button
+                class="blog-publication-panel__preview"
                 rel="noopener noreferrer"
                 target="_blank"
-              >{{dIcon "eye"}}<span class="d-button-label">{{i18n
-                    "blog.panel.preview_scheduled"
-                  }}</span></a>
-              {{#if this.publication.can_publish}}
-                <DButton
-                  class="btn-default blog-publication-panel__cancel-schedule"
-                  @action={{this.cancelSchedule}}
+                @href={{this.previewUrl}}
+                @icon="eye"
+                @label="blog.panel.preview"
+              />
+              <combo.Menu
+                class="blog-publication-panel__preview-menu-trigger"
+                @identifier="blog-preview-menu"
+                @modalForMobile={{true}}
+                @title={{i18n "blog.panel.preview_options"}}
+                as |menu|
+              >
+                <DDropdownMenu as |dropdown|>
+                  <dropdown.item>
+                    <DButton
+                      class="btn-transparent blog-publication-panel__share-for-review"
+                      @action={{fn this.fromMenu menu this.shareForReview}}
+                      @icon="link"
+                      @label={{this.previewLinksLabel}}
+                    />
+                  </dropdown.item>
+                </DDropdownMenu>
+              </combo.Menu>
+            </DComboButton>
+            {{#if this.canRelease}}
+              <DComboButton
+                class="blog-publication-panel__primary"
+                @btnTypeClass="btn-primary"
+                @hasMenu={{this.publication.can_publish}}
+                as |combo|
+              >
+                <combo.Button
+                  class="blog-publication-panel__publish"
+                  @action={{this.release}}
                   @disabled={{this.busy}}
-                  @label="blog.panel.cancel_schedule"
+                  @label={{this.primaryLabel}}
                 />
-                <DButton
-                  class="btn-primary blog-publication-panel__publish-now"
-                  @action={{fn
-                    this.publishRevision
-                    this.publication.scheduled_revision
-                  }}
-                  @disabled={{this.busy}}
-                  @label="blog.panel.publish_now"
-                />
-              {{/if}}
-            {{else}}
-              <a
-                class="btn btn-default blog-publication-panel__preview"
-                href={{this.publication.preview_url}}
-                rel="noopener noreferrer"
-                target="_blank"
-              >{{dIcon "eye"}}<span class="d-button-label">{{i18n
-                    "blog.panel.preview"
-                  }}</span></a>
-              {{! Publishers reach sharing through their menu; others have no menu. }}
-              {{#if
-                (and
-                  this.publication.source_topic_id
-                  (not this.publication.can_publish)
-                )
-              }}
-                <DButton
-                  class="btn-default blog-publication-panel__share-for-review"
-                  @action={{this.shareForReview}}
-                  @disabled={{this.busy}}
-                  @icon="share"
-                  @label="blog.panel.share_for_review"
-                />
-              {{/if}}
-              {{#if this.canRelease}}
-                <DComboButton
-                  class="blog-publication-panel__primary"
-                  @btnTypeClass="btn-primary"
-                  @hasMenu={{this.publication.can_publish}}
-                  as |combo|
+                <combo.Menu
+                  class="blog-publication-panel__menu-trigger"
+                  @identifier="blog-publish-menu"
+                  @modalForMobile={{true}}
+                  @title={{i18n "blog.panel.more_options"}}
+                  as |menu|
                 >
-                  <combo.Button
-                    class="blog-publication-panel__publish"
-                    @action={{if
-                      this.publication.can_publish
-                      this.publish
-                      this.submit
-                    }}
-                    @disabled={{this.busy}}
-                    @label={{this.primaryLabel}}
-                  />
-                  <combo.Menu
-                    class="blog-publication-panel__menu-trigger"
-                    @identifier="blog-publish-menu"
-                    @modalForMobile={{true}}
-                    @onRegisterApi={{this.registerMenu}}
-                    @title={{i18n "blog.panel.more_options"}}
-                  >
-                    <DDropdownMenu as |dropdown|>
+                  <DDropdownMenu as |dropdown|>
+                    {{#if this.isScheduled}}
                       <dropdown.item>
                         <DButton
-                          class="btn-transparent --with-description blog-publication-panel__menu-item blog-publication-panel__menu-schedule"
-                          @action={{this.openSchedule}}
+                          class="btn-transparent blog-publication-panel__reschedule"
+                          @action={{fn this.fromMenu menu this.openSchedule}}
+                          @icon="far-clock"
+                          @label="blog.panel.reschedule"
+                        />
+                      </dropdown.item>
+                      <dropdown.item>
+                        <DButton
+                          class="btn-transparent blog-publication-panel__cancel-schedule"
+                          @action={{fn this.fromMenu menu this.cancelSchedule}}
+                          @icon="xmark"
+                          @label="blog.panel.cancel_schedule"
+                        />
+                      </dropdown.item>
+                    {{else}}
+                      <dropdown.item>
+                        <DButton
+                          class="btn-transparent blog-publication-panel__menu-schedule"
+                          @action={{fn this.fromMenu menu this.openSchedule}}
                           @icon="calendar-days"
-                        >
-                          <span class="blog-publication-panel__menu-text">
-                            <span
-                              class="blog-publication-panel__menu-label"
-                            >{{i18n "blog.panel.schedule"}}</span>
-                            <span
-                              class="blog-publication-panel__menu-hint"
-                            >{{i18n "blog.panel.schedule_hint"}}</span>
-                          </span>
-                        </DButton>
+                          @label="blog.panel.schedule"
+                        />
                       </dropdown.item>
                       <dropdown.item>
                         <DButton
-                          class="btn-transparent --with-description blog-publication-panel__menu-item blog-publication-panel__menu-submit"
-                          @action={{this.submit}}
+                          class="btn-transparent blog-publication-panel__menu-submit"
+                          @action={{fn this.fromMenu menu this.submit}}
                           @icon="user-check"
-                        >
-                          <span class="blog-publication-panel__menu-text">
-                            <span
-                              class="blog-publication-panel__menu-label"
-                            >{{i18n "blog.panel.submit"}}</span>
-                            <span
-                              class="blog-publication-panel__menu-hint"
-                            >{{i18n "blog.panel.submit_hint"}}</span>
-                          </span>
-                        </DButton>
+                          @label="blog.panel.ask_for_approval"
+                        />
                       </dropdown.item>
-                      {{#if this.publication.source_topic_id}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent --with-description blog-publication-panel__menu-item blog-publication-panel__share-for-review"
-                            @action={{this.shareForReview}}
-                            @icon="share"
-                          >
-                            <span class="blog-publication-panel__menu-text">
-                              <span
-                                class="blog-publication-panel__menu-label"
-                              >{{i18n "blog.panel.share_for_review"}}</span>
-                              <span
-                                class="blog-publication-panel__menu-hint"
-                              >{{i18n
-                                  "blog.panel.share_for_review_hint"
-                                }}</span>
-                            </span>
-                          </DButton>
-                        </dropdown.item>
-                      {{/if}}
                       {{#if this.publication.published}}
                         <dropdown.divider />
                         <dropdown.item>
                           <DButton
-                            class="btn-transparent --with-description blog-publication-panel__menu-item blog-publication-panel__unpublish"
-                            @action={{this.unpublish}}
+                            class="btn-transparent blog-publication-panel__unpublish"
+                            @action={{fn this.fromMenu menu this.unpublish}}
                             @icon="eye-slash"
-                          >
-                            <span class="blog-publication-panel__menu-text">
-                              <span
-                                class="blog-publication-panel__menu-label"
-                              >{{i18n "blog.unpublish"}}</span>
-                              <span
-                                class="blog-publication-panel__menu-hint"
-                              >{{i18n "blog.panel.unpublish_hint"}}</span>
-                            </span>
-                          </DButton>
+                            @label="blog.unpublish"
+                          />
                         </dropdown.item>
                       {{/if}}
-                    </DDropdownMenu>
-                  </combo.Menu>
-                </DComboButton>
-              {{else if this.publication.can_publish}}
-                {{! Nothing differs from the live article, so no publishing actions are offered. }}
-                <DMenu
-                  class="btn-default blog-publication-panel__options"
-                  @disabled={{this.busy}}
-                  @icon="ellipsis-vertical"
-                  @identifier="blog-publish-menu"
-                  @modalForMobile={{true}}
-                  @onRegisterApi={{this.registerMenu}}
-                  @placement="bottom-end"
-                  @title={{i18n "blog.panel.more_options"}}
-                >
-                  <:content>
-                    <DDropdownMenu as |dropdown|>
-                      {{#if this.publication.source_topic_id}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent --with-description blog-publication-panel__menu-item blog-publication-panel__share-for-review"
-                            @action={{this.shareForReview}}
-                            @icon="share"
-                          >
-                            <span class="blog-publication-panel__menu-text">
-                              <span
-                                class="blog-publication-panel__menu-label"
-                              >{{i18n "blog.panel.share_for_review"}}</span>
-                              <span
-                                class="blog-publication-panel__menu-hint"
-                              >{{i18n
-                                  "blog.panel.share_for_review_hint"
-                                }}</span>
-                            </span>
-                          </DButton>
-                        </dropdown.item>
-                        <dropdown.divider />
-                      {{/if}}
-                      <dropdown.item>
-                        <DButton
-                          class="btn-transparent --with-description blog-publication-panel__menu-item blog-publication-panel__unpublish"
-                          @action={{this.unpublish}}
-                          @icon="eye-slash"
-                        >
-                          <span class="blog-publication-panel__menu-text">
-                            <span
-                              class="blog-publication-panel__menu-label"
-                            >{{i18n "blog.unpublish"}}</span>
-                            <span
-                              class="blog-publication-panel__menu-hint"
-                            >{{i18n "blog.panel.unpublish_hint"}}</span>
-                          </span>
-                        </DButton>
-                      </dropdown.item>
-                    </DDropdownMenu>
-                  </:content>
-                </DMenu>
-              {{/if}}
+                    {{/if}}
+                  </DDropdownMenu>
+                </combo.Menu>
+              </DComboButton>
+            {{else if this.publication.can_publish}}
+              {{! Nothing differs from the live article, so no publishing actions are offered. }}
+              <DMenu
+                class="btn-default blog-publication-panel__options"
+                @disabled={{this.busy}}
+                @icon="ellipsis-vertical"
+                @identifier="blog-publish-menu"
+                @modalForMobile={{true}}
+                @placement="bottom-end"
+                @title={{i18n "blog.panel.more_options"}}
+              >
+                <:content as |menu|>
+                  <DDropdownMenu as |dropdown|>
+                    <dropdown.item>
+                      <DButton
+                        class="btn-transparent blog-publication-panel__unpublish"
+                        @action={{fn this.fromMenu menu this.unpublish}}
+                        @icon="eye-slash"
+                        @label="blog.unpublish"
+                      />
+                    </dropdown.item>
+                  </DDropdownMenu>
+                </:content>
+              </DMenu>
             {{/if}}
           </div>
 
@@ -819,36 +781,28 @@ export default class BlogPublicationPanel extends Component {
 
           {{#if this.hasReviews}}
             <div class="blog-publication-panel__reviews">
-              <div class="blog-publication-panel__reviews-header">
-                <span class="blog-publication-panel__reviews-title">
-                  {{#if this.publication.review_feedback_count}}
-                    <DButton
-                      aria-expanded={{if this.feedbackOpen "true" "false"}}
-                      class="btn-flat blog-publication-panel__toggle-feedback"
-                      @action={{this.toggleFeedback}}
-                      @disabled={{this.busy}}
-                      @icon={{if
-                        this.feedbackOpen
-                        "chevron-down"
-                        "chevron-right"
-                      }}
-                      @label={{if
-                        this.feedbackOpen
-                        "blog.panel.feedback.hide"
-                        "blog.panel.feedback.show"
-                      }}
-                    />
-                  {{else}}
-                    {{i18n "blog.panel.feedback.none"}}
-                  {{/if}}
-                </span>
-                <DButton
-                  class="btn-flat blog-publication-panel__manage-reviews"
-                  @action={{this.shareForReview}}
-                  @disabled={{this.busy}}
-                  @label="blog.panel.feedback.manage_links"
-                />
-              </div>
+              <span class="blog-publication-panel__reviews-title">
+                {{#if this.publication.review_feedback_count}}
+                  <DButton
+                    aria-expanded={{if this.feedbackOpen "true" "false"}}
+                    class="btn-flat blog-publication-panel__toggle-feedback"
+                    @action={{this.toggleFeedback}}
+                    @disabled={{this.busy}}
+                    @icon={{if
+                      this.feedbackOpen
+                      "chevron-down"
+                      "chevron-right"
+                    }}
+                    @label={{if
+                      this.feedbackOpen
+                      "blog.panel.feedback.hide"
+                      "blog.panel.feedback.show"
+                    }}
+                  />
+                {{else}}
+                  {{i18n "blog.panel.feedback.none"}}
+                {{/if}}
+              </span>
               {{#if this.feedbackOpen}}
                 {{#if this.currentFeedback.length}}
                   <p class="blog-publication-panel__feedback-notice">{{i18n

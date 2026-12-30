@@ -36,7 +36,7 @@ describe TopicsController do
   end
 
   describe "#show" do
-    it "keeps forced crawler translations consistent on misses and shared cache hits" do
+    it "keeps forced crawler translations consistent on misses and cache hits" do
       global_setting :anon_cache_store_threshold, 1
       Middleware::AnonymousCache.enable_anon_cache
       SiteSetting.content_localization_enabled = true
@@ -52,13 +52,13 @@ describe TopicsController do
 
       %w[true false].each do |translate|
         cookies[ContentLocalization::AUTOMATICALLY_TRANSLATE_COOKIE] = translate
-        [[forced_headers, bot_headers], [bot_headers, forced_headers]].each do |headers|
+        [forced_headers, bot_headers].each do |headers|
           Middleware::AnonymousCache.clear_all_cache!
-          headers.each_with_index do |request_headers, index|
-            get topic.relative_url, headers: request_headers
+          [false, true].each do |cached|
+            get topic.relative_url, headers: headers
 
             expect(response.status).to eq(200)
-            expect(response.headers["X-Discourse-Cached"]).to eq(index.zero? ? "store" : "true")
+            expect(response.headers["X-Discourse-Cached"]).to eq(cached ? "true" : "store")
             document = Nokogiri.HTML5(response.body)
             expect(document.at_css('[itemprop="abstract"]').text).to include(
               translate == "true" ? french.summarized_text : summary_phrase,
@@ -162,7 +162,7 @@ describe TopicsController do
       expect(response.body).not_to include(summary_phrase)
     end
 
-    it "uses the same crawler classification as the anonymous cache" do
+    it "publishes the summary to forced and user-agent crawler requests" do
       global_setting :anon_cache_store_threshold, 1
       Middleware::AnonymousCache.enable_anon_cache
       Middleware::AnonymousCache.clear_all_cache!
@@ -173,10 +173,9 @@ describe TopicsController do
       expect(response.headers["X-Discourse-Cached"]).to eq("store")
       expect(response.body).to include(summary_phrase)
 
-      get topic.relative_url,
-          headers: {
-            "User-Agent" => "#{browser_headers["User-Agent"]} Googlebot",
-          }
+      bot_headers = { "User-Agent" => "#{browser_headers["User-Agent"]} Googlebot" }
+
+      2.times { get topic.relative_url, headers: bot_headers }
 
       expect(response.headers["X-Discourse-Cached"]).to eq("true")
       expect(response.body).to include(summary_phrase)

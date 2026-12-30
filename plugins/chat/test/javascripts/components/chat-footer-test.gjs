@@ -13,7 +13,6 @@ module("Integration | Component | ChatFooter", function (hooks) {
   hooks.beforeEach(function () {
     forceMobile();
     this.siteSettings.mobile_footer_navigation = true;
-    this.siteSettings.sidebar_user_navigation = true;
     this.siteSettings.enable_public_channels = true;
     this.siteSettings.chat_threads_enabled = false;
     this.currentUser.setProperties({

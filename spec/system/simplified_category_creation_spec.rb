@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Simplified Category Creation" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:group)
   fab!(:category)
@@ -14,6 +16,36 @@ describe "Simplified Category Creation" do
   before { sign_in(admin) }
 
   describe "Selecting category type when setting up a new category" do
+    it "checks stored names under each parent even when the site displays translations" do
+      SiteSetting.content_localization_supported_locales = "en|fr"
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.lazy_load_categories_groups = ""
+      parent = Fabricate(:category, name: "Discussion", locale: "fr")
+      Fabricate(:category_localization, category: parent, name: "General Chat", locale: "en")
+      child = Fabricate(:category, parent_category: parent, name: "Débat", locale: "fr")
+      Fabricate(:category_localization, category: child, name: "Discussion", locale: "en")
+
+      category_page.visit_new_category
+
+      expect(page).to have_current_path("/new-category/general")
+      expect(form.field("name").value).to eq("")
+      parent_chooser = PageObjects::Components::SelectKit.new(".category-chooser")
+      parent_chooser.expand
+      parent_chooser.select_row_by_value(parent.id)
+      expect(parent_chooser).to have_selected_name("General Chat")
+      expect(form.field("name")).to have_value("Discussion")
+    end
+
+    it "leaves the name blank when a category with that name has not been loaded" do
+      SiteSetting.lazy_load_categories_groups = Group::AUTO_GROUPS[:everyone].to_s
+      Fabricate(:category, name: "discussion")
+
+      category_page.visit_new_category
+
+      expect(page).to have_current_path("/new-category/general")
+      expect(form.field("name").value).to eq("")
+    end
+
     context "when multiple types are available" do
       class MockCategoryType < ::Categories::Types::Base
         type_id :mock_type
@@ -38,7 +70,9 @@ describe "Simplified Category Creation" do
         expect(category_type_card).to have_type_card("mock_type")
         expect(category_type_card).to have_type_card("discussion")
 
+        accent = category_type_card.icon_color("discussion")
         category_type_card.find_type_card("discussion").click
+        expect(category_page).to have_style_icon("paragraph", color: accent)
         expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
         expect(page).to have_current_path("/new-category/general")
       end
@@ -199,48 +233,46 @@ describe "Simplified Category Creation" do
       expect(group_chooser).to have_selected_name(group.name)
     end
 
-    it "collapses long descriptions with a show more toggle" do
-      category_with_definition = Fabricate(:category_with_definition)
-      long_description = (["This is a long paragraph of text."] * 20).join(" ")
-      post = category_with_definition.topic.first_post
-      post.update!(cooked: "<p>#{long_description}</p>")
-      category_with_definition.update!(description: "<p>#{long_description}</p>")
+    it "lets an admin switch from a short description to a new About topic" do
+      category_page.visit_general(Fabricate(:category, description_mode: :simple))
 
-      category_page.visit_general(category_with_definition)
+      form.field("description_mode").select("topic")
+      expect(page).to have_content(I18n.t("js.category.description_mode.topic_after_save"))
 
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
-      expect(page).to have_css(".toggle-description")
+      category_page.save_settings
+      expect(page).to have_button(I18n.t("js.category.description_mode.edit_topic"))
+      expect(page).to have_no_content(I18n.t("js.category.description_mode.topic_after_save"))
 
-      find(".toggle-description").click
-
-      expect(page).to have_no_css(".description-content.--collapsed")
-      expect(page).to have_css(".description-content.--overflowing")
-
-      find(".toggle-description").click
-
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
+      page.refresh
+      expect(form.field("description_mode")).to have_value("topic")
+      expect(page).to have_content(I18n.t("js.category.description_mode.topic_help"))
     end
 
-    it "shows the full short description without an expand toggle and lets the admin edit it" do
+    it "opens the About topic with its first post ready to edit" do
       category_with_definition = Fabricate(:category_with_definition)
+      composer = PageObjects::Components::Composer.new
       category_page.visit_general(category_with_definition)
 
-      expect(page).to have_css(".description-content")
-      expect(page).to have_no_css(".toggle-description")
-      expect(page).to have_no_css(".description-content.--overflowing")
+      click_button I18n.t("js.category.description_mode.edit_topic")
 
-      composer = PageObjects::Components::Composer.new
-
-      find(".edit-category-description").click
+      expect(page).to have_current_path(category_with_definition.topic_url)
       expect(composer).to be_opened
+      expect(composer).to have_value(category_with_definition.topic.first_post.raw)
+    end
 
-      composer.fill_content("Updated category description")
-      composer.submit
+    it "opens the About topic composer after confirming unsaved settings can be discarded" do
+      category_with_definition = Fabricate(:category_with_definition)
+      composer = PageObjects::Components::Composer.new
+      dialog = PageObjects::Components::Dialog.new
+      category_page.visit_general(category_with_definition)
+      form.field("name").fill_in("Unsaved category name")
 
-      expect(composer).to be_closed
-      expect(page).to have_css(".edit-category-description-container .readonly-field")
-      expect(page).to have_content("Updated category description")
-      expect(toasts).to have_success(I18n.t("js.category.description_updated"))
+      click_button I18n.t("js.category.description_mode.edit_topic")
+      expect(dialog).to have_content(I18n.t("js.form_kit.dirty_form"))
+      dialog.click_yes
+
+      expect(page).to have_current_path(category_with_definition.topic_url)
+      expect(composer).to be_opened
     end
   end
 

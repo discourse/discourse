@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
+RSpec.describe DiscourseDataExplorer::AgentTools::CreateQuery do
   fab!(:admin)
   fab!(:llm_model) { Fabricate(:llm_model, name: "gpt-3.5-turbo") }
   fab!(:ai_agent) do
@@ -20,25 +20,16 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
   before do
     prepare_ai_bot_fixtures(bots: [llm_model])
     SiteSetting.data_explorer_enabled = true
-    DiscourseDataExplorer::AdminAssistant::Capability.stubs(:status).returns(:available)
   end
 
   it "approves in a PM and appends a completion containing the saved query URL" do
-    token =
-      DiscourseDataExplorer::AdminAssistant::QueryDraft.sign(
-        {
+    action =
+      AiToolAction.create!(
+        tool_name: described_class.name,
+        tool_parameters: {
           name: "Recent users",
           description: "Lists recent users",
           sql: "SELECT id AS user_id FROM users",
-        },
-        user: admin,
-      )
-    action =
-      AiToolAction.create!(
-        tool_name: DiscourseDataExplorer::AdminAssistant::CreateQuery.name,
-        tool_parameters: {
-          draft_token: token,
-          requester_id: admin.id,
         },
         ai_agent: ai_agent,
         bot_user_id: ai_agent.user_id,
@@ -78,7 +69,7 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
     end
 
     result = JSON.parse(prompts.first.messages.last[:content]).fetch("result")
-    expect(result).to eq("status" => "success", "url" => url, "query_id" => query.id)
+    expect(result).to include("status" => "success", "url" => url, "id" => query.id)
     expect(approval_post.reload.raw).to end_with("[Open the query](#{url}).")
   end
 end

@@ -1069,8 +1069,6 @@ RSpec.describe WebhooksController do
     end
 
     context "with a SubscriptionConfirmation" do
-      before { Net::HTTP.stubs(:get).returns("") }
-
       it "enqueues the confirmation job when the TopicArn is allowlisted" do
         Jobs::ConfirmSnsSubscription.any_instance.expects(:execute).once
 

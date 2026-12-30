@@ -131,6 +131,8 @@ module PostVoting
     end
 
     def comment_requires_approval?
+      return false if PostVotingComment.raw_exceeds_max_length?(comments_params[:raw])
+
       manager =
         NewPostManager.new(current_user, raw: comments_params[:raw], topic_id: @post.topic_id)
       NewPostManager.post_needs_approval?(manager) != :skip

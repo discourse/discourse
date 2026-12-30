@@ -19,6 +19,7 @@ pt_BR:
         countdown:
           passed: a data já passou
       title: Inserir data/hora
+      edit: Editar data/hora
       edit_date: Editar %{date}
       create:
         form:

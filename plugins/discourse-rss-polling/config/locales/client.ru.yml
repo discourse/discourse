@@ -22,19 +22,88 @@ ru:
             destroy_rss_polling_feed: удалить RSS-ленту
             enable_rss_polling_feed: включить RSS-ленту
             disable_rss_polling_feed: отключить RSS-ленту
+            poll_rss_polling_feed: опросить RSS-ленту сейчас
       rss_polling:
+        feed_settings: Настройки ленты
+        discourse_settings: Настройки Discourse
         author: Автор
         feed_url: URL-адрес
+        feed_url_must_be_http: Введите корректный URL-адрес ленты, начинающийся с http:// или https://.
         discourse_category: Категория
         discourse_tags: Теги
+        required_tags_hint: "Для этой категории требуется один из этих тегов — добавьте его, иначе импортированные темы будут отклонены:"
+        required_tag_error: 'Добавьте теги из группы «%{tag_group}» (не менее %{count}), иначе импортированные темы будут отклонены.'
+        feed_category_filter: Фильтр категорий ленты
+        feed_category_filter_description: Импортировать только записи, у которых категория в ленте содержит этот текст (без учёта регистра). Оставьте поле пустым, чтобы импортировать все записи.
+        showing: "Показаны первые записи: %{count} из %{total}."
         feeds:
+          title: Ленты
+          nav_description: Управляйте лентами RSS/Atom, которые импортируются в Discourse.
+          description: Настройте ленты RSS/Atom, которые опрашиваются и импортируются в виде тем.
+          add: Добавить ленту
+          add_header: Добавление ленты
+          edit_header: Редактирование ленты
+          empty: Вы ещё не настроили ни одной ленты.
           edit: Изменить
           delete: Удалить
+          enable: Включить ленту
+          disable: Отключить ленту
+          back: Вернуться к лентам
           save: Сохранить
           confirm_delete: "Действительно удалить эту ленту?"
+          delete_success: Лента удалена
+          save_success: Лента сохранена
+          enable_success: Лента включена
+          disable_success: Лента отключена
         test:
+          button: Проверить ленту
           title: Предпросмотр
+          empty: Лента не вернула ни одной записи.
           dismiss: Закрыть
+          would_import: Будет импортирован
+          summary:
+            would_import: "Будет импортировано: %{count}"
+            already_imported: "Уже импортировано: %{count}"
+            skipped: "Будет пропущено: %{count}"
+          already_imported: "Уже импортирован — при опросе будет обновлена <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>существующая тема</a>."
+          already_imported_plain: "Уже импортирован — при опросе будет обновлена существующая тема."
+          skip_reasons:
+            missing_content: Пропущен — у элемента нет контента.
+            missing_title: Пропущен — у элемента нет заголовка.
+            invalid_url: Пропущен — у элемента нет допустимой ссылки для импорта.
+            category_filter_mismatch: "Пропущен — категории элемента: %{categories}"
+            category_filter_mismatch_none: Пропущен — у элемента нет категорий.
+          errors:
+            fetch_failed: Не удалось получить ленту. Проверьте, что URL-адрес указан правильно и доступен.
+            parse_failed: Ответ не похож на корректную ленту RSS или Atom.
+            invalid_feed: 'Не удалось прочитать ленту: она имеет неверный формат.'
+            blank_feed_url: Введите URL-адрес ленты для проверки.
+            category_deleted: Категория, в которую импортируется эта лента, больше не существует. Отредактируйте ленту и выберите новую категорию.
+            unknown: Не удалось прочитать эту ленту. Возможно, она временно недоступна или возвращает неожиданный контент. Проверьте ленту для диагностики или посмотрите подробности в журналах.
         status:
           enabled: Включено
           disabled: Отключен
+          disabled_note: Не будет опрашиваться по расписанию
+        history:
+          recent: Последние опросы
+          show_older: "Показать более старые: %{count}"
+          poll_now: Опросить сейчас
+          poll_now_dirty: Сохраните изменения перед опросом.
+          poll_now_disabled: Включите ленту перед опросом.
+          poll_confirm: При опросе эта лента будет загружена, а темы — импортированы или обновлены. Продолжить?
+          poll_started: Опрос запущен — последняя попытка скоро появится здесь.
+          empty: Опрос этой ленты ещё не проводился.
+          no_items: В ходе этого опроса не было обработано ни одного элемента.
+          no_changes: Без изменений
+          imported_count: "Импортировано: %{count}"
+          updated_count: "Обновлено: %{count}"
+          skipped_count: "Пропущено: %{count}"
+          failed_count: "Ошибок: %{count}"
+          imported: "Импортировано в новую <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>тему</a>."
+          imported_plain: "Импортировано в новую тему."
+          updated: "Обновлена <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>существующая тема</a>."
+          updated_plain: "Обновлена существующая тема."
+          failed: Не удалось импортировать.
+          failed_reasons:
+            import_rejected: "Не удалось импортировать — у элемента нет действительной ссылки для импорта."
+            import_error: "Не удалось импортировать: %{error}"

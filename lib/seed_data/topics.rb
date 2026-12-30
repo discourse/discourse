@@ -241,7 +241,7 @@ module SeedData
       end
 
       content = File.read(quick_start_filename)
-      content.gsub!("%{base_url}", Discourse.base_url)
+      content.gsub!("%{base_url}") { Discourse.base_url }
       content
     end
   end

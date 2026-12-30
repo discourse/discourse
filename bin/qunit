@@ -202,18 +202,19 @@ class QunitRunner
 
     Dir
       .children(plugins_dir)
-      .sort
-      .select do |plugin_dir_name|
+      .filter_map do |plugin_dir_name|
         plugin_path = File.join(plugins_dir, plugin_dir_name)
-        next false unless File.directory?(plugin_path)
+        next unless File.directory?(plugin_path)
 
         # Check if plugin has tests
-        test_dirs = %w[test/javascripts test].map { |subdir| File.join(plugin_path, subdir) }
-        test_dirs.any? do |test_dir|
-          Dir.exist?(test_dir) && Dir.glob(File.join(test_dir, "**", TEST_FILE_GLOB)).any?
-        end
+        test_dir = File.join(plugin_path, "test")
+        next unless Dir.exist?(test_dir)
+
+        test_file_count = Dir.glob("{javascripts/,}**/#{TEST_FILE_GLOB}", base: test_dir).uniq.size
+        [plugin_dir_name, test_file_count] if test_file_count.positive?
       end
-      .map { |plugin_dir_name| resolve_plugin_namespace(plugin_dir_name) }
+      .sort_by { |plugin, test_file_count| [-test_file_count, plugin] }
+      .map { |plugin, _| resolve_plugin_namespace(plugin) }
   end
 
   def expand_directory_paths!

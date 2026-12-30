@@ -14,8 +14,10 @@ fi:
     about: Tietoja
     community: Yhteisö
     preview: Esikatselu
+    tags: tunnisteet
     author: Käyttäjä
     search: Haku
+    search_placeholder: "Hae…"
     replies:
       one: "%{count} vastaus"
       other: "%{count} vastausta"

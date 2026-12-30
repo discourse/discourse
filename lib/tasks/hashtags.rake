@@ -20,7 +20,7 @@ task "hashtags:remap", %i[type id old_ref] => :environment do |_task, args|
 
   abort "Usage: rake 'hashtags:remap[tag,123,old-name]'" if [type, id, old_ref].any?(&:blank?)
 
-  counts = HashtagRemapper.remap!(type:, id:, old_ref:)
+  counts = HashtagRemapper.remap!([{ type:, id:, old_ref: }])
 
   abort "Nothing to remap for #{type} #{id}" if counts.blank?
 

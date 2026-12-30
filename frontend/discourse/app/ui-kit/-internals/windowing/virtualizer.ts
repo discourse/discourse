@@ -308,6 +308,30 @@ function installAlignToStart(engine: ElementEngine) {
   };
 }
 
+/**
+ * Keeps a list resting at its start there when its rows resize. Under `anchorTo: "end"` the
+ * engine keeps a list that is within `scrollEndThreshold` of its end at the end while rows
+ * resize. A short list resting at its start counts as at its end too, so rows that measure
+ * taller than estimated would scroll it down. A list that follows appends keeps its end.
+ */
+function installStartRest(engine: ElementEngine) {
+  const resizeItem = engine.resizeItem;
+  engine.resizeItem = (index, size) => {
+    const options = engine.options;
+    if (options.followOnAppend || (engine.scrollOffset ?? 0) > 0) {
+      return resizeItem(index, size);
+    }
+    // No distance from the end is below -1, so the engine never treats the list as at its end.
+    const threshold = options.scrollEndThreshold;
+    options.scrollEndThreshold = -1;
+    try {
+      return resizeItem(index, size);
+    } finally {
+      options.scrollEndThreshold = threshold;
+    }
+  };
+}
+
 function listenForViewportMeasure(engine: object, listener?: () => void) {
   if (listener) {
     VIEWPORT_MEASURE_LISTENERS.set(engine, listener);
@@ -509,6 +533,7 @@ export function createElementVirtualizer(
   listenForViewportMeasure(engine, onViewportMeasure);
   listenForAlignToStart(engine, alignToStart);
   installAlignToStart(engine);
+  installStartRest(engine);
   return engine;
 }
 

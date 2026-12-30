@@ -18,6 +18,9 @@ pl_PL:
         categories:
           documentation: "Dokumentacja"
   js:
+    category_types:
+      documentation:
+        permission_hint: "Domyślnie tylko pracownicy mogą tworzyć nowe tematy dokumentacji. Użyj %{settings} , aby to zmienić."
     documentation:
       placement:
         section_unavailable: "Wybrana sekcja jest pełna lub niedostępna. Twój temat zostanie opublikowany bez dodawania go do paska bocznego."
@@ -47,6 +50,7 @@ pl_PL:
         add_all: "Dodaj wszystkie tematy"
         later: "Zorganizuj później"
       simple_mode:
+        label: "Uprość listę tematów, użyj mniejszych awatarów postów i domyślnie zwiń komentarze."
         show_comments:
           one: "Pokaż %{count} komentarz"
           few: "Pokaż %{count} komentarze"

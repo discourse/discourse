@@ -7,6 +7,24 @@ describe "Viewing user staff info as an admin" do
 
   before { sign_in(admin) }
 
+  it "switches from profile navigation to admin navigation and back" do
+    SiteSetting.navigation_menu = "sidebar"
+    sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
+
+    visit("/u/#{user.username}/summary")
+    expect(user_page).to have_primary_navigation_item("summary")
+    find(".controls .user-admin").click
+
+    expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username_lower}")
+    expect(page).to have_css(".admin-users.admin-config-page")
+    expect(sidebar).to have_panel_header
+
+    sidebar.click_back_to_forum
+    expect(page).to have_current_path("/u/#{user.username}/summary")
+    expect(user_page).to have_primary_navigation_item("summary")
+    expect(sidebar).to have_no_panel_header
+  end
+
   context "for warnings" do
     fab!(:topic) { Fabricate(:private_message_topic, user: admin, recipient: user) }
     fab!(:user_warning) { UserWarning.create!(user: user, created_by: admin, topic: topic) }

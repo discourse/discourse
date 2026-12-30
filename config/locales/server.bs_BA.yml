@@ -414,14 +414,6 @@ bs_BA:
   unsubscribe:
     unsubscribe: "Odjavi se"
     log_out: "Izloguj se"
-    digest_frequency:
-      never: "nikad"
-      every_30_minutes: "svakih 30 minuta"
-      every_hour: "po satu"
-      daily: "dnevno"
-      weekly: "sedmično"
-      every_month: "svaki mjesec"
-      every_six_months: "svakih šest mjeseci"
   user_api_key:
     deny: "Odustani"
     read: "čitaj"

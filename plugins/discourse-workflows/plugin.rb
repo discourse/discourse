@@ -12,9 +12,10 @@ enabled_site_setting :enable_discourse_workflows
 module ::DiscourseWorkflows
   PLUGIN_NAME = "discourse-workflows"
   TEMPLATES_PATH = File.expand_path("config/templates", __dir__)
+  REVIEWABLE_SCORE_CONTEXT_PREFIX = "discourse_workflows:workflow:"
 
   def self.reviewable_score_context(workflow_id)
-    "discourse_workflows:workflow:#{workflow_id}" if workflow_id.present?
+    "#{REVIEWABLE_SCORE_CONTEXT_PREFIX}#{workflow_id}" if workflow_id.present?
   end
 
   def self.review_agent(exec_ctx, item_index:)
@@ -116,7 +117,7 @@ after_initialize do
     [
       :workflow_id,
       proc do |results, value|
-        context = "discourse_workflows:workflow:%"
+        context = DiscourseWorkflows.reviewable_score_context("%")
         if value != :all
           workflow_id = value.to_s[/\A[1-9]\d*\z/]
           next results if !workflow_id
@@ -139,10 +140,22 @@ after_initialize do
       value: :all,
     },
     reason_filters: -> do
+      # The explicit prefix check lets PostgreSQL use the partial index on workflow scores.
       DiscourseWorkflows::Workflow
+        .where(<<~SQL, prefix: DiscourseWorkflows::REVIEWABLE_SCORE_CONTEXT_PREFIX)
+          EXISTS (
+            SELECT 1
+            FROM reviewable_scores
+            JOIN reviewables ON reviewables.id = reviewable_scores.reviewable_id
+            WHERE starts_with(reviewable_scores.context, :prefix)
+              AND reviewable_scores.context = :prefix || discourse_workflows_workflows.id
+          )
+        SQL
         .order(:name)
         .pluck(:id, :name)
-        .map { |id, name| { id: "discourse_workflows:workflow:#{id}", name:, value: id } }
+        .map do |id, name|
+          { id: DiscourseWorkflows.reviewable_score_context(id), name:, value: id }
+        end
     end,
   )
 

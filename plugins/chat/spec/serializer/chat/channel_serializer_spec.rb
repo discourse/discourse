@@ -149,11 +149,26 @@ describe Chat::ChannelSerializer do
 
     before { chat_channel.update!(last_message: last_message) }
 
-    context "when the user can preview the channel" do
+    context "when the user can join the channel" do
       let(:guardian_user) { admin }
 
       it "includes the last_message" do
         expect(serializer.as_json[:last_message]).to be_present
+        expect(serializer.as_json[:last_message][:id]).to eq(last_message.id)
+      end
+    end
+
+    context "when anonymous visitors can read the channel" do
+      let(:guardian_user) { nil }
+
+      before do
+        chat_channel.chatable.set_permissions(everyone: :readonly)
+        chat_channel.chatable.save!
+        SiteSetting.chat_allowed_groups =
+          "#{Group::AUTO_GROUPS[:everyone]}|#{Group::AUTO_GROUPS[:anonymous_users]}"
+      end
+
+      it "includes the last_message" do
         expect(serializer.as_json[:last_message][:id]).to eq(last_message.id)
       end
     end

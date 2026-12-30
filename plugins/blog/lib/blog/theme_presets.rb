@@ -17,7 +17,10 @@ module ::Blog
     def self.all
       [default, *bundled].map do |preset|
         preset.merge(
-          { "description" => I18n.t("blog.themes.descriptions.#{preset["id"]}", default: nil) },
+          {
+            "description" =>
+              I18n.t("blog.themes.descriptions.#{preset["id"]}", default: preset["description"]),
+          },
           screenshot_urls.fetch(preset["id"], {}),
         )
       end

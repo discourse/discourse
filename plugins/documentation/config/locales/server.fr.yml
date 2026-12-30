@@ -5,12 +5,58 @@
 # https://translate.discourse.org/
 
 fr:
+  category_types:
+    documentation:
+      name: "Documentation"
+      description: "Organiser la documentation à l'aide d'un index personnalisé dans la barre latérale."
   reports:
     doc_categories_missing_topics:
+      title: "Docs - Sujets non indexés"
+      description: "Lister les sujets des catégories de documentation qui ne sont pas indexés dans la barre latérale"
       labels:
+        index_category: "Catégorie de l'index"
         topic: "Sujet"
     doc_categories_extraneous_items:
+      title: "Docs - Éléments superflus"
+      description: "Lister les éléments indexés dans les catégories de documentation qui ne correspondent à aucun sujet de la catégorie"
       labels:
+        index_category: "Catégorie de l'index"
+        item: "Élément"
         reason: "Motif d'attribution"
   documentation:
+    initial_sections: "Sections initiales de la barre latérale"
+    include_topics: "Inclure les sujets existants"
     all_topics: "Tous les sujets"
+    numbered_section: "%{title} (%{number})"
+    errors:
+      sidebar_changed: "La barre latérale a été modifiée pendant que vous la modifiiez. Rechargez la catégorie pour afficher la dernière version de la barre latérale, puis appliquez à nouveau vos modifications."
+      private_topic: "Les sujets d'autres catégories privées ne peuvent pas être inclus dans cet index."
+      only_one_auto_index_section: "Une seule section d'indexation automatique est autorisée par index."
+      index_topic_managed: "Cet index est géré par un sujet. Retirez d'abord le sujet d'index pour le modifier directement."
+      section_depth_limit: "Les sections peuvent être imbriquées sur %{max} niveaux au maximum."
+      too_many_sections: "Trop de sections. Maximum : %{max}."
+      too_many_links: "Trop de liens dans une section. Maximum : %{max}."
+      invalid_sections: "Les sections doivent être un tableau."
+      index_admin_required: "Seuls les administrateurs du site peuvent modifier l'index de la documentation."
+      index_editor_unavailable: "L'éditeur d'index de la documentation n'est pas disponible pour cette catégorie."
+      index_section_not_found: "Section introuvable dans cet index de documentation."
+      index_section_title_required: "Seule la première section de premier niveau peut être sans titre, et elle ne peut pas contenir de sous-sections."
+      index_topic_unavailable: "Un sujet est introuvable ou ne peut pas être ajouté comme lien."
+      index_topic_link_not_found: "La section spécifiée ne contient pas de lien vers ce sujet."
+      invalid_section_move: "Une section ne peut pas être déplacée par rapport à elle-même ni dans l'une de ses sous-sections."
+      auto_index_section_must_be_at_root: "La section d'indexation automatique doit rester au premier niveau."
+      auto_index_section_cannot_have_subsections: "La section d'indexation automatique ne peut pas contenir de sous-sections."
+      index_patch_conflict: "L'index de la documentation a été modifié pendant la modification. Relisez-le avant de réessayer."
+      index_patch_failed: "Impossible de mettre à jour l'index de la documentation."
+      unindexed_topics_unavailable: "Impossible de lister les sujets non indexés."
+  site_settings:
+    documentation_enabled: "Activer l'extension Documentation."
+    documentation_simple_mode: "Activer le mode simplifié pour les catégories de documentation. Simplifie les listes des sujets et masque les commentaires derrière un bouton à bascule sur les pages des sujets."
+    documentation_index_editor: "Activer l'éditeur visuel d'index pour les catégories de documentation. Permet de créer directement les index de la barre latérale au lieu d'utiliser un sujet."
+    documentation_docs_legacy_enabled: "Activer les redirections pour les anciennes URL de l'extension Docs. Ce paramètre n'a aucun effet si l'extension Docs est installée et activée"
+    documentation_homepage: "Lorsque {{setting:documentation_docs_legacy_enabled}} est activé, l'ancienne page d'accueil de Docs redirige vers cette adresse."
+  mcp_tools:
+    index_page_structured: "La page de l'index de la documentation se trouve dans le résultat structuré."
+    errors:
+      category_not_found: "Catégorie introuvable ou vous n'avez pas l'autorisation de l'afficher."
+      index_entry_too_large: "Une entrée de l'index de la documentation est trop volumineuse pour être renvoyée."

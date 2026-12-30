@@ -31,10 +31,7 @@ const SignupPageCta = <template>
       {{/unless}}
     </div>
   </div>
-  <PluginOutlet
-    @connectorTagName="div"
-    @name="create-account-after-modal-footer"
-  />
+  <PluginOutlet @name="create-account-after-modal-footer" />
 </template>;
 
 export default SignupPageCta;

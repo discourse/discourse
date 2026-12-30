@@ -1072,6 +1072,105 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Anthropic do
     expect(parsed_body).not_to have_key(:budget_tokens)
   end
 
+  describe "Claude 5 Messages requests" do
+    let(:request_bodies) { [] }
+
+    before do
+      stub_request(:post, url).to_return do |request|
+        request_bodies << JSON.parse(request.body, symbolize_names: true)
+        {
+          body: {
+            type: "message",
+            role: "assistant",
+            content: [{ type: "text", text: "Hello" }],
+            usage: {
+              input_tokens: 10,
+              output_tokens: 5,
+            },
+          }.to_json,
+        }
+      end
+    end
+
+    shared_examples "the lowest supported thinking mode" do |model_name:, thinking_type:|
+      it "uses #{thinking_type} at low effort when thinking is set to none" do
+        model.update!(
+          name: model_name,
+          provider_params: {
+            enable_reasoning: true,
+            adaptive_thinking: true,
+            effort: "max",
+          },
+        )
+        SiteSetting.ai_llm_temperature_top_p_enabled = true
+        prompt.tools = [echo_tool]
+        prompt.tool_choice = echo_tool[:name]
+
+        llm.generate(
+          prompt,
+          user: Discourse.system_user,
+          thinking_effort: "none",
+          max_tokens: 1024,
+          temperature: 0.7,
+          top_p: 0.9,
+          extra_model_params: {
+            top_k: 5,
+          },
+        )
+
+        body = request_bodies.last
+        expect(body).to include(thinking: { type: thinking_type }, output_config: { effort: "low" })
+        expect(body.keys & %i[temperature top_p top_k]).to be_empty
+        if thinking_type == "disabled"
+          expect(body[:tool_choice]).to eq(type: "tool", name: echo_tool[:name])
+        else
+          expect(body).not_to have_key(:tool_choice)
+          expect(body[:messages].last[:content]).to include("'#{echo_tool[:name]}' tool")
+        end
+      end
+    end
+
+    context "with Haiku 5.5" do
+      include_examples "the lowest supported thinking mode",
+                       model_name: "claude-haiku-5-5",
+                       thinking_type: "disabled"
+    end
+
+    context "with Sonnet 5.5" do
+      include_examples "the lowest supported thinking mode",
+                       model_name: "claude-sonnet-5-5",
+                       thinking_type: "between_tools"
+    end
+
+    context "with Opus 5.5" do
+      include_examples "the lowest supported thinking mode",
+                       model_name: "claude-opus-5-5",
+                       thinking_type: "adaptive"
+    end
+
+    context "with Fable 5.2" do
+      include_examples "the lowest supported thinking mode",
+                       model_name: "claude-fable-5-2",
+                       thinking_type: "adaptive"
+    end
+
+    it "uses adaptive thinking instead of a manual budget even without the adaptive setting" do
+      model.update!(name: "claude-haiku-5-5", provider_params: { enable_reasoning: true })
+
+      llm.generate(prompt, user: Discourse.system_user, thinking_effort: "high", max_tokens: 1024)
+
+      expect(request_bodies.last).to include(
+        thinking: {
+          type: "adaptive",
+        },
+        output_config: {
+          effort: "high",
+        },
+        max_tokens: 1024,
+      )
+    end
+  end
+
   it "collapses minimal to low in output_config.effort for adaptive-only models, since Anthropic rejects minimal there" do
     model.update!(
       name: "claude-opus-4-7",

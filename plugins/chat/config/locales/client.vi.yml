@@ -68,7 +68,6 @@ vi:
       email_frequency:
         description: "Sẽ chỉ gửi email nếu bạn vắng mặt 15 phút"
         never: "Không bao giờ"
-        title: "Gửi email khi tôi nhận được tin nhắn trò chuyện trực tiếp hoặc nhóm"
         when_away: "Khi vắng mặt"
       header_indicator_preference:
         title: "Hiện trạng thái hoạt động trong tiêu đề"

@@ -4,6 +4,7 @@ import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 
 @disableImplicitInjections
 export default class CommandCenter extends Service {
+  @service composer;
   @service currentUser;
   @service modal;
   @service siteSettings;
@@ -36,19 +37,27 @@ export default class CommandCenter extends Service {
 
   async open({ scope = null, initialQuery = "" } = {}) {
     if (
-      !this.currentUser ||
       !this.siteSettings.enable_command_center ||
+      (!this.currentUser && this.siteSettings.login_required) ||
       this.#opening
     ) {
       return null;
     }
+
+    const composerToolbarEvent = this.composer.model?.viewOpenOrFullscreen
+      ? this.composer.createToolbarEvent()
+      : null;
 
     this.#opening = true;
     try {
       const runtime = await this.loadRuntime();
       this.#modalComponent = runtime.CommandCenterModal;
       return this.modal.show(runtime.CommandCenterModal, {
-        model: { initialScope: scope, initialQuery },
+        model: {
+          initialScope: scope,
+          initialQuery,
+          composerToolbarEvent,
+        },
       });
     } finally {
       this.#opening = false;

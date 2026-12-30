@@ -14,7 +14,6 @@ import { i18n } from "discourse-i18n";
 export default <template>
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="before-group-container"
       @outletArgs={{lazyHash group=@controller.model}}
     />
@@ -95,7 +94,6 @@ export default <template>
         </div>
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="group-details-after"
           @outletArgs={{lazyHash model=@controller.model}}
         />

@@ -637,7 +637,6 @@ export default <template>
                     {{/if}}
                   </span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="admin-users-list-icon"
                     @outletArgs={{lazyHash user=user query=@controller.query}}
                   />

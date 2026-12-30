@@ -154,9 +154,10 @@ module DiscourseAutomation
       automation
         .fields
         .where(target: "script", name: required)
-        .pluck(:name, :metadata)
-        .each do |name, metadata|
-          required.delete(name) if metadata.present? && metadata["value"].present?
+        .each do |field|
+          field.association(:automation).target = automation
+          metadata = field.resolved_metadata
+          required.delete(field.name) if metadata.present? && metadata["value"].present?
         end
 
       required.to_a
@@ -169,6 +170,15 @@ module DiscourseAutomation
     module Utils
       class PlaceholdersTemplate < Mustache
         self.context_access_security_level = 4
+      end
+
+      def self.resolve_actor(field)
+        field ||= {}
+        id = Array(field["user_ids"]).first.to_i
+        return User.find_by(id: id) if id != 0
+        return if field["value"].present? || field["unresolved"].present?
+
+        Discourse.system_user
       end
 
       def self.fetch_report(name, args = {})
@@ -201,7 +211,7 @@ module DiscourseAutomation
         map.each do |key, value|
           token = "placeholder_#{SecureRandom.hex}"
           values[token] = value
-          input = input.gsub("%%#{key.upcase}%%", "{{{#{token}}}}")
+          input = input.gsub("%%#{key.upcase}%%") { "{{{#{token}}}}" }
         end
 
         input =

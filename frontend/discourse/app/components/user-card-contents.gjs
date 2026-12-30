@@ -541,7 +541,6 @@ export default class UserCardContents extends CardContentsBase {
 
                   <div>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="user-card-avatar-flair"
                       @outletArgs={{lazyHash user=this.user}}
                     />
@@ -628,7 +627,6 @@ export default class UserCardContents extends CardContentsBase {
                   {{/if}}
                 </div>
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="user-card-after-username"
                   @outletArgs={{lazyHash
                     user=this.user
@@ -656,7 +654,6 @@ export default class UserCardContents extends CardContentsBase {
                 {{/if}}
                 <div class="names__post-names">
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="user-card-post-names"
                     @outletArgs={{lazyHash user=this.user}}
                   />
@@ -676,7 +673,6 @@ export default class UserCardContents extends CardContentsBase {
                 </li>
               {{/if}}
               <PluginOutlet
-                @connectorTagName="li"
                 @name="user-card-below-message-button"
                 @outletArgs={{lazyHash user=this.user close=this.close}}
               />
@@ -714,13 +710,11 @@ export default class UserCardContents extends CardContentsBase {
                 </li>
               {{/if}}
               <PluginOutlet
-                @connectorTagName="li"
                 @name="user-card-additional-buttons"
                 @outletArgs={{lazyHash user=this.user close=this.close}}
               />
             </ul>
             <PluginOutlet
-              @connectorTagName="div"
               @name="user-card-additional-controls"
               @outletArgs={{lazyHash
                 user=this.user
@@ -857,7 +851,6 @@ export default class UserCardContents extends CardContentsBase {
                 {{/if}}
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="user-card-location-and-website"
                     @outletArgs={{lazyHash user=this.user}}
                   />
@@ -913,14 +906,12 @@ export default class UserCardContents extends CardContentsBase {
                   </div>
                 {{/if}}
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="user-card-metadata"
                   @outletArgs={{lazyHash user=this.user}}
                 />
               </div>
             {{/unless}}
             <PluginOutlet
-              @connectorTagName="div"
               @name="user-card-after-metadata"
               @outletArgs={{lazyHash user=this.user}}
             />
@@ -959,7 +950,6 @@ export default class UserCardContents extends CardContentsBase {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-card-before-badges"
             @outletArgs={{lazyHash user=this.user}}
           />

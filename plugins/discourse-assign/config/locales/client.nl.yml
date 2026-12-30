@@ -89,7 +89,6 @@ nl:
         help: "Wijs het topic toe aan jezelf"
       assign_mailer:
         never: "Nooit"
-        different_users: "Alleen als toewijzer en toegewezen persoon verschillend zijn"
         always: "Altijd"
       reminders_frequency:
         description: "Frequentie voor het ontvangen van herinneringen over toegewezen topics"

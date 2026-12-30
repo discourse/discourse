@@ -3,7 +3,7 @@ import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { withoutPrefix } from "discourse/lib/get-url";
-import { clipboardCopy, escapeExpression } from "discourse/lib/utilities";
+import { clipboardCopy } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 import ActionMenu from "../components/action-menu.gjs";
@@ -109,7 +109,7 @@ export default class ChannelActions {
         action: () =>
           this.dialog.deleteConfirm({
             message: t("delete_section_confirm", {
-              name: escapeExpression(section.name),
+              name: section.name,
             }),
             didConfirm: () => this.#run(() => sections.deleteSection(index)),
           }),
@@ -484,7 +484,7 @@ export default class ChannelActions {
 
   #confirmDelete(name, destroy) {
     this.dialog.deleteConfirm({
-      message: t("delete_confirm", { name: escapeExpression(name) }),
+      message: t("delete_confirm", { name }),
       didConfirm: () => this.#run(destroy),
     });
   }

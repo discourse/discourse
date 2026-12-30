@@ -24,8 +24,8 @@ class UnsubscribeKey < ActiveRecord::Base
       unsubscribe_key.key
     end
 
-    def user_for_key(key)
-      where(key: key).first&.user
+    def create_url_for(user, type, post: nil)
+      "#{Discourse.base_url}/email/unsubscribe/#{create_key_for(user, type, post:)}"
     end
 
     def get_unsubscribe_strategy_for(key)
@@ -33,13 +33,12 @@ class UnsubscribeKey < ActiveRecord::Base
         DIGEST_TYPE => EmailControllerHelper::DigestEmailUnsubscriber,
         TOPIC_TYPE => EmailControllerHelper::TopicEmailUnsubscriber,
         ALL_TYPE => EmailControllerHelper::BaseEmailUnsubscriber,
-      }
+      }.merge(*DiscoursePluginRegistry.email_unsubscribers)
 
-      DiscoursePluginRegistry.email_unsubscribers.each do |unsubcriber|
-        strategies.merge!(unsubcriber)
-      end
-
-      strategies[key.unsubscribe_key_type]&.new(key)
+      strategies.fetch(
+        key.unsubscribe_key_type,
+        EmailControllerHelper::UnknownEmailUnsubscriber,
+      ).new(key)
     end
   end
 

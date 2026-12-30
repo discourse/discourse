@@ -177,6 +177,7 @@ module DiscourseAi
       #   output ceiling. Work contexts enable this automatically; other callers retain provider semantics.
       # @param execution_context { DiscourseAi::Completions::ExecutionContext - Optional } - Explicit per-call context for token tracking and audit logging.
       #
+      # @param on_incomplete { Proc - Optional } - Called with the reason when this generation ends prematurely.
       # @param &on_partial_blk { Block - Optional } - The passed block will get called with the LLM partial response.
       #
       # @returns String | ToolCall - Completion result.
@@ -201,6 +202,7 @@ module DiscourseAi
         execution_context: nil,
         work_generation_admitted: false,
         max_tokens_is_total: false,
+        on_incomplete: nil,
         &partial_read_blk
       )
         response_limit = max_response_tokens&.to_i
@@ -418,6 +420,10 @@ module DiscourseAi
           end
         end
 
+        if on_incomplete && !effective_cancel_manager&.cancelled? &&
+             (reason = gateway.try(:incomplete_reason))
+          on_incomplete.call(reason)
+        end
         result
       ensure
         if user_cancel_callback && cancel_manager
@@ -653,7 +659,6 @@ module DiscourseAi
         if upload[:mime_type] != "application/pdf"
           raise ContextPreparation::Error.new("unsupported_document_type")
         end
-        require "pdf/reader"
         bytes = Base64.decode64(upload[:base64])
         if bytes.bytesize > DocumentEncoder::MAX_RAW_DOCUMENT_BYTES
           raise ContextPreparation::Error.new("document_size_limit")
@@ -661,13 +666,23 @@ module DiscourseAi
         key = [llm_model.tokenizer, Digest::SHA256.hexdigest(bytes)]
         @document_capacity ||= {}
         return @document_capacity[key] if @document_capacity.key?(key)
-        reader = PDF::Reader.new(StringIO.new(bytes))
+        pages =
+          Tempfile.create(%w[discourse-ai-pdf- .pdf], binmode: true) do |tempfile|
+            tempfile.write(bytes)
+            tempfile.flush
+            SandboxedDocumentExtractor.extract_pdf_pages(
+              tempfile.path,
+              timeout: 30,
+              cpu_seconds: 30,
+              max_output_bytes: 10 * 1024 * 1024,
+            )
+          end
         # Native PDF processing includes rendered pages as well as extracted text.
         # This is a conservative admission estimate, not a provider token counter.
-        tokens = reader.pages.sum { |page| tokenizer.size(page.text) + 4096 }
+        tokens = pages.sum { |text| tokenizer.size(text) + 4096 }
         @document_capacity.clear if @document_capacity.size >= 32
         @document_capacity[key] = tokens
-      rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError, ArgumentError
+      rescue Discourse::Utils::CommandError, JSON::ParserError, ArgumentError
         raise ContextPreparation::Error.new("invalid_document")
       end
 

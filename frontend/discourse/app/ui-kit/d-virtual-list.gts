@@ -264,7 +264,8 @@ interface DVirtualListSignature<T> {
     /**
      * Distance from the end, in px, that still counts as resting at the end.
      * Governs whether `@anchor="bottom"` follows an append, and whether a row
-     * resize preserves the at-end position.
+     * resize preserves the at-end position. A top-anchored list resting at its
+     * start stays there, even when it is short enough to also be at its end.
      *
      * Defaults to the engine's own 1px, which means "exactly at the end". A
      * bottom-anchored list almost always wants this higher, so that a reader
@@ -394,7 +395,9 @@ interface DVirtualListSignature<T> {
  * element that carries `@role`/`...attributes` and is the sizer (`height` = the
  * full total) — whose rows are direct children, each absolutely positioned to its
  * virtual offset. The component owns the tracked window (`_virtualItems`); the
- * modifier owns the engine and pushes state in through `onState`.
+ * modifier owns the engine and pushes state in through `onState`. The sizer's
+ * `data-item-count` is the length of `@items`, so a test can compare it with the
+ * mounted rows to tell whether windowing left any out.
  *
  * The consumer must give the outer viewport a nonzero height. Without one,
  * windowing has no visible area and renders no rows.
@@ -756,6 +759,7 @@ export default class DVirtualList<T> extends Component<
         <Container
           class="d-virtual-list__sizer"
           ...attributes
+          data-item-count={{@items.length}}
           role={{@role}}
           {{this.sizeContainer}}
         >

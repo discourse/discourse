@@ -258,7 +258,6 @@ te:
   user_is_suspended: "సస్పెండైన సభ్యులు టపా రాయుట వీలవదు"
   topic_not_found: "ఏదో తప్పు జరిగింది. బహుశా ఈ అంశం ముగిసింది లేదా మీరు చూస్తూ ఉండగా తొలగించబడింది?"
   watched_words_auto_tag: "స్వయంచాలకంగా ట్యాగ్ చేసిన విషయం"
-  slow_mode_enabled: "ఈ విషయం స్లో మోడ్‌లో ఉంది."
   just_posted_that: "ఇది ఇప్పుడే రాసిన విషయంలా ఉంది. డూప్లికేటు టపా?"
   invalid_characters: "చెల్లని అక్షరాలు ఉన్నాయి."
   next_page: "తరువాతి పుట →"
@@ -648,20 +647,9 @@ te:
     marked_insecure_from_theme_component_reason: "థీమ్ భాగంలో ఉపయోగించిన అప్లోడ్"
   unsubscribe:
     unsubscribe: "చందాను తీసివేయండి"
-    stop_watching_topic: "ఈ విషయాన్నీ అనుసరించటం ఆపివేయండి, %{link}"
     unwatch_category: "%{category} లో అన్ని విషయాలను అనుసరించడం ఆపివేయండి"
-    mailing_list_mode: "మెయిలింగ్ జాబితా మోడ్ను ఆపివేయండి"
     all: "%{sitename} నుండి నాకు ఎలాంటి మెయిల్ పంపవద్దు"
     log_out: "లాగవుట్"
-    submit: "ప్రాధాన్యతలను సేవ్ చేయండి"
-    digest_frequency:
-      never: "ఎప్పటికీ వద్దు"
-      every_30_minutes: "ప్రతి 30 నిమిషాలకు"
-      every_hour: "గంటకోసారి"
-      daily: "ప్రతిరోజూ"
-      weekly: "ప్రతీవారం"
-      every_month: "ప్రతి నెల"
-      every_six_months: "ప్రతి ఆరు నెలలకు"
   user_api_key:
     authorize: "అధికారం ఇవ్వండి"
     deny: "రద్దుచేయండి"

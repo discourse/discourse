@@ -31,9 +31,3 @@ sk:
       visit_link_to_respond: "%{visit_topic_link} na odpoveď."
       unsubscribe: "Zmeňte %{email_preferences_link}alebo %{unsubscribe_link} pre odhlásenie."
       your_policy_email_settings: "preferencia frekvencie e-mailov o pravidlách"
-  unsubscribe:
-    policy_emails:
-      select_title: "Nastaviť frekvenciu e-mailov s upozorneniami na pravidlá na:"
-      never: Nikdy
-      when_away: Len keď je preč
-      always: Vždy

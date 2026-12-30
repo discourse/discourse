@@ -46,17 +46,6 @@ module MethodProfilerItemizer
         request = args[0]
         url = http_url(receiver.use_ssl?, receiver.address, receiver.port, request.path)
         { method: utf8(request.method), url: truncate(utf8(url)) }
-      elsif defined?(Excon::Connection) && receiver.is_a?(Excon::Connection)
-        params = args[0] || {}
-        data = receiver.respond_to?(:data) ? receiver.data.to_h : {}
-        url =
-          http_url(
-            data[:scheme].to_s == "https",
-            data[:host],
-            data[:port],
-            params[:path] || data[:path],
-          )
-        { method: utf8(params[:method] || data[:method]).upcase, url: truncate(utf8(url)) }
       else
         { method: "", url: "" }
       end

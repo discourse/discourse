@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { action, get, set } from "@ember/object";
 import { service } from "@ember/service";
 import ComboBox from "discourse/select-kit/components/combo-box";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default class RemindAssignsFrequency extends Component {
@@ -38,16 +39,30 @@ export default class RemindAssignsFrequency extends Component {
     <div ...attributes>
       {{#if this.siteSettings.assign_enabled}}
         <div class="controls controls-dropdown">
-          <label>{{i18n
+          <label id="remind-assigns-frequency-label">{{i18n
               "discourse_assign.reminders_frequency.description"
             }}</label>
-          <ComboBox
-            @content={{this.availableFrequencies}}
-            @id="remind-assigns-frequency"
-            @onChange={{this.onChange}}
-            @value={{this.selectedFrequency}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @ariaLabelledBy="remind-assigns-frequency-label"
+              @clearMode="never"
+              @id="remind-assigns-frequency"
+              @onChange={{this.onChange}}
+              @options={{this.availableFrequencies}}
+              @value={{this.selectedFrequency}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              @content={{this.availableFrequencies}}
+              @id="remind-assigns-frequency"
+              @onChange={{this.onChange}}
+              @value={{this.selectedFrequency}}
+              @valueProperty="value"
+            />
+          {{/if}}
         </div>
       {{/if}}
     </div>
