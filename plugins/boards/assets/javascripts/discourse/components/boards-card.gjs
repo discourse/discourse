@@ -277,7 +277,7 @@ export default class BoardsCard extends Component {
   }
 
   get assignmentMenu() {
-    return getOwner(this).lookup("service:task-actions").assignmentMenu;
+    return getOwner(this).lookup("service:assignment-actions").assignmentMenu;
   }
 
   get floaterAssignees() {
@@ -346,8 +346,10 @@ export default class BoardsCard extends Component {
   handleAssign(event) {
     event?.stopPropagation();
     if (this.isTopicCard) {
-      const taskActions = getOwner(this).lookup("service:task-actions");
-      taskActions.showAssignModal(this.topic, {
+      const assignmentActions = getOwner(this).lookup(
+        "service:assignment-actions"
+      );
+      assignmentActions.showAssignModal(this.topic, {
         isAssigned: this.isAssigned,
         targetType: "Topic",
         onSuccess: () => this.args.onRefreshBoard?.(),
@@ -465,7 +467,7 @@ export default class BoardsCard extends Component {
         }
       : null;
     const AssignModal = getOwner(this).lookup(
-      "service:task-actions"
+      "service:assignment-actions"
     ).assignmentEditor;
     this.modal.show(AssignModal, {
       model: {

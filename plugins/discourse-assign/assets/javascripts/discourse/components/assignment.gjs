@@ -11,7 +11,7 @@ import { i18n } from "discourse-i18n";
 
 export default class Assignment extends Component {
   @service siteSettings;
-  @service taskActions;
+  @service assignmentActions;
 
   get assignee() {
     return this.args.assignment.username || this.args.assignment.group_name;
@@ -26,11 +26,14 @@ export default class Assignment extends Component {
   }
 
   get suggestions() {
-    return this.taskActions.suggestionsFor(this.targetId, this.targetType);
+    return this.assignmentActions.suggestionsFor(
+      this.targetId,
+      this.targetType
+    );
   }
 
   get searchUrl() {
-    return this.taskActions.searchUrlFor(this.targetId, this.targetType);
+    return this.assignmentActions.searchUrlFor(this.targetId, this.targetType);
   }
 
   get status() {
@@ -65,7 +68,7 @@ export default class Assignment extends Component {
   /** Answers with the target's suggestions until something is typed. */
   @action
   loadAssignees(term) {
-    return this.taskActions.searchAssignees(
+    return this.assignmentActions.searchAssignees(
       term,
       this.targetId,
       this.targetType

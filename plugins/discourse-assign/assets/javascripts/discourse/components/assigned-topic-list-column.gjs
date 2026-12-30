@@ -4,25 +4,25 @@ import { service } from "@ember/service";
 import AssignActionsDropdown from "./assign-actions-dropdown.js";
 
 export default class AssignedTopicListColumn extends Component {
-  @service taskActions;
+  @service assignmentActions;
   @service router;
 
   @action
   async unassign(targetId, targetType = "Topic") {
-    await this.taskActions.unassign(targetId, targetType);
+    await this.assignmentActions.unassign(targetId, targetType);
     this.router.refresh();
   }
 
   @action
   reassign(topic) {
-    this.taskActions.showAssignModal(topic, {
+    this.assignmentActions.showAssignModal(topic, {
       onSuccess: () => this.router.refresh(),
     });
   }
 
   @action
   async removeAssignment(id, topic) {
-    await this.taskActions.removeAssignment(id, topic);
+    await this.assignmentActions.removeAssignment(id, topic);
     this.router.refresh();
   }
 

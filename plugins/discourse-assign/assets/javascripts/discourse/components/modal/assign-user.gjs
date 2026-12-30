@@ -9,7 +9,7 @@ import { i18n } from "discourse-i18n";
 import AssignUserForm from "../assign-user-form.gjs";
 
 export default class AssignUser extends Component {
-  @service taskActions;
+  @service assignmentActions;
 
   model = trackedObject(this.args.model);
 
@@ -40,7 +40,7 @@ export default class AssignUser extends Component {
   @action
   async onSubmit() {
     this.args.closeModal();
-    await this.taskActions.assign(this.model);
+    await this.assignmentActions.assign(this.model);
   }
 
   <template>

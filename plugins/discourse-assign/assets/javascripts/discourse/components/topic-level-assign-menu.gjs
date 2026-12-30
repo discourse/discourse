@@ -8,7 +8,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import EditTopicAssignments from "./modal/edit-topic-assignments.gjs";
+import { useTopicMultiAssignments } from "../lib/topic-assignment-editor.js";
 
 const DEPENDENT_KEYS = [
   "topic.topic_assignments",
@@ -28,17 +28,13 @@ const MAX_POST_ROWS = 10;
 
 export class TopicLevelAssignDropdown extends Component {
   @service currentUser;
-  @service modal;
   @service siteSettings;
-  @service taskActions;
+  @service assignmentActions;
 
   #menu;
 
   get multiple() {
-    return (
-      this.siteSettings.assign_allow_multiple_topic_assignees ||
-      this.args.topic?.topic_assignments?.length > 1
-    );
+    return useTopicMultiAssignments(this.siteSettings, this.args.topic);
   }
 
   get triggerLabel() {
@@ -182,8 +178,8 @@ export class TopicLevelAssignDropdown extends Component {
     if (this.args.onEdit) {
       return this.args.onEdit();
     }
-    await this.modal.show(EditTopicAssignments, {
-      model: { topic: this.args.topic, onSuccess: this.args.onChange },
+    await this.assignmentActions.showEditTopicAssignments(this.args.topic, {
+      onSuccess: this.args.onChange,
     });
   }
 
@@ -193,7 +189,7 @@ export class TopicLevelAssignDropdown extends Component {
     const topic = this.args.topic;
     topic.assigned_to_user = null;
     topic.assigned_to_group = null;
-    await this.taskActions.reassignUserToTopic(this.currentUser, topic);
+    await this.assignmentActions.reassignUserToTopic(this.currentUser, topic);
     this.args.onChange?.();
   }
 
@@ -206,13 +202,13 @@ export class TopicLevelAssignDropdown extends Component {
     const topic = this.args.topic;
 
     if (row.kind === "assignment") {
-      await this.taskActions.removeAssignment(row.id, topic);
+      await this.assignmentActions.removeAssignment(row.id, topic);
     } else if (row.kind === "topic") {
       topic.assigned_to_user = null;
       topic.assigned_to_group = null;
-      await this.taskActions.unassign(topic.id);
+      await this.assignmentActions.unassign(topic.id);
     } else {
-      await this.taskActions.unassign(row.id, "Post");
+      await this.assignmentActions.unassign(row.id, "Post");
       delete topic.indirectly_assigned_to[row.id];
 
       // force the components tracking `topic.indirectly_assigned_to` to update
@@ -366,8 +362,7 @@ export default {
   displayed() {
     return (
       canAssignTopic(this) &&
-      (this.siteSettings.assign_allow_multiple_topic_assignees ||
-        this.topic.topic_assignments?.length > 1 ||
+      (useTopicMultiAssignments(this.siteSettings, this.topic) ||
         this.site.desktopView) &&
       (this.topic.isAssigned() || this.topic.hasAssignedPosts())
     );

@@ -6,10 +6,12 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
 import AssignUser from "../components/modal/assign-user.gjs";
 import EditTopicAssignments from "../components/modal/edit-topic-assignments.gjs";
+import EditTopicMultiAssignments from "../components/modal/edit-topic-multi-assignments.gjs";
 import { TopicLevelAssignDropdown } from "../components/topic-level-assign-menu.gjs";
 import assignmentPayload from "../lib/assignment-payload.js";
+import { useTopicMultiAssignments } from "../lib/topic-assignment-editor.js";
 
-export default class TaskActions extends Service {
+export default class AssignmentActions extends Service {
   @service modal;
   @service siteSettings;
 
@@ -19,7 +21,7 @@ export default class TaskActions extends Service {
   #suggestionsPromisesByTarget = new Map();
 
   get assignmentEditor() {
-    return EditTopicAssignments;
+    return EditTopicMultiAssignments;
   }
 
   get assignmentMenu() {
@@ -123,12 +125,9 @@ export default class TaskActions extends Service {
   ) {
     if (
       targetType === "Topic" &&
-      (this.siteSettings.assign_allow_multiple_topic_assignees ||
-        target.topic_assignments?.length > 1)
+      useTopicMultiAssignments(this.siteSettings, target)
     ) {
-      return this.modal.show(EditTopicAssignments, {
-        model: { topic: target, onSuccess },
-      });
+      return this.showEditTopicAssignments(target, { onSuccess });
     }
     return this.modal.show(AssignUser, {
       model: {
@@ -141,6 +140,13 @@ export default class TaskActions extends Service {
         onSuccess,
       },
     });
+  }
+
+  showEditTopicAssignments(topic, { onSuccess } = {}) {
+    const editor = useTopicMultiAssignments(this.siteSettings, topic)
+      ? EditTopicMultiAssignments
+      : EditTopicAssignments;
+    return this.modal.show(editor, { model: { topic, onSuccess } });
   }
 
   showAssignPostModal(post) {

@@ -15,7 +15,7 @@ import { i18n } from "discourse-i18n";
 import Assignment from "./assignment.gjs";
 
 export default class TopicAssignments extends Component {
-  @service taskActions;
+  @service assignmentActions;
   @service siteSettings;
 
   @tracked selectedAssignment = this.args.assignments?.find((a) => a.id === 0);
@@ -31,7 +31,7 @@ export default class TopicAssignments extends Component {
   get searchUrl() {
     return this.args.useDefaultSearch
       ? undefined
-      : this.taskActions.searchUrlFor(this.args.topicId);
+      : this.assignmentActions.searchUrlFor(this.args.topicId);
   }
 
   get allowNotes() {
@@ -46,7 +46,7 @@ export default class TopicAssignments extends Component {
   }
 
   get suggestions() {
-    return this.taskActions.suggestionsFor(this.args.topicId);
+    return this.assignmentActions.suggestionsFor(this.args.topicId);
   }
 
   get assignmentOptions() {

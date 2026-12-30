@@ -11,7 +11,7 @@ import {
 } from "../../../lib/assigned-list-query-params.js";
 
 export default class GroupAssignedShow extends UserTopicsList {
-  @service taskActions;
+  @service assignmentActions;
   @service router;
   @controller user;
 
@@ -64,13 +64,13 @@ export default class GroupAssignedShow extends UserTopicsList {
 
   @action
   async unassign(targetId, targetType = "Topic") {
-    await this.taskActions.unassign(targetId, targetType);
+    await this.assignmentActions.unassign(targetId, targetType);
     this.router.refresh();
   }
 
   @action
   reassign(topic) {
-    this.taskActions.showAssignModal(topic, {
+    this.assignmentActions.showAssignModal(topic, {
       onSuccess: () => this.router.refresh(),
     });
   }
