@@ -62,9 +62,7 @@ describe PrettyText do
 
       cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
 
-      expect(cooked.css("td .math").map(&:text)).to eq(
-        ['|0\rangle', '\vert 0\rangle', '|x|'],
-      )
+      expect(cooked.css("td .math").map(&:text)).to eq(['|0\rangle', '\vert 0\rangle', "|x|"])
     end
 
     it "preserves table separators outside valid inline math" do
@@ -77,9 +75,7 @@ describe PrettyText do
 
       cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
 
-      expect(cooked.css("td").map(&:text)).to eq(
-        ["$50", "$100", "$unclosed", "Test"],
-      )
+      expect(cooked.css("td").map(&:text)).to eq(%w[$50 $100 $unclosed Test])
     end
 
     it "preserves pipes in math and Markdown links in the same table" do
@@ -91,7 +87,7 @@ describe PrettyText do
 
       cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
 
-      expect(cooked.css("td").map(&:text)).to eq(["a|b", "|x|", "Test"])
+      expect(cooked.css("td").map(&:text)).to eq(%w[a|b |x| Test])
       expect(cooked.css("td .math").map(&:text)).to eq(["|x|"])
     end
 
@@ -106,7 +102,7 @@ describe PrettyText do
 
       cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
 
-      expect(cooked.css("td").map(&:text)).to eq(["$left", "right$"])
+      expect(cooked.css("td").map(&:text)).to eq(%w[$left right$])
       expect(cooked.css(".math")).to be_empty
     end
 
@@ -227,7 +223,7 @@ describe PrettyText do
 
         cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
 
-        expect(cooked.css("td").map(&:text)).to eq(["|x|", "Test"])
+        expect(cooked.css("td").map(&:text)).to eq(%w[|x| Test])
         expect(cooked.css("td .math").map(&:text)).to eq(["|x|"])
       end
 
@@ -274,7 +270,7 @@ describe PrettyText do
 
       cooked = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
 
-      expect(cooked.css("td").map(&:text)).to eq(["|x|", "Test"])
+      expect(cooked.css("td").map(&:text)).to eq(%w[|x| Test])
       expect(cooked.css("td .asciimath").map(&:text)).to eq(["|x|"])
     end
 
