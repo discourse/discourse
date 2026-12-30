@@ -1721,7 +1721,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           { setting_name: "discourse_connect_secret", value: secret_value, reason: "Testing" },
           bot_user: test_bot_user,
           llm: bot.llm,
-          context: DiscourseAi::Agents::BotContext.new(user: admin),
+          context: private_conversation_context(admin),
         )
 
       result = nil
@@ -1754,7 +1754,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
       agent_class = mandatory_approval_agent.class_instance
       bot = described_class.as(admin, agent: agent_class.new, model: fake)
-      context = DiscourseAi::Agents::BotContext.new(user: admin)
+      context = private_conversation_context(admin)
       tools = [
         DiscourseAi::Agents::Tools::SuspendUser.new(
           { username: target_user.username, duration_days: 3, reason: "Testing" },

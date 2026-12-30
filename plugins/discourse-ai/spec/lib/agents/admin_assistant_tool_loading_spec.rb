@@ -210,20 +210,21 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       load Rails.root.join("plugins/discourse-ai/db/fixtures/agents/603_ai_agents.rb") # rubocop:disable Discourse/Plugins/UseRequireRelative
       configured_assistant = AiAgent.find(-39).class_instance.new
       bot = DiscourseAi::Agents::Bot.as(admin, agent: configured_assistant, model: model)
-      context.allow_tool_discovery = true
-      context.messages = [{ type: :user, content: "Change the site title to New title" }]
+      private_context = private_conversation_context(admin)
+      private_context.allow_tool_discovery = true
+      private_context.messages = [{ type: :user, content: "Change the site title to New title" }]
       original_title = SiteSetting.title
       calls = [
         DiscourseAi::Completions::ToolCall.new(
           id: "discover",
           name: "tool_discovery",
           parameters: {
-            queries: ["change_site_setting"],
+            queries: ["discourse_update_site_setting"],
           },
         ),
         DiscourseAi::Completions::ToolCall.new(
           id: "change",
-          name: "change_site_setting",
+          name: "discourse_update_site_setting",
           parameters: {
             setting_name: "title",
             value: "New title",
@@ -233,16 +234,16 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       ]
 
       DiscourseAi::Completions::Llm.with_prepared_responses(calls) do |canned, _, prompts|
-        expect { bot.reply(context) { |*args| } }.to change { AiToolAction.count }.by(1)
+        expect { bot.reply(private_context) { |*args| } }.to change { AiToolAction.count }.by(1)
 
         expect(canned.completions).to eq(2)
-        expect(prompts.first.tools.map(&:name)).not_to include("change_site_setting")
-        expect(prompts.last.tools.map(&:name)).to include("change_site_setting")
+        expect(prompts.first.tools.map(&:name)).not_to include("discourse_update_site_setting")
+        expect(prompts.last.tools.map(&:name)).to include("discourse_update_site_setting")
         expect(prompts.last.messages.last[:content]).to include("pending_approval")
       end
 
       expect(SiteSetting.title).to eq(original_title)
-      expect(AiToolAction.last.tool_name).to eq("change_site_setting")
+      expect(AiToolAction.last.tool_name).to eq("discourse_update_site_setting")
     end
   end
 end

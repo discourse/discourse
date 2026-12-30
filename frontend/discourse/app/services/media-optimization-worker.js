@@ -10,6 +10,7 @@ import {
 const CONVERT_FORMAT_REGEX = /(\.|\/)(jxl|hei[cf])$/i;
 const ANIMATED_GIF_REGEX = /(\.|\/)(gif)$/i;
 const OPTIMIZABLE_REGEX = /(\.|\/)(jpe?g|png)$/i;
+const IDLE_TERMINATE_DELAY_MS = 30_000;
 
 /**
  * Optimizes composer image uploads in a worker. The flow:
@@ -42,11 +43,17 @@ export default class MediaOptimizationWorkerService extends Service {
   workerDoneCount = 0;
   workerPendingCount = 0;
 
+  #idleTimer = null;
   #stopOnComposerClose = false;
 
   willDestroy() {
     super.willDestroy(...arguments);
     this.stopWorker();
+
+    if (this.#stopOnComposerClose) {
+      this.#stopOnComposerClose = false;
+      this.appEvents.off("composer:closed", this, "stopWorker");
+    }
   }
 
   async optimizeImage(data, opts = {}) {
@@ -96,6 +103,8 @@ export default class MediaOptimizationWorkerService extends Service {
       return Promise.resolve();
     }
 
+    this.#clearIdleTimer();
+
     return new Promise(async (resolve) => {
       this.logIfDebug(`Transforming ${file.name}`);
 
@@ -133,7 +142,12 @@ export default class MediaOptimizationWorkerService extends Service {
 
         this.logIfDebug(error);
         this.workerPendingCount--;
-        return this.#settle(file.id);
+        this.#settle(file.id);
+        if (this.workerPendingCount === 0) {
+          this.currentComposerUploadData = null;
+          this.#scheduleIdleStop();
+        }
+        return;
       }
 
       // The worker may have been stopped, or this file cancelled, while reading it
@@ -229,6 +243,8 @@ export default class MediaOptimizationWorkerService extends Service {
 
   // Also settles any in-flight optimizations, so their uploads continue unoptimized.
   stopWorker() {
+    this.#clearIdleTimer();
+    this.currentComposerUploadData = null;
     if (this.worker) {
       this.logIfDebug("Stopping media-optimization-worker...");
       this.worker.terminate();
@@ -277,13 +293,7 @@ export default class MediaOptimizationWorkerService extends Service {
             this.#settle(workerMessage.data.fileId);
           }
 
-          this.workerDoneCount++;
-          this.workerPendingCount--;
-          if (this.workerDoneCount > 4 && this.workerPendingCount === 0) {
-            this.logIfDebug("Terminating worker to release memory in WASM");
-            this.stopWorker();
-          }
-
+          this.#onJobFinished();
           break;
         case "error":
           this.logIfDebug(
@@ -294,6 +304,9 @@ export default class MediaOptimizationWorkerService extends Service {
           this.#settle(workerMessage.data.fileId);
           if (this.stopWorkerOnError) {
             this.stopWorker();
+          } else if (this.workerPendingCount === 0) {
+            this.currentComposerUploadData = null;
+            this.#scheduleIdleStop();
           }
           break;
         case "skipped":
@@ -302,8 +315,7 @@ export default class MediaOptimizationWorkerService extends Service {
           );
 
           this.#settle(workerMessage.data.fileId);
-          this.workerDoneCount++;
-          this.workerPendingCount--;
+          this.#onJobFinished();
           break;
         default:
           this.logIfDebug(`Sorry, we are out of ${workerMessage}`);
@@ -316,6 +328,39 @@ export default class MediaOptimizationWorkerService extends Service {
       // eslint-disable-next-line no-console
       console.log("[media-optimization-worker]", ...messages);
     }
+  }
+
+  #clearIdleTimer() {
+    if (this.#idleTimer) {
+      clearTimeout(this.#idleTimer);
+      this.#idleTimer = null;
+    }
+  }
+
+  #onJobFinished() {
+    this.workerDoneCount++;
+    this.workerPendingCount--;
+
+    if (this.workerPendingCount === 0) {
+      this.currentComposerUploadData = null;
+      if (this.workerDoneCount > 4) {
+        this.logIfDebug("Terminating worker to release memory in WASM");
+        this.stopWorker();
+      } else {
+        this.#scheduleIdleStop();
+      }
+    }
+  }
+
+  #scheduleIdleStop() {
+    this.#clearIdleTimer();
+    this.#idleTimer = setTimeout(() => {
+      this.#idleTimer = null;
+      if (this.workerPendingCount === 0) {
+        this.logIfDebug("Terminating idle worker to release memory");
+        this.stopWorker();
+      }
+    }, IDLE_TERMINATE_DELAY_MS);
   }
 
   #settle(fileId, optimizedFile) {
