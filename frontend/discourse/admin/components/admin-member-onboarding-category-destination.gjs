@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import Category from "discourse/models/category";
-import CategoryChooser from "discourse/select-kit/components/category-chooser";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 
 export default class AdminMemberOnboardingCategoryDestination extends Component {
@@ -13,21 +12,21 @@ export default class AdminMemberOnboardingCategoryDestination extends Component 
   }
 
   @action
-  selectCategory(id) {
-    this.args.onChange(Category.findById(id)?.path ?? "");
+  selectCategory(category) {
+    this.args.onChange(category?.path ?? "");
   }
 
   <template>
-    <CategoryChooser
+    <DSelectCategory
+      @clearMode="button"
       @disabled={{@disabled}}
       @id={{@id}}
       @onChange={{this.selectCategory}}
-      @options={{hash
-        clearable=true
-        allowUncategorized=true
-        none="category.choose"
-        headerAriaLabel=(i18n "admin.config.member_onboarding.links.category")
+      @texts={{hash
+        ariaLabel=(i18n "admin.config.member_onboarding.links.category")
+        placeholder=(i18n "category.choose")
       }}
+      @uncategorized={{true}}
       @value={{this.selectedId}}
     />
   </template>

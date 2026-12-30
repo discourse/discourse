@@ -1,26 +1,13 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import { ajax } from "discourse/lib/ajax";
+import DSelect from "discourse/ui-kit/select/d-select";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
-import MemberOnboardingChannelChooser from "./member-onboarding-channel-chooser.js";
 
 export default class MemberOnboardingChannelDestination extends Component {
   @service chatApi;
-
-  #channel = tracked(null);
-
-  constructor() {
-    super(...arguments);
-    this.#loadChannel();
-  }
-
-  get content() {
-    return this.selectedId && this.#channel.value?.id === this.selectedId
-      ? [this.#channel.value]
-      : [];
-  }
 
   get selectedId() {
     const match = this.args.value
@@ -30,35 +17,35 @@ export default class MemberOnboardingChannelDestination extends Component {
   }
 
   @action
+  async load(filter) {
+    const { channels } = await ajax("/chat/api/channels", {
+      data: { filter, status: "open" },
+    });
+    return channels.map((channel) => selectOption(channel, { icon: "d-chat" }));
+  }
+
+  @action
+  async resolveChannel(id) {
+    const { channel } = await this.chatApi.channel(id);
+    return channel;
+  }
+
+  @action
   selectChannel(id, channel) {
-    this.#channel.value = channel;
     this.args.onChange(id ? `/chat/c/${channel.slug || "-"}/${id}` : "");
   }
 
-  async #loadChannel() {
-    const id = this.selectedId;
-    if (!id) {
-      return;
-    }
-    try {
-      const { channel } = await this.chatApi.channel(id);
-      if (!this.isDestroying && this.selectedId === id) {
-        this.#channel.value = channel;
-      }
-    } catch (error) {
-      popupAjaxError(error);
-    }
-  }
-
   <template>
-    <MemberOnboardingChannelChooser
-      @content={{this.content}}
+    <DSelect
+      @clearMode="button"
       @disabled={{@disabled}}
+      @icon={{if this.selectedId "d-chat"}}
       @id={{@id}}
+      @labelField="title"
+      @load={{this.load}}
       @onChange={{this.selectChannel}}
-      @options={{hash
-        headerAriaLabel=(i18n "chat.member_onboarding.link_type")
-      }}
+      @resolveValue={{this.resolveChannel}}
+      @texts={{hash ariaLabel=(i18n "chat.member_onboarding.link_type")}}
       @value={{this.selectedId}}
     />
   </template>

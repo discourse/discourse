@@ -20,8 +20,8 @@ class MemberOnboarding::UpdateProgress
 
   transaction do
     model :state, :lock_state
-    step :save_item_progress
-    step :save_state
+    model :progress, :build_progress
+    step :record_progress
   end
 
   private
@@ -43,45 +43,14 @@ class MemberOnboarding::UpdateProgress
   end
 
   def lock_state(user:)
-    user.association(:member_onboarding_user_state).target =
-      MemberOnboarding::UserState.lock.find_or_create_by!(user:)
+    MemberOnboarding::UserState.lock.find_or_create_by!(user:)
   end
 
-  def save_item_progress(params:, user:)
-    now = Time.zone.now
-    user_items = user.member_onboarding_user_items
-
-    if params.item_id
-      user_item = user_items.find_or_initialize_by(item_id: params.item_id)
-      user_item.toggle(params.completed, now)
-      user_item.save!
-    end
-
-    if params.clicked_item_id
-      user_item = user_items.find_or_initialize_by(item_id: params.clicked_item_id)
-      user_item.click(now)
-      user_item.save!
-    end
+  def build_progress(checklist:, state:)
+    MemberOnboarding::Progress.new(checklist, state)
   end
 
-  def save_state(params:, user:, checklist:, state:)
-    now = Time.zone.now
-    item_ids = checklist.items.map(&:id)
-    user_items = user.member_onboarding_user_items.where(item_id: item_ids).to_a
-
-    state.seen_at ||= now if item_ids.present? && state.dismissed_at.nil?
-    state.minimized = params.minimized if !params.minimized.nil?
-    state.dismissed_at =
-      params.dismissed ? state.dismissed_at || now : nil if !params.dismissed.nil?
-
-    if item_ids.present?
-      if user_items.count(&:completed_at) == item_ids.size
-        state.completed_at ||= now
-        state.dismissed_at ||= now if params.completed
-      end
-      state.clicked_all_at ||= now if user_items.count(&:first_clicked_at) == item_ids.size
-    end
-
-    state.save!
+  def record_progress(params:, progress:)
+    progress.record!(**params)
   end
 end

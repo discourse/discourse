@@ -31,9 +31,7 @@ export default class AdminMemberOnboarding extends Component {
 
   @action
   moveItem(move) {
-    if (!this.args.configuration.saving) {
-      this.#save(move.proposedToItems, { optimistic: true });
-    }
+    this.#save(move.proposedToItems, { optimistic: true });
   }
 
   @action
@@ -51,16 +49,6 @@ export default class AdminMemberOnboarding extends Component {
         configuration.items.filter((existing) => existing.id !== item.id)
       );
     }
-  }
-
-  @action
-  updatePreview(change) {
-    return this.args.configuration.updatePreview(change);
-  }
-
-  @action
-  resetPreview() {
-    this.args.configuration.resetPreview();
   }
 
   itemLabel(item) {
@@ -91,6 +79,7 @@ export default class AdminMemberOnboarding extends Component {
           <:content>
             {{#if @configuration.items.length}}
               <DReorderableList
+                @disabled={{@configuration.saving}}
                 @items={{@configuration.items}}
                 @key="id"
                 @label={{this.itemLabel}}
@@ -102,6 +91,7 @@ export default class AdminMemberOnboarding extends Component {
                   <ItemSummary @item={{item}} />
                   <DButton
                     class="btn-default admin-member-onboarding__row-action"
+                    @disabled={{@configuration.saving}}
                     @label="edit"
                     @route="adminConfig.memberOnboarding.edit"
                     @routeModels={{item.id}}
@@ -152,14 +142,14 @@ export default class AdminMemberOnboarding extends Component {
         <:headerAction>
           <DButton
             class="btn-default btn-small"
-            @action={{this.resetPreview}}
+            @action={{@configuration.resetPreview}}
             @label="admin.config.member_onboarding.reset_preview"
           />
         </:headerAction>
         <:content>
           <MemberOnboardingChecklist
             @checklist={{@configuration.previewChecklist}}
-            @onChange={{this.updatePreview}}
+            @onChange={{@configuration.updatePreview}}
             @openLinksInNewTab={{true}}
           />
         </:content>

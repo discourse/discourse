@@ -21,7 +21,7 @@ export default <template>
       <:actions as |actions|>
         <actions.Primary
           class="admin-member-onboarding__header-add-item"
-          @disabled={{@model.full}}
+          @disabled={{or @model.full @model.saving}}
           @label="admin.config.member_onboarding.add_item"
           @route="adminConfig.memberOnboarding.new"
         />

@@ -11,7 +11,24 @@ export default class MemberOnboardingConfiguration {
 
   @tracked saving = false;
 
+  updatePreview = ({ item_id, completed, ...state }) => {
+    const { completed_ids } = this.#preview.value;
+    const remaining = completed_ids.filter((id) => id !== item_id);
+    const checked = completed ? [...remaining, item_id] : remaining;
+    this.#preview.value = {
+      ...this.#preview.value,
+      dismissed: !!completed && checked.length === this.items.length,
+      ...state,
+      completed_ids: checked,
+    };
+    return this.previewChecklist;
+  };
+  resetPreview = () => {
+    this.#preview.value = EMPTY_PREVIEW;
+  };
+
   #preview = tracked(EMPTY_PREVIEW);
+
   #saved;
 
   constructor(saved) {
@@ -61,24 +78,6 @@ export default class MemberOnboardingConfiguration {
     } finally {
       this.saving = false;
     }
-  }
-
-  updatePreview({ item_id, completed, ...state }) {
-    const { completed_ids, minimized, dismissed } = this.#preview.value;
-    const remaining = completed_ids.filter((id) => id !== item_id);
-    const checked = completed ? [...remaining, item_id] : remaining;
-    this.#preview.value = {
-      minimized,
-      dismissed:
-        dismissed || (completed && checked.length === this.items.length),
-      ...state,
-      completed_ids: checked,
-    };
-    return this.previewChecklist;
-  }
-
-  resetPreview() {
-    this.#preview.value = EMPTY_PREVIEW;
   }
 
   #forgetRemovedItems() {

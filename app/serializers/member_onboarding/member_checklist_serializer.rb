@@ -5,25 +5,15 @@ class MemberOnboarding::MemberChecklistSerializer < ApplicationSerializer
 
   has_many :items, serializer: MemberOnboarding::ItemSerializer, embed: :objects
 
-  def completed_ids
-    object.items.map(&:id) & scope.user.member_onboarding_user_items.completed.pluck(:item_id)
-  end
-
   def minimized
-    state&.minimized || false
+    object.state.minimized
   end
 
   def dismissed
-    state&.dismissed_at.present?
+    object.state.dismissed_at.present?
   end
 
   def seen
-    state&.seen_at.present?
-  end
-
-  private
-
-  def state
-    scope.user.member_onboarding_user_state
+    object.state.seen_at.present?
   end
 end

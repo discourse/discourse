@@ -7,8 +7,6 @@ module MemberOnboarding
     belongs_to :user
     belongs_to :item, class_name: "MemberOnboarding::Item", optional: true
 
-    scope :completed, -> { where.not(completed_at: nil) }
-
     def toggle(completed, now)
       self.completed_at = completed ? now : nil
       self.first_completed_at ||= now if completed

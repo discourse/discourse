@@ -60,9 +60,8 @@ class MemberOnboarding::UpdateChecklist
     policy :revision_matches
     policy :items_exist
     transaction { step :save_items }
+    model :checklist
   end
-
-  model :checklist
 
   private
 
@@ -87,18 +86,16 @@ class MemberOnboarding::UpdateChecklist
   end
 
   def save_items(params:, current_checklist:)
-    records = current_checklist.records_by_id
-    kept_ids =
-      params.items.each_with_index.map do |attrs, position|
-        item = records[attrs.id] || MemberOnboarding::Item.new
-        item.assign_fields(attrs.fields)
-        item.position = position
-        item.save!
-        item.id
-      end
+    removed = current_checklist.records_by_id.dup
+    params.items.each_with_index do |attrs, position|
+      item = removed.delete(attrs.id) || MemberOnboarding::Item.new
+      item.assign_fields(attrs.fields)
+      item.position = position
+      item.save!
+    end
 
-    records.each_value do |item|
-      next if kept_ids.include?(item.id)
+    removed.each_value do |item|
+      next unless item.position
       item.seeded? ? item.update!(position: nil) : item.destroy!
     end
   end

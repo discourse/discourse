@@ -8154,7 +8154,7 @@ en:
 
         member_onboarding:
           title: "Member onboarding"
-          header_description: "Show new members a checklist of first steps that you choose."
+          header_description: "Choose the first steps members see in their checklist."
           description: "Choose the items members see in their onboarding checklist. Changes save automatically."
           items: "Checklist items"
           preview: "Member preview"

@@ -79,7 +79,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
   end
 
   describe ".call" do
-    subject(:result) { described_class.call(params:, guardian: acting_user.guardian) }
+    subject(:result) { described_class.call(params:, **dependencies) }
 
     fab!(:acting_user, :admin)
 
@@ -95,6 +95,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
     let(:items) { [custom_item] }
     let(:revision) { MemberOnboarding::Checklist.load.revision }
     let(:params) { { items:, revision: } }
+    let(:dependencies) { { guardian: acting_user.guardian } }
     let(:seeds) { MemberOnboarding::Item.where.not(seed_key: nil).index_by(&:seed_key) }
 
     def item_json(item)
@@ -183,19 +184,25 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
     end
 
     context "when reordering and removing existing items" do
-      let(:items) { [item_json(seeds["guidelines"]).stringify_keys, custom_item] }
+      let(:items) do
+        [
+          item_json(seeds["guidelines"]).stringify_keys,
+          custom_item,
+          item_json(seeds["profile"]).stringify_keys,
+        ]
+      end
 
       it "orders the checklist and deletes removed custom items on the next save" do
         expect(result).to run_successfully
         custom = MemberOnboarding::Item.find_by!(title: "Introduce yourself")
-        expect(result.checklist.items.map(&:id)).to eq([seeds["guidelines"].id, custom.id])
+        expect(result.checklist.items).to eq([seeds["guidelines"], custom, seeds["profile"]])
 
         described_class.call(
           params: {
             items: [],
             revision: result.checklist.revision,
           },
-          guardian: acting_user.guardian,
+          **dependencies,
         )
 
         expect(MemberOnboarding::Item.exists?(custom.id)).to eq(false)
@@ -227,7 +234,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
               items: [],
               revision: MemberOnboarding::Checklist.load.revision,
             },
-            guardian: acting_user.guardian,
+            **dependencies,
           )
         expect(removed.checklist.suggestions.map(&:id)).to include(seed.id)
         expect(seed.reload).to have_attributes(position: nil, title: "Choose your avatar")
@@ -238,7 +245,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
               items: [item_json(seed).stringify_keys],
               revision: removed.checklist.revision,
             },
-            guardian: acting_user.guardian,
+            **dependencies,
           )
 
         expect(restored.checklist.items.first.resolved("title")).to eq("Choose your avatar")

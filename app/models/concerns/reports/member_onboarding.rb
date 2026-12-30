@@ -37,8 +37,9 @@ module Reports::MemberOnboarding
           start_date: report.start_date,
           end_date: report.end_date,
         )
-      ids = ::MemberOnboarding::Checklist.load.items.map(&:id) | counts.keys
-      items = ::MemberOnboarding::Item.where(id: ids).index_by(&:id)
+      checklist = ::MemberOnboarding::Checklist.load
+      ids = checklist.items.map(&:id) | counts.keys
+      items = checklist.records_by_id
 
       report.modes = [Report::MODES[:table]]
       report.totals_for_sample = false

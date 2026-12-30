@@ -18,15 +18,18 @@ RSpec.describe "Member onboarding chat channel destination" do
     onboarding.editor.field("button_text").fill_in("Open chat")
     onboarding.editor.field("link_type").select("chat")
     expect(onboarding).to have_destination_field("Chat channel")
-    onboarding.search_destination(channel.name)
-    expect(onboarding).to have_channel_option(channel)
-    onboarding.select_destination(channel.name)
-    expect(onboarding).to have_selected_channel(channel)
+    chooser = onboarding.destination_chooser
+    chooser.search(channel.name)
+    expect(chooser).to have_option_icon(channel.id, "d-chat")
+    chooser.select(channel.id)
+    expect(onboarding).to have_selected_destination(channel.name)
+    expect(onboarding.destination_chooser).to have_icon("d-chat")
     onboarding.editor.submit
     expect(onboarding).to have_saved_item("Say hello")
     expect(onboarding).to have_preview_link("/chat/c/#{channel.slug}/#{channel.id}")
     page.refresh
     onboarding.edit_item("Say hello")
-    expect(onboarding).to have_selected_channel(channel)
+    expect(onboarding).to have_selected_destination(channel.name)
+    expect(onboarding.destination_chooser).to have_icon("d-chat")
   end
 end

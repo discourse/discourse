@@ -38,6 +38,7 @@ export default class AdminMemberOnboardingItemForm extends Component {
       : "admin.config.member_onboarding.add_item";
   }
 
+  @cached
   get linkTypes() {
     return [
       {
@@ -149,13 +150,12 @@ export default class AdminMemberOnboardingItemForm extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |control|>
-                  {{#each this.linkTypes as |linkType|}}
-                    <control.Option
-                      @value={{linkType.type}}
-                    >{{linkType.label}}</control.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @labelField="label"
+                  @options={{this.linkTypes}}
+                  @valueField="type"
+                  @variant="static"
+                />
               </form.Field>
               {{#let (this.linkType data.link_type) as |linkType|}}
                 {{#unless linkType.fixedUrl}}

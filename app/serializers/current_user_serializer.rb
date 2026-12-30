@@ -247,7 +247,7 @@ class CurrentUserSerializer < BasicUserSerializer
 
   def member_onboarding_checklist
     MemberOnboarding::MemberChecklistSerializer.new(
-      MemberOnboarding::Checklist.load,
+      MemberOnboarding::Progress.for_user(object),
       scope:,
       root: false,
     ).as_json

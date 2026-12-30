@@ -178,7 +178,14 @@ RSpec.describe "Configure member onboarding" do
     page.refresh
     expect(onboarding).to have_order(["Set notifications", "Add an avatar"])
 
-    onboarding.drag_last_to_top
+    cdp = PageObjects::CDP.new
+    cdp.with_paused_request(%r{/admin/config/member-onboarding\.json}) do |save|
+      onboarding.drag_last_to_top
+      save.wait
+      expect(onboarding).to have_disabled_edits
+      save.resume
+      expect(toasts).to have_success("Checklist saved.")
+    end
     expect(onboarding).to have_order(["Add an avatar", "Set notifications"])
     page.refresh
     expect(onboarding).to have_order(["Add an avatar", "Set notifications"])

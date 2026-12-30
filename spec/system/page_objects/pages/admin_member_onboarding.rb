@@ -55,6 +55,11 @@ module PageObjects
           has_no_css?(".admin-member-onboarding-item-form")
       end
 
+      def has_disabled_edits?
+        has_button?("Edit", disabled: true) && has_button?("Add to checklist", disabled: true) &&
+          has_button?("Add checklist item", disabled: true)
+      end
+
       def has_checklist_row?(title, description)
         has_css?(
           ".admin-member-onboarding__items .admin-member-onboarding__row",
@@ -123,38 +128,17 @@ module PageObjects
       end
 
       def destination_chooser
-        PageObjects::Components::SelectKit.new(".admin-member-onboarding-item-form .select-kit")
+        PageObjects::Components::UiKit::DSelect.at(
+          ".admin-member-onboarding-item-form [data-name='url'] .d-select",
+        )
       end
 
       def choose_destination(name)
-        search_destination(name)
-        select_destination(name)
-      end
-
-      def search_destination(name)
-        destination_chooser.expand
-        destination_chooser.search(name)
-      end
-
-      def select_destination(name)
-        destination_chooser.select_row_by_name(name)
-      end
-
-      def has_channel_option?(channel)
-        has_css?(".member-onboarding-channel-chooser .select-kit-row", text: channel.name) do |row|
-          row.has_css?(".d-icon-d-chat")
-        end
-      end
-
-      def has_selected_channel?(channel)
-        has_css?(
-          ".member-onboarding-channel-chooser .select-kit-header",
-          text: channel.name,
-        ) { |header| header.has_css?(".d-icon-d-chat") }
+        destination_chooser.select_by_text(name)
       end
 
       def has_selected_destination?(name)
-        has_css?(".admin-member-onboarding-item-form .select-kit-header", text: name)
+        destination_chooser.has_name?(name)
       end
 
       def has_destination_error?

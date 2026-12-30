@@ -29,6 +29,7 @@ export default class MemberOnboarding extends Component {
       contentType: "application/json",
       data: JSON.stringify(data),
     });
+    cancel(this.#seenTimer);
     this.currentUser.set("member_onboarding_checklist", checklist);
     return checklist;
   }
@@ -37,29 +38,23 @@ export default class MemberOnboarding extends Component {
   trackVisibility({ isIntersecting }) {
     cancel(this.#seenTimer);
     if (isIntersecting && !this.currentUser.member_onboarding_checklist.seen) {
-      this.#seenTimer = discourseLater(this.recordSeen, SEEN_DWELL_MS);
+      this.#seenTimer = discourseLater(() => this.#record({}), SEEN_DWELL_MS);
     }
   }
 
   @action
-  async recordSeen() {
-    try {
-      await this.update({});
-    } catch {
-      // A failed impression must not interrupt checklist interactions.
+  recordLinkClick(item, event) {
+    if (event.type === "click" || event.button === 1) {
+      this.#record({ clicked_item_id: item.id });
     }
   }
 
-  @action
-  async recordLinkClick(item, event) {
-    if (event.type === "auxclick" && event.button !== 1) {
-      return;
-    }
+  async #record(data) {
     try {
       if (!this.session.csrfToken) {
         await updateCsrfToken();
       }
-      await fetch(getURL(CHECKLIST_URL), {
+      const response = await fetch(getURL(CHECKLIST_URL), {
         method: "PUT",
         credentials: "same-origin",
         keepalive: true,
@@ -67,10 +62,19 @@ export default class MemberOnboarding extends Component {
           "Content-Type": "application/json",
           "X-CSRF-Token": this.session.csrfToken,
         },
-        body: JSON.stringify({ clicked_item_id: item.id }),
+        body: JSON.stringify(data),
       });
+      // A late impression must never replace a newer progress update.
+      const current = this.currentUser.member_onboarding_checklist;
+      if (response.ok && current && !current.seen) {
+        cancel(this.#seenTimer);
+        this.currentUser.set("member_onboarding_checklist", {
+          ...current,
+          seen: true,
+        });
+      }
     } catch {
-      // Reporting failures must not interfere with following a link.
+      // Reporting failures must not interrupt checklist interactions.
     }
   }
 

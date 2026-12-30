@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import OnboardingChecklistCard from "discourse/components/onboarding-checklist/card";
 import OnboardingChecklistStep from "discourse/components/onboarding-checklist/step";
@@ -16,15 +17,6 @@ import { i18n } from "discourse-i18n";
 
 const COMPLETION_DURATION_MS = 3000;
 const DISMISSAL_DURATION_MS = 300;
-
-async function finished(animation) {
-  try {
-    await animation.finished;
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function isComplete(checklist) {
   return checklist.completed_ids.length === checklist.items.length;
@@ -46,12 +38,6 @@ export default class MemberOnboardingChecklist extends Component {
   #fade;
   #phase = tracked(null);
   #root;
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-    this.#countdown?.cancel();
-    this.#fade?.cancel();
-  }
 
   get visible() {
     return (
@@ -95,40 +81,45 @@ export default class MemberOnboardingChecklist extends Component {
   }
 
   @action
-  async startCountdown(element) {
-    this.#countdown?.cancel();
-    const countdown = (this.#countdown = element.animate(
+  cancelCompletion() {
+    for (const animation of [this.#countdown, this.#fade]) {
+      if (animation) {
+        animation.onfinish = null;
+        animation.cancel();
+      }
+    }
+    this.#countdown = null;
+    this.#fade = null;
+  }
+
+  @action
+  startCountdown(element) {
+    this.#countdown = element.animate(
       [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
       {
         duration: COMPLETION_DURATION_MS,
         easing: prefersReducedMotion() ? "steps(3, end)" : "linear",
         fill: "forwards",
       }
-    ));
-    if ((await finished(countdown)) && countdown === this.#countdown) {
-      this.dismissCompletion();
-    }
+    );
+    this.#countdown.onfinish = this.dismissCompletion;
   }
 
   @action
-  async dismissCompletion() {
+  dismissCompletion() {
     if (this.phase !== "celebrating") {
       return;
     }
     this.#countdown.pause();
     this.#phase.value = "dismissing";
-    const fade = (this.#fade = this.#root.animate(
-      [{ opacity: 1 }, { opacity: 0 }],
-      {
-        duration: prefersReducedMotion() ? 0 : DISMISSAL_DURATION_MS,
-        easing: "ease",
-        fill: "forwards",
-      }
-    ));
-    if ((await finished(fade)) && fade === this.#fade) {
-      this.#countdown.cancel();
+    this.#fade = this.#root.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: prefersReducedMotion() ? 0 : DISMISSAL_DURATION_MS,
+      easing: "ease",
+      fill: "forwards",
+    });
+    this.#fade.onfinish = () => {
       this.#phase.value = null;
-    }
+    };
   }
 
   @action
@@ -148,10 +139,9 @@ export default class MemberOnboardingChecklist extends Component {
 
   async #save(data) {
     this.saving = true;
-    const wasComplete = isComplete(this.args.checklist);
     try {
       const checklist = await this.args.onChange(data);
-      const celebrating = !wasComplete && isComplete(checklist);
+      const celebrating = data.completed && isComplete(checklist);
       this.#phase.value = celebrating ? "celebrating" : null;
       this.a11y.announce(
         celebrating
@@ -221,6 +211,7 @@ export default class MemberOnboardingChecklist extends Component {
                   <div
                     class="member-onboarding-checklist__countdown-bar"
                     {{didInsert this.startCountdown}}
+                    {{willDestroy this.cancelCompletion}}
                   ></div>
                 </div>
               </div>
