@@ -32,6 +32,15 @@ module("Unit | Utility | to-markdown", function (hooks) {
     );
   });
 
+  test("converts a onebox to its URL", async function (assert) {
+    assert.strictEqual(
+      await toMarkdown(
+        `<p>intro</p><aside class="onebox" data-onebox-src="https://example.com/a"><h3><a href="https://example.com/a">Title</a></h3><p>Summary</p></aside>`
+      ),
+      "intro\n\nhttps://example.com/a"
+    );
+  });
+
   test("converts inline nested styles", async function (assert) {
     let html = `<em>Italicised line with <strong>some random</strong> <b>bold</b> words.</em>`;
     let markdown = `*Italicised line with **some random** **bold** words.*`;

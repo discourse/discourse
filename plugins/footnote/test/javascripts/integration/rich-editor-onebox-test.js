@@ -1,10 +1,11 @@
-import { settled } from "@ember/test-helpers";
+import { settled, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import {
   registerRichEditorExtension,
   resetRichEditorExtensions,
 } from "discourse/lib/composer/rich-editor-extensions";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { metaModifier, paste } from "discourse/tests/helpers/qunit-helpers";
 import { setupRichEditor } from "discourse/tests/helpers/rich-editor-helper";
 import richEditorExtension from "discourse/plugins/footnote/lib/rich-editor-extension";
 
@@ -63,6 +64,30 @@ module(
       assert.deepEqual(inlineOneboxTitles(view.state.doc), [
         "This is a great title",
       ]);
+    });
+
+    test("a onebox pasted over its own URL in a footnote keeps the URL", async function (assert) {
+      const innerEditor = ".footnote-tooltip .ProseMirror";
+      let textManipulation;
+      await setupRichEditor(assert, URL, {
+        onSetup: (value) => (textManipulation = value),
+        withMenus: true,
+      });
+      textManipulation.selectText(1, URL.length);
+      textManipulation.applySurroundSelection("^[", "]", "wrap_text", {
+        multiline: false,
+      });
+      await settled();
+
+      await triggerKeyEvent(innerEditor, "keydown", "A", metaModifier);
+      await paste(innerEditor, "", {
+        getData: (type) =>
+          type === "text/html"
+            ? `<aside class="onebox" data-onebox-src="${URL}"></aside>`
+            : "",
+      });
+
+      assert.dom(innerEditor).hasText(URL);
     });
   }
 );
