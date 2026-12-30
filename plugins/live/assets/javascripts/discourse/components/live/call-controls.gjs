@@ -124,11 +124,21 @@ export default class LiveCallControls extends Component {
   }
 
   get cameraActive() {
-    return this.liveWebrtc.localVideoKind === "camera";
+    return (
+      this.liveWebrtc.localCameraActive ??
+      this.liveWebrtc.localVideoKind === "camera"
+    );
   }
 
   get screenShareActive() {
-    return this.liveWebrtc.localVideoKind === "screen";
+    return (
+      this.liveWebrtc.localScreenActive ??
+      this.liveWebrtc.localVideoKind === "screen"
+    );
+  }
+
+  get keepCameraWhileScreenSharing() {
+    return this.liveWebrtc.keepCameraWhileScreenSharing ?? true;
   }
 
   get cameraDisabled() {
@@ -387,6 +397,11 @@ export default class LiveCallControls extends Component {
   @action
   toggleCamera() {
     this.liveWebrtc.toggleCamera();
+  }
+
+  @action
+  toggleKeepCameraWhileScreenSharing() {
+    this.liveWebrtc.toggleKeepCameraWhileScreenSharing?.();
   }
 
   @action
@@ -958,6 +973,29 @@ export default class LiveCallControls extends Component {
               </dropdown.item>
             {{/if}}
             <dropdown.divider />
+            {{#if this.showScreenShare}}
+              <dropdown.item>
+                <DButton
+                  aria-checked={{if
+                    this.keepCameraWhileScreenSharing
+                    "true"
+                    "false"
+                  }}
+                  class={{dConcatClass
+                    "btn-transparent live-call-menu__keep-camera"
+                    (if this.keepCameraWhileScreenSharing "--checked")
+                  }}
+                  role="checkbox"
+                  @action={{this.toggleKeepCameraWhileScreenSharing}}
+                  @icon={{if
+                    this.keepCameraWhileScreenSharing
+                    "far-square-check"
+                    "far-square"
+                  }}
+                  @label="live.video.keep_camera_while_screen_sharing"
+                />
+              </dropdown.item>
+            {{/if}}
             <PluginOutlet
               @name="live-video-menu-items"
               @outletArgs={{lazyHash

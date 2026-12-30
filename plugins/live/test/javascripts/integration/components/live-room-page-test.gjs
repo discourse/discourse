@@ -28,6 +28,7 @@ class LiveWebrtcStub extends Service {
   @tracked activeRoomId = 1;
   @tracked audioEnabled = true;
   @tracked deafened = false;
+  @tracked keepCameraWhileScreenSharing = true;
   @tracked localVideoKind = null;
   @tracked pttEnabled = false;
   @tracked subtitlesAvailable = false;
@@ -135,6 +136,10 @@ class LiveWebrtcStub extends Service {
   toggleDeafen() {}
   toggleCamera() {}
   toggleScreenShare() {}
+  toggleKeepCameraWhileScreenSharing() {
+    this.keepCameraWhileScreenSharing = !this.keepCameraWhileScreenSharing;
+  }
+
   toggleSubtitles() {
     this.subtitlesEnabled = !this.subtitlesEnabled;
   }
@@ -1280,6 +1285,90 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     assert.true(
       showSpy.calledOnceWithExactly(LiveCaptionSettingsModal),
       "opens the caption settings modal"
+    );
+  });
+
+  test("camera submenu includes a keep camera while screen sharing checkbox", async function (assert) {
+    this.owner.lookup("service:capabilities").viewport = { sm: true, md: true };
+
+    await render(
+      <template>
+        <DMenus />
+        <LiveRoomPage @room={{this.room}} />
+      </template>
+    );
+
+    await click("button[data-identifier='live-video-menu']");
+    const checkbox = ".live-call-menu__keep-camera";
+    assert
+      .dom(checkbox)
+      .exists("renders the keep camera while screen sharing item")
+      .hasText(i18n("live.video.keep_camera_while_screen_sharing"))
+      .hasAttribute("role", "checkbox")
+      .hasAttribute("aria-checked", "true")
+      .hasClass("--checked");
+    assert
+      .dom(`${checkbox} .d-icon-far-square-check`)
+      .exists("shows a checked box icon when enabled");
+
+    await click(checkbox);
+    assert.false(
+      this.liveWebrtc.keepCameraWhileScreenSharing,
+      "toggles the service preference off"
+    );
+    assert
+      .dom(checkbox)
+      .hasAttribute("aria-checked", "false")
+      .doesNotHaveClass("--checked");
+    assert
+      .dom(`${checkbox} .d-icon-far-square`)
+      .exists("shows an unchecked box icon when disabled");
+  });
+
+  test("renders separate screen and camera tiles when a participant publishes both", async function (assert) {
+    const camStream = { id: "bob-cam", getVideoTracks: () => [{ id: "c1" }] };
+    const screenStream = {
+      id: "bob-screen",
+      getVideoTracks: () => [{ id: "s1" }],
+    };
+    const attached = new Map();
+    this.liveWebrtc.remoteStreamFor = (_roomId, userId) =>
+      userId === 2 ? camStream : { id: `stream-${userId}` };
+    this.liveWebrtc.remoteScreenStreamFor = (_roomId, userId) =>
+      userId === 2 ? screenStream : null;
+    this.liveWebrtc.attachVideoStream = (stream, element) => {
+      const tile = element.closest(".live-video-tile");
+      attached.set(`${tile.dataset.userId}:${tile.dataset.tileKind}`, stream);
+    };
+
+    this.room.active_participants[1].is_video_on = true;
+    this.room.active_participants[1].is_screen_sharing = true;
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(".live-room-page")
+      .hasClass("--presentation", "switches to presentation layout");
+    assert
+      .dom(
+        ".live-room-page__presentation-main .live-video-tile[data-user-id='2'][data-tile-kind='screen']"
+      )
+      .exists("features the screen share tile in presentation main");
+    assert
+      .dom(
+        ".live-room-page__presentation-rail .live-video-tile[data-user-id='2'][data-tile-kind='camera']"
+      )
+      .exists("keeps the presenter's camera tile visible in the rail");
+    assert.strictEqual(
+      attached.get("2:screen"),
+      screenStream,
+      "binds the screen stream to the screen tile"
+    );
+    assert.strictEqual(
+      attached.get("2:camera"),
+      camStream,
+      "binds the camera stream to the camera tile"
     );
   });
 });

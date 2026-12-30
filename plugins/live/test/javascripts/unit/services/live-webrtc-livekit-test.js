@@ -2325,9 +2325,9 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       "routes remote OBS audio to remoteScreenAudioStreams"
     );
     assert.strictEqual(
-      this.subject.remoteStreamFor(1, 2).getVideoTracks().length,
+      this.subject.remoteScreenStreamFor(1, 2).getVideoTracks().length,
       1,
-      "adds remote OBS video to participant stream"
+      "adds remote OBS video to participant screen stream"
     );
 
     livekitRoom.emit(
@@ -2341,8 +2341,8 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       "removes OBS screen audio on disconnect"
     );
     assert.strictEqual(
-      this.subject.remoteStreamFor(1, 2).getVideoTracks().length,
-      0,
+      this.subject.remoteScreenStreamFor(1, 2),
+      null,
       "removes OBS video on disconnect"
     );
     assert.strictEqual(
@@ -2489,7 +2489,7 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
     );
 
     assert.deepEqual(
-      this.subject.remoteStreamFor(1, 2).getVideoTracks(),
+      this.subject.remoteScreenStreamFor(1, 2).getVideoTracks(),
       [browserVideoTrack],
       "keeps replacement browser screen video"
     );
@@ -2542,7 +2542,7 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
     );
 
     assert.deepEqual(
-      this.subject.remoteStreamFor(1, 2).getVideoTracks(),
+      this.subject.remoteScreenStreamFor(1, 2).getVideoTracks(),
       [browserVideoOnlyTrack],
       "keeps video-only replacement browser screen share"
     );
@@ -2556,5 +2556,121 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       [micTrack],
       "keeps browser microphone audio"
     );
+  });
+
+  test("publishes and receives camera and screen share simultaneously on LiveKit", async function (assert) {
+    const camTrack = createFakeTrack("lk-cam", "video");
+    const screenTrack = createFakeTrack("lk-screen", "video");
+    const screenAudioTrack = createFakeTrack("lk-screen-audio", "audio");
+
+    const originalGetUserMedia = navigator.mediaDevices.getUserMedia;
+    const originalGetDisplayMedia = navigator.mediaDevices.getDisplayMedia;
+    navigator.mediaDevices.getUserMedia = async (constraints) =>
+      constraints?.video
+        ? {
+            id: "cam-stream",
+            getTracks: () => [camTrack],
+            getVideoTracks: () => [camTrack],
+            getAudioTracks: () => [],
+          }
+        : originalGetUserMedia(constraints);
+    navigator.mediaDevices.getDisplayMedia = async () => ({
+      id: "screen-stream",
+      getTracks: () => [screenTrack, screenAudioTrack],
+      getVideoTracks: () => [screenTrack],
+      getAudioTracks: () => [screenAudioTrack],
+    });
+
+    try {
+      await this.subject.join(this.room);
+      this.subject.setWatching(1, true);
+      const livekitRoom = this.FakeLivekitRoom.instances[0];
+
+      await this.subject.toggleCamera();
+      await this.subject.toggleScreenShare();
+
+      assert.true(this.subject.localCameraActive, "camera stays active");
+      assert.true(this.subject.localScreenActive, "screen share is active");
+
+      const publishedSources = livekitRoom.localParticipant.published.map(
+        (entry) => entry.options?.source
+      );
+      assert.true(
+        publishedSources.includes(this.sdk.Track.Source.Camera),
+        "published camera source"
+      );
+      assert.true(
+        publishedSources.includes(this.sdk.Track.Source.ScreenShare),
+        "published screen share source simultaneously"
+      );
+      assert.true(
+        publishedSources.includes(this.sdk.Track.Source.ScreenShareAudio),
+        "published screen audio source"
+      );
+
+      await this.subject.toggleScreenShare();
+      assert.true(
+        this.subject.localCameraActive,
+        "stopping screen share keeps camera active"
+      );
+      assert.false(this.subject.localScreenActive, "screen share stopped");
+      assert.deepEqual(
+        livekitRoom.localParticipant.published.map((entry) => entry.source),
+        [this.sdk.Track.Source.Microphone, this.sdk.Track.Source.Camera],
+        "keeps only microphone and camera published after screen share stops"
+      );
+
+      // Remote peer sending both camera and screen share simultaneously:
+      const peer = { identity: "2" };
+      const remoteCam = createFakeTrack("remote-cam", "video");
+      const remoteScreen = createFakeTrack("remote-screen", "video");
+      livekitRoom.emit(
+        this.sdk.RoomEvent.TrackSubscribed,
+        { kind: "video", mediaStreamTrack: remoteCam },
+        { source: this.sdk.Track.Source.Camera, setVideoQuality() {} },
+        peer
+      );
+      livekitRoom.emit(
+        this.sdk.RoomEvent.TrackSubscribed,
+        { kind: "video", mediaStreamTrack: remoteScreen },
+        { source: this.sdk.Track.Source.ScreenShare, setVideoQuality() {} },
+        peer
+      );
+
+      assert.deepEqual(
+        this.subject.remoteStreamFor(1, 2).getVideoTracks(),
+        [remoteCam],
+        "stores remote camera in remoteStreamFor"
+      );
+      assert.deepEqual(
+        this.subject.remoteScreenStreamFor(1, 2).getVideoTracks(),
+        [remoteScreen],
+        "stores remote screen share in remoteScreenStreamFor"
+      );
+
+      livekitRoom.emit(
+        this.sdk.RoomEvent.TrackUnsubscribed,
+        { kind: "video", mediaStreamTrack: remoteScreen },
+        { source: this.sdk.Track.Source.ScreenShare },
+        peer
+      );
+      assert.strictEqual(
+        this.subject.remoteScreenStreamFor(1, 2),
+        null,
+        "clears screen stream when screen share unsubscribes"
+      );
+      assert.deepEqual(
+        this.subject.remoteStreamFor(1, 2).getVideoTracks(),
+        [remoteCam],
+        "keeps remote camera stream intact when screen share unsubscribes"
+      );
+    } finally {
+      navigator.mediaDevices.getUserMedia = originalGetUserMedia;
+      if (originalGetDisplayMedia) {
+        navigator.mediaDevices.getDisplayMedia = originalGetDisplayMedia;
+      } else {
+        delete navigator.mediaDevices.getDisplayMedia;
+      }
+    }
   });
 });

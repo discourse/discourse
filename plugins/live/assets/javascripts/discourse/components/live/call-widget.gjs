@@ -141,13 +141,45 @@ export default class LiveCallWidget extends Component {
     return activeRingingEntries(this.room, this.ringingClock);
   }
 
+  get allTiles() {
+    const tiles = [];
+    for (const participant of this.participants) {
+      const isSelf = participant.id === this.currentUser?.id;
+      const cameraOn = this.#isCameraOn(participant);
+      const screenOn = this.#isSharingScreen(participant);
+
+      if (screenOn) {
+        tiles.push({
+          key: `${participant.id}:screen`,
+          participant,
+          feedKind: "screen",
+          isSelf,
+          isPublishing: true,
+          secondary: false,
+        });
+      }
+
+      if (cameraOn || !screenOn) {
+        tiles.push({
+          key: String(participant.id),
+          participant,
+          feedKind: cameraOn ? "camera" : null,
+          isSelf,
+          isPublishing: cameraOn,
+          secondary: screenOn && cameraOn,
+        });
+      }
+    }
+    return tiles;
+  }
+
   get grid() {
     return computeWidgetGrid({
       width: this.tileAreaWidth,
       height: this.tileAreaHeight,
       // Ringing pseudo-tiles occupy grid cells like everyone else so tile
       // sizing accounts for them.
-      count: this.participants.length + this.ringingEntries.length,
+      count: this.allTiles.length + this.ringingEntries.length,
       gap: this.tileAreaGap,
     });
   }
@@ -155,33 +187,33 @@ export default class LiveCallWidget extends Component {
   // Screen shares beat cameras beat everything else for the scarce widget
   // slots. Selection only — render order stays the roster's canonical order,
   // so tiles don't reshuffle when someone toggles a camera; a promoted
-  // participant swaps in where the roster places them.
+  // tile swaps in where the roster places it.
   @cached
-  get visibleParticipants() {
-    const participants = this.participants;
+  get visibleTiles() {
+    const all = this.allTiles;
     // Ringing pseudo-tiles always render, so they claim their share of the
-    // grid's slots before participants are picked for the rest.
+    // grid's slots before participant tiles are picked for the rest.
     const shown = Math.max(
       0,
-      (this.grid?.shown ?? participants.length + this.ringingEntries.length) -
+      (this.grid?.shown ?? all.length + this.ringingEntries.length) -
         this.ringingEntries.length
     );
-    if (shown >= participants.length) {
-      return participants;
+    if (shown >= all.length) {
+      return all;
     }
 
-    const prioritized = [...participants].sort(
+    const prioritized = [...all].sort(
       (a, b) => this.#tileRank(a) - this.#tileRank(b)
     );
-    const visibleIds = new Set(
-      prioritized.slice(0, shown).map((participant) => participant.id)
+    const visibleKeys = new Set(
+      prioritized.slice(0, shown).map((tile) => tile.key)
     );
-    return participants.filter((participant) => visibleIds.has(participant.id));
+    return all.filter((tile) => visibleKeys.has(tile.key));
   }
 
   get hiddenParticipants() {
     const visibleIds = new Set(
-      this.visibleParticipants.map((participant) => participant.id)
+      this.visibleTiles.map((tile) => tile.participant.id)
     );
     return this.participants.filter(
       (participant) => !visibleIds.has(participant.id)
@@ -189,22 +221,24 @@ export default class LiveCallWidget extends Component {
   }
 
   get tiles() {
-    const visible = this.visibleParticipants;
+    const visible = this.visibleTiles;
 
     // The live-video budget follows the same priority as slot selection, so a
     // screen share is never demoted to an avatar by roster-earlier cameras.
     const budgeted = new Set(
       [...visible]
         .sort((a, b) => this.#tileRank(a) - this.#tileRank(b))
-        .filter((participant) => this.#isPublishing(participant))
+        .filter((tile) => tile.isPublishing)
         .slice(0, WIDGET_VIDEO_TILE_BUDGET)
-        .map((participant) => participant.id)
+        .map((tile) => tile.key)
     );
 
-    return visible.map((participant) => ({
-      participant,
-      isSelf: participant.id === this.currentUser?.id,
-      showVideo: budgeted.has(participant.id),
+    return visible.map((tile) => ({
+      key: tile.key,
+      participant: tile.participant,
+      feedKind: tile.feedKind,
+      isSelf: tile.isSelf,
+      showVideo: budgeted.has(tile.key),
     }));
   }
 
@@ -645,37 +679,39 @@ export default class LiveCallWidget extends Component {
     );
   }
 
-  #tileRank(participant) {
-    if (participant.id === this.currentUser?.id) {
-      const kind =
-        this.liveWebrtc.localVideoKind ||
-        (this.liveWebrtc.isObsConnectedIn?.(this.room?.id) ? "screen" : null);
-      if (kind === "screen") {
-        return 0;
-      }
-      if (kind) {
-        return 1;
-      }
-    } else if (participant.is_screen_sharing) {
-      return 0;
-    } else if (participant.is_video_on) {
-      return 1;
-    }
-
-    if (this.isStageRoom) {
-      return isStageSpeaker(participant) ? 2 : 3;
-    }
-    return 2;
-  }
-
-  #isPublishing(participant) {
+  #isCameraOn(participant) {
     if (participant.id === this.currentUser?.id) {
       return (
-        !!this.liveWebrtc.localVideoKind ||
+        this.liveWebrtc.localCameraActive ??
+        this.liveWebrtc.localVideoKind === "camera"
+      );
+    }
+    return !!participant.is_video_on;
+  }
+
+  #isSharingScreen(participant) {
+    if (participant.id === this.currentUser?.id) {
+      return (
+        (this.liveWebrtc.localScreenActive ??
+          this.liveWebrtc.localVideoKind === "screen") ||
         !!this.liveWebrtc.isObsConnectedIn?.(this.room?.id)
       );
     }
-    return participant.is_video_on || participant.is_screen_sharing;
+    return !!participant.is_screen_sharing;
+  }
+
+  #tileRank(tile) {
+    if (tile.feedKind === "screen") {
+      return 0;
+    }
+    if (tile.feedKind === "camera") {
+      return tile.secondary ? 1.5 : 1;
+    }
+
+    if (this.isStageRoom) {
+      return isStageSpeaker(tile.participant) ? 2 : 3;
+    }
+    return 2;
   }
 
   #removeResizeListeners() {
@@ -746,13 +782,15 @@ export default class LiveCallWidget extends Component {
             style={{this.tilesStyle}}
             {{trackGridSize this.updateTileAreaSize}}
           >
-            {{#each this.tiles key="participant.id" as |tile|}}
+            {{#each this.tiles key="key" as |tile|}}
               <LiveVideoTile
+                @feedKind={{tile.feedKind}}
                 @isSelf={{tile.isSelf}}
                 @onAspect={{this.noopAspect}}
                 @participant={{tile.participant}}
                 @room={{this.room}}
                 @showVideo={{tile.showVideo}}
+                @tileKey={{tile.key}}
               />
             {{/each}}
 

@@ -87,9 +87,9 @@ export default class LivekitRoomSession {
   #currentUserId;
   #loadSdk;
   #getLocalStream;
-  #getLocalVideoTrack;
+  #getLocalCameraTrack;
+  #getLocalScreenTrack;
   #getLocalScreenAudioTrack;
-  #getLocalVideoKind;
   #getVideoPublisherCount;
   #onTrack;
   #onParticipantGone;
@@ -104,8 +104,8 @@ export default class LivekitRoomSession {
   #sdk = null;
   #room = null;
   #micPublication = null;
-  #videoPublication = null;
-  #videoKind = null;
+  #cameraPublication = null;
+  #screenVideoPublication = null;
   #screenAudioPublication = null;
   #watchingVideo = false;
   #closed = false;
@@ -118,6 +118,8 @@ export default class LivekitRoomSession {
     currentUserId,
     loadSdk,
     getLocalStream,
+    getLocalCameraTrack,
+    getLocalScreenTrack,
     getLocalVideoTrack,
     getLocalScreenAudioTrack,
     getLocalVideoKind,
@@ -136,9 +138,15 @@ export default class LivekitRoomSession {
     this.#currentUserId = currentUserId;
     this.#loadSdk = loadSdk ?? sdkLoaderOverride ?? defaultLoadSdk;
     this.#getLocalStream = getLocalStream;
-    this.#getLocalVideoTrack = getLocalVideoTrack;
+    this.#getLocalCameraTrack =
+      getLocalCameraTrack ??
+      (() =>
+        getLocalVideoKind?.() === "camera" ? getLocalVideoTrack?.() : null);
+    this.#getLocalScreenTrack =
+      getLocalScreenTrack ??
+      (() =>
+        getLocalVideoKind?.() === "screen" ? getLocalVideoTrack?.() : null);
     this.#getLocalScreenAudioTrack = getLocalScreenAudioTrack;
-    this.#getLocalVideoKind = getLocalVideoKind;
     this.#getVideoPublisherCount = getVideoPublisherCount;
     this.#onTrack = onTrack;
     this.#onParticipantGone = onParticipantGone;
@@ -201,18 +209,18 @@ export default class LivekitRoomSession {
 
     this.#room = room;
     this.#micPublication = null;
-    this.#videoPublication = null;
-    this.#videoKind = null;
+    this.#cameraPublication = null;
+    this.#screenVideoPublication = null;
     this.#screenAudioPublication = null;
     await this.#publishMicrophone();
 
-    // A ladder reconnect lands on a fresh Room; whatever camera or screen
+    // A ladder reconnect lands on a fresh Room; whatever camera and/or screen
     // share was live before the drop must be republished.
-    await this.syncLocalVideo(
-      this.#getLocalVideoTrack?.(),
-      this.#getLocalScreenAudioTrack?.(),
-      this.#getLocalVideoKind?.()
-    );
+    await this.syncLocalVideo({
+      cameraTrack: this.#getLocalCameraTrack?.(),
+      screenTrack: this.#getLocalScreenTrack?.(),
+      screenAudioTrack: this.#getLocalScreenAudioTrack?.(),
+    });
 
     const selfObs = room.remoteParticipants?.get?.(
       `obs:${this.#currentUserId}`
@@ -241,8 +249,8 @@ export default class LivekitRoomSession {
     const room = this.#room;
     this.#room = null;
     this.#micPublication = null;
-    this.#videoPublication = null;
-    this.#videoKind = null;
+    this.#cameraPublication = null;
+    this.#screenVideoPublication = null;
     this.#screenAudioPublication = null;
 
     try {
@@ -275,22 +283,45 @@ export default class LivekitRoomSession {
     }
   }
 
-  // Brings the video and screen-audio publications in line with the local
-  // capture state. The mesh equivalent gates per watching peer; on the SFU
-  // media is published once and receive gating moves to the subscriber side.
+  // Brings the camera, screen-video, and screen-audio publications in line
+  // with the local capture state. The mesh equivalent gates per watching peer;
+  // on the SFU media is published once and receive gating moves to the
+  // subscriber side.
   //
   // Serialized: roster updates re-sync while a publish is still in flight,
   // and an overlapping call would see no publication yet and publish the
   // same capture track a second time.
-  syncLocalVideo(videoTrack, screenAudioTrack, kind) {
+  syncLocalVideo(tracksOrVideoTrack, legacyScreenAudioTrack, legacyKind) {
+    let cameraTrack = null;
+    let screenTrack = null;
+    let screenAudioTrack = null;
+
+    if (
+      tracksOrVideoTrack &&
+      typeof tracksOrVideoTrack === "object" &&
+      ("cameraTrack" in tracksOrVideoTrack ||
+        "screenTrack" in tracksOrVideoTrack ||
+        "screenAudioTrack" in tracksOrVideoTrack)
+    ) {
+      cameraTrack = tracksOrVideoTrack.cameraTrack ?? null;
+      screenTrack = tracksOrVideoTrack.screenTrack ?? null;
+      screenAudioTrack = tracksOrVideoTrack.screenAudioTrack ?? null;
+    } else if (legacyKind === "screen") {
+      screenTrack = tracksOrVideoTrack ?? null;
+      screenAudioTrack = legacyScreenAudioTrack ?? null;
+    } else if (legacyKind === "camera") {
+      cameraTrack = tracksOrVideoTrack ?? null;
+    }
+
     const run = async () => {
       if (!this.#room) {
         return;
       }
 
-      await this.#syncVideoPublication(videoTrack ?? null, kind ?? null);
+      await this.#syncCameraPublication(cameraTrack);
+      await this.#syncScreenVideoPublication(screenTrack);
       await this.#syncScreenAudioPublication(
-        videoTrack ? (screenAudioTrack ?? null) : null
+        screenTrack ? screenAudioTrack : null
       );
     };
 
@@ -398,12 +429,22 @@ export default class LivekitRoomSession {
         publication.source === this.#sdk.Track.Source.ScreenShareAudio
           ? []
           : [track.mediaStream ?? new MediaStream()];
+      const options =
+        track.kind === "video"
+          ? {
+              mediaKind:
+                publication.source === this.#sdk.Track.Source.ScreenShare
+                  ? "screen"
+                  : "camera",
+            }
+          : undefined;
       this.#onTrack(
         this.#roomId,
         userId,
         track.mediaStreamTrack,
         streams,
-        track.receiver
+        track.receiver,
+        options
       );
     });
   }
@@ -485,64 +526,92 @@ export default class LivekitRoomSession {
     return this.#getQualityTiers?.() ?? {};
   }
 
-  async #syncVideoPublication(track, kind) {
-    // A camera→screen switch changes the publication source, so the old
-    // publication can't be retracked in place.
-    if (this.#videoPublication && (!track || this.#videoKind !== kind)) {
-      const publication = this.#videoPublication;
-      this.#videoPublication = null;
-      this.#videoKind = null;
+  async #syncCameraPublication(track) {
+    if (this.#cameraPublication && !track) {
+      const publication = this.#cameraPublication;
+      this.#cameraPublication = null;
       await this.#unpublish(publication);
-    }
-
-    if (!track || !kind) {
       return;
     }
 
-    if (this.#videoPublication?.track) {
+    if (!track) {
+      return;
+    }
+
+    if (this.#cameraPublication?.track) {
       // Same kind, new track: device switch or blur pipeline swap.
-      if (this.#videoPublication.track.mediaStreamTrack !== track) {
-        await this.#videoPublication.track.replaceTrack(track);
+      if (this.#cameraPublication.track.mediaStreamTrack !== track) {
+        await this.#cameraPublication.track.replaceTrack(track);
       }
       return;
     }
 
     const { Track } = this.#sdk;
     const tiers = this.#qualityTiers();
-    const encoding =
-      kind === "screen"
-        ? screenEncodingFor(tiers.screen)
-        : cameraEncodingFor(tiers.camera);
+    const encoding = cameraEncodingFor(tiers.camera);
     const livekitEncoding = {
       maxBitrate: encoding.maxBitrate,
       maxFramerate: encoding.maxFramerate,
     };
-    const options =
-      kind === "screen"
-        ? {
-            source: Track.Source.ScreenShare,
-            simulcast: true,
-            screenShareEncoding: livekitEncoding,
-          }
-        : {
-            source: Track.Source.Camera,
-            simulcast: true,
-            videoEncoding: livekitEncoding,
-            videoSimulcastLayers: this.#cameraSimulcastLayers(
-              track,
-              tiers.camera
-            ),
-          };
 
     try {
-      this.#videoPublication = await this.#room.localParticipant.publishTrack(
+      this.#cameraPublication = await this.#room.localParticipant.publishTrack(
         track,
-        options
+        {
+          source: Track.Source.Camera,
+          simulcast: true,
+          videoEncoding: livekitEncoding,
+          videoSimulcastLayers: this.#cameraSimulcastLayers(
+            track,
+            tiers.camera
+          ),
+        }
       );
-      this.#videoKind = kind;
     } catch (error) {
       liveLog.warn(
-        `[live-livekit] failed to publish ${kind} video for room ${this.#roomId}`,
+        `[live-livekit] failed to publish camera video for room ${this.#roomId}`,
+        error
+      );
+    }
+  }
+
+  async #syncScreenVideoPublication(track) {
+    if (this.#screenVideoPublication && !track) {
+      const publication = this.#screenVideoPublication;
+      this.#screenVideoPublication = null;
+      await this.#unpublish(publication);
+      return;
+    }
+
+    if (!track) {
+      return;
+    }
+
+    if (this.#screenVideoPublication?.track) {
+      if (this.#screenVideoPublication.track.mediaStreamTrack !== track) {
+        await this.#screenVideoPublication.track.replaceTrack(track);
+      }
+      return;
+    }
+
+    const { Track } = this.#sdk;
+    const tiers = this.#qualityTiers();
+    const encoding = screenEncodingFor(tiers.screen);
+    const livekitEncoding = {
+      maxBitrate: encoding.maxBitrate,
+      maxFramerate: encoding.maxFramerate,
+    };
+
+    try {
+      this.#screenVideoPublication =
+        await this.#room.localParticipant.publishTrack(track, {
+          source: Track.Source.ScreenShare,
+          simulcast: true,
+          screenShareEncoding: livekitEncoding,
+        });
+    } catch (error) {
+      liveLog.warn(
+        `[live-livekit] failed to publish screen video for room ${this.#roomId}`,
         error
       );
     }
@@ -798,13 +867,24 @@ export default class LivekitRoomSession {
         ? []
         : [track.mediaStream ?? new MediaStream()];
 
+      const trackOptions = {};
+      if (parsed.isObs) {
+        trackOptions.owner = "obs";
+      }
+      if (track.kind === "video") {
+        trackOptions.mediaKind =
+          parsed.isObs || publication?.source === Track.Source.ScreenShare
+            ? "screen"
+            : "camera";
+      }
+
       this.#onTrack(
         this.#roomId,
         parsed.userId,
         track.mediaStreamTrack,
         streams,
         track.receiver,
-        parsed.isObs ? { owner: "obs" } : undefined
+        Object.keys(trackOptions).length ? trackOptions : undefined
       );
     });
 
@@ -858,11 +938,26 @@ export default class LivekitRoomSession {
 
       // Losing the microphone (server-side unpublish, e.g. a permission
       // revocation) drops the participant's media entry; it is rebuilt from
-      // scratch if the mic is ever re-subscribed. Video and screen-audio
-      // subscriptions come and go with watching state, so they must not
-      // tear the entry down.
+      // scratch if the mic is ever re-subscribed. Non-mic tracks are removed
+      // individually so stopping a screen share leaves the camera (and mic)
+      // untouched, and vice versa.
       if (publication?.source === Track.Source.Microphone) {
         this.#onParticipantGone(this.#roomId, parsed.userId);
+      } else if (publication?.source === Track.Source.ScreenShare) {
+        this.#onParticipantMediaGone(this.#roomId, parsed.userId, {
+          keepCamera: true,
+          keepScreenAudio: true,
+        });
+      } else if (publication?.source === Track.Source.ScreenShareAudio) {
+        this.#onParticipantMediaGone(this.#roomId, parsed.userId, {
+          keepCamera: true,
+          keepScreenVideo: true,
+        });
+      } else if (publication?.source === Track.Source.Camera) {
+        this.#onParticipantMediaGone(this.#roomId, parsed.userId, {
+          keepScreenVideo: true,
+          keepScreenAudio: true,
+        });
       }
     });
 
@@ -895,8 +990,8 @@ export default class LivekitRoomSession {
 
       this.#room = null;
       this.#micPublication = null;
-      this.#videoPublication = null;
-      this.#videoKind = null;
+      this.#cameraPublication = null;
+      this.#screenVideoPublication = null;
       this.#screenAudioPublication = null;
 
       if (reason === DisconnectReason.CLIENT_INITIATED) {
