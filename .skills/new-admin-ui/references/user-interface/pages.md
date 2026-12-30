@@ -1,0 +1,36 @@
+# Build a page inside its feature
+
+Start with what a staff member needs to do and find the existing page's tests, actions and extension points. Prefer a [map declaration](../navigation-map/registry.md) that another client could interpret. Introduce a reusable component when the interaction needs code.
+
+## Choose the simplest page that works
+
+| Task | Pattern on the spike |
+| --- | --- |
+| Edit ordinary settings | Place the names on a tab. Use YAML `groups` for cards. `AdminSettingsForm` supplies FormKit fields and one Save bar. See [placement and drafts](../settings/placement.md). |
+| Edit a specialized form | Reuse a card component or register a purpose-built form. See `AdminLogoForm` and the About groups. Ensure every field is saved exactly once. |
+| Manage records, logs or an interactive tool | Embed the list or tool. See `admin/components/admin-feature-api-keys.gjs` for loading, sort, filters and actions. A plugin can keep its own route inside `AdminFeatureShell`. |
+| Understand live state or setup | Use `overview: true` and a [server summary](../backend/registry-and-rollout.md) with `AdminFeatureOverview`. Skip a decorative Overview. Lead with the working list when one exists. |
+| Find less-used options | The trailing Advanced tab collects the feature's advanced settings in a dense list. Never make this the landing tab. All settings remains the cross-feature index. |
+
+Avoid stubs and “Manage…” buttons that send someone to a second admin layout. Check `admin/lib/admin-ia-destination.js` for `adminTabKind`, `opensElsewhere` and `jumpsOut`. The coherence test records deliberate exceptions, including All settings. Investigate a new failure before changing an exception list.
+
+## Follow the render path
+
+- `admin/templates/admin-features/item/tab.gjs` renders `AdminFeatureItemHeader` and a keyed `AdminFeatureTab`. The latter handles setup, embedded content, settings and outlets. Keep the heading, switch, breadcrumb trail, tab actions and favorite control in the shared shell. Use `DPageSubheader` for local actions. Let the active tab own the primary action and keep plugin header actions secondary. Avoid a second page header.
+- In `admin/lib/admin-ia-forms.gjs`, `adminIaForm` resolves Overview, core `ADMIN_IA_FORMS` by `item/tab`, or a declared form. `embedsPage` mounts the tool in the tab. `replacesPage` makes the tab stand in for an old destination. `ownsSettings` suppresses the usual common list. `isForm` applies form layout. `simpleForm` opts into the card editor where needed. Check `showsSimpleForm` so two Save controls never compete.
+- For a plugin component use `api.registerAdminFeatureTabComponent("item/tab", Component, { embedsPage: true })` from the plugin's admin initializer. See `plugins/blog/admin/assets/javascripts/discourse/initializers/blog-themes-tab.js`. Keep plugin UI imports out of core. For existing plugin routes use `AdminFeatureShell` and its yielded state to suppress the old header.
+- `AdminLoadedContent` takes `@load` and `@loaded`, yields reload, offers retry on initial failure and keeps existing content on a failed refresh. Let load errors reach it. Handle stale responses when filters or tabs change.
+- `AdminList` supplies responsive table cells, an overview link, badges, mobile labels and controls. Keep list filters and sorting in the [URL](../routing/urls.md). For a new, edit or detail screen, `AdminDetailPage` supplies the feature breadcrumbs without another header. Keep the page classes needed for existing styles. Check `admin/lib/admin-page-class-names.js`.
+- Prefer existing UI kit primitives. Keep shared page header, breadcrumb, tab, action and scroll changes safe outside the admin. Scope admin styles in `app/assets/stylesheets/admin/` at the repository root. Check keyboard tab focus, Back and scroll position, narrow widths, zoom, long translations and dark schemes.
+
+## Preserve plugins, themes and the public bundle
+
+The spike's `AdminFeaturePageOutlet` wraps content in `admin-feature-tab` with `item` and `tab`, then a named `tab.outlet` or `item.outlet`. A connector can yield or replace the page before it loads, including for a plan upgrade. Keep matching named outlets on details via `@outlet`. Check `admin-feature-tab-after-settings` and the setting label and description outlets for extra content and locked controls.
+
+The supplied discussion records a decision to retain five hosting integrations. The spike carries `admin-api-keys`, `admin-web-hooks`, `admin-config-customize`, `admin-customize-email-style-edit` and `before-backup-list`. The last is in `admin-feature-backups.gjs`. #48153's `tests/acceptance/admin-removed-outlets-deprecation-test.gjs` still lists six, including `downloader`. When extracting, keep the five working and remove their deprecation warnings and corresponding expectations. Verify the remaining outlet separately. Check external users before deprecating an API or outlet and deprecate before removal. Bundled usage alone cannot establish safety.
+
+Keep new admin code out of the initial public bundle. The spike has some shared helpers in `frontend/discourse/app/lib/`. On #48153 inspect `eslint.config.mjs` and use `loadAdminModule` from `discourse/lib/load-admin-module` when app code needs an admin module. That loader is specific to the rollout at the inspected revisions. Avoid broadening the static import exceptions.
+
+## Verify behavior
+
+Use `tests/integration/components/admin-features/` for page interactions, `tests/integration/components/admin-list-test.gjs` and `admin-loaded-content-test.gjs` for primitives. Check `tests/unit/lib/admin-ia-coherence-test.js` and `tests/acceptance/admin-feature-tabs-test.js` for containment and navigation. `tests/acceptance/admin-page-plugin-outlets-test.gjs` checks replacements. Verify both yielding and replacing, including that a blocked tool never loads. Use `spec/system/admin_feature_viewports_spec.rb` for representative layout journeys.

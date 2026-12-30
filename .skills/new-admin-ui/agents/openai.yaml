@@ -1,0 +1,4 @@
+interface:
+  display_name: "New Discourse Admin UI"
+  short_description: "Work on the admin redesign and its staged rollout"
+  default_prompt: "Use $new-admin-ui to trace an admin feature on the spike and identify the checks needed for rollout."
