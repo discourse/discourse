@@ -206,11 +206,11 @@ waits for the user to stop typing (`@debounce`). One that answers at once filter
 the search never waits, so a loader that answers the empty search at once shows its answer with
 the keystroke.
 
-While a new search loads, the previous results stay on screen. Placeholder rows replace them if
-the answer is slow. They replace them at once when the results come from another source: after
-`@loadContext` changes, or when a loader that answered at once answers the new search with a
-promise. A loader that lists local records for an empty search and asks the server otherwise
-gets this by answering the empty search without a promise.
+While a new search loads, the previous results stay on screen. That includes results from another
+source: after `@loadContext` changes, or when a loader that answered at once answers the new
+search with a promise. Placeholder rows replace them only if the answer is slower than the loading
+delay. They show at once for the first page, and after a search that found nothing. Once shown,
+they stay for a moment even when the answer lands right away, so they never flash.
 
 While a search is loading, Enter selects nothing and announces "Still loading…". The user presses
 Enter again once results arrive.
@@ -925,8 +925,8 @@ state:
 - `state.pending` is true while results load, including the first page and the wait before a
   typed search is sent.
 - `state.showingSkeleton` is true while placeholder rows stand in for the results: at once for the
-  first page, or while every loaded row is hidden and more load, and once a new search runs past
-  the loading delay.
+  first page, after a search that found nothing, or while every loaded row is hidden and more
+  load, and once a new search runs past the loading delay.
 
 `DSelect` yields the same state, with a `close` action. `@texts` (`ariaLabel`,
 `searchPlaceholder`), `@searchIcon`, `@id`, `@describedBy`, `@invalid` and `@disabled` apply to

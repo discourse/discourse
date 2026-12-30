@@ -23,7 +23,9 @@ import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect, {
+  settledWhileLoading,
+} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   ITEMS,
@@ -1532,7 +1534,7 @@ module(
       assert.deepEqual(names(), ["Bilberry"], "the answer replaces them");
     });
 
-    test("a promise after a synchronous answer keeps the earlier rows until the loading delay", async function (assert) {
+    test("a promise after a synchronous answer keeps the earlier rows until the loading delay, and a skeleton that shows stays its minimum time", async function (assert) {
       const answers = {};
       const load = (filter) =>
         filter
@@ -1571,8 +1573,113 @@ module(
       );
       await waitUntil(() => answers.bi);
       answers.bi([{ id: 3, name: "Bilberry" }]);
+      await rerender();
+      assert.deepEqual(
+        names(),
+        [],
+        "an answer that lands right after the skeleton shows waits out its minimum time"
+      );
+      assert.dom(".d-select__skeleton").exists("the skeleton stays meanwhile");
       await settled();
       assert.deepEqual(names(), ["Bilberry"], "the answer replaces it");
+
+      const fast = dSelect().search("bil", { settle: false });
+      await waitUntil(() => answers.bil);
+      answers.bil([{ id: 4, name: "Bilberry jam" }]);
+      await fast;
+      await rerender();
+      assert.deepEqual(
+        names(),
+        ["Bilberry jam"],
+        "an answer before the skeleton shows lands at once"
+      );
+      assert.dom(".d-select__skeleton").doesNotExist();
+    });
+
+    test("a first page that lands right after its skeleton paints waits out the skeleton's minimum time", async function (assert) {
+      let resolveLoad;
+      const load = () => new Promise((resolve) => (resolveLoad = resolve));
+      await render(<template><DSelect @load={{load}} /></template>);
+
+      const opening = click("[role='combobox']");
+      await waitFor(".d-select__skeleton");
+      await settledWhileLoading();
+      resolveLoad([{ id: 1, name: "Apple" }]);
+      await rerender();
+      assert
+        .dom(".d-select__skeleton")
+        .exists("the skeleton that fills the list stays for its minimum time");
+      assert.dom("[role='option']").doesNotExist();
+
+      await opening;
+      assert.dom("[role='option']").exists({ count: 1 }, "then the page lands");
+    });
+
+    test("after a search that found nothing, the next keystroke shows the skeleton at once, and it stays its minimum time", async function (assert) {
+      const answers = {};
+      const load = (filter) =>
+        new Promise((resolve) => (answers[filter] = resolve));
+      await render(<template><DSelect @load={{load}} /></template>);
+      const opening = click("[role='combobox']");
+      await waitUntil(() => answers[""]);
+      answers[""]([{ id: 1, name: "Apple" }]);
+      await opening;
+
+      const searching = dSelect().search("zz", { settle: false });
+      await waitUntil(() => answers.zz);
+      answers.zz([]);
+      await searching;
+      await settled();
+      assert.dom(".d-select__empty").exists("the search found nothing");
+
+      const typed = dSelect().search("zzz", { settle: false });
+      await typed;
+      assert
+        .dom(".d-select__skeleton")
+        .exists(
+          "the skeleton shows in the keystroke's render, so the message never answers the new search"
+        );
+      assert.dom(".d-select__empty").doesNotExist();
+
+      await waitUntil(() => answers.zzz);
+      await settledWhileLoading();
+      answers.zzz([{ id: 2, name: "Zzz" }]);
+      await rerender();
+      assert
+        .dom(".d-select__skeleton")
+        .exists("an answer right after it waits out its minimum time");
+
+      await settled();
+      assert
+        .dom("[role='option']")
+        .exists({ count: 1 }, "then the answer lands");
+    });
+
+    test("an immediate reload's skeleton shows at once and stays its minimum time", async function (assert) {
+      let answer = [{ id: 1, name: "Apple" }];
+      let resolveReload;
+      const load = () =>
+        answer ?? new Promise((resolve) => (resolveReload = resolve));
+      await render(<template><EngineProbe @load={{load}} /></template>);
+      await click("[role='combobox']");
+      assert.dom("[role='option']").exists({ count: 1 });
+
+      answer = null;
+      probedEngine().control.reload({ immediate: true });
+      await waitFor(".d-select__skeleton");
+      assert
+        .dom("[role='option']")
+        .doesNotExist("the skeleton replaces the rows without the delay");
+      await settledWhileLoading();
+      await waitUntil(() => resolveReload);
+      resolveReload([{ id: 2, name: "Banana" }]);
+      await rerender();
+      assert
+        .dom(".d-select__skeleton")
+        .exists("the answer waits out the skeleton's minimum time");
+
+      await settled();
+      assert.dom("[role='option']").hasText("Banana", "then the answer lands");
     });
 
     test("retained rows hold keyboard activation before the skeleton", async function (assert) {

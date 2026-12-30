@@ -257,10 +257,14 @@ export class PagedSource {
    * The query's options so far. Starts a request when the current reveal hasn't loaded yet.
    *
    * @param opts - The load request, with its abort signal.
+   * @param settle - Awaited after the page answers and before it is stored.
    * @returns The options, or a promise of them while a page loads.
    */
-  rows(opts: SelectLoadRequest): SelectOption[] | Promise<SelectOption[]> {
-    return this.#loadServerOptions(this.#state.filter, opts);
+  rows(
+    opts: SelectLoadRequest,
+    settle?: () => Promise<void> | undefined
+  ): SelectOption[] | Promise<SelectOption[]> {
+    return this.#loadServerOptions(this.#state.filter, opts, settle);
   }
 
   /** Whether the loader's latest call returned its answer rather than a promise. */
@@ -445,7 +449,8 @@ export class PagedSource {
 
   #loadServerOptions(
     filter: string,
-    opts: SelectLoadRequest
+    opts: SelectLoadRequest,
+    settle?: () => Promise<void> | undefined
   ): SelectOption[] | Promise<SelectOption[]> {
     const query = this.#state.query;
     if (
@@ -491,18 +496,24 @@ export class PagedSource {
       },
       { once: true }
     );
-    return this.#settleServerPage(query, request, reveal, opts.signal);
+    return this.#settleServerPage(query, request, reveal, opts.signal, settle);
   }
 
   async #settleServerPage(
     query: PagedQuery,
     request: Promise<SelectLoadResult>,
     reveal: number,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    settle?: () => Promise<void> | undefined
   ): Promise<SelectOption[]> {
     let outcome: "settled" | "rejected" | undefined;
     try {
       const response = await request;
+      // Awaited only when there is a wait, so an answer that isn't held lands as soon as before.
+      const held = settle?.();
+      if (held) {
+        await held;
+      }
       if (
         signal?.aborted ||
         query !== this.#state.query ||
