@@ -1,11 +1,16 @@
 # frozen_string_literal: true
 
 class PushSubscription < ActiveRecord::Base
+  MAX_DATA_BYTES = 8192
+
   belongs_to :user
   belongs_to :user_auth_token, optional: true
 
   # Bulk token deletions skip callbacks and can leave orphaned subscriptions.
   scope :with_unexpired_login, -> { where(user_auth_token_id: UserAuthToken.unexpired.select(:id)) }
+  scope :within_size_limit,
+        -> { where("octet_length(push_subscriptions.data) <= ?", MAX_DATA_BYTES) }
+  scope :oversized, -> { where("octet_length(push_subscriptions.data) > ?", MAX_DATA_BYTES) }
 
   def parsed_data
     JSON.parse(data)
