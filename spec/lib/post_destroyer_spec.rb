@@ -148,6 +148,978 @@ RSpec.describe PostDestroyer do
     end
   end
 
+  describe "immediate own-content deletion" do
+    fab!(:trusted_author) { Fabricate(:user, refresh_auto_groups: true) }
+    fab!(:ordinary_author) { Fabricate(:user, refresh_auto_groups: true) }
+    fab!(:trusted_group, :group)
+
+    before do
+      SiteSetting.delete_removed_posts_after = 24
+      trusted_group.add(trusted_author)
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
+    end
+
+    let(:custom_notice) do
+      {
+        "type" => Post.notices[:custom],
+        "raw" => "Please follow the community guidelines.",
+        "cooked" => "<p>Please follow the community guidelines.</p>",
+        "created_by_user_id" => moderator.id,
+      }
+    end
+
+    it "preserves a staff notice across immediate author withdrawal and recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reply.custom_fields[Post::NOTICE] = custom_notice
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]).to eq(custom_notice)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to eq(custom_notice)
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to eq(custom_notice)
+    end
+
+    it "preserves a staff notice when staff recover an author-withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reply.custom_fields[Post::NOTICE] = custom_notice
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]).to eq(custom_notice)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+      PostDestroyer.new(moderator, reply).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to eq(custom_notice)
+    end
+
+    it "retains existing staff notice removal behaviour for moderator deletion" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reply.custom_fields[Post::NOTICE] = custom_notice
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]).to eq(custom_notice)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to be_nil
+    end
+
+    it "continues to remove automatic notices during immediate author withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      reply.custom_fields[Post::NOTICE] = {
+        type: Post.notices[:returning_user],
+        last_posted_at: 1.day.ago,
+      }
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]["type"]).to eq(Post.notices[:returning_user])
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to be_nil
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to be_nil
+    end
+
+    shared_examples "restored reply relationships" do |withdraw_first, recover_first|
+      it "restores reply relationships when withdrawing #{withdraw_first} first and recovering #{recover_first} first" do
+        parent = create_post(topic: post.topic, user: trusted_author)
+
+        child =
+          create_post(
+            topic: post.topic,
+            user: trusted_author,
+            reply_to_post_number: parent.post_number,
+          )
+
+        expect(parent.reload.reply_count).to eq(1)
+        expect(parent.replies.pluck(:id)).to eq([child.id])
+
+        withdrawal_order = withdraw_first == :parent ? [parent, child] : [child, parent]
+
+        withdrawal_order.each { |reply| PostDestroyer.new(trusted_author, reply.reload).destroy }
+
+        expect(parent.reload).to be_trashed
+        expect(child.reload).to be_trashed
+
+        recovery_order = recover_first == :parent ? [parent, child] : [child, parent]
+
+        recovery_order.each { |reply| PostDestroyer.new(trusted_author, reply.reload).recover }
+
+        expect(parent.reload).not_to be_trashed
+        expect(child.reload).not_to be_trashed
+        expect(child.reply_to_post_number).to eq(parent.post_number)
+
+        expect(parent.replies.pluck(:id)).to eq([child.id])
+        expect(parent.post_replies.count).to eq(1)
+        expect(parent.reply_count).to eq(1)
+      end
+    end
+
+    include_examples "restored reply relationships", :parent, :parent
+    include_examples "restored reply relationships", :parent, :child
+    include_examples "restored reply relationships", :child, :parent
+    include_examples "restored reply relationships", :child, :child
+
+    it "restores quoted reply relationships when the quoted post is recovered last" do
+      parent = create_post(topic: post.topic, user: trusted_author)
+
+      child =
+        create_post(
+          topic: post.topic,
+          user: trusted_author,
+          raw:
+            "[quote=\"#{parent.user.username}, post:#{parent.post_number}, topic:#{parent.topic_id}\"]\nquoted content\n[/quote]\nA quoted reply",
+        )
+
+      expect(child.reply_to_post_number).to be_nil
+      expect(parent.reload.reply_count).to eq(1)
+      expect(parent.replies.pluck(:id)).to eq([child.id])
+
+      PostDestroyer.new(trusted_author, parent.reload).destroy
+      PostDestroyer.new(trusted_author, child.reload).destroy
+
+      PostDestroyer.new(trusted_author, child.reload).recover
+      PostDestroyer.new(trusted_author, parent.reload).recover
+
+      expect(parent.reload.replies.pluck(:id)).to eq([child.id])
+      expect(parent.post_replies.count).to eq(1)
+      expect(parent.reply_count).to eq(1)
+    end
+
+    it "does not restore reply relationships to moderator-deleted parents during author recovery" do
+      parent = create_post(topic: post.topic, user: trusted_author)
+
+      child =
+        create_post(
+          topic: post.topic,
+          user: trusted_author,
+          reply_to_post_number: parent.post_number,
+        )
+
+      expect(parent.post_replies.count).to eq(1)
+
+      PostDestroyer.new(moderator, parent.reload).destroy
+      PostDestroyer.new(trusted_author, child.reload).destroy
+
+      PostDestroyer.new(trusted_author, child.reload).recover
+
+      expect(child.reload).not_to be_trashed
+      expect(parent.reload).to be_trashed
+      expect(parent.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(parent.post_replies.count).to eq(0)
+      expect(parent.reply_count).to eq(0)
+    end
+
+    it "preserves incoming links and click history during immediate author withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      source = create_post
+
+      link = Fabricate(:topic_link, post: source, link_topic: reply.topic, link_post: reply)
+
+      click = Fabricate(:topic_link_click, topic_link: link)
+      viewer = Guardian.new
+
+      expect(TopicLink.counts_for(viewer, source.topic, [source])[source.id]).to be_present
+
+      PostDestroyer.new(trusted_author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(TopicLink.exists?(link.id)).to eq(true)
+      expect(TopicLinkClick.exists?(click.id)).to eq(true)
+
+      expect(TopicLink.counts_for(viewer, source.topic, [source])[source.id]).to be_blank
+
+      expect(TopicLink.topic_map(viewer, source.topic_id)).to be_empty
+
+      PostDestroyer.new(trusted_author, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(link.reload.clicks).to eq(1)
+      expect(TopicLinkClick.exists?(click.id)).to eq(true)
+
+      expect(TopicLink.counts_for(viewer, source.topic, [source])[source.id]).to be_present
+
+      expect(TopicLink.topic_map(viewer, source.topic_id).first.clicks).to eq(1)
+    end
+
+    it "continues to remove incoming links during moderator deletion" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      link = Fabricate(:topic_link, post: create_post, link_topic: reply.topic, link_post: reply)
+
+      click = Fabricate(:topic_link_click, topic_link: link)
+
+      PostDestroyer.new(moderator, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(TopicLink.exists?(link.id)).to eq(false)
+      expect(TopicLinkClick.exists?(click.id)).to eq(false)
+    end
+
+    it "preserves scheduled slow mode expiry during author withdrawal and recovery" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+      topic.update!(slow_mode_seconds: 300)
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: topic,
+          user: moderator,
+          status_type: TopicTimer.types[:clear_slow_mode],
+          execute_at: 1.hour.from_now,
+        )
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      freeze_time(timer.execute_at + 1.second)
+
+      Jobs::ClearSlowMode.new.execute(topic_timer_id: timer.id)
+
+      PostDestroyer.new(trusted_author, first_post.reload).recover
+
+      expect(topic.reload).not_to be_trashed
+      expect(first_post.reload).not_to be_trashed
+      expect(topic.slow_mode_seconds).to eq(0)
+      expect(timer.reload).to be_trashed
+    end
+
+    it "preserves scheduled moderator deletion during author withdrawal" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: topic,
+          user: moderator,
+          status_type: TopicTimer.types[:delete],
+          execute_at: 1.hour.from_now,
+        )
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      freeze_time(timer.execute_at + 1.second)
+
+      Jobs::DeleteTopic.new.execute(topic_timer_id: timer.id)
+
+      expect(topic.reload).to be_trashed
+      expect(first_post.reload).to be_trashed
+      expect(first_post.deleted_by_id).to eq(moderator.id)
+      expect(timer.reload).to be_trashed
+
+      expect(Guardian.new(trusted_author).can_recover_post?(first_post)).to eq(false)
+    end
+
+    it "preserves delayed author deletion when a timer is cancelled before a second deletion" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+      original_raw = first_post.raw
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: topic,
+          user: moderator,
+          status_type: TopicTimer.types[:delete],
+          execute_at: 1.hour.from_now,
+        )
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.user_deleted?).to eq(true)
+      expect(topic.reload).to be_closed
+
+      deletion_stub = first_post.raw
+      expect(deletion_stub).not_to eq(original_raw)
+
+      timer.finish!(:cancelled, by_user: moderator)
+
+      destroyer = PostDestroyer.new(trusted_author, first_post.reload)
+
+      expect(destroyer.immediate_author_withdrawal?).to eq(false)
+
+      destroyer.destroy
+
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.user_deleted?).to eq(true)
+      expect(first_post.raw).to eq(deletion_stub)
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+
+      PostDestroyer.new(trusted_author, first_post.reload).recover
+
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.user_deleted?).to eq(false)
+      expect(first_post.raw).to eq(original_raw)
+      expect(topic.reload).not_to be_closed
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(first_post.reload).to be_trashed
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_truthy
+    end
+
+    it "allows immediate author withdrawal after a deletion timer is cancelled" do
+      first_post = create_post(user: trusted_author)
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: first_post.topic,
+          user: moderator,
+          status_type: TopicTimer.types[:delete],
+        )
+
+      timer.finish!(:cancelled, by_user: moderator)
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(first_post.reload).to be_trashed
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_truthy
+    end
+
+    it "records an immediate withdrawal and removes its marker on recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_present
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+    end
+
+    it "does not replace a moderator deletion with a stale author withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      stale_reply = Post.find(reply.id)
+      author_destroyer = PostDestroyer.new(trusted_author, stale_reply)
+
+      expect(author_destroyer.immediate_author_withdrawal?).to eq(true)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      moderator_deleted_at = reply.reload.deleted_at
+
+      expect(reply.deleted_by_id).to eq(moderator.id)
+      expect(stale_reply).not_to be_trashed
+
+      author_destroyer.destroy
+
+      expect(reply.reload.deleted_by_id).to eq(moderator.id)
+      expect(reply.deleted_at).to eq_time(moderator_deleted_at)
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to eq(false)
+    end
+
+    it "restores original like activity and statistics after immediate withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      like = PostActionCreator.like(coding_horror, reply).post_action
+
+      activities =
+        UserAction.where(
+          target_post_id: reply.id,
+          action_type: [UserAction::LIKE, UserAction::WAS_LIKED],
+        )
+
+      original =
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at)
+
+      expect(original.map(&:first)).to contain_exactly(UserAction::LIKE, UserAction::WAS_LIKED)
+
+      likes_given = coding_horror.user_stat.reload.likes_given
+      likes_received = trusted_author.user_stat.reload.likes_received
+
+      freeze_time 1.hour.from_now
+
+      PostDestroyer.new(trusted_author, reply.reload).destroy
+
+      expect(activities).to be_empty
+      expect(PostAction.exists?(like.id)).to eq(false)
+
+      PostDestroyer.new(trusted_author, reply.reload).recover
+
+      expect(PostAction.exists?(like.id)).to eq(true)
+      expect(reply.reload.like_count).to eq(1)
+
+      expect(
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at),
+      ).to eq(original)
+
+      expect(coding_horror.user_stat.reload.likes_given).to eq(likes_given)
+      expect(trusted_author.user_stat.reload.likes_received).to eq(likes_received)
+    end
+
+    it "restores only surviving likes when a moderator recovers an author-withdrawn topic" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      like = PostActionCreator.like(coding_horror, first_post).post_action
+      removed_like = PostActionCreator.like(moderator, first_post).post_action
+
+      PostActionDestroyer.destroy(moderator, first_post, :like)
+
+      activities =
+        UserAction.where(
+          target_post_id: first_post.id,
+          action_type: [UserAction::LIKE, UserAction::WAS_LIKED],
+        )
+
+      original =
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at)
+
+      expect(original.size).to eq(2)
+
+      likes_given = coding_horror.user_stat.reload.likes_given
+      likes_received = trusted_author.user_stat.reload.likes_received
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(topic.reload).to be_trashed
+      expect(activities).to be_empty
+
+      PostDestroyer.new(moderator, first_post.reload).recover
+
+      expect(topic.reload).not_to be_trashed
+      expect(PostAction.exists?(like.id)).to eq(true)
+      expect(PostAction.exists?(removed_like.id)).to eq(false)
+      expect(first_post.reload.like_count).to eq(1)
+
+      expect(
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at),
+      ).to eq(original)
+
+      expect(coding_horror.user_stat.reload.likes_given).to eq(likes_given)
+      expect(trusted_author.user_stat.reload.likes_received).to eq(likes_received)
+    end
+
+    it "does not mark moderator-deleted replies as immediate author withdrawals" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+    end
+
+    it "publishes the immediate topic recovery event only after the topic is restored" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      expect(topic.reload).to be_trashed
+
+      observed_topic_states = []
+
+      allow(first_post).to receive(
+        :publish_change_to_clients!,
+      ).and_wrap_original do |original, type, *args|
+        observed_topic_states << Topic.with_deleted.find(topic.id).trashed? if type == :recovered
+
+        original.call(type, *args)
+      end
+
+      PostDestroyer.new(trusted_author, first_post.reload).recover
+
+      expect(topic.reload).not_to be_trashed
+      expect(observed_topic_states).to eq([false])
+    end
+
+    it "defers the immediate topic recovery event until the surrounding transaction commits" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      recoveries = []
+
+      allow(first_post).to receive(
+        :publish_change_to_clients!,
+      ).and_wrap_original do |original, type, *args|
+        recoveries << args.first[:immediately_withdrawn] if type == :recovered
+        original.call(type, *args)
+      end
+
+      Post.transaction(requires_new: true) do
+        PostDestroyer.new(trusted_author, first_post.reload).recover
+
+        expect(topic.reload).not_to be_trashed
+        expect(recoveries).to be_empty
+      end
+
+      expect(recoveries).to eq([true])
+    end
+
+    it "does not publish the immediate topic recovery event when the transaction rolls back" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      recoveries = []
+
+      allow(first_post).to receive(
+        :publish_change_to_clients!,
+      ).and_wrap_original do |original, type, *args|
+        recoveries << args.first[:immediately_withdrawn] if type == :recovered
+        original.call(type, *args)
+      end
+
+      Post.transaction(requires_new: true) do
+        PostDestroyer.new(trusted_author, first_post.reload).recover
+
+        expect(topic.reload).not_to be_trashed
+
+        raise ActiveRecord::Rollback
+      end
+
+      expect(first_post.reload).to be_trashed
+      expect(topic.reload).to be_trashed
+      expect(recoveries).to be_empty
+    end
+
+    it "defers the immediate withdrawal event until the surrounding transaction commits" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      Post.transaction(requires_new: true) do
+        messages =
+          MessageBus.track_publish(channel) { PostDestroyer.new(trusted_author, reply).destroy }
+
+        expect(reply.reload).to be_trashed
+
+        withdrawals =
+          messages.select do |message|
+            message.data[:type] == :deleted && message.data[:id] == reply.id
+          end
+
+        expect(withdrawals).to be_empty
+      end
+    end
+
+    it "publishes the immediate withdrawal event after the surrounding transaction commits" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) { PostDestroyer.new(trusted_author, reply).destroy }
+        end
+
+      withdrawals =
+        messages.select do |message|
+          message.data[:type] == :deleted && message.data[:id] == reply.id
+        end
+
+      expect(withdrawals.size).to eq(1)
+      expect(withdrawals.first.data[:immediately_withdrawn]).to eq(true)
+    end
+
+    it "does not publish the immediate withdrawal event when the surrounding transaction rolls back" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            PostDestroyer.new(trusted_author, reply).destroy
+
+            expect(reply.reload).to be_trashed
+
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(reply.reload).not_to be_trashed
+
+      withdrawals =
+        messages.select do |message|
+          message.data[:type] == :deleted && message.data[:id] == reply.id
+        end
+
+      expect(withdrawals).to be_empty
+    end
+
+    it "publishes the immediate withdrawal indicator on deletion and recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages =
+        MessageBus.track_publish(channel) { PostDestroyer.new(trusted_author, reply).destroy }
+
+      deleted =
+        messages.find { |message| message.data[:type] == :deleted && message.data[:id] == reply.id }
+
+      expect(deleted).to be_present
+      expect(deleted.data[:immediately_withdrawn]).to eq(true)
+
+      messages =
+        MessageBus.track_publish(channel) { PostDestroyer.new(trusted_author, reply).recover }
+
+      recovered =
+        messages.find do |message|
+          message.data[:type] == :recovered && message.data[:id] == reply.id
+        end
+
+      expect(recovered).to be_present
+      expect(recovered.data[:immediately_withdrawn]).to eq(true)
+    end
+
+    it "does not publish the immediate withdrawal indicator for ordinary delayed deletion" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+
+      messages =
+        MessageBus.track_publish("/topic/#{reply.topic_id}") do
+          PostDestroyer.new(ordinary_author, reply).destroy
+        end
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.user_deleted?).to eq(true)
+      expect(messages.none? { |message| message.data[:immediately_withdrawn] }).to eq(true)
+    end
+
+    it "does not publish the immediate withdrawal indicator for moderator deletion and recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages = MessageBus.track_publish(channel) { PostDestroyer.new(moderator, reply).destroy }
+
+      deleted =
+        messages.find { |message| message.data[:type] == :deleted && message.data[:id] == reply.id }
+
+      expect(deleted).to be_present
+      expect(deleted.data).not_to have_key(:immediately_withdrawn)
+
+      messages = MessageBus.track_publish(channel) { PostDestroyer.new(moderator, reply).recover }
+
+      recovered =
+        messages.find do |message|
+          message.data[:type] == :recovered && message.data[:id] == reply.id
+        end
+
+      expect(recovered).to be_present
+      expect(recovered.data).not_to have_key(:immediately_withdrawn)
+    end
+
+    it "immediately soft-deletes an eligible author's own reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      original_raw = reply.raw
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.deleted_by_id).to eq(trusted_author.id)
+      expect(reply.raw).to eq(original_raw)
+    end
+
+    it "immediately soft-deletes an eligible author's own topic" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      expect(first_post.reload.deleted_at).to be_present
+      expect(topic.reload.deleted_at).to be_present
+    end
+
+    it "allows an author to recover their immediately deleted reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      original_raw = reply.raw
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_truthy
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.raw).to eq(original_raw)
+    end
+
+    it "restores pending reviewables when an eligible author recovers their withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      expect(reviewable).to be_pending
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reviewable.reload).to be_ignored
+      expect(reviewable.reviewable_scores.first.reviewed_by_id).to eq(Discourse.system_user.id)
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.user_deleted).to be_falsey
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.reviewable_scores).to all(
+        have_attributes(status: "pending", reviewed_by_id: nil, reviewed_at: nil),
+      )
+    end
+
+    it "restores pending reviewables when a moderator recovers an author-withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      expect(reviewable).to be_pending
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_truthy
+      expect(reviewable.reload).to be_ignored
+      expect(reviewable.reviewable_scores.first.reviewed_by_id).to eq(Discourse.system_user.id)
+
+      PostDestroyer.new(moderator, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.reviewable_scores).to all(
+        have_attributes(status: "pending", reviewed_by_id: nil, reviewed_at: nil),
+      )
+    end
+
+    it "preserves previously ignored reviewables when a moderator recovers an author-withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      reviewable.perform(Discourse.system_user, :ignore_and_do_nothing)
+
+      expect(reviewable.reload).to be_ignored
+
+      freeze_time 1.hour.from_now
+
+      PostDestroyer.new(trusted_author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+
+      PostDestroyer.new(moderator, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reviewable.reload).to be_ignored
+    end
+
+    it "preserves reviewables ignored by the system before immediate author deletion" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      reviewable.perform(Discourse.system_user, :ignore_and_do_nothing)
+
+      expect(reviewable.reload).to be_ignored
+
+      freeze_time 1.hour.from_now
+
+      PostDestroyer.new(trusted_author, reply).destroy
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reviewable.reload).to be_ignored
+    end
+
+    it "allows an author to recover their immediately deleted topic" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      expect(topic.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_topic?(topic)).to be_truthy
+
+      PostDestroyer.new(trusted_author, first_post).recover
+
+      expect(first_post.reload.deleted_at).to be_nil
+      expect(topic.reload.deleted_at).to be_nil
+    end
+
+    it "does not allow an author to recover their post deleted by a moderator" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.deleted_by_id).to eq(moderator.id)
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_falsey
+    end
+
+    it "does not allow a trusted author to recover another author's deleted reply" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_falsey
+    end
+
+    it "revokes additional recovery permission when the group setting is cleared" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = ""
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_falsey
+    end
+
+    it "preserves ordinary delayed deletion for other authors" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+
+      PostDestroyer.new(ordinary_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.user_deleted?).to eq(true)
+      expect(reply.raw).to eq(I18n.t("js.post.deleted_by_author_simple"))
+    end
+
+    it "does not grant permission to delete another author's reply" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+      guardian = Guardian.new(trusted_author)
+
+      expect(guardian.can_delete_post?(reply)).to be_falsey
+      expect(guardian.can_delete_all_posts_and_topics?).to be_falsey
+    end
+
+    it "aborts immediate topic withdrawal if another user replies after the eligibility check" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+      original_raw = first_post.raw
+
+      destroyer = PostDestroyer.new(trusted_author, first_post)
+
+      expect(destroyer.immediate_author_withdrawal?).to eq(true)
+
+      reply = nil
+
+      allow(destroyer).to receive(:perform_delete).and_wrap_original do |original, *args, **kwargs|
+        reply = create_post(topic: Topic.find(topic.id), user: ordinary_author)
+
+        expect(Guardian.new(trusted_author).can_delete_topic?(Topic.find(topic.id))).to eq(false)
+
+        original.call(*args, **kwargs)
+      end
+
+      destroyer.destroy
+
+      expect(reply).to be_present
+      expect(topic.reload).not_to be_trashed
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.raw).to eq(original_raw)
+      expect(first_post.user_deleted?).to eq(false)
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(reply.reload).not_to be_trashed
+    end
+
+    it "rejects a reply when immediate topic withdrawal wins after reply validation" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      creator =
+        PostCreator.new(
+          ordinary_author,
+          topic_id: topic.id,
+          raw: "This reply was submitted while the topic was being withdrawn.",
+        )
+
+      allow(creator).to receive(:valid?).and_wrap_original do |original|
+        valid = original.call
+        expect(valid).to eq(true)
+
+        PostDestroyer.new(trusted_author, first_post).destroy
+
+        expect(topic.reload).to be_trashed
+        expect(first_post.reload).to be_trashed
+
+        valid
+      end
+
+      creator.create
+
+      expect(Post.with_deleted.where(topic_id: topic.id, user_id: ordinary_author.id)).not_to exist
+
+      expect(creator.errors.full_messages).to include(I18n.t(:topic_not_found))
+    end
+
+    it "preserves the slow mode cooldown after immediate author withdrawal" do
+      freeze_time
+
+      topic = post.topic
+      reply = create_post(topic: topic, user: trusted_author)
+
+      topic.update!(slow_mode_seconds: 1.hour.to_i)
+
+      expect(Guardian.new(trusted_author).affected_by_slow_mode?(topic)).to eq(true)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to eq("t")
+
+      creator =
+        PostCreator.new(
+          trusted_author,
+          topic_id: topic.id,
+          raw: "This replacement reply must respect the slow mode cooldown.",
+        )
+
+      expect(creator.create).to be_blank
+      expect(creator.errors.full_messages).to include(
+        I18n.t(:slow_mode_enabled, time: RateLimiter.time_left(3600)),
+      )
+    end
+
+    it "does not count moderator-deleted replies toward the slow mode cooldown" do
+      freeze_time
+
+      topic = post.topic
+      reply = create_post(topic: topic, user: trusted_author)
+      topic.update!(slow_mode_seconds: 1.hour.to_i)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+
+      creator =
+        PostCreator.new(
+          trusted_author,
+          topic_id: topic.id,
+          raw: "A reply after ordinary moderator deletion.",
+        )
+
+      expect(creator.create).to be_persisted
+    end
+
+    it "preserves restrictions on deleting topics containing other users' replies" do
+      first_post = create_post(user: trusted_author)
+      create_post(topic: first_post.topic, user: ordinary_author)
+
+      expect(Guardian.new(trusted_author).can_delete_topic?(first_post.topic.reload)).to be_falsey
+    end
+  end
+
   describe "recovery and user actions" do
     it "recreates user actions" do
       reply = create_post(topic: post.topic)

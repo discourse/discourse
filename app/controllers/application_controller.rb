@@ -653,6 +653,32 @@ class ApplicationController < ActionController::Base
 
   private
 
+  def rate_limit_post_deletion(post)
+    rate_limit_post_deletions(1) unless guardian.can_moderate_topic?(post.topic)
+  end
+
+  def rate_limit_post_deletions(count)
+    return if count.zero?
+
+    minute_limiter =
+      RateLimiter.new(
+        current_user,
+        "delete_post_per_min",
+        SiteSetting.max_post_deletions_per_minute,
+        1.minute,
+      )
+
+    daily_limiter =
+      RateLimiter.new(
+        current_user,
+        "delete_post_per_day",
+        SiteSetting.max_post_deletions_per_day,
+        1.day,
+      )
+
+    minute_limiter.performed_batch!(count, daily_limiter)
+  end
+
   def rate_limit_search!
     if current_user.present?
       RateLimiter.new(

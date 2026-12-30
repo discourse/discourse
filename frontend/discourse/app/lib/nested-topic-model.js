@@ -1,4 +1,5 @@
 import processNode from "discourse/lib/process-node";
+import randomUUID from "discourse/lib/random-uuid";
 
 /**
  * @typedef {object} NestedPostNode
@@ -18,9 +19,15 @@ export function processNestedRootResponse({
   const topic = buildNestedTopic(store, data);
   const assignTopic = (postData) => buildPost(store, topic, postData);
   const opPost = data.op_post ? assignTopic(data.op_post) : null;
-  const rootNodes = (data.roots || []).map((root) =>
-    processNode(store, topic, root)
-  );
+  const rootNodes = (data.roots || []).map((root) => {
+    const node = processNode(store, topic, root);
+
+    // An authoritative tree response may contain different descendants
+    // even when the root post remains unchanged. Rebuild mounted subtrees.
+    node._renderKey = randomUUID();
+
+    return node;
+  });
 
   return {
     topic,
@@ -86,7 +93,7 @@ export function processNestedContextResponse({
   // @preloadedChildren only in its constructor, so without a fresh key the
   // inner cascade keeps rendering the previous target when two context
   // views share a chain root.
-  chainTip._renderKey = crypto.randomUUID();
+  chainTip._renderKey = randomUUID();
 
   return {
     topic,

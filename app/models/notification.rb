@@ -82,7 +82,7 @@ class Notification < ActiveRecord::Base
   end
 
   def self.ensure_consistency!
-    DB.exec(<<~SQL)
+    DB.exec(<<~SQL, immediately_withdrawn: PostDestroyer::IMMEDIATELY_WITHDRAWN)
       DELETE
         FROM notifications n
        WHERE high_priority
@@ -91,10 +91,21 @@ class Notification < ActiveRecord::Base
             SELECT 1
               FROM posts p
               JOIN topics t ON t.id = p.topic_id
-             WHERE p.deleted_at IS NULL
-               AND t.deleted_at IS NULL
-               AND p.post_number = n.post_number
+             WHERE p.post_number = n.post_number
                AND t.id = n.topic_id
+               AND (
+                 (p.deleted_at IS NULL AND t.deleted_at IS NULL)
+                 OR (
+                   p.deleted_at IS NOT NULL
+                   AND p.deleted_by_id = p.user_id
+                   AND EXISTS (
+                     SELECT 1
+                       FROM post_custom_fields pcf
+                      WHERE pcf.post_id = p.id
+                        AND pcf.name = :immediately_withdrawn
+                   )
+                 )
+               )
           )
     SQL
   end

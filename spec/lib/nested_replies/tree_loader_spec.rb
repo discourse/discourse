@@ -193,7 +193,205 @@ RSpec.describe NestedReplies::TreeLoader do
     end
   end
 
+  describe "root visibility through withdrawn descendants" do
+    it "retains deleted roots with surviving descendants through reparented replies" do
+      root = create_root
+      deleted_child = create_child(root)
+      withdrawn = create_child(deleted_child)
+      surviving_child = create_child(withdrawn)
+
+      empty_root = create_root
+      empty_withdrawn = create_child(empty_root)
+
+      [root, deleted_child, withdrawn, empty_root, empty_withdrawn].each do |post|
+        post.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      end
+
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+      empty_withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+
+      expect(loader.withdrawn_parent_map[withdrawn.post_number]).to eq(deleted_child.post_number)
+
+      expect(
+        loader
+          .apply_visibility(topic.posts.with_deleted.where(id: surviving_child.id))
+          .first
+          .reply_to_post_number,
+      ).to eq(deleted_child.post_number)
+
+      expect(loader.root_posts_scope("old").pluck(:id)).to contain_exactly(root.id)
+      expect(loader.total_root_count).to eq(1)
+    end
+  end
+
+  describe "#hot_preload_candidate_rows" do
+    it "uses indexed physical parent lookups for ordinary and reparented children" do
+      root = create_root
+      withdrawn = create_child(root)
+      direct_child = create_child(root)
+      surviving_child = create_child(withdrawn)
+
+      withdrawn.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+      candidate_query = nil
+
+      allow(DB).to receive(:query).and_wrap_original do |method, sql, *args|
+        candidate_query = sql if sql.include?("WITH RECURSIVE preload_tree")
+        method.call(sql, *args)
+      end
+
+      rows = loader.hot_preload_candidate_rows([root], 1)
+
+      children = rows.select { |row| row.depth == 1 }
+
+      expect(children.map(&:id)).to contain_exactly(direct_child.id, surviving_child.id)
+      expect(children.map(&:reply_to_post_number).uniq).to eq([root.post_number])
+
+      lateral_query = candidate_query.split("CROSS JOIN LATERAL (", 2).last
+
+      expect(lateral_query).to include("FROM posts")
+      expect(lateral_query).not_to include("CASE posts.reply_to_post_number")
+    end
+  end
+
+  describe "#resolve_withdrawn_parents" do
+    it "resolves withdrawn ancestors with linear parent-map lookups" do
+      loader = described_class.new(topic: nil, guardian: nil)
+      parents = (2..51).to_h { |number| [number, number - 1] }
+      lookups = 0
+
+      allow(parents).to receive(:[]).and_wrap_original do |method, number|
+        lookups += 1
+        method.call(number)
+      end
+
+      resolved = loader.resolve_withdrawn_parents(parents)
+
+      expect(resolved).to eq(parents.transform_values { 1 })
+      expect(lookups).to be <= parents.size * 2
+    end
+
+    it "resolves circular ancestor chains with linear parent-map lookups" do
+      loader = described_class.new(topic: nil, guardian: nil)
+      parents = (2..51).to_h { |number| [number, number + 1] }
+      parents[51] = 2
+      lookups = 0
+
+      allow(parents).to receive(:[]).and_wrap_original do |method, number|
+        lookups += 1
+        method.call(number)
+      end
+
+      resolved = loader.resolve_withdrawn_parents(parents)
+
+      expect(resolved).to eq(parents.transform_values { nil })
+      expect(lookups).to be <= parents.size * 2
+    end
+
+    it "preserves terminal ancestors and resolves cycles to nil" do
+      loader = described_class.new(topic: nil, guardian: nil)
+
+      parents = {
+        2 => nil,
+        3 => 2,
+        4 => 1,
+        5 => 4,
+        6 => 20,
+        7 => 6,
+        8 => 9,
+        9 => 8,
+        10 => 8,
+        11 => 11,
+        12 => 11,
+      }
+
+      expect(loader.resolve_withdrawn_parents(parents)).to eq(
+        {
+          2 => nil,
+          3 => nil,
+          4 => 1,
+          5 => 1,
+          6 => 20,
+          7 => 20,
+          8 => nil,
+          9 => nil,
+          10 => nil,
+          11 => nil,
+          12 => nil,
+        },
+      )
+    end
+  end
+
   describe "#batch_preload_tree" do
+    it "preloads surviving reparented replies with a single hydration pass" do
+      SiteSetting.nested_replies_cap_nesting_depth = false
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      withdrawn = create_child(root)
+      surviving = create_child(withdrawn, like_count: 10)
+      direct_child = create_child(root, like_count: 1)
+      grandchild = create_child(surviving)
+
+      withdrawn.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+
+      allow(loader).to receive(:load_posts_for_tree).and_call_original
+
+      tree = loader.batch_preload_tree([root], "top", max_depth: 3)
+
+      expect(loader).to have_received(:load_posts_for_tree).once
+
+      children = tree[:children_map][root.post_number]
+
+      expect(children.map(&:id)).to eq([surviving.id, direct_child.id])
+      expect(children.first.reply_to_post_number).to eq(root.post_number)
+      expect(tree[:children_map][surviving.post_number].map(&:id)).to eq([grandchild.id])
+      expect(tree[:children_map]).not_to have_key(withdrawn.post_number)
+
+      expect(tree[:all_posts].map(&:id)).to contain_exactly(
+        root.id,
+        surviving.id,
+        direct_child.id,
+        grandchild.id,
+      )
+    end
+
+    it "preserves withdrawn-reply reparenting when flattening at the depth cap" do
+      SiteSetting.nested_replies_cap_nesting_depth = true
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      depth_1 = create_child(root)
+      boundary = create_child(depth_1)
+      withdrawn = create_child(boundary)
+      surviving = create_child(withdrawn, like_count: 10)
+      deeper = create_child(surviving, like_count: 5)
+      direct_child = create_child(boundary, like_count: 1)
+
+      withdrawn.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+
+      tree = loader.batch_preload_tree([root], "top", max_depth: 3)
+      lazy_loaded = loader.flat_descendants_scope(boundary.post_number, sort: "top").map(&:id)
+
+      expected_ids = [surviving.id, deeper.id, direct_child.id]
+
+      expect(tree[:children_map][boundary.post_number].map(&:id)).to eq(expected_ids)
+      expect(lazy_loaded).to eq(expected_ids)
+      expect(tree[:children_map]).not_to have_key(surviving.post_number)
+      expect(tree[:all_posts].map(&:id)).not_to include(withdrawn.id)
+    end
+
     it "flattens capped boundary descendants and hydrates tree posts in one query" do
       SiteSetting.nested_replies_cap_nesting_depth = true
       SiteSetting.nested_replies_max_depth = 3

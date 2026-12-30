@@ -53,6 +53,35 @@ RSpec.describe PublishedPagesController do
     end
 
     describe "#show" do
+      it "preserves a published page URL after eligible author withdrawal and recovery" do
+        author = Fabricate(:user, refresh_auto_groups: true)
+        group = Fabricate(:group)
+        group.add(author)
+
+        SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = group.id.to_s
+        SiteSetting.delete_removed_posts_after = 24
+
+        original_content = "Original published content for author withdrawal testing."
+        first_post = create_post(user: author, raw: original_content)
+
+        success, page =
+          PublishedPage.publish!(admin, first_post.topic, "author-withdrawal-test", public: true)
+
+        expect(success).to eq(true)
+
+        get page.path
+        expect(response.status).to eq(200)
+        expect(response.body).to include(original_content)
+
+        PostDestroyer.new(author, first_post.reload).destroy
+        PostDestroyer.new(author, first_post.reload).recover
+
+        get page.path
+        expect(response.status).to eq(200)
+        expect(response.body).to include(original_content)
+        expect(PublishedPage.find_by(id: page.id)).to be_present
+      end
+
       it "records a view" do
         sign_in(user2)
         expect do get published_page.path end.to change(TopicViewItem, :count).by(1)

@@ -43,6 +43,74 @@ RSpec.describe RateLimiter do
       admin_staff_rate_limiter.clear!
     end
 
+    describe "#performed_batch!" do
+      let(:second_limiter) { RateLimiter.new(user, "batch-second-limit", 3, 120) }
+
+      before { second_limiter.clear! }
+
+      it "reserves the complete batch across both limits" do
+        expect(rate_limiter.performed_batch!(2, second_limiter)).to eq(true)
+
+        expect(rate_limiter.remaining).to eq(0)
+        expect(second_limiter.remaining).to eq(1)
+
+        expect { rate_limiter.performed! }.to raise_error(RateLimiter::LimitExceeded)
+        expect { second_limiter.performed! }.not_to raise_error
+      end
+
+      it "does not consume either quota when the second limit rejects the batch" do
+        2.times { second_limiter.performed! }
+
+        expect { rate_limiter.performed_batch!(2, second_limiter) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        )
+
+        expect(rate_limiter.remaining).to eq(2)
+        expect(second_limiter.remaining).to eq(1)
+      end
+
+      it "waits until sufficient entries have expired for the complete batch" do
+        freeze_time
+
+        rate_limiter.performed!
+
+        freeze_time 30.seconds.from_now
+        rate_limiter.performed!
+
+        freeze_time 30.seconds.from_now
+
+        expect { rate_limiter.performed_batch!(2, second_limiter) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        ) { |error| expect(error.available_in).to eq(30) }
+
+        expect(second_limiter.remaining).to eq(3)
+
+        freeze_time 30.seconds.from_now
+
+        expect(rate_limiter.performed_batch!(2, second_limiter)).to eq(true)
+
+        expect(rate_limiter.remaining).to eq(0)
+        expect(second_limiter.remaining).to eq(1)
+      end
+
+      it "preserves the other quota when one configured limit is zero" do
+        zero_limiter = RateLimiter.new(user, "batch-zero-limit", 0, 60)
+
+        expect { rate_limiter.performed_batch!(1, zero_limiter) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        )
+
+        expect(rate_limiter.remaining).to eq(2)
+      end
+
+      it "does not consume quota for a zero-sized reservation" do
+        expect(rate_limiter.performed_batch!(0, second_limiter)).to eq(true)
+
+        expect(rate_limiter.remaining).to eq(2)
+        expect(second_limiter.remaining).to eq(3)
+      end
+    end
+
     context "with aggressive rate limiter" do
       it "can operate correctly and totally stop limiting" do
         freeze_time

@@ -36,6 +36,36 @@ module("Unit | Service | nested-view-cache", function (hooks) {
     assert.strictEqual(cache.get("key1"), null);
   });
 
+  test("removeTopic invalidates only views belonging to the affected topic", function (assert) {
+    const cache = getService(this);
+
+    const affectedKeys = [
+      cache.buildKey(42, {}),
+      cache.buildKey(42, { sort: "new" }),
+      cache.buildKey(42, { sort: "top", post_number: 5, context: 0 }),
+    ];
+
+    const unrelatedKeys = [
+      cache.buildKey(4, {}),
+      cache.buildKey(420, { sort: "top" }),
+      cache.buildKey(43, { context: 2 }),
+    ];
+
+    for (const key of [...affectedKeys, ...unrelatedKeys]) {
+      cache.save(key, { data: key });
+    }
+
+    cache.removeTopic(42);
+
+    for (const key of affectedKeys) {
+      assert.strictEqual(cache.get(key), null, `${key} is invalidated`);
+    }
+
+    for (const key of unrelatedKeys) {
+      assert.strictEqual(cache.get(key).data, key, `${key} is preserved`);
+    }
+  });
+
   test("TTL expiration evicts stale entries on get", function (assert) {
     clock = sinon.useFakeTimers({ now: Date.now(), shouldAdvanceTime: false });
 

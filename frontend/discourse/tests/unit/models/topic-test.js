@@ -2,7 +2,9 @@ import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { IMAGE_VERSION as v } from "pretty-text/emoji/version";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import DiscourseURL from "discourse/lib/url";
 import Bookmark from "discourse/models/bookmark";
 import Category from "discourse/models/category";
 import Topic from "discourse/models/topic";
@@ -310,6 +312,52 @@ module("Unit | Model | topic", function (hooks) {
       "other plugin tracked property is updated via updateFromJson"
     );
   });
+
+  for (const { description, result, opts, redirects } of [
+    {
+      description: "eligible author",
+      result: { can_recover_own_deleted_topic: true },
+      opts: {},
+      redirects: false,
+    },
+    {
+      description: "ordinary author",
+      result: {},
+      opts: {},
+      redirects: true,
+    },
+    {
+      description: "forced deletion",
+      result: { can_recover_own_deleted_topic: true },
+      opts: { force_destroy: true },
+      redirects: true,
+    },
+  ]) {
+    test(`destroy redirects appropriately for ${description}`, async function (assert) {
+      pretender.delete("/t/1234", () => response(200, result));
+
+      const topic = this.store.createRecord("topic", { id: 1234 });
+      const redirect = sinon.stub(DiscourseURL, "redirectTo");
+
+      try {
+        await topic.destroy(
+          {
+            admin: false,
+            staff: false,
+            visibleGroups: [],
+            can_delete_all_posts_and_topics: false,
+          },
+          opts
+        );
+
+        assert.strictEqual(redirect.callCount, redirects ? 1 : 0);
+
+        assert.strictEqual(redirect.calledWith("/"), redirects);
+      } finally {
+        redirect.restore();
+      }
+    });
+  }
 
   test("destroy keeps the server's shape for deleted_at", async function (assert) {
     pretender.delete("/t/1234", () => response(200, {}));

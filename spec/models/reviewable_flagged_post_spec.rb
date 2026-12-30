@@ -42,6 +42,107 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
     end
   end
 
+  describe "immediate author withdrawal and moderation" do
+    fab!(:withdrawal_group, :group)
+    fab!(:author, :user)
+
+    before do
+      withdrawal_group.add(author)
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = withdrawal_group.id.to_s
+      SiteSetting.delete_removed_posts_after = 24
+    end
+
+    it "prevents author recovery when a moderator agrees and keeps a withdrawn reply deleted" do
+      reply = create_post(topic: post.topic, user: author)
+      reviewable = PostActionCreator.spam(user, reply).reviewable
+
+      UserSilencer.silence(author, moderator, post_id: reply.id)
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reviewable.reload).to be_pending
+      expect(Guardian.new(author.reload).can_recover_post?(reply.reload)).to eq(true)
+
+      expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+
+      expect(reviewable.reload).to be_approved
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+      expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(false)
+      expect(Guardian.new(moderator).can_recover_post?(reply)).to eq(true)
+    end
+
+    it "preserves author recovery when a moderator ignores the withdrawn reply's reviewable" do
+      reply = create_post(topic: post.topic, user: author)
+      reviewable = PostActionCreator.spam(user, reply).reviewable
+
+      UserSilencer.silence(author, moderator, post_id: reply.id)
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.perform(moderator, :ignore_and_do_nothing)).to be_success
+
+      expect(reviewable.reload).to be_ignored
+      expect(reply.reload).to be_trashed
+      expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(true)
+    end
+
+    it "clears the author recovery restriction when staff recover a withdrawn reply" do
+      reply = create_post(topic: post.topic, user: author)
+      reviewable = PostActionCreator.spam(user, reply).reviewable
+
+      UserSilencer.silence(author, moderator, post_id: reply.id)
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.perform(moderator, :disagree_and_keep_deleted)).to be_success
+
+      expect(Guardian.new(author.reload).can_recover_post?(reply.reload)).to eq(false)
+
+      PostDestroyer.new(moderator, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[PostDestroyer::AUTHOR_RECOVERY_REVOKED]).to be_nil
+
+      UserSilencer.unsilence(author, moderator)
+
+      PostDestroyer.new(author.reload, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(true)
+
+      PostDestroyer.new(author, reply).recover
+
+      expect(reply.reload).not_to be_trashed
+    end
+
+    it "prevents author recovery after a moderator rejects and keeps a withdrawn reply deleted" do
+      reply = create_post(topic: post.topic, user: author)
+      reviewable = PostActionCreator.spam(user, reply).reviewable
+
+      UserSilencer.silence(author, moderator, post_id: reply.id)
+
+      expect(reviewable.reload).to be_pending
+
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+      expect(reviewable.reload).to be_pending
+
+      author_guardian = Guardian.new(author.reload)
+
+      expect(author_guardian.can_recover_post?(reply)).to eq(true)
+
+      expect(reviewable.perform(moderator, :disagree_and_keep_deleted)).to be_success
+
+      expect(reviewable.reload).to be_rejected
+      expect(reply.reload).to be_trashed
+
+      expect(author_guardian.can_recover_post?(reply)).to eq(false)
+      expect(Guardian.new(moderator).can_recover_post?(reply)).to eq(true)
+    end
+  end
+
   describe "actions" do
     let!(:result) { PostActionCreator.spam(user, post) }
     let(:reviewable) { result.reviewable }

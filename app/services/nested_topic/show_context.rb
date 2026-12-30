@@ -87,6 +87,7 @@ class NestedTopic::ShowContext
         limit: depth_limit,
         exclude_deleted: false,
         stop_at_op: true,
+        posts_source: loader.viewer_posts_source,
       )
     ancestor_post_numbers = ancestor_rows.sort_by { |a| -a.depth }.map(&:post_number)
 

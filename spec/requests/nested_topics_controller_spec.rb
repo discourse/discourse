@@ -757,6 +757,284 @@ RSpec.describe NestedTopicsController, type: :request do
       )
     end
 
+    context "with immediate own-content deletion" do
+      fab!(:withdrawal_author) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:ordinary_reader) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:trusted_peer) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:withdrawal_group, :group)
+
+      before do
+        withdrawal_group.add(withdrawal_author)
+        withdrawal_group.add(trusted_peer)
+        SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups =
+          withdrawal_group.id.to_s
+        SiteSetting.delete_removed_posts_after = 24
+      end
+
+      it "explicitly clears the deleted placeholder after immediate author recovery" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        sign_in(withdrawal_author)
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+        root_json = response.parsed_body["roots"].find { |r| r["id"] == root.id }
+
+        expect(root_json["deleted_post_placeholder"]).to eq(true)
+        expect(root_json["can_view_deleted_content"]).to eq(true)
+        expect(root_json["cooked"]).to eq(root.cooked)
+
+        PostDestroyer.new(withdrawal_author, root).recover
+
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+        root_json = response.parsed_body["roots"].find { |r| r["id"] == root.id }
+
+        expect(root_json["deleted_post_placeholder"]).to eq(false)
+        expect(root_json["can_view_deleted_content"]).to eq(false)
+        expect(root_json["cooked"]).to eq(root.reload.cooked)
+      end
+
+      it "allows eligible authors to view and recover their withdrawn root leaf" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        expect(root.reload.deleted_at).to be_present
+
+        sign_in(withdrawal_author)
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+
+        root_json = response.parsed_body["roots"].find { |r| r["id"] == root.id }
+
+        expect(root_json).to be_present
+        expect(root_json["cooked"]).to eq(root.cooked)
+        expect(root_json["can_recover"]).to eq(true)
+      end
+
+      it "preserves withdrawn root content and recovery controls for its author when children exist" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+        child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: root.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        expect(root.reload.deleted_at).to be_present
+
+        sign_in(withdrawal_author)
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+
+        root_json = response.parsed_body["roots"].find { |r| r["id"] == root.id }
+
+        expect(root_json).to be_present
+        expect(root_json["cooked"]).to eq(root.cooked)
+        expect(root_json["can_recover"]).to eq(true)
+        expect(root_json["children"].map { |c| c["id"] }).to include(child.id)
+      end
+
+      it "hides withdrawn roots from ordinary readers while preserving their surviving children" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+        child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: root.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        expect(root.reload.deleted_at).to be_present
+
+        sign_in(ordinary_reader)
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+
+        root_ids = response.parsed_body["roots"].map { |r| r["id"] }
+
+        expect(root_ids).not_to include(root.id)
+        expect(root_ids).to include(child.id)
+      end
+
+      it "preserves descendants through consecutive withdrawn ancestors" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+        child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: withdrawal_author,
+            reply_to_post_number: root.post_number,
+          )
+        survivor =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: child.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, child).destroy
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        sign_in(ordinary_reader)
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["roots"].map { |r| r["id"] }).to contain_exactly(survivor.id)
+        expect(survivor.reload.reply_to_post_number).to eq(child.post_number)
+      end
+
+      it "preserves descendants when loading children of a visible parent" do
+        root = Fabricate(:post, topic: topic, user: ordinary_reader, reply_to_post_number: nil)
+        withdrawn =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: withdrawal_author,
+            reply_to_post_number: root.post_number,
+          )
+        survivor =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: withdrawn.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, withdrawn).destroy
+
+        sign_in(ordinary_reader)
+        get children_url(topic, root.post_number)
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["children"].map { |c| c["id"] }).to contain_exactly(survivor.id)
+      end
+
+      it "preserves visible ancestors during direct context navigation" do
+        root = Fabricate(:post, topic: topic, user: ordinary_reader, reply_to_post_number: nil)
+        withdrawn =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: withdrawal_author,
+            reply_to_post_number: root.post_number,
+          )
+        child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: withdrawn.post_number,
+          )
+        grandchild =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: child.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, withdrawn).destroy
+
+        sign_in(ordinary_reader)
+        get context_url(topic, grandchild.post_number, context: 2)
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["ancestor_chain"].map { |a| a["id"] }).to eq(
+          [root.id, child.id],
+        )
+        expect(response.parsed_body["target_post"]["id"]).to eq(grandchild.id)
+      end
+
+      it "restores the original nested relationships when the author recovers a withdrawn root" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+        child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: root.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        sign_in(ordinary_reader)
+        get show_url(topic)
+
+        expect(response.parsed_body["roots"].map { |r| r["id"] }).to contain_exactly(child.id)
+
+        PostDestroyer.new(withdrawal_author, root).recover
+
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+
+        roots = response.parsed_body["roots"]
+
+        expect(roots.map { |r| r["id"] }).to contain_exactly(root.id)
+        expect(roots.first["children"].map { |c| c["id"] }).to contain_exactly(child.id)
+      end
+
+      it "keeps withdrawn content hidden when the permission setting is cleared" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+        child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: root.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = ""
+
+        sign_in(withdrawal_author)
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["roots"].map { |r| r["id"] }).to contain_exactly(child.id)
+      end
+
+      it "does not expose another author's withdrawn root to trusted peers" do
+        root = Fabricate(:post, topic: topic, user: withdrawal_author, reply_to_post_number: nil)
+        child =
+          Fabricate(
+            :post,
+            topic: topic,
+            user: ordinary_reader,
+            reply_to_post_number: root.post_number,
+          )
+
+        PostDestroyer.new(withdrawal_author, root).destroy
+
+        expect(root.reload.deleted_at).to be_present
+
+        sign_in(trusted_peer)
+        get show_url(topic)
+
+        expect(response.status).to eq(200)
+
+        root_ids = response.parsed_body["roots"].map { |r| r["id"] }
+
+        expect(root_ids).not_to include(root.id)
+        expect(root_ids).to include(child.id)
+      end
+    end
+
     describe "deleted post placeholders" do
       it "hides a deleted root leaf while preserving topic and OP metadata for non-staff" do
         root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)

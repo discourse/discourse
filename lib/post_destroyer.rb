@@ -6,6 +6,8 @@
 #
 class PostDestroyer
   TOPIC_CLOSED_BY_AUTHOR_DELETION = "topic_closed_by_author_deletion"
+  IMMEDIATELY_WITHDRAWN = "immediately_withdrawn_by_author"
+  AUTHOR_RECOVERY_REVOKED = "author_recovery_revoked"
 
   def self.destroy_old_hidden_posts
     Post
@@ -80,16 +82,25 @@ class PostDestroyer
     end
   end
 
+  def immediate_author_withdrawal?
+    !permanent? && !@post.trashed? && !@post.user_deleted? && !can_moderate_this_topic? &&
+      !post_is_reviewable? && can_immediately_delete_own_content?
+  end
+
   def destroy
     delete_removed_posts_after =
       @opts[:delete_removed_posts_after] || SiteSetting.delete_removed_posts_after
 
     should_reset_bumped_at = @post.is_last_reply? && !@post.whisper?
 
+    immediate_withdrawal_requested = immediate_author_withdrawal?
+
     if delete_removed_posts_after < 1 || post_is_reviewable? || can_moderate_this_topic? ||
-         permanent?
-      perform_delete
+         immediate_withdrawal_requested || permanent?
+      return unless perform_delete(immediate_withdrawal_requested: immediate_withdrawal_requested)
     elsif @user.id == @post.user_id
+      return if @post.user_deleted?
+
       mark_for_deletion(delete_removed_posts_after)
     end
 
@@ -123,16 +134,30 @@ class PostDestroyer
   end
 
   def recover
-    staff_recovery = (post_is_reviewable? || can_moderate_this_topic?) && @post.deleted_at.present?
-    user_recovery = !staff_recovery && (@user.staff? || @user.id == @post.user_id)
+    if @post.trashed?
+      recovered =
+        Post.transaction do
+          # Reload in place to invalidate cached fields and preserve object identity.
+          @post.reload(lock: true)
+          @post.set_preloaded_custom_fields(nil)
+          @topic.reload
+          @post.topic = @topic
 
-    staff_recovered if staff_recovery
-    user_recovered if user_recovery
+          if @post.trashed?
+            restore_post_state
+            true
+          else
+            false
+          end
+        end
 
-    @topic.update_column(:user_id, Discourse::SYSTEM_USER_ID) if !@topic.user_id
-    if (staff_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
-      @topic.recover!(@user)
+      return unless recovered
+    else
+      # Delayed author recovery revises the post and must not run inside
+      # the soft-deletion recovery transaction.
+      restore_post_state
     end
+
     @topic.update_statistics!
     Topic.publish_stats_to_clients!(@topic.id, :recovered)
 
@@ -164,6 +189,11 @@ class PostDestroyer
   end
 
   def staff_recovered
+    immediately_withdrawn = @post.custom_fields.delete(IMMEDIATELY_WITHDRAWN)
+    recovery_revoked = @post.custom_fields.delete(AUTHOR_RECOVERY_REVOKED)
+
+    @post.save_custom_fields if immediately_withdrawn || recovery_revoked
+
     new_post_attrs = { user_deleted: false }
     new_post_attrs[:user_id] = Discourse::SYSTEM_USER_ID if !@post.user_id
     @post.update_columns(new_post_attrs)
@@ -188,14 +218,19 @@ class PostDestroyer
     end
 
     # skip also publishing topic stats because they weren't updated yet
-    @post.publish_change_to_clients! :recovered, { skip_topic_stats: true }
-    TopicTrackingState.publish_recover(@post.topic) if @post.topic && @post.is_first_post?
+    change_options = { skip_topic_stats: true }
+    change_options[:immediately_withdrawn] = true if immediately_withdrawn
+    DB.after_commit do
+      @post.publish_change_to_clients!(:recovered, change_options)
+      TopicTrackingState.publish_recover(@post.topic) if @post.topic && @post.is_first_post?
+    end
   end
 
   # When a post is properly deleted. Well, it's still soft deleted, but it will no longer
   # show up in the topic
   # Permanent option allows to hard delete.
-  def perform_delete
+  def perform_delete(immediate_withdrawal_requested: immediate_author_withdrawal?)
+    immediately_withdrawn = false
     # All posts in the topic must be force deleted if the first is force
     # deleted (except @post which is destroyed by current instance).
     if @topic && @post.is_first_post? && permanent?
@@ -204,67 +239,112 @@ class PostDestroyer
       end
     end
 
-    Post.transaction do
-      permanent? ? @post.destroy! : @post.trash!(@user)
-      if @post.topic
-        make_previous_post_the_last_one
-        mark_topic_changed
-        clear_user_posted_flag
-      end
+    deleted =
+      Post.transaction do
+        if immediate_withdrawal_requested ||
+             (
+               !permanent? && @user.id == @post.user_id && !can_moderate_this_topic? &&
+                 !post_is_reviewable?
+             )
+          @post.reload(lock: true)
+          @post.set_preloaded_custom_fields(nil)
 
-      trash_public_post_actions
-      trash_revisions
-      trash_user_actions
-      remove_associated_replies
-      remove_associated_notifications
+          next false if @post.trashed?
+        end
 
-      if @user.id != @post.user_id && !@opts[:skip_staff_log]
-        logger = StaffActionLogger.new(@user)
+        if immediate_withdrawal_requested
+          # Abort if the post has moved since the original eligibility check.
+          next false unless @topic&.id == @post.topic_id
 
-        if @post.topic && @post.is_first_post?
-          logger.log_topic_delete_recover(
-            @post.topic,
-            permanent? ? "delete_topic_permanently" : "delete_topic",
-            @opts.slice(:context, :reviewable_id),
-          )
+          @topic.reload(lock: true)
+          @post.topic = @topic
+
+          next false unless immediate_author_withdrawal?
+
+          immediately_withdrawn = true
+          @post.custom_fields[IMMEDIATELY_WITHDRAWN] = true
+          @post.save_custom_fields
+        end
+
+        if permanent?
+          @post.destroy!
+        elsif immediately_withdrawn
+          @post.trash!(@user, preserve_custom_notice: true)
         else
-          logger.log_post_deletion(
-            @post,
-            **@opts.slice(:context, :reviewable_id),
-            permanent: permanent?,
-          )
+          @post.trash!(@user)
         end
-      end
-
-      if @topic && @post.is_first_post?
-        permanent? ? @topic.destroy! : @topic.trash!(@user)
-        PublishedPage.unpublish!(@user, @topic) if @topic.published_page
-      end
-
-      TopicLink.where(link_post_id: @post.id).destroy_all
-      update_associated_category_latest_topic
-      update_user_counts if !permanent?
-      TopicUser.update_post_action_cache(post_id: @post.id)
-
-      if permanent?
-        if @post.topic && @post.is_first_post?
-          UserHistory.where(topic_id: @post.topic.id).update_all(details: "(permanently deleted)")
+        if @post.topic
+          make_previous_post_the_last_one
+          mark_topic_changed
+          clear_user_posted_flag
         end
-        UserHistory.where(post_id: @post.id).update_all(details: "(permanently deleted)")
+
+        trash_public_post_actions
+        trash_revisions
+        trash_user_actions
+        remove_associated_replies
+        remove_associated_notifications unless immediately_withdrawn
+
+        if @user.id != @post.user_id && !@opts[:skip_staff_log]
+          logger = StaffActionLogger.new(@user)
+
+          if @post.topic && @post.is_first_post?
+            logger.log_topic_delete_recover(
+              @post.topic,
+              permanent? ? "delete_topic_permanently" : "delete_topic",
+              @opts.slice(:context, :reviewable_id),
+            )
+          else
+            logger.log_post_deletion(
+              @post,
+              **@opts.slice(:context, :reviewable_id),
+              permanent: permanent?,
+            )
+          end
+        end
+
+        if @topic && @post.is_first_post?
+          permanent? ? @topic.destroy! : @topic.trash!(@user)
+          PublishedPage.unpublish!(@user, @topic) if @topic.published_page
+        end
+
+        # Preserve incoming links and click history during reversible author withdrawal.
+        TopicLink.where(link_post_id: @post.id).destroy_all unless immediately_withdrawn
+        update_associated_category_latest_topic
+        update_user_counts if !permanent?
+        TopicUser.update_post_action_cache(post_id: @post.id)
+
+        if permanent?
+          if @post.topic && @post.is_first_post?
+            UserHistory.where(topic_id: @post.topic.id).update_all(details: "(permanently deleted)")
+          end
+          UserHistory.where(post_id: @post.id).update_all(details: "(permanently deleted)")
+        end
+
+        DB.after_commit do
+          Topic.reset_highest(@post.topic_id)
+
+          handle_reviewable_after_deletion
+        end
+
+        true
       end
 
-      DB.after_commit do
-        Topic.reset_highest(@post.topic_id)
-
-        handle_reviewable_after_deletion
-      end
-    end
+    return false unless deleted
 
     feature_users_in_the_topic if @post.topic
-    @post.publish_change_to_clients!(permanent? ? :destroyed : :deleted) if @post.topic
+    if @post.topic
+      if immediately_withdrawn
+        DB.after_commit { @post.publish_change_to_clients!(:deleted, immediately_withdrawn: true) }
+      else
+        @post.publish_change_to_clients!(permanent? ? :destroyed : :deleted)
+      end
+    end
     if @post.topic && @post.post_number == 1
       TopicTrackingState.send(permanent? ? :publish_destroy : :publish_delete, @post.topic)
     end
+
+    true
   end
 
   def permanent?
@@ -338,8 +418,76 @@ class PostDestroyer
 
   private
 
+  def restore_post_state
+    staff_recovery = (post_is_reviewable? || can_moderate_this_topic?) && @post.deleted_at.present?
+    own_soft_delete_recovery = !staff_recovery && guardian.can_recover_own_soft_deleted_post?(@post)
+
+    soft_delete_recovery = staff_recovery || own_soft_delete_recovery
+
+    withdrawn_public_action_ids =
+      if soft_delete_recovery && @post.custom_fields[IMMEDIATELY_WITHDRAWN]
+        @post.custom_fields["deleted_public_actions"]
+      end
+
+    if @post.trashed? && @user.id == @post.user_id && @post.deleted_by_id == @user.id &&
+         !soft_delete_recovery &&
+         (
+           @post.custom_fields[IMMEDIATELY_WITHDRAWN] ||
+             @post.custom_fields[AUTHOR_RECOVERY_REVOKED]
+         )
+      raise Discourse::InvalidAccess
+    end
+
+    user_recovery = !soft_delete_recovery && (@user.staff? || @user.id == @post.user_id)
+
+    author_deleted_at =
+      if own_soft_delete_recovery ||
+           (
+             staff_recovery && @post.deleted_by_id == @post.user_id &&
+               @post.custom_fields[IMMEDIATELY_WITHDRAWN]
+           )
+        @post.deleted_at
+      end
+
+    staff_recovered if soft_delete_recovery
+    restore_reviewables_for_author_recovery(author_deleted_at) if author_deleted_at
+    user_recovered if user_recovery
+
+    @topic.update_column(:user_id, Discourse::SYSTEM_USER_ID) if !@topic.user_id
+    if (soft_delete_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
+      @topic.recover!(@user)
+    end
+
+    if withdrawn_public_action_ids.present?
+      PostAction
+        .where(
+          post_id: @post.id,
+          id: withdrawn_public_action_ids,
+          post_action_type_id: PostActionType.types[:like],
+        )
+        .find_each { |post_action| UserActionManager.post_action_created(post_action) }
+    end
+  end
+
   def guardian
     @guardian ||= Guardian.new(@user)
+  end
+
+  def can_immediately_delete_own_content?
+    return false unless @user.id == @post.user_id && guardian.in_own_content_deletion_group?
+    return false unless guardian.can_delete_post_or_topic?(@post)
+
+    # Preserve ordinary delayed topic deletion when immediate withdrawal is disabled.
+    return false if SiteSetting.max_post_deletions_per_minute < 1
+    return false if SiteSetting.max_post_deletions_per_day < 1
+
+    # Preserve the published page and its URL during reversible author deletion.
+    return false if @post.is_first_post? && @topic&.published_page
+
+    # Keep topics accessible to pending scheduled topic actions.
+    return false if @post.is_first_post? && @topic&.topic_timers&.exists?(deleted_at: nil)
+
+    true
   end
 
   def can_moderate_this_topic?
@@ -530,7 +678,10 @@ class PostDestroyer
 
     if post_ids.present?
       PostReply.where(reply_post_id: @post.id).delete_all
-      Post.where(id: post_ids).each { |p| p.update_column :reply_count, p.replies.count }
+      Post
+        .with_deleted
+        .where(id: post_ids)
+        .each { |p| p.update_column :reply_count, p.replies.count }
     end
   end
 
@@ -645,10 +796,14 @@ class PostDestroyer
           )
       next if restored_scores.zero?
 
-      reviewable.reviewable_notes.create!(
-        user: Discourse.system_user,
-        content: I18n.t("reviewables.post_restored_by_author"),
-      )
+      note =
+        if @user.id == @post.user_id
+          I18n.t("reviewables.post_restored_by_author")
+        else
+          I18n.t("reviewables.post_restored_after_author_withdrawal")
+        end
+
+      reviewable.reviewable_notes.create!(user: Discourse.system_user, content: note)
 
       reviewable.transition_to(:pending, Discourse.system_user)
     end

@@ -817,14 +817,27 @@ class TopicsController < ApplicationController
       guardian.ensure_can_delete!(topic)
     end
 
-    PostDestroyer.new(
-      current_user,
-      topic.ordered_posts.with_deleted.first,
-      context: params[:context].presence || I18n.t("staff_action_logs.api_post_delete"),
-      force_destroy: force_destroy,
-    ).destroy
+    first_post = topic.ordered_posts.with_deleted.first
 
-    render body: nil
+    destroyer =
+      PostDestroyer.new(
+        current_user,
+        first_post,
+        context: params[:context].presence || I18n.t("staff_action_logs.api_post_delete"),
+        force_destroy: force_destroy,
+      )
+
+    rate_limit_post_deletion(first_post) if destroyer.immediate_author_withdrawal?
+
+    destroyer.destroy
+
+    if !force_destroy && guardian.in_own_content_deletion_group? &&
+         guardian.can_see_own_soft_deleted_topic?(topic.reload) &&
+         guardian.can_recover_topic?(topic)
+      render json: { can_recover_own_deleted_topic: true }
+    else
+      render body: nil
+    end
   rescue Discourse::InvalidAccess
     render_json_error I18n.t("delete_topic_failed")
   end
