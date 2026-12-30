@@ -36,9 +36,16 @@ module DiscourseAi
           }
         end
 
+        def self.automation_context?(context)
+          return false if !context
+
+          context.feature_context.key?(:automation_id) ||
+            %w[llm_triage llm_tagger ai_report ai_tool_action].include?(context.feature_name)
+        end
+
         def self.available_for_context?(context)
           return false if !super || !context&.user&.guardian&.can_see_review_queue?
-          return true if context.reviewable_id.present?
+          return true if context.reviewable_id.present? || automation_context?(context)
 
           conversational = context.topic_id.present? || context.channel_id.present?
           !conversational || !!context.private_conversation_for_tools?
@@ -57,7 +64,7 @@ module DiscourseAi
             )
           end
 
-          if context&.reviewable_id.blank? &&
+          if context&.reviewable_id.blank? && !self.class.automation_context?(context) &&
                (context&.topic_id.present? || context&.channel_id.present?) &&
                !McpAppSetup.private_conversation?(context)
             return(
@@ -85,6 +92,8 @@ module DiscourseAi
               exclude_types: [ReviewableAiToolAction.sti_name],
               decision_automation:,
               note: reason,
+              enforce_claim: !self.class.automation_context?(context),
+              send_rejection_email: false,
             )
 
           {
@@ -110,10 +119,7 @@ module DiscourseAi
 
         def decision_automation
           return :partial if context.reviewable_id
-          if context.feature_context.key?(:automation_id) ||
-               %w[llm_triage llm_tagger ai_report ai_tool_action].include?(context.feature_name)
-            return :full
-          end
+          return :full if self.class.automation_context?(context)
           :partial if context.feature_name == "bot" && (context.post_id || context.message_id)
         end
       end

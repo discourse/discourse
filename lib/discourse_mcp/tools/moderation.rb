@@ -573,7 +573,9 @@ module DiscourseMcp
         private_messages: true,
         exclude_types: [],
         decision_automation: nil,
-        note: nil
+        note: nil,
+        enforce_claim: true,
+        send_rejection_email: true
       )
         ModerationSupport.ensure_queue_access!(guardian)
         if require_confirmation && arguments["confirm"] != true
@@ -588,12 +590,21 @@ module DiscourseMcp
         if !private_messages && ModerationSupport.topic_of(reviewable)&.private_message?
           raise ToolError, I18n.t("mcp.errors.reviewable_not_found")
         end
-        ModerationSupport.ensure_claim_allows_action!(reviewable, guardian.user)
+        ModerationSupport.ensure_claim_allows_action!(reviewable, guardian.user) if enforce_claim
         action = ModerationSupport.find_action!(reviewable, guardian, arguments.fetch("action_id"))
         if arguments.key?("expected_version") && arguments["expected_version"] != reviewable.version
           raise ToolError, I18n.t("mcp.errors.reviewable_conflict")
         end
         additional_fields = arguments.fetch("additional_fields", {})
+        if note.present? && action.require_reject_reason &&
+             additional_fields["reject_reason"].blank?
+          additional_fields = additional_fields.merge("reject_reason" => note)
+        end
+        if !send_rejection_email && reviewable.is_a?(ReviewableUser) &&
+             %w[delete_user delete_user_block].include?(action.server_action.to_s) &&
+             !additional_fields.key?("send_email")
+          additional_fields = additional_fields.merge("send_email" => false)
+        end
         action_arguments =
           ModerationSupport.action_arguments(reviewable, action, additional_fields).merge(
             version: reviewable.version,
@@ -602,7 +613,7 @@ module DiscourseMcp
         action_arguments[:decision_automation] = decision_automation if decision_automation
 
         result =
-          Reviewable.transaction(requires_new: true) do
+          reviewable.perform(actor, action.server_action.to_sym, action_arguments) do
             if note.present?
               reviewable_note = reviewable.reviewable_notes.build(user: actor, content: note)
               if !reviewable_note.save
@@ -611,16 +622,12 @@ module DiscourseMcp
                         I18n.t("mcp.errors.reviewable_action_failed")
               end
             end
-
-            perform_result =
-              reviewable.perform(actor, action.server_action.to_sym, action_arguments)
-            if !perform_result.success?
-              raise ToolError,
-                    perform_result.errors&.full_messages&.join(", ").presence ||
-                      I18n.t("mcp.errors.reviewable_action_failed")
-            end
-            perform_result
           end
+        if !result.success?
+          raise ToolError,
+                result.errors&.full_messages&.join(", ").presence ||
+                  I18n.t("mcp.errors.reviewable_action_failed")
+        end
 
         serialized =
           ReviewablePerformResultSerializer.new(result, root: false, scope: guardian).as_json
