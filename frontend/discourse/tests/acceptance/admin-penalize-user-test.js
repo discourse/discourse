@@ -1,4 +1,4 @@
-import { click, fillIn, findAll, visit } from "@ember/test-helpers";
+import { click, fillIn, findAll, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { FORMAT, timeShortcuts } from "discourse/lib/time-shortcut";
 import {
@@ -9,6 +9,13 @@ import {
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
+
+// The page's breadcrumbs unregister in a timer, which would never run once the
+// clock is back from the future
+async function restoreClock(clock) {
+  await settled();
+  clock.restore();
+}
 
 acceptance("Admin - Suspend User", function (needs) {
   needs.user();
@@ -105,9 +112,7 @@ acceptance("Admin - Suspend User - timeframe choosing", function (needs) {
     clock = fakeTime("2100-05-03T08:00:00", timezone, true); // Monday morning
   });
 
-  needs.hooks.afterEach(() => {
-    clock.restore();
-  });
+  needs.hooks.afterEach(() => restoreClock(clock));
 
   test("shows correct timeframe options", async function (assert) {
     await visit("/admin/users/1234/regular");
@@ -147,9 +152,7 @@ acceptance("Admin - Silence User", function (needs) {
     clock = fakeTime("2100-05-03T08:00:00", timezone, true); // Monday morning
   });
 
-  needs.hooks.afterEach(() => {
-    clock.restore();
-  });
+  needs.hooks.afterEach(() => restoreClock(clock));
 
   test("shows correct timeframe options", async function (assert) {
     await visit("/admin/users/1234/regular");
@@ -201,9 +204,7 @@ acceptance("Admin - Suspend User - new select controls", function (needs) {
     clock = fakeTime("2100-05-03T08:00:00", timezone, true); // Monday morning
   });
 
-  needs.hooks.afterEach(() => {
-    clock.restore();
-  });
+  needs.hooks.afterEach(() => restoreClock(clock));
 
   test("suspends until the picked timeframe", async function (assert) {
     await visit("/admin/users/1234/regular");
