@@ -31,11 +31,13 @@
     }
 
     .sidebar-section-content {
-      padding-inline-start: var(--space-3);
       margin-block: var(--space-half) var(--space-2);
     }
 
     .sidebar-section-link {
+      padding-inline-start: calc(
+        var(--d-sidebar-row-horizontal-padding) + var(--space-3)
+      );
       font-size: var(--font-down-1-rem);
     }
   }
@@ -58,11 +60,6 @@
       &:hover {
         background: var(--d-sidebar-highlight-background);
       }
-    }
-
-    &[aria-expanded="true"],
-    &.active {
-      font-weight: var(--d-sidebar-active-font-weight);
     }
 
     &.active {
