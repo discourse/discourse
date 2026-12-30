@@ -26,6 +26,7 @@ module Live
                :video_enabled,
                :video_allowed,
                :screen_share_allowed,
+               :ingress_allowed,
                :chat_channel_id,
                :chat_idle_minutes,
                :chat_available,
@@ -136,6 +137,14 @@ module Live
     end
 
     def include_screen_share_allowed?
+      scope.user.present?
+    end
+
+    def ingress_allowed
+      scope.eligible_to_use_live_ingress?(object)
+    end
+
+    def include_ingress_allowed?
       scope.user.present?
     end
 

@@ -52,7 +52,7 @@ plugins:
   live_direct_calls_allowed_groups:
     type: group_list
     list_type: compact
-    default: ""
+    default: "3" # auto group staff
     allow_any: false
     refresh: true
     disallowed_groups: "0|4"
@@ -143,6 +143,27 @@ plugins:
     default: ""
     regex: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
     validator: "LiveLivekitRecordingS3BucketValidator"
+  live_livekit_ingress_enabled:
+    default: false
+    client: true
+  live_livekit_ingress_allowed_groups:
+    type: group_list
+    list_type: compact
+    default: ""
+    allow_any: false
+    refresh: true
+    disallowed_groups: "0|4"
+    depends_on:
+      - live_livekit_ingress_enabled
+  live_livekit_ingress_mode:
+    type: enum
+    default: "whip_passthrough"
+    choices:
+      - whip_passthrough
+      - whip_transcoded
+      - rtmp
+    depends_on:
+      - live_livekit_ingress_enabled
   live_video_allowed_groups:
     type: group_list
     list_type: compact
@@ -164,7 +185,7 @@ plugins:
   live_local_recording_allowed_groups:
     type: group_list
     list_type: compact
-    default: ""
+    default: "5" # auto group logged_in_users
     allow_any: false
     refresh: true
     disallowed_groups: "0|4"
@@ -179,7 +200,7 @@ plugins:
     default: true
     client: true
   live_subtitles_enabled:
-    default: false
+    default: true
     client: true
   live_stt_model_base_url:
     default: ""

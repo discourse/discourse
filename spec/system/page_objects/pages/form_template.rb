@@ -107,6 +107,10 @@ module PageObjects
         find(".admin-form-template-validation-options-modal").present?
       end
 
+      def has_header_title?(name)
+        has_css?(".form-templates__edit-header .d-page-header__title", exact_text: name)
+      end
+
       def has_name_value?(name)
         find(".form-templates__form-name-input").value == name
       end

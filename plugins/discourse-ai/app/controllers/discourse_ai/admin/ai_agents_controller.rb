@@ -78,7 +78,7 @@ module DiscourseAi
                    settings: {
                      rag_images_enabled: SiteSetting.ai_rag_images_enabled,
                      tool_discovery: {
-                       minimum_tools: DiscourseAi::Agents::ToolDiscovery::MINIMUM_SELECTED_TOOLS,
+                       minimum_tokens: SiteSetting.ai_tool_discovery_min_tokens,
                        token_count:
                          DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(
                            DiscourseAi::Agents::Tools::ToolDiscovery.signature.to_json,
@@ -694,7 +694,6 @@ module DiscourseAi
             :temperature,
             :thinking_effort,
             :default_llm_id,
-            :user_id,
             :vision_enabled,
             :vision_max_pixels,
             :rag_chunk_tokens,

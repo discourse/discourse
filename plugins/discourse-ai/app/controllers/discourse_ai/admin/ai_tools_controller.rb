@@ -138,10 +138,13 @@ module DiscourseAi
         context = DiscourseAi::Agents::BotContext.new(user: current_user, guardian: guardian)
         output =
           begin
-            tool.runner(arguments, llm:, bot_user: current_user, context:).invoke
+            runner = tool.runner(arguments, llm:, bot_user: current_user, context:)
+            runner.invoke
           rescue StandardError => error
             Rails.logger.warn("Custom AI tool run failed (tool_id=#{tool.id}, #{error.class})")
             return render_json_error(I18n.t("discourse_ai.tools.api_run_failed"))
+          ensure
+            runner&.dispose
           end
         if output.is_a?(Hash) && output[:error].present?
           render_json_error(I18n.t("discourse_ai.tools.api_run_failed"))
@@ -184,6 +187,8 @@ module DiscourseAi
         render_json_error e.message, status: 400
       rescue => e
         render_json_error "Error executing the tool: #{e.message}", status: 400
+      ensure
+        runner&.dispose
       end
 
       private

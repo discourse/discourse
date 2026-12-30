@@ -11,6 +11,7 @@ import {
   propertySelectNoneKey,
 } from "../../../lib/workflows/property-engine.js";
 import ExpressionWrapper from "./expression-wrapper.gjs";
+import OptionsSelect from "./options-select.gjs";
 
 export class DynamicOptionsMultiSelect extends MultiSelect {
   search(filter) {
@@ -41,6 +42,7 @@ function optionName(option, nameProperty) {
 }
 
 export default class MultiComboBox extends Component {
+  @service siteSettings;
   @service workflowsNodeTypes;
 
   @tracked selectedOptions = [];
@@ -73,6 +75,16 @@ export default class MultiComboBox extends Component {
     return Array.isArray(dependencies)
       ? dependencies.length > 0
       : Boolean(dependencies);
+  }
+
+  /** The parameters the remote options depend on, so a change to one asks again. */
+  get optionDependencies() {
+    const parameters = this.args.nodeParameters || this.args.configuration;
+    return Object.fromEntries(
+      makeArray(this.args.schema?.type_options?.load_options_depends_on).map(
+        (name) => [name, parameters?.[name]]
+      )
+    );
   }
 
   get usesRemoteOptions() {
@@ -211,15 +223,30 @@ export default class MultiComboBox extends Component {
       @session={{@session}}
       @supportsExpression={{@supportsExpression}}
     >
-      <DynamicOptionsMultiSelect
-        @content={{this.contentOptions}}
-        @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-        @nameProperty="name"
-        @onChange={{this.handleChange}}
-        @options={{hash filterable=this.filterable none=this.none}}
-        @value={{this.value}}
-        @valueProperty="id"
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <OptionsSelect
+          @field={{@field}}
+          @fixed={{not this.methodName}}
+          @load={{if this.usesRemoteOptions this.loadRemoteOptions}}
+          @loadContext={{this.optionDependencies}}
+          @multiple={{true}}
+          @none={{this.none}}
+          @onChange={{this.handleChange}}
+          @options={{this.options}}
+          @value={{this.value}}
+        />
+      {{else}}
+        <DynamicOptionsMultiSelect
+          @content={{this.contentOptions}}
+          @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
+          @nameProperty="name"
+          @onChange={{this.handleChange}}
+          @options={{hash filterable=this.filterable none=this.none}}
+          @value={{this.value}}
+          @valueProperty="id"
+        />
+      {{/if}}
     </ExpressionWrapper>
   </template>
 }

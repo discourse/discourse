@@ -1,5 +1,6 @@
 import { cached } from "@glimmer/tracking";
 import { service } from "@ember/service";
+import { ajax } from "discourse/lib/ajax";
 import { replaceIcon } from "discourse/lib/icon-library";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { emojiUrlFor } from "discourse/lib/text";
@@ -11,6 +12,49 @@ import ReactionsActionButton from "../components/discourse-reactions-actions-but
 import ReactionsActionSummary from "../components/discourse-reactions-actions-summary.gjs";
 
 replaceIcon("notification.reaction", "bell");
+
+const REACTION_FIELDS = [
+  "reactions",
+  "reaction_users_count",
+  "current_user_reaction",
+  "current_user_used_main_reaction",
+];
+
+function findLoadedPost(controller, data) {
+  const post = controller.shouldRenderNestedView
+    ? controller.nestedController?.postRegistry.get(data.post_number)
+    : controller.model?.postStream?.findLoadedPost(data.id);
+
+  return post?.id === data.id ? post : null;
+}
+
+async function refetchReactions(post) {
+  try {
+    const result = await ajax(`/posts/${post.id}.json`);
+    REACTION_FIELDS.forEach((field) => (post[field] = result[field]));
+  } catch {
+    // The post may no longer be visible.
+  }
+}
+
+function applyReactionsChanged(controller, data, currentUser) {
+  const post = findLoadedPost(controller, data);
+  if (!post) {
+    return;
+  }
+
+  // The broadcast counts include everyone, and the actor's own state is per user.
+  if (
+    currentUser &&
+    (currentUser.id === data.acting_user_id ||
+      currentUser.ignored_users?.length)
+  ) {
+    return refetchReactions(post);
+  }
+
+  post.reactions = data.reactions;
+  post.reaction_users_count = data.reaction_users_count;
+}
 
 function initializeDiscourseReactions(api) {
   customizePostMenu(api);
@@ -55,6 +99,12 @@ function initializeDiscourseReactions(api) {
     "reaction_users_count",
     "current_user_reaction",
     "reactions"
+  );
+
+  api.registerCustomPostMessageCallback(
+    "reactions_changed",
+    (controller, data) =>
+      applyReactionsChanged(controller, data, api.getCurrentUser())
   );
 
   api.modifyClass(

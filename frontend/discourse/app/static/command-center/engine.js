@@ -19,10 +19,12 @@ import {
 } from "discourse/static/command-center/providers/admin-provider";
 import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
 import {
+  awaitAbortable,
   entitySearchProvider,
   fullTextSearchProvider,
 } from "discourse/static/command-center/providers/search-provider";
 import {
+  normalizeUrl,
   sanitizeCommandUrl,
   sanitizeHexColor,
   sanitizeImageUrl,
@@ -136,19 +138,6 @@ function resolveQueryScope(trimmedQuery, explicitScope) {
   return null;
 }
 
-function normalizeUrl(url) {
-  if (!url) {
-    return null;
-  }
-
-  const trimmed = url.trim();
-  if (trimmed === "/") {
-    return "/";
-  }
-
-  return trimmed.replace(/\/+$/, "");
-}
-
 function recentsStoreKey(currentUser) {
   const siteScope = getURL("/") || "/";
   const userScope = currentUser?.id ? `u:${currentUser.id}` : "anon";
@@ -159,45 +148,66 @@ function readRecentsStore(keyValueStore, currentUser) {
   return keyValueStore?.getObject(recentsStoreKey(currentUser)) || {};
 }
 
-function sanitizePrefixFields(item) {
-  if (
-    item.prefixType == null &&
-    item.prefixValue == null &&
-    item.prefixColor == null &&
-    item.prefixBadge == null &&
-    item.prefixActive == null
-  ) {
+function sanitizeBadgeFields(item) {
+  if (item.badgeCount == null && item.badgeHighlight == null) {
     return item;
   }
 
-  const safeColor = sanitizeHexColor(item.prefixColor) || undefined;
-  const safeBadge =
-    typeof item.prefixBadge === "string" && item.prefixBadge.trim()
-      ? item.prefixBadge.trim()
+  const safeBadgeCount =
+    typeof item.badgeCount === "number" &&
+    Number.isFinite(item.badgeCount) &&
+    item.badgeCount >= 1
+      ? Math.floor(item.badgeCount)
       : undefined;
-  const safeActive = item.prefixActive ? true : undefined;
+
+  return {
+    ...item,
+    badgeCount: safeBadgeCount,
+    badgeHighlight: safeBadgeCount && item.badgeHighlight ? true : undefined,
+  };
+}
+
+function sanitizePrefixFields(item) {
+  const withSafeBadges = sanitizeBadgeFields(item);
+  if (
+    withSafeBadges.prefixType == null &&
+    withSafeBadges.prefixValue == null &&
+    withSafeBadges.prefixColor == null &&
+    withSafeBadges.prefixBadge == null &&
+    withSafeBadges.prefixActive == null
+  ) {
+    return withSafeBadges;
+  }
+
+  const safeColor = sanitizeHexColor(withSafeBadges.prefixColor) || undefined;
+  const safeBadge =
+    typeof withSafeBadges.prefixBadge === "string" &&
+    withSafeBadges.prefixBadge.trim()
+      ? withSafeBadges.prefixBadge.trim()
+      : undefined;
+  const safeActive = withSafeBadges.prefixActive ? true : undefined;
 
   let safeValue = null;
-  if (VALID_PREFIX_TYPES.has(item.prefixType)) {
-    if (item.prefixType === "image") {
-      safeValue = sanitizeImageUrl(item.prefixValue);
-    } else if (item.prefixType === "text") {
+  if (VALID_PREFIX_TYPES.has(withSafeBadges.prefixType)) {
+    if (withSafeBadges.prefixType === "image") {
+      safeValue = sanitizeImageUrl(withSafeBadges.prefixValue);
+    } else if (withSafeBadges.prefixType === "text") {
       if (
-        typeof item.prefixValue === "number" &&
-        Number.isFinite(item.prefixValue)
+        typeof withSafeBadges.prefixValue === "number" &&
+        Number.isFinite(withSafeBadges.prefixValue)
       ) {
-        safeValue = String(item.prefixValue);
+        safeValue = String(withSafeBadges.prefixValue);
       } else if (
-        typeof item.prefixValue === "string" &&
-        item.prefixValue.trim()
+        typeof withSafeBadges.prefixValue === "string" &&
+        withSafeBadges.prefixValue.trim()
       ) {
-        safeValue = item.prefixValue.trim();
+        safeValue = withSafeBadges.prefixValue.trim();
       }
-    } else if (item.prefixType === "square") {
-      const rawColors = Array.isArray(item.prefixValue)
-        ? item.prefixValue
-        : typeof item.prefixValue === "string"
-          ? [item.prefixValue]
+    } else if (withSafeBadges.prefixType === "square") {
+      const rawColors = Array.isArray(withSafeBadges.prefixValue)
+        ? withSafeBadges.prefixValue
+        : typeof withSafeBadges.prefixValue === "string"
+          ? [withSafeBadges.prefixValue]
           : [];
       const validColors = rawColors
         .map((color) => sanitizeHexColor(color))
@@ -207,16 +217,16 @@ function sanitizePrefixFields(item) {
         safeValue = validColors;
       }
     } else if (
-      typeof item.prefixValue === "string" &&
-      item.prefixValue.trim()
+      typeof withSafeBadges.prefixValue === "string" &&
+      withSafeBadges.prefixValue.trim()
     ) {
-      safeValue = item.prefixValue.trim();
+      safeValue = withSafeBadges.prefixValue.trim();
     }
   }
 
   if (!safeValue) {
     return {
-      ...item,
+      ...withSafeBadges,
       prefixType: undefined,
       prefixValue: undefined,
       prefixColor: undefined,
@@ -226,65 +236,55 @@ function sanitizePrefixFields(item) {
   }
 
   return {
-    ...item,
-    prefixType: item.prefixType,
+    ...withSafeBadges,
+    prefixType: withSafeBadges.prefixType,
     prefixValue: safeValue,
     prefixColor: safeColor,
     prefixBadge: safeBadge,
-    prefixActive: item.prefixType === "image" ? safeActive : undefined,
+    prefixActive:
+      withSafeBadges.prefixType === "image" ? safeActive : undefined,
   };
 }
 
-function sanitizeItem(item) {
+export function sanitizeItem(item) {
   if (!item || typeof item !== "object") {
     return null;
   }
 
   const hasChildrenArray = Array.isArray(item.children);
   const sanitizedChildren = hasChildrenArray
-    ? item.children.map(sanitizeItem).filter(Boolean)
+    ? item.children
+        .map(sanitizeItem)
+        .filter(Boolean)
+        .map((child) => ({ ...child, _submenuPick: true }))
     : item.children;
+  const hasValidChildren = hasChildrenArray && sanitizedChildren.length > 0;
+  const hasGetChildren = typeof item.getChildren === "function";
+  const hasPerform = typeof item.perform === "function";
+  const hasPanel = Boolean(item.panel?.component);
+  const safeUrl =
+    item.url == null ? undefined : sanitizeCommandUrl(item.url) || undefined;
 
   if (
-    hasChildrenArray &&
-    sanitizedChildren.length === 0 &&
-    item.url == null &&
-    typeof item.perform !== "function"
+    !safeUrl &&
+    !hasPerform &&
+    !hasValidChildren &&
+    !hasGetChildren &&
+    !hasPanel
   ) {
-    return null;
+    if (item.url != null || hasChildrenArray) {
+      return null;
+    }
+    return sanitizePrefixFields(item);
   }
 
-  const hasValidChildren = hasChildrenArray && sanitizedChildren.length > 0;
-  const hasPerform = typeof item.perform === "function";
-
-  if (item.url == null) {
-    if (!hasChildrenArray) {
-      return sanitizePrefixFields(item);
-    }
-
-    return sanitizePrefixFields({
-      ...item,
-      children: hasValidChildren ? sanitizedChildren : undefined,
-    });
-  }
-
-  const safeUrl = sanitizeCommandUrl(item.url);
-  if (!safeUrl) {
-    if (hasPerform || hasValidChildren) {
-      return sanitizePrefixFields({
-        ...item,
-        url: undefined,
-        ...(hasChildrenArray
-          ? { children: hasValidChildren ? sanitizedChildren : undefined }
-          : {}),
-      });
-    }
-    return null;
+  if (item.url == null && !hasChildrenArray) {
+    return sanitizePrefixFields(item);
   }
 
   return sanitizePrefixFields({
     ...item,
-    url: safeUrl,
+    ...(item.url != null ? { url: safeUrl } : {}),
     ...(hasChildrenArray
       ? { children: hasValidChildren ? sanitizedChildren : undefined }
       : {}),
@@ -446,14 +446,23 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
 
   const recentItems = [];
   for (const recent of (store.recents || []).slice(0, MAX_RECENT_ITEMS)) {
-    const safeUrl = sanitizeCommandUrl(recent.url);
-    if (!safeUrl) {
-      continue;
+    let safeUrl = null;
+    if (recent.url != null) {
+      safeUrl = sanitizeCommandUrl(recent.url);
+      if (!safeUrl) {
+        continue;
+      }
     }
 
     const liveItem =
-      scopedById.get(recent.id) || scopedByUrl.get(normalizeUrl(safeUrl));
-    if (!liveItem || (liveItem.id && prioritizedIds.has(liveItem.id))) {
+      scopedById.get(recent.id) ||
+      (safeUrl ? scopedByUrl.get(normalizeUrl(safeUrl)) : null);
+    if (
+      !liveItem ||
+      (liveItem.id && prioritizedIds.has(liveItem.id)) ||
+      liveItem.group === "contextual" ||
+      liveItem.group === "composer"
+    ) {
       continue;
     }
 
@@ -462,6 +471,7 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
       group: "recent",
       groupLabel: undefined,
       prioritized: false,
+      lowPriority: false,
       modes: ["default"],
       labelSegments: [{ text: liveItem.label || "", match: false }],
     });
@@ -567,6 +577,7 @@ export function buildContext(owner, { composerToolbarEvent = null } = {}) {
     scope: null,
     a11y: owner?.lookup("service:a11y"),
     appEvents: owner?.lookup("service:app-events"),
+    awaitAbortable,
     composer,
     composerToolbarEvent:
       composerToolbarEvent ??
@@ -574,7 +585,7 @@ export function buildContext(owner, { composerToolbarEvent = null } = {}) {
         ? composer.createToolbarEvent?.() || null
         : null),
     currentUser: owner?.lookup("service:current-user"),
-    discovery: owner?.lookup("service:discovery"),
+    discovery,
     interfaceColor: owner?.lookup("service:interface-color"),
     keyboardShortcuts: owner?.lookup("service:keyboard-shortcuts"),
     keyValueStore: owner?.lookup("service:key-value-store"),
@@ -692,7 +703,10 @@ export function getSyncItems({
       ...item,
       score: match.score + bonus,
       matchTier: effectiveMatchTier(item, match.matchTier),
-      labelSegments: highlightSegments(item.label, match.labelRanges),
+      labelSegments:
+        item.group !== "search"
+          ? highlightSegments(item.label, match.labelRanges)
+          : [{ text: item.label || "", match: false }],
     });
   }
 
@@ -739,18 +753,21 @@ function formatAsyncProviderItems(
       const match = scoreCommandItem(item, matchQuery);
       items.push({
         ...item,
+        _async: true,
         score:
           (match?.score || 100) +
           frecencyBonus(item.id, store.counts) +
           (item.prioritized ? 20 : 0),
         matchTier: match ? effectiveMatchTier(item, match.matchTier) : 0,
-        labelSegments: match
-          ? highlightSegments(item.label, match.labelRanges)
-          : [{ text: item.label || "", match: false }],
+        labelSegments:
+          match && item.group !== "search"
+            ? highlightSegments(item.label, match.labelRanges)
+            : [{ text: item.label || "", match: false }],
       });
     } else {
       items.push({
         ...item,
+        _async: true,
         labelSegments: [{ text: item.label || "", match: false }],
       });
     }
@@ -787,10 +804,7 @@ export function filterStaleAsyncItems(
       !item ||
       item.group === "search" ||
       !matchesScope(item, effectiveScope) ||
-      (isDefaultAdminBlocked &&
-        (item.group === "admin" ||
-          item.group === "reports" ||
-          item.group === "admin_settings"))
+      (isDefaultAdminBlocked && SCOPE_FALLBACK_GROUPS.admin.has(item.group))
     ) {
       continue;
     }
@@ -807,7 +821,10 @@ export function filterStaleAsyncItems(
         frecencyBonus(item.id, store.counts) +
         (item.prioritized ? 20 : 0),
       matchTier: effectiveMatchTier(item, match.matchTier),
-      labelSegments: highlightSegments(item.label, match.labelRanges),
+      labelSegments:
+        item.group !== "search"
+          ? highlightSegments(item.label, match.labelRanges)
+          : [{ text: item.label || "", match: false }],
     });
   }
 
@@ -979,8 +996,22 @@ export function groupItems(
     }
   }
 
+  const lowPriorityGroups = new Set();
+
   for (const [groupKey, group] of groupsMap.entries()) {
     const isPrioritized = prioritizedGroups.has(groupKey);
+    const hasLowPriority = group.items.some((entry) =>
+      Boolean(entry.lowPriority)
+    );
+    if (
+      groupKey !== "recent" &&
+      groupKey !== "search" &&
+      !isPrioritized &&
+      group.items.length > 0 &&
+      group.items.every((entry) => Boolean(entry.lowPriority))
+    ) {
+      lowPriorityGroups.add(groupKey);
+    }
     const hasScoredItem = group.items.some(
       (entry) => typeof entry.score === "number"
     );
@@ -992,6 +1023,13 @@ export function groupItems(
           Number(Boolean(b.prioritized)) - Number(Boolean(a.prioritized));
         if (prioDiff !== 0) {
           return prioDiff;
+        }
+      }
+      if (hasLowPriority) {
+        const lowDiff =
+          Number(Boolean(a.lowPriority)) - Number(Boolean(b.lowPriority));
+        if (lowDiff !== 0) {
+          return lowDiff;
         }
       }
       return (b.score || 0) - (a.score || 0);
@@ -1012,11 +1050,11 @@ export function groupItems(
       lockedItems.sort(
         (a, b) => lockedItemOrder.get(a.id) - lockedItemOrder.get(b.id)
       );
-      if (isPrioritized || hasScoredItem) {
+      if (isPrioritized || hasLowPriority || hasScoredItem) {
         newItems.sort(compareUnlockedItems);
       }
       group.items = [...lockedItems, ...newItems];
-    } else if (isPrioritized || hasScoredItem) {
+    } else if (isPrioritized || hasLowPriority || hasScoredItem) {
       group.items.sort(compareUnlockedItems);
     }
   }
@@ -1031,8 +1069,11 @@ export function groupItems(
     if (prioritizedGroups.has(key)) {
       return 0;
     }
-    if (key === "search") {
+    if (lowPriorityGroups.has(key)) {
       return 2;
+    }
+    if (key === "search") {
+      return 3;
     }
     return 1;
   };
@@ -1040,6 +1081,10 @@ export function groupItems(
     group.items.reduce((best, item) => Math.max(best, item.matchTier || 0), 0);
 
   return Array.from(groupsMap.values()).sort((a, b) => {
+    if ((a.key === "search") !== (b.key === "search")) {
+      return a.key === "search" ? 1 : -1;
+    }
+
     const aLocked = lockedGroupOrder.has(a.key);
     const bLocked = lockedGroupOrder.has(b.key);
 
@@ -1056,6 +1101,79 @@ export function groupItems(
       groupIndex(a.key) - groupIndex(b.key)
     );
   });
+}
+
+export async function getSubMenuItems(
+  subMenu,
+  { query = "", context, owner, signal } = {}
+) {
+  if (!subMenu || typeof subMenu.getChildren !== "function") {
+    return [];
+  }
+
+  const effectiveContext = context || (owner ? buildContext(owner) : {});
+  const trimmed = query.trim();
+
+  let rawItems;
+  try {
+    rawItems = await Promise.resolve().then(() =>
+      subMenu.getChildren(query, effectiveContext, signal)
+    );
+  } catch {
+    return [];
+  }
+
+  if (signal?.aborted || !Array.isArray(rawItems)) {
+    return [];
+  }
+
+  const formatted = [];
+  for (const rawItem of rawItems) {
+    const item = sanitizeItem(rawItem);
+    if (!item) {
+      continue;
+    }
+
+    const baseItem = {
+      ...item,
+      group: item.group || "actions",
+      _submenuPick: true,
+    };
+
+    if (!trimmed) {
+      formatted.push({
+        ...baseItem,
+        labelSegments: [{ text: baseItem.label || "", match: false }],
+      });
+      continue;
+    }
+
+    const match = scoreCommandItem(baseItem, trimmed);
+    if (!match && !baseItem.matchAll) {
+      continue;
+    }
+
+    formatted.push({
+      ...baseItem,
+      score:
+        baseItem.score ??
+        (match ? match.score : 100) + (baseItem.prioritized ? 20 : 0),
+      matchTier: match ? effectiveMatchTier(baseItem, match.matchTier) : 1,
+      labelSegments: match
+        ? highlightSegments(baseItem.label, match.labelRanges)
+        : [{ text: baseItem.label || "", match: false }],
+    });
+  }
+
+  const shouldSort =
+    trimmed &&
+    formatted.length > 1 &&
+    !formatted.every((item) => item.preserveOrder);
+  if (shouldSort) {
+    formatted.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }
+
+  return formatted;
 }
 
 export function recordSelection(item, keyValueStore, currentUser = null) {
@@ -1075,18 +1193,30 @@ export function recordSelection(item, keyValueStore, currentUser = null) {
 
   let recents = store.recents || [];
   const safeUrl = sanitizeCommandUrl(item.url);
-  if (safeUrl && item.group !== "search") {
+  const isRecordableRecent =
+    !item._async &&
+    !item._submenuPick &&
+    item.group !== "search" &&
+    item.group !== "contextual" &&
+    item.group !== "composer" &&
+    (Boolean(safeUrl) || typeof item.perform === "function");
+
+  if (isRecordableRecent) {
     recents = [
       {
         id: item.id,
-        url: safeUrl,
+        ...(safeUrl ? { url: safeUrl } : {}),
         lastUsedAt: now,
       },
-      ...recents.filter(
-        (recent) =>
-          recent.id !== item.id &&
-          normalizeUrl(recent.url) !== normalizeUrl(safeUrl)
-      ),
+      ...recents.filter((recent) => {
+        if (recent.id === item.id) {
+          return false;
+        }
+        if (safeUrl && recent.url) {
+          return normalizeUrl(recent.url) !== normalizeUrl(safeUrl);
+        }
+        return true;
+      }),
     ].slice(0, MAX_RECENT_ITEMS);
   }
 
@@ -1100,13 +1230,20 @@ export function getRecentItems(keyValueStore, currentUser = null) {
   const store = readRecentsStore(keyValueStore, currentUser);
   return (store.recents || [])
     .map((recent) => {
-      const safeUrl = sanitizeCommandUrl(recent.url);
-      if (!safeUrl) {
+      const safeUrl =
+        recent.url != null ? sanitizeCommandUrl(recent.url) : null;
+      if (
+        recent.url != null
+          ? !safeUrl
+          : typeof recent.id !== "string" || !recent.id
+      ) {
         return null;
       }
+
       return {
-        ...recent,
-        url: safeUrl,
+        ...(safeUrl
+          ? { ...recent, url: safeUrl }
+          : { id: recent.id, lastUsedAt: recent.lastUsedAt }),
         group: "recent",
         modes: ["default"],
       };

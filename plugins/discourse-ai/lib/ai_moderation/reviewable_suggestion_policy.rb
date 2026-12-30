@@ -86,8 +86,12 @@ module DiscourseAi
           !blocked_reason(bulk:) && lifts_silence? == lifts_silence
       end
 
+      def unavailable?
+        assessment[:action_name].present? && !action
+      end
+
       def blocked_reason(bulk: true)
-        return "unavailable" if assessment[:action_name] && !action
+        return "unavailable" if unavailable?
         return unless action
         return "silenced" if affects_silence? && !lifts_silence?
         return unless bulk
@@ -100,6 +104,19 @@ module DiscourseAi
              action.custom_modal.present? ||
              (action.dsa_classification_required && DsaStatementOfRecord.classification_enabled?)
           "needs_input"
+        end
+      end
+
+      def bulk_blocked_reason(claimed_topics)
+        reason = blocked_reason
+        return reason if reason || !action
+        return if SiteSetting.reviewable_claiming == "disabled" || @item.topic_id.blank?
+
+        claim = claimed_topics[@item.topic_id]
+        if claim
+          "claimed_by_other" if claim.user_id != @guardian.user.id
+        elsif SiteSetting.reviewable_claiming == "required"
+          "must_claim"
         end
       end
 

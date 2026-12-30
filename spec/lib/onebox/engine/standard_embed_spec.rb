@@ -118,6 +118,43 @@ RSpec.describe Onebox::Engine::StandardEmbed do
 
       expect(instance.raw).to eq({ title: "do not override me" })
     end
+
+    it "drops engine-owned layout_class and link keys from page metadata" do
+      html_doc = Nokogiri.HTML(<<~HTML)
+        <html><head>
+          <meta property="og:title" content="Example Title">
+          <meta name="twitter:layout_class" content="injected-class">
+          <link type="application/json+oembed" href="https://example.com/oembed">
+        </head></html>
+      HTML
+      Onebox::Helpers.stubs(fetch_html_doc: html_doc)
+      Onebox::Helpers
+        .stubs(:fetch_response)
+        .with("https://example.com/oembed")
+        .returns(
+          {
+            description: "Example description",
+            link: "https://spoofed.example.com/oembed",
+          }.to_json,
+        )
+
+      expect(instance.raw).to eq({ title: "Example Title", description: "Example description" })
+    end
+
+    it "does not memoize partial raw metadata when extraction raises" do
+      html_doc = Nokogiri.HTML(<<~HTML)
+        <html><head>
+          <meta property="og:title" content="Example Title">
+          <meta property="og:link" content="https://spoofed.example.com/og">
+          <meta property="og:layout_class" content="injected-class">
+          <meta property="og:z_url" content="http://example.com:notaport">
+        </head></html>
+      HTML
+      Onebox::Helpers.stubs(fetch_html_doc: html_doc)
+
+      expect { instance.raw }.to raise_error(Addressable::URI::InvalidURIError)
+      expect { instance.raw }.to raise_error(Addressable::URI::InvalidURIError)
+    end
   end
 
   describe "anchor enhancement" do

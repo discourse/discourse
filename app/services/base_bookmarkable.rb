@@ -66,7 +66,8 @@ class BaseBookmarkable
   # Called from BookmarkQuery when the initial results have been returned by
   # perform_list_query. The search_query should join additional tables required
   # to filter the bookmarks further, as well as defining a string used for
-  # where_sql, which can include comparisons with the :q parameter.
+  # where_sql. where_sql is used as raw SQL, so bind any values first, e.g.
+  # ActiveRecord::Base.sanitize_sql_array(["my_table.title ILIKE ?", query]).
   #
   # @param [Bookmark::ActiveRecord_Relation] bookmarks The bookmark records returned by perform_list_query
   # @param [String] query The search query from the user surrounded by the %% wildcards

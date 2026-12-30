@@ -34,6 +34,15 @@ module DiscourseAi
             "Post-processing failed for localization of post #{post.id} to #{target_locale}: #{e.class} - #{e.message}",
           )
         end
+
+        # Mirrors Jobs::ProcessLocalizedCooked, which only runs for manual edits
+        # and rebakes: the first post's translation is the source of the localized
+        # topic excerpt.
+        if post.is_first_post? &&
+             (topic_localization = post.topic.localizations.find_by(locale: target_locale))
+          topic_localization.update_excerpt(cooked: localization.cooked)
+        end
+
         localization
       end
 

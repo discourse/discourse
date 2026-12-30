@@ -43,15 +43,22 @@ module Onebox
         return @raw if defined?(@raw)
 
         @raw = {}
+        completed = false
 
-        set_opengraph_data_on_raw
-        set_twitter_data_on_raw
-        set_oembed_data_on_raw
-        set_json_ld_data_on_raw
-        set_favicon_data_on_raw
-        set_description_on_raw
-        enhance_title_with_anchor
-        enhance_description_with_anchor
+        begin
+          set_opengraph_data_on_raw
+          set_twitter_data_on_raw
+          set_oembed_data_on_raw
+          set_json_ld_data_on_raw
+          set_favicon_data_on_raw
+          set_description_on_raw
+          enhance_title_with_anchor
+          enhance_description_with_anchor
+          @raw.except!(:layout_class, :link)
+          completed = true
+        ensure
+          remove_instance_variable(:@raw) unless completed
+        end
 
         @raw
       end

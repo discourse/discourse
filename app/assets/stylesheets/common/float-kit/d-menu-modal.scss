@@ -4,6 +4,7 @@
 
   &__grip {
     position: absolute;
+    z-index: z("base") + 1;
     top: 2.5px;
     left: 50%;
     transform: translateX(-50%);
@@ -23,6 +24,9 @@
   }
 
   .dropdown-menu {
+    // Sheets can open under a held finger, where iOS starts selecting labels.
+    user-select: none;
+
     li a:focus-visible {
       outline: 0;
     }

@@ -14,14 +14,22 @@ RSpec.describe TopicsFilter do
 
       expect(min_option).to include(
         name: "votes-min:",
+        icon: "check-to-slot",
         description: I18n.t("topic_voting.filter.description.topic_votes_min"),
         type: "number",
+        chip_merge: {
+          mode: "replace",
+        },
       )
 
       expect(max_option).to include(
         name: "votes-max:",
+        icon: "check-to-slot",
         description: I18n.t("topic_voting.filter.description.topic_votes_max"),
         type: "number",
+        chip_merge: {
+          mode: "replace",
+        },
       )
 
       expect(order_option).to include(

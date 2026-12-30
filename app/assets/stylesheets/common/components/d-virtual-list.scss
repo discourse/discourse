@@ -27,6 +27,11 @@
     padding: 0;
     padding-block: var(--d-virtual-list-padding-block, 0);
 
+    /* While new rows wait to be measured. See `measureElement` in the modifier. */
+    &.--measuring {
+      overflow: clip;
+    }
+
     /* The gap belongs to rows. The empty block's spacing is the consumer's. */
     &:has(> .d-virtual-list__empty) {
       padding-block: 0;

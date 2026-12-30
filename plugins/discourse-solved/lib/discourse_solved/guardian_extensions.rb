@@ -22,13 +22,7 @@ module DiscourseSolved
         return true if (tag_names & SiteSetting.enable_solved_tags.split("|")).present?
       end
 
-      return false if category_id.blank?
-
-      if !DiscourseSolved::AcceptedAnswerCache.allowed
-        DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache
-      end
-
-      DiscourseSolved::AcceptedAnswerCache.allowed.include?(category_id)
+      DiscourseSolved::AcceptedAnswerCache.allowed?(category_id)
     end
 
     def can_accept_answer?(topic, post)
@@ -78,17 +72,23 @@ module DiscourseSolved
     end
 
     def shared_issues_enabled_for_category?(topic)
-      topic.category&.shared_issues_enabled?
+      return false if topic.category_id.blank?
+
+      if topic.association(:category).loaded? && topic.category
+        topic.category.shared_issues_enabled?
+      else
+        DiscourseSolved::AcceptedAnswerCache.shared_issues_enabled?(topic.category_id)
+      end
     end
 
     def topic_in_support_category?(topic)
       return false if topic.category_id.blank?
 
-      if !DiscourseSolved::AcceptedAnswerCache.allowed
-        DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache
+      if topic.association(:category).loaded? && topic.category
+        topic.category.enable_accepted_answers?
+      else
+        DiscourseSolved::AcceptedAnswerCache.allowed?(topic.category_id)
       end
-
-      DiscourseSolved::AcceptedAnswerCache.allowed.include?(topic.category_id)
     end
   end
 end

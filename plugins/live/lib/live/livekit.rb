@@ -8,6 +8,8 @@ module Live
     end
 
     TOKEN_TTL = 10.minutes
+    OBS_IDENTITY_PREFIX = "obs:"
+    OBS_IDENTITY_PATTERN = /\Aobs:([1-9]\d*)\z/
     # Pre-rename key, kept so in-flight state survives the deploy.
     LAST_WEBHOOK_KEY = "voice:livekit:last_webhook_at"
     LAST_WEBHOOK_TTL = 7.days
@@ -48,6 +50,15 @@ module Live
     # (other sites on a shared server, rooms created by other tools).
     def self.room_id_from_name(name)
       match = /\A#{Regexp.escape(room_name_prefix)}-r(\d+)\z/.match(name.to_s)
+      match && match[1].to_i
+    end
+
+    def self.obs_identity(user_id)
+      "#{OBS_IDENTITY_PREFIX}#{user_id}"
+    end
+
+    def self.obs_user_id(identity)
+      match = OBS_IDENTITY_PATTERN.match(identity.to_s)
       match && match[1].to_i
     end
 

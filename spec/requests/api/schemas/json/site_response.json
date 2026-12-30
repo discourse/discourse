@@ -1055,10 +1055,6 @@
           },
           "visible": {
             "type": "boolean"
-          },
-          "configuration_schema": {
-            "type": "object",
-            "additionalProperties": true
           }
         },
         "required": [
@@ -1069,8 +1065,7 @@
           "icon",
           "svg_icon",
           "available",
-          "visible",
-          "configuration_schema"
+          "visible"
         ]
       }
     }

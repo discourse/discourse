@@ -31,7 +31,9 @@ DiscourseEvent.on(:site_setting_changed) do |name, old_value, new_value|
     end
   end
 
-  Stylesheet::Manager.cache.clear if %i[base_font heading_font default_theme_id].include?(name)
+  if %i[base_font heading_font default_theme_id refresh_state_colors].include?(name)
+    Stylesheet::Manager.cache.clear
+  end
 
   Report.clear_cache(:storage_stats) if %i[backup_location s3_backup_bucket].include?(name)
 

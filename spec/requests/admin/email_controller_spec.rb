@@ -642,6 +642,33 @@ RSpec.describe Admin::EmailController do
         expect(response.body).to eq("email has been received and is queued for processing")
       end
 
+      it "does not look up recipients past the limit when it rejects a message" do
+        Jobs.run_immediately!
+        SiteSetting.maximum_recipients_per_new_group_email = 3
+        allow(Email::Receiver).to receive(:check_address).and_call_original
+
+        addresses = Array.new(10) { |index| "recipient#{index}@bar.com" }
+
+        mail = <<~EMAIL
+          From: sender@example.com
+          To: #{addresses.join(", ")}
+          Subject: Many recipients
+          Date: #{Time.current.rfc2822}
+          Content-Type: text/plain
+
+          hello
+        EMAIL
+
+        post "/admin/email/handle_mail.json",
+             params: {
+               email_encoded: Base64.strict_encode64(mail),
+             }
+
+        expect(response.status).to eq(200)
+        expect(IncomingEmail.last.error).to eq("Email::Receiver::TooManyRecipientsError")
+        expect(Email::Receiver).not_to have_received(:check_address).with(addresses[3], any_args)
+      end
+
       it "keeps cross-group email references from granting access to private conversations" do
         SiteSetting.email_in = true
         receiving_group =
@@ -699,6 +726,155 @@ RSpec.describe Admin::EmailController do
         expect(private_post.topic.topic_allowed_users.exists?(user_id: user.id)).to eq(false)
         expect(private_post.topic.posts.count).to eq(1)
         expect(Post.last.topic.allowed_groups).to contain_exactly(receiving_group)
+      end
+
+      it "does not tell a sender about a private conversation they cannot see" do
+        SiteSetting.email_in = true
+        SiteSetting.enable_smtp = true
+        SiteSetting.disallow_reply_by_email_after_days = 90
+        Jobs.run_immediately!
+
+        customer = Fabricate(:user, email: "alice@acme-widgets.com")
+        support_group =
+          Fabricate(
+            :smtp_group,
+            incoming_email: "support@company.example",
+            allow_unknown_sender_topic_replies: false,
+          )
+        victim_post =
+          Fabricate(
+            :group_private_message_post,
+            user: customer,
+            recipients: support_group,
+            raw: "Please refund my order, here are the card details.",
+            created_at: 100.days.ago,
+          )
+        victim_post.topic.update_columns(
+          title: "Refund for the cancelled order SECRET42 of Acme Widgets",
+          created_at: 100.days.ago,
+        )
+        victim_post.update_columns(created_at: 100.days.ago)
+
+        message_id = "discourse/post/#{victim_post.id}@#{Discourse.current_hostname}"
+        Fabricate(
+          :incoming_email,
+          post: victim_post,
+          topic: victim_post.topic,
+          user: customer,
+          from_address: customer.email,
+          to_addresses: support_group.incoming_email,
+          message_id: "first-mail@acme-widgets.com",
+          created_via: IncomingEmail.created_via_types[:handle_mail],
+        )
+        Fabricate(
+          :incoming_email,
+          post: victim_post,
+          topic: victim_post.topic,
+          user: customer,
+          from_address: support_group.email_username,
+          to_addresses: customer.email,
+          message_id: message_id,
+          created_via: IncomingEmail.created_via_types[:group_smtp],
+        )
+
+        attacker_mail = <<~MAIL
+          From: %@acme-widgets.co
+          To: #{support_group.incoming_email}
+          Subject: Hello
+          Date: #{Time.current.rfc2822}
+          Message-ID: <title-probe@acme-widgets.co>
+          References: <#{message_id}>
+          Content-Type: text/plain; charset=UTF-8
+
+          Hello, is anybody there?
+        MAIL
+
+        post "/admin/email/handle_mail.json",
+             params: {
+               email_encoded: Base64.strict_encode64(attacker_mail),
+             }
+
+        expect(response.status).to eq(200)
+
+        attacker = User.find_by_email("%@acme-widgets.co")
+        expect(attacker).to be_present
+        expect(Guardian.new(attacker).can_see_post?(victim_post)).to eq(false)
+
+        reply_post = IncomingEmail.find_by!(message_id: "title-probe@acme-widgets.co").post
+        expect(reply_post).to be_present
+        expect(reply_post.topic_id).not_to eq(victim_post.topic_id)
+        expect(reply_post.raw).not_to include(victim_post.topic.title)
+        expect(reply_post.raw).not_to include(victim_post.topic.url)
+      end
+
+      it "does not tell a private conversation's title to a participant's cc recipient" do
+        SiteSetting.email_in = true
+        SiteSetting.enable_smtp = true
+        SiteSetting.disallow_reply_by_email_after_days = 90
+        Jobs.run_immediately!
+
+        customer = Fabricate(:user, email: "alice@acme-widgets.com")
+        support_group =
+          Fabricate(
+            :smtp_group,
+            incoming_email: "support@company.example",
+            allow_unknown_sender_topic_replies: false,
+          )
+        victim_post =
+          Fabricate(
+            :group_private_message_post,
+            user: customer,
+            recipients: support_group,
+            raw: "Please refund my order, here are the card details.",
+            created_at: 100.days.ago,
+          )
+        victim_post.topic.update_columns(
+          title: "Refund for the cancelled order SECRET42 of Acme Widgets",
+          created_at: 100.days.ago,
+        )
+        victim_post.update_columns(created_at: 100.days.ago)
+
+        message_id = "discourse/post/#{victim_post.id}@#{Discourse.current_hostname}"
+        Fabricate(
+          :incoming_email,
+          post: victim_post,
+          topic: victim_post.topic,
+          user: customer,
+          from_address: support_group.email_username,
+          to_addresses: customer.email,
+          message_id: message_id,
+          created_via: IncomingEmail.created_via_types[:group_smtp],
+        )
+
+        participant_mail = <<~MAIL
+          From: #{customer.email}
+          To: #{support_group.incoming_email}
+          Cc: colleague@example.com
+          Subject: Re: Refund
+          Date: #{Time.current.rfc2822}
+          Message-ID: <participant-cc@acme-widgets.com>
+          References: <#{message_id}>
+          Content-Type: text/plain; charset=UTF-8
+
+          Please keep my colleague in the loop.
+        MAIL
+
+        post "/admin/email/handle_mail.json",
+             params: {
+               email_encoded: Base64.strict_encode64(participant_mail),
+             }
+
+        expect(response.status).to eq(200)
+
+        colleague = User.find_by_email("colleague@example.com")
+        expect(colleague).to be_present
+
+        reply_post = IncomingEmail.find_by!(message_id: "participant-cc@acme-widgets.com").post
+        expect(reply_post.topic_id).not_to eq(victim_post.topic_id)
+        expect(reply_post.topic.topic_allowed_users.where(user_id: colleague.id)).to exist
+        expect(Guardian.new(colleague).can_see_post?(reply_post)).to eq(true)
+        expect(reply_post.raw).not_to include(victim_post.topic.title)
+        expect(reply_post.raw).not_to include(victim_post.topic.url)
       end
 
       it "normalizes invalid UTF-8 bytes before enqueueing" do

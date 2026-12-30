@@ -882,6 +882,10 @@ export default class WorkflowsEditor extends Component {
 
   @action
   autoLayout(positions) {
+    if (!positions?.size) {
+      return;
+    }
+
     this.#captureUndo();
     this.#applyNodePositions(positions);
     this.handleSubmit();
@@ -1126,6 +1130,13 @@ export default class WorkflowsEditor extends Component {
     this.closeNodePanel();
     this.undoManager.clear();
     this.#refreshUndoState();
+    this.#openNewWorkflow();
+  }
+
+  @action
+  async saveNewWorkflow() {
+    await this.handleSubmit({ throwOnError: true, stayOnPage: true });
+    return this.args.workflow.id;
   }
 
   #subscribeToExecutions() {
@@ -1469,9 +1480,22 @@ export default class WorkflowsEditor extends Component {
     );
   }
 
+  #openNewWorkflow() {
+    if (this.args.isNew) {
+      this.router.replaceWith(
+        "adminPlugins.show.discourse-workflows.show",
+        this.args.workflow.id
+      );
+    }
+  }
+
   async #saveThenImportVariables(saveOptions, variables) {
     try {
-      await this.handleSubmit({ ...saveOptions, throwOnError: true });
+      await this.handleSubmit({
+        ...saveOptions,
+        throwOnError: true,
+        stayOnPage: variables?.length > 0,
+      });
     } catch {
       return;
     }
@@ -1509,6 +1533,7 @@ export default class WorkflowsEditor extends Component {
       }
     } catch (e) {
       popupAjaxError(e);
+      this.#openNewWorkflow();
     }
   }
 
@@ -1529,10 +1554,6 @@ export default class WorkflowsEditor extends Component {
         connections,
         stickyNotes: stickyNotes || [],
       };
-
-      if (this.args.isNew) {
-        workflowProperties.name = this.formApi.get("name");
-      }
 
       this.args.workflow.setProperties(workflowProperties);
 
@@ -1555,11 +1576,8 @@ export default class WorkflowsEditor extends Component {
       this.isUndoRedo = false;
       this.#refreshUndoState();
 
-      if (this.args.isNew) {
-        this.router.transitionTo(
-          "adminPlugins.show.discourse-workflows.show",
-          this.args.workflow.id
-        );
+      if (!options.stayOnPage && !this.pendingSave) {
+        this.#openNewWorkflow();
       }
     } catch (e) {
       popupAjaxError(e);
@@ -1642,6 +1660,7 @@ export default class WorkflowsEditor extends Component {
           @onRedo={{this.redo}}
           @onRemoveNodes={{this.removeNodes}}
           @onRemoveSelected={{this.removeSelected}}
+          @onSaveNewWorkflow={{if @isNew this.saveNewWorkflow}}
           @onStickyNoteBeforeMutation={{this.stickyNoteBeforeMutation}}
           @onStickyNoteChangeColor={{this.stickyNoteChangeColor}}
           @onStickyNoteMove={{this.stickyNoteMove}}

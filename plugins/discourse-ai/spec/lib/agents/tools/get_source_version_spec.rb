@@ -9,13 +9,13 @@ describe DiscourseAi::Agents::Tools::GetSourceVersion do
       {},
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
   it "reports the source version under the MCP tool's name to administrators only" do
-    admin_context = DiscourseAi::Agents::BotContext.new(user: admin)
-    member_context = DiscourseAi::Agents::BotContext.new(user:)
+    admin_context = private_conversation_context(admin)
+    member_context = private_conversation_context(user)
 
     expect(described_class.signature[:name]).to eq("discourse_source_version")
     expect(described_class.available_for_context?(admin_context)).to eq(true)

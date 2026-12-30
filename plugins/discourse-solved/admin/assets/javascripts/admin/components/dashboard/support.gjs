@@ -6,17 +6,25 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import DashboardSection from "discourse/admin/components/dashboard/section";
+import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
+import DashboardFilterRequest, {
+  sameCategories,
+} from "discourse/admin/lib/dashboard-filter-request";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import { durationTiny } from "discourse/lib/formatter";
 import Category from "discourse/models/category";
 import MultipleCategoriesSelector from "discourse/select-kit/components/multiple-categories-selector";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 import { supportHeadlineKeys } from "discourse/plugins/discourse-solved/admin/lib/support-headline";
 import SupportResponseTime from "./support/response-time.gjs";
 import SupportTopicOutcomes from "./support/topic-outcomes.gjs";
 import SupportWhosAnswering from "./support/whos-answering.gjs";
+
+function categoryIds(categories) {
+  return (categories ?? []).map((category) => category.id);
+}
 
 const MAX_CATEGORIES = 10;
 
@@ -38,8 +46,8 @@ export default class SupportSection extends Component {
   @service toasts;
 
   @tracked selectedCategories = [];
-  @tracked override = null;
-  @tracked loading = false;
+
+  filterRequest = new DashboardFilterRequest();
 
   constructor() {
     super(...arguments);
@@ -50,14 +58,11 @@ export default class SupportSection extends Component {
     this.appliedCategoryIds = this.selectedCategories.map((c) => c.id);
   }
 
-  // The active payload: the category-filtered refetch when present, otherwise
-  // the data supplied by the main dashboard request.
   get data() {
-    return this.override ?? this.args.data;
+    return this.filterRequest.response ?? this.args.data;
   }
 
-  // The filter is driven by the unfiltered payload so it stays put while a
-  // category is selected; it's hidden when there's at most one support category.
+  // Use the unfiltered options so selecting a category never hides the filter.
   get showFilter() {
     return (this.args.data?.category_options?.length ?? 0) > 1;
   }
@@ -218,32 +223,26 @@ export default class SupportSection extends Component {
 
   @action
   onClose() {
-    const ids = this.selectedCategories.map((c) => c.id);
-    const unchanged =
-      ids.length === this.appliedCategoryIds.length &&
-      ids.every((id) => this.appliedCategoryIds.includes(id));
-
-    if (unchanged) {
+    if (sameCategories(this.selectedCategories, this.appliedCategoryIds)) {
       return;
     }
 
-    this.appliedCategoryIds = ids;
+    this.appliedCategoryIds = this.selectedCategories.map((c) => c.id);
     this.refetch();
     this.#persistSelection();
   }
 
   @action
   onPeriodChange() {
-    if (this.selectedCategories.length === 0) {
-      this.override = null;
+    if (sameCategories(this.selectedCategories, this.args.data?.category_ids)) {
+      this.filterRequest.reset();
     } else {
       this.refetch();
     }
   }
 
-  async refetch() {
-    this.loading = true;
-
+  @action
+  refetch() {
     const data = {};
     if (this.args.startDate) {
       data.start_date = moment(this.args.startDate).format("YYYY-MM-DD");
@@ -256,18 +255,10 @@ export default class SupportSection extends Component {
       data.category_ids = ids.join(",");
     }
 
-    try {
-      this.override = await ajax(
-        "/admin/plugins/solved/dashboard-support.json",
-        {
-          data,
-        }
-      );
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.loading = false;
-    }
+    return this.filterRequest.load(
+      "/admin/plugins/solved/dashboard-support.json",
+      data
+    );
   }
 
   #direction(kpi, { noPriorDirection } = {}) {
@@ -332,7 +323,7 @@ export default class SupportSection extends Component {
           {{i18n "admin.dashboard.sections.support.fetch_error"}}
         </div>
       {{else}}
-        {{#if this.headline}}
+        {{#if (and (not this.filterRequest.rateLimited) this.headline)}}
           <div class="db-section__subheader">
             <div class="db-section__subintro">
               <h3>{{this.headline.title}}</h3>
@@ -408,43 +399,65 @@ export default class SupportSection extends Component {
 
         {{#if this.showFilter}}
           <div class="db-support__filter">
-            <MultipleCategoriesSelector
-              @blockedCategories={{this.blockedCategories}}
-              @categories={{this.selectedCategories}}
-              @onChange={{this.onCategoriesChange}}
-              @onClose={{this.onClose}}
-              @options={{hash
-                maximum=MAX_CATEGORIES
-                none="category.all"
-                showAncestorsInSelectedChoice=true
-              }}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectCategory
+                @exclude={{categoryIds this.blockedCategories}}
+                @maximum={{MAX_CATEGORIES}}
+                @multiple={{true}}
+                @onChange={{this.onCategoriesChange}}
+                @onClose={{this.onClose}}
+                @showAncestors={{true}}
+                @texts={{hash placeholder=(i18n "category.all")}}
+                @value={{this.selectedCategories}}
+              />
+            {{else}}
+              <MultipleCategoriesSelector
+                @blockedCategories={{this.blockedCategories}}
+                @categories={{this.selectedCategories}}
+                @onChange={{this.onCategoriesChange}}
+                @onClose={{this.onClose}}
+                @options={{hash
+                  maximum=MAX_CATEGORIES
+                  none="category.all"
+                  showAncestorsInSelectedChoice=true
+                }}
+              />
+            {{/if}}
           </div>
         {{/if}}
 
-        <div class="db-section__row-group">
-          <div class="db-section__row">
-            <div class="db-section__row-block db-support-outcomes">
-              <SupportTopicOutcomes
-                @outcomes={{this.data.topic_outcomes}}
-                @queries={{this.outcomeQueries}}
-              />
+        {{#if this.filterRequest.rateLimited}}
+          <DashboardSkeleton
+            @loading={{this.filterRequest.loading}}
+            @retry={{this.refetch}}
+            @title={{i18n "admin.dashboard.sections.support.title"}}
+          />
+        {{else}}
+          <div class="db-section__row-group">
+            <div class="db-section__row">
+              <div class="db-section__row-block db-support-outcomes">
+                <SupportTopicOutcomes
+                  @outcomes={{this.data.topic_outcomes}}
+                  @queries={{this.outcomeQueries}}
+                />
 
+              </div>
+              <div class="db-section__row-block db-support-response">
+                <SupportResponseTime
+                  @data={{this.data.response_time_distribution}}
+                />
+              </div>
             </div>
-            <div class="db-section__row-block db-support-response">
-              <SupportResponseTime
-                @data={{this.data.response_time_distribution}}
-              />
+
+            <div class="db-section__row">
+              <div class="db-section__row-block db-support-answerers">
+                <SupportWhosAnswering @data={{this.data.whos_answering}} />
+              </div>
+              <div class="db-section__row-block"></div>
             </div>
           </div>
-
-          <div class="db-section__row">
-            <div class="db-section__row-block db-support-answerers">
-              <SupportWhosAnswering @data={{this.data.whos_answering}} />
-            </div>
-            <div class="db-section__row-block"></div>
-          </div>
-        </div>
+        {{/if}}
       {{/if}}
     </DashboardSection>
   </template>

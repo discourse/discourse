@@ -90,6 +90,32 @@ RSpec.describe DesignWizard::PalettePairs do
 
         expect(dracula[:dark][:id]).to eq(materialized.id)
       end
+
+      it "uses the oldest copy when a built-in was materialized more than once" do
+        ColorScheme.where(via_wizard: true).destroy_all
+        oldest, _newest =
+          Array.new(2) do
+            ColorScheme.create_from_base(
+              name: "Dracula",
+              base_scheme_id: ColorScheme::NAMES_TO_ID_MAP["Dracula"],
+              via_wizard: true,
+            )
+          end
+
+        dracula = described_class.for_theme(theme).find { |pair| pair[:key] == "dracula" }
+
+        expect(dracula[:dark][:id]).to eq(oldest.id)
+      end
+
+      it "does not query per palette when the built-ins are materialized" do
+        ColorScheme::NAMES_TO_ID_MAP.each do |name, id|
+          ColorScheme.create_from_base(name:, base_scheme_id: id, via_wizard: true)
+        end
+
+        queries = track_sql_queries { described_class.for_theme(theme) }
+
+        expect(queries.size).to be < described_class::BUILT_IN_PAIRS.size
+      end
     end
 
     context "when the theme ships its own palettes" do

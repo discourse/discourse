@@ -92,6 +92,22 @@ RSpec.describe Jobs::EmbeddingsBackfill do
     expect(index_date).to be_within_one_second_of(Time.zone.now)
   end
 
+  it "refreshes other outdated topics when the most recently bumped one has unchanged text" do
+    SiteSetting.ai_embeddings_backfill_batch_size = 10
+    described_class.new.execute({})
+
+    freeze_time 1.day.from_now
+    first_topic.update_columns(updated_at: Time.zone.now)
+    second_topic.update_columns(updated_at: Time.zone.now, title: "A completely different title")
+
+    schema = DiscourseAi::Embeddings::Schema.for(Topic)
+
+    # each run refreshes a single outdated topic
+    expect { 2.times { described_class.new.execute({}) } }.to change {
+      schema.find_by_target(second_topic).digest
+    }.and not_change { schema.find_by_target(first_topic).digest }
+  end
+
   it "backfills embeddings for the ai_embeddings_backfill_model" do
     SiteSetting.ai_embeddings_backfill_model = vector_def2.id
     SiteSetting.ai_embeddings_backfill_batch_size = 100

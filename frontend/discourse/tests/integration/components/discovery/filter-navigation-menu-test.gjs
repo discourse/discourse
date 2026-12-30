@@ -44,15 +44,40 @@ module(
       query = tracked("");
 
       this.site = this.owner.lookup("service:site");
+      const store = this.owner.lookup("service:store");
       this.site.categories = [
-        { id: 1, name: "Bug", slug: "bugs" },
-        { id: 2, name: "Feature", slug: "feature" },
+        store.createRecord("category", { id: 1, name: "Bug", slug: "bugs" }),
+        store.createRecord("category", {
+          id: 2,
+          name: "Feature",
+          slug: "feature",
+        }),
       ];
 
       pretender.get("/tags/filter/search.json", () =>
         response({ results: [{ name: "ember", count: 1 }] })
       );
       pretender.get("/u/search/users.json", () => response({ users: [] }));
+    });
+
+    test("submits the full input including quoted terms and spaces", async function (assert) {
+      const changes = [];
+      const onChange = (value, submit) => changes.push([value, submit]);
+
+      await render(
+        <template>
+          <FilterNavigationMenu @onChange={{onChange}} @tips={{this.tips}} />
+          <DMenus />
+        </template>
+      );
+
+      const text = 'status:open  tag_group:"Cat & Dogs" ';
+      await fillIn("#topic-query-filter-input", text);
+      await triggerKeyEvent("#topic-query-filter-input", "keydown", "Enter");
+
+      assert.deepEqual(changes.at(-1), [text, true]);
+      assert.dom("#topic-query-filter-input").hasValue(text);
+      assert.dom(".filter-navigation-token").doesNotExist();
     });
 
     test("keyboard navigation through tips", async function (assert) {
@@ -133,7 +158,7 @@ module(
         .hasValue("category:bugs ", "category value selected");
     });
 
-    test("searching tag values", async function (assert) {
+    test("completes the next tag after a comma and a space", async function (assert) {
       await render(
         <template>
           <FilterNavigationMenu
@@ -146,7 +171,7 @@ module(
       );
 
       await triggerEvent("#topic-query-filter-input", "focus");
-      await fillIn("#topic-query-filter-input", "tag:e");
+      await fillIn("#topic-query-filter-input", "status:open tag:ui, e");
 
       // IDK why this is needed, the same thing works if you do it manually in the UI.
       await triggerEvent("#topic-query-filter-input", "blur");
@@ -163,7 +188,11 @@ module(
       );
       await triggerKeyEvent("#topic-query-filter-input", "keydown", "Enter");
 
-      assert.strictEqual(query.value, "tag:ember", "tag result selected");
+      assert.strictEqual(
+        query.value,
+        "status:open tag:ui,ember",
+        "replaces the tag list and preserves the preceding filter"
+      );
     });
 
     test("escape hides suggestions", async function (assert) {

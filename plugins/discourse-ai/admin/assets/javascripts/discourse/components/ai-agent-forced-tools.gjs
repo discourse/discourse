@@ -1,6 +1,11 @@
 import { i18n } from "discourse-i18n";
 import AiToolSelector from "discourse/plugins/discourse-ai/discourse/components/ai-tool-selector";
 
+/** Names a held tool this site doesn't offer. */
+function unavailableTool(id) {
+  return { id, name: id };
+}
+
 const AiAgentForcedTools = <template>
   {{#if @availableTools.length}}
     <@form.Field
@@ -14,7 +19,9 @@ const AiAgentForcedTools = <template>
       <field.Control>
         <AiToolSelector
           @content={{@availableTools}}
+          @createUnresolvedRecord={{unavailableTool}}
           @disabled={{@disabled}}
+          @field={{field}}
           @onChange={{field.set}}
           @value={{field.value}}
         />
@@ -30,13 +37,11 @@ const AiAgentForcedTools = <template>
       @type="select"
       as |field|
     >
-      <field.Control @includeNone={{false}} as |select|>
-        {{#each @strategies as |strategy|}}
-          <select.Option
-            @value={{strategy.id}}
-          >{{strategy.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+      <field.Control
+        @includeNone={{false}}
+        @options={{@strategies}}
+        @variant="static"
+      />
     </@form.Field>
   {{/if}}
 </template>;

@@ -61,9 +61,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupport do
     end
 
     it "is false when no category enables accepted answers" do
-      support_category.custom_fields[
-        DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD
-      ] = "false"
+      support_category.enable_accepted_answers = false
       support_category.save!
       Discourse.cache.delete(DiscourseSolved::AdminDashboardSupport::AVAILABILITY_CACHE_KEY)
 
@@ -262,9 +260,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupport do
     end
 
     before do
-      restricted_category.custom_fields[
-        DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD
-      ] = "true"
+      restricted_category.enable_accepted_answers = true
       restricted_category.save!
     end
 

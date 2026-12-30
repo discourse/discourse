@@ -1,7 +1,9 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import bodyClass from "discourse/helpers/body-class";
+import LockOn from "discourse/lib/lock-on";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import {
@@ -13,6 +15,13 @@ import {
 
 export default class DocSimpleModeToggle extends Component {
   @service siteSettings;
+
+  #lockOn = null;
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.#lockOn?.clearLock();
+  }
 
   get post() {
     return this.args.outletArgs.post;
@@ -65,14 +74,35 @@ export default class DocSimpleModeToggle extends Component {
   }
 
   @action
-  toggleComments() {
+  async toggleComments() {
     if (!this.postStream) {
       return;
     }
+    this.#lockOn?.clearLock();
     if (this.commentsVisible) {
       collapseStream(this.postStream);
     } else {
       expandStream(this.postStream);
+      if (this.postStream.posts.length <= 1) {
+        await this.postStream.appendMore?.();
+      }
+      if (!this.commentsVisible) {
+        return;
+      }
+      const firstReply = this.postStream.posts.find((p) => p.post_number > 1);
+      if (firstReply) {
+        schedule("afterRender", () => {
+          if (this.isDestroying) {
+            return;
+          }
+          this.#lockOn = new LockOn(".doc-simple-mode-toggle", {
+            finished: () => {
+              this.#lockOn = null;
+            },
+          });
+          this.#lockOn.lock();
+        });
+      }
     }
   }
 

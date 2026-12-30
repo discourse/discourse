@@ -27,8 +27,10 @@ RSpec.describe "Chat composer formatting" do
       )
     end
 
-    it "keeps the menu open while toggling the formatting bar" do
+    it "toggles the formatting bar, advertises the link shortcut, and applies formatting" do
       chat_page.visit_channel(channel_1)
+      expect(page).to have_no_css(".chat-composer__formatting-bar")
+
       channel_page.composer.open_dropdown
       toggle = ".chat-composer-dropdown__toggle.toggle-formatting"
       checkbox = "#{toggle} .d-toggle-switch__checkbox"
@@ -37,24 +39,15 @@ RSpec.describe "Chat composer formatting" do
 
       expect(page).to have_css(".chat-composer__formatting-bar")
       expect(page).to have_css("#{checkbox}[aria-checked='true']", visible: :all)
+      expect(find(".chat-composer__formatting-bar .link")["aria-keyshortcuts"]).to end_with("+L")
 
       find("#{toggle} .chat-composer-dropdown__toggle-label").click
 
       expect(page).to have_no_css(".chat-composer__formatting-bar")
       expect(page).to have_css("#{checkbox}[aria-checked='false']", visible: :all)
-    end
 
-    it "advertises chat's own link shortcut" do
-      chat_page.visit_channel(channel_1)
-      channel_page.composer.toggle_formatting_bar
-
-      expect(find(".chat-composer__formatting-bar .link")["aria-keyshortcuts"]).to end_with("+L")
-    end
-
-    it "toggles a formatting bar that applies formatting" do
-      chat_page.visit_channel(channel_1)
-      expect(page).to have_no_css(".chat-composer__formatting-bar")
-
+      channel_page.composer.input.click
+      expect(page).to have_no_css(".chat-composer-dropdown__list")
       channel_page.composer.toggle_formatting_bar
       channel_page.composer.input.send_keys(
         "groceries",
@@ -64,17 +57,12 @@ RSpec.describe "Chat composer formatting" do
 
       expect(channel_page.composer).to have_value("* groceries")
 
-      channel_page.composer.toggle_formatting_bar
-
-      expect(page).to have_no_css(".chat-composer__formatting-bar")
-    end
-
-    it "strikes text and wraps lines in a code block" do
-      chat_page.visit_channel(channel_1)
-      channel_page.composer.toggle_formatting_bar
-
-      channel_page.composer.input.click
-      page.send_keys("gone", [SystemHelpers::PLATFORM_KEY_MODIFIER, "a"])
+      channel_page.composer.input.send_keys(
+        [SystemHelpers::PLATFORM_KEY_MODIFIER, "a"],
+        :backspace,
+        "gone",
+        [SystemHelpers::PLATFORM_KEY_MODIFIER, "a"],
+      )
       find(".chat-composer__formatting-bar .strikethrough").click
 
       expect(channel_page.composer).to have_value("~~gone~~")
@@ -92,6 +80,10 @@ RSpec.describe "Chat composer formatting" do
       # the textarea leaves the caret on a new line after the fence
       trailing = composition_mode == :markdown ? "\n" : ""
       expect(channel_page.composer).to have_value("```\nx = 1\ny = 2\n```#{trailing}")
+
+      channel_page.composer.toggle_formatting_bar
+
+      expect(page).to have_no_css(".chat-composer__formatting-bar")
     end
   end
 
@@ -102,22 +94,26 @@ RSpec.describe "Chat composer formatting" do
       current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:rich])
     end
 
-    it "formats a selection from the floating toolbar" do
+    it "manages the floating toolbar for selections, keyboard navigation, and the formatting bar" do
+      toolbar = ".fk-d-menu[data-identifier='composer-selection-toolbar']"
       chat_page.visit_channel(channel_1)
-      channel_page.composer.input.click
-      page.send_keys("ship it now", *Array.new(3) { %i[shift left] })
 
-      find(".fk-d-menu[data-identifier='composer-selection-toolbar'] .bold").click
+      channel_page.composer.input.click
+      page.send_keys("ship it now")
+      expect(page).to have_no_css(toolbar)
+
+      page.send_keys(*Array.new(3) { %i[shift left] })
+      find("#{toolbar} .bold").click
 
       expect(channel_page.composer).to have_value("ship it **now**")
-    end
 
-    it "keeps the selection while navigating and activating the floating toolbar by keyboard" do
-      chat_page.visit_channel(channel_1)
-      channel_page.composer.input.send_keys("ship it now")
-      channel_page.composer.input.send_keys(*Array.new(3) { %i[shift left] })
+      channel_page.composer.input.send_keys(
+        [SystemHelpers::PLATFORM_KEY_MODIFIER, "a"],
+        :backspace,
+        "ship it now",
+        *Array.new(3) { %i[shift left] },
+      )
 
-      toolbar = ".fk-d-menu[data-identifier='composer-selection-toolbar']"
       expect(page).to have_css("#{toolbar} .bold")
       channel_page.composer.input.send_keys(:tab)
       expect(page).to have_css("#{toolbar} .bold:focus")
@@ -133,6 +129,17 @@ RSpec.describe "Chat composer formatting" do
       expect(page).to have_no_css(toolbar)
       channel_page.composer.input.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "b"])
       expect(channel_page.composer).to have_value("ship it ***now***")
+
+      channel_page.composer.toggle_formatting_bar
+      channel_page.composer.input.send_keys(
+        [SystemHelpers::PLATFORM_KEY_MODIFIER, "a"],
+        :backspace,
+        "ship it now",
+        *Array.new(3) { %i[shift left] },
+      )
+
+      expect(page).to have_css(".chat-composer__formatting-bar")
+      expect(page).to have_no_css(toolbar)
     end
 
     it "leaves a selected image to its own toolbar" do
@@ -163,23 +170,6 @@ RSpec.describe "Chat composer formatting" do
         poll();
       JS
       expect(shown).to eq(false)
-    end
-
-    it "leaves selections to the formatting bar while it is shown" do
-      chat_page.visit_channel(channel_1)
-      channel_page.composer.toggle_formatting_bar
-      channel_page.composer.input.send_keys("ship it now")
-      channel_page.composer.input.send_keys(*Array.new(3) { %i[shift left] })
-
-      expect(page).to have_css(".chat-composer__formatting-bar")
-      expect(page).to have_no_css(".fk-d-menu[data-identifier='composer-selection-toolbar']")
-    end
-
-    it "hides the floating toolbar without a selection" do
-      chat_page.visit_channel(channel_1)
-      channel_page.composer.input.send_keys("ship it now")
-
-      expect(page).to have_no_css(".fk-d-menu[data-identifier='composer-selection-toolbar']")
     end
   end
 

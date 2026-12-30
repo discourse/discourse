@@ -38,11 +38,19 @@ module Chat
     end
 
     def cooked_title
-      Chat::Message.cook(object["title"], user_id: @options[:user_id])
+      Chat::Message.cook(
+        object["title"],
+        user_id: @options[:user_id],
+        chat_channel: @options[:chat_channel],
+      )
     end
 
     def cooked_error
-      Chat::Message.cook(object["error"].to_s, user_id: @options[:user_id])
+      Chat::Message.cook(
+        object["error"].to_s,
+        user_id: @options[:user_id],
+        chat_channel: @options[:chat_channel],
+      )
     end
 
     def include_cooked_status?
@@ -54,7 +62,11 @@ module Chat
     end
 
     def cooked_question
-      Chat::Message.cook(object["question"], user_id: @options[:user_id])
+      Chat::Message.cook(
+        object["question"],
+        user_id: @options[:user_id],
+        chat_channel: @options[:chat_channel],
+      )
     end
 
     def parameters
@@ -62,7 +74,11 @@ module Chat
     end
 
     def cooked_status
-      Chat::Message.cook(object["status"], user_id: @options[:user_id])
+      Chat::Message.cook(
+        object["status"],
+        user_id: @options[:user_id],
+        chat_channel: @options[:chat_channel],
+      )
     end
 
     def type

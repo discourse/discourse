@@ -540,7 +540,12 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        post = ToolHelpers.visible_post!(arguments.fetch("post_id"), request_context)
+        post =
+          find_visible_post!(
+            post_id: arguments.fetch("post_id"),
+            guardian: request_context.guardian,
+          )
+        ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :read)
         result =
           ToolHelpers.evidence_post_json(post, include_raw: true).slice(
             :id,
@@ -557,6 +562,38 @@ module DiscourseMcp
         uploads = PostUploads.visible(PostUploads.for_post(post), request_context)
         result[:uploads] = uploads.map { |upload| PostUploads.as_json(upload) }
         ToolHelpers.text_and_structured(result)
+      end
+
+      def self.find_visible_post!(
+        guardian:,
+        post_id: nil,
+        topic_id: nil,
+        post_number: nil,
+        include_deleted: true,
+        include_private_messages: true,
+        include_whispers: true,
+        require_topic_visibility: true
+      )
+        post_scope = include_deleted ? Post.with_deleted : Post.all
+        post =
+          if post_id.present?
+            post_scope.includes(:user).find_by(id: post_id)
+          elsif topic_id.present? && post_number.present?
+            post_scope.includes(:user).find_by(topic_id:, post_number:)
+          end
+
+        topic_scope = include_deleted ? Topic.with_deleted : Topic.all
+        topic = topic_scope.find_by(id: post&.topic_id) if post
+        post.association(:topic).target = topic if post && topic
+
+        if post.blank? || topic.blank? || (!include_private_messages && topic.private_message?) ||
+             (!include_whispers && post.whisper?) ||
+             (require_topic_visibility && !guardian.can_see?(topic)) ||
+             !guardian.can_see_post?(post)
+          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
+        end
+
+        post
       end
     end
 
@@ -592,19 +629,44 @@ module DiscourseMcp
         SchemaDefinition.object(categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
-        categories = Category.secured(request_context.guardian).order(:position, :id).limit(500)
-        ToolHelpers.text_and_structured(
+        ToolHelpers.text_and_structured(list!(guardian: request_context.guardian))
+      end
+
+      def self.list!(guardian:, limit: 500)
+        categories, visible_parent_ids =
+          visible_categories(
+            guardian:,
+            limit:,
+            columns: %i[id name slug parent_category_id topic_count],
+          )
+        {
           categories:
             categories.map do |category|
               {
                 id: category.id,
                 name: category.name,
                 slug: category.slug,
-                parent_category_id: category.parent_category_id,
+                parent_category_id:
+                  (
+                    if visible_parent_ids.include?(category.parent_category_id)
+                      category.parent_category_id
+                    end
+                  ),
                 topic_count: category.topic_count,
               }
             end,
-        )
+        }
+      end
+
+      def self.visible_categories(guardian:, limit: 500, columns: nil)
+        secured = Category.secured(guardian)
+        relation = secured.order(:position, :id).limit(limit)
+        relation = relation.select(*columns) if columns
+        categories = relation.to_a
+        parent_ids = categories.filter_map(&:parent_category_id).uniq
+        visible_parent_ids =
+          parent_ids.present? ? secured.where(id: parent_ids).pluck(:id).to_set : Set.new
+        [categories, visible_parent_ids]
       end
     end
 

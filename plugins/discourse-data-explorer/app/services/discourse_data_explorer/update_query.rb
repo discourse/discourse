@@ -46,6 +46,7 @@ module DiscourseDataExplorer
       transaction do
         model :query, :lock_query
         step :update_query
+        only_if(:definition_changed?) { step :record_version }
         only_if(:groups_provided?) { step :replace_groups }
         only_if(:tags_provided?) { step :sync_tags }
       end
@@ -87,6 +88,14 @@ module DiscourseDataExplorer
       attributes = params.query_attributes
       attributes[:hidden] = false if options.restore_hidden
       query.update!(attributes)
+    end
+
+    def definition_changed?(query:)
+      query.definition_previously_changed?
+    end
+
+    def record_version(query:, guardian:)
+      query.record_version!(user: guardian.user)
     end
 
     def replace_groups(query:, groups:)

@@ -668,7 +668,9 @@
     margin-bottom: 1em;
 
     .tag-chooser,
-    .user-chooser {
+    .user-chooser,
+    .d-select-tag,
+    .d-select-user {
       width: 100%;
     }
 
@@ -1015,6 +1017,30 @@
     .d-icon {
       color: var(--danger);
     }
+  }
+}
+
+.form-template-translations__locale-list {
+  .d-select__option-content {
+    display: flex;
+    align-items: first baseline;
+    gap: var(--space-3);
+    width: 100%;
+
+    > :first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  .d-select__option-description {
+    flex: 0 0 auto;
+    padding: 0.15em 0.6em;
+    border: 1px solid var(--primary-low);
+    border-radius: 1em;
+    background: var(--primary-very-low);
+    font-size: var(--font-down-2);
+    white-space: nowrap;
   }
 }
 

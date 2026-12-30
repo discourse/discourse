@@ -481,6 +481,11 @@ discourse_ai:
     enum: "DiscourseAi::Configuration::LlmEnumerator"
     refresh: true
     area: "ai-features/bot"
+  ai_tool_discovery_min_tokens:
+    default: 3000
+    min: 0
+    max: 1000000
+    area: "ai-features/bot"
   ai_bot_enable_chat_warning:
     default: false
     client: true

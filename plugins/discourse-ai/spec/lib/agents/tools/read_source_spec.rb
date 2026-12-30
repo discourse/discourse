@@ -28,7 +28,7 @@ describe DiscourseAi::Agents::Tools::ReadSource do
   end
 
   before do
-    Rails.stubs(:root).returns(@root)
+    DiscourseMcp::Tools::SourceSupport.stubs(:root).returns(@root)
     Discourse.stubs(:git_version).returns(@revision)
   end
 
@@ -43,7 +43,7 @@ describe DiscourseAi::Agents::Tools::ReadSource do
       parameters,
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
     )
   end
 
@@ -62,7 +62,7 @@ describe DiscourseAi::Agents::Tools::ReadSource do
       tool(described_class, admin, { path: "app/example.rb", mode: "other" }).invoke,
     ).to include(mode: "committed", content: include("ORIGINAL"))
 
-    member = DiscourseAi::Agents::BotContext.new(user:)
+    member = private_conversation_context(user)
     expect(search.available_for_context?(member)).to eq(false)
     expect(tool(described_class, user, { path: "app/example.rb" }).invoke).to eq(
       status: "error",

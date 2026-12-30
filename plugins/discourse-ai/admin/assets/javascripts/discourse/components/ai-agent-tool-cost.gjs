@@ -15,7 +15,7 @@ export default class AiAgentToolCost extends Component {
 
   @cached
   get upfrontToolIds() {
-    const { discoverySettings, forcedTools, tools } = this.args;
+    const { discoverySettings, forcedTools, tools, upfrontTools } = this.args;
     if (!discoverySettings) {
       return null;
     }
@@ -24,13 +24,23 @@ export default class AiAgentToolCost extends Component {
       (count, server) => count + server.selectedToolCount,
       0
     );
-    if (tools.length + connectorToolCount < discoverySettings.minimum_tools) {
+    const selectedTokenCount =
+      (this.args.subagentTool?.tokenCount ?? 0) +
+      tools.reduce((total, tool) => total + tool.tokenCount, 0) +
+      this.mcpServers.reduce(
+        (total, server) => total + server.selectedTokenCount,
+        0
+      );
+    if (selectedTokenCount < discoverySettings.minimum_tokens) {
       return null;
     }
 
-    const forced = new Set(forcedTools);
+    const loadedFirst = new Set([
+      ...(forcedTools || []),
+      ...(upfrontTools || []),
+    ]);
     const upfront = tools.filter(
-      (tool) => !tool.deferable || forced.has(tool.id)
+      (tool) => !tool.deferable || loadedFirst.has(tool.id)
     );
     if (!connectorToolCount && upfront.length === tools.length) {
       return null;

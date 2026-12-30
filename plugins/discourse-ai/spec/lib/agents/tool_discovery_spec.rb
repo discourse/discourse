@@ -1,6 +1,24 @@
 # frozen_string_literal: true
 
 describe DiscourseAi::Agents::ToolDiscovery do
+  before { SiteSetting.ai_tool_discovery_min_tokens = 0 }
+
+  it "loads every tool upfront until their definitions reach the token threshold" do
+    tools = [DiscourseAi::Agents::Tools::ListCategories, DiscourseAi::Agents::Tools::ListTags]
+    tokens =
+      tools.sum do |tool|
+        DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(tool.signature.to_json)
+      end
+
+    SiteSetting.ai_tool_discovery_min_tokens = tokens + 1
+    expect(described_class.for(tools, forced_tools: [])).to be_nil
+
+    SiteSetting.ai_tool_discovery_min_tokens = tokens
+    expect(described_class.for(tools, forced_tools: []).active_tools).to eq(
+      [DiscourseAi::Agents::Tools::ToolDiscovery],
+    )
+  end
+
   it "finds a custom tool that the model can already call" do
     record =
       Fabricate(

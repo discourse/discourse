@@ -23,8 +23,17 @@ module ::DiscourseSolved
   NOTIFY_ON_STAFF_ACCEPT_SOLVED_CUSTOM_FIELD = "notify_on_staff_accept_solved"
   EMPTY_BOX_ON_UNSOLVED_CUSTOM_FIELD = "empty_box_on_unsolved"
   SHARED_ISSUES_ENABLED_CUSTOM_FIELD = "enable_shared_issues"
+  AUTO_CLOSE_HOURS_CUSTOM_FIELD = "solved_topics_auto_close_hours"
+  LEGACY_CATEGORY_CUSTOM_FIELDS = [
+    ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
+    NOTIFY_ON_STAFF_ACCEPT_SOLVED_CUSTOM_FIELD,
+    EMPTY_BOX_ON_UNSOLVED_CUSTOM_FIELD,
+    SHARED_ISSUES_ENABLED_CUSTOM_FIELD,
+    AUTO_CLOSE_HOURS_CUSTOM_FIELD,
+  ].freeze
   MAX_AUTO_CLOSE_HOURS = 20.years.to_i / 1.hour.to_i
   MAX_ACCEPTED_SOLUTIONS_CATEGORY_IDS = 50
+  ADMIN_DASHBOARD_KPI_ENABLED_CACHE_KEY = "solved_admin_dashboard_kpi_enabled"
 
   def self.accept_answer!(post, acting_user, topic: nil)
     DiscourseSolved::AcceptAnswer.call(params: { post_id: post.id }, guardian: acting_user.guardian)
@@ -60,6 +69,9 @@ after_initialize do
     ::Topic.prepend(DiscourseSolved::TopicExtension)
     ::User.prepend(DiscourseSolved::UserExtension)
     ::Category.prepend(DiscourseSolved::CategoryExtension)
+    ::BasicCategorySerializer.prepend(DiscourseSolved::BasicCategorySerializerExtension)
+    ::CategorySerializer.prepend(DiscourseSolved::CategorySerializerExtension)
+    ::WebHookCategorySerializer.prepend(DiscourseSolved::BasicCategorySerializerExtension)
     ::PostSerializer.prepend(DiscourseSolved::PostSerializerExtension)
     ::PostMover.prepend(DiscourseSolved::PostMoverExtension)
     ::UserSummary.prepend(DiscourseSolved::UserSummaryExtension)
@@ -100,12 +112,20 @@ after_initialize do
     end
   end
 
-  register_preloaded_category_custom_fields(DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD)
-  register_preloaded_category_custom_fields(
-    DiscourseSolved::NOTIFY_ON_STAFF_ACCEPT_SOLVED_CUSTOM_FIELD,
-  )
-  register_preloaded_category_custom_fields(DiscourseSolved::EMPTY_BOX_ON_UNSOLVED_CUSTOM_FIELD)
-  register_preloaded_category_custom_fields(DiscourseSolved::SHARED_ISSUES_ENABLED_CUSTOM_FIELD)
+  # Preload from committed DB rows so Redis-cached site payloads cannot be built
+  # from a stale process-local cache before MessageBus invalidation arrives.
+  register_modifier(:site_all_categories_cache_query) do |query|
+    SiteSetting.solved_enabled ? query.includes(:solved_category_setting) : query
+  end
+
+  on_enabled_change do
+    DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache
+    Site.clear_cache
+    Site.clear_anon_cache!
+  end
+  on(:restore_complete) { DiscourseSolved::AcceptedAnswerCache.reset_accepted_answer_cache }
+
+  add_to_serializer(:basic_category, :enable_accepted_answers) { object.enable_accepted_answers? }
 
   add_api_key_scope(
     :solved,
@@ -278,18 +298,8 @@ after_initialize do
 
       Discourse
         .cache
-        .fetch("solved_admin_dashboard_kpi_enabled", expires_in: 5.minutes) do
-          Category
-            .joins(
-              "INNER JOIN category_custom_fields ON category_custom_fields.category_id = categories.id",
-            )
-            .where(
-              category_custom_fields: {
-                name: DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
-                value: "true",
-              },
-            )
-            .exists?
+        .fetch(DiscourseSolved::ADMIN_DASHBOARD_KPI_ENABLED_CACHE_KEY, expires_in: 5.minutes) do
+          DiscourseSolved::CategorySetting.where(enable_accepted_answers: true).exists?
         end
     end,
   )

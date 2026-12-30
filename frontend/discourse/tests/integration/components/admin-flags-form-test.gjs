@@ -12,7 +12,11 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
 
   hooks.beforeEach(function () {
     this.site = this.owner.lookup("service:site");
-    this.site.set("valid_flag_applies_to_types", ["Post"]);
+    this.site.set("valid_flag_applies_to_types", [
+      "Post",
+      "Topic",
+      "Chat::Message",
+    ]);
     this.site.set("post_action_types", [
       PostActionType.create({
         id: 3,
@@ -61,4 +65,27 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
     );
     assert.false(created.isIllegal);
   });
+
+  for (const flagOn of [false, true]) {
+    test(`sends the applies-to types picked as a list, new select controls ${flagOn ? "on" : "off"}`, async function (assert) {
+      this.siteSettings.enable_new_select_controls = flagOn;
+      let sent;
+      pretender.post("/admin/config/flags", (request) => {
+        sent = new URLSearchParams(request.requestBody).getAll("applies_to[]");
+        return response(200, {
+          flag: { id: 2002, name: "Custom flag", applies_to: sent },
+        });
+      });
+
+      await render(<template><AdminFlagsForm /></template>);
+
+      await form().field("name").fillIn("Custom flag");
+      await form().field("description").fillIn("A custom flag");
+      await form().field("appliesTo").select("Topic");
+      await form().field("appliesTo").select("Chat::Message");
+      await form().submit();
+
+      assert.deepEqual(sent, ["Topic", "Chat::Message"]);
+    });
+  }
 });

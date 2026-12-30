@@ -8,6 +8,7 @@ import {
   preferredVideoInputDeviceId,
   setPreferredVideoInputDeviceId,
 } from "./media-devices.js";
+import { activeLiveVideoProcessors } from "./media-processors.js";
 import PeerManager from "./peer-manager.js";
 import { SCREEN_CONTENT_MOTION } from "./quality-preferences.js";
 import {
@@ -16,18 +17,22 @@ import {
   screenCaptureFramerate,
 } from "./video-quality.js";
 
-// Owns the local video pipeline: camera/screen capture, the optional
-// background-blur wrap, device switching, per-peer sender sync and the
-// is_video_on/is_screen_sharing state broadcast.
+const BUILTIN_BLUR_ID = "background-blur";
+
+// Owns the local video pipeline: camera/screen capture, optional video effects
+// (built-in background blur or registered external processors), device
+// switching, per-peer sender sync and the is_video_on/is_screen_sharing state
+// broadcast.
 export default class LocalVideoManager {
   @tracked stream = null;
   @tracked kind = null;
   @tracked blurEnabled = BackgroundBlurManager.isPreferred();
   @tracked blurAmount = BackgroundBlurManager.storedAmount();
   @tracked inputDeviceId = preferredVideoInputDeviceId();
+  @tracked activeProcessorId = null;
 
   #rawStream = null;
-  #backgroundBlur = null;
+  #activeProcessor = null;
 
   // All async mutations of the video pipeline (blur toggle, device switch)
   // run through this queue so they can't interleave, and each op validates
@@ -145,11 +150,17 @@ export default class LocalVideoManager {
     return this.#enqueueOp(() => this.#toggleBlurOp());
   }
 
+  reconcileEffects() {
+    return this.#enqueueOp(() => this.#reconcileEffectsOp());
+  }
+
   setBlurAmount(value) {
     const clamped = Math.max(0, Math.min(100, Math.round(value)));
     this.blurAmount = clamped;
     BackgroundBlurManager.storeAmount(clamped);
-    this.#backgroundBlur?.setAmount(clamped);
+    if (this.activeProcessorId === BUILTIN_BLUR_ID) {
+      this.#activeProcessor?.setAmount?.(clamped);
+    }
   }
 
   setInputDevice(deviceId) {
@@ -253,30 +264,26 @@ export default class LocalVideoManager {
     }
 
     let outgoingStream = stream;
-    if (
-      kind === "camera" &&
-      this.blurEnabled &&
-      this.#isBlurAllowed() &&
-      this.blurSupported
-    ) {
-      const result = await this.#createBackgroundBlur(stream);
+    if (kind === "camera") {
+      const effect = await this.#startEffect(
+        stream,
+        () =>
+          epoch === this.#epoch &&
+          this.#isActiveRoom(roomId) &&
+          (!shouldContinue || shouldContinue()),
+        { silent }
+      );
 
-      if (
-        epoch !== this.#epoch ||
-        !this.#isActiveRoom(roomId) ||
-        (shouldContinue && !shouldContinue())
-      ) {
-        result?.manager.teardown();
+      if (!effect) {
         stream.getTracks().forEach((streamTrack) => streamTrack.stop());
         return;
       }
 
-      if (result) {
-        this.#backgroundBlur = result.manager;
+      if (effect.manager) {
+        this.#activeProcessor = effect.manager;
+        this.activeProcessorId = effect.id;
         this.#rawStream = stream;
-        outgoingStream = result.processed;
-      } else {
-        this.#revertBlurPreference({ silent });
+        outgoingStream = effect.processed;
       }
     }
 
@@ -311,9 +318,9 @@ export default class LocalVideoManager {
       return;
     }
 
-    // Applies any blur preference change that raced this startup (e.g. the
+    // Applies any effect preference change that raced this startup (e.g. a
     // toggle was flipped while the model loaded for the initial wrap).
-    this.#enqueueOp(() => this.#reconcileBlurOp());
+    this.#enqueueOp(() => this.#reconcileEffectsOp());
   }
 
   async stop({ broadcast = true } = {}) {
@@ -435,52 +442,80 @@ export default class LocalVideoManager {
     const enabled = !this.blurEnabled;
     this.blurEnabled = enabled;
     BackgroundBlurManager.setPreference(enabled);
-    await this.#reconcileBlurOp();
+    await this.#reconcileEffectsOp();
   }
 
-  // Brings the pipeline in line with the current preference: wraps or
-  // unwraps the published camera stream. A no-op when the camera is off
-  // (the preference simply applies at the next camera start) or when the
-  // pipeline already matches.
-  async #reconcileBlurOp() {
+  #resolveDesiredProcessor(skipIds = new Set()) {
+    const external = activeLiveVideoProcessors().find(
+      (processor) => !skipIds.has(processor.id)
+    );
+    if (external) {
+      return { id: external.id, external };
+    }
+    if (
+      !skipIds.has(BUILTIN_BLUR_ID) &&
+      this.blurEnabled &&
+      this.#isBlurAllowed() &&
+      this.blurSupported
+    ) {
+      return { id: BUILTIN_BLUR_ID, external: null };
+    }
+    return null;
+  }
+
+  // Brings the pipeline in line with the active video effect preference:
+  // wraps, swaps, or unwraps the published camera stream. A no-op when the
+  // camera is off (the preference simply applies at the next camera start) or
+  // when the pipeline already matches.
+  async #reconcileEffectsOp() {
     if (this.kind !== "camera") {
       return;
     }
 
-    const wantBlur =
-      this.blurEnabled && this.#isBlurAllowed() && this.blurSupported;
-
-    if (wantBlur === !!this.#backgroundBlur) {
+    const desiredId = this.#resolveDesiredProcessor()?.id ?? null;
+    if (desiredId === this.activeProcessorId) {
       return;
     }
 
-    if (wantBlur) {
-      const raw = this.stream;
-      const epoch = this.#epoch;
-      const result = await this.#createBackgroundBlur(raw);
+    const raw = this.#rawStream ?? this.stream;
+    if (!raw) {
+      return;
+    }
 
-      // The camera may have been stopped or replaced, or blur toggled back
-      // off, while the model loaded.
-      if (epoch !== this.#epoch || this.stream !== raw) {
-        result?.manager.teardown();
-        return;
-      }
+    const epoch = this.#epoch;
+    const previousStream = this.stream;
+    const effect = await this.#startEffect(
+      raw,
+      () =>
+        epoch === this.#epoch &&
+        (this.#rawStream ?? this.stream) === raw &&
+        this.stream === previousStream,
+      { keepId: this.activeProcessorId }
+    );
 
-      if (!result) {
-        this.#revertBlurPreference();
-        return;
-      }
+    // Stale, or the fallback landed on the effect that is already running.
+    if (!effect || effect.id === this.activeProcessorId) {
+      return;
+    }
 
-      if (!this.blurEnabled) {
-        result.manager.teardown();
-        return;
-      }
+    // Preferences changed while the effect loaded.
+    if (
+      effect.manager &&
+      this.#resolveDesiredProcessor(effect.failedIds)?.id !== effect.id
+    ) {
+      effect.manager.teardown();
+      await this.#reconcileEffectsOp();
+      return;
+    }
 
-      this.#backgroundBlur = result.manager;
+    if (effect.manager) {
+      this.#activeProcessor?.teardown();
+      this.#activeProcessor = effect.manager;
+      this.activeProcessorId = effect.id;
       this.#rawStream = raw;
-      this.stream = result.processed;
+      this.stream = effect.processed;
     } else {
-      this.stream = this.#rawStream;
+      this.stream = raw;
       this.#teardownEffects();
     }
 
@@ -610,33 +645,24 @@ export default class LocalVideoManager {
     const oldStream = this.stream;
     const oldRaw = this.#rawStream;
 
-    let outgoingStream = newStream;
-    let blurResult = null;
+    const effect = await this.#startEffect(
+      newStream,
+      () =>
+        epoch === this.#epoch &&
+        this.kind === "camera" &&
+        this.stream === oldStream
+    );
 
-    if (this.#backgroundBlur) {
-      blurResult = await this.#createBackgroundBlur(newStream);
-
-      if (
-        epoch !== this.#epoch ||
-        this.kind !== "camera" ||
-        this.stream !== oldStream
-      ) {
-        blurResult?.manager.teardown();
-        newStream.getTracks().forEach((streamTrack) => streamTrack.stop());
-        return true;
-      }
-
-      if (blurResult) {
-        outgoingStream = blurResult.processed;
-      } else {
-        this.#revertBlurPreference();
-      }
+    if (!effect) {
+      newStream.getTracks().forEach((streamTrack) => streamTrack.stop());
+      return true;
     }
 
-    this.#backgroundBlur?.teardown();
-    this.#backgroundBlur = blurResult?.manager ?? null;
-    this.#rawStream = blurResult ? newStream : null;
-    this.stream = outgoingStream;
+    this.#activeProcessor?.teardown();
+    this.#activeProcessor = effect.manager;
+    this.activeProcessorId = effect.id;
+    this.#rawStream = effect.manager ? newStream : null;
+    this.stream = effect.processed ?? newStream;
 
     const swappedEpoch = ++this.#epoch;
     track.addEventListener(
@@ -658,11 +684,85 @@ export default class LocalVideoManager {
     return true;
   }
 
-  // Builds the blur pipeline without touching manager state, so callers can
+  // Starts the effect the preferences resolve to, falling through to the next
+  // one whenever an effect fails: an external processor may fail without its
+  // onFailure disabling it, so failed ids are skipped rather than re-resolved.
+  // Stops early when the resolution reaches `keepId`, an effect that is
+  // already running. Returns null when `isCurrent` says the pipeline moved on
+  // mid-setup.
+  async #startEffect(
+    stream,
+    isCurrent,
+    { silent = false, keepId = null } = {}
+  ) {
+    const failedIds = new Set();
+    let desired = this.#resolveDesiredProcessor();
+
+    while (desired && desired.id !== keepId) {
+      const result = await this.#createProcessor(desired, stream);
+
+      if (!isCurrent()) {
+        result.manager?.teardown();
+        return null;
+      }
+
+      if (result.manager) {
+        return {
+          id: desired.id,
+          manager: result.manager,
+          processed: result.processed,
+          failedIds,
+        };
+      }
+
+      this.#handleProcessorFailure(desired, result.error, { silent });
+      failedIds.add(desired.id);
+      desired = this.#resolveDesiredProcessor(failedIds);
+    }
+
+    return {
+      id: desired?.id ?? null,
+      manager: null,
+      processed: null,
+      failedIds,
+    };
+  }
+
+  #handleProcessorFailure(desired, error, { silent = false } = {}) {
+    if (desired.external) {
+      desired.external.onFailure?.(error);
+    } else {
+      this.#revertBlurPreference({ silent });
+    }
+  }
+
+  // Builds the effect pipeline without touching manager state, so callers can
   // validate that the world hasn't changed across the await before wiring
-  // the result in. Returns null when the effect can't start (asset fetch
-  // failed, GPU unavailable, …).
-  async #createBackgroundBlur(rawStream) {
+  // the result in. Returns { manager: null, error } when the effect can't start.
+  async #createProcessor(desired, rawStream) {
+    if (desired.external) {
+      let manager;
+      try {
+        manager = desired.external.create();
+        const processed = await manager.setup(rawStream);
+        processed.getVideoTracks().forEach((track) => {
+          track.contentHint = "motion";
+        });
+        return { manager, processed };
+      } catch (error) {
+        liveLog.warn(
+          `[live] failed to start video processor "${desired.id}"`,
+          error
+        );
+        try {
+          manager?.teardown?.();
+        } catch {
+          // ignore cleanup failure
+        }
+        return { manager: null, processed: null, error };
+      }
+    }
+
     const manager = new BackgroundBlurManager();
     try {
       const processed = await manager.setup(rawStream, this.blurAmount);
@@ -673,13 +773,14 @@ export default class LocalVideoManager {
     } catch (error) {
       liveLog.warn("[live] failed to start background blur", error);
       manager.teardown();
-      return null;
+      return { manager: null, processed: null, error };
     }
   }
 
   #teardownEffects() {
-    this.#backgroundBlur?.teardown();
-    this.#backgroundBlur = null;
+    this.#activeProcessor?.teardown();
+    this.#activeProcessor = null;
+    this.activeProcessorId = null;
 
     if (this.#rawStream) {
       if (this.#rawStream !== this.stream) {

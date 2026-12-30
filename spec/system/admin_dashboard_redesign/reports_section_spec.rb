@@ -25,18 +25,6 @@ describe "Admin Dashboard Redesign | Reports section" do
     sign_in(current_user)
   end
 
-  it "shows reorder handles only once more than one report is enabled" do
-    AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
-
-    page.visit("/admin")
-    dashboard.open_manage_reports_via_cog
-    expect(modal).to have_open
-    expect(modal).to have_no_reorderable_handles
-
-    modal.toggle("core_report:admin_logins")
-    expect(modal).to have_reorderable_handles
-  end
-
   # TODO (ui-kit-reorderable-list-cleanup) drop the context once the setting is
   # removed.
   context "when enable_new_reordering_controls is enabled" do
@@ -57,7 +45,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       expect(modal).to have_no_move_down("core_report:topics")
     end
 
-    it "lets admins drag reports by the handle without preventing text selection" do
+    it "lets admins select text, drag reports, and keep sizes when adding and reordering reports" do
       # A row is a drag source, and a draggable element turns a press-drag into a
       # drag rather than a selection. The grip is what should be draggable, so the
       # title and description stay selectable like any other text.
@@ -66,8 +54,8 @@ describe "Admin Dashboard Redesign | Reports section" do
       # interception, which suppresses the ordinary mouse moves a selection is
       # made of. And a real pointer is the only thing that can select at all, as
       # a synthetic drag never touches the browser's selection.
-      AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
-      AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
+      Fabricate(:tall_admin_dashboard_report, position: 0)
+      Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
 
       page.visit("/admin")
       dashboard.open_manage_reports_via_cog
@@ -88,15 +76,12 @@ describe "Admin Dashboard Redesign | Reports section" do
       try_until_success do
         expect(modal.enabled_identifiers).to eq(%w[core_report:topics core_report:signups])
       end
-    end
 
-    it "keeps report sizes when admins add and reorder reports" do
-      Fabricate(:tall_admin_dashboard_report, position: 0)
-      Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
+      modal.reorderable("core_report:signups").move(:up)
+      try_until_success do
+        expect(modal.enabled_identifiers).to eq(%w[core_report:signups core_report:topics])
+      end
 
-      page.visit("/admin")
-      dashboard.open_manage_reports_via_cog
-      expect(modal).to have_open
       modal.toggle("core_report:admin_logins")
       modal.reorderable("core_report:topics").move(:up)
       modal.apply
@@ -112,13 +97,14 @@ describe "Admin Dashboard Redesign | Reports section" do
     end
   end
 
-  it "lets admins customize the reports section via the manage-reports modal" do
-    AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
-    AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
+  it "lets admins customize reports, keeps sizes, and hides reorder handles for a single report" do
+    Fabricate(:tall_admin_dashboard_report, position: 0)
+    Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
 
     page.visit("/admin")
     expect(dashboard).to have_section
     expect(dashboard.card_identifiers).to eq(%w[core_report:signups core_report:topics])
+    expect(dashboard).to have_no_label_for("core_report:signups")
 
     dashboard.open_manage_reports_via_cog
     expect(modal).to have_open
@@ -147,6 +133,9 @@ describe "Admin Dashboard Redesign | Reports section" do
       "core_report:topics",
       "core_report:admin_logins",
     )
+    expect(dashboard).to have_card_size("core_report:signups", rows: 3, cols: 2)
+    expect(dashboard).to have_card_size("core_report:topics", rows: 1, cols: 2)
+    expect(dashboard).to have_card_size("core_report:admin_logins", rows: 1, cols: 1)
 
     dashboard.open_manage_reports_via_tile
     expect(modal).to have_open
@@ -158,23 +147,20 @@ describe "Admin Dashboard Redesign | Reports section" do
       "core_report:topics",
       "core_report:admin_logins",
     )
-  end
 
-  it "keeps existing report sizes when admins add another report" do
-    Fabricate(:tall_admin_dashboard_report, position: 0)
-    Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
-
-    page.visit("/admin")
     dashboard.open_manage_reports_via_cog
     expect(modal).to have_open
+    modal.toggle("core_report:topics")
     modal.toggle("core_report:admin_logins")
     modal.apply
     expect(modal).to have_closed
 
-    page.refresh
-    expect(dashboard).to have_card_size("core_report:signups", rows: 3, cols: 2)
-    expect(dashboard).to have_card_size("core_report:topics", rows: 1, cols: 2)
-    expect(dashboard).to have_card_size("core_report:admin_logins", rows: 1, cols: 1)
+    dashboard.open_manage_reports_via_cog
+    expect(modal).to have_open
+    expect(modal).to have_no_reorderable_handles
+
+    modal.toggle("core_report:admin_logins")
+    expect(modal).to have_reorderable_handles
   end
 
   it "hides the Add Report tile when the cap is reached" do
@@ -199,14 +185,6 @@ describe "Admin Dashboard Redesign | Reports section" do
     page.visit("/admin")
     expect(dashboard.card_identifiers.size).to eq(AdminDashboardReport::VISIBLE_CAP)
     expect(dashboard).to have_no_add_tile
-  end
-
-  it "does not render a label pill for standard reports" do
-    AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
-
-    page.visit("/admin")
-    expect(dashboard).to have_card("core_report:signups")
-    expect(dashboard).to have_no_label_for("core_report:signups")
   end
 
   it "lets moderators view the section but hides all edit affordances" do

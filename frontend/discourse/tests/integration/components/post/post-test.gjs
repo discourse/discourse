@@ -716,10 +716,9 @@ module("Integration | Component | Post", function (hooks) {
     await click(".topic-body .expand-post");
 
     assert.dom(".expand-post").exists("keeps the button available for retry");
-    assert.true(
-      dialog.alert.calledWith(
-        i18n("generic_error_with_reason", { error: message })
-      ),
+    assert.strictEqual(
+      dialog.alert.firstCall.args[0].toString(),
+      i18n("generic_error_with_reason", { error: message }),
       "shows the expansion error"
     );
   });
@@ -743,6 +742,13 @@ module("Integration | Component | Post", function (hooks) {
 
     await click(".post-menu-area .show-post-admin-menu");
     assert.dom("[data-content][data-identifier='admin-post-menu']").exists();
+    assert
+      .dom(".post-menu-area .show-post-admin-menu")
+      .hasAttribute(
+        "aria-expanded",
+        "true",
+        "the button reports the open menu"
+      );
 
     await triggerEvent(".post-menu-area", "pointerdown");
     assert

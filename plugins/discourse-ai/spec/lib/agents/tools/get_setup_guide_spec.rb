@@ -12,7 +12,7 @@ describe DiscourseAi::Agents::Tools::GetSetupGuide do
       {},
       bot_user: Discourse.system_user,
       llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:),
+      context: private_conversation_context(user),
       agent: ai_agent.class_instance.new,
     )
   end
@@ -30,7 +30,7 @@ describe DiscourseAi::Agents::Tools::GetSetupGuide do
       UserHistory.where(action: UserHistory.actions[:admin_onboarding_step_completed]),
     ).to be_empty
 
-    member = DiscourseAi::Agents::BotContext.new(user:)
+    member = private_conversation_context(user)
     expect(described_class.available_for_context?(member)).to eq(false)
     expect(tool_for(user).invoke).to eq(
       status: "error",

@@ -4,20 +4,6 @@ RSpec.describe Admin::SiteSettingsController do
   fab!(:moderator)
   fab!(:user)
 
-  it "filters plugin credentials from single and bulk setting parameters" do
-    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    credentials = {
-      "apple_pem" => "example-signing-key",
-      "chat_integration_groupme_bot_ids" => "example-bot-id",
-    }
-    filtered = credentials.transform_values { "[FILTERED]" }
-
-    expect(filter.filter(credentials)).to eq(filtered)
-    bulk_parameters =
-      credentials.transform_values { |value| { "value" => value, "backfill" => false } }
-    expect(filter.filter("settings" => bulk_parameters)).to eq("settings" => filtered)
-  end
-
   def secret_setting
     response.parsed_body["site_settings"].find do |setting|
       setting["setting"] == "discourse_connect_secret"
@@ -426,6 +412,47 @@ RSpec.describe Admin::SiteSettingsController do
         put "/admin/site_settings/title.json", params: { title: "hello" }
         expect(response.status).to eq(204)
         expect(SiteSetting.title).to eq("hello")
+      end
+
+      it "filters the value of secret settings out of the logged request parameters" do
+        secret = "s3cr3t-mandrill-value"
+
+        put "/admin/site_settings/mandrill_authentication_key.json",
+            params: {
+              mandrill_authentication_key: secret,
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.mandrill_authentication_key).to eq(secret)
+        expect(response.request.filtered_parameters["mandrill_authentication_key"]).to eq(
+          "[FILTERED]",
+        )
+      end
+
+      it "filters the value of secret settings out of the logged request parameters when bulk updating" do
+        secret = "s3cr3t-mandrill-value"
+
+        put "/admin/site_settings/bulk_update.json",
+            params: {
+              settings: {
+                mandrill_authentication_key: {
+                  value: secret,
+                },
+              },
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.mandrill_authentication_key).to eq(secret)
+        expect(response.request.filtered_parameters["settings"]).to eq(
+          { "mandrill_authentication_key" => "[FILTERED]" },
+        )
+      end
+
+      it "keeps logging the value of non-secret settings" do
+        put "/admin/site_settings/title.json", params: { title: "loggable-title" }
+
+        expect(response.status).to eq(204)
+        expect(response.request.filtered_parameters["title"]).to eq("loggable-title")
       end
 
       it "bulk updates settings" do

@@ -519,9 +519,8 @@ module DiscourseAi
             force_thread: force_thread,
             cancel_manager: context.cancel_manager,
           )
-        streamer.track_tools(context)
-
         pending_approvals = []
+        streamer.track_tools(context)
         new_prompts =
           bot.reply(context) do |partial, placeholder, type|
             # no support for thinking by design
@@ -530,9 +529,18 @@ module DiscourseAi
               pending_approvals << partial
               next
             end
-            streamer << partial
+            if type == :custom_raw
+              streamer.paragraph(partial)
+            else
+              streamer << partial
+            end
           end
 
+        if context.incomplete_reason
+          notice = incomplete_reply_notice(context.incomplete_reason)
+          streamer.paragraph(notice)
+          append_interruption(new_prompts, notice)
+        end
         reply = streamer.done(pending_approvals: pending_approvals.size)
         streamer = nil
         if reply
@@ -544,16 +552,6 @@ module DiscourseAi
         end
         if new_prompts.length > 1 && reply
           ChatMessageCustomPrompt.create!(message_id: reply.id, custom_prompt: new_prompts)
-        end
-
-        pending_approvals.each do |pending_approval|
-          post_chat_tool_approval(
-            pending_approval,
-            channel: channel,
-            guardian: guardian,
-            thread_id: reply&.thread_id || message.reload.thread_id,
-            fallback_in_reply_to_id: message.id,
-          )
         end
 
         reply
@@ -633,7 +631,16 @@ module DiscourseAi
         end
         nil
       ensure
-        streamer.done if streamer
+        reply = streamer.done(pending_approvals: pending_approvals.size) if streamer
+        pending_approvals&.each do |pending_approval|
+          post_chat_tool_approval(
+            pending_approval,
+            channel: channel,
+            guardian: guardian,
+            thread_id: reply&.thread_id || message.reload.thread_id,
+            fallback_in_reply_to_id: message.id,
+          )
+        end
       end
 
       def reply_to_unlocked(
@@ -748,6 +755,14 @@ module DiscourseAi
           self.class.add_agent_to_private_message!(post.topic, reply_user)
         end
 
+        context.skip_show_thinking ||= !bot.agent.class.show_thinking
+        buffer =
+          PostReplyBuffer.new(
+            reply,
+            show_thinking: !context.skip_show_thinking,
+            streaming: stream_reply,
+            &blk
+          )
         if stream_reply
           reply_post = existing_reply_post
 
@@ -781,45 +796,21 @@ module DiscourseAi
             end
 
           context.cancel_manager.add_callback(
-            lambda { reply_post.update!(raw: reply, cooked: PrettyText.cook(reply)) },
+            lambda do
+              next if existing_reply_post && buffer.visible.blank?
+              reply_post.update!(raw: reply, cooked: PrettyText.cook(reply))
+            end,
           )
         end
 
-        context.skip_show_thinking ||= !bot.agent.class.show_thinking
         post_streamer = PostStreamer.new(delay: Rails.env.test? ? 0 : 0.5) if stream_reply
-        started_thinking = false
-
         new_custom_prompts =
           bot.reply(context) do |partial, placeholder, type|
-            if context.skip_show_thinking && %i[thinking partial_tool partial_invoke].include?(type)
-              next
-            end
-            next if type == :structured_output && !partial.finished?
-
-            if should_start_thinking?(partial:, context:, type:, started_thinking:, placeholder:)
-              reply << "\n\n" if reply.present? && !reply.end_with?("\n")
-              reply << "<details class='ai-thinking'><summary>#{I18n.t("discourse_ai.ai_bot.thinking")}</summary>\n\n"
-              started_thinking = true
-            elsif should_stop_thinking?(partial:, context:, type:, started_thinking:, placeholder:)
-              reply << "\n" if !reply.end_with?("\n")
-              reply << "</details>\n\n"
-              started_thinking = false
-            end
-
-            if type == :thinking && partial.present? && placeholder.blank? && started_thinking &&
-                 !reply.end_with?("\n")
-              reply << "\n\n"
-            end
-
-            reply << partial
-            raw = reply.dup
-            raw << "\n\n" << placeholder if placeholder.present?
-
-            if blk && type != :thinking && type != :partial_tool && type != :partial_invoke
-              blk.call(partial)
-            end
+            next unless buffer.append(partial, placeholder, type)
 
             if post_streamer
+              raw = reply.dup
+              raw << "\n\n" << placeholder if placeholder.present?
               post_streamer.run_later do
                 Discourse.redis.expire(redis_stream_key, MAX_STREAM_DELAY_SECONDS)
                 publish_update(reply_post, payload: { raw: raw })
@@ -827,12 +818,27 @@ module DiscourseAi
             end
           end
 
-        return if reply.blank? || silent_mode
-
-        if started_thinking
-          reply << "\n\n</details>"
-          started_thinking = false
+        buffer.finish(context.incomplete_reason)
+        has_answer = buffer.visible.present?
+        if !has_answer
+          return if existing_reply_post || !stream_reply
+          # A new streaming reply already has a placeholder post.
+          notice = I18n.t("discourse_ai.ai_bot.reply_incomplete")
+        elsif context.incomplete_reason
+          notice = incomplete_reply_notice(context.incomplete_reason)
+        elsif (last = new_custom_prompts.last) && last[2].nil? && last[0].blank?
+          # Some models answer alongside a tool and then end with an empty turn.
+          last[0] = buffer.visible.strip
         end
+        if notice
+          buffer.append(reply.present? ? "\n\n#{notice}" : notice)
+          append_interruption(new_custom_prompts, buffer.visible)
+        end
+        if blk && !stream_reply
+          buffer.flush
+          context.history_snapshot.verify!
+        end
+        return if silent_mode
 
         if stream_reply
           post_streamer.finish
@@ -883,12 +889,12 @@ module DiscourseAi
           reply_post.post_custom_prompt&.destroy!
         end
 
-        reply_completed = true
+        reply_completed = has_answer && context.incomplete_reason != :incomplete
         reply_post
       rescue DiscourseAi::Completions::ContextPreparation::Error => error
         return if silent_mode || error.reason == "cancelled"
-        failure_reply =
-          "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{error.message}".strip
+        buffer&.close_thinking
+        failure_reply = "#{reply}\n\n#{error.message}".strip
         failure_reply = "#{original_reply_raw}\n\n#{error.message}" if existing_reply_post &&
           reply.blank?
         if reply_post
@@ -922,8 +928,15 @@ module DiscourseAi
           I18n.t("discourse_ai.llm_credit_allocation.#{locale_key}", reset_time: reset_time)
 
         if reply_post
+          buffer&.close_thinking
           reply = original_reply_raw if existing_reply_post && reply.blank?
-          reply = "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{error_message}"
+        else
+          # A public continuation posts the error separately from the original reply.
+          reply = buffer&.visible
+          previous_custom_prompts = nil
+        end
+        reply = reply.present? ? "#{reply}\n\n#{error_message}" : error_message
+        if reply_post
           reply_post.revise(
             bot.bot_user,
             { raw: reply },
@@ -935,7 +948,7 @@ module DiscourseAi
             PostCreator.create!(
               bot.bot_user,
               topic_id: post.topic_id,
-              raw: error_message,
+              raw: reply,
               skip_validations: true,
               skip_guardian: true,
               post_type: post_type,
@@ -946,10 +959,11 @@ module DiscourseAi
         persist_failure_evidence(reply_post, context&.partial_raw_context, previous_custom_prompts)
         nil
       rescue => e
+        buffer&.close_thinking
         if !reply_post && context&.partial_raw_context.present?
           details = e.message.to_s
           failure_reply =
-            "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{I18n.t("discourse_ai.ai_bot.reply_error", details: details)}"
+            "#{reply}\n\n#{I18n.t("discourse_ai.ai_bot.reply_error", details: details)}"
           reply_post =
             PostCreator.create!(
               bot.bot_user,
@@ -964,8 +978,7 @@ module DiscourseAi
         if reply_post
           reply = original_reply_raw if existing_reply_post && reply.blank?
           details = e.message.to_s
-          reply =
-            "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{I18n.t("discourse_ai.ai_bot.reply_error", details: details)}"
+          reply = "#{reply}\n\n#{I18n.t("discourse_ai.ai_bot.reply_error", details: details)}"
           reply_post.revise(
             bot.bot_user,
             { raw: reply },
@@ -1032,22 +1045,17 @@ module DiscourseAi
         reply_post.save_custom_fields
       end
 
-      def should_stop_thinking?(partial:, context:, type:, started_thinking:, placeholder:)
-        return false if context.skip_show_thinking
-        return false if !started_thinking
-        return false if partial.blank? && placeholder.blank?
-        return true if type.nil? || type == :structured_output || type == :custom_raw
-
-        false
+      def append_interruption(entries, text)
+        return unless entries.last&.dig(2) == "tool"
+        entries << [text, bot.bot_user.username, nil, nil, nil, nil, nil, entries.last[7]]
       end
 
-      def should_start_thinking?(partial:, context:, type:, started_thinking:, placeholder:)
-        return false if context.skip_show_thinking
-        return false if started_thinking
-        return false if partial.blank? && placeholder.blank?
-        return false if type.nil? || type == :structured_output || type == :custom_raw
-
-        true
+      def incomplete_reply_notice(reason)
+        if reason == :truncated
+          I18n.t("discourse_ai.ai_bot.reply_truncated")
+        else
+          I18n.t("discourse_ai.ai_bot.reply_incomplete")
+        end
       end
 
       def available_bot_users

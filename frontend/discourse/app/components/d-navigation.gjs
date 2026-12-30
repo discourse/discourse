@@ -60,6 +60,10 @@ export default class DNavigation extends Component {
     return this.siteSettings.fixed_category_positions;
   }
 
+  get showCategoriesAdminDropdown() {
+    return !this.mobileTabBar.enabled && this.fixedCategoryPositions;
+  }
+
   get createTopicLabel() {
     const defaultKey = "topic.create";
     let value = this.site.desktopView ? defaultKey : "";
@@ -416,34 +420,33 @@ export default class DNavigation extends Component {
       {{/unless}}
 
       {{#if @showCategoryAdmin}}
-        {{#if this.mobileTabBar.enabled}}
-          {{! The row is the list's own, so creating takes it; the list's
-            settings sit in the options beside its views }}
-          <DButton
-            class="btn-default"
-            id="create-category"
-            @action={{@createCategory}}
-            @icon="plus"
-            @label="category.create"
-          />
-        {{else if this.fixedCategoryPositions}}
-          <CategoriesAdminDropdown
-            @onChange={{this.selectCategoryAdminDropdownAction}}
-            @options={{hash triggerOnChangeOnTab=false}}
-          />
-        {{else}}
-          <DButton
-            class="btn-default"
-            id="create-category"
-            @action={{@createCategory}}
-            @icon="plus"
-            @label={{if
-              this.site.mobileView
-              "categories.category"
-              "category.create"
-            }}
-          />
-        {{/if}}
+        <PluginOutlet
+          @name="categories-navigation-create"
+          @outletArgs={{lazyHash
+            reorderCategories=(if
+              this.showCategoriesAdminDropdown @reorderCategories
+            )
+          }}
+        >
+          {{#if this.showCategoriesAdminDropdown}}
+            <CategoriesAdminDropdown
+              @onChange={{this.selectCategoryAdminDropdownAction}}
+              @options={{hash triggerOnChangeOnTab=false}}
+            />
+          {{else}}
+            <DButton
+              class="btn-default"
+              id="create-category"
+              @action={{@createCategory}}
+              @icon="plus"
+              @label={{if
+                (and this.site.mobileView (not this.mobileTabBar.enabled))
+                "categories.category"
+                "category.create"
+              }}
+            />
+          {{/if}}
+        </PluginOutlet>
       {{/if}}
 
       {{#if this.showCombinedAdminDropdown}}

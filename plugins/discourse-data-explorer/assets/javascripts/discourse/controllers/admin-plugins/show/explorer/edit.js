@@ -38,6 +38,7 @@ export default class PluginsExplorerController extends Controller {
   @tracked results = this.model.results;
   @tracked dirty = false;
   @tracked isCachedResult = false;
+  @tracked previewing = false;
   @tracked hideSchema = dataExplorerStore.get(HIDE_SCHEMA_KEY) === "true";
   @tracked view = "table";
   @tracked mode = "manual";
@@ -127,7 +128,7 @@ export default class PluginsExplorerController extends Controller {
           group.id !== AUTO_GROUPS.logged_in_users.id
       )
       .map((group) => {
-        return { id: group.id, name: group.name };
+        return { id: group.id, name: group.name, full_name: group.full_name };
       });
   }
 
@@ -355,7 +356,7 @@ export default class PluginsExplorerController extends Controller {
           this.lastGeneratedPrompt = this.aiPrompt.trim();
           this.aiGenerating = false;
           if (this.view === "chart" || this.view === "table") {
-            this.run();
+            this.preview();
           } else {
             this.setView("sql");
           }
@@ -398,6 +399,7 @@ export default class PluginsExplorerController extends Controller {
 
       this.snapshotPristine();
       this.editingName = false;
+      this.previewing = false;
     } catch (error) {
       popupAjaxError(error);
       throw error;
@@ -475,6 +477,13 @@ export default class PluginsExplorerController extends Controller {
         this.model.set("group_ids", []);
       }
       this.snapshotPristine();
+      if (this.previewing) {
+        this.setProperties({
+          previewing: false,
+          results: null,
+          showResults: false,
+        });
+      }
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -573,22 +582,51 @@ export default class PluginsExplorerController extends Controller {
     const stringifiedParams = JSON.stringify(params);
     this.setProperties({
       loading: true,
+      previewing: false,
       showResults: false,
       params: params === null ? null : stringifiedParams,
     });
 
-    ajax(
-      "/admin/plugins/discourse-data-explorer/queries/" +
-        this.model.id +
-        "/run",
-      {
+    this.#showResults(
+      ajax(
+        "/admin/plugins/discourse-data-explorer/queries/" +
+          this.model.id +
+          "/run",
+        {
+          type: "POST",
+          data: {
+            params: stringifiedParams,
+            explain,
+          },
+        }
+      )
+    );
+  }
+
+  /**
+   * Runs the SQL in the editor without saving it, so that generated SQL can be
+   * checked before it replaces the saved query.
+   */
+  preview() {
+    this.setProperties({ loading: true, previewing: true, showResults: false });
+
+    return this.#showResults(
+      ajax("/admin/plugins/discourse-data-explorer/queries/preview.json", {
         type: "POST",
-        data: {
-          params: stringifiedParams,
-          explain,
-        },
-      }
-    )
+        data: { sql: this.model.sql, params: this.params ?? undefined },
+      })
+    );
+  }
+
+  @action
+  runOnLoad() {
+    if (this.shouldAutoRun) {
+      this.run();
+    }
+  }
+
+  #showResults(request) {
+    return request
       .then((result) => {
         this.results = result;
         this.isCachedResult = false;
@@ -614,13 +652,6 @@ export default class PluginsExplorerController extends Controller {
         }
       })
       .finally(() => (this.loading = false));
-  }
-
-  @action
-  runOnLoad() {
-    if (this.shouldAutoRun) {
-      this.run();
-    }
   }
 
   _teardownAi() {

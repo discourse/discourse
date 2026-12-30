@@ -5,6 +5,7 @@ import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { query } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module("Integration | Component | FormKit | Form", function (hooks) {
   setupRenderingTest(hooks);
@@ -594,6 +595,41 @@ module("Integration | Component | FormKit | Form", function (hooks) {
 
     assert.dom(document.activeElement).hasClass("form-kit__control-input");
   });
+
+  for (const variant of ["static", "typeahead"]) {
+    test(`clicking error link focuses a ${variant} select field`, async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const options = [
+        { id: 1, name: "One" },
+        { id: 2, name: "Two" },
+      ];
+
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="select"
+              @validation="required"
+              as |field|
+            >
+              <field.Control @options={{options}} @variant={{variant}} />
+            </form.Field>
+            <form.Submit />
+          </Form>
+        </template>
+      );
+
+      await formKit().submit();
+
+      await click(".form-kit__errors-summary-list a");
+
+      assert
+        .dom(dSelect(".form-kit__field[data-name='foo'] .d-select").combobox())
+        .isFocused();
+    });
+  }
 
   test("error link has anchor href for fields without focusable elements", async function (assert) {
     const validate = async (data, { addError }) => {

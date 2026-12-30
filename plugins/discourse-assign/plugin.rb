@@ -100,7 +100,7 @@ after_initialize do
   add_to_serializer(
     :group_show,
     :assignment_count,
-    include_condition: -> { scope.can_assign_globally? },
+    include_condition: -> { scope.can_assign_globally? && can_see_members },
   ) do
     Topic.joins(<<~SQL).where(<<~SQL, group_id: object.id).where("topics.deleted_at IS NULL").count
         JOIN assignments a
@@ -155,7 +155,7 @@ after_initialize do
   add_model_callback(Group, :before_update) do
     if name_changed?
       SiteSetting.assign_allowed_on_groups =
-        SiteSetting.assign_allowed_on_groups.gsub(name_was, name)
+        SiteSetting.assign_allowed_on_groups.gsub(name_was) { name }
     end
   end
 
@@ -382,10 +382,15 @@ after_initialize do
   add_to_class(:topic_query, :list_messages_assigned) do |user, ignored_assignment_ids = nil|
     list = default_results(include_pms: true)
 
+    groups = user.groups
+    if !guardian.is_me?(user)
+      groups = groups.visible_groups(guardian.user).members_visible_groups(guardian.user)
+    end
+
     where_clause = +"("
     where_clause << "(assigned_to_id = :user_id AND assigned_to_type = 'User' AND active)"
     if @options[:filter] != :direct
-      where_clause << "OR (assigned_to_id IN (group_users.group_id) AND assigned_to_type = 'Group' AND active)"
+      where_clause << "OR (assigned_to_id IN (:group_ids) AND assigned_to_type = 'Group' AND active)"
     end
     where_clause << ")"
 
@@ -394,11 +399,10 @@ after_initialize do
     end
     topic_ids_sql = +<<~SQL
       SELECT topic_id FROM assignments
-      LEFT JOIN group_users ON group_users.user_id = :user_id
       WHERE #{where_clause}
     SQL
 
-    where_args = { user_id: user.id }
+    where_args = { user_id: user.id, group_ids: groups.select(:id) }
     where_args[:ignored_assignment_ids] = ignored_assignment_ids if ignored_assignment_ids.present?
     list = list.where("topics.id IN (#{topic_ids_sql})", **where_args).includes(:allowed_users)
 
@@ -1059,6 +1063,11 @@ after_initialize do
     if guardian.can_assign_globally?
       results << {
         name: "assigned:",
+        icon: "user-plus",
+        chip_merge: {
+          mode: "any",
+          standalone: %w[nobody *],
+        },
         description: I18n.t("discourse_assign.filter.description.assigned"),
         type: "username_group_list",
         extra_entries: [

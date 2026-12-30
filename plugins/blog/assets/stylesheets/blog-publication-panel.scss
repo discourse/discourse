@@ -207,12 +207,12 @@
     overflow: auto;
 
     ins {
-      background: var(--success-low);
+      background: var(--highlight-success);
       text-decoration: none;
     }
 
     del {
-      background: var(--danger-low);
+      background: var(--highlight-danger);
     }
 
     img {

@@ -326,7 +326,7 @@ RSpec.describe "Documentation sidebar organization" do
       end
 
       it "rolls back the placement when the post edit fails" do
-        put path, params: { post: edit.merge(raw: "x", doc_sidebar_placement: placement) }
+        put path, params: { post: edit.merge(raw: "", doc_sidebar_placement: placement) }
         expect(response.status).to eq(422)
         expect(index.sidebar_sections.pluck(:id)).to eq([section.id])
         expect(moved_topic.reload.category_id).to eq(source.id)
@@ -359,7 +359,7 @@ RSpec.describe "Documentation sidebar organization" do
 
     it "waits for a successful edit before committing a new section and can clear it" do
       expect {
-        put path, params: { post: { raw: "x", doc_sidebar_placement: placement } }
+        put path, params: { post: { raw: "", doc_sidebar_placement: placement } }
       }.not_to change(index.sidebar_sections, :count)
       expect(response.status).to eq(422)
       put path, params: { post: { raw: topic.first_post.raw, doc_sidebar_placement: placement } }

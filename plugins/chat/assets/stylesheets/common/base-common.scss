@@ -36,6 +36,14 @@ html.ios-device.has-full-page-chat body #main-outlet {
   }
 }
 
+.has-full-page-chat {
+  @include viewport.until(md) {
+    .d-header .ai-bot-button {
+      display: none;
+    }
+  }
+}
+
 .uppy-is-drag-over .chat-composer .drop-a-file {
   display: flex;
   position: absolute;

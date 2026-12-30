@@ -9,6 +9,29 @@ function emptyPeriodRow(period) {
   };
 }
 
+function parsePeriod(value, period) {
+  if (!value) {
+    return null;
+  }
+
+  return period === "hour" ? moment(value) : moment.utc(value);
+}
+
+export function formatAiUsagePeriodLabel(value, period) {
+  const date = parsePeriod(value, period);
+  if (!date?.isValid()) {
+    return "";
+  }
+
+  if (period === "hour") {
+    return date.format("HH:00");
+  } else if (period === "day") {
+    return date.format("DD-MMM");
+  } else {
+    return date.format("MMM-YY");
+  }
+}
+
 export function normalizeAiUsageTimeSeriesData(data, period, dateRange = {}) {
   if (!data?.length) {
     return [];
@@ -29,25 +52,25 @@ export function normalizeAiUsageTimeSeriesData(data, period, dateRange = {}) {
     format = "YYYY-MM";
   }
 
-  const periodMoments = data.map((row) => moment(row.period));
-  const rangeStart = moment(dateRange.start);
-  const rangeEnd = moment(dateRange.end);
+  const periodMoments = data.map((row) => parsePeriod(row.period, period));
+  const rangeStart = parsePeriod(dateRange.start, period);
+  const rangeEnd = parsePeriod(dateRange.end, period);
   const startCandidates = [rangeStart, ...periodMoments].filter((date) =>
-    date.isValid()
+    date?.isValid()
   );
   const endCandidates = [rangeEnd, ...periodMoments].filter((date) =>
-    date.isValid()
+    date?.isValid()
   );
-  const startDate = moment.min(startCandidates);
-  const endDate = moment.max(endCandidates);
+  const startDate = moment.min(startCandidates).clone().startOf(interval);
+  const endDate = moment.max(endCandidates).clone().startOf(interval);
 
   const dataMap = new Map(
-    data.map((row) => [moment(row.period).format(format), row])
+    data.map((row) => [parsePeriod(row.period, period).format(format), row])
   );
 
   for (
-    let currentMoment = moment(startDate);
-    currentMoment.isSameOrBefore(endDate);
+    let currentMoment = startDate.clone();
+    currentMoment.isSameOrBefore(endDate, interval);
     currentMoment.add(1, interval)
   ) {
     const dateKey = currentMoment.format(format);
@@ -57,7 +80,7 @@ export function normalizeAiUsageTimeSeriesData(data, period, dateRange = {}) {
   }
 
   if (normalized.length === 1) {
-    const periodMoment = moment(normalized[0].period);
+    const periodMoment = parsePeriod(normalized[0].period, period);
 
     return [
       emptyPeriodRow(periodMoment.clone().subtract(1, interval).format()),

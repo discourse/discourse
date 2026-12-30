@@ -56,6 +56,7 @@ RSpec.describe ThemeSiteSetting do
 
     context "when the table doesn't exist yet, in case of migrations" do
       before do
+        ThemeSiteSetting.stubs(:table_exists?).returns(false)
         ActiveRecord::Base
           .connection
           .stubs(:table_exists?)
@@ -65,6 +66,19 @@ RSpec.describe ThemeSiteSetting do
 
       it "returns {}" do
         expect(ThemeSiteSetting.generate_theme_map).to eq({})
+      end
+    end
+
+    context "when the schema cache does not know about the table yet" do
+      before { ThemeSiteSetting.stubs(:table_exists?).returns(false) }
+
+      it "falls back to checking the connection" do
+        expect(ThemeSiteSetting.generate_theme_map).to include(
+          theme_1.id => {
+            enable_welcome_banner: false,
+            search_experience: "search_field",
+          },
+        )
       end
     end
   end

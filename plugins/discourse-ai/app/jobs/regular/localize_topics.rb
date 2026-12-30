@@ -20,9 +20,7 @@ module Jobs
 
       topic_title_llm_model =
         find_llm_model_for_agent(SiteSetting.ai_translation_topic_title_translator_agent)
-      post_raw_llm_model =
-        find_llm_model_for_agent(SiteSetting.ai_translation_post_raw_translator_agent)
-      return if topic_title_llm_model.blank? && post_raw_llm_model.blank?
+      return if topic_title_llm_model.blank?
 
       topic_ids = pairs.map(&:first).uniq
       topics_by_id = Topic.where(id: topic_ids).index_by(&:id)
@@ -37,7 +35,6 @@ module Jobs
             topic,
             target_locale,
             topic_title_llm_model:,
-            post_raw_llm_model:,
           )
           translated += 1
         rescue FinalDestination::SSRFDetector::LookupFailedError

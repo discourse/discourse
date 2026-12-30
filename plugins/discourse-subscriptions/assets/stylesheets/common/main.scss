@@ -30,6 +30,15 @@
   width: 70px;
 }
 
+.plan-group.d-select {
+  width: var(--form-kit-large-input);
+  max-width: 100%;
+}
+
+.plan-currency-select.d-select {
+  width: 7em;
+}
+
 .td-right {
   text-align: right;
 }

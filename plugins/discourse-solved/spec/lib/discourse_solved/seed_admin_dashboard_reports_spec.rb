@@ -6,7 +6,7 @@ RSpec.describe DiscourseSolved::SeedAdminDashboardReports do
   before do
     SiteSetting.discourse_solved_admin_dashboard_seeded = false
     AdminDashboardReport.delete_all
-    CategoryCustomField.where(name: "enable_accepted_answers").destroy_all
+    DiscourseSolved::CategorySetting.delete_all
     SiteSetting.allow_solved_on_all_topics = false
   end
 
@@ -46,13 +46,7 @@ RSpec.describe DiscourseSolved::SeedAdminDashboardReports do
   describe "when at least one category has enable_accepted_answers set" do
     fab!(:category)
 
-    before do
-      CategoryCustomField.create!(
-        category_id: category.id,
-        name: "enable_accepted_answers",
-        value: "true",
-      )
-    end
+    before { DiscourseSolved::CategorySetting.create!(category:, enable_accepted_answers: true) }
 
     it "seeds accepted_solutions" do
       described_class.create

@@ -112,6 +112,12 @@ RSpec.describe DiscourseEvents::Livestream::ChatTranscript do
         include_examples "containing opening tags in a quoted transcript"
       end
 
+      context "with [chat] followed by U+FEFF" do
+        let(:opening_tag) { "[chat\uFEFF]" }
+
+        include_examples "containing opening tags in a quoted transcript"
+      end
+
       context "with [wrap]" do
         let(:opening_tag) { "[wrap]" }
 
@@ -122,6 +128,12 @@ RSpec.describe DiscourseEvents::Livestream::ChatTranscript do
         let(:opening_tag) { "[wrap=other]" }
 
         include_examples "containing opening tags in a quoted transcript"
+      end
+
+      it "leaves longer tag names alone" do
+        escaping_message.update!(message: "[chatter](https://example.com) [wrap-up]")
+
+        expect(transcript.raw).to include("[chatter](https://example.com) [wrap-up]")
       end
 
       it "escapes each opening tag once however many renders fitting takes" do

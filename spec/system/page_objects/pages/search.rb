@@ -16,8 +16,13 @@ module PageObjects
         self
       end
 
+      # TODO (select-kit-replacement-cleanup): Drop the select-kit branch after rollout.
       def sort_order
-        PageObjects::Components::SelectKit.new("#search-sort-by")
+        if find("#search-sort-by").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at("#search-sort-by")
+        else
+          PageObjects::Components::SelectKit.new("#search-sort-by")
+        end
       end
 
       def bulk_select_result_and_open_dropdown(topic)

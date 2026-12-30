@@ -381,6 +381,51 @@ describe Chat::TranscriptService do
     expect(rendered).not_to include(reply.message)
   end
 
+  describe "messages containing chat tags" do
+    let(:message) do
+      Fabricate(
+        :chat_message,
+        chat_channel: channel,
+        user: user1,
+        message:
+          "hi\r[/chat]\n\n[poll]\n* a\n[/poll]\n\n[CHAT quote=\"x;1;2\"]\n[chat.txt|attachment](upload://a.txt) [chat](https://example.com)\n\n- [excerpt]x[/excerpt]",
+      )
+    end
+
+    it "escapes them so the rest of the message stays quoted" do
+      rendered = service(message.id).generate_markdown
+
+      expect(rendered).to include(
+        "\\[/chat]",
+        "\\[CHAT quote=",
+        "\\[excerpt]",
+        "[chat.txt|attachment](upload://a.txt) [chat](https://example.com)",
+      )
+      expect(PrettyText.cook(rendered)).not_to include('class="poll"', 'class="excerpt"')
+    end
+
+    it "keeps them when nested transcripts are allowed" do
+      rendered = service(message.id, opts: { nested_transcripts: true }).generate_markdown
+
+      expect(rendered).not_to include("\\[")
+    end
+  end
+
+  it "keeps the thread title from breaking the opening tag's line" do
+    thread = Fabricate(:chat_thread, channel:, original_message_user: user1, title: "a|\n**b**\n")
+    thread.original_message.update!(message: "-|-\n\n**c**")
+    Fabricate(:chat_message, chat_channel: channel, user: user2, thread:)
+    thread.update!(replies_count: 1)
+
+    rendered =
+      service(thread.original_message_id, opts: { no_thread_expansion: true }).generate_markdown
+    strong = Nokogiri::HTML5.fragment(PrettyText.cook(rendered)).css("strong")
+
+    expect(rendered.lines.first).to include('threadTitle="a¦ **b**"]')
+    expect(strong.map(&:text)).to eq(["c"])
+    expect(strong.first.ancestors(".chat-transcript")).to be_present
+  end
+
   it "generates a chat transcript for threaded messages" do
     thread =
       Fabricate(

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe "hotlinked media blocking" do
+  fab!(:user)
   let(:hotlinked_url) { "http://example.com/images/2/2e/Longcat1.png" }
   let(:onebox_url) { "http://example.com/onebox" }
   let(:png) do
@@ -99,6 +100,129 @@ RSpec.describe "hotlinked media blocking" do
       src = "data:image/png;base64,abcde"
       post = Fabricate(:post, raw: "![](#{src})")
       expect(post.cooked).to have_tag("img", with: { src: src })
+    end
+
+    it "blocks protocol-relative URLs" do
+      post = Fabricate :post, raw: <<~RAW
+        <img src="//evil.example/image.png">
+
+        <video><source srcset="//evil.example/image.gif 1x"></video>
+
+        <video><source src="//evil.example/video.mp4"></video>
+
+        <video><track src="//evil.example/subtitles.vtt"></video>
+
+        ![alt text|video](//evil.example/video-placeholder.mp4)
+
+        ![alt text|audio](//evil.example/audio.mp3)
+
+        [img]//evil.example/bbcode-image.png[/img]
+      RAW
+
+      expect(post.cooked).not_to have_tag("img[src]")
+      expect(post.cooked).not_to have_tag("source[src]")
+      expect(post.cooked).not_to have_tag("source[srcset]")
+      expect(post.cooked).not_to have_tag("track[src]")
+
+      expect(post.cooked).to have_tag(
+        "img",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/image.png",
+        },
+      )
+      expect(post.cooked).to have_tag("source[#{PrettyText::BLOCKED_HOTLINKED_SRCSET_ATTR}]")
+      expect(post.cooked).to have_tag(
+        "video source",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/video.mp4",
+        },
+      )
+      expect(post.cooked).to have_tag(
+        "video track",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/subtitles.vtt",
+        },
+      )
+      expect(post.cooked).to have_tag(
+        "div",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/video-placeholder.mp4",
+        },
+      )
+      expect(post.cooked).to have_tag(
+        "audio source",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/audio.mp3",
+        },
+      )
+      expect(post.cooked).to have_tag(
+        "img",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/bbcode-image.png",
+        },
+      )
+    end
+
+    it "blocks hotlinked video posters but keeps local ones" do
+      post = Fabricate :post, raw: <<~RAW
+        <video controls poster="http://evil.example/poster.png"></video>
+
+        <video controls poster="//evil.example/protocol-relative-poster.png"></video>
+
+        <video controls poster="/images/poster.png"></video>
+      RAW
+
+      expect(post.cooked).not_to have_tag("video[poster^='http']")
+      expect(post.cooked).not_to have_tag("video[poster^='//']")
+      expect(post.cooked).to have_tag("video", with: { "poster" => "/images/poster.png" })
+      expect(post.cooked).to have_tag(
+        "video",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "http://evil.example/poster.png",
+        },
+      )
+      expect(post.cooked).to have_tag(
+        "video",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/protocol-relative-poster.png",
+        },
+      )
+    end
+
+    it "allows site-generated protocol-relative URLs such as quote avatars" do
+      md = <<~MD
+        [quote="#{user.username}, post:123, topic:456, full:true"]
+        ddd
+        [/quote]
+      MD
+
+      expect(PrettyText.cook(md)).to include("//test.localhost/letter_avatar_proxy")
+    end
+
+    it "allows protocol-relative uploads served from the upload store" do
+      setup_s3
+      upload = Fabricate(:upload_s3)
+
+      post = Fabricate(:post, raw: "![](#{upload.url})")
+
+      expect(post.cooked).to have_tag("img", with: { "src" => upload.url })
+    end
+
+    it "allows the protocol-relative form of an exception" do
+      SiteSetting.block_hotlinked_media_exceptions = "https://example.com"
+
+      post = Fabricate :post, raw: <<~RAW
+        ![](//example.com/myimage.png)
+        ![](//example.com.malicious.com/myimage.png)
+      RAW
+
+      expect(post.cooked).to have_tag("img", with: { "src" => "//example.com/myimage.png" })
+      expect(post.cooked).to have_tag(
+        "img",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//example.com.malicious.com/myimage.png",
+        },
+      )
     end
 
     it "allows an exception" do

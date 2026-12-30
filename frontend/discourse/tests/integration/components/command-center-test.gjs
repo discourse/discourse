@@ -508,6 +508,106 @@ module("Integration | Component | CommandCenter", function (hooks) {
     );
   });
 
+  test("keeps lowPriority slow groups below later standard slow groups unless locked by user interaction", async function (assert) {
+    let resolveTopics;
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [], tags: [] })
+    );
+
+    registerCommandCenterProvider({
+      id: "low-slow-provider",
+      async: true,
+      priority: 40,
+      slow: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "zzlowprio") {
+          return Promise.resolve([]);
+        }
+        return Promise.resolve([
+          {
+            id: "low:1",
+            label: "zzlowprio message",
+            group: "low-results",
+            groupLabel: "Low results",
+            lowPriority: true,
+            url: "/low/1",
+          },
+          {
+            id: "search:low:zzlowprio",
+            label: 'Search low for "zzlowprio"',
+            group: "search",
+            url: "/search?q=zzlowprio",
+          },
+        ]);
+      },
+    });
+
+    registerCommandCenterProvider({
+      id: "topics-slow-provider",
+      async: true,
+      priority: 50,
+      slow: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "zzlowprio") {
+          return Promise.resolve([]);
+        }
+        return new Promise((resolve) => {
+          resolveTopics = () =>
+            resolve([
+              {
+                id: "topic:1",
+                label: "Release checklist",
+                group: "topics",
+                url: "/t/release-checklist/1",
+              },
+            ]);
+        });
+      },
+    });
+
+    const groupKeys = () =>
+      findAll(".command-center__group").map((element) => element.dataset.group);
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "zzlowprio");
+    await waitUntil(() => find('[data-command-id="low:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["low-results", "search"],
+      "renders lowPriority results ahead of search while topics are pending"
+    );
+
+    resolveTopics();
+    await waitUntil(() => find('[data-command-id="topic:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["topics", "low-results", "search"],
+      "places later-arriving topics ahead of unlocked lowPriority results and keeps search last"
+    );
+
+    resolveTopics = null;
+    await fillIn(".command-center__input", "");
+    await fillIn(".command-center__input", "zzlowprio");
+    await waitUntil(() => find('[data-command-id="low:1"]'));
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+
+    resolveTopics();
+    await waitUntil(() => find('[data-command-id="topic:1"]'));
+
+    assert.deepEqual(
+      groupKeys(),
+      ["low-results", "topics", "search"],
+      "keeps lowPriority group locked in place after user navigation while search stays last"
+    );
+  });
+
   test("ignores IME composition keydown events and announces empty async results with accessible labels", async function (assert) {
     const performSpy = sinon.spy();
     const a11y = this.owner.lookup("service:a11y");
@@ -1045,6 +1145,245 @@ module("Integration | Component | CommandCenter", function (hooks) {
         "is-selected",
         "selects link item when pointer moves after re-entry"
       );
+  });
+
+  test("supports dynamic getChildren submenus, ArrowRight/ArrowLeft navigation on empty query, and badges", async function (assert) {
+    registerCommandCenterProvider({
+      id: "submenu-and-badges",
+      modes: ["default"],
+      getItems: () => [
+        {
+          id: "ctx:inbox",
+          label: "Inbox",
+          url: "/my/messages",
+          group: "contextual",
+          badgeCount: 150,
+          badgeHighlight: true,
+        },
+        {
+          id: "action:pick-channel",
+          label: "Search channel",
+          group: "contextual",
+          submenuPlaceholder: "Type to filter channels…",
+          getChildren: async () => {
+            await Promise.resolve();
+            return [
+              { id: "ch:general", label: "General", perform: () => {} },
+              { id: "ch:random", label: "Random", perform: () => {} },
+            ];
+          },
+        },
+      ],
+    });
+
+    await render(<template><CommandCenter /></template>);
+
+    assert
+      .dom('[data-command-id="ctx:inbox"] .command-center__item-badge-count')
+      .hasText("99+", "caps badge count above 99 at 99+");
+    assert
+      .dom('[data-command-id="ctx:inbox"] .command-center__item-badge-count')
+      .hasClass("--highlight", "renders highlight modifier for urgent badges");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowRight");
+
+    await waitUntil(() => find('[data-command-id="ch:general"]'));
+    assert
+      .dom(".command-center__scope-back")
+      .exists(
+        "drills into getChildren submenu via ArrowRight when query empty"
+      );
+    assert
+      .dom(".command-center__input")
+      .hasAttribute(
+        "placeholder",
+        "Type to filter channels…",
+        "applies submenuPlaceholder when entering submenu"
+      );
+
+    await fillIn(".command-center__input", "rand");
+    await waitUntil(() => !find('[data-command-id="ch:general"]'));
+    assert
+      .dom('[data-command-id="ch:random"]')
+      .exists("filters async getChildren items by typed query");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowLeft");
+    assert
+      .dom(".command-center__scope-back")
+      .exists("does not pop submenu with ArrowLeft while query is non-empty");
+
+    await fillIn(".command-center__input", "");
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowLeft");
+    assert
+      .dom(".command-center__scope-back")
+      .doesNotExist("pops back out of submenu via ArrowLeft on empty query");
+  });
+
+  test("clears stale async submenu results synchronously when input changes before debounce", async function (assert) {
+    const publicSpy = sinon.spy();
+    const staffSpy = sinon.spy();
+    let resolveStaff;
+
+    registerCommandCenterProvider({
+      id: "stale-submenu-debounce",
+      modes: ["default"],
+      getItems: () => [
+        {
+          id: "topic:move-test",
+          label: "Move to category",
+          group: "contextual",
+          getChildren: async (query) => {
+            if (!query.trim()) {
+              return [
+                { id: "cat:public", label: "Public", perform: publicSpy },
+              ];
+            }
+            await new Promise((resolve) => {
+              resolveStaff = resolve;
+            });
+            return [{ id: "cat:staff", label: "Staff", perform: staffSpy }];
+          },
+        },
+      ],
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await click('[data-command-id="topic:move-test"]');
+    await waitUntil(() => find('[data-command-id="cat:public"]'));
+
+    const input = find(".command-center__input");
+    input.value = "staff";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+    assert.true(
+      publicSpy.notCalled,
+      "does not execute stale index-0 submenu result during debounce"
+    );
+
+    await waitUntil(() => !find('[data-command-id="cat:public"]'));
+
+    await waitUntil(() => Boolean(resolveStaff));
+    resolveStaff();
+    await waitUntil(() => find('[data-command-id="cat:staff"]'));
+    await triggerKeyEvent(".command-center__input", "keydown", "Enter");
+    assert.true(
+      staffSpy.calledOnce,
+      "executes refreshed result once debounced submenu search resolves"
+    );
+  });
+
+  test("renders close button when @closeModal is provided", async function (assert) {
+    await render(<template><CommandCenter /></template>);
+
+    assert
+      .dom(".command-center__close")
+      .doesNotExist("omits close button when @closeModal is not provided");
+
+    const closeSpy = sinon.spy();
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__close")
+      .hasText(i18n("cancel"), "renders Cancel button when @closeModal exists");
+
+    await click(".command-center__close");
+    assert.true(
+      closeSpy.calledOnce,
+      "invokes @closeModal when Cancel button is clicked"
+    );
+  });
+
+  test("omits highlights on search group rows and supports inline panels", async function (assert) {
+    const FakePanel = <template>
+      <div class="test-inline-panel" data-submit-count={{@submitCount}}>
+        {{@query}}
+      </div>
+    </template>;
+
+    registerCommandCenterProvider({
+      id: "panel-test-provider",
+      modes: ["default"],
+      getItems(query) {
+        if (!query.trim()) {
+          return [];
+        }
+
+        return [
+          {
+            id: "test:search-panel",
+            label: `Explore "${query.trim()}"`,
+            group: "search",
+            modes: ["default"],
+            keywords: [query.trim()],
+            panel: {
+              component: FakePanel,
+              label: "Explore",
+              query: query.trim(),
+            },
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "thumbnails");
+
+    assert
+      .dom('[data-command-id="test:search-panel"] .command-center__item-arrow')
+      .exists("renders drilldown arrow on inline panel item");
+    assert
+      .dom(
+        '[data-command-id="test:search-panel"] mark.command-center__highlight'
+      )
+      .doesNotExist("does not highlight echoed query in search group rows");
+
+    await click('[data-command-id="test:search-panel"]');
+    assert
+      .dom(".command-center__panel .test-inline-panel")
+      .hasText("thumbnails", "opens inline panel with the current query")
+      .hasAttribute("data-submit-count", "0");
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("Explore", "shows panel label in header pill");
+
+    await fillIn(".command-center__input", "backups");
+    await triggerKeyEvent(".command-center__input", "keydown", "Enter");
+    assert
+      .dom(".command-center__panel .test-inline-panel")
+      .hasText("backups", "updates panel query on Enter")
+      .hasAttribute("data-submit-count", "1");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert
+      .dom(".command-center__panel")
+      .doesNotExist("closes inline panel on Escape");
+    assert
+      .dom(".command-center__input")
+      .hasValue("thumbnails", "restores previous query when leaving panel");
+    assert
+      .dom('[data-command-id="test:search-panel"]')
+      .exists("restores Command Center results when leaving panel");
+
+    await click('[data-command-id="test:search-panel"]');
+    assert.dom(".command-center__panel").exists("reopens inline panel cleanly");
+
+    await click(".command-center__scope-back");
+    assert
+      .dom(".command-center__panel")
+      .doesNotExist("closes inline panel via back button");
+    assert
+      .dom(".command-center__input")
+      .hasValue("thumbnails", "restores previous query on back button");
   });
 });
 

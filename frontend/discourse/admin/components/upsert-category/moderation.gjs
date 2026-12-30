@@ -2,10 +2,14 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import withEventValue from "discourse/helpers/with-event-value";
-import { POSTING_REVIEW_GROUP_BASED_MODES } from "discourse/lib/constants";
+import {
+  AUTO_GROUPS,
+  POSTING_REVIEW_GROUP_BASED_MODES,
+} from "discourse/lib/constants";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DRelativeTimePicker from "discourse/ui-kit/d-relative-time-picker";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 export default class UpsertCategoryModeration extends Component {
@@ -57,6 +61,12 @@ export default class UpsertCategoryModeration extends Component {
         value: "no_one_except",
       },
     ];
+  }
+
+  get postingReviewGroups() {
+    return this.site.groups.filter(
+      (group) => group.id !== AUTO_GROUPS.anonymous_users.id
+    );
   }
 
   get topicModeRequiresGroups() {
@@ -147,11 +157,22 @@ export default class UpsertCategoryModeration extends Component {
   <template>
     {{#if this.siteSettings.enable_category_group_moderation}}
       <@form.Container @title={{i18n "category.reviewable_by_group"}}>
-        <GroupChooser
-          @content={{this.site.groups}}
-          @onChange={{this.onCategoryModeratingGroupsChange}}
-          @value={{this.moderatingGroupIds}}
-        />
+        {{! TODO (select-kit-replacement-cleanup) }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelectGroup
+            @multiple={{true}}
+            @onChange={{this.onCategoryModeratingGroupsChange}}
+            @texts={{hash ariaLabel=(i18n "category.reviewable_by_group")}}
+            @value={{this.moderatingGroupIds}}
+          />
+        {{else}}
+          {{! TODO (select-kit-replacement-cleanup) }}
+          <GroupChooser
+            @content={{this.site.groups}}
+            @onChange={{this.onCategoryModeratingGroupsChange}}
+            @value={{this.moderatingGroupIds}}
+          />
+        {{/if}}
       </@form.Container>
     {{/if}}
 
@@ -204,23 +225,42 @@ export default class UpsertCategoryModeration extends Component {
 
     <@form.Section @title={{i18n "category.new_topic_approval"}}>
       <@form.Object @name="category_setting" as |object|>
-        <object.Field
-          @format="full"
-          @name="topic_posting_review_mode"
-          @title={{i18n "category.require_topic_approval_for"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            <ComboBox
-              @content={{this.postingReviewModeOptions}}
-              @onChange={{this.onTopicPostingReviewModeChange}}
-              @options={{hash placementStrategy="absolute"}}
-              @value={{field.value}}
-              @valueProperty="value"
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <object.Field
+            @format="full"
+            @name="topic_posting_review_mode"
+            @onSet={{this.onTopicPostingReviewModeChange}}
+            @title={{i18n "category.require_topic_approval_for"}}
+            @type="select"
+            as |field|
+          >
+            <field.Control
+              @clearMode="never"
+              @options={{this.postingReviewModeOptions}}
+              @valueField="value"
+              @variant="static"
             />
-          </field.Control>
-        </object.Field>
+          </object.Field>
+        {{else}}
+          <object.Field
+            @format="full"
+            @name="topic_posting_review_mode"
+            @title={{i18n "category.require_topic_approval_for"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <ComboBox
+                @content={{this.postingReviewModeOptions}}
+                @onChange={{this.onTopicPostingReviewModeChange}}
+                @options={{hash placementStrategy="absolute"}}
+                @value={{field.value}}
+                @valueProperty="value"
+              />
+            </field.Control>
+          </object.Field>
+        {{/if}}
 
         {{#if this.topicModeRequiresGroups}}
           <@form.Field
@@ -232,15 +272,37 @@ export default class UpsertCategoryModeration extends Component {
             as |field|
           >
             <field.Control>
-              <GroupChooser
-                class="posting-review-group-chooser"
-                @content={{this.site.groups}}
-                @onChange={{field.set}}
-                @options={{hash
-                  none="category.posting_review_groups_placeholder"
-                }}
-                @value={{field.value}}
-              />
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectGroup
+                  class="posting-review-group-chooser"
+                  @describedBy={{field.describedBy}}
+                  @disabled={{field.disabled}}
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @multiple={{true}}
+                  @onChange={{field.set}}
+                  @options={{this.postingReviewGroups}}
+                  @texts={{hash
+                    ariaLabel=field.title
+                    placeholder=(i18n
+                      "category.posting_review_groups_placeholder"
+                    )
+                  }}
+                  @value={{field.value}}
+                />
+              {{else}}
+                {{! TODO (select-kit-replacement-cleanup) }}
+                <GroupChooser
+                  class="posting-review-group-chooser"
+                  @content={{this.postingReviewGroups}}
+                  @onChange={{field.set}}
+                  @options={{hash
+                    none="category.posting_review_groups_placeholder"
+                  }}
+                  @value={{field.value}}
+                />
+              {{/if}}
             </field.Control>
           </@form.Field>
         {{/if}}
@@ -249,23 +311,42 @@ export default class UpsertCategoryModeration extends Component {
 
     <@form.Section @title={{i18n "category.new_reply_approval"}}>
       <@form.Object @name="category_setting" as |object|>
-        <object.Field
-          @format="full"
-          @name="reply_posting_review_mode"
-          @title={{i18n "category.require_reply_approval_for"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            <ComboBox
-              @content={{this.postingReviewModeOptions}}
-              @onChange={{this.onReplyPostingReviewModeChange}}
-              @options={{hash placementStrategy="absolute"}}
-              @value={{field.value}}
-              @valueProperty="value"
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <object.Field
+            @format="full"
+            @name="reply_posting_review_mode"
+            @onSet={{this.onReplyPostingReviewModeChange}}
+            @title={{i18n "category.require_reply_approval_for"}}
+            @type="select"
+            as |field|
+          >
+            <field.Control
+              @clearMode="never"
+              @options={{this.postingReviewModeOptions}}
+              @valueField="value"
+              @variant="static"
             />
-          </field.Control>
-        </object.Field>
+          </object.Field>
+        {{else}}
+          <object.Field
+            @format="full"
+            @name="reply_posting_review_mode"
+            @title={{i18n "category.require_reply_approval_for"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <ComboBox
+                @content={{this.postingReviewModeOptions}}
+                @onChange={{this.onReplyPostingReviewModeChange}}
+                @options={{hash placementStrategy="absolute"}}
+                @value={{field.value}}
+                @valueProperty="value"
+              />
+            </field.Control>
+          </object.Field>
+        {{/if}}
 
         {{#if this.replyModeRequiresGroups}}
           <@form.Field
@@ -277,15 +358,37 @@ export default class UpsertCategoryModeration extends Component {
             as |field|
           >
             <field.Control>
-              <GroupChooser
-                class="posting-review-group-chooser"
-                @content={{this.site.groups}}
-                @onChange={{field.set}}
-                @options={{hash
-                  none="category.posting_review_groups_placeholder"
-                }}
-                @value={{field.value}}
-              />
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectGroup
+                  class="posting-review-group-chooser"
+                  @describedBy={{field.describedBy}}
+                  @disabled={{field.disabled}}
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @multiple={{true}}
+                  @onChange={{field.set}}
+                  @options={{this.postingReviewGroups}}
+                  @texts={{hash
+                    ariaLabel=field.title
+                    placeholder=(i18n
+                      "category.posting_review_groups_placeholder"
+                    )
+                  }}
+                  @value={{field.value}}
+                />
+              {{else}}
+                {{! TODO (select-kit-replacement-cleanup) }}
+                <GroupChooser
+                  class="posting-review-group-chooser"
+                  @content={{this.postingReviewGroups}}
+                  @onChange={{field.set}}
+                  @options={{hash
+                    none="category.posting_review_groups_placeholder"
+                  }}
+                  @value={{field.value}}
+                />
+              {{/if}}
             </field.Control>
           </@form.Field>
         {{/if}}

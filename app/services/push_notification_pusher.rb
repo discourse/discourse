@@ -66,13 +66,11 @@ class PushNotificationPusher
   end
 
   def self.trusted?(subscription)
-    host = endpoint_host(subscription.parsed_data["endpoint"])
-    return false if host.blank?
+    uri = URI.parse(subscription.parsed_data["endpoint"].to_s)
+    return false if !uri.is_a?(URI::HTTPS) || uri.port != URI::HTTPS.default_port
 
-    SiteSetting.push_notification_trusted_hosts_map.any? do |trusted_host|
-      host == trusted_host || host.end_with?(".#{trusted_host}")
-    end
-  rescue JSON::ParserError
+    HostnameNormalizer.any_within?(uri.host, SiteSetting.push_notification_trusted_hosts_map)
+  rescue JSON::ParserError, URI::InvalidURIError
     false
   end
 

@@ -69,7 +69,7 @@ module SystemDrivers
       settle_script: "(timeout) => window.clientSettled?.(timeout)",
       document_ready_script:
         "!document.querySelector('discourse-assets') || !!document.querySelector('#main.ember-application')",
-      args: apply_base_chrome_args(allow_network: hosts, use_script_cache: headless_shell),
+      args: apply_base_chrome_args(allow_network: hosts, headless_shell: headless_shell),
       block_service_workers: true,
       # Only the main session without custom network settings can reuse its page.
       fresh_context_on_reset: headless_shell && (hosts.any? || Capybara.session_name != :default),
@@ -103,7 +103,7 @@ module SystemDrivers
     [ENV["CHROME_DEVICE_SCALE_FACTOR"].to_i, 1].max
   end
 
-  def self.apply_base_chrome_args(allow_network: [], use_script_cache: false)
+  def self.apply_base_chrome_args(allow_network: [], headless_shell: false)
     # A custom --disable-features replaces the generated list. Keep the browser
     # safeguards relevant to Chromium in our Linux test image alongside our flags.
     disabled_features = [
@@ -133,7 +133,10 @@ module SystemDrivers
       "WebUIOmniboxAimPopup",
     ]
 
-    disabled_features << "ScriptStreaming" if use_script_cache
+    disabled_features << "ScriptStreaming" if headless_shell
+
+    js_flags = "--no-enable-lazy-source-positions"
+    js_flags += " --efficiency-mode" if headless_shell
 
     base_args = %W[
       --disable-search-engine-choice-screen
@@ -143,7 +146,7 @@ module SystemDrivers
       --mute-audio
       --remote-allow-origins=*
       --disable-smooth-scrolling
-      --js-flags=--no-enable-lazy-source-positions
+      --js-flags=#{js_flags}
     ]
 
     base_args << "--auto-open-devtools-for-tabs" if ENV["SELENIUM_DEVTOOLS"] == "1"

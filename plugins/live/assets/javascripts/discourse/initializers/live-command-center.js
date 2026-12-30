@@ -5,6 +5,7 @@ import { homepageNavigationDestination } from "discourse/lib/homepage-router-ove
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import LiveCreateRoomModal from "discourse/plugins/live/discourse/components/modal/live-create-room";
+import LiveObsStreamModal from "discourse/plugins/live/discourse/components/modal/live-obs-stream";
 import roomIcon from "../lib/live/room-icon.js";
 import { unlockAudio } from "../lib/live/sound-effects.js";
 import { isStageSpeaker } from "../lib/live/stage-roles.js";
@@ -55,6 +56,7 @@ async function toggleRaiseHand(roomId, handRaised, liveWebrtc) {
 function buildLiveCallActions({
   currentUser,
   liveWebrtc,
+  modal,
   routeHistory,
   router,
 }) {
@@ -198,6 +200,20 @@ function buildLiveCallActions({
     });
   }
 
+  if (liveWebrtc.canUseObsIngress?.(room.id)) {
+    const obsActive = liveWebrtc.isObsActiveIn?.(room.id);
+    items.push({
+      ...baseItem,
+      id: "live:call:obs-stream",
+      label: obsActive
+        ? i18n("live.obs.manage_stream")
+        : i18n("live.obs.start_stream"),
+      icon: "tower-broadcast",
+      keywords: ["live", "call", "obs", "stream", "whip", "rtmp", "ingress"],
+      perform: () => modal.show(LiveObsStreamModal, { model: { room } }),
+    });
+  }
+
   items.push({
     ...baseItem,
     id: "live:call:toggle-deafen",
@@ -208,6 +224,41 @@ function buildLiveCallActions({
     keywords: ["live", "call", "deafen", "undeafen", "audio", "sound"],
     perform: () => liveWebrtc.toggleDeafen(),
   });
+
+  if (liveWebrtc.subtitlesAvailable) {
+    const transcribing = liveWebrtc.isTranscribingRoom(room.id);
+    items.push(
+      {
+        ...baseItem,
+        id: "live:call:toggle-captions",
+        label: liveWebrtc.subtitlesEnabled
+          ? i18n("live.caption_settings.turn_off")
+          : i18n("live.caption_settings.turn_on"),
+        icon: liveWebrtc.subtitlesEnabled
+          ? "far-closed-captioning"
+          : "closed-captioning",
+        keywords: ["live", "call", "captions", "subtitles", "cc"],
+        perform: () => liveWebrtc.toggleSubtitles(),
+      },
+      {
+        ...baseItem,
+        id: "live:call:toggle-transcript",
+        label: transcribing
+          ? i18n("live.transcript.stop")
+          : i18n("live.transcript.start"),
+        icon: transcribing ? "stop" : "far-file-lines",
+        keywords: [
+          "live",
+          "call",
+          "transcript",
+          "transcribe",
+          "record",
+          "notes",
+        ],
+        perform: () => liveWebrtc.toggleTranscriptRecording(room.id),
+      }
+    );
+  }
 
   const currentRoute = router?.currentRoute;
   const onActiveRoomPage =
@@ -339,6 +390,7 @@ export default {
             return buildLiveCallActions({
               currentUser,
               liveWebrtc,
+              modal,
               routeHistory,
               router,
             });

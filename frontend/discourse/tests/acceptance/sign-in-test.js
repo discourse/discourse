@@ -73,6 +73,45 @@ acceptance("Signing In - clearing password errors", function (needs) {
         "clears the password error when switching to email code login"
       );
   });
+
+  test("announces failed login errors assertively, including repeated attempts", async function (assert) {
+    await visit("/login");
+    const a11y = this.owner.lookup("service:a11y");
+    const announced = () =>
+      a11y.announcementHistory.map(({ text, type }) => ({ text, type }));
+
+    await click("#login-button");
+    await click("#login-button");
+
+    const blankMessage = i18n("login.blank_username_or_password");
+    assert.deepEqual(
+      announced(),
+      [
+        { text: blankMessage, type: "assertive" },
+        { text: blankMessage, type: "assertive" },
+      ],
+      "announces blank-field validation errors on every attempt"
+    );
+
+    await fillIn("#login-account-name", "eviltrout@example.com");
+    await fillIn("#login-account-password", "incorrect");
+    await click("#login-button");
+    await click("#login-button");
+
+    const serverMessage = find(
+      ".login-fullpage .alert-error"
+    ).textContent.trim();
+    assert.deepEqual(
+      announced(),
+      [
+        { text: blankMessage, type: "assertive" },
+        { text: blankMessage, type: "assertive" },
+        { text: serverMessage, type: "assertive" },
+        { text: serverMessage, type: "assertive" },
+      ],
+      "announces repeated server login errors on every attempt"
+    );
+  });
 });
 
 acceptance("Signing In", function (needs) {

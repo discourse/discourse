@@ -7,6 +7,16 @@ module DiscourseAi
       EDIT_DELAY_MINUTES = 10
       MAX_AGE_TO_SCAN = 1.day
       MAX_RAW_SCAN_LENGTH = 5000
+      MAX_AUTHOR_TEXT_LENGTH = 500
+      MAX_RECENT_AUTHOR_POSTS = 3
+      MAX_ADDED_LINKS = 10
+      MAX_ADDED_LINK_LENGTH = 200
+      # A spam verdict silences the author, and people also paste drafts or read little.
+      AUTHOR_ACTIVITY_NOTE = <<~TEXT.squish
+        Author activity, topic age and edit times are supporting evidence only. They can have
+        innocent causes, such as pasting a draft or finding an old topic by search, so never treat
+        a post as spam on them alone.
+      TEXT
 
       SHOULD_SCAN_POST_CUSTOM_FIELD = "discourse_ai_should_scan_post"
 
@@ -109,10 +119,13 @@ module DiscourseAi
         editor = post.last_editor
         return if editor && (editor.staff? || editor.bot?)
 
-        previous_version = post.revisions.last&.modifications&.dig("raw", 0)
-        current_version = post.raw
+        last_changes = post.revisions.last&.modifications
+        previous_version = last_changes&.dig("raw", 0)
 
-        return if !significant_change?(previous_version, current_version)
+        if !significant_change?(previous_version, post.raw) &&
+             added_links(last_changes&.dig("cooked", 0), post.cooked).empty?
+          return
+        end
 
         flag_post_for_scanning(post)
       end
@@ -155,9 +168,17 @@ module DiscourseAi
       def self.significant_change?(previous_version, current_version)
         return true if previous_version.nil? # First edit should be scanned
 
+        previous_version = previous_version.to_s
+        current_version = current_version.to_s
+
+        # The comparison is capped at 1000 characters, so start it where the versions differ.
+        start =
+          previous_version.each_char.zip(current_version.each_char).index { |a, b| a != b } ||
+            previous_version.length
+
         # Use Discourse's built-in levenshtein implementation
         distance =
-          ScreenedEmail.levenshtein(previous_version.to_s[0...1000], current_version.to_s[0...1000])
+          ScreenedEmail.levenshtein(previous_version[start, 1000], current_version[start, 1000])
 
         distance >= MINIMUM_EDIT_DIFFERENCE
       end
@@ -477,6 +498,7 @@ module DiscourseAi
           context << "- In topic: #{topic.title}"
           context << "- Category: #{topic.category&.name}"
           context << "- Topic started by: #{topic.user&.username}"
+          context.concat(topic_activity(post, topic))
 
           if post.reply_to_post_number.present?
             parent =
@@ -500,7 +522,10 @@ module DiscourseAi
             context << "- Registration Location: #{info[:registration]}\n" if info[:registration]
             context << "- Last Location: #{info[:last]}\n" if info[:last]
           end
+          context.concat(author_activity(post, user))
         end
+
+        context.concat(edit_activity(post))
 
         context << "\nPost Content (first #{MAX_RAW_SCAN_LENGTH} chars):\n"
         context << post.raw[0..MAX_RAW_SCAN_LENGTH]
@@ -514,6 +539,112 @@ module DiscourseAi
         end
 
         DiscoursePluginRegistry.apply_modifier(:ai_spam_scanner_target_content_msg, user_msg, post)
+      end
+
+      def self.topic_activity(post, topic)
+        lines = ["- Topic age when posted: #{days_between(topic.created_at, post.created_at)} days"]
+
+        previous_post_at =
+          Post
+            .where(topic_id: topic.id, post_type: Post.types[:regular])
+            .where("post_number < ?", post.post_number)
+            .order(post_number: :desc)
+            .pick(:created_at)
+        if previous_post_at
+          lines << "- Time since the previous post: #{days_between(previous_post_at, post.created_at)} days"
+        end
+
+        lines
+      end
+
+      def self.days_between(from, to)
+        ((to - from) / 1.day).floor.clamp(0..)
+      end
+
+      # Edits within the grace period create no revision, so they are not reported.
+      def self.edit_activity(post)
+        return [] if post.version <= 1
+
+        minutes = ((post.last_version_at - post.created_at) / 1.minute).floor.clamp(0..)
+        lines = ["- Edited: #{minutes} minutes after posting"]
+
+        original_cooked =
+          post.revisions.lazy.filter_map { |r| r.modifications["cooked"]&.first }.first
+        links = added_links(original_cooked, post.cooked)
+        if links.present?
+          links = links.first(MAX_ADDED_LINKS).map { |url| url.truncate(MAX_ADDED_LINK_LENGTH) }
+          lines << "- Links added since the original version: #{links.join(", ")}"
+        end
+
+        lines
+      end
+
+      def self.added_links(previous_cooked, current_cooked)
+        return [] if previous_cooked.nil?
+        external_links(current_cooked) - external_links(previous_cooked)
+      end
+
+      def self.external_links(cooked)
+        PrettyText
+          .extract_links(cooked)
+          .map(&:url)
+          .uniq
+          .select do |url|
+            uri = UrlHelper.relaxed_parse(url)
+            uri.nil? || (uri.host.present? && uri.host != Discourse.current_hostname)
+          end
+      end
+
+      def self.author_activity(post, user)
+        minutes_since_signup = ((post.created_at - user.created_at) / 1.minute).floor.clamp(0..)
+        lines = ["- Minutes from signup to this post: #{minutes_since_signup}"]
+
+        if stat = user.user_stat
+          lines << "- Read time: #{stat.time_read} seconds, topics entered: #{stat.topics_entered}, days visited: #{stat.days_visited}"
+        end
+
+        if composer = composer_activity(post)
+          lines << composer
+        end
+
+        if bio = user.user_profile&.bio_raw.presence
+          lines << "- Bio: #{bio.squish.truncate(MAX_AUTHOR_TEXT_LENGTH)}"
+        end
+
+        recent_posts = recent_public_posts(post, user)
+        if recent_posts.present?
+          lines << "- Other recent posts by this author:"
+          recent_posts.each { |raw| lines << "  - #{raw.squish.truncate(MAX_AUTHOR_TEXT_LENGTH)}" }
+        end
+
+        lines << AUTHOR_ACTIVITY_NOTE
+      end
+
+      # The times cover the original draft, so they can't be compared with edited text. Posts made
+      # by email or API have none.
+      def self.composer_activity(post)
+        return if post.via_email? || post.version > 1 || post.self_edits > 0
+
+        typing = post.post_stat&.typing_duration_msecs.to_i
+        open = post.post_stat&.composer_open_duration_msecs.to_i
+        return if typing < 0 || open < 0 || (typing.zero? && open.zero?)
+
+        "- Composer: #{typing / 1000.0} seconds typing, #{open / 1000.0} seconds open, for #{post.raw.length} characters"
+      end
+
+      # Limited to what anonymous visitors can read, so private content is never sent.
+      def self.recent_public_posts(post, user)
+        return [] if SiteSetting.login_required?
+
+        Post
+          .public_posts
+          .visible
+          .secured(Guardian.new)
+          .where(user_id: user.id, post_type: Post.types[:regular], user_deleted: false)
+          .where.not(id: post.id)
+          .order(created_at: :desc)
+          .limit(MAX_RECENT_AUTHOR_POSTS)
+          .pluck(:raw)
       end
 
       def self.location_info(user)

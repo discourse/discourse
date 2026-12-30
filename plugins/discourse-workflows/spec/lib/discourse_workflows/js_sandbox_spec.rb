@@ -15,25 +15,44 @@ RSpec.describe DiscourseWorkflows::JsSandbox do
 
   after { owned_sandboxes.each(&:dispose) }
 
-  describe "timeout" do
-    it "raises when JS execution exceeds the time limit" do
+  describe "fuel" do
+    it "raises when JS execution runs out of fuel" do
       expect { sandbox.eval("while(true) {}") }.to raise_error(
         DiscourseWorkflows::JsSandbox::BudgetExceededError,
-        /exceeded #{DiscourseWorkflows::JsSandbox::EVAL_TIMEOUT_MS}ms time limit/,
+        /all fuel consumed by JavaScript/,
       )
     end
   end
 
   describe "memory limit" do
     it "raises when JS allocates too much memory" do
-      # a generous timeout keeps the memory cap as the only limit that can
-      # fire, even on a slow CI box
-      stub_const(DiscourseWorkflows::JsSandbox, :EVAL_TIMEOUT_MS, 5_000) do
+      # a generous fuel budget keeps the memory cap as the only limit that can fire
+      stub_const(DiscourseWorkflows::JsSandbox, :FUEL, 125_000_000_000) do
         expect { sandbox.eval(<<~JS) }.to raise_error(DiscourseWorkflows::JsSandbox::SandboxError)
           var a = [];
           while(true) { a.push(new Array(100000).fill(1.5)); }
         JS
       end
+    end
+  end
+
+  describe "termination" do
+    it "keeps raising the original error once the sandbox is disposed" do
+      deep_json = "JSON.parse('['.repeat(100000) + ']'.repeat(100000))"
+
+      [deep_json, "1 + 1"].each do |code|
+        expect { sandbox.eval(code) }.to raise_error(
+          described_class::SandboxTerminatedError,
+          /sandbox stopped: RangeError: Maximum call stack size exceeded/,
+        )
+      end
+    end
+
+    it "stays usable after an ordinary JavaScript error" do
+      expect { sandbox.eval("(function f() { f(); })()") }.to raise_error(
+        an_instance_of(described_class::SandboxError),
+      )
+      expect(sandbox.eval("1 + 1")).to eq(2)
     end
   end
 
@@ -92,6 +111,30 @@ RSpec.describe DiscourseWorkflows::JsSandbox do
     end
   end
 
+  describe "host function call limits" do
+    let(:workflow_context) { { "My Node" => [{ "json" => { "value" => 123 } }] } }
+
+    def count_calls(call)
+      sandbox.eval(<<~JS)
+        var calls = 0;
+        try { while (true) { #{call}; calls++; } } catch (e) { [calls, e.message] }
+      JS
+    end
+
+    it "lets a script call each host function up to MAX_CALLS times in one eval" do
+      expect(count_calls("$('My Node').first()")).to eq(
+        [described_class::MAX_CALLS, "__getNodeItems was called more than 500 times"],
+      )
+      expect(count_calls("$helpers.absoluteUrl('/t/1')").first).to eq(described_class::MAX_CALLS)
+    end
+
+    it "terminates a script that keeps calling past the limit" do
+      expect {
+        sandbox.eval("while (true) { try { $('My Node').first() } catch (e) {} }")
+      }.to raise_error(described_class::BudgetExceededError, /more than 500 times/)
+    end
+  end
+
   describe "current user exposure" do
     it "only exposes schema-declared fields" do
       result = sandbox.eval("JSON.stringify(Object.keys($current_user).sort())")
@@ -146,46 +189,45 @@ RSpec.describe DiscourseWorkflows::JsSandbox do
   end
 
   describe "workflow budget" do
-    it "shares elapsed sandbox time through workflow context" do
+    it "adds up the fuel of every evaluation in the run" do
+      loop_js = "(() => { let n = 0; for (let i = 0; i < 100000; i++) { n += i; } return n; })()"
       budget_state = {}
-
-      # Only the sandboxes should consume these simulated timestamps.
-      clock = Module.new { const_set(:CLOCK_MONOTONIC, Process::CLOCK_MONOTONIC) }
-      stub_const(described_class, :Process, clock) do
-        clock.stubs(:clock_gettime).returns(0.0)
-
-        first_sandbox =
+      fuel_used = -> { budget_state[DiscourseWorkflows::SandboxBudget::FUEL_KEY] }
+      first_sandbox, second_sandbox =
+        Array.new(2) do
           described_class.new(
             workflow_context,
-            user: user,
-            vars: vars,
-            budget_tracker: DiscourseWorkflows::SandboxBudget.new(budget_state, budget_ms: 100),
+            user:,
+            vars:,
+            budget_tracker: DiscourseWorkflows::SandboxBudget.new(budget_state, fuel: 150_000_000),
           )
-        second_sandbox =
-          described_class.new(
-            workflow_context,
-            user: user,
-            vars: vars,
-            budget_tracker: DiscourseWorkflows::SandboxBudget.new(budget_state, budget_ms: 100),
-          )
+        end
+      owned_sandboxes.push(first_sandbox, second_sandbox)
+      setup_fuel = fuel_used.call
 
-        clock.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(0.0, 0.06, 0.06, 0.12)
+      first_sandbox.eval(loop_js)
+      second_sandbox.eval(loop_js)
 
-        first_sandbox.eval("1 + 1")
-
-        expect { second_sandbox.eval("2 + 2") }.to raise_error(
-          described_class::BudgetExceededError,
-          /100ms/,
-        )
-        expect(budget_state[DiscourseWorkflows::SandboxBudget::CONTEXT_KEY]).to be > 100
-      ensure
-        first_sandbox&.dispose
-        second_sandbox&.dispose
-      end
+      loop_fuel = owned_sandboxes.sum { |instance| instance.js_context.fuel_consumed }
+      expect(fuel_used.call).to eq(setup_fuel + loop_fuel)
+      expect { first_sandbox.eval(loop_js) }.to raise_error(
+        described_class::BudgetExceededError,
+        /did more work than allowed/,
+      )
     end
   end
 
   describe "embedded JSON payloads" do
+    it "declares a payload close to MAX_INJECTED_JSON_BYTES within the fuel budget" do
+      items =
+        Array.new(32_000) { |id| { "json" => { "id" => id, "title" => "Title #{id} " * 10 } } }
+      expect(items.to_json.bytesize).to be > 4.5.megabytes
+
+      sandbox.declare_json("__items", items)
+
+      expect(sandbox.eval("__items.length")).to eq(32_000)
+    end
+
     it "rejects payloads larger than MAX_INJECTED_JSON_BYTES" do
       oversized_payload = { "data" => "x" * described_class::MAX_INJECTED_JSON_BYTES }
 
@@ -193,6 +235,37 @@ RSpec.describe DiscourseWorkflows::JsSandbox do
         described_class::PayloadTooLargeError,
         /__huge/,
       )
+    end
+
+    context "when an attached function returns a payload that is too large" do
+      before do
+        sandbox.attach(
+          "__huge",
+          -> do
+            described_class.serialize_json_payload(
+              "x" * described_class::MAX_INJECTED_JSON_BYTES,
+              label: "huge",
+            )
+          end,
+        )
+      end
+
+      it "raises the payload error when the script doesn't catch it" do
+        expect { sandbox.eval("__huge()") }.to raise_error(
+          described_class::PayloadTooLargeError,
+          /huge/,
+        )
+      end
+
+      it "lets the script catch the payload error" do
+        expect(sandbox.eval("try { __huge() } catch (e) { 'caught' }")).to eq("caught")
+      end
+
+      it "reports a later script error rather than a caught payload error" do
+        expect {
+          sandbox.eval("try { __huge() } catch (e) {}; throw new Error('later')")
+        }.to raise_error(described_class::SandboxError, /Error: later/)
+      end
     end
   end
 end

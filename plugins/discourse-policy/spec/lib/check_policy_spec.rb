@@ -378,4 +378,31 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
 
     expect(policy.reload.next_renew_at).to be_nil
   end
+
+  it "skips reminders, renewals, and serialization for legacy wiki policies" do
+    freeze_time Time.utc(2026, 1, 1)
+
+    post = create_post(user: Fabricate(:admin), raw: <<~MD)
+      [policy group=#{group.name} reminder=weekly renew=1 renew-start="2026-01-02"]
+      I agree
+      [/policy]
+    MD
+    PolicyUser.add!(user1, post.post_policy)
+    post.update_column(:wiki, true)
+    post.reload
+
+    expect(
+      PostSerializer.new(post, scope: user2.guardian).as_json[:post][:policy_can_accept],
+    ).to be_nil
+
+    freeze_time Time.utc(2026, 1, 10)
+    expect { job.execute }.not_to change {
+      Notification.where(
+        notification_type: Notification.types[:topic_reminder],
+        topic_id: post.topic_id,
+      ).count
+    }
+
+    expect(post.post_policy.reload.accepted_by).to contain_exactly(user1)
+  end
 end

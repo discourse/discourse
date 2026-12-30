@@ -20,6 +20,7 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
   end
 
   it "finds the tab via admin search" do
+    SiteSetting.enable_command_center = false
     visit "/admin"
     sidebar.click_search_input
     search_modal.search("oauth2")

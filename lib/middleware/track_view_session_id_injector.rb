@@ -14,7 +14,7 @@ module Middleware
       if placeholder = headers.delete(PLACEHOLDER_HEADER)
         session_id = SecureRandom.alphanumeric(Middleware::RequestTracker::MAX_SESSION_ID_LENGTH)
         parts = []
-        response.each { |part| parts << part.to_s.sub(placeholder, session_id) }
+        response.each { |part| parts << part.to_s.sub(placeholder) { session_id } }
         [status, headers, parts]
       else
         [status, headers, response]

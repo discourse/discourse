@@ -4539,6 +4539,41 @@ ALTER SEQUENCE public.data_explorer_query_tags_id_seq OWNED BY public.data_explo
 
 
 --
+-- Name: data_explorer_query_versions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.data_explorer_query_versions (
+    id bigint NOT NULL,
+    query_id bigint NOT NULL,
+    version_number integer NOT NULL,
+    name character varying,
+    description text,
+    sql text NOT NULL,
+    user_id integer,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.data_explorer_query_versions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: data_explorer_query_versions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.data_explorer_query_versions_id_seq OWNED BY public.data_explorer_query_versions.id;
+
+
+--
 -- Name: data_explorer_tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5663,6 +5698,42 @@ CREATE SEQUENCE public.discourse_rss_polling_rss_feeds_id_seq
 --
 
 ALTER SEQUENCE public.discourse_rss_polling_rss_feeds_id_seq OWNED BY public.discourse_rss_polling_rss_feeds.id;
+
+
+--
+-- Name: discourse_solved_category_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_solved_category_settings (
+    id bigint NOT NULL,
+    category_id integer NOT NULL,
+    enable_accepted_answers boolean DEFAULT false NOT NULL,
+    notify_on_staff_accept_solved boolean DEFAULT false NOT NULL,
+    empty_box_on_unsolved boolean DEFAULT false NOT NULL,
+    shared_issues_enabled boolean DEFAULT true NOT NULL,
+    auto_close_hours integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.discourse_solved_category_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: discourse_solved_category_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.discourse_solved_category_settings_id_seq OWNED BY public.discourse_solved_category_settings.id;
 
 
 --
@@ -8073,7 +8144,8 @@ CREATE TABLE public.invited_users (
     invite_id integer NOT NULL,
     redeemed_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    private_topic_grants_pending boolean DEFAULT false NOT NULL
 );
 
 
@@ -11532,6 +11604,79 @@ ALTER SEQUENCE public.stylesheet_cache_id_seq OWNED BY public.stylesheet_cache.i
 
 
 --
+-- Name: suggested_edit_changes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.suggested_edit_changes (
+    id bigint NOT NULL,
+    suggested_edit_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    start_offset integer NOT NULL,
+    before_text text NOT NULL,
+    after_text text NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: suggested_edit_changes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.suggested_edit_changes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: suggested_edit_changes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.suggested_edit_changes_id_seq OWNED BY public.suggested_edit_changes.id;
+
+
+--
+-- Name: suggested_edits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.suggested_edits (
+    id bigint NOT NULL,
+    post_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    raw_suggestion text NOT NULL,
+    base_post_version integer NOT NULL,
+    status integer DEFAULT 0 NOT NULL,
+    applied_by_id bigint,
+    applied_at timestamp(6) without time zone,
+    reason text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: suggested_edits_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.suggested_edits_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: suggested_edits_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.suggested_edits_id_seq OWNED BY public.suggested_edits.id;
+
+
+--
 -- Name: summary_sections; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12415,7 +12560,8 @@ CREATE TABLE public.topic_invites (
     topic_id integer NOT NULL,
     invite_id integer NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    deferred_recipient_id integer
 );
 
 
@@ -15537,6 +15683,13 @@ ALTER TABLE ONLY public.data_explorer_query_tags ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: data_explorer_query_versions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions ALTER COLUMN id SET DEFAULT nextval('public.data_explorer_query_versions_id_seq'::regclass);
+
+
+--
 -- Name: data_explorer_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15751,6 +15904,13 @@ ALTER TABLE ONLY public.discourse_rss_polling_poll_attempts ALTER COLUMN id SET 
 --
 
 ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds ALTER COLUMN id SET DEFAULT nextval('public.discourse_rss_polling_rss_feeds_id_seq'::regclass);
+
+
+--
+-- Name: discourse_solved_category_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings ALTER COLUMN id SET DEFAULT nextval('public.discourse_solved_category_settings_id_seq'::regclass);
 
 
 --
@@ -16850,6 +17010,20 @@ ALTER TABLE ONLY public.skipped_email_logs ALTER COLUMN id SET DEFAULT nextval('
 --
 
 ALTER TABLE ONLY public.stylesheet_cache ALTER COLUMN id SET DEFAULT nextval('public.stylesheet_cache_id_seq'::regclass);
+
+
+--
+-- Name: suggested_edit_changes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edit_changes ALTER COLUMN id SET DEFAULT nextval('public.suggested_edit_changes_id_seq'::regclass);
+
+
+--
+-- Name: suggested_edits id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits ALTER COLUMN id SET DEFAULT nextval('public.suggested_edits_id_seq'::regclass);
 
 
 --
@@ -18321,6 +18495,14 @@ ALTER TABLE ONLY public.data_explorer_query_tags
 
 
 --
+-- Name: data_explorer_query_versions data_explorer_query_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_explorer_query_versions
+    ADD CONSTRAINT data_explorer_query_versions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: data_explorer_tags data_explorer_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -18574,6 +18756,14 @@ ALTER TABLE ONLY public.discourse_rss_polling_poll_attempts
 
 ALTER TABLE ONLY public.discourse_rss_polling_rss_feeds
     ADD CONSTRAINT discourse_rss_polling_rss_feeds_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: discourse_solved_category_settings discourse_solved_category_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_solved_category_settings
+    ADD CONSTRAINT discourse_solved_category_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -19873,6 +20063,22 @@ ALTER TABLE ONLY public.stylesheet_cache
 
 
 --
+-- Name: suggested_edit_changes suggested_edit_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edit_changes
+    ADD CONSTRAINT suggested_edit_changes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: suggested_edits suggested_edits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT suggested_edits_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: summary_sections summary_sections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20664,7 +20870,7 @@ CREATE INDEX idx_access_control_lists_allowed_user_ids ON public.access_control_
 -- Name: idx_ai_api_audit_logs_failed_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_ai_api_audit_logs_failed_id ON public.ai_api_audit_logs USING btree (id) WHERE (((response_status IS NOT NULL) AND ((response_status < 200) OR (response_status > 299))) OR ((response_status IS NULL) AND (COALESCE(response_tokens, 0) <= 0)));
+CREATE INDEX idx_ai_api_audit_logs_failed_id ON public.ai_api_audit_logs USING btree (id) WHERE ((completion_state = 4) OR ((response_status IS NOT NULL) AND ((response_status < 200) OR (response_status > 299))) OR ((response_status IS NULL) AND (COALESCE(response_tokens, 0) <= 0)));
 
 
 --
@@ -20966,6 +21172,13 @@ CREATE UNIQUE INDEX idx_data_explorer_query_tags_on_query_tag ON public.data_exp
 --
 
 CREATE UNIQUE INDEX idx_data_explorer_query_tags_on_tag_query ON public.data_explorer_query_tags USING btree (query_tag_id, query_id);
+
+
+--
+-- Name: idx_data_explorer_query_versions_on_query_version; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_data_explorer_query_versions_on_query_version ON public.data_explorer_query_versions USING btree (query_id, version_number);
 
 
 --
@@ -21561,6 +21774,13 @@ CREATE UNIQUE INDEX idx_on_sidebar_section_id_locale_271bd8ee1c ON public.sideba
 --
 
 CREATE UNIQUE INDEX idx_on_target_type_target_id_permission_f472902150 ON public.access_control_lists USING btree (target_type, target_id, permission);
+
+
+--
+-- Name: idx_pending_suggested_edits_on_post_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_pending_suggested_edits_on_post_user ON public.suggested_edits USING btree (post_id, user_id) WHERE (status = 0);
 
 
 --
@@ -23353,6 +23573,13 @@ CREATE INDEX index_discourse_reactions_reactions_on_post_id ON public.discourse_
 --
 
 CREATE INDEX index_discourse_rss_polling_rss_feeds_on_user_id ON public.discourse_rss_polling_rss_feeds USING btree (user_id);
+
+
+--
+-- Name: index_discourse_solved_category_settings_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_discourse_solved_category_settings_on_category_id ON public.discourse_solved_category_settings USING btree (category_id);
 
 
 --
@@ -25624,6 +25851,34 @@ CREATE UNIQUE INDEX index_stylesheet_cache_on_target_and_digest ON public.styles
 
 
 --
+-- Name: index_suggested_edit_changes_on_suggested_edit_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_suggested_edit_changes_on_suggested_edit_id_and_position ON public.suggested_edit_changes USING btree (suggested_edit_id, "position");
+
+
+--
+-- Name: index_suggested_edits_on_post_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_suggested_edits_on_post_id_and_status ON public.suggested_edits USING btree (post_id, status);
+
+
+--
+-- Name: index_suggested_edits_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_suggested_edits_on_status ON public.suggested_edits USING btree (status);
+
+
+--
+-- Name: index_suggested_edits_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_suggested_edits_on_user_id ON public.suggested_edits USING btree (user_id);
+
+
+--
 -- Name: index_tag_group_memberships_on_tag_group_id_and_tag_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27250,6 +27505,14 @@ ALTER TABLE ONLY public.discourse_kanban_cards
 
 
 --
+-- Name: suggested_edits fk_rails_2aa03c6ab5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT fk_rails_2aa03c6ab5 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
 -- Name: reviewable_notes fk_rails_2fe5fa5cd0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27354,6 +27617,14 @@ ALTER TABLE ONLY public.ask_ai_report_subject_asks
 
 
 --
+-- Name: suggested_edit_changes fk_rails_9b83cc8bff; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edit_changes
+    ADD CONSTRAINT fk_rails_9b83cc8bff FOREIGN KEY (suggested_edit_id) REFERENCES public.suggested_edits(id) ON DELETE CASCADE;
+
+
+--
 -- Name: reviewable_notes fk_rails_9ea278a8aa; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27370,6 +27641,14 @@ ALTER TABLE ONLY public.live_room_memberships
 
 
 --
+-- Name: suggested_edits fk_rails_a6abe5854f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT fk_rails_a6abe5854f FOREIGN KEY (post_id) REFERENCES public.posts(id) ON DELETE CASCADE;
+
+
+--
 -- Name: poll_votes fk_rails_a6e6974b7e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27383,6 +27662,14 @@ ALTER TABLE ONLY public.poll_votes
 
 ALTER TABLE ONLY public.poll_options
     ADD CONSTRAINT fk_rails_aa85becb42 FOREIGN KEY (poll_id) REFERENCES public.polls(id);
+
+
+--
+-- Name: suggested_edits fk_rails_ab0c5a8956; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suggested_edits
+    ADD CONSTRAINT fk_rails_ab0c5a8956 FOREIGN KEY (applied_by_id) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -27520,6 +27807,12 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261229124847'),
+('20261222132154'),
+('20261221082728'),
+('20261221081900'),
+('20261221064616'),
+('20261221064612'),
 ('20261218021026'),
 ('20261217174640'),
 ('20261217162113'),
@@ -27536,6 +27829,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261215015105'),
 ('20261215012353'),
 ('20261214073423'),
+('20261211204529'),
 ('20261211184311'),
 ('20261210175707'),
 ('20261210170944'),
@@ -27602,6 +27896,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
+('20261112135110'),
 ('20261110093228'),
 ('20261110093224'),
 ('20261110080540'),
@@ -27924,6 +28219,9 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260407093145'),
 ('20260407065612'),
 ('20260406010000'),
+('20260403073208'),
+('20260403073207'),
+('20260403073206'),
 ('20260402141924'),
 ('20260402141912'),
 ('20260402064240'),

@@ -335,7 +335,7 @@ class HtmlToMarkdown
     suffix = node == node.parent.elements[-1] ? "" : "\n"
 
     text.gsub!(/\n{2,}/, "\n\n")
-    text.gsub!(/^(?!\s*$)/, indent)
+    text.gsub!(/^(?!\s*$)/) { indent }
     text.lstrip!
 
     "#{marker}#{text}#{suffix}"

@@ -115,10 +115,9 @@ module DiscourseAi
         end_date = start_date + @days.days
 
         title =
-          @title.gsub(
-            "%DATE%",
-            start_date.strftime("%Y-%m-%d") + " - " + end_date.strftime("%Y-%m-%d"),
-          )
+          @title.gsub("%DATE%") do
+            start_date.strftime("%Y-%m-%d") + " - " + end_date.strftime("%Y-%m-%d")
+          end
 
         prioritized_group_ids = [@priority_group_id] if @priority_group_id.present?
         context =

@@ -16,6 +16,7 @@ import {
   executeItem,
   filterStaleAsyncItems,
   getAsyncItems,
+  getSubMenuItems,
   getSyncItems,
   groupItems,
   preloadProviders,
@@ -71,6 +72,24 @@ function prefixColorStyle(prefixColor) {
 
 function formatEmojiCode(value) {
   return `:${value}:`;
+}
+
+function hasSubmenu(item) {
+  return Boolean(
+    item?.children?.length || typeof item?.getChildren === "function"
+  );
+}
+
+function hasPanel(item) {
+  return Boolean(item?.panel?.component);
+}
+
+function hasDrilldown(item) {
+  return hasSubmenu(item) || hasPanel(item);
+}
+
+function formatBadgeCount(count) {
+  return count > 99 ? "99+" : String(count);
 }
 
 function squareSwatchStyle(colors) {
@@ -318,6 +337,16 @@ const CommandCenterItemBody = <template>
     {{/if}}
   </span>
   <span class="command-center__item-meta">
+    {{#if @item.badgeCount}}
+      <span
+        class={{dConcatClass
+          "command-center__item-badge-count"
+          (if @item.badgeHighlight "--highlight")
+        }}
+      >
+        {{formatBadgeCount @item.badgeCount}}
+      </span>
+    {{/if}}
     {{#if @item.active}}
       {{dIcon "check" class="command-center__item-active"}}
     {{/if}}
@@ -328,7 +357,7 @@ const CommandCenterItemBody = <template>
         {{/each}}
       </span>
     {{/if}}
-    {{#if @item.children.length}}
+    {{#if (hasDrilldown @item)}}
       {{dIcon "chevron-right" class="command-center__item-arrow"}}
     {{/if}}
   </span>
@@ -342,9 +371,11 @@ export default class CommandCenter extends Component {
 
   @tracked query = this.args.initialQuery ?? "";
   @tracked scope = this.args.initialScope ?? null;
+  @tracked activePanel = null;
   @tracked subMenuStack = [];
   @tracked activeIndex = 0;
   @tracked asyncItems = [];
+  @tracked subMenuItems = [];
   @tracked isLoading = false;
 
   context;
@@ -385,10 +416,22 @@ export default class CommandCenter extends Component {
   }
 
   get placeholderText() {
+    if (this.activePanel) {
+      return (
+        this.activePanel.placeholder ||
+        i18n("command_center.placeholder_submenu", {
+          title: this.activePanel.label,
+        })
+      );
+    }
+
     if (this.activeSubMenu) {
-      return i18n("command_center.placeholder_submenu", {
-        title: this.activeSubMenu.label,
-      });
+      return (
+        this.activeSubMenu.placeholder ||
+        i18n("command_center.placeholder_submenu", {
+          title: this.activeSubMenu.label,
+        })
+      );
     }
 
     if (this.scope) {
@@ -406,16 +449,24 @@ export default class CommandCenter extends Component {
     return i18n(`command_center.scopes.${this.scope}`);
   }
 
+  get isDynamicSubMenu() {
+    return typeof this.activeSubMenu?.getChildren === "function";
+  }
+
   @cached
   get syncItems() {
     if (this.activeSubMenu) {
+      if (this.isDynamicSubMenu) {
+        return [];
+      }
+
       const trimmed = this.query.trim();
       const children = this.activeSubMenu.children || [];
 
       if (!trimmed) {
         return children.map((child) => ({
           ...child,
-          group: "actions",
+          group: child.group || "actions",
           labelSegments: [{ text: child.label || "", match: false }],
         }));
       }
@@ -428,7 +479,7 @@ export default class CommandCenter extends Component {
         }
         matched.push({
           ...child,
-          group: "actions",
+          group: child.group || "actions",
           score: match.score,
           labelSegments: highlightSegments(child.label, match.labelRanges),
         });
@@ -448,7 +499,9 @@ export default class CommandCenter extends Component {
   @cached
   get displayData() {
     const combined = this.activeSubMenu
-      ? this.syncItems
+      ? this.isDynamicSubMenu
+        ? this.subMenuItems
+        : this.syncItems
       : [...this.syncItems, ...this.asyncItems];
 
     const groups = groupItems(combined, {
@@ -492,6 +545,10 @@ export default class CommandCenter extends Component {
   }
 
   get activeOptionId() {
+    if (this.activePanel) {
+      return undefined;
+    }
+
     return this.activeItem
       ? `command-center-option-${this.activeItem.flatIndex}`
       : undefined;
@@ -503,8 +560,24 @@ export default class CommandCenter extends Component {
 
   get emptyMessage() {
     const trimmed = this.query.trim();
-    if (trimmed) {
+    const searchTerm = this.activeSubMenu
+      ? trimmed
+      : trimmed.replace(/^[>#@]\s*/, "");
+
+    if (searchTerm) {
       return i18n("command_center.no_results", { query: trimmed });
+    }
+    if (!this.activeSubMenu && trimmed.startsWith(">")) {
+      return i18n("command_center.placeholder_commands");
+    }
+    if (!this.activeSubMenu && trimmed.startsWith("#")) {
+      return i18n("command_center.placeholder_entities");
+    }
+    if (!this.activeSubMenu && trimmed.startsWith("@")) {
+      return i18n("command_center.placeholder_users");
+    }
+    if (this.activeSubMenu?.placeholder) {
+      return this.activeSubMenu.placeholder;
     }
     return i18n("command_center.no_items");
   }
@@ -533,14 +606,21 @@ export default class CommandCenter extends Component {
   @action
   onInput(event) {
     this.query = event.target.value;
+    if (this.activePanel) {
+      return;
+    }
+
     this.activeIndex = 0;
     this.#selectedItemId = null;
     this.#resetOrderLock();
 
     if (this.activeSubMenu) {
-      this.#asyncItemsByProvider.clear();
-      this.asyncItems = [];
-      this.#announceResults();
+      if (this.isDynamicSubMenu) {
+        this.subMenuItems = [];
+        this.#scheduleSubMenuSearch();
+      } else {
+        this.#announceResults();
+      }
       return;
     }
 
@@ -575,13 +655,42 @@ export default class CommandCenter extends Component {
       return;
     }
 
+    if (this.activePanel) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        const trimmed = this.query.trim();
+        if (trimmed) {
+          this.activePanel = {
+            ...this.activePanel,
+            query: trimmed,
+            submitCount: (this.activePanel.submitCount || 0) + 1,
+          };
+        }
+        return;
+      }
+
+      if (event.key === "Backspace" && this.query === "") {
+        event.preventDefault();
+        this.closePanel();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closePanel();
+      }
+      return;
+    }
+
     const items = this.flatItems;
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
       event.stopPropagation();
       if (!this.activeSubMenu && this.query.trim()) {
-        this.#lockOrder();
+        this.#lockOrder({ userInitiated: true });
       }
       if (items.length > 0) {
         this.activeIndex = (this.clampedActiveIndex + 1) % items.length;
@@ -595,7 +704,7 @@ export default class CommandCenter extends Component {
       event.preventDefault();
       event.stopPropagation();
       if (!this.activeSubMenu && this.query.trim()) {
-        this.#lockOrder();
+        this.#lockOrder({ userInitiated: true });
       }
       if (items.length > 0) {
         this.activeIndex =
@@ -612,6 +721,28 @@ export default class CommandCenter extends Component {
       if (this.activeItem) {
         this.onSelectItem(this.activeItem, event);
       }
+      return;
+    }
+
+    if (
+      event.key === "ArrowRight" &&
+      this.query === "" &&
+      hasSubmenu(this.activeItem)
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.onSelectItem(this.activeItem, event);
+      return;
+    }
+
+    if (
+      event.key === "ArrowLeft" &&
+      this.query === "" &&
+      this.subMenuStack.length > 0
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.popSubMenu();
       return;
     }
 
@@ -643,20 +774,37 @@ export default class CommandCenter extends Component {
       return;
     }
 
-    if (item.children?.length) {
+    if (hasPanel(item)) {
       event?.preventDefault?.();
       this.#cancelAsyncSearch();
-      this.#asyncItemsByProvider.clear();
-      this.#resetOrderLock();
+      const panelQuery = item.panel.query ?? this.query.trim();
+      this.activePanel = {
+        id: item.id,
+        label: item.panel.label || item.label,
+        component: item.panel.component,
+        query: panelQuery,
+        placeholder: item.panel.placeholder || null,
+        previousQuery: this.query,
+        submitCount: 0,
+      };
+      this.query = panelQuery;
+      this.#focusInput();
+      return;
+    }
+
+    if (hasSubmenu(item)) {
+      event?.preventDefault?.();
       this.subMenuStack = [
         ...this.subMenuStack,
-        { id: item.id, label: item.label, children: item.children },
+        {
+          id: item.id,
+          label: item.label,
+          children: item.children || null,
+          getChildren: item.getChildren || null,
+          placeholder: item.submenuPlaceholder || null,
+        },
       ];
-      this.query = "";
-      this.asyncItems = [];
-      this.activeIndex = 0;
-      this.#selectedItemId = null;
-      this.#focusInput();
+      this.clearQuery();
       return;
     }
 
@@ -739,7 +887,7 @@ export default class CommandCenter extends Component {
     }
 
     if (!this.activeSubMenu && this.query.trim()) {
-      this.#lockOrder();
+      this.#lockOrder({ userInitiated: true });
     }
 
     const itemElement = target.closest(
@@ -784,17 +932,22 @@ export default class CommandCenter extends Component {
   }
 
   @action
-  popSubMenu() {
-    this.#cancelAsyncSearch();
-    this.subMenuStack = this.subMenuStack.slice(0, -1);
-    this.query = "";
-    this.#asyncItemsByProvider.clear();
-    this.asyncItems = [];
+  closePanel() {
+    if (!this.activePanel) {
+      return;
+    }
+
+    const previousQuery = this.activePanel.previousQuery ?? "";
+    this.activePanel = null;
+    this.query = previousQuery;
     this.activeIndex = 0;
     this.#selectedItemId = null;
     this.#resetOrderLock();
 
-    if (this.scope === "admin" && !this.activeSubMenu) {
+    if (
+      !this.asyncItems.length &&
+      (this.query.trim() || this.scope === "admin")
+    ) {
       this.#runAsyncSearch();
     }
 
@@ -802,16 +955,31 @@ export default class CommandCenter extends Component {
   }
 
   @action
+  popSubMenu() {
+    this.subMenuStack = this.subMenuStack.slice(0, -1);
+    this.clearQuery();
+  }
+
+  @action
   clearQuery() {
+    if (this.activePanel) {
+      this.query = "";
+      this.#focusInput();
+      return;
+    }
+
     this.query = "";
     this.#asyncItemsByProvider.clear();
     this.asyncItems = [];
+    this.subMenuItems = [];
     this.activeIndex = 0;
     this.#selectedItemId = null;
     this.#cancelAsyncSearch();
     this.#resetOrderLock();
 
-    if (this.scope === "admin" && !this.activeSubMenu) {
+    if (this.isDynamicSubMenu) {
+      this.#runSubMenuSearch();
+    } else if (this.scope === "admin" && !this.activeSubMenu) {
       this.#runAsyncSearch();
     }
 
@@ -959,12 +1127,74 @@ export default class CommandCenter extends Component {
     }
   }
 
-  #captureLockedLayout() {
+  #scheduleSubMenuSearch() {
+    this.#cancelAsyncSearch();
+    this.isLoading = true;
+    this.#searchTimer = discourseDebounce(
+      this,
+      this.#runSubMenuSearch,
+      ASYNC_DEBOUNCE_DELAY
+    );
+  }
+
+  async #runSubMenuSearch() {
+    const subMenu = this.activeSubMenu;
+    if (this.isDestroying || !this.isDynamicSubMenu) {
+      return;
+    }
+
+    this.#searchAbortController?.abort();
+    const controller = new AbortController();
+    this.#searchAbortController = controller;
+    this.isLoading = true;
+
+    try {
+      const items = await getSubMenuItems(subMenu, {
+        query: this.query,
+        context: this.context,
+        signal: controller.signal,
+      });
+
+      if (
+        controller.signal.aborted ||
+        this.isDestroying ||
+        this.activeSubMenu !== subMenu
+      ) {
+        return;
+      }
+
+      this.subMenuItems = items;
+      this.#preserveSelection();
+      this.#announceResults();
+    } finally {
+      if (this.#searchAbortController === controller) {
+        this.isLoading = false;
+      }
+    }
+  }
+
+  #captureLockedLayout({ includeLowPriority = false } = {}) {
+    const previouslyLocked = new Set(this.#lockedLayout?.groupOrder || []);
     const groups = this.groupedResults;
     const groupOrder = [];
     const itemOrderByGroup = new Map();
 
     for (const group of groups) {
+      if (group.key === "search") {
+        continue;
+      }
+
+      const isLowPriority =
+        group.items.length > 0 &&
+        group.items.every((item) => Boolean(item.lowPriority));
+      if (
+        isLowPriority &&
+        !includeLowPriority &&
+        !previouslyLocked.has(group.key)
+      ) {
+        continue;
+      }
+
       groupOrder.push(group.key);
       const itemMap = new Map();
       group.items.forEach((item, index) => {
@@ -991,24 +1221,42 @@ export default class CommandCenter extends Component {
     return items;
   }
 
-  #lockOrder({ flushPendingSlow = true } = {}) {
+  #lockOrder({ flushPendingSlow = true, userInitiated = false } = {}) {
     this.#cancelOrderLockTimer();
 
-    if (!this.#orderLocked && this.flatItems.length > 0) {
-      this.#orderLocked = true;
-      this.#lockedLayout = this.#captureLockedLayout();
+    const needsLockCapture =
+      !this.#orderLocked ||
+      (userInitiated &&
+        this.groupedResults.some(
+          (group) =>
+            group.key !== "search" &&
+            !this.#lockedLayout?.groupOrder.includes(group.key)
+        ));
 
-      if (!this.#selectedItemId && this.activeItem?.id) {
-        this.#selectedItemId = this.activeItem.id;
+    if (needsLockCapture && this.flatItems.length > 0) {
+      const layout = this.#captureLockedLayout({
+        includeLowPriority: userInitiated,
+      });
+
+      if (layout.groupOrder.length > 0) {
+        this.#orderLocked = true;
+        this.#lockedLayout = layout;
+
+        if (!this.#selectedItemId && this.activeItem?.id) {
+          this.#selectedItemId = this.activeItem.id;
+        }
       }
     }
 
     if (flushPendingSlow && this.#pendingSlowUpdates.length > 0) {
       const updates = this.#pendingSlowUpdates.splice(0);
       for (const update of updates) {
-        if (this.flatItems.length > 0 && !this.#orderLocked) {
-          this.#orderLocked = true;
-          this.#lockedLayout = this.#captureLockedLayout();
+        if (!this.#orderLocked && this.flatItems.length > 0) {
+          const layout = this.#captureLockedLayout();
+          if (layout.groupOrder.length > 0) {
+            this.#orderLocked = true;
+            this.#lockedLayout = layout;
+          }
         }
         this.#asyncItemsByProvider.set(update.providerId, update.items);
       }
@@ -1052,6 +1300,11 @@ export default class CommandCenter extends Component {
   }
 
   #handleEscapeBeforeClose() {
+    if (this.activePanel) {
+      this.closePanel();
+      return false;
+    }
+
     if (this.subMenuStack.length > 0) {
       this.popSubMenu();
       return false;
@@ -1123,7 +1376,19 @@ export default class CommandCenter extends Component {
         <div class="command-center__input-group">
           {{dIcon "magnifying-glass" class="command-center__input-icon"}}
 
-          {{#if this.activeSubMenu}}
+          {{#if this.activePanel}}
+            <span class="command-center__scope">
+              <DButton
+                class="btn-transparent command-center__scope-back"
+                @action={{this.closePanel}}
+                @icon="chevron-left"
+                @title="command_center.back_to_parent"
+              />
+              <span class="command-center__scope-label">
+                {{dReplaceEmoji this.activePanel.label}}
+              </span>
+            </span>
+          {{else if this.activeSubMenu}}
             <span class="command-center__scope">
               <DButton
                 class="btn-transparent command-center__scope-back"
@@ -1152,8 +1417,8 @@ export default class CommandCenter extends Component {
           <input
             aria-activedescendant={{this.activeOptionId}}
             aria-autocomplete="list"
-            aria-controls="command-center-listbox"
-            aria-expanded="true"
+            aria-controls={{unless this.activePanel "command-center-listbox"}}
+            aria-expanded={{if this.activePanel "false" "true"}}
             aria-label={{this.placeholderText}}
             class="command-center__input"
             placeholder={{this.placeholderText}}
@@ -1174,90 +1439,110 @@ export default class CommandCenter extends Component {
             />
           {{/if}}
         </div>
-      </div>
 
-      <div
-        aria-label={{i18n "command_center.modal_title"}}
-        class="command-center__results"
-        id="command-center-listbox"
-        role="listbox"
-      >
-        {{#if (and this.isLoading (not this.hasResults))}}
-          <DConditionalLoadingSpinner @condition={{true}} />
-        {{else if this.hasResults}}
-          {{#each this.groupedResults key="key" as |group|}}
-            <div
-              aria-label={{group.label}}
-              class="command-center__group"
-              data-group={{group.key}}
-              role="group"
-            >
-              <div class="command-center__group-label">{{group.label}}</div>
-              {{! eslint-disable ember/template-require-context-role }}
-              {{#each group.items key="id" as |item|}}
-                {{#if item.url}}
-                  <a
-                    aria-selected={{if
-                      (eq item.flatIndex this.clampedActiveIndex)
-                      "true"
-                      "false"
-                    }}
-                    class={{dConcatClass
-                      "command-center__item"
-                      (if
-                        (eq item.flatIndex this.clampedActiveIndex)
-                        "is-selected"
-                      )
-                    }}
-                    data-command-id={{item.id}}
-                    data-flat-index={{item.flatIndex}}
-                    href={{item.url}}
-                    id="command-center-option-{{item.flatIndex}}"
-                    role="option"
-                    tabindex="-1"
-                    {{on "click" (fn this.onSelectItem item)}}
-                  >
-                    <CommandCenterItemBody
-                      @item={{item}}
-                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
-                    />
-                  </a>
-                {{else}}
-                  <button
-                    aria-selected={{if
-                      (eq item.flatIndex this.clampedActiveIndex)
-                      "true"
-                      "false"
-                    }}
-                    class={{dConcatClass
-                      "command-center__item"
-                      (if
-                        (eq item.flatIndex this.clampedActiveIndex)
-                        "is-selected"
-                      )
-                    }}
-                    data-command-id={{item.id}}
-                    data-flat-index={{item.flatIndex}}
-                    id="command-center-option-{{item.flatIndex}}"
-                    role="option"
-                    tabindex="-1"
-                    type="button"
-                    {{on "click" (fn this.onSelectItem item)}}
-                  >
-                    <CommandCenterItemBody
-                      @item={{item}}
-                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
-                    />
-                  </button>
-                {{/if}}
-              {{/each}}
-              {{! eslint-enable ember/template-require-context-role }}
-            </div>
-          {{/each}}
-        {{else}}
-          <p class="command-center__empty">{{this.emptyMessage}}</p>
+        {{#if @closeModal}}
+          <DButton
+            class="btn-transparent command-center__close"
+            @action={{@closeModal}}
+            @label="cancel"
+          />
         {{/if}}
       </div>
+
+      {{#if this.activePanel}}
+        <div class="command-center__panel">
+          <this.activePanel.component
+            @closeModal={{@closeModal}}
+            @context={{this.context}}
+            @onBack={{this.closePanel}}
+            @query={{this.activePanel.query}}
+            @submitCount={{this.activePanel.submitCount}}
+          />
+        </div>
+      {{else}}
+        <div
+          aria-label={{i18n "command_center.modal_title"}}
+          class="command-center__results"
+          id="command-center-listbox"
+          role="listbox"
+        >
+          {{#if (and this.isLoading (not this.hasResults))}}
+            <DConditionalLoadingSpinner @condition={{true}} />
+          {{else if this.hasResults}}
+            {{#each this.groupedResults key="key" as |group|}}
+              <div
+                aria-label={{group.label}}
+                class="command-center__group"
+                data-group={{group.key}}
+                role="group"
+              >
+                <div class="command-center__group-label">{{group.label}}</div>
+                {{! eslint-disable ember/template-require-context-role }}
+                {{#each group.items key="id" as |item|}}
+                  {{#if item.url}}
+                    <a
+                      aria-selected={{if
+                        (eq item.flatIndex this.clampedActiveIndex)
+                        "true"
+                        "false"
+                      }}
+                      class={{dConcatClass
+                        "command-center__item"
+                        (if
+                          (eq item.flatIndex this.clampedActiveIndex)
+                          "is-selected"
+                        )
+                      }}
+                      data-command-id={{item.id}}
+                      data-flat-index={{item.flatIndex}}
+                      href={{item.url}}
+                      id="command-center-option-{{item.flatIndex}}"
+                      role="option"
+                      tabindex="-1"
+                      {{on "click" (fn this.onSelectItem item)}}
+                    >
+                      <CommandCenterItemBody
+                        @item={{item}}
+                        @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                      />
+                    </a>
+                  {{else}}
+                    <button
+                      aria-selected={{if
+                        (eq item.flatIndex this.clampedActiveIndex)
+                        "true"
+                        "false"
+                      }}
+                      class={{dConcatClass
+                        "command-center__item"
+                        (if
+                          (eq item.flatIndex this.clampedActiveIndex)
+                          "is-selected"
+                        )
+                      }}
+                      data-command-id={{item.id}}
+                      data-flat-index={{item.flatIndex}}
+                      id="command-center-option-{{item.flatIndex}}"
+                      role="option"
+                      tabindex="-1"
+                      type="button"
+                      {{on "click" (fn this.onSelectItem item)}}
+                    >
+                      <CommandCenterItemBody
+                        @item={{item}}
+                        @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                      />
+                    </button>
+                  {{/if}}
+                {{/each}}
+                {{! eslint-enable ember/template-require-context-role }}
+              </div>
+            {{/each}}
+          {{else}}
+            <p class="command-center__empty">{{this.emptyMessage}}</p>
+          {{/if}}
+        </div>
+      {{/if}}
 
       {{#if this.showAnonCta}}
         <div class="command-center__anon-cta">

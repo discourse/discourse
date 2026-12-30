@@ -12,6 +12,7 @@ import cookie, { removeCookie } from "discourse/lib/cookie";
 import escape from "discourse/lib/escape";
 import getURL from "discourse/lib/get-url";
 import LoginCodeAttempt from "discourse/lib/login-code-attempt";
+import { sanitize } from "discourse/lib/text";
 import { areCookiesEnabled } from "discourse/lib/utilities";
 import {
   getPasskeyCredential,
@@ -50,6 +51,7 @@ export default class LoginPageController extends Controller {
   @tracked securityKeyAllowedCredentialIds;
   @tracked secondFactorToken;
   @tracked flash;
+  @tracked flashAnnouncementKey = 0;
   @tracked flashType;
 
   /** @type {string | null} */
@@ -191,7 +193,9 @@ export default class LoginPageController extends Controller {
           }
         } else {
           this.#loggingIn.value = false;
-          this.dialog.alert(authResult.error);
+          this.dialog.alert({
+            message: trustHTML(sanitize(authResult.error)),
+          });
         }
       }
     } catch (e) {
@@ -251,6 +255,9 @@ export default class LoginPageController extends Controller {
   @action
   flashChanged(value) {
     this.flash = value;
+    if (value) {
+      this.flashAnnouncementKey++;
+    }
   }
 
   @action
@@ -285,13 +292,13 @@ export default class LoginPageController extends Controller {
     }
     const { loginName, loginPassword } = this;
     if (isEmpty(loginName) || isEmpty(loginPassword)) {
-      this.flash = i18n("login.blank_username_or_password");
-      this.flashType = "error";
+      this.#setFlash(i18n("login.blank_username_or_password"), "error");
       return;
     }
 
     try {
       this.#loggingIn.value = true;
+      this.flash = null;
       const result = await ajax("/session", {
         type: "POST",
         data: {
@@ -336,15 +343,18 @@ export default class LoginPageController extends Controller {
             currentEmail: escape(result.current_email),
           });
         } else if (result.reason === "suspended") {
-          this.dialog.alert(result.error);
+          this.dialog.alert({ message: trustHTML(sanitize(result.error)) });
         } else if (result.reason === "expired") {
-          this.flash = trustHTML(
-            i18n("login.password_expired", {
-              reset_url: getURL("/password-reset"),
-            })
+          this.#setFlash(
+            trustHTML(
+              i18n("login.password_expired", {
+                reset_url: getURL("/password-reset"),
+              })
+            ),
+            "error"
           );
         } else {
-          this.flash = result.error;
+          this.#setFlash(result.error, "error");
         }
       } else {
         this.loggedIn = true;
@@ -373,15 +383,14 @@ export default class LoginPageController extends Controller {
     } catch (e) {
       // Failed to login
       this.#loggingIn.value = false;
-      this.flashType = "error";
       if (e.jqXHR?.status === 429) {
-        this.flash = i18n("login.rate_limit");
+        this.#setFlash(i18n("login.rate_limit"), "error");
       } else if (isReadOnlyError(e)) {
-        this.flash = this.login.readOnlyLoginMessage;
+        this.#setFlash(this.login.readOnlyLoginMessage, "error");
       } else if (!areCookiesEnabled()) {
-        this.flash = i18n("login.cookies_error");
+        this.#setFlash(i18n("login.cookies_error"), "error");
       } else {
-        this.flash = i18n("login.error");
+        this.#setFlash(i18n("login.error"), "error");
       }
     }
   }
@@ -402,6 +411,14 @@ export default class LoginPageController extends Controller {
       this.send("showCreateAccount", { accountEmail: this.loginName });
     } else {
       this.send("showCreateAccount", { accountUsername: this.loginName });
+    }
+  }
+
+  #setFlash(message, type) {
+    this.flash = message;
+    this.flashType = type;
+    if (message) {
+      this.flashAnnouncementKey++;
     }
   }
 }

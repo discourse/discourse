@@ -5,7 +5,11 @@ class VideoThumbnail < ActiveRecord::Base
   belongs_to :thumbnail_upload, class_name: "Upload"
 
   def self.link(thumbnail_upload)
-    video = Upload.find_by(sha1: File.basename(thumbnail_upload.original_filename, ".*"))
+    video =
+      Upload.find_by(
+        sha1: File.basename(thumbnail_upload.original_filename, ".*"),
+        user_id: thumbnail_upload.user_id,
+      )
     return if video.nil? || FileHelper.supported_video.exclude?(video.extension&.downcase)
 
     insert({ upload_id: video.id, thumbnail_upload_id: thumbnail_upload.id }, unique_by: :upload_id)

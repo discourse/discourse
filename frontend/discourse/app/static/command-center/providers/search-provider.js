@@ -243,7 +243,7 @@ function mapUsersAndGroups(result, context, term = "") {
   ];
 }
 
-async function awaitAbortable(promise, signal) {
+export async function awaitAbortable(promise, signal) {
   if (!signal) {
     return await promise;
   }

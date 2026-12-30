@@ -33,11 +33,11 @@ module DiscourseDataExplorer
       end
     end
 
-    def to_hash
+    def to_hash(guardian: nil)
       {
         identifier: @identifier,
         type: @type,
-        default: @default,
+        default: default_for(guardian),
         nullable: @nullable,
         internal: internal?,
       }
@@ -138,7 +138,7 @@ module DiscourseDataExplorer
         return current_user.id
       end
 
-      string = @default unless string
+      string = default_for(opts[:current_user]&.guardian) unless string
       # Since we allow passing a JSON object for the params, the most straightforward way to
       # check that the value is valid is to convert it back to a string.
       string = string.to_s
@@ -237,9 +237,8 @@ module DiscourseDataExplorer
             invalid_format string, "The specified #{klass_name} was not found"
           end
         elsif type == :user_id
-          object = User.find_by_username_or_email(string)
-          invalid_format string, "The user named #{string} was not found" if object.blank?
-          value = object.id
+          value = find_user_ids([string], opts)[string]
+          invalid_format string, "The user named #{string} was not found" if value.blank?
         elsif type == :post_id
           if string =~ %r{/t/[^/]+/(\d+)(\?u=.*)?$}
             object = Post.with_deleted.find_by(topic_id: $1, post_number: 1)
@@ -275,8 +274,13 @@ module DiscourseDataExplorer
         value = string.split(",").map { |s| s.downcase == "#null" ? nil : s }
         invalid_format string, "can't be empty" if value.length == 0
       when :user_list
-        value = string.split(",").map { |s| User.find_by_username_or_email(s).id }
-        invalid_format string, "can't be empty" if value.length == 0
+        entries = string.split(",")
+        invalid_format string, "can't be empty" if entries.empty?
+        user_ids = find_user_ids(entries, opts)
+        value =
+          entries.map do |entry|
+            user_ids[entry] || invalid_format(string, "The user named #{entry} was not found")
+          end
       when :group_list
         value = string.split(",").map { |s| Group.where(name: s).first.name }
         invalid_format string, "The group with id #{string} was not found" if value.length == 0
@@ -288,6 +292,21 @@ module DiscourseDataExplorer
     end
 
     private
+
+    def default_for(guardian)
+      return default if can_use_emails?(guardian)
+
+      default if %i[user_id user_list].exclude?(type) || default.to_s.exclude?("@")
+    end
+
+    def find_user_ids(values, opts)
+      allow_emails = can_use_emails?(opts[:current_user]&.guardian)
+      User.ids_by_username_or_email(values, allow_emails:)
+    end
+
+    def can_use_emails?(guardian)
+      guardian.nil? || guardian.can_see_emails?
+    end
 
     def invalid_format(string, msg = nil)
       if msg

@@ -2614,4 +2614,104 @@ RSpec.describe TopicQuery do
       expect(queries.select { |q| q.include?("topic_localizations") }).to be_empty
     end
   end
+
+  context "with restricted tag filter predicates" do
+    fab!(:visible_tag) { Fabricate(:tag, name: "tq-vis-visible") }
+    fab!(:other_visible_tag) { Fabricate(:tag, name: "tq-vis-other") }
+    fab!(:staff_tag) { Fabricate(:tag, name: "tq-vis-staff") }
+    fab!(:hidden_synonym) { Fabricate(:tag, name: "tq-vis-hidden-syn", target_tag: visible_tag) }
+    fab!(:private_cat_tag) { Fabricate(:tag, name: "tq-vis-private-cat") }
+    fab!(:staff_tag_group) do
+      Fabricate(
+        :tag_group,
+        permissions: {
+          "staff" => TagGroupPermission.permission_types[:full],
+        },
+        tags: [staff_tag, hidden_synonym],
+      )
+    end
+    fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+    fab!(:private_cat_tag_group) do
+      Fabricate(:tag_group, tags: [private_cat_tag]).tap do |tag_group|
+        CategoryTagGroup.create!(category: private_category, tag_group:)
+      end
+    end
+
+    before { SiteSetting.tagging_enabled = true }
+
+    it "includes topics carrying only restricted tags in no_tags" do
+      untagged_topic = Fabricate(:topic)
+      staff_topic = Fabricate(:topic, tags: [staff_tag])
+      private_cat_topic = Fabricate(:topic, tags: [private_cat_tag])
+      Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = TopicQuery.new(user, no_tags: true).list_latest.topics.map(&:id)
+
+      expect(topic_ids).to contain_exactly(untagged_topic.id, staff_topic.id, private_cat_topic.id)
+    end
+
+    it "ignores restricted tags and hidden synonyms in exclude_tag" do
+      staff_topic = Fabricate(:topic, tags: [staff_tag])
+      private_cat_topic = Fabricate(:topic, tags: [private_cat_tag])
+      visible_topic = Fabricate(:topic, tags: [visible_tag])
+
+      [staff_tag.name, private_cat_tag.name, hidden_synonym.name].each do |restricted_name|
+        topic_ids = TopicQuery.new(user, exclude_tag: restricted_name).list_latest.topics.map(&:id)
+
+        expect(topic_ids).to contain_exactly(staff_topic.id, private_cat_topic.id, visible_topic.id)
+      end
+    end
+
+    it "ignores hidden tags when removing muted tags under only_muted" do
+      SiteSetting.remove_muted_tags_from_latest = "only_muted"
+      TagUser.change(user.id, visible_tag.id, NotificationLevels.all[:muted])
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:muted])
+
+      hidden_muted_topic = Fabricate(:topic, tags: [staff_tag])
+      Fabricate(:topic, tags: [visible_tag, staff_tag])
+      muted_and_visible_topic = Fabricate(:topic, tags: [visible_tag, other_visible_tag])
+
+      topic_ids = TopicQuery.new(user).list_latest.topics.map(&:id)
+
+      expect(topic_ids).to contain_exactly(hidden_muted_topic.id, muted_and_visible_topic.id)
+    end
+
+    it "ignores hidden tag preferences in tracked_filter" do
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:tracking])
+      TagUser.change(user.id, visible_tag.id, NotificationLevels.all[:tracking])
+      Fabricate(:topic, tags: [staff_tag])
+      visible_topic = Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = TopicQuery.new(user, filter: "tracked").list_latest.topics.map(&:id)
+
+      expect(topic_ids).to contain_exactly(visible_topic.id)
+    end
+
+    it "ignores hidden tag preferences in watching_first_post_filter" do
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:watching_first_post])
+      TagUser.change(user.id, visible_tag.id, NotificationLevels.all[:watching_first_post])
+      Fabricate(:topic, tags: [staff_tag])
+      visible_topic = Fabricate(:topic, tags: [visible_tag])
+
+      topic_ids = TopicQuery.watching_first_post_filter(Topic.all, user).pluck(:id)
+
+      expect(topic_ids).to contain_exactly(visible_topic.id)
+    end
+
+    it "ignores watched hidden tags when overriding muted categories" do
+      muted_category = Fabricate(:category)
+      CategoryUser.set_notification_level_for_category(
+        user,
+        CategoryUser.notification_levels[:muted],
+        muted_category.id,
+      )
+      user.user_option.update!(watched_precedence_over_muted: true)
+      TagUser.change(user.id, staff_tag.id, NotificationLevels.all[:watching])
+      Fabricate(:topic, category: muted_category, tags: [staff_tag])
+
+      topic_ids = TopicQuery.new(user).list_latest.topics.map(&:id)
+
+      expect(topic_ids).to eq([])
+    end
+  end
 end

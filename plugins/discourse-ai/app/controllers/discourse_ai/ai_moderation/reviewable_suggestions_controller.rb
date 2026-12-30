@@ -19,24 +19,36 @@ module DiscourseAi
         counts = summary[:counts]
         raise Discourse::InvalidParameters.new(:outcome) if outcome && !counts.key?(outcome)
 
+        eligible_only = params[:eligible_only] == "true"
         items =
-          Reviewable
-            .list_for(
-              current_user,
-              score_type:,
-              additional_filters: {
-                ai_outcome: outcome,
-              },
+          Reviewable.list_for(
+            current_user,
+            preload: !eligible_only,
+            score_type:,
+            additional_filters: {
+              ai_outcome: outcome,
+            },
+          ).order(:id)
+        offset = (page - 1) * PER_PAGE
+        if eligible_only
+          items, total =
+            ReviewQueue.eligible_page(
+              items,
+              guardian,
+              offset:,
               limit: PER_PAGE,
-              offset: (page - 1) * PER_PAGE,
+              modal_actions:
+                params.slice(:modal_actions).permit(modal_actions: []).fetch(:modal_actions, []),
             )
-            .order(:id)
-            .to_a
+        else
+          items = items.limit(PER_PAGE).offset(offset).to_a
+          ReviewQueue.preload_action_topics(items)
+          total = outcome ? counts[outcome] : counts.values.sum
+        end
         Reviewable.preload_author_penalties(items)
         claims = ReviewableClaimedTopic.claimed_hash(items.filter_map(&:topic_id))
         suggestions =
           serialize_data(items, AiReviewableSuggestionSerializer, claimed_topics: claims)
-        total = outcome ? counts[outcome] : counts.values.sum
         render json: {
                  suggestions:,
                  total:,
@@ -47,7 +59,11 @@ module DiscourseAi
       end
 
       def summary
-        render json: ReviewQueue.summary(current_user, score_type)
+        summary = ReviewQueue.summary(current_user, score_type)
+        if current_user.admin? && params[:include_unavailable] == "true" && !summary[:blocker]
+          summary.merge!(ReviewQueue.unavailable_summary(guardian))
+        end
+        render json: summary
       end
 
       def scan
@@ -55,9 +71,12 @@ module DiscourseAi
         case params[:operation]
         when "pause"
           backfill.paused = true
-        when "start", "rescan"
+        when "start", "rescan", "rescan_unavailable"
           raise Discourse::InvalidAccess if ReviewQueue.scan_blocker
-          backfill.request_scan!(rescan_by: (current_user if params[:operation] == "rescan"))
+          backfill.request_scan!(
+            rescan_by: (current_user unless params[:operation] == "start"),
+            unavailable: params[:operation] == "rescan_unavailable",
+          )
         else
           raise Discourse::InvalidParameters.new(:operation)
         end

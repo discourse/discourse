@@ -93,9 +93,10 @@ class CategoryList
         .includes(:shared_draft, :category, { topic_thumbnails: %i[optimized_image upload] })
         .order("category_featured_topics.rank")
 
-    @all_topics = @all_topics.joins(:tags).where(tags: { name: @options[:tag] }) if @options[
-      :tag
-    ].present?
+    if @options[:tag].present?
+      tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(@options[:tag], @guardian)
+      @all_topics = @all_topics.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
+    end
 
     if @guardian.authenticated?
       @all_topics =

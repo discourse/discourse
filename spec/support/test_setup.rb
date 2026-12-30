@@ -21,8 +21,7 @@ module TestSetup
 
     previous_default_theme_id = SiteSetting.default_theme_id
     previous_hostname = SiteSetting.force_hostname
-    SiteSetting.provider.clear
-    SiteSetting.refresh!
+    SiteSetting.provider.reset!
 
     if type == :system
       SiteSetting.force_hostname = Capybara.server_host
@@ -35,34 +34,12 @@ module TestSetup
       Theme.clear_cache!
     end
 
-    # Set some standard overrides for tests. Some for performance, some to make the tests easier,
-    # and some because their default was changed, and we didn't want to refactor all the relevant specs.
-    {
-      s3_upload_bucket: "bucket",
-      min_post_length: 5,
-      min_first_post_length: 5,
-      min_personal_message_post_length: 10,
-      download_remote_images_to_local: false,
-      unique_posts_mins: 0,
-      max_consecutive_replies: 0,
-      allow_uncategorized_topics: true,
-    }.each { |k, v| SiteSetting.set(k, v) }
-
-    # very expensive IO operations
-    SiteSetting.automatically_download_gravatars = false
-
     Discourse.clear_readonly!
     Sidekiq::Worker.clear_all
 
     I18n.locale = SiteSettings::DefaultsProvider::DEFAULT_LOCALE
 
-    # Database is rolled back between specs, but I18n override cache doesn't.
-    # Flush it if there were any TranslationOverrides created.
-    overrides_by_site = I18n.instance_variable_get(:@overrides_by_site) || {}
-    if overrides_by_site.values.flat_map(&:values).any?(&:any?)
-      I18n.reload!
-      ExtraLocalesController.clear_cache!
-    end
+    reset_translation_overrides
 
     RspecErrorTracker.clear_exceptions
 
@@ -91,6 +68,24 @@ module TestSetup
     BlockRequestsMiddleware.allow_requests!
     BlockRequestsMiddleware.current_example_location = nil
     ApplicationSerializer.fragment_cache.clear
+  end
+
+  def self.reset_translation_overrides
+    overrides_by_site = I18n.instance_variable_get(:@overrides_by_site) || {}
+    has_overrides = overrides_by_site.any? { |_, locales| locales.any? { |_, keys| keys.any? } }
+    I18n.reload! if has_overrides
+
+    # An example can reload I18n before rollback, leaving only the client digest.
+    # Keep the expensive message format bundle cached for unaffected examples.
+    ExtraLocalesController.clear_cache! if has_overrides || cached_client_overrides?
+  end
+
+  def self.cached_client_overrides?
+    site = RailsMultisite::ConnectionManagement.current_db
+    digests = ExtraLocalesController.js_digests[:site_specific][site]
+    digests&.any? do |key, digest|
+      digest && key.start_with?("#{ExtraLocalesController::OVERRIDES_BUNDLE}_")
+    end
   end
 end
 

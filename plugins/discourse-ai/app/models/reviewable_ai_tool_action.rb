@@ -63,6 +63,7 @@ class ReviewableAiToolAction < Reviewable
       end
 
     ensure_tool_succeeded!(result)
+    target&.scrub_redacted_parameters!
 
     resolution_result(:approved, args, tool_result: result)
   end
@@ -71,6 +72,8 @@ class ReviewableAiToolAction < Reviewable
     ensure_inline_post_contains_approval!(args)
     ensure_chat_message_contains_approval!(args)
     ensure_performed_by_is_a_real_person!(performed_by)
+
+    target&.scrub_redacted_parameters!
 
     resolution_result(:rejected, args)
   end

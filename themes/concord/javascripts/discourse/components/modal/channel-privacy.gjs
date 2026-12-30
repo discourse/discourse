@@ -12,6 +12,7 @@ import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 const t = (key, options) =>
@@ -22,6 +23,7 @@ const t = (key, options) =>
  * and groups, filled in from the channel as it is now.
  */
 export default class ChannelPrivacyModal extends Component {
+  @service siteSettings;
   @service toasts;
 
   @tracked flash;
@@ -225,27 +227,51 @@ export default class ChannelPrivacyModal extends Component {
                   </form.Field>
 
                   {{#if data.isPrivate}}
-                    <form.Field
-                      @description={{this.groupsDescription}}
-                      @format="full"
-                      @name="groupIds"
-                      @title={{if
-                        (eq this.privacy.kind "voice")
-                        (t "voice_groups")
-                        (i18n (themePrefix "create_channel.groups"))
-                      }}
-                      @type="custom"
-                      as |field|
-                    >
-                      <field.Control>
-                        <GroupChooser
-                          @content={{this.groupOptions}}
-                          @labelProperty="name"
-                          @onChange={{field.set}}
-                          @value={{field.value}}
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <form.Field
+                        @description={{this.groupsDescription}}
+                        @format="full"
+                        @name="groupIds"
+                        @title={{if
+                          (eq this.privacy.kind "voice")
+                          (t "voice_groups")
+                          (i18n (themePrefix "create_channel.groups"))
+                        }}
+                        @type="select"
+                        as |field|
+                      >
+                        <field.Control
+                          @multiple={{true}}
+                          @recipe={{component
+                            DSelectGroup
+                            options=this.groupOptions
+                          }}
                         />
-                      </field.Control>
-                    </form.Field>
+                      </form.Field>
+                    {{else}}
+                      <form.Field
+                        @description={{this.groupsDescription}}
+                        @format="full"
+                        @name="groupIds"
+                        @title={{if
+                          (eq this.privacy.kind "voice")
+                          (t "voice_groups")
+                          (i18n (themePrefix "create_channel.groups"))
+                        }}
+                        @type="custom"
+                        as |field|
+                      >
+                        <field.Control>
+                          <GroupChooser
+                            @content={{this.groupOptions}}
+                            @labelProperty="name"
+                            @onChange={{field.set}}
+                            @value={{field.value}}
+                          />
+                        </field.Control>
+                      </form.Field>
+                    {{/if}}
                   {{/if}}
                 </Form>
               {{/if}}

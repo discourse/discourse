@@ -116,10 +116,7 @@ module SystemHelpers
     if ENV["S3_SYSTEM_TEST_ENDPOINT"].present?
       s3_host = URI(ENV.fetch("S3_SYSTEM_TEST_ENDPOINT")).host
       s3_bucket = ENV.fetch("S3_SYSTEM_TEST_BUCKET")
-      SiteSetting.allowed_internal_hosts =
-        (
-          SiteSetting.allowed_internal_hosts.to_s.split("|") + [s3_host, "#{s3_bucket}.#{s3_host}"]
-        ).join("|")
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("#{s3_host}|#{s3_bucket}.#{s3_host}")
     end
   end
 

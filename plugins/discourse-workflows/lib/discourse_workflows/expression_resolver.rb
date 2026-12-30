@@ -41,7 +41,7 @@ module DiscourseWorkflows
       with_owned_sandbox(context, user: user, workflow_vars: workflow_vars) do |resolver|
         resolver.resolve_segments(template)
       end
-    rescue MiniRacer::Error, JsSandbox::BudgetExceededError, JsSandbox::SandboxError => e
+    rescue QuickRacer::Error, JsSandbox::BudgetExceededError, JsSandbox::SandboxError => e
       Rails.logger.warn("Expression evaluation failed: #{e.message}")
       []
     end
@@ -88,13 +88,13 @@ module DiscourseWorkflows
     end
 
     def evaluate_expression(expression)
-      result = js_evaluator.evaluate(expression)
+      typed_result = js_evaluator.evaluate_with_type(expression)
       last_error = js_evaluator.expression_errors.last
 
       if last_error && last_error[:expression] == expression
         { result: nil, error: last_error[:error], error_type: last_error[:type] }
       else
-        { result:, error: nil, error_type: nil }
+        { result: typed_result["value"], type: typed_result["type"], error: nil, error_type: nil }
       end
     end
 
@@ -168,8 +168,8 @@ module DiscourseWorkflows
       end
 
       result = eval_result[:result]
+      return { text: "", state: "warning" } if eval_result[:type] == "function"
       return { text: "", state: "undefined" } if result.nil?
-      return { text: "", state: "warning" } if result.is_a?(MiniRacer::JavaScriptFunction)
 
       { text: format_value(result), state: "valid" }
     end
@@ -259,11 +259,16 @@ module DiscourseWorkflows
       attr_reader :expression_errors
 
       def evaluate(expression)
+        evaluate_with_type(expression)&.fetch("value", nil)
+      end
+
+      # Functions come back as nil, so the result carries its JS type too.
+      def evaluate_with_type(expression)
         ensure_initialized!
-        @sandbox.eval("(#{expression})")
-      rescue JsSandbox::BudgetExceededError
+        @sandbox.eval("__workflowExpressionResult((#{expression}))")
+      rescue JsSandbox::BudgetExceededError, JsSandbox::SandboxTerminatedError
         raise
-      rescue JsSandbox::SandboxError, MiniRacer::Error => e
+      rescue JsSandbox::SandboxError, QuickRacer::Error => e
         if e.message.include?(NodeOutputProxy::MULTIPLE_MATCHING_ITEMS_MESSAGE)
           raise RuntimeError, NodeOutputProxy::MULTIPLE_MATCHING_ITEMS_MESSAGE
         end
@@ -274,7 +279,7 @@ module DiscourseWorkflows
 
       def classify_error(error)
         msg = error.message
-        if msg.include?("is not defined") || msg.include?("Cannot read properties")
+        if msg.include?("is not defined") || msg.include?("cannot read property")
           :undefined
         else
           :invalid
@@ -387,6 +392,10 @@ module DiscourseWorkflows
 
       def expression_setup_js
         <<~JS
+          function __workflowExpressionResult(value) {
+            return { type: typeof value, value: value };
+          }
+
           function __WorkflowExpressionInput(item) {
             this.item = item;
             this.params = __data["__inputParams"];

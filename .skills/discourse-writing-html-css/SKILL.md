@@ -1,6 +1,6 @@
 ---
 name: discourse-writing-html-css
-description: Write and repair HTML/CSS/SCSS for Discourse core, plugins, themes, and theme components. Use when authoring or modifying templates (.gjs/.hbs), stylesheets (.scss), component markup, class names, responsive layout, FormKit/select-kit styling, or CSS regressions. Covers Discourse's BEM-with-standalone-modifiers naming, the CSS custom-property color palette (theming + dark mode), template/HTML conventions, CSS repair patterns, and where stylesheets live.
+description: Write, repair, and review HTML/CSS/SCSS for Discourse core, plugins, themes, and theme components. Use when reviewing the markup or styles of a PR or branch, or when authoring or modifying templates (.gjs/.hbs), stylesheets (.scss), component markup, class names, responsive layout, FormKit/select-kit styling, or CSS regressions, and whenever a UI element such as a list, button, table, tabs, or empty state is asked for. Covers checking for an existing UI kit primitive first, Discourse's BEM-with-standalone-modifiers naming, the CSS custom-property color palette (theming + dark mode), template/HTML conventions, CSS repair patterns, and where stylesheets live.
 ---
 
 # Writing HTML & CSS for Discourse
@@ -38,6 +38,57 @@ and its `.scss`.
   and regression verification.
 - [references/accessibility.md](references/accessibility.md) — screen-reader-only text, live-region
   announcements, contrast & forced-colors detail (the short a11y rules stay inline below).
+
+## Check the UI kit first
+
+Before writing markup or CSS for any UI element, check whether a primitive already covers it.
+Read [`02-ui-kit.md`](../../docs/developer-guides/docs/03-code-internals/02-ui-kit.md), which maps
+the available components, helpers, and modifiers to what they are for, and run
+`ls frontend/discourse/app/ui-kit` for the current inventory.
+
+- **Use the primitive with its default look and behavior.** Don't rebuild it by hand, restyle its
+  parts, or work around what it doesn't support.
+- **Push back when a request needs any of those, before writing code.** Say what the primitive
+  already does and ask why this case needs to differ. If the reason applies everywhere, suggest
+  changing the primitive instead. Only do a one-off once the person has given a reason and
+  confirmed it.
+- **Lists, especially reorderable ones:** always read the "Reorderable lists" section of that
+  guide before writing or changing one. It covers which row elements to use and what not to style.
+
+## Reviewing a PR or branch
+
+Check how the page is built before checking individual rules. A diff can pass every rule below
+and still be built the wrong way.
+
+1. **Review the rendered page, not only the diff.** For each changed template, open what renders
+   it: the parent route templates up to the application template, and for a connector, the template
+   that holds its outlet. Then inspect the page in a browser. Problems often sit between a changed
+   file and one the PR doesn't touch. For example, this must be `0`:
+
+   ```js
+   document.querySelectorAll("form form").length;
+   ```
+
+2. **Ask what the CSS is imitating.** List every selector that targets a shared component's
+   internals (`.form-kit__*`, `.select-kit`, `.d-modal__*`, `.btn`). For each component, read its
+   arguments and its own stylesheet, and name the built-in option that already does this. Several
+   overrides of one component are a single major finding ("this rebuilds `@layout="horizontal"`"),
+   not a list of small ones.
+
+3. **Try the built-in option before recommending it.** If it doesn't support the case, report that
+   too: the choice is then between extending the component and changing the page.
+
+4. **Only then check the rules** in the rest of this skill, including the companion file for each
+   area the diff touches.
+
+Report in this order:
+
+- **Structure first:** wrong elements, invalid nesting, rebuilt components. Then the smaller rules.
+- **Noticed but not raised:** everything you saw and dismissed, with the reason. "Another page does
+  it too" and "it was there before" are reasons to label a problem, not to leave it out.
+- **Not checked:** the pages, viewports, color schemes, and plugins you didn't look at. Passing lint
+  and tests says nothing about structure. If you delegated part of the review, say what the
+  delegate was given.
 
 ## BEM naming (block / element / modifier)
 
@@ -377,6 +428,12 @@ Discourse templates are **`.gjs`** (Glimmer components with inline `<template>`)
   bespoke validation. See
   [`docs/developer-guides/docs/03-code-internals/22-form-kit.md`](../../docs/developer-guides/docs/03-code-internals/22-form-kit.md)
   (`frontend/discourse/app/form-kit`).
+  - **Never nest forms.** A `<form>` inside another `<form>` is invalid HTML, and the outer one is
+    often in a parent template. Lint and tests don't catch this, so check the parent templates.
+  - **Use `@layout="horizontal"` for settings-style rows** (label on one side, control on the
+    other). Don't restyle the stacked layout to look like it. It currently lays out one field per
+    `<Form>`, as site settings do; a single form with several fields or `<form.Section>`s breaks.
+    If a page needs that, raise extending FormKit instead of rebuilding the layout in page CSS.
   - Keep the default FormKit width for single-value inputs and selects, even when a select offers
     many options. Use `@format="full"` when multiple selected values need room, as in category,
     tag, or group pickers. Use `@labelFormat` when only the label or description needs more space.

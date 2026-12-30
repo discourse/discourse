@@ -20,7 +20,8 @@ module DiscourseAi
         max_results: 20,
         current_user: nil,
         guardian: nil,
-        result_style: :compact
+        result_style: :compact,
+        exclude_private_messages: false
       )
         max_results = max_results.to_i
         raise ArgumentError, "max_results must be a positive integer" if max_results <= 0
@@ -44,7 +45,13 @@ module DiscourseAi
         search_string = search_terms.join(" ").to_s
 
         begin
-          results = ::Search.execute(search_string, search_type: :full_page, guardian: guardian)
+          results =
+            DiscourseMcp::Tools::Search.execute(
+              search_string,
+              search_type: :full_page,
+              guardian:,
+              exclude_private_messages:,
+            )
         rescue Discourse::InvalidParameters
           results = nil
         rescue Discourse::InvalidAccess => e
@@ -86,7 +93,7 @@ module DiscourseAi
           semantic_search = DiscourseAi::Embeddings::SemanticSearch.new(guardian)
           topic_ids = Set.new(posts.map(&:topic_id))
 
-          search = ::Search.new(search_string, guardian: guardian)
+          search = ::Search.new(search_string, guardian:, exclude_private_messages:)
 
           semantic_results = nil
           begin
@@ -102,6 +109,7 @@ module DiscourseAi
             semantic_results = search.apply_filters(semantic_results)
 
             semantic_results.each do |post|
+              next if exclude_private_messages && post.topic&.private_message?
               next if topic_ids.include?(post.topic_id)
 
               topic_ids << post.topic_id
@@ -151,7 +159,9 @@ module DiscourseAi
               end
               hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
             else
-              hidden_tags = DiscourseTagging.hidden_tag_names
+              tags = posts.flat_map { |post| post.topic.tags.to_a }
+              visible_ids = DiscourseTagging.visible_tag_ids(tags, Guardian.new)
+              hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
             end
           end
           format_results(posts, args: search_args, result_style: result_style) do |post|
@@ -186,8 +196,12 @@ module DiscourseAi
         }
 
         if SiteSetting.tagging_enabled && (!guardian || guardian.can_see_tags?(topic))
-          hidden_tags ||= DiscourseTagging.hidden_tag_names(guardian)
-          tag_names = visible_tag_names(topic.tags, hidden_tags)
+          tag_names =
+            if hidden_tags
+              visible_tag_names(topic.tags, hidden_tags)
+            else
+              topic.visible_tags(guardian || Guardian.new).map(&:name).presence&.join(", ")
+            end
           row[:tags] = tag_names if tag_names
         end
 

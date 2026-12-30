@@ -217,6 +217,20 @@ module("Integration | Component | UserMenu", function (hooks) {
       "Replies retains direct mentions when the change is disabled"
     );
   });
+
+  test("tab counts show 99+ past 99", async function (assert) {
+    this.currentUser.set("grouped_unread_notifications", {
+      [NOTIFICATION_TYPES.liked]: 99,
+      [NOTIFICATION_TYPES.bookmark_reminder]: 100,
+    });
+    await render(<template><Menu /></template>);
+
+    assert.dom("#user-menu-button-likes .badge-notification").hasText("99");
+    assert
+      .dom("#user-menu-button-bookmarks .badge-notification")
+      .hasText("99+");
+  });
+
   test("replies exclude direct mentions from their filter, count and dismissal when enabled", async function (assert) {
     this.currentUser.set("grouped_unread_notifications", {
       [NOTIFICATION_TYPES.mentioned]: 2,

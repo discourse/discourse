@@ -1,6 +1,13 @@
 import DFilterInput from "discourse/ui-kit/d-filter-input";
-import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
+import DSelect from "discourse/ui-kit/select/d-select";
+
+/** Which bundles the analyzer lists. */
+const SCOPES = [
+  { id: "all", name: "Core and plugins" },
+  { id: "core", name: "Core only" },
+  { id: "plugins", name: "Plugins only" },
+];
 
 export default <template>
   <div class="ba-toolbar">
@@ -10,16 +17,14 @@ export default <template>
       @icons={{hash left="magnifying-glass"}}
       @value={{@filter}}
     />
-    <DNativeSelect
-      @includeNone={{false}}
+    <DSelect
+      @clearMode="never"
       @onChange={{@onScope}}
+      @options={{SCOPES}}
+      @texts={{hash ariaLabel="Scope"}}
       @value={{@scope}}
-      as |select|
-    >
-      <select.Option @value="all">Core and plugins</select.Option>
-      <select.Option @value="core">Core only</select.Option>
-      <select.Option @value="plugins">Plugins only</select.Option>
-    </DNativeSelect>
+      @variant="static"
+    />
     <DToggleSwitch
       @state={{@view.onlyLoaded}}
       @translatedLabel="Only show loaded chunks"

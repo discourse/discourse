@@ -7,8 +7,8 @@ export default class SettingFieldLocaleList extends CompactListControl {
   @service languageNameLookup;
   @service siteSettings;
 
-  get choices() {
-    return super.choices.map(({ value, name }) => ({
+  get ownChoices() {
+    return super.ownChoices.map(({ value, name }) => ({
       value,
       name: this.siteSettings.available_locales?.some(
         (locale) => locale.value === value

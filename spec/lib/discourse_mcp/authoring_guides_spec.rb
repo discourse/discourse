@@ -25,7 +25,7 @@ RSpec.describe DiscourseMcp::Tools do
     end
   end
 
-  before { Rails.stubs(:root).returns(@root) }
+  before { DiscourseMcp::Tools::AuthoringGuideSupport.stubs(:root).returns(@root) }
 
   def request_context(user)
     instance_double(DiscourseMcp::RequestContext, guardian: user.guardian)
@@ -82,7 +82,9 @@ RSpec.describe DiscourseMcp::Tools do
     end
 
     it "discovers installed theme guides without relying on the tutorial directory number" do
-      Rails.stubs(:root).returns(Pathname.new(__dir__).join("../../..").realpath)
+      DiscourseMcp::Tools::AuthoringGuideSupport.stubs(:root).returns(
+        Pathname.new(__dir__).join("../../..").realpath,
+      )
 
       result =
         DiscourseMcp::Tools::ListAuthoringGuides.call(
@@ -127,7 +129,7 @@ RSpec.describe DiscourseMcp::Tools do
       expect(primitive.required_scopes).to eq([DiscourseMcp::Scopes::REPOSITORY_READ])
       expect(primitive.available?).to eq(true)
       Dir.mktmpdir do |directory|
-        Rails.stubs(:root).returns(Pathname.new(directory))
+        DiscourseMcp::Tools::AuthoringGuideSupport.stubs(:root).returns(Pathname.new(directory))
         expect(primitive.available?).to eq(false)
       end
     end

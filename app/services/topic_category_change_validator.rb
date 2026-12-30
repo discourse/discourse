@@ -38,7 +38,7 @@ class TopicCategoryChangeValidator
     return success(category) if invalid_tag_names.empty?
 
     error =
-      if (invalid_tag_names & hidden_tag_names).present?
+      if DiscourseTagging.invisible_tag_names(invalid_tag_names, guardian).present?
         I18n.t("category.errors.disallowed_tags_generic")
       else
         I18n.t("category.errors.disallowed_topic_tags", tags: invalid_tag_names.join(", "))

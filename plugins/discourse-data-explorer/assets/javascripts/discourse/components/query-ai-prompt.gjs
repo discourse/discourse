@@ -32,6 +32,7 @@ const QueryAiPrompt = <template>
         @isLoading={{@generating}}
         @label={{or @actionLabel "explorer.ai.regenerate"}}
       />
+      {{yield}}
     </div>
   </div>
 </template>;

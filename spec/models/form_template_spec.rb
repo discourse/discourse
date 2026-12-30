@@ -157,7 +157,7 @@ RSpec.describe FormTemplate, type: :model do
     expect(template.get_localization("zh_TW", fallback: false)).to eq(traditional)
   end
 
-  it "drops translations of removed fields and choices and keeps edited texts for review" do
+  it "drops translations of removed fields and choices and keeps edited and renamed texts for review" do
     template = Fabricate(:form_template, locale: "en", template: <<~YAML)
       - type: dropdown
         id: platform
@@ -197,13 +197,16 @@ RSpec.describe FormTemplate, type: :model do
         },
       )
 
-    template.update!(template: <<~YAML)
+    template.assign_attributes(template: <<~YAML)
       - type: dropdown
         id: platform
         attributes:
           label: Gaming platform
         choices: [Windows PC, Mac]
     YAML
+    expect(template.translation_removals).to eq("fr" => 1)
+
+    template.save!
 
     expect(localization.reload.translations).to eq(
       "fields" => {
@@ -212,9 +215,24 @@ RSpec.describe FormTemplate, type: :model do
             "text" => "Plateforme",
             "source" => "Platform",
           },
+          "choices" => {
+            "Windows PC" => {
+              "text" => "Ordinateur",
+              "source" => "PC",
+            },
+          },
         },
       },
     )
+
+    template.update!(template: <<~YAML)
+      - type: dropdown
+        id: platform
+        attributes:
+          label: Gaming platform
+        choices: [Mac]
+    YAML
+    expect(localization.reload.translations.dig("fields", "platform")).not_to have_key("choices")
 
     template.update!(template: "- type: checkbox\n  id: agree\n")
     expect(FormTemplateLocalization.exists?(localization.id)).to eq(false)

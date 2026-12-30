@@ -31,377 +31,237 @@ describe "Unified new topic list" do
   before { sign_in(user) }
 
   shared_examples "new list new topics and replies toggle" do
-    context "when unified new is enabled" do
-      before { SiteSetting.enable_unified_new = true }
+    it "switches tabs, respects subset query params, updates counts live, and hides when disabled" do
+      SiteSetting.enable_unified_new = false
+      visit("/new")
+      expect(tabs_toggle).to be_not_rendered
 
-      it "switches between all new items, topics, and replies, and updates their counts live" do
-        visit("/new")
+      SiteSetting.enable_unified_new = true
+      visit("/new?subset=topics")
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_active
 
-        expect(topic_list).to have_topics(count: 6)
-        [
-          new_reply,
-          new_topic,
-          new_reply_in_category,
-          new_topic_in_category,
-          new_reply_with_tag,
-          new_topic_with_tag,
-        ].each { |topic| expect(topic_list).to have_topic(topic) }
+      visit("/new?subset=replies")
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
 
-        expect(tabs_toggle.replies_tab).to have_count(3)
-        expect(tabs_toggle.topics_tab).to have_count(3)
+      visit("/new")
+      expect(topic_list).to have_topics(count: 6)
+      [
+        new_reply,
+        new_topic,
+        new_reply_in_category,
+        new_topic_in_category,
+        new_reply_with_tag,
+        new_topic_with_tag,
+      ].each { |topic| expect(topic_list).to have_topic(topic) }
 
-        expect(tabs_toggle.all_tab).to be_active
-        expect(tabs_toggle.replies_tab).to be_inactive
-        expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(3)
+      expect(tabs_toggle.topics_tab).to have_count(3)
+      expect(tabs_toggle.all_tab).to be_active
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_inactive
 
-        tabs_toggle.topics_tab.click
-
-        expect(topic_list).to have_topics(count: 3)
-        [new_topic, new_topic_in_category, new_topic_with_tag].each do |topic|
-          expect(topic_list).to have_topic(topic)
-        end
-
-        expect(tabs_toggle.all_tab).to be_inactive
-        expect(tabs_toggle.replies_tab).to be_inactive
-        expect(tabs_toggle.topics_tab).to be_active
-
-        expect(tabs_toggle.replies_tab).to have_count(3)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        expect(page).to have_current_path("/new?subset=topics")
-
-        tabs_toggle.all_tab.click
-
-        expect(tabs_toggle.all_tab).to be_active
-        expect(topic_list).to have_topics(count: 6)
-        expect(page).to have_current_path("/new")
-
-        tabs_toggle.replies_tab.click
-
-        expect(topic_list).to have_topics(count: 3)
-        [new_reply, new_reply_in_category, new_reply_with_tag].each do |topic|
-          expect(topic_list).to have_topic(topic)
-        end
-
-        expect(tabs_toggle.all_tab).to be_inactive
-        expect(tabs_toggle.replies_tab).to be_active
-        expect(tabs_toggle.topics_tab).to be_inactive
-
-        expect(tabs_toggle.replies_tab).to have_count(3)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        expect(page).to have_current_path("/new?subset=replies")
-
-        tabs_toggle.all_tab.click
-
-        expect(tabs_toggle.all_tab).to be_active
-        expect(tabs_toggle.replies_tab).to be_inactive
-        expect(topic_list).to have_topics(count: 6)
-        expect(page).to have_current_path("/new")
-
-        expect(tabs_toggle.replies_tab).to have_count(3)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        TopicUser.update_last_read(user, new_reply_in_category.id, 2, 1, 1)
-
-        expect(tabs_toggle.replies_tab).to have_count(2)
-        expect(tabs_toggle.topics_tab).to have_count(3)
-
-        TopicUser.update_last_read(user, new_topic.id, 1, 1, 1)
-
-        expect(tabs_toggle.replies_tab).to have_count(2)
-        expect(tabs_toggle.topics_tab).to have_count(2)
+      tabs_toggle.topics_tab.click
+      expect(topic_list).to have_topics(count: 3)
+      [new_topic, new_topic_in_category, new_topic_with_tag].each do |topic|
+        expect(topic_list).to have_topic(topic)
       end
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_active
+      expect(tabs_toggle.replies_tab).to have_count(3)
+      expect(tabs_toggle.topics_tab).to have_count(3)
+      expect(page).to have_current_path("/new?subset=topics")
 
-      it "respects the subset query param and activates the appropriate tab" do
-        visit("/new?subset=topics")
+      tabs_toggle.all_tab.click
+      expect(tabs_toggle.all_tab).to be_active
+      expect(topic_list).to have_topics(count: 6)
+      expect(page).to have_current_path("/new")
 
-        expect(tabs_toggle.all_tab).to be_inactive
-        expect(tabs_toggle.replies_tab).to be_inactive
-        expect(tabs_toggle.topics_tab).to be_active
-
-        visit("/new?subset=replies")
-
-        expect(tabs_toggle.all_tab).to be_inactive
-        expect(tabs_toggle.replies_tab).to be_active
-        expect(tabs_toggle.topics_tab).to be_inactive
+      tabs_toggle.replies_tab.click
+      expect(topic_list).to have_topics(count: 3)
+      [new_reply, new_reply_in_category, new_reply_with_tag].each do |topic|
+        expect(topic_list).to have_topic(topic)
       end
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(3)
+      expect(tabs_toggle.topics_tab).to have_count(3)
+      expect(page).to have_current_path("/new?subset=replies")
 
-      context "when the /new topic list is scoped to a category" do
-        it "lets the user switch between new topics and replies in the category" do
-          visit("/c/#{category.slug}/#{category.id}/l/new")
-          expect(topic_list).to have_topics(count: 2)
-          expect(topic_list).to have_topic(new_reply_in_category)
-          expect(topic_list).to have_topic(new_topic_in_category)
+      tabs_toggle.all_tab.click
+      expect(tabs_toggle.all_tab).to be_active
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(topic_list).to have_topics(count: 6)
+      expect(page).to have_current_path("/new")
+      expect(tabs_toggle.replies_tab).to have_count(3)
+      expect(tabs_toggle.topics_tab).to have_count(3)
 
-          expect(tabs_toggle.all_tab).to be_active
-          expect(tabs_toggle.replies_tab).to be_inactive
-          expect(tabs_toggle.topics_tab).to be_inactive
+      TopicUser.update_last_read(user, new_reply_in_category.id, 2, 1, 1)
+      expect(tabs_toggle.replies_tab).to have_count(2)
+      expect(tabs_toggle.topics_tab).to have_count(3)
 
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-
-          tabs_toggle.topics_tab.click
-
-          expect(topic_list).to have_topics(count: 1)
-          expect(topic_list).to have_topic(new_topic_in_category)
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_inactive
-          expect(tabs_toggle.topics_tab).to be_active
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-
-          expect(page).to have_current_path(
-            "/c/#{category.slug}/#{category.id}/l/new?subset=topics",
-          )
-
-          tabs_toggle.all_tab.click
-
-          expect(tabs_toggle.all_tab).to be_active
-          expect(topic_list).to have_topics(count: 2)
-
-          tabs_toggle.replies_tab.click
-
-          expect(topic_list).to have_topics(count: 1)
-          expect(topic_list).to have_topic(new_reply_in_category)
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_active
-          expect(tabs_toggle.topics_tab).to be_inactive
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-
-          expect(page).to have_current_path(
-            "/c/#{category.slug}/#{category.id}/l/new?subset=replies",
-          )
-        end
-
-        it "respects the subset query param and activates the appropriate tab" do
-          visit("/c/#{category.slug}/#{category.id}/l/new?subset=topics")
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_inactive
-          expect(tabs_toggle.topics_tab).to be_active
-
-          visit("/c/#{category.slug}/#{category.id}/l/new?subset=replies")
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_active
-          expect(tabs_toggle.topics_tab).to be_inactive
-        end
-
-        it "live-updates the counts shown on the tabs" do
-          Fabricate(:post, topic: Fabricate(:topic, category: category))
-
-          visit("/c/#{category.slug}/#{category.id}/l/new")
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(2)
-
-          TopicUser.update_last_read(user, new_topic_in_category.id, 1, 1, 1)
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-        end
-      end
-
-      context "when the /new topic list is scoped to a tag" do
-        it "lets the user switch between new topics and replies with the tag" do
-          visit("/tag/#{tag.slug}/#{tag.id}/l/new")
-          expect(topic_list).to have_topics(count: 2)
-          [new_reply_with_tag, new_topic_with_tag].each do |topic|
-            expect(topic_list).to have_topic(topic)
-          end
-
-          expect(tabs_toggle.all_tab).to be_active
-          expect(tabs_toggle.replies_tab).to be_inactive
-          expect(tabs_toggle.topics_tab).to be_inactive
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-
-          tabs_toggle.topics_tab.click
-
-          expect(topic_list).to have_topics(count: 1)
-          expect(topic_list).to have_topic(new_topic_with_tag)
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_inactive
-          expect(tabs_toggle.topics_tab).to be_active
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-
-          expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}/l/new?subset=topics")
-
-          tabs_toggle.all_tab.click
-
-          expect(tabs_toggle.all_tab).to be_active
-          expect(topic_list).to have_topics(count: 2)
-
-          tabs_toggle.replies_tab.click
-
-          expect(topic_list).to have_topics(count: 1)
-          expect(topic_list).to have_topic(new_reply_with_tag)
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_active
-          expect(tabs_toggle.topics_tab).to be_inactive
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-
-          expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}/l/new?subset=replies")
-        end
-
-        it "respects the subset query param and activates the appropriate tab" do
-          visit("/tag/#{tag.slug}/#{tag.id}/l/new?subset=topics")
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_inactive
-          expect(tabs_toggle.topics_tab).to be_active
-
-          visit("/tag/#{tag.slug}/#{tag.id}/l/new?subset=replies")
-
-          expect(tabs_toggle.all_tab).to be_inactive
-          expect(tabs_toggle.replies_tab).to be_active
-          expect(tabs_toggle.topics_tab).to be_inactive
-        end
-
-        it "live-updates the counts shown on the tabs" do
-          Fabricate(:post, topic: Fabricate(:topic, tags: [tag]))
-
-          visit("/tag/#{tag.slug}/#{tag.id}/l/new")
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(2)
-
-          TopicUser.update_last_read(user, new_topic_with_tag.id, 1, 1, 1)
-
-          expect(tabs_toggle.replies_tab).to have_count(1)
-          expect(tabs_toggle.topics_tab).to have_count(1)
-        end
-      end
+      TopicUser.update_last_read(user, new_topic.id, 1, 1, 1)
+      expect(tabs_toggle.replies_tab).to have_count(2)
+      expect(tabs_toggle.topics_tab).to have_count(2)
     end
 
-    context "when unified new is not enabled" do
-      before { SiteSetting.enable_unified_new = false }
+    it "switches tabs, respects subset query params, and live-updates counts when scoped to a category or tag" do
+      SiteSetting.enable_unified_new = true
 
-      it "doesn't show the tabs toggle" do
-        visit("/new")
-        expect(tabs_toggle).to be_not_rendered
+      visit("/c/#{category.slug}/#{category.id}/l/new?subset=topics")
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_active
+
+      visit("/c/#{category.slug}/#{category.id}/l/new?subset=replies")
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
+
+      visit("/c/#{category.slug}/#{category.id}/l/new")
+      expect(topic_list).to have_topics(count: 2)
+      expect(topic_list).to have_topic(new_reply_in_category)
+      expect(topic_list).to have_topic(new_topic_in_category)
+      expect(tabs_toggle.all_tab).to be_active
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+
+      tabs_toggle.topics_tab.click
+      expect(topic_list).to have_topics(count: 1)
+      expect(topic_list).to have_topic(new_topic_in_category)
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_active
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+      expect(page).to have_current_path("/c/#{category.slug}/#{category.id}/l/new?subset=topics")
+
+      tabs_toggle.all_tab.click
+      expect(tabs_toggle.all_tab).to be_active
+      expect(topic_list).to have_topics(count: 2)
+
+      tabs_toggle.replies_tab.click
+      expect(topic_list).to have_topics(count: 1)
+      expect(topic_list).to have_topic(new_reply_in_category)
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+      expect(page).to have_current_path("/c/#{category.slug}/#{category.id}/l/new?subset=replies")
+
+      Fabricate(:post, topic: Fabricate(:topic, category: category))
+      visit("/c/#{category.slug}/#{category.id}/l/new")
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(2)
+      TopicUser.update_last_read(user, new_topic_in_category.id, 1, 1, 1)
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+
+      visit("/tag/#{tag.slug}/#{tag.id}/l/new?subset=topics")
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_active
+
+      visit("/tag/#{tag.slug}/#{tag.id}/l/new?subset=replies")
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
+
+      visit("/tag/#{tag.slug}/#{tag.id}/l/new")
+      expect(topic_list).to have_topics(count: 2)
+      expect(topic_list).to have_topic(new_reply_with_tag)
+      expect(topic_list).to have_topic(new_topic_with_tag)
+      expect(tabs_toggle.all_tab).to be_active
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+
+      tabs_toggle.topics_tab.click
+      expect(topic_list).to have_topics(count: 1)
+      expect(topic_list).to have_topic(new_topic_with_tag)
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_inactive
+      expect(tabs_toggle.topics_tab).to be_active
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+      expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}/l/new?subset=topics")
+
+      tabs_toggle.all_tab.click
+      expect(tabs_toggle.all_tab).to be_active
+      expect(topic_list).to have_topics(count: 2)
+
+      tabs_toggle.replies_tab.click
+      expect(topic_list).to have_topics(count: 1)
+      expect(topic_list).to have_topic(new_reply_with_tag)
+      expect(tabs_toggle.all_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(tabs_toggle.topics_tab).to be_inactive
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+      expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}/l/new?subset=replies")
+
+      Fabricate(:post, topic: Fabricate(:topic, tags: [tag]))
+      visit("/tag/#{tag.slug}/#{tag.id}/l/new")
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(2)
+      TopicUser.update_last_read(user, new_topic_with_tag.id, 1, 1, 1)
+      expect(tabs_toggle.replies_tab).to have_count(1)
+      expect(tabs_toggle.topics_tab).to have_count(1)
+    end
+
+    it "shows empty state CTAs when there are no new topics or no new replies" do
+      SiteSetting.enable_unified_new = true
+
+      [new_topic, new_topic_in_category, new_topic_with_tag].each do |topic|
+        TopicUser.update_last_read(user, topic.id, 1, 1, 1)
       end
+
+      visit("/new?subset=topics")
+      expect(tabs_toggle).to be_rendered
+      expect(tabs_toggle.all_tab).to be_visible
+      expect(tabs_toggle.replies_tab).to be_visible
+      expect(tabs_toggle.topics_tab).to be_visible
+      expect(tabs_toggle.topics_tab).to be_active
+      expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_replies"))
+      empty_state.click_cta
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(page).to have_current_path("/new?subset=replies")
+
+      TopicUser.where(
+        user: user,
+        topic_id: [new_topic.id, new_topic_in_category.id, new_topic_with_tag.id],
+      ).delete_all
+      [new_reply, new_reply_in_category, new_reply_with_tag].each do |topic|
+        TopicUser.update_last_read(user, topic.id, 2, 1, 1)
+      end
+
+      visit("/new?subset=replies")
+      expect(tabs_toggle).to be_rendered
+      expect(tabs_toggle.all_tab).to be_visible
+      expect(tabs_toggle.replies_tab).to be_visible
+      expect(tabs_toggle.topics_tab).to be_visible
+      expect(tabs_toggle.replies_tab).to be_active
+      expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_topics"))
+      empty_state.click_cta
+      expect(tabs_toggle.topics_tab).to be_active
+      expect(page).to have_current_path("/new?subset=topics")
     end
   end
 
   context "when on mobile", mobile: true do
     include_examples "new list new topics and replies toggle"
-
-    context "when there are no new topics" do
-      before do
-        SiteSetting.enable_unified_new = true
-
-        [new_topic, new_topic_in_category, new_topic_with_tag].each do |topic|
-          TopicUser.update_last_read(user, topic.id, 1, 1, 1)
-        end
-      end
-
-      it "shows all tabs and offers to browse replies when there are no new topics" do
-        visit("/new?subset=topics")
-
-        expect(tabs_toggle).to be_rendered
-        expect(tabs_toggle.all_tab).to be_visible
-        expect(tabs_toggle.replies_tab).to be_visible
-        expect(tabs_toggle.topics_tab).to be_visible
-        expect(tabs_toggle.topics_tab).to be_active
-        expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_replies"))
-        empty_state.click_cta
-
-        expect(tabs_toggle.replies_tab).to be_active
-        expect(page).to have_current_path("/new?subset=replies")
-      end
-    end
-
-    context "when there are no new replies" do
-      before do
-        SiteSetting.enable_unified_new = true
-
-        [new_reply, new_reply_in_category, new_reply_with_tag].each do |topic|
-          TopicUser.update_last_read(user, topic.id, 2, 1, 1)
-        end
-      end
-
-      it "shows all tabs and offers to browse topics when there are no new replies" do
-        visit("/new?subset=replies")
-
-        expect(tabs_toggle).to be_rendered
-        expect(tabs_toggle.all_tab).to be_visible
-        expect(tabs_toggle.replies_tab).to be_visible
-        expect(tabs_toggle.topics_tab).to be_visible
-        expect(tabs_toggle.replies_tab).to be_active
-        expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_topics"))
-        empty_state.click_cta
-
-        expect(tabs_toggle.topics_tab).to be_active
-        expect(page).to have_current_path("/new?subset=topics")
-      end
-    end
   end
 
   context "when on desktop" do
     include_examples "new list new topics and replies toggle"
-
-    context "when there's only new topics" do
-      before do
-        SiteSetting.enable_unified_new = true
-
-        [new_reply, new_reply_in_category, new_reply_with_tag].each do |topic|
-          TopicUser.update_last_read(user, topic.id, 2, 1, 1)
-        end
-      end
-
-      it "shows all tabs and offers to browse topics when there are no new replies" do
-        visit("/new?subset=replies")
-
-        expect(tabs_toggle).to be_rendered
-        expect(tabs_toggle.all_tab).to be_visible
-        expect(tabs_toggle.replies_tab).to be_visible
-        expect(tabs_toggle.topics_tab).to be_visible
-        expect(tabs_toggle.replies_tab).to be_active
-        expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_topics"))
-        empty_state.click_cta
-
-        expect(tabs_toggle.topics_tab).to be_active
-        expect(page).to have_current_path("/new?subset=topics")
-      end
-    end
-
-    context "when there's only new replies" do
-      before do
-        SiteSetting.enable_unified_new = true
-
-        [new_topic, new_topic_in_category, new_topic_with_tag].each do |topic|
-          TopicUser.update_last_read(user, topic.id, 1, 1, 1)
-        end
-      end
-
-      it "shows all tabs and offers to browse replies when there are no new topics" do
-        visit("/new?subset=topics")
-
-        expect(tabs_toggle).to be_rendered
-        expect(tabs_toggle.all_tab).to be_visible
-        expect(tabs_toggle.replies_tab).to be_visible
-        expect(tabs_toggle.topics_tab).to be_visible
-        expect(tabs_toggle.topics_tab).to be_active
-        expect(empty_state).to have_cta_text(I18n.t("js.topic.browse_new_replies"))
-        empty_state.click_cta
-
-        expect(tabs_toggle.replies_tab).to be_active
-        expect(page).to have_current_path("/new?subset=replies")
-      end
-    end
   end
 end
