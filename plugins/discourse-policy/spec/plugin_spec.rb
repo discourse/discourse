@@ -123,6 +123,31 @@ describe DiscoursePolicy do
         expect(post.reload.post_policy.groups).to contain_exactly(group)
       end
 
+      it "creates a policy after a mistyped group name is corrected" do
+        raw = policy_raw.sub(group.name, "mistyped")
+        post = create_post(user: moderator, raw:, user_submitted: true)
+
+        post.revise(moderator, { raw: policy_raw }, user_submitted: true)
+
+        expect(post.reload.post_policy.groups).to contain_exactly(group)
+      end
+
+      it "removes the group grant when the new owner cannot manage the group" do
+        target_group = Fabricate(:group)
+        raw = policy_raw.sub("]", " add-users-to-group=#{target_group.name}]")
+        post = create_post(user: Fabricate(:admin), raw:, user_submitted: true)
+
+        PostOwnerChanger.new(
+          post_ids: [post.id],
+          topic_id: post.topic_id,
+          new_owner: moderator,
+          acting_user: Discourse.system_user,
+        ).change_owner!
+        post.reload.rebake!
+
+        expect(post.reload.post_policy).to have_attributes(add_users_to_group: nil, groups: [group])
+      end
+
       it "adds groups to an existing policy" do
         added_group = Fabricate(:group)
         raw = policy_raw.sub("group=#{group.name}", "groups=#{group.name},#{added_group.name}")
@@ -218,13 +243,17 @@ describe DiscoursePolicy do
         expect(post.reload.post_policy).to have_attributes(renew_interval: nil, reminder: nil)
       end
 
-      it "keeps the policy when its post is merged into a later reply" do
+      it "keeps the policy and its acceptances when its post is merged into a later reply" do
         post = create_post(user: moderator, topic:, raw: policy_raw, user_submitted: true)
+        PolicyUser.add!(user1, post.post_policy)
         reply = create_post(user: moderator, topic:)
 
         PostMerger.new(moderator, [post, reply]).merge
 
-        expect(reply.reload.post_policy.groups).to contain_exactly(group)
+        expect(reply.reload.post_policy).to have_attributes(
+          groups: contain_exactly(group),
+          accepted_by: contain_exactly(user1),
+        )
       end
 
       it "clears the policy when a post with an ignored policy is merged above it" do
@@ -325,7 +354,7 @@ describe DiscoursePolicy do
 
       it "creates a policy without renewal when the renewal settings are out of range" do
         post = create_post(user: moderator, user_submitted: true, raw: <<~MD)
-          [policy group=#{group.name} renew=2147483648 renew-start=999999-01-01]
+          [policy group=#{group.name} renew=36501 renew-start=999999-01-01]
           Text
           [/policy]
         MD

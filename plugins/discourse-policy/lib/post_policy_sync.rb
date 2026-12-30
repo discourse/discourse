@@ -2,7 +2,7 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    RENEW_DAYS_RANGE = 1..2_147_483_647
+    RENEW_DAYS_RANGE = 1..36_500
     RENEW_START_YEARS = 1..9999
 
     def self.call(post:, previous_raw:)
@@ -124,7 +124,9 @@ module DiscoursePolicy
       return clear if group_ids.empty?
 
       post_policy.post_policy_groups.where.not(group_id: group_ids).destroy_all
-      if post_policy.add_users_to_group != find_target_group(policy_node)&.id
+      target_group = find_target_group(policy_node)
+      if post_policy.add_users_to_group != target_group&.id ||
+           !can_manage_group?(post.user, target_group)
         post_policy.add_users_to_group = nil
       end
       post_policy.private ||= policy_node["data-private"] == "true"
@@ -155,10 +157,10 @@ module DiscoursePolicy
 
     def grants_only_stored_groups?(policy_node)
       post_policy = post.post_policy
-      return false if policy_node.blank? || post_policy.blank?
+      return false if policy_node.blank?
 
-      (extract_group_ids(policy_node) - post_policy.group_ids).empty? &&
-        find_target_group(policy_node)&.id == post_policy.add_users_to_group
+      (extract_group_ids(policy_node) - (post_policy&.group_ids || [])).empty? &&
+        find_target_group(policy_node)&.id == post_policy&.add_users_to_group
     end
 
     def extract_group_names(policy_node)

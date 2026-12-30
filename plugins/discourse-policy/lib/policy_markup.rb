@@ -27,7 +27,10 @@ module DiscoursePolicy
     end
 
     def self.tag_count(raw)
-      CGI.unescapeHTML(raw.to_s).scrub("").delete("\\").scan(/\[policy/i).size
+      raw.to_s.each_line.sum do |line|
+        text = CGI.unescapeHTML(line).scrub("").delete("\\").downcase
+        text.rpartition("group").first.scan("[policy").size
+      end
     end
   end
 end
