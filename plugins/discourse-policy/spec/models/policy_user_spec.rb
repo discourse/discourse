@@ -21,7 +21,7 @@ describe PolicyUser do
      [/policy]
     MD
 
-    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post = create_post(raw: raw, user: Fabricate(:admin))
 
     described_class.add!(user, post.post_policy)
     expect(post.post_policy.accepted_by).to eq([user])

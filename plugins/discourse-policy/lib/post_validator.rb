@@ -7,8 +7,10 @@ module DiscoursePolicy
     end
 
     def validate_post
-      old_policies = extract_policies(@post.raw_was)
-      new_policies = extract_policies(@post.raw)
+      new_raw = @post.raw
+
+      old_policies = extract_policies(@post.cooked)
+      new_policies = extract_policies(PrettyText.cook(new_raw, {}))
 
       if @post.wiki? && new_policies.present?
         @post.errors.add(:base, I18n.t("discourse_policy.errors.policy_cannot_be_wiki"))
@@ -28,10 +30,14 @@ module DiscoursePolicy
 
     private
 
-    def extract_policies(raw)
-      return [] if PolicyMarkup.quotes_others?(raw) && @post.post_policy.blank?
+    def extract_policies(cooked)
+      return [] if cooked.blank?
 
-      PolicyMarkup.rendered_policies(raw).map(&:to_html)
+      Nokogiri::HTML5
+        .fragment(cooked)
+        .css("div.policy")
+        .reject { |p| p.ancestors("blockquote").any? }
+        .map(&:to_html)
     end
 
     def acting_user_can_manage_target_groups?(old_policies, new_policies)

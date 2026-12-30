@@ -22,7 +22,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post = create_post(raw: raw, user: Fabricate(:admin))
     post.reload
 
     json = PostSerializer.new(post, scope: Guardian.new).as_json
@@ -45,16 +45,6 @@ describe PostSerializer do
     expect(accepted.map { |u| u[:id] }).to contain_exactly(user1.id)
   end
 
-  it "omits policy attributes when the post is marked as having a policy it does not have" do
-    post = Fabricate(:post)
-    post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
-    post.save_custom_fields
-
-    json = PostSerializer.new(post, scope: user1.guardian, root: false).as_json
-
-    expect(json).not_to include(:policy_can_accept)
-  end
-
   it "works if group not found" do
     raw = <<~MD
      [policy group=#{group.name}]
@@ -62,7 +52,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post = create_post(raw: raw, user: Fabricate(:admin))
     post.reload
 
     group.destroy!
@@ -83,7 +73,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post = create_post(raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -102,7 +92,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post = create_post(raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -118,7 +108,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post = create_post(raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -147,7 +137,7 @@ describe PostSerializer do
      [/policy]
     MD
 
-    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post = create_post(raw: raw, user: Fabricate(:admin))
     post.reload
 
     PolicyUser.add!(user1, post.post_policy)
@@ -163,19 +153,6 @@ describe PostSerializer do
     expect(json[:post][:policy_accepted_by].map { |u| u[:id] }).to include(user1.id)
   end
 
-  it "does not offer a policy stored on an automated notice" do
-    post = create_post(user_submitted: true, user: admin, raw: <<~MD)
-     [policy group=#{group.name}]
-     I always open **doors**!
-     [/policy]
-    MD
-    post.update_column(:action_code, "split_topic")
-
-    json = PostSerializer.new(post.reload, scope: user1.guardian).as_json
-
-    expect(json[:post]).not_to have_key(:policy_can_accept)
-  end
-
   describe "policy_easy_revoke" do
     it "lets user accept and revoke post at the same time if enabled" do
       raw = <<~MD
@@ -184,7 +161,7 @@ describe PostSerializer do
        [/policy]
       MD
 
-      post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+      post = create_post(raw: raw, user: Fabricate(:admin))
       post.reload
 
       json = PostSerializer.new(post, scope: admin.guardian).as_json

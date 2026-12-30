@@ -28,8 +28,6 @@ module Jobs
           Post
             .where(id: post_ids)
             .find_each do |post|
-              next if !post.supports_policy?
-
               post.post_policy.update(last_reminded_at: Time.zone.now)
 
               missing_users(post).find_each do |user|

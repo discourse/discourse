@@ -10,7 +10,6 @@ import { isNumeric } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import MediaNodeView from "../components/media-node-view.gjs";
 import { getChangedRanges } from "../lib/plugin-utils.js";
-import { serializeTitle } from "../lib/serialize-title.ts";
 
 const PLACEHOLDER_IMG = "/images/transparent.png";
 
@@ -236,7 +235,9 @@ const extension = {
           : "";
       const extras = node.attrs.extras ? `|${node.attrs.extras}` : "";
       const escapedSrc = src.replace(/[\(\)]/g, "\\$&");
-      const title = serializeTitle(node.attrs.title);
+      const title = node.attrs.title
+        ? ' "' + node.attrs.title.replace(/["[]/g, "\\$&") + '"'
+        : "";
 
       state.write(`![${alt}${dimensions}${extras}](${escapedSrc}${title})`);
     },

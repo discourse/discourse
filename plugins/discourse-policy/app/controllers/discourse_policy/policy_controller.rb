@@ -83,7 +83,7 @@ class DiscoursePolicy::PolicyController < ::ApplicationController
 
     raise Discourse::NotFound if !guardian.can_see?(@post)
 
-    if !@post.post_policy || !@post.supports_policy?
+    if !@post.post_policy || @post.system_message?
       return render_json_error(I18n.t("discourse_policy.errors.no_policy"))
     end
 

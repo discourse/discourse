@@ -34,7 +34,6 @@ after_initialize do
   require_relative "lib/extensions/user_notifications_extension"
   require_relative "lib/extensions/user_option_extension"
   require_relative "lib/policy_mailer"
-  require_relative "lib/policy_markup"
   require_relative "lib/post_policy_sync"
   require_relative "lib/post_validator"
 
@@ -73,21 +72,7 @@ after_initialize do
     true
   end
 
-  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.reconcile(doc:, post:) }
-
-  on(:post_moved) do |new_post, _original_topic_id, old_post|
-    next if old_post.blank? || new_post.id == old_post.id
-
-    DiscoursePolicy::PostPolicySync.copy(from: old_post, to: new_post)
-  end
-
-  on(:posts_merged) do |post, merged_posts|
-    source =
-      merged_posts.find do |merged|
-        DiscoursePolicy::PolicyMarkup.rendered_policies(merged.raw).any?
-      end
-    DiscoursePolicy::PostPolicySync.copy(from: source, to: post) if source
-  end
+  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.call(doc:, post:) }
 
   add_to_serializer(:current_user, :can_create_policy) do
     object.in_any_groups?(SiteSetting.create_policy_allowed_groups_map)
@@ -106,9 +91,7 @@ after_initialize do
       FROM post_policies pp
       JOIN post_policy_groups pg on pg.post_policy_id = pp.id
       JOIN posts p ON p.id = pp.post_id AND p.deleted_at is null AND NOT p.wiki
-        AND p.user_id > 0 AND NOT p.via_email AND COALESCE(p.action_code, '') = ''
       JOIN topics t ON t.id = p.topic_id AND t.deleted_at is null
-        AND (p.post_number > 1 OR t.subtype IS DISTINCT FROM 'system_message')
       JOIN group_users gu ON gu.group_id = pg.group_id
       LEFT JOIN policy_users pu ON
         pu.user_id = gu.user_id AND

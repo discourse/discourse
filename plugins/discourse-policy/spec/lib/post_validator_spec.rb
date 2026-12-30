@@ -82,13 +82,6 @@ RSpec.describe DiscoursePolicy::PostValidator do
       expect(result).to eq(true)
     end
 
-    it "returns true when an unauthorized user submits a policy with a quote" do
-      post.raw = "[quote]\nText\n[/quote]\n\n#{policy_raw}"
-      post.acting_user = acting_user
-
-      expect(described_class.new(post).validate_post).to eq(true)
-    end
-
     context "when policy blocks have changed" do
       it "returns true when both users have permission to modify policy blocks" do
         policy_group.add(post_owner)

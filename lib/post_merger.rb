@@ -36,10 +36,7 @@ class PostMerger
     ensure_max_post_length!(merged_post_raw)
     PostRevisor
       .new(post, post.topic)
-      .revise!(@user, changes) do
-        posts.each { |p| PostDestroyer.new(@user, p).destroy }
-        DiscourseEvent.trigger(:posts_merged, post, posts) if post.errors.blank?
-      end
+      .revise!(@user, changes) { posts.each { |p| PostDestroyer.new(@user, p).destroy } }
   end
 
   private

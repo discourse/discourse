@@ -48,23 +48,6 @@ describe "Topic" do
         }.to change { Topic.count }.by(1)
       end
     end
-
-    it "marks the text as submitted only when no placeholder was filled in" do
-      submitted =
-        [raw, "Welcome to %%SITE_TITLE%%"].map do |template|
-          automation.upsert_field!(
-            "title",
-            "text",
-            { value: "#{title}: #{template}" },
-            target: "script",
-          )
-          automation.upsert_field!("body", "post", { value: template }, target: "script")
-          event = DiscourseEvent.track(:post_created) { automation.trigger!("kind" => "manual") }
-          event[:params].first.user_submitted_raw
-        end
-
-      expect(submitted).to eq([raw, nil])
-    end
   end
 
   context "when using recurring trigger" do

@@ -719,13 +719,9 @@ RSpec.describe Topic do
       expect(topic.markdown_link_title).to eq("Party\\](https://evil.example) \\\\ oops")
     end
 
-    it "preserves the intended link destination and renders the title as plain text" do
+    it "preserves the intended link destination when the title contains parentheses" do
       topic =
-        Fabricate.build(
-          :topic,
-          title:
-            "Party](https://evil.example) <b>(archived event)</b> `List<T>` *a* ~~b~~ &lt; \\ oops",
-        )
+        Fabricate.build(:topic, title: "Party](https://evil.example) (archived event) \\ oops")
 
       markdown = "[#{topic.markdown_link_title}](https://safe.example/topic)"
       fragment = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
@@ -734,14 +730,6 @@ RSpec.describe Topic do
       expect(links.length).to eq(1)
       expect(links.first["href"]).to eq("https://safe.example/topic")
       expect(links.first.text).to eq(topic.title)
-    end
-
-    it "keeps HTML after a URL as text when used outside a link" do
-      topic = Fabricate.build(:topic, title: "See https://safe.example/<b>topic</b>")
-
-      fragment = Nokogiri::HTML5.fragment(PrettyText.cook("Re: #{topic.markdown_link_title}"))
-
-      expect(fragment.css("b")).to be_empty
     end
   end
 

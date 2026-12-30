@@ -115,7 +115,7 @@ module Jobs
           ).last
         if small_action_post.present?
           small_action_post.raw =
-            "#{small_action_post.raw} #{I18n.t("create_linked_topic.small_action_post_raw", new_title: "[#{new_topic.markdown_link_title}](#{new_topic.url})")}"
+            "#{small_action_post.raw} #{I18n.t("create_linked_topic.small_action_post_raw", new_title: "[#{new_topic_title}](#{new_topic.url})")}"
           small_action_post.save!
         end
       end

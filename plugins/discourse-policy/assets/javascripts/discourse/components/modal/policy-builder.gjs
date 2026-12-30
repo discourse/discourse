@@ -7,7 +7,6 @@ import { cook } from "discourse/lib/text";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
-import findPolicyElement from "../../lib/find-policy-element.js";
 import PolicyBuilderForm from "../policy-builder-form.gjs";
 
 const POLICY_MARKDOWN_FIELDS = [
@@ -100,7 +99,7 @@ export default class PolicyBuilder extends Component {
 
     try {
       const result = await ajax(`/posts/${this.args.model.post.id}`);
-      const newRaw = await this.replaceRaw(result.raw, data);
+      const newRaw = this.replaceRaw(result.raw, data);
 
       if (newRaw) {
         const cooked = await cook(newRaw);
@@ -136,27 +135,15 @@ export default class PolicyBuilder extends Component {
     return markdownParams.join(" ");
   }
 
-  async replaceRaw(raw, data) {
-    const policyRegex = /\[policy\s(.*?)\]/gi;
-    const replaceTags = (callback) => {
-      let index = 0;
-      return raw.replace(policyRegex, (tag) => callback(tag, index++));
-    };
+  replaceRaw(raw, data) {
+    const policyRegex = new RegExp(`\\[policy\\s(.*?)\\]`, "m");
+    const policyMatches = raw.match(policyRegex);
 
-    const template = document.createElement("template");
-    template.innerHTML = await cook(
-      replaceTags((tag, index) => tag.replace(/\]$/, ` tag-index=${index}]`))
-    );
-    const tagIndex = findPolicyElement(template.content)?.dataset.tagIndex;
+    if (policyMatches?.[1]) {
+      return raw.replace(policyRegex, `[policy ${this.markdownParams(data)}]`);
+    }
 
-    return (
-      tagIndex &&
-      replaceTags((tag, index) =>
-        index === Number(tagIndex)
-          ? `[policy ${this.markdownParams(data)}]`
-          : tag
-      )
-    );
+    return false;
   }
 
   async refreshPostPolicyState() {

@@ -734,9 +734,9 @@ class PostMover
         if original_topic_readers_can_see_destination?
           topic_link =
             if posts.first.is_first_post?
-              "[#{destination_topic.markdown_link_title}](#{destination_topic.relative_url})"
+              "[#{destination_topic.title}](#{destination_topic.relative_url})"
             else
-              "[#{destination_topic.markdown_link_title}](#{posts.first.relative_url})"
+              "[#{destination_topic.title}](#{posts.first.relative_url})"
             end
 
           I18n.t(

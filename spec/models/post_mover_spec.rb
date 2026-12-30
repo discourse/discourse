@@ -604,7 +604,7 @@ RSpec.describe PostMover do
               topic.move_posts(
                 user,
                 [p2.id, p4.id],
-                title: "new testing <b>topic</b> name",
+                title: "new testing topic name",
                 category_id: category.id,
               )
             post = Post.find_by(topic_id: topic.id, post_type: Post.types[:small_action])
@@ -614,7 +614,7 @@ RSpec.describe PostMover do
                 I18n.t(
                   "move_posts.new_topic_moderator_post",
                   count: 2,
-                  topic_link: "[#{new_topic.markdown_link_title}](#{new_topic.relative_url})",
+                  topic_link: "[#{new_topic.title}](#{new_topic.relative_url})",
                 )
               end
 
@@ -1280,7 +1280,6 @@ RSpec.describe PostMover do
             before { set_subfolder "/forum" }
 
             it "creates a small action with correct post url" do
-              destination_topic.update!(title: "A destination <b>topic</b> title")
               moved_to = topic.move_posts(user, [p2.id], destination_topic_id: destination_topic.id)
               small_action = topic.posts.last
 
@@ -1290,7 +1289,7 @@ RSpec.describe PostMover do
                 I18n.t(
                   "move_posts.existing_topic_moderator_post",
                   count: 1,
-                  topic_link: "[#{moved_to.markdown_link_title}](#{p2.reload.relative_url})",
+                  topic_link: "[#{moved_to.title}](#{p2.reload.relative_url})",
                   locale: :en,
                 )
 

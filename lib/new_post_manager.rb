@@ -294,7 +294,6 @@ class NewPostManager
 
     self.class.plugin_payload_attributes.each { |a| payload[a] = @args[a] if @args[a].present? }
 
-    payload[:user_submitted] = true if @args[:user_submitted]
     payload[:via_email] = true if !!@args[:via_email]
     payload[:raw_email] = @args[:raw_email] if @args[:raw_email].present?
 

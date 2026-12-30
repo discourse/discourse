@@ -61,16 +61,14 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::POST) do
       placeholders = placeholders.merge(user_profile_data, user_custom_fields)
     end
 
-    template = post_raw
-    post_raw = utils.apply_placeholders(template, placeholders)
+    post_raw = utils.apply_placeholders(post_raw, placeholders)
 
     if !creator
       DiscourseAutomation::Logger.warn("creator with username: `#{creator_username}` was not found")
       next
     end
 
-    post_creator =
-      PostCreator.new(creator, topic_id:, raw: post_raw, user_submitted: post_raw == template)
+    post_creator = PostCreator.new(creator, topic_id:, raw: post_raw)
     new_post = post_creator.create
     if new_post.blank? || post_creator.errors.present?
       DiscourseAutomation::Logger.error(
