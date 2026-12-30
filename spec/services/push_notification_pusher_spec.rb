@@ -400,6 +400,27 @@ RSpec.describe PushNotificationPusher do
       )
     end
 
+    def create_oversized_subscription
+      PushSubscription.create!(
+        user: user,
+        user_auth_token_id:,
+        data: {
+          endpoint: "https://fcm.googleapis.com/fcm/send/#{"a" * PushSubscription::MAX_DATA_BYTES}",
+          keys: {
+            p256dh: "p256dh",
+            auth: "auth",
+          },
+        }.to_json,
+      )
+    end
+
+    it "does not deliver to stored subscriptions over the size limit" do
+      create_oversized_subscription
+      WebPush.expects(:payload_send).never
+
+      expect_not_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
     it "passes a total delivery deadline to the push request" do
       create_subscription
       WebPush.expects(:payload_send).with(
@@ -472,6 +493,20 @@ RSpec.describe PushNotificationPusher do
           send_confirmation,
           user_auth_token_id:,
         )
+      end
+
+      it "rejects subscriptions over the size limit" do
+        endpoint = "https://fcm.googleapis.com/fcm/send/#{"a" * PushSubscription::MAX_DATA_BYTES}"
+
+        expect { subscribe(endpoint) }.to raise_error(Discourse::InvalidParameters)
+      end
+
+      it "deletes stored subscriptions over the size limit" do
+        oversized = create_oversized_subscription
+
+        subscribe("https://fcm.googleapis.com/fcm/send/new")
+
+        expect(user.push_subscriptions).not_to include(oversized)
       end
 
       it "keeps the newest ten subscriptions with at most two on untrusted hosts" do
