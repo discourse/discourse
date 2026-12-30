@@ -13,8 +13,7 @@ class EmailAddressValidator
       at_index = email.to_s.index("@")
 
       !!at_index && at_index <= 64 && (email.length - at_index - 1) <= 255 &&
-        email.match?(email_regex) && !email.match?(encoded_word_regex) &&
-        decode(email)&.match?(email_regex)
+        email.match?(email_regex) && !email.match?(encoded_word_regex) && decode(email) == email
     end
 
     def email_regex
@@ -29,7 +28,7 @@ class EmailAddressValidator
 
     def decode(email)
       Mail::Address.new(email).decoded
-    rescue Mail::Field::ParseError, Mail::Field::IncompleteParseError
+    rescue Mail::Field::ParseError, Mail::Field::IncompleteParseError, EncodingError
       nil
     end
   end

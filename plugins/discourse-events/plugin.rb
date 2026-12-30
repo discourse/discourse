@@ -436,6 +436,7 @@ after_initialize do
     :event,
     include_condition: -> do
       next false if !SiteSetting.discourse_post_event_enabled || !object || object.deleted_at
+      next false if object.hidden? && !scope.can_see?(object)
 
       event = object.event
       !scope.anonymous? || !event&.livestream? || scope.can_see_livestream_event?(event)

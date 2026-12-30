@@ -135,7 +135,13 @@ jobs:
 
       - name: Set QUNIT_PARALLEL for QUnit tests
         if: matrix.build_type == 'frontend'
-        run: echo "QUNIT_PARALLEL=$(nproc)" >> "$GITHUB_ENV"
+        run: |
+          cores=$(nproc)
+          workers=$cores
+          if [[ "${{ matrix.target }}" == core ]]; then
+            workers=$((cores * 3 / 2))
+          fi
+          echo "QUNIT_PARALLEL=$workers" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
         timeout-minutes: 5
