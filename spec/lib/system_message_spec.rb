@@ -4,6 +4,12 @@ require "system_message"
 require "topic_subtype"
 
 RSpec.describe SystemMessage do
+  describe ".escape_markdown" do
+    it "leaves parentheses unescaped so they are not read as math delimiters" do
+      expect(described_class.escape_markdown("Standup (daily)")).to eq("Standup (daily)")
+    end
+  end
+
   describe "#create" do
     fab!(:admin)
     fab!(:user)

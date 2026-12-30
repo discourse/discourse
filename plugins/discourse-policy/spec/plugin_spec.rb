@@ -103,6 +103,16 @@ describe DiscoursePolicy do
       expect(PostPolicy.exists?(post: post)).to eq(false)
     end
 
+    it "does not persist a policy in a post received by email" do
+      post = create_post(user: moderator, via_email: true, raw: <<~MD)
+        [policy group=#{group.name}]
+        Text
+        [/policy]
+      MD
+
+      expect(PostPolicy.exists?(post: post)).to eq(false)
+    end
+
     it "persists a policy in a staff whisper" do
       SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff]
       topic = Fabricate(:post).topic

@@ -7,7 +7,7 @@ module DiscoursePolicy
     prepended { has_one :post_policy, dependent: :destroy }
 
     def supports_policy?
-      user&.human? && !system_message? && action_code.blank?
+      user&.human? && !via_email? && !system_message? && action_code.blank?
     end
   end
 end

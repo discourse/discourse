@@ -15,7 +15,7 @@ class SystemMessage
   # Escapes user-provided values so that they render as literal text instead of
   # adding links, images, tags or block level elements to the cooked body.
   def self.escape_markdown(text)
-    text.to_s.squish.gsub(/[!-\/:-@\[-`{-~]/) { |character| "\\#{character}" }
+    text.to_s.squish.gsub(/[!-'*-\/:-@\[-`{-~]/) { |character| "\\#{character}" }
   end
 
   def initialize(recipient)
