@@ -2,6 +2,7 @@
 
 RSpec.describe ::Documentation::Reports::MissingTopicsReport do
   fab!(:admin)
+  fab!(:moderator)
   fab!(:category, :category_with_definition)
   fab!(:documentation_category, :category_with_definition)
   fab!(:documentation_subcategory) do
@@ -208,6 +209,35 @@ RSpec.describe ::Documentation::Reports::MissingTopicsReport do
           },
         ],
       )
+    end
+
+    it "omits documentation categories the viewer cannot see" do
+      [documentation_subcategory, documentation_category].each do |restricted_category|
+        restricted_category.set_permissions(admins: :full)
+        restricted_category.save!
+      end
+
+      expect(report(guardian: moderator.guardian)).to have_attributes(
+        data: [],
+        available_filters: {
+        },
+      )
+    end
+
+    it "omits topics that are not public when there is no viewer" do
+      documentation_subcategory.set_permissions(admins: :full)
+      documentation_subcategory.save!
+
+      generated_report =
+        report(
+          guardian: nil,
+          filters: {
+            doc_category: documentation_category.id,
+            include_topic_from_subcategories: true,
+          },
+        )
+
+      expect(generated_report.data.pluck(:id)).to contain_exactly(documentation_category.topic.id)
     end
 
     it "doesn't return data for a regular category" do

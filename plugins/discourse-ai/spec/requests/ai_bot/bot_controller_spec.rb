@@ -725,7 +725,7 @@ RSpec.describe DiscourseAi::AiBot::BotController do
 
       tool_call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "read",
+          name: "discourse_read_topic",
           id: "call-1",
           parameters: {
             topic_id: private_topic.id,
@@ -749,7 +749,7 @@ RSpec.describe DiscourseAi::AiBot::BotController do
       job_args = Jobs::CreateAiReply.jobs.last["args"].first.symbolize_keys
       user_tool_call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "read",
+          name: "discourse_read_topic",
           id: "call-2",
           parameters: {
             topic_id: user_private_topic.id,
