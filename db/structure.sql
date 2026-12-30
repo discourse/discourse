@@ -495,10 +495,11 @@ CREATE TABLE public.admin_page_visits (
     id bigint NOT NULL,
     user_id integer NOT NULL,
     url character varying(1000) NOT NULL,
-    title character varying(200) NOT NULL,
+    i18n_key character varying(200) NOT NULL,
     icon character varying(50) DEFAULT ''::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    dynamic_title character varying(100)
 );
 
 
@@ -27920,6 +27921,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230053927'),
+('20261230045928'),
 ('20261229124847'),
 ('20261222153000'),
 ('20261222132154'),

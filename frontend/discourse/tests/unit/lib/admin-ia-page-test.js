@@ -1,9 +1,12 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
+  historyPageForRoute,
+  historyPageTitles,
   pageForRoute,
   resetReportTitles,
 } from "discourse/admin/lib/admin-ia-page";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -22,7 +25,7 @@ module("Unit | Lib | admin IA page", function (hooks) {
   const titleOf = async (...args) =>
     (await pageForRoute(route(...args)))?.title;
 
-  test("names pages for history and favorites", async function (assert) {
+  test("names pages for favorites", async function (assert) {
     assert.deepEqual(
       await pageForRoute(
         route("adminFeatures.item.tab", { tab_id: "mobile" }, item)
@@ -57,6 +60,71 @@ module("Unit | Lib | admin IA page", function (hooks) {
     assert.strictEqual(
       await pageForRoute(route("discovery.latest")),
       undefined
+    );
+  });
+
+  test("history and favorites use the registry for standalone pages and feature routes", async function (assert) {
+    const sections = adminIaSections();
+    const titles = historyPageTitles(sections);
+    for (const [name, title, icon, key] of [
+      ["admin.dashboard", "Home", "house", "home.title"],
+      [
+        "adminRecentChanges",
+        "Recent changes",
+        "list-check",
+        "recent_changes.title",
+      ],
+      [
+        "adminDashboard",
+        "Dashboard",
+        "gauge-high",
+        "registry.tabs.dashboard.highlights.name",
+      ],
+      [
+        "adminAllSettings",
+        "All settings",
+        "gears",
+        "registry.tabs.all_settings.settings.name",
+      ],
+    ]) {
+      const i18nKey = `admin.new_navigation.${key}`;
+      assert.deepEqual(
+        historyPageForRoute(route(name), sections),
+        { icon, i18nKey },
+        `${name} sends its registry key`
+      );
+      assert.strictEqual(
+        titles.get(i18nKey)(),
+        title,
+        `${name} resolves its saved title`
+      );
+      assert.deepEqual(
+        await pageForRoute(route(name)),
+        { title, icon },
+        `${name} has the same favorite label and icon`
+      );
+    }
+    assert.deepEqual(
+      await pageForRoute(route("adminHistory")),
+      { title: "Recent activity", icon: "clock-rotate-left" },
+      "History can still be a favorite"
+    );
+  });
+
+  test("history stores the detail separately from its owning tab", async function (assert) {
+    const page = historyPageForRoute(
+      route("adminBadge", {}, null, { name: "Welcome" }),
+      adminIaSections()
+    );
+    assert.strictEqual(
+      page.i18nKey,
+      "admin.new_navigation.registry.tabs.badges.badges.name",
+      "the key contains no badge name"
+    );
+    assert.strictEqual(
+      await page.dynamicTitle,
+      "Welcome",
+      "only the badge name goes in the dynamic title"
     );
   });
 

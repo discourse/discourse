@@ -48,9 +48,6 @@ acceptance("Admin - New bot", function (needs) {
       server.get(`${prefix}/admin/features/history.json`, () =>
         helper.response({ visits: [] })
       );
-      server.post(`${prefix}/admin/features/history.json`, () =>
-        helper.response({})
-      );
       server.get(`${prefix}/admin/features/favorites.json`, () =>
         helper.response({ pages: [] })
       );

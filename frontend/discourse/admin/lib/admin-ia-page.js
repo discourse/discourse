@@ -6,17 +6,9 @@ import {
   adminIaSections,
   featurePath,
 } from "discourse/admin/lib/admin-ia-registry";
-import { findFeatureIn } from "discourse/lib/admin-ia-sections";
+import { adminIaPages, findFeatureIn } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
-
-const PAGES = {
-  adminAllSettings: "admin.new_navigation.all_settings.title",
-  "admin.dashboard": "admin.new_navigation.home.title",
-  adminDashboard: "admin.config.dashboard.title",
-  adminHistory: "admin.new_navigation.recent_activity.title",
-  adminRecentChanges: "admin.new_navigation.recent_changes.title",
-};
 
 function params(routeInfo) {
   let all = {};
@@ -58,6 +50,8 @@ const DETAIL_TITLES = {
   adminReport: ({ type }) => reportTitle(type),
   "adminSearchLogs.term": (_, { queryParams }) => queryParams.term,
   adminSiteTextEdit: (text) => text.id,
+  adminUser: (user) => user.username,
+  "adminUser.index": (user) => user.username,
   adminWebHook: webHookTitle,
   adminWebHookEdit: webHookTitle,
 };
@@ -83,7 +77,7 @@ async function detailTitle(routeInfo) {
         model.title ||
         model.username);
     if (typeof name === "string" && name) {
-      return name.slice(0, MAX_DETAIL_LENGTH);
+      return Array.from(name).slice(0, MAX_DETAIL_LENGTH).join("");
     }
   }
 }
@@ -116,52 +110,94 @@ function featureTitle(section, item) {
 
 // "{Feature} › {tab}", or just the feature when that says it all: its only tab,
 // or one with the same name (Logo).
-function tabTitle(section, item, tab) {
+function tabTitle(section, item, tab, detail) {
   const title = featureTitle(section, item);
+  if (detail) {
+    return `${title} › ${detail}`;
+  }
   return tab && item.tabs.length > 1 && tab.name !== item.name
     ? `${title} › ${tab.name}`
     : title;
 }
 
-// Spike: a title and icon for the current admin page, for history and
-// favorites: "{Feature} › {tab}" for a tab, "{Feature} › {name}" for a page
-// under it (a report, a badge, a user). Pages the IA doesn't know about
-// return undefined.
+function pageLocation(routeInfo, sections) {
+  const standalone = adminIaPages().find(
+    (page) => page.route === routeInfo.name
+  );
+  if (standalone) {
+    return { page: { ...standalone, name: i18n(standalone.nameKey) } };
+  }
+
+  const { item_id, tab_id } = params(routeInfo);
+  const feature = findFeatureIn(sections, item_id);
+  if (feature) {
+    const tab = feature.item.tabs.find((t) => t.id === tab_id);
+    return { ...feature, tab, route: routeInfo };
+  }
+  const section = sections.find((s) => s.id === item_id);
+  return section ? { page: section } : featureTabForRoute(routeInfo, sections);
+}
+
+export function historyPageForRoute(routeInfo, sections) {
+  const found = pageLocation(routeInfo, sections);
+  if (!found) {
+    return;
+  }
+  const { page, item, tab } = found;
+  if (page) {
+    return { i18nKey: page.nameKey, icon: page.icon };
+  }
+  // Generated Advanced tabs have no entry in the feature registry.
+  const result = {
+    i18nKey: tab?.nameKey ?? item.nameKey,
+    icon: item.icon,
+  };
+  if (!isOwnPage(found, routeInfo)) {
+    result.dynamicTitle = detailTitle(routeInfo);
+  }
+  return result;
+}
+
+export function historyPageTitles(sections) {
+  const titles = new Map(
+    adminIaPages().map(({ nameKey }) => [nameKey, () => i18n(nameKey)])
+  );
+  for (const section of sections) {
+    titles.set(section.nameKey, () => section.name);
+    for (const item of section.items) {
+      if (item.shortcut) {
+        continue;
+      }
+      titles.set(item.nameKey, (detail) =>
+        tabTitle(section, item, undefined, detail)
+      );
+      for (const tab of item.tabs) {
+        if (tab.nameKey) {
+          titles.set(tab.nameKey, (detail) =>
+            tabTitle(section, item, tab, detail)
+          );
+        }
+      }
+    }
+  }
+  return titles;
+}
+
 export async function pageForRoute(routeInfo) {
   if (!routeInfo) {
     return;
   }
-
-  if (PAGES[routeInfo.name]) {
-    return { title: i18n(PAGES[routeInfo.name]), icon: "house" };
+  const found = pageLocation(routeInfo, adminIaSections());
+  if (!found) {
+    return;
   }
-
-  // A feature, or a section's page of cards.
-  const { item_id, tab_id } = params(routeInfo);
-  const sections = adminIaSections();
-  const feature = findFeatureIn(sections, item_id);
-  if (feature) {
-    const { section, item } = feature;
-    const tab = item.tabs.find((t) => t.id === tab_id);
-    return { title: tabTitle(section, item, tab), icon: item.icon };
-  }
-  const page = sections.find((s) => s.id === item_id);
+  const { page, section, item, tab } = found;
   if (page) {
     return { title: page.name, icon: page.icon };
   }
-
-  const found = featureTabForRoute(routeInfo);
-  if (found) {
-    const { section, item, tab } = found;
-    if (!isOwnPage(found, routeInfo)) {
-      const detail = await detailTitle(routeInfo);
-      return {
-        title: detail
-          ? `${featureTitle(section, item)} › ${detail}`
-          : tabTitle(section, item, tab),
-        icon: item.icon,
-      };
-    }
-    return { title: tabTitle(section, item, tab), icon: item.icon };
-  }
+  const detail = !isOwnPage(found, routeInfo) && (await detailTitle(routeInfo));
+  return {
+    title: tabTitle(section, item, tab, detail),
+    icon: item.icon,
+  };
 }

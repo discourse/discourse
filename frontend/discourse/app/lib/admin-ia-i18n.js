@@ -13,6 +13,7 @@ const key = (id) => id.replaceAll("-", "_");
 export function localizeAdminIaSection(section) {
   const path = `sections.${key(section.id)}`;
   return {
+    nameKey: `${scope}.${path}.name`,
     name: lookup(`${path}.name`) ?? section.id,
     description: lookup(`${path}.description`) ?? "",
     ...section,
@@ -22,6 +23,7 @@ export function localizeAdminIaSection(section) {
 export function localizeAdminIaItem(item, sectionName) {
   const path = `items.${key(item.id)}`;
   return {
+    nameKey: `${scope}.${path}.name`,
     name: lookup(`${path}.name`) ?? item.id,
     description: lookup(`${path}.description`) ?? "",
     ...item,
@@ -33,6 +35,7 @@ export function localizeAdminIaItem(item, sectionName) {
     tabs: item.tabs?.map((tab) => {
       const tabPath = `tabs.${key(item.id)}.${key(tab.id)}`;
       return {
+        nameKey: `${scope}.${tabPath}.name`,
         name: lookup(`${tabPath}.name`) ?? tab.id,
         description: lookup(`${tabPath}.description`),
         ...tab,

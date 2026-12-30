@@ -1,6 +1,6 @@
 ---
 name: new-admin-ui
-description: Work on or review the Discourse admin overhaul, its YAML feature map, feature tabs, setting placement, parity tests and admin_new_navigation rollout across PRs 47934, 48153 and 48121. Use discourse-admin-ui for the existing admin outside this project.
+description: Work on or review the Discourse admin overhaul, its YAML feature map, feature tabs, setting placement, admin browsing history, favorites, parity tests and admin_new_navigation rollout across PRs 47934, 48153 and 48121. Use discourse-admin-ui for the existing admin outside this project.
 ---
 
 # New Discourse admin UI
@@ -17,7 +17,7 @@ description: Work on or review the Discourse admin overhaul, its YAML feature ma
 
 Check `git status -sb` and `git worktree list` before editing. Use the existing spike worktree. Inspect other branches read-only unless asked to work there. The plan alone does not authorize merging, pushing or rewriting any branch.
 
-The references describe spike `9ffce587b87`, rollout `a1867bc9c6c` and characterization `31e4f7f000d`. The rollout history is rewritten. Home is described as of spike `f544755c86e`. Check current refs and compare each branch to its own merge base before copying behavior. These commands assume the local branches are available.
+The references started from spike `9ffce587b87`, rollout `a1867bc9c6c` and characterization `31e4f7f000d`. They include later changes to Home and history on the spike. The rollout history is rewritten. Check current refs and compare each branch to its own merge base before copying behavior. These commands assume the local branches are available.
 
 ```sh
 git diff --stat origin/main...HEAD -- config lib frontend/discourse/admin
@@ -35,14 +35,14 @@ These principles come from the two supplied Meta summaries of [the design goals]
 
 ## Read what the task touches
 
-Paths in the references are repository-relative. Frontend paths beginning with `admin/`, `app/lib/`, `app/services/`, `app/static/` or `tests/` are under `frontend/discourse/`.
+IA in `admin-ia` and `adminIa` means **information architecture**. Paths in the references are repository-relative. Frontend paths beginning with `admin/`, `app/instance-initializers/`, `app/lib/`, `app/services/`, `app/static/` or `tests/` are under `frontend/discourse/`.
 
-- [Navigation map](references/navigation-map/registry.md) for placing features, plugin tabs, strings, sidebar links, search and refreshing the QUnit fixture.
+- [Navigation map](references/navigation-map/registry.md) for standalone pages, feature and plugin tabs, translation keys, icons, sidebar links, search and refreshing the QUnit fixture.
 - [Settings](references/settings/placement.md) for assigning levels, grouping fields, toggles, All settings and Recent changes.
-- [User interface](references/user-interface/pages.md) for choosing a page, shared components, embedded tools, outlet compatibility and accessible interaction.
+- [User interface](references/user-interface/pages.md) for Home's Recent visits, History filters, shared components, embedded tools, outlet compatibility and accessible interaction.
 - [Routing](references/routing/urls.md) for feature URLs, details, deep links, redirects, filters and Back.
 - [Backend](references/backend/registry-and-rollout.md) for the per-user gate, payload, permission checks, summaries and the rollout review matrix. Read this for any extraction.
-- [Database](references/database/history-and-favorites.md) for persistent URLs, history, favorites, seeding and migration boundaries.
+- [History and favorites](references/database/history-and-favorites.md) for the `/srv/pv` beacon, detail names in `dynamic_title`, local debugging with `TRACK_REQUESTS=1`, saved URLs, seeding and migration boundaries.
 
 ## Keep these files current
 

@@ -7,9 +7,9 @@ import { i18n } from "discourse-i18n";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const visit = (url, { title = url, daysAgo = 0 } = {}) => ({
+const visit = (url, { key = "items.badges", daysAgo = 0 } = {}) => ({
   url,
-  title,
+  i18n_key: `admin.new_navigation.registry.${key}.name`,
   icon: "gear",
   at: new Date(Date.now() - daysAgo * DAY).toISOString(),
 });
@@ -23,8 +23,8 @@ module("Integration | Component | AdminHistory", function (hooks) {
   hooks.beforeEach(function () {
     this.owner.lookup("service:current-user").set("admin", true);
     stubVisits([
-      visit("/admin/features/appearance", { title: "Appearance" }),
-      visit("/admin/users/list/active", { title: "Users › All users" }),
+      visit("/admin/features/appearance", { key: "sections.appearance" }),
+      visit("/admin/users/list/active", { key: "tabs.users.all_users" }),
     ]);
   });
 
@@ -64,25 +64,33 @@ module("Integration | Component | AdminHistory", function (hooks) {
     await render(<template><AdminHistoryPage /></template>);
 
     assert.dom(".admin-feature-tile").exists({ count: 2 }, "30 days only");
-    assert.dom(".admin-feature-tile__title").hasText("/admin/often");
+    assert.dom(".admin-feature-tile__title").hasText("Badges");
     assert.dom(".admin-feature-tile__meta").includesText("3 visits");
   });
 
-  test("a page renamed since goes by its new name", async function (assert) {
+  test("uses the current translation of the latest key and skips missing entries", async function (assert) {
     stubVisits([
-      visit("/admin/badges/1", { title: "Badges › Before", daysAgo: 2 }),
-      visit("/admin/badges/1", { title: "Badges › After" }),
+      visit("/admin/badges/1", { key: "items.users", daysAgo: 2 }),
+      visit("/admin/badges/1"),
+      visit("/admin/removed", { key: "items.removed_plugin" }),
     ]);
     await render(<template><AdminHistoryPage /></template>);
 
-    assert.dom(".admin-feature-tile__title").hasText("Badges › After");
-    assert.dom(".admin-feature-tile__meta").includesText("2 visits");
+    assert
+      .dom(".admin-feature-tile__title")
+      .exists({ count: 1 }, "removed keys are hidden");
+    assert
+      .dom(".admin-feature-tile__title")
+      .hasText("Badges", "the latest name is used");
+    await fillIn(".d-filter-controls__input", "badges");
+    assert
+      .dom(".admin-feature-tile__meta")
+      .includesText("2 visits", "both visits count");
 
-    await fillIn(".d-filter-controls__input", "after");
-    assert.dom(".admin-feature-tile__meta").includesText("2 visits");
-
-    await fillIn(".d-filter-controls__input", "before");
-    assert.dom(".admin-feature-tile").doesNotExist();
+    await fillIn(".d-filter-controls__input", "users");
+    assert
+      .dom(".admin-feature-tile")
+      .doesNotExist("the previous label no longer matches");
   });
 
   test("says when it can't load, and tries again", async function (assert) {
@@ -95,7 +103,7 @@ module("Integration | Component | AdminHistory", function (hooks) {
     stubVisits([visit("/admin/badges")]);
     await click(".admin-load-error button");
 
-    assert.dom(".admin-feature-tile__title").hasText("/admin/badges");
+    assert.dom(".admin-feature-tile__title").hasText("Badges");
   });
 
   test("keeps the history when clearing fails", async function (assert) {

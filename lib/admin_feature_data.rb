@@ -195,6 +195,7 @@ module AdminFeatureData
     data.merge(
       "adminIa" =>
         data["adminIa"].merge(
+          "pages" => data["adminIa"]["pages"].select { _1["moderator"] },
           "features" => features,
           "redirects" => without_admin_only.(data["adminIa"]["redirects"]),
         ),

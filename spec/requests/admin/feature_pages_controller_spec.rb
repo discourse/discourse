@@ -68,6 +68,10 @@ RSpec.describe Admin::FeaturePagesController do
       sign_in(moderator)
       get "/admin/features/registry.json"
 
+      expect(response.parsed_body.dig("adminIa", "pages").pluck("route")).to contain_exactly(
+        "admin.dashboard",
+        "adminHistory",
+      )
       features = response.parsed_body.dig("adminIa", "features").index_by { _1["item"]["id"] }
       expect(features.keys).to include("review", "problem-checks")
       expect(features.keys).not_to include("backups", "themes")
@@ -101,42 +105,68 @@ RSpec.describe Admin::FeaturePagesController do
     end
   end
 
-  describe "history" do
-    fab!(:other_admin, :admin)
+  describe "#history" do
+    it "lists the current admin's visits with their translation keys" do
+      AdminPageVisit.create!(
+        user: moderator,
+        url: "/admin/users",
+        i18n_key: "admin.new_navigation.registry.items.users.name",
+      )
+      visit =
+        AdminPageVisit.create!(
+          user: admin,
+          url: "/admin/features/badges/badges/1",
+          i18n_key: "admin.new_navigation.registry.tabs.badges.badges.name",
+          dynamic_title: "Welcome",
+          icon: "certificate",
+        )
 
-    def visits
       get "/admin/features/history.json"
-      response.parsed_body["visits"].map { _1["url"] }
-    end
 
-    it "records, lists and clears only the current admin's visits" do
-      AdminPageVisit.create!(user: other_admin, url: "/admin/backups", title: "Backups")
-
-      post "/admin/features/history.json", params: { url: "/admin/users", title: "Users" }
-      post "/admin/features/history.json", params: { url: "/admin/users", title: "Users" }
-      post "/admin/features/history.json", params: { url: "/admin/badges", title: "Badges" }
-      expect(visits).to eq(%w[/admin/users /admin/badges])
-
-      delete "/admin/features/history.json"
-      expect(visits).to be_empty
-      expect(AdminPageVisit.where(user: other_admin).count).to eq(1)
+      expect(response.parsed_body["visits"]).to contain_exactly(
+        a_hash_including(
+          "url" => visit.url,
+          "i18n_key" => visit.i18n_key,
+          "dynamic_title" => "Welcome",
+          "icon" => visit.icon,
+        ),
+      )
     end
 
     it "gives moderators their own, minus pages only admins can open" do
       sign_in(moderator)
-      AdminPageVisit.create!(user: moderator, url: "/admin/backups", title: "Backups")
-      post "/admin/features/history.json",
-           params: {
-             url: "/admin/logs/staff_action_logs?filters=x",
-             title: "Logs",
-           }
+      AdminPageVisit.create!(
+        user: moderator,
+        url: "/admin/backups",
+        i18n_key: "admin.new_navigation.registry.items.backups.name",
+      )
+      AdminPageVisit.create!(
+        user: moderator,
+        url: "/admin/logs/staff_action_logs?filters=x",
+        i18n_key: "admin.new_navigation.registry.tabs.logs_and_screening.staff_actions.name",
+      )
 
-      expect(visits).to eq(%w[/admin/logs/staff_action_logs?filters=x])
+      get "/admin/features/history.json"
+
+      expect(response.parsed_body["visits"].pluck("url")).to eq(
+        %w[/admin/logs/staff_action_logs?filters=x],
+      )
     end
+  end
 
-    it "rejects urls outside the admin" do
-      post "/admin/features/history.json", params: { url: "https://evil.example/admin", title: "X" }
-      expect(response.status).to eq(422)
+  describe "#clear_history" do
+    it "clears only the current admin's visits" do
+      [admin, moderator].each do |user|
+        AdminPageVisit.create!(
+          user:,
+          url: "/admin/users",
+          i18n_key: "admin.new_navigation.registry.items.users.name",
+        )
+      end
+
+      delete "/admin/features/history.json"
+
+      expect(AdminPageVisit.pluck(:user_id)).to eq([moderator.id])
     end
   end
 
@@ -225,8 +255,13 @@ RSpec.describe Admin::FeaturePagesController do
     Discourse.stubs(:plugins_by_name).returns(plugins)
     settings = "/admin/plugins/discourse-sample/settings"
     pages = %w[/admin/plugins/discourse-sample/list?page=2 /admin/plugins/sample/list] << settings
-    %w[favorites history].each do |list|
-      pages.each { post "/admin/features/#{list}.json", params: { url: _1, title: "Sample" } }
+    pages.each do |url|
+      post "/admin/features/favorites.json", params: { url:, title: "Sample" }
+      AdminPageVisit.create!(
+        user: admin,
+        url:,
+        i18n_key: "admin.new_navigation.registry.items.sample.name",
+      )
     end
     listed = -> do
       get "/admin/features/history.json"

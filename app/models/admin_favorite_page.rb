@@ -25,6 +25,7 @@ class AdminFavoritePage < ActiveRecord::Base
 
   belongs_to :user
 
+  validates :title, presence: true, length: { maximum: 200 }
   validates :url, uniqueness: { scope: :user_id }
   validate :within_limit, on: :create
 

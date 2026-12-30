@@ -11,12 +11,17 @@ acceptance("Admin - features for moderators", function (needs) {
   needs.user({ admin: false, moderator: true });
   needs.settings({ navigation_menu: "sidebar" });
   needs.pretender((server, helper) => {
-    const page = (url, title) => ({ url, title, icon: "link", at: new Date() });
+    const savedVisit = (url, item) => ({
+      url,
+      i18n_key: `admin.new_navigation.registry.items.${item}.name`,
+      icon: "link",
+      at: new Date(),
+    });
     server.get("/admin/features/history.json", () =>
       helper.response({
         visits: [
-          page(adminFeatureUrl("users", "all-users"), "Users"),
-          page(adminFeatureUrl("logo", "logo"), "Logo"),
+          savedVisit(adminFeatureUrl("users", "all-users"), "users"),
+          savedVisit(adminFeatureUrl("logo", "logo"), "logo"),
         ],
       })
     );
@@ -26,9 +31,12 @@ acceptance("Admin - features for moderators", function (needs) {
         extras: { user_history_actions: [] },
       })
     );
-    server.post("/admin/features/history.json", () => helper.response({}));
     server.get("/admin/features/favorites.json", () =>
-      helper.response({ pages: [page("/admin/all-settings", "All settings")] })
+      helper.response({
+        pages: [
+          { url: "/admin/all-settings", title: "All settings", icon: "link" },
+        ],
+      })
     );
   });
 

@@ -8,7 +8,6 @@ import {
   embeddedTabUrl,
   isUnderHiddenTab,
 } from "discourse/admin/lib/admin-ia-feature-route";
-import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
@@ -20,7 +19,6 @@ const TAB_LINK = ".admin-feature-item__tab a";
 
 export default class AdminRoute extends DiscourseRoute {
   @service adminFeaturesFavorites;
-  @service adminFeaturesHistory;
   @service adminSidebarStateManager;
   @service currentUser;
   @service router;
@@ -59,7 +57,6 @@ export default class AdminRoute extends DiscourseRoute {
     }
     this.router.on("routeWillChange", this, this.noteTabFocus);
     this.router.on("routeDidChange", this, this.keepTabFocus);
-    this.router.on("routeDidChange", this, this.recordVisit);
     this.router.on("routeDidChange", this, this.redirectToOwnPage);
     this.keyboardShortcuts.addShortcut(
       `${PLATFORM_KEY_MODIFIER}+/`,
@@ -81,7 +78,6 @@ export default class AdminRoute extends DiscourseRoute {
   deactivate(transition) {
     this.router.off("routeWillChange", this, this.noteTabFocus);
     this.router.off("routeDidChange", this, this.keepTabFocus);
-    this.router.off("routeDidChange", this, this.recordVisit);
     this.router.off("routeDidChange", this, this.redirectToOwnPage);
     this.controllerFor("application").set("showTop", true);
 
@@ -133,17 +129,6 @@ export default class AdminRoute extends DiscourseRoute {
         this.router.replaceWith(url);
       }
     });
-  }
-
-  async recordVisit() {
-    if (!this.#usesNewNavigation) {
-      return;
-    }
-    const url = this.router.currentURL;
-    const page = await pageForRoute(this.router.currentRoute);
-    if (page && !this.isDestroying) {
-      this.adminFeaturesHistory.record({ ...page, url });
-    }
   }
 
   openAdminSearch(event) {

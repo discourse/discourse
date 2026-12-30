@@ -54,7 +54,7 @@ const stubVisits = (urls) =>
     response({
       visits: urls.map((url, index) => ({
         url,
-        title: url,
+        i18n_key: "admin.new_navigation.registry.items.fonts.name",
         icon: "gear",
         at: minutesAgo(index),
       })),
@@ -142,7 +142,7 @@ module("Integration | Component | AdminHome", function (hooks) {
           ["a", 10],
         ].map(([page, at]) => ({
           url: `/admin/${page}`,
-          title: page,
+          i18n_key: "admin.new_navigation.registry.items.fonts.name",
           icon: "gear",
           at: minutesAgo(at),
         })),
@@ -163,7 +163,7 @@ module("Integration | Component | AdminHome", function (hooks) {
         visits: [
           {
             url: "/admin/features/logo/mobile",
-            title: "Logo › Mobile",
+            i18n_key: "admin.new_navigation.registry.tabs.logo.mobile.name",
             icon: "image",
             at: minutesAgo(60 * 25),
           },

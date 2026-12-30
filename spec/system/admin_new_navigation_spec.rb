@@ -209,11 +209,15 @@ describe "Admin new navigation" do
   end
 
   it "keeps history and favorites per admin" do
+    user = Fabricate(:user, username: "martin", name: "Martin Brennan")
     visit "/admin/features/logo/mobile"
     find(".admin-feature-favorite").click
+    visit "/admin/features/users/all-users/#{user.id}/#{user.username}"
+    expect(page).to have_css(".display-row.username")
     visit "/admin/history"
 
     expect(page).to have_css(".admin-history__pages", text: "Logo › Mobile")
+    expect(page).to have_css(".admin-history__pages", text: "Users › martin")
     expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")
   end
 

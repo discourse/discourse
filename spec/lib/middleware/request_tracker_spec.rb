@@ -534,6 +534,112 @@ RSpec.describe Middleware::RequestTracker do
 
     let(:same_origin) { { "HTTP_ORIGIN" => "http://test.localhost" } }
 
+    context "with an admin page" do
+      fab!(:moderator)
+      let(:middleware) { described_class.new(->(_env) { [200, {}, ["OK"]] }) }
+      let(:key) { "admin.new_navigation.registry.tabs.logs_and_screening.staff_actions.name" }
+      let(:path) { "/admin/features/logs-and-screening/staff-actions?filters=x" }
+
+      def track_page(user, url: "#{Discourse.base_url}#{path}", admin_page: key, **extra)
+        token = UserAuthToken.generate!(user_id: user.id)
+        cookie =
+          create_auth_cookie(
+            token: token.unhashed_auth_token,
+            user_id: user.id,
+            trust_level: user.trust_level,
+            issued_at: 5.minutes.ago,
+          )
+        middleware.call(
+          beacon_env(
+            { url:, session_id: "abc", admin_page:, **extra },
+            same_origin.merge(
+              :path => Discourse.beacon_pv_tracking_path,
+              "HTTP_COOKIE" => "_t=#{cookie};",
+              "action_dispatch.remote_ip" => "1.2.3.4",
+            ),
+          ),
+        )
+      end
+
+      it "records a staff visit and a regular pageview from one beacon on a subfolder site" do
+        set_subfolder "/forum"
+        Scheduler::Defer.capture_later do
+          expect(track_page(moderator).first).to eq(204)
+          expect(AdminPageVisit.count).to eq(0)
+        end
+
+        expect(AdminPageVisit.sole).to have_attributes(
+          user_id: moderator.id,
+          url: path,
+          i18n_key: key,
+          icon: "user-shield",
+        )
+        expect(BrowserPageviewEvent.sole.url).to eq("#{Discourse.base_url}#{path}")
+      end
+
+      it "ignores a signed cookie for a revoked session" do
+        token = UserAuthToken.generate!(user_id: moderator.id)
+        cookie = create_auth_cookie(token: token.unhashed_auth_token, user_id: moderator.id)
+        token.destroy!
+
+        middleware.call(
+          beacon_env(
+            { url: "#{Discourse.base_url}#{path}", session_id: "abc", admin_page: key },
+            same_origin.merge(
+              "HTTP_COOKIE" => "_t=#{cookie};",
+              "action_dispatch.remote_ip" => "1.2.3.4",
+            ),
+          ),
+        )
+
+        expect(AdminPageVisit.count).to eq(0)
+      end
+
+      it "stores only the detail name alongside the tab key and refreshes it on a repeat visit" do
+        url = "#{Discourse.base_url}/admin/features/badges/badges/1"
+        admin_page = "admin.new_navigation.registry.tabs.badges.badges.name"
+        track_page(moderator, url:, admin_page:, admin_page_dynamic_title: "Welcome")
+        expect(AdminPageVisit.sole).to have_attributes(
+          i18n_key: admin_page,
+          dynamic_title: "Welcome",
+        )
+
+        track_page(moderator, url:, admin_page:, admin_page_dynamic_title: "Welcome back")
+        expect(AdminPageVisit.sole.dynamic_title).to eq("Welcome back")
+      end
+
+      it "keeps the visit without an invalid detail name" do
+        [["bad"], "x" * 101, "a\0b"].each_with_index do |title, index|
+          track_page(
+            moderator,
+            url: "#{Discourse.base_url}#{path}#{index}",
+            admin_page_dynamic_title: title,
+          )
+        end
+        expect(AdminPageVisit.pluck(:dynamic_title)).to eq([nil, nil, nil])
+      end
+
+      it "does not restore visits after the user clears history" do
+        Scheduler::Defer.capture_later do
+          track_page(moderator)
+          AdminPageVisit.clear!(moderator)
+        end
+        expect(AdminPageVisit.count).to eq(0)
+      end
+
+      it "ignores non-staff, embeds, unrelated URLs and unknown keys" do
+        track_page(Fabricate(:user))
+        track_page(moderator, embed: true)
+        track_page(moderator, url: "https://other.example/admin")
+        track_page(moderator, url: "#{Discourse.base_url}/latest")
+        track_page(moderator, url: "#{Discourse.base_url}/admin/history")
+        track_page(moderator, admin_page: "admin.new_navigation.registry.items.missing.name")
+        track_page(moderator, admin_page: [key])
+
+        expect(AdminPageVisit.count).to eq(0)
+      end
+    end
+
     it "returns 204 and does not call the app" do
       app_called = false
       middleware =

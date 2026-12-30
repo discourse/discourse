@@ -22,10 +22,14 @@ Check the less visible branches too. `CurrentUserSerializer#include_can_run_setu
 
 1. `app/controllers/concerns/admin_navigation_preload.rb` is included by the admin and staff base controllers. It stores data during `initialize_application_layout_preloader` because `check_xhr` can serve HTML before action callbacks. Staff HTML GETs get the map. Other pages, XHR and JSON skip it.
 2. A client entering from elsewhere uses `loadAdminFeatureData()` in `app/lib/admin-ia-plugin-features.js` and `GET /admin/features/registry.json`. Concurrent callers share a request. Preserve the same payload for both paths. On #48153 this loader lives in `admin/lib/`.
-3. `lib/admin_feature_data.rb` combines the [map](../navigation-map/registry.md) with placements. `adminIa` carries resolved sections, groups, sidebar, hidden IDs, features and core redirects on the spike. `adminFeatures` carries plugin redirects and moderator Overview IDs. `adminTabSettings` groups setting **names** by tab and level. Values and live state load separately.
+3. `lib/admin_feature_data.rb` combines the [map](../navigation-map/registry.md) with placements. `adminIa` carries standalone `pages`, resolved sections, groups, sidebar, hidden IDs, features and core redirects on the spike. `adminFeatures` carries plugin redirects and moderator Overview IDs. `adminTabSettings` groups setting **names** by tab and level. Values and live state load separately.
 4. Pass `guardian` to `AdminFeatureData.as_json` for requests. No guardian returns the full map. The spike caches a deeply frozen full map outside local environments by locale and visible plugin names, then trims per viewer. Keep user data and live site state out of the shared object. The rollout currently rebuilds it. Watch full-load bytes and query count when adding fields.
 
-Moderators receive eligible features and tabs, with Overview access derived from summary classes. The spike removes `admin_only` redirects. Placement metadata can still contain names outside the visible tabs. Enforce access on every data endpoint even if the client hides a link. Check moderator demotion, unavailable plugins and direct URLs.
+Moderators receive standalone pages marked `moderator: true` and eligible features and tabs, with Overview access derived from summary classes. The spike removes `admin_only` redirects. Placement metadata can still contain names outside the visible tabs. Enforce access on every data endpoint even if the client hides a link. Check moderator demotion, unavailable plugins and direct URLs.
+
+## Extract browsing history to the rollout
+
+The spike adds `admin_page` and, for named details, `admin_page_dynamic_title` to the existing browser pageview. [Visit recording](../database/history-and-favorites.md) runs in middleware and bypasses `Admin::FeaturePagesController`. At the inspected revision #48153 still posts visits to the controller and stores titles. When porting the spike, check the per-user gate both before updating local history or attaching the key and before persisting a visit on the server. Keep the controller gate for reads and clearing. With the gate off, verify the ordinary pageview still fires without either admin field and no personal history is written.
 
 ## Supply live state
 

@@ -1,4 +1,23 @@
 {
+  "pages": [
+    {
+      "route": "admin.dashboard",
+      "nameKey": "admin.new_navigation.home.title",
+      "icon": "house",
+      "moderator": true
+    },
+    {
+      "route": "adminHistory",
+      "nameKey": "admin.new_navigation.recent_activity.title",
+      "icon": "clock-rotate-left",
+      "moderator": true
+    },
+    {
+      "route": "adminRecentChanges",
+      "nameKey": "admin.new_navigation.recent_changes.title",
+      "icon": "list-check"
+    }
+  ],
   "sections": [
     {
       "id": "appearance",

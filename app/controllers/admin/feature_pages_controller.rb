@@ -13,13 +13,8 @@ class Admin::FeaturePagesController < Admin::StaffController
     render json: { visits: reachable(visits).map(&:as_page_json) }
   end
 
-  def record_visit
-    AdminPageVisit.record!(current_user, page_params)
-    render json: success_json
-  end
-
   def clear_history
-    AdminPageVisit.where(user: current_user).delete_all
+    AdminPageVisit.clear!(current_user)
     render json: success_json
   end
 
@@ -54,7 +49,7 @@ class Admin::FeaturePagesController < Admin::StaffController
 
   def favorite_pages
     pages = AdminFavoritePage.where(user: current_user).order(:position, :id)
-    reachable(pages).map { |page| page.as_page_json.except(:at) }
+    reachable(pages).map { |page| page.slice(:url, :title, :icon) }
   end
 
   # Pages saved while the user was an admin can be admin-only; the routes'

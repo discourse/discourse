@@ -16,7 +16,7 @@ RSpec.describe AdminFeatures do
   it "sends core's sections, groups, hidden features and features, camelCased" do
     json = described_class.core_json
 
-    expect(json.keys).to eq(%w[sections groups sidebar hidden features redirects])
+    expect(json.keys).to eq(%w[pages sections groups sidebar hidden features redirects])
     expect(json["features"].first).to include("section" => "appearance")
     expect(json["features"].flat_map { _1["tabs"] || [] }.flat_map(&:keys)).to include(
       "routeModels",
@@ -30,6 +30,34 @@ RSpec.describe AdminFeatures do
     expect(plugin.admin_features[:features].map { _1[:item] }).to include(
       a_hash_including(id: "chat", plugin: "chat"),
     )
+  end
+
+  describe ".icon_for_page" do
+    it "resolves standalone pages by their declared translation key" do
+      expect(described_class.icon_for_page("admin.new_navigation.home.title")).to eq("house")
+      expect(described_class.icon_for_page("admin.new_navigation.recent_changes.title")).to eq(
+        "list-check",
+      )
+    end
+
+    it "resolves feature and section icons, ignoring unknown keys" do
+      expect(described_class.icon_for_page("admin.new_navigation.registry.items.logo.name")).to eq(
+        "image",
+      )
+      expect(
+        described_class.icon_for_page("admin.new_navigation.registry.sections.appearance.name"),
+      ).to eq("paintbrush")
+      expect(
+        described_class.icon_for_page("admin.new_navigation.registry.tabs.logo.missing.name"),
+      ).to be_nil
+    end
+
+    it "uses the owning feature's icon for a plugin tab" do
+      skip("needs LOAD_PLUGINS=1") unless Discourse.plugins_by_name.key?("blog")
+      expect(
+        described_class.icon_for_page("admin.new_navigation.registry.tabs.themes.blog_themes.name"),
+      ).to eq("paintbrush")
+    end
   end
 
   # Main's admin search matched these words (`admin.config.<area>.keywords`)

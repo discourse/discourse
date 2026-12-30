@@ -151,6 +151,7 @@ function withAdvancedTab(item) {
   const advanced = {
     id: "advanced",
     name: i18n("admin.new_navigation.tab.advanced_name"),
+    nameKey: null,
     advanced: true,
     hasSettings: true,
   };

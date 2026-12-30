@@ -196,7 +196,8 @@ class Middleware::RequestTracker
 
     if view_tracking_data[:browser_page_view]
       begin
-        if auth_cookie.is_a?(Hash)
+        # Personal history needs a live session, even when the cookie identifies the user.
+        if auth_cookie.is_a?(Hash) && !view_tracking_data[:admin_page]
           current_user_id = auth_cookie[:user_id]
           current_username = auth_cookie[:username]
         else
@@ -414,6 +415,16 @@ class Middleware::RequestTracker
         self.class.log_request(data)
         self.class.track_browser_pageview(data)
         instrument_browser_page_view(env, request, data)
+        if data[:admin_page] && data[:has_auth_cookie] && data[:current_user_id] &&
+             !data[:is_embed] && self.class.tracks_browser_page_view?(data)
+          AdminPageVisit.record_pageview(
+            user_id: data[:current_user_id],
+            url: data[:tracking_url],
+            i18n_key: data[:admin_page],
+            dynamic_title: data[:admin_page_dynamic_title],
+            occurred_at: data[:occurred_at],
+          )
+        end
       end
     rescue ActiveRecord::ReadOnlyError
       # Just noop if ActiveRecord is preventing writes
@@ -669,6 +680,11 @@ class Middleware::RequestTracker
   def self.extract_beacon_view_tracking_data(env, accepted:)
     data = read_json_body(env) || {}
 
+    admin_page = data["admin_page"]
+    admin_page = nil unless admin_page.is_a?(String) && admin_page.length.between?(1, 200)
+    dynamic_title = admin_page && data["admin_page_dynamic_title"]
+    dynamic_title = nil unless dynamic_title.is_a?(String) &&
+      dynamic_title.length.between?(1, 100) && !dynamic_title.include?("\0")
     topic_id = data["topic_id"]&.to_i
     tracking_url = data["url"]&.slice(0, MAX_URL_LENGTH)
     tracking_referrer = data["referrer"]&.slice(0, MAX_URL_LENGTH)
@@ -687,6 +703,8 @@ class Middleware::RequestTracker
       # in-app navigations count as legacy page views.
       track_view: accepted && data["navigation"] == true,
       browser_page_view: accepted,
+      admin_page: admin_page,
+      admin_page_dynamic_title: dynamic_title,
       is_embed: is_embed,
       topic_id: topic_id,
       tracking_url: tracking_url,

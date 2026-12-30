@@ -1,5 +1,9 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import {
+  setupTabSettings,
+  stubAdminFeatureRequests,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -100,5 +104,89 @@ acceptance("Page tracking - without a session ID", function (needs) {
       0,
       "page tracking skips the beacon request"
     );
+  });
+});
+
+acceptance("Page tracking - admin history", function (needs) {
+  needs.user({ admin: true, staff: true });
+  setupTabSettings(needs.hooks);
+  needs.pretender((server, helper) => {
+    setupPretender(server, helper);
+    stubAdminFeatureRequests(server, helper);
+    server.get("/admin/dashboard.json", () =>
+      helper.response({
+        sections: [],
+        configuration: { sections: [] },
+        problems: [],
+      })
+    );
+  });
+  setupTrackingSessionId(needs);
+
+  test("sends just the username with the tab key and shows it immediately", async function (assert) {
+    await visit("/admin/features/users/all-users/1/eviltrout");
+    const beacon = pretender.handledRequests.find(
+      ({ url }) => url === "/srv/pv"
+    );
+    const body = JSON.parse(beacon.requestBody);
+    assert.strictEqual(
+      body.admin_page,
+      "admin.new_navigation.registry.tabs.users.all_users.name",
+      "uses the owning tab"
+    );
+    assert.strictEqual(
+      body.admin_page_dynamic_title,
+      "eviltrout",
+      "sends the username alone"
+    );
+
+    await visit("/admin");
+    assert
+      .dom(".admin-home [data-group='recent']")
+      .includesText("Users › eviltrout", "shows the detail before persistence");
+  });
+
+  test("records a direct load and an in-app visit on the normal pageview beacon", async function (assert) {
+    await visit("/admin/features/appearance");
+    await visit("/admin/features/logo/mobile");
+
+    assert.false(
+      pretender.handledRequests.some(({ url }) =>
+        url.includes("/admin/features/history.json")
+      ),
+      "recording a visit needs no separate history request"
+    );
+    await visit("/admin");
+    assert
+      .dom(".admin-home [data-group='recent']")
+      .includesText(
+        "Logo › Mobile",
+        "Home shows the visit while the server list is empty"
+      );
+    await visit("/admin/history");
+
+    const beacons = pretender.handledRequests
+      .filter(({ url }) => url === "/srv/pv")
+      .map(({ requestBody }) => JSON.parse(requestBody));
+    assert.false(
+      beacons.some((body) => "admin_page_dynamic_title" in body),
+      "ordinary pages omit the detail name"
+    );
+    assert.deepEqual(
+      beacons.map((body) => body.admin_page),
+      [
+        "admin.new_navigation.registry.sections.appearance.name",
+        "admin.new_navigation.registry.tabs.logo.mobile.name",
+        "admin.new_navigation.home.title",
+        undefined,
+      ],
+      "one beacon per page, excluding History from its own list"
+    );
+    assert
+      .dom(".admin-history__pages")
+      .includesText(
+        "Logo › Mobile",
+        "the visit appears before the server saves it"
+      );
   });
 });

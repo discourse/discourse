@@ -15,6 +15,21 @@
 #
 # Names and descriptions are strings looked up by id:
 # `admin_js.admin.new_navigation.registry.{sections,items,tabs}…`.
+
+# Standalone pages without an owning feature tab.
+pages:
+  - route: admin.dashboard
+    name_key: admin.new_navigation.home.title
+    icon: house
+    moderator: true
+  - route: adminHistory
+    name_key: admin.new_navigation.recent_activity.title
+    icon: clock-rotate-left
+    moderator: true
+  - route: adminRecentChanges
+    name_key: admin.new_navigation.recent_changes.title
+    icon: list-check
+
 sections:
   - id: appearance
     icon: paintbrush

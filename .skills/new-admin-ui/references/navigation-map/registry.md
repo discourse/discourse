@@ -11,6 +11,16 @@ Start with the feature ID in `config/admin_features.yml` or the owning plugin's 
 5. Add sentence-case strings under `en.admin_js.admin.new_navigation.registry` in the owner's `config/locales/client.en.yml`. Use `sections.<id>`, `items.<id>`, `tabs.<item>.<tab>` with `name` and optional `description`. IDs use hyphens in YAML, underscores in translation keys. Preserve search vocabulary via `keywords` arrays of translation keys with pipe-separated terms. Check icon availability.
 6. Connect [settings](../settings/placement.md), [page rendering](../user-interface/pages.md) and [old links](../routing/urls.md). Check the card, sidebar highlight, breadcrumb, command center result and direct URL all agree.
 
+## Page names and icons on the spike
+
+Check which route owns the page before adding metadata. History and favorites share `pageLocation` in `admin/lib/admin-ia-page.js`.
+
+- For a route owned by a tab, reuse the tab's key and its feature's icon. Dashboard and All settings already have tabs even though they have their own routes. A generated Advanced tab falls back to the feature key. A section such as Appearance has its own key and icon.
+- For a standalone route, use core's top-level `pages` in `config/admin_features.yml`. Declare `route`, `name_key` (the full client translation key) and `icon`. Add `moderator: true` only when the route allows it. Home, History and Recent changes are examples. History can be starred and skips recording itself.
+- Keep keys stable. `app/lib/admin-ia-i18n.js` derives `nameKey` for sections, items and tabs. `adminIaPages()` exposes standalone declarations. `AdminFeatures.icon_for_page` indexes the merged registry, including tabs plugins add to other features. Avoid parallel route or icon lists in Ruby and JavaScript.
+
+For [saved visits](../database/history-and-favorites.md), check both the key returned by `historyPageForRoute` and its current label in `historyPageTitles`. Use `tests/unit/lib/admin-ia-page-test.js` and `spec/lib/admin_features_spec.rb` to verify both sides.
+
 ## Plugin ownership
 
 `Plugin::Instance#admin_features` in `lib/plugin/instance.rb` documents the schema. Keep feature-specific code, redirects and translations with the plugin. The loader also reads disabled plugins so users can find their switches. Guard plugin routes that disappear when disabled. Keep the settings path usable and remove dead shortcuts. Preserve the Plugins list as a fallback for unplaced third-party plugins.
@@ -46,7 +56,7 @@ For bundled declarations, follow `plugins/discourse-solved/config/admin_features
 
 ## Refresh and verify
 
-`tests/fixtures/admin-ia.json` is generated. A change to core tabs, redirects or setting placement can affect it. Read `spec/lib/admin_features_spec.rb` on the target branch. **The plugin mode differs.** Run the matching command only when the fixture should change, then review its diff.
+`tests/fixtures/admin-ia.json` is generated. Changes to standalone pages, core tabs, redirects or setting placement can affect it. Read `spec/lib/admin_features_spec.rb` on the target branch. **The plugin mode differs.** Run the matching command only when the fixture should change, then review its diff.
 
 ```sh
 # Spike, core only

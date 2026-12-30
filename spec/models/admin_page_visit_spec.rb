@@ -3,7 +3,19 @@
 RSpec.describe AdminPageVisit do
   fab!(:admin)
 
-  def record(url) = described_class.record!(admin, url:, title: url)
+  def record(url) =
+    described_class.record!(admin, url:, i18n_key: "admin.new_navigation.home.title")
+
+  it "counts only consecutive visits to the same URL as one visit" do
+    record("/admin/users")
+    record("/admin/users")
+    record("/admin/users?filter=active")
+    record("/admin/users")
+
+    expect(described_class.order(:id).pluck(:url)).to eq(
+      %w[/admin/users /admin/users?filter=active /admin/users],
+    )
+  end
 
   it "prunes visits older than the retention window" do
     old = record("/admin/users")

@@ -136,6 +136,7 @@ function build(data) {
       .map(({ item, tabs }) => ({ ...item, tabs: tabs ?? [] })),
   }));
   return {
+    pages: data.pages ?? [],
     sections,
     navSections: sections.map((section) =>
       navSection(
@@ -173,6 +174,10 @@ export function findFeatureIn(sections, itemId) {
       return { section, item };
     }
   }
+}
+
+export function adminIaPages() {
+  return coreMap().pages;
 }
 
 // The sections, each with its features (core's and plugins') and their tabs.

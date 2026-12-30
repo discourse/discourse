@@ -20,12 +20,19 @@ Avoid stubs and “Manage…” buttons that send someone to a second admin layo
 
 1. The search box, which opens the command center in the admin scope.
 2. Shortcut pills from `admin/components/admin-home-shortcuts.gjs`: Invite people, Manage account, What's new, Upcoming changes and Get support, then the first three favorites that aren't already pills. Each shows only to staff who can use it. Manage account opens hosting's own `/admin/manage-account` where that [route exists](../routing/urls.md), otherwise the first tab of the Manage account feature. With neither it is left out.
-3. Two equal columns. **Requires your attention** has up to three problems, high priority first, and a link to the rest. **Recent visits** has the latest three [visits](../database/history-and-favorites.md). An empty column is left out and the other takes the full width.
+3. Two equal columns. **Requires your attention** has up to three problems, high priority first, and a link to the rest. **Recent visits** shows up to three eligible destinations, most recent first. An empty column is left out and the other takes the full width.
 4. The whole dashboard, through `AdminFeatureDashboard`, with its date range and Configure. The Dashboard feature keeps its own page too.
 
 One request to `/admin/dashboard.json` supplies the problems and the dashboard. Everything below the pills waits for it, the visits and the favorites, so nothing moves while loading. Descriptions in Recent visits depend on the column's width through a container query. #48153 still has an earlier Home.
 
-Check `tests/integration/components/admin-features/admin-home-test.gjs`, and the Home examples in `spec/system/admin_new_navigation_spec.rb`.
+## Why a visit can appear in History but not on Home
+
+Both screens use the [same visits](../database/history-and-favorites.md). They group by URL over 30 days and apply different display rules.
+
+- Home uses `recentOnHome` in `admin/lib/admin-ia-recent.js`. `PAGE_OF_CARDS` excludes Home, All features and pages of cards such as `/admin/features/appearance`. `recentOnHome` also skips destinations already linked from the sidebar or Home shortcuts. A filtered favorite hides that exact URL. An unfiltered link can hide other views of the same tab.
+- `/admin/history` uses `historyPages` in `admin/components/admin-history.gjs`. It includes section pages such as Appearance and ranks by frequency with a three-day half-life. The title filter applies before the 24-page limit. Search for Appearance here when checking a recorded section visit.
+
+Check `admin-home-test.gjs` and `admin-history-test.gjs` in `tests/integration/components/admin-features/`, plus the Home and reload examples in `spec/system/admin_new_navigation_spec.rb`.
 
 ## Follow the render path
 
