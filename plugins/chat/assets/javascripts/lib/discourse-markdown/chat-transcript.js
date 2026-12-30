@@ -50,7 +50,7 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
 
     let unescapedChannelName;
     if (channelName) {
-      unescapedChannelName = performEmojiUnescape(channelName, {
+      unescapedChannelName = performEmojiUnescape(escape(channelName), {
         getURL: options.getURL,
         emojiSet: options.emojiSet,
         emojiCDNUrl: options.emojiCDNUrl,
@@ -108,14 +108,17 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
       ];
 
       const threadTitleToken = state.push("html_inline", "", 0);
-      const unescapedThreadTitle = performEmojiUnescape(threadTitle, {
-        getURL: options.getURL,
-        emojiSet: options.emojiSet,
-        emojiCDNUrl: options.emojiCDNUrl,
-        enableEmojiShortcuts: options.enableEmojiShortcuts,
-        inlineEmoji: options.inlineEmoji,
-        lazy: true,
-      });
+      const unescapedThreadTitle = performEmojiUnescape(
+        threadTitle && escape(threadTitle),
+        {
+          getURL: options.getURL,
+          emojiSet: options.emojiSet,
+          emojiCDNUrl: options.emojiCDNUrl,
+          enableEmojiShortcuts: options.enableEmojiShortcuts,
+          inlineEmoji: options.inlineEmoji,
+          lazy: true,
+        }
+      );
       threadTitleToken.content = unescapedThreadTitle
         ? unescapedThreadTitle
         : i18n("chat.quote.default_thread_title");
@@ -242,7 +245,7 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
           ["href", channelLink],
         ];
         let inlineTextToken = state.push("html_inline", "", 0);
-        inlineTextToken.content = `#${channelName}`;
+        inlineTextToken.content = `#${escape(channelName)}`;
         channelLinkToken = state.push("link_close", "a", -1);
         channelLinkToken.block = false;
       }

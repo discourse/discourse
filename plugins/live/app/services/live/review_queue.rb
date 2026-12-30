@@ -77,7 +77,7 @@ module Live
           "live.reviewable_score_types.notify_moderators.pm_body",
           message: opts[:message],
           username: target_user.username,
-          room_name: room.name,
+          room_name: SystemMessage.escape_markdown(room.name),
           link: "#{Discourse.base_url}/live/r/#{room.slug}",
           locale: SiteSetting.default_locale,
         )
