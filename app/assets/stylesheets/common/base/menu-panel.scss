@@ -483,7 +483,7 @@
 
           .sidebar-section-content {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: var(--d-sidebar-menu-columns, 1fr 1fr);
 
             li {
               min-width: 0;

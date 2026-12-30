@@ -8,6 +8,7 @@
 .admin-panel {
   --d-sidebar-header-text-transform: none;
   --d-sidebar-header-font-weight: var(--token-font-weight-regular);
+  --d-sidebar-menu-columns: 1fr;
 
   .sidebar-section-wrapper {
     border-bottom: 0;
