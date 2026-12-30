@@ -19,6 +19,50 @@ RSpec.describe PrettyText do
     expect(cooked).to include('data-channel-id="5"')
   end
 
+  it "looks up transcript hashtags for the user of each cook" do
+    SiteSetting.chat_enabled = true
+    category = Fabricate(:private_category, slug: "secret", group: Fabricate(:group))
+    admin = Fabricate(:admin)
+    user = Fabricate(:user)
+    raw = <<~MD
+    [chat quote="jan;101;2023-12-01T21:10:53Z"]
+    #secret
+
+    [chat quote="ana;102;2023-12-01T21:10:53Z"]
+    nested #secret
+    [/chat]
+    [/chat]
+    MD
+
+    2.times do
+      expect(PrettyText.markdown(raw, user_id: admin.id).scan(category.url).size).to eq(2)
+      expect(PrettyText.markdown(raw, user_id: user.id)).not_to include(category.url)
+    end
+  end
+
+  it "limits hashtag lookups separately for the post and all of its transcripts" do
+    SiteSetting.chat_enabled = true
+    %w[post1 post2 post3 chat1 chat2 chat3].each { |slug| Fabricate(:category, slug:) }
+    raw = <<~MD
+    #post1 #post2 #post3
+
+    [chat quote="jan;101;2023-12-01T21:10:53Z"]
+    #chat1
+    [/chat]
+
+    [chat quote="ana;102;2023-12-01T21:10:53Z"]
+    #chat2 #chat3
+    [/chat]
+    MD
+
+    stub_const(HashtagAutocompleteService, "HASHTAGS_PER_REQUEST", 2) do
+      2.times do
+        slugs = PrettyText.markdown(raw).scan(/data-slug="(\w+)"/).flatten
+        expect(slugs).to eq(%w[post1 post2 chat1 chat2])
+      end
+    end
+  end
+
   it "allows quoting non-chained messages" do
     cooked = PrettyText.cook <<~MD
     [chat quote="jan;101;2023-12-01T21:10:53Z" channel="Tech Talks" channelId="5"]

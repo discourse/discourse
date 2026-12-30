@@ -5,7 +5,7 @@ import { i18n } from "discourse-i18n";
 // NOTE: When updating this file you also must consider the ProseMirror rich editor extension
 // for chat transcripts, because it manually constructs the same HTML structure as this rule.
 
-const createChatTranscriptRule = (getCookFunction, getDepth) => ({
+const createChatTranscriptRule = (getCookFunction) => ({
   tag: "chat",
 
   replace: function (state, tagInfo, content) {
@@ -37,9 +37,18 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
       return;
     }
 
-    if (getDepth() >= state.md.options.maxNesting) {
+    const { chatTranscriptDepth = 0 } = state.env.discourse;
+    if (chatTranscriptDepth >= state.md.options.maxNesting) {
       return true;
     }
+
+    const cookContent = (raw) =>
+      customMarkdownCookFn(raw, {
+        discourse: {
+          ...state.env.discourse,
+          chatTranscriptDepth: chatTranscriptDepth + 1,
+        },
+      });
 
     const isThread = threadId && content.includes("[chat");
     const wrapperDivToken = state.push(
@@ -293,15 +302,13 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
       if (match) {
         const threadToken = state.push("html_raw", "", 1);
 
-        threadToken.content = customMarkdownCookFn(
-          content.substring(0, match.index)
-        );
+        threadToken.content = cookContent(content.substring(0, match.index));
         state.push("html_raw", "", -1);
         state.push("div_thread_close", "div", -1);
         state.push("summary_chat_transcript_close", "summary", -1);
         const token = state.push("html_raw", "", 1);
 
-        token.content = customMarkdownCookFn(content.substring(match.index));
+        token.content = cookContent(content.substring(match.index));
         state.push("html_raw", "", -1);
         state.push("details_chat_transcript_wrap_close", "details", -1);
       }
@@ -309,7 +316,7 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
       // rendering chat message content with limited markdown rule subset
       const token = state.push("html_raw", "", 1);
 
-      token.content = customMarkdownCookFn(content);
+      token.content = cookContent(content);
       state.push("html_raw", "", -1);
     }
 
@@ -356,7 +363,6 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
 
 export function setup(helper) {
   let customMarkdownCookFn;
-  let currentDepth = 0;
 
   helper.allowList([
     "svg[class=fa d-icon d-icon-discourse-threads svg-icon svg-node]",
@@ -395,10 +401,7 @@ export function setup(helper) {
     if (md.options.discourse.features["chat-transcript"]) {
       md.block.bbcode.ruler.push(
         "chat-transcript",
-        createChatTranscriptRule(
-          () => customMarkdownCookFn,
-          () => currentDepth
-        )
+        createChatTranscriptRule(() => customMarkdownCookFn)
       );
     }
   });
@@ -429,15 +432,7 @@ export function setup(helper) {
         hashtagIcons: opts.discourse.hashtagIcons,
       },
       (customCookFn) => {
-        customMarkdownCookFn = (raw) => {
-          currentDepth++;
-
-          try {
-            return customCookFn(raw);
-          } finally {
-            currentDepth--;
-          }
-        };
+        customMarkdownCookFn = customCookFn;
       }
     );
   });

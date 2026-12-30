@@ -13,14 +13,15 @@ export function buildEngine(options, omitFromDefault) {
 
 // Use this to easily create an instance with proper options
 export function cook(text, options) {
-  return trustHTML(buildEngine(options).cook(text));
+  return trustHTML(buildEngine(options).cook(text, options));
 }
 
 // Warm up the engine with a set of options and return a function
 // which can be used to cook without rebuilding the engine every time
 export function generateCookFunction(options) {
   const engine = buildEngine(options);
-  return (text) => engine.cook(text);
+  return (text, postOptions) =>
+    engine.cook(text, { ...options, ...postOptions });
 }
 
 /**
@@ -40,11 +41,11 @@ export function sanitize(text, options) {
 
 export function parse(md, options = {}, env = {}) {
   const engine = buildEngine(options);
-  return engine.parse(md, env);
+  return engine.parse(md, env, options);
 }
 
 export function parseMentions(markdown, options) {
   const engine = buildEngine(options);
   const mentionsParser = new MentionsParser(engine);
-  return mentionsParser.parse(markdown);
+  return mentionsParser.parse(markdown, options);
 }

@@ -1873,6 +1873,100 @@ RSpec.describe PrettyText do
     expect(cooked2).to eq(n expected2)
   end
 
+  describe "reusing Markdown engines" do
+    fab!(:admin)
+    fab!(:user)
+    fab!(:category) { Fabricate(:private_category, slug: "secret", group: Fabricate(:group)) }
+
+    it "uses the post options of each cook" do
+      2.times do
+        for_admin = PrettyText.markdown("# hi #secret", user_id: admin.id, post_id: 1)
+        expect(for_admin).to include(category.url, "p-1-hi")
+
+        for_user = PrettyText.markdown("# hi #secret", user_id: user.id, post_id: 2)
+        expect(for_user).to include("p-2-hi")
+        expect(for_user).not_to include(category.url)
+
+        for_anon = PrettyText.markdown("# hi #secret")
+        expect(for_anon).to include('name="hi-secret-1"')
+        expect(for_anon).not_to include(category.url)
+
+        expect(PrettyText.markdown("#secret", hashtag_user_ids: [admin.id])).to include(
+          category.url,
+        )
+      end
+    end
+
+    it "links to the quoted topic only when cooking for another topic" do
+      topic = Fabricate(:topic)
+      raw = "[quote=\"jan, post:1, topic:#{topic.id}\"]\nhello\n[/quote]"
+
+      2.times do
+        expect(PrettyText.markdown(raw, topic_id: topic.id)).not_to include(topic.url)
+        expect(PrettyText.markdown(raw, topic_id: topic.id + 1)).to include(topic.url)
+        expect(PrettyText.markdown(raw, topic_id: topic.id, force_quote_link: true)).to include(
+          topic.url,
+        )
+      end
+    end
+
+    it "follows changes to settings, watched words, emoji and translations" do
+      raw = "# hi\n\na.com darn :trout:"
+      before = PrettyText.markdown(raw)
+
+      SiteSetting.enable_markdown_linkify = false
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "darn")
+      CustomEmoji.create!(name: "trout", upload: Fabricate(:upload))
+      Emoji.clear_cache
+      TranslationOverride.upsert!("en", "js.post.heading_anchor", "New label")
+      changed = PrettyText.markdown(raw)
+
+      expect(before).to include('<a href="http://a.com"', "darn :trout:")
+      expect(before).not_to include("New label")
+      expect(changed).to include("a.com ■■■■ <img", 'aria-label="New label"')
+    end
+
+    it "builds engines with the server's callbacks for other tools" do
+      upload = Fabricate(:upload)
+      raw = "#secret ![a|10x10](#{upload.short_url})"
+
+      cooked = PrettyText.v8.eval(<<~JS)
+        __PrettyText.buildEngine(#{PrettyText.markdown_options.to_json})
+          .cook(#{raw.to_json}, { userId: #{admin.id} })
+      JS
+
+      expect(cooked).to include(category.url, upload.url)
+    end
+
+    it "warns when a plugin reads a deprecated post option" do
+      cooked = nil
+      messages = track_log_messages { cooked = PrettyText.v8.eval(<<~JS) }.warnings
+          (() => {
+            const setup = (helper) => helper.registerPlugin((md) => {
+              md.renderer.rules.text = () => `topic ${md.options.discourse.topicId}`;
+            });
+            const engine = require("discourse-markdown-it").default
+              .withFeatures([{ id: "legacy", priority: 0, setup }])
+              .withOptions({ siteSettings: {} });
+            return engine.cook("hi", { topicId: 1 }) + engine.cook("hi", { topicId: 2 }) + engine.cook("hi");
+          })()
+        JS
+
+      expect(cooked).to eq("<p>topic 1</p><p>topic 2</p><p>topic undefined</p>")
+      expect(messages).to contain_exactly(
+        *([a_string_including("discourse.markdown-it.post-options")] * 3),
+      )
+    end
+
+    it "discards an engine when its cook fails" do
+      HashtagAutocompleteService.any_instance.stubs(:lookup).raises(StandardError.new("oops"))
+      expect { PrettyText.markdown("some text before #secret") }.to raise_error(/oops/)
+      HashtagAutocompleteService.any_instance.unstub(:lookup)
+
+      expect(PrettyText.markdown("#secret", user_id: admin.id)).to include(category.url)
+    end
+  end
+
   it "produces hashtag links" do
     user = Fabricate(:user)
     category = Fabricate(:category, name: "testing", slug: "testing")

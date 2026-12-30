@@ -7,6 +7,7 @@ import {
 } from "pretty-text/inline-oneboxer";
 import { resetLocalCache, setLocalCache } from "pretty-text/oneboxer-cache";
 import QUnit, { module, test } from "qunit";
+import { withSilencedDeprecations } from "discourse/lib/deprecated";
 import { deepMerge } from "discourse/lib/object";
 import DiscourseMarkdownIt from "discourse-markdown-it";
 import {
@@ -51,7 +52,7 @@ QUnit.assert.cooked = function (input, expected, message) {
 
 QUnit.assert.cookedOptions = function (input, opts, expected, message) {
   const merged = deepMerge({}, rawOpts, opts);
-  const actual = build(merged).cook(input);
+  const actual = build(merged).cook(input, opts);
   this.pushResult({
     result: actual === expected,
     actual,
@@ -1864,6 +1865,123 @@ var bar = 'bar';
     );
     cookAuxiliary("Again");
     assert.strictEqual(setups, 3, "repeated cooks reuse the same engine");
+  });
+
+  test("post options only apply to their own cook", function (assert) {
+    const engine = build({
+      siteSettings: {},
+      getTopicInfo: () => ({ href: "/t/1", title: "Quoted" }),
+      hashtagLookup: (slug, userIds) => ({
+        relative_url: `/for/${userIds}`,
+        slug,
+        ref: slug,
+      }),
+    });
+    const raw = '# hi #tag\n\n[quote="sam, post:1, topic:1"]\nhello\n[/quote]';
+
+    const first = engine.cook(raw, { postId: 5, topicId: 2, userId: 3 });
+    assert.true(first.includes('name="p-5-hi-tag-1"'));
+    assert.true(first.includes('href="/for/3"'));
+    assert.true(first.includes('href="/t/1/1"'));
+
+    const second = engine.cook(raw, { hashtagUserIds: [7, 8] });
+    assert.true(second.includes('name="hi-tag-1"'));
+    assert.true(second.includes('href="/for/7,8"'));
+    assert.false(second.includes('href="/t/1/1"'));
+
+    const third = engine.cook(raw, { topicId: 1, forceQuoteLink: true });
+    assert.true(third.includes('href="/for/undefined"'));
+    assert.true(third.includes('href="/t/1/1"'));
+  });
+
+  test("a nested cook gets the post options but not the link references", function (assert) {
+    let cookNested;
+    const engine = DiscourseMarkdownIt.withCustomFeatures([
+      {
+        id: "nested",
+        priority: 0,
+        setup(helper) {
+          helper.registerPlugin((md) => {
+            md.block.bbcode.ruler.push("nested", {
+              tag: "nested",
+              replace(state, tagInfo, content) {
+                const token = state.push("html_raw", "", 0);
+                token.content = cookNested(content, state.env);
+                return true;
+              },
+            });
+          });
+          helper.buildCookFunction((_, generateCookFunction) =>
+            generateCookFunction({ lazy: true }, (cook) => (cookNested = cook))
+          );
+        },
+      },
+    ]).withOptions({ siteSettings: {} });
+    const raw = "[nested]\n# hi\n\n[a]: /inner\n[/nested]\n\n[a]\n\n# outer";
+
+    for (const postId of [1, 2]) {
+      const cooked = engine.cook(raw, { postId });
+      assert.true(cooked.includes(`name="p-${postId}-hi-1"`));
+      assert.true(cooked.includes(`name="p-${postId}-outer-1"`));
+      assert.true(cooked.includes("<p>[a]</p>"));
+    }
+  });
+
+  test("deprecated post options follow the current cook", function (assert) {
+    const seen = [];
+    let options, cookNested;
+    let fail = false;
+
+    const engine = DiscourseMarkdownIt.withFeatures([
+      {
+        id: "legacy",
+        priority: 0,
+        setup(helper) {
+          helper.registerOptions((opts) => seen.push(opts.topicId));
+          helper.registerPlugin((md) => {
+            options = md.options.discourse;
+            seen.push(options.topicId);
+
+            md.core.ruler.push("legacy", (state) => {
+              seen.push(state.md.options.discourse.topicId);
+
+              if (state.src === "outer") {
+                cookNested("inner");
+                seen.push(options.topicId);
+              }
+              if (fail) {
+                throw new Error("oops");
+              }
+            });
+          });
+          helper.buildCookFunction((_, generateCookFunction) =>
+            generateCookFunction({ lazy: true }, (cook) => (cookNested = cook))
+          );
+        },
+      },
+    ]);
+
+    withSilencedDeprecations("discourse.markdown-it.post-options", () => {
+      const legacy = engine.withOptions({ siteSettings: {} });
+      assert.deepEqual(seen, [undefined, undefined], "undefined during setup");
+
+      seen.length = 0;
+      legacy.cook("outer", { topicId: 1 });
+      assert.deepEqual(
+        seen,
+        [1, undefined, 1, 1],
+        "undefined while the nested engine is set up, then the topic of the cook"
+      );
+      assert.strictEqual(options.topicId, undefined, "undefined after a cook");
+
+      fail = true;
+      assert.throws(() => legacy.cook("text", { topicId: 2 }), /oops/);
+      assert.strictEqual(
+        options.topicId,
+        undefined,
+        "undefined after an error"
+      );
+    });
   });
 
   test("features override", function (assert) {

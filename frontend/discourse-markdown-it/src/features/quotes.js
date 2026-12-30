@@ -31,6 +31,7 @@ const rule = {
   before(state, tagInfo) {
     const attrs = tagInfo.attrs;
     let options = state.md.options.discourse;
+    const post = state.env.discourse;
 
     let quoteInfo = attrs["_default"];
     let username,
@@ -136,11 +137,11 @@ const rule = {
     }
 
     if (username) {
-      let forOtherTopic = options.topicId && topicId !== options.topicId;
+      let forOtherTopic = post.topicId && topicId !== post.topicId;
       let offTopicQuote =
         postNumber &&
         options.getTopicInfo &&
-        (forOtherTopic || options.forceQuoteLink);
+        (forOtherTopic || post.forceQuoteLink);
 
       // on topic quote
       token = state.push("quote_header_open", "div", 1);

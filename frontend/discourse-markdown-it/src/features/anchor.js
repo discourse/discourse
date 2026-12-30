@@ -9,7 +9,7 @@ export function setup(helper) {
 
   helper.registerPlugin((md) => {
     md.core.ruler.push("anchor", (state) => {
-      const postId = helper.getOptions().postId;
+      const postId = state.env.discourse.postId;
 
       for (
         let idx = 0, lvl = 0, headingId = 0;

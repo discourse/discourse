@@ -175,11 +175,12 @@ module PrettyText
     # TODO: use the same extensions on both client and server (in particular the template for mentions)
     text = text || ""
 
-    opt_input = markdown_options(opts)
+    options = markdown_options(opts)
+    post_options = markdown_post_options(opts)
 
     protect do
       DiscourseEvent.trigger(:markdown_context, v8)
-      v8.call("__PrettyText.cook", text, opt_input)
+      v8.call("__PrettyText.cook", text, options, post_options)
     end
   end
 
@@ -225,16 +226,23 @@ module PrettyText
     opt_input[:features] = opts[:features] if opts[:features]
     opt_input[:featuresOverride] = opts[:features_override] if opts[:features_override]
     opt_input[:markdownItRules] = opts[:markdown_it_rules] if opts[:markdown_it_rules]
-    opt_input[:topicId] = opts[:topic_id].to_i if opts[:topic_id]
-    opt_input[:postId] = opts[:post_id].to_i if opts[:post_id]
-    opt_input[:forceQuoteLink] = opts[:force_quote_link] if opts[:force_quote_link]
     opt_input[:oneboxLimit] = opts[:onebox_limit] if opts[:onebox_limit]
-    opt_input[:userId] = opts[:user_id].to_i if opts[:user_id]
-    opt_input[:hashtagUserIds] = opts[:hashtag_user_ids] if opts[:hashtag_user_ids].present?
     # keeps any HTML from the input, so only for input that is already safe
     opt_input[:disableSanitizer] = true if opts[:sanitize] == false
 
     opt_input
+  end
+
+  # These differ for each cook, so they're kept out of `markdown_options`, which engines are cached by.
+  # Any addition here must also be added to POST_OPTIONS in discourse-markdown-it.
+  def self.markdown_post_options(opts)
+    {
+      topicId: opts[:topic_id]&.to_i,
+      postId: opts[:post_id]&.to_i,
+      userId: opts[:user_id]&.to_i,
+      hashtagUserIds: opts[:hashtag_user_ids].presence,
+      forceQuoteLink: opts[:force_quote_link],
+    }.compact
   end
 
   def self.paths

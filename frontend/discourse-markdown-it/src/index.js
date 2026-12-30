@@ -1,3 +1,4 @@
+import { buildEnv, withEnv } from "./cook-env.js";
 import { cook as cookIt } from "./engine.js";
 import DEFAULT_FEATURES from "./features/index.js";
 import buildOptions from "./options.js";
@@ -67,7 +68,11 @@ export default class DiscourseMarkdownIt {
     this.options.sanitizer = this.options.discourse.sanitizer = NOOP;
   }
 
-  cook(raw) {
+  /**
+   * @param {string} raw
+   * @param {Object} [postOptions] - The details of the post, see `buildEnv`.
+   */
+  cook(raw, postOptions) {
     if (raw === undefined || raw === null) {
       return "";
     }
@@ -79,12 +84,13 @@ export default class DiscourseMarkdownIt {
     }
 
     let result;
-    result = cookIt(raw, this.options);
+    result = cookIt(raw, this.options, buildEnv(postOptions));
     return result ? result : "";
   }
 
-  parse(markdown, env = {}) {
-    return this.options.engine.parse(markdown, env);
+  parse(markdown, env = {}, postOptions) {
+    Object.assign(env, buildEnv(postOptions));
+    return withEnv(env, () => this.options.engine.parse(markdown, env));
   }
 
   sanitize(html) {

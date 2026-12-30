@@ -2,6 +2,7 @@ import markdownit from "markdown-it";
 import AllowLister from "pretty-text/allow-lister";
 import guid from "pretty-text/guid";
 import { sanitize } from "pretty-text/sanitizer";
+import { getCurrentEnv, withEnv } from "./cook-env.js";
 import { TextPostProcessRuler } from "./features/text-post-process.js";
 
 // note, this will mutate options due to the way the API is designed
@@ -24,6 +25,7 @@ export default function makeEngine(
   engine.linkify.tlds(tlds.split("|"));
   engine.linkify.set({ fuzzyLink: true });
 
+  setupEnv(engine);
   setupUrlDecoding(engine);
   setupHoister(engine);
   setupImageAndPlayableMediaRenderer(engine);
@@ -70,20 +72,15 @@ export default function makeEngine(
   }
 }
 
-export function cook(raw, options) {
+export function cook(raw, options, env) {
   // we still have to hoist html_raw nodes so they bypass the allowlister
   // this is the case for oneboxes and also certain plugins that require
   // raw HTML rendering within markdown bbcode rules
-  options.discourse.hoisted ??= {};
-
-  const rendered = options.engine.render(raw);
-  let cooked = options.discourse.sanitizer(rendered).trim();
-
-  // opts.discourse.hoisted guid keys will be deleted within here to
-  // keep the object empty
-  cooked = unhoistForCooked(options.discourse.hoisted, cooked);
-
-  return cooked;
+  return withEnv(env, () => {
+    const rendered = options.engine.render(raw, env);
+    const cooked = options.discourse.sanitizer(rendered).trim();
+    return unhoistForCooked(env.discourse.hoisted, cooked);
+  });
 }
 
 function makeMarkdownIt(markdownItOptions, markdownItRules) {
@@ -95,6 +92,13 @@ function makeMarkdownIt(markdownItOptions, markdownItRules) {
   }
 }
 
+// Covers rules that call `md.render(text)` without passing their env
+function setupEnv(engine) {
+  engine.core.ruler.before("normalize", "discourse_env", (state) => {
+    state.env.discourse ??= getCurrentEnv().discourse;
+  });
+}
+
 function setupUrlDecoding(engine) {
   // this fixed a subtle issue where %20 is decoded as space in
   // automatic urls
@@ -104,11 +108,11 @@ function setupUrlDecoding(engine) {
 // hoists html_raw tokens out of the render flow and replaces them
 // with a GUID. this GUID is then replaced with the final raw HTML
 // content in unhoistForCooked
-function renderHoisted(tokens, idx, options) {
+function renderHoisted(tokens, idx, options, env) {
   const content = tokens[idx].content;
   if (content && content.length > 0) {
     let id = guid();
-    options.discourse.hoisted[id] = content;
+    env.discourse.hoisted[id] = content;
     return id;
   } else {
     return "";

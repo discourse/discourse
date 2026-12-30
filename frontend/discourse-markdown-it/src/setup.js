@@ -1,11 +1,16 @@
 import { applyReplacements, textReplace } from "pretty-text/text-replace";
 import { cloneJSON } from "discourse/lib/object";
+import {
+  addDeprecatedPostOptions,
+  getCurrentEnv,
+  withEnv,
+} from "./cook-env.js";
 import makeEngine, { cook } from "./engine.js";
 
 // note, this will mutate options due to the way the API is designed
 // may need a refactor
 export default function setupIt(features, options, siteSettings, state) {
-  Setup.run(features, options, siteSettings, state);
+  withEnv(undefined, () => Setup.run(features, options, siteSettings, state));
 }
 
 class Setup {
@@ -49,6 +54,7 @@ class Setup {
 
   constructor(options) {
     options.markdownIt = true;
+    addDeprecatedPostOptions(options);
 
     this.#options = options;
 
@@ -144,6 +150,8 @@ class Setup {
       delete options[key];
     }
 
+    addDeprecatedPostOptions(discourse);
+
     discourse.helpers = { textReplace, applyReplacements };
 
     discourse.limitedSiteSettings = {
@@ -212,6 +220,7 @@ class Setup {
       ...defaultOptions.discourse,
       features,
     };
+    addDeprecatedPostOptions(options.discourse);
 
     this.#enableMarkdownFeatures({
       features,
@@ -232,11 +241,17 @@ class Setup {
       makeEngine(options, markdownItOptions, markdownItRules);
     }
 
-    return function customCookFunction(raw) {
+    return function customCookFunction(raw, env = getCurrentEnv()) {
       if (!options.setup) {
-        makeEngine(options, markdownItOptions, markdownItRules);
+        withEnv(undefined, () =>
+          makeEngine(options, markdownItOptions, markdownItRules)
+        );
       }
-      return cook(raw, options);
+
+      // Everything else in env, such as link references, belongs to the outer cook
+      return cook(raw, options, {
+        discourse: { ...env.discourse, hoisted: {} },
+      });
     };
   }
 

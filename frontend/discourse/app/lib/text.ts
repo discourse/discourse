@@ -28,8 +28,19 @@ export interface AllowListOptions {
   features?: Record<string, boolean>;
 }
 
+/** The details of the post being cooked, which can differ for each cook. */
+export interface PostOptions {
+  topicId?: number;
+  postId?: number;
+  userId?: number;
+  hashtagUserIds?: number[];
+
+  /** Whether quotes always link to the quoted topic. */
+  forceQuoteLink?: boolean;
+}
+
 /** Options for the markdown engine, read by its `buildOptions`. */
-export type MarkdownOptions = Record<string, unknown>;
+export type MarkdownOptions = PostOptions & Record<string, unknown>;
 
 /** Options for rendering emoji, as `emojiOptions` builds them. */
 export interface EmojiOptions {
@@ -98,11 +109,14 @@ export async function cook(
  * without rebuilding the engine every time.
  *
  * @param options - The engine options.
- * @returns A function from markdown to HTML.
+ * @returns A function from markdown to HTML. Its second argument overrides the
+ *   post's details in `options` for that cook.
  */
 export async function generateCookFunction(
   options?: MarkdownOptions
-): Promise<(text: string | null | undefined) => string> {
+): Promise<
+  (text: string | null | undefined, postOptions?: PostOptions) => string
+> {
   return await withEngine("generateCookFunction", options);
 }
 

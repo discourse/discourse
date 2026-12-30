@@ -5,8 +5,8 @@ export default class MentionsParser {
     this.engine = engine;
   }
 
-  parse(markdown) {
-    const tokens = this.engine.parse(markdown);
+  parse(markdown, postOptions) {
+    const tokens = this.engine.parse(markdown, {}, postOptions);
     const mentions = this.#parse(tokens);
     return uniqueItemsFromArray(mentions);
   }
