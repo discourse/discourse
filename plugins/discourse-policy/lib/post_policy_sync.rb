@@ -2,6 +2,8 @@
 
 module DiscoursePolicy
   class PostPolicySync
+    EMBEDDED_CONTENT = "blockquote, .onebox, .chat-transcript"
+
     def self.call(doc:, post:)
       new(doc:, post:).call
     end
@@ -93,7 +95,7 @@ module DiscoursePolicy
     end
 
     def extract_policy_node
-      doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
+      doc.search(".policy").find { |node| node.ancestors(EMBEDDED_CONTENT).none? }
     end
 
     def resolve_editor

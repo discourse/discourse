@@ -216,7 +216,7 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
     }
 
     const usernameToken = state.push("html_inline", "", 0);
-    usernameToken.content = displayName;
+    usernameToken.content = escape(displayName);
 
     state.push("div_chat_transcript_username_close", "div", -1);
     // end: username
@@ -334,7 +334,7 @@ const createChatTranscriptRule = (getCookFunction, getDepth) => ({
         reactToken.attrs = [["class", "chat-transcript-reaction"]];
         const emojiToken = state.push("html_inline", "", 0);
         if (!emojiHtmlCache[emoji]) {
-          emojiHtmlCache[emoji] = performEmojiUnescape(`:${emoji}:`, {
+          emojiHtmlCache[emoji] = performEmojiUnescape(`:${escape(emoji)}:`, {
             getURL: options.getURL,
             emojiSet: options.emojiSet,
             emojiCDNUrl: options.emojiCDNUrl,

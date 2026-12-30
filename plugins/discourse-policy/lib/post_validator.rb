@@ -36,7 +36,7 @@ module DiscoursePolicy
       Nokogiri::HTML5
         .fragment(cooked)
         .css("div.policy")
-        .reject { |p| p.ancestors("blockquote").any? }
+        .reject { |p| p.ancestors(PostPolicySync::EMBEDDED_CONTENT).any? }
         .map(&:to_html)
     end
 

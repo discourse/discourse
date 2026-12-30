@@ -85,6 +85,19 @@ RSpec.describe PrettyText do
     expect(cooked).to include("summary")
   end
 
+  it "renders usernames and reactions as plain text" do
+    cooked = PrettyText.cook <<~MD
+    [chat quote="<b>jan</b>;274;2023-12-06T04:15:00Z" reactions="<b>tea</b>:kai"]
+    message
+    [/chat]
+    MD
+
+    doc = Nokogiri::HTML5.fragment(cooked)
+
+    expect(doc.at_css(".chat-transcript-username").text.strip).to eq("<b>jan</b>")
+    expect(doc.at_css(".chat-transcript-reaction").text.strip).to eq(":<b>tea</b>: 1")
+  end
+
   it "renders channel names and thread titles as plain text" do
     cooked = PrettyText.cook <<~MD
     [chat quote="jan;274;2023-12-06T04:15:00Z" channel="<b>Tea</b> :heart:" channelId="2" multiQuote="true" threadId="140" threadTitle="<b>Oolong</b> :heart:"]

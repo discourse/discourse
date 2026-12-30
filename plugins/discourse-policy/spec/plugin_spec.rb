@@ -93,6 +93,20 @@ describe DiscoursePolicy do
       end
     end
 
+    it "does not persist a policy inside embedded content" do
+      post = create_post(user: moderator)
+      policy = "<div class='policy' data-group='#{group.name}'>Text</div>"
+
+      honored =
+        %w[onebox chat-transcript].select do |embed|
+          doc = Nokogiri::HTML5.fragment("<div class='#{embed}'>#{policy}</div>")
+          DiscoursePolicy::PostPolicySync.call(doc:, post:)
+          PostPolicy.exists?(post:)
+        end
+
+      expect(honored).to be_empty
+    end
+
     it "does not persist a policy in a post by the system user" do
       post = create_post(user: Discourse.system_user, raw: <<~MD)
         [policy group=#{group.name}]
