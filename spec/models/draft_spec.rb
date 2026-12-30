@@ -463,6 +463,24 @@ RSpec.describe Draft do
       expect(Draft.discarded.where(user: user, draft_key: key)).to exist
     end
 
+    it "rejects a permanent clear interrupted by a discard and restore" do
+      sequence = Draft.set(user, key, 0, content)
+      interrupted = false
+      allow(Draft).to receive(:transaction).and_wrap_original do |original, *args, **kwargs, &block|
+        unless interrupted
+          interrupted = true
+          discard(user, key)
+          Draft.discarded.find_by!(user:, draft_key: key).restore!
+        end
+        original.call(*args, **kwargs, &block)
+      end
+
+      expect { Draft.clear(user, key, sequence, permanent: true) }.to raise_error(
+        Draft::OutOfSequence,
+      )
+      expect(Draft.get(user, key, sequence + 1)).to eq(content)
+    end
+
     it "rejects a save into a draft discarded after the save read it" do
       sequence = Draft.set(user, key, 0, content)
 

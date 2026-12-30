@@ -164,8 +164,10 @@ RSpec.describe NewPostManager do
         topic.user.trust_level = 0
       end
 
-      it "advances the draft so it is not kept as discarded" do
+      it "preserves a newer draft when an older version is queued" do
         Draft.set(user, topic.draft_key, 0, { reply: "this is new post content" }.to_json)
+        newer = { reply: "unsubmitted edits from another tab" }.to_json
+        sequence = Draft.set(user, topic.draft_key, 0, newer)
         manager =
           NewPostManager.new(
             user,
@@ -178,8 +180,10 @@ RSpec.describe NewPostManager do
         result = NewPostManager.default_handler(manager)
 
         expect(result.action).to eq(:enqueued)
-        expect(DraftSequence.current(user, topic.draft_key)).to eq(1)
-        expect(Draft.where(user: user)).to be_empty
+        expect { Draft.clear(user, topic.draft_key, 0, permanent: true) }.to raise_error(
+          Draft::OutOfSequence,
+        )
+        expect(Draft.get(user, topic.draft_key, sequence)).to eq(newer)
       end
     end
 

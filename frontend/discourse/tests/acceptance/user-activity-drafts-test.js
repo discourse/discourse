@@ -121,6 +121,26 @@ acceptance("User Activity / Drafts - discarded", function (needs) {
     assert.dom("#reply-control .d-editor-input").hasValue("Long content");
   });
 
+  test("cancelling a restore keeps the current edits and the discarded draft", async function (assert) {
+    await visit("/u/eviltrout/activity/drafts/discarded");
+    const composer = this.owner.lookup("service:composer");
+    await composer.open({
+      action: "createTopic",
+      draftKey: "new_topic_2",
+      draftSequence: 0,
+    });
+    composer.model.set("reply", "Work in progress");
+
+    await click(".restore-draft");
+    await click(".discard-draft-modal__cancel-btn");
+
+    assert.false(restored, "the restore request was not sent");
+    assert.dom(".restore-draft").exists("the discarded draft is still listed");
+    assert
+      .dom("#reply-control .d-editor-input")
+      .hasValue("Work in progress", "the current edits survive");
+  });
+
   test("deletes a discarded draft permanently after confirmation", async function (assert) {
     await visit("/u/eviltrout/activity/drafts/discarded");
     await click(".user-stream-item .remove-draft");

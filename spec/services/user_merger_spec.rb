@@ -238,6 +238,21 @@ RSpec.describe UserMerger do
       expect(current_target_user_draft(key)).to be_nil
     end
 
+    it "merges users who reused a draft key before the full index was dropped" do
+      DB.exec(
+        "CREATE UNIQUE INDEX index_drafts_on_user_id_and_draft_key ON drafts (user_id, draft_key)",
+      )
+      key = Draft::NEW_TOPIC
+      create_draft(source_user, key, { reply: "discarded" }.to_json)
+      Draft.clear(source_user, key, DraftSequence.current(source_user, key))
+      content = { reply: "still editing" }.to_json
+      create_draft(target_user, key, content)
+
+      merge_users!
+
+      expect(current_target_user_draft(key)).to eq(content)
+    end
+
     it "moves discarded drafts even when the target has a draft with the same key" do
       key = "#{Draft::EXISTING_TOPIC}23"
       create_draft(source_user, key, { reply: "discarded by alice1" }.to_json)

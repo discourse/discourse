@@ -177,29 +177,12 @@ class DraftsController < ApplicationController
 
     user = fetch_target_user
 
-    # Validate all sequences first (fail fast)
-    sequence_errors = []
-    draft_keys.each do |draft_key|
-      current_sequence = DraftSequence.current(user, draft_key)
-      provided_sequence = sequences[draft_key].to_i
-      sequence_errors << draft_key if provided_sequence != current_sequence
-    rescue StandardError
-      # If we can't get sequence for some reason, skip validation for this draft
-      # This maintains the same lenient behavior as the single delete
-    end
-
-    if sequence_errors.any?
-      render json:
-               failed_json.merge(
-                 errors: "Draft sequence conflict for keys: #{sequence_errors.join(", ")}",
-               ),
-             status: :conflict
-      return
-    end
-
+    expected_sequences = draft_keys.to_h { |key| [key, sequences[key].to_i] }
     deleted_count =
       begin
-        Draft.discard!(user.id, draft_keys, permanent: user != current_user)
+        Draft.discard!(user.id, expected_sequences, permanent: user != current_user)
+      rescue Draft::OutOfSequence => error
+        return render json: failed_json.merge(errors: error.message), status: :conflict
       rescue StandardError
         return render json: failed_json, status: :internal_server_error
       end

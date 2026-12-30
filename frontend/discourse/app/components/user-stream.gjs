@@ -109,6 +109,13 @@ export default class UserStreamComponent extends Component {
   async resumeDraft(item) {
     let draftData;
     if (item.discarded) {
+      if (
+        this.composer.model?.anyDirty &&
+        !(await this.composer.cancelComposer())
+      ) {
+        return;
+      }
+
       try {
         draftData = await Draft.restoreDiscarded(item.id);
       } catch (error) {

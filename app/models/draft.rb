@@ -174,37 +174,46 @@ class Draft < ActiveRecord::Base
       raise StandardError.new("user not present")
     end
 
-    current_sequence = DraftSequence.current(user, key)
-
-    # bad caller is a reason to complain
-    raise Draft::OutOfSequence.new("bad draft sequence") if sequence != current_sequence
-
-    # corrupt data is not a reason not to leave data
-    discard!(user.id, key, permanent: permanent)
+    discard!(user.id, { key => sequence }, permanent: permanent)
   end
 
-  # Discarded drafts are kept for `discarded_drafts_retention_days` so users can restore them,
-  # unless the caller knows the content was posted and nothing is lost.
-  def self.discard!(user_id, draft_keys, permanent: false)
-    drafts = Draft.live.where(user_id: user_id, draft_key: draft_keys).to_a
-    return 0 if drafts.empty?
+  def self.discard!(user_id, sequences, permanent: false)
+    deleted_count =
+      Draft.transaction do
+        # Lock before checking the counters so a restore cannot replace a validated draft.
+        drafts = Draft.live.where(user_id: user_id, draft_key: sequences.keys).order(:id).lock.to_a
+        current =
+          DraftSequence
+            .where(user_id: user_id, draft_key: sequences.keys)
+            .pluck(:draft_key, :sequence)
+            .to_h
+        conflicts = sequences.keys.select { |key| sequences[key] != current.fetch(key, 0) }
+        if conflicts.any?
+          raise OutOfSequence, "Draft sequence conflict for keys: #{conflicts.join(", ")}"
+        end
+        next 0 if drafts.empty?
 
-    recoverable, disposable = permanent ? [[], drafts] : drafts.partition(&:recoverable?)
+        # Until the post-deploy migration drops the full index, discarded keys still collide.
+        permanent ||=
+          DB.query_single(
+            "SELECT to_regclass('index_drafts_on_user_id_and_draft_key') IS NOT NULL",
+          ).first
+        recoverable, disposable = permanent ? [[], drafts] : drafts.partition(&:recoverable?)
 
-    Draft.transaction do
-      Draft.live.where(id: recoverable.map(&:id)).update_all(deleted_at: Time.zone.now)
-      # a concurrent discard may have made one of these restorable since it was loaded
-      if disposable.any?
-        deleted_ids = DB.query_single(<<~SQL, ids: disposable.map(&:id))
-          DELETE FROM drafts WHERE id IN (:ids) AND deleted_at IS NULL RETURNING id
-        SQL
-        UploadReference.where(target_type: "Draft", target_id: deleted_ids).delete_all
+        if recoverable.any?
+          Draft.where(id: recoverable.map(&:id)).update_all(deleted_at: Time.zone.now)
+          evict_excess_discarded!(user_id)
+        end
+        if disposable.any?
+          ids = disposable.map(&:id)
+          Draft.where(id: ids).delete_all
+          UploadReference.where(target_type: "Draft", target_id: ids).delete_all
+        end
+
+        drafts.size
       end
-      evict_excess_discarded!(user_id) if recoverable.any?
-    end
-
-    UserStat.update_draft_count(user_id)
-    drafts.size
+    UserStat.update_draft_count(user_id) if deleted_count > 0
+    deleted_count
   end
 
   def self.purge_discarded!
