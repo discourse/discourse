@@ -8591,6 +8591,7 @@ en:
         home:
           title: "Home"
           attention: "Requires your attention"
+          high_priority: "High priority:"
           recent: "Recent visits"
           show_all: "Show all"
           more_problems:

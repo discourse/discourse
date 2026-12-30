@@ -245,12 +245,16 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(texts(PROBLEMS), [
+    assert.deepEqual(texts(`${PROBLEMS} .admin-home__problem`), [
       "Problem 3",
       "Problem 1",
       "See the logs & fix",
     ]);
     assert.dom(PROBLEMS).hasClass("--high");
+    assert
+      .dom(`${PROBLEMS} .sr-only`)
+      .exists({ count: 1 }, "only the important one is announced as such")
+      .hasText(i18n("admin.new_navigation.home.high_priority"));
     assert
       .dom("[data-group='attention'] .--more")
       .hasText(i18n("admin.new_navigation.home.more_problems", { count: 2 }));

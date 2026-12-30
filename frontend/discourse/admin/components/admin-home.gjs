@@ -144,6 +144,11 @@ export default class AdminHome extends Component {
                       href={{this.problemsUrl}}
                     >
                       {{dIcon "triangle-exclamation"}}
+                      {{#if problem.high}}
+                        <span class="sr-only">{{i18n
+                            "admin.new_navigation.home.high_priority"
+                          }}</span>
+                      {{/if}}
                       <span
                         class="admin-home__problem"
                         title={{problem.text}}
