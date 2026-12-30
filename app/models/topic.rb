@@ -2379,6 +2379,13 @@ class Topic < ActiveRecord::Base
     MessageBus.audience(:group, any_of: group_ids)
   end
 
+  def secure_audience_publish_messages
+    Discourse.deprecate(
+      "`Topic#secure_audience_publish_messages` is deprecated, pass `to: topic.audience` to `MessageBus.publish` instead.",
+    )
+    { to: audience }
+  end
+
   def self.publish_stats_to_clients!(topic_id, type, opts = {})
     topic = Topic.find_by(id: topic_id)
     return if topic.blank?
