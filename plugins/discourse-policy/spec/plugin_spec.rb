@@ -79,28 +79,90 @@ describe DiscoursePolicy do
     end
 
     context "with a policy in the post" do
+      fab!(:topic) { Fabricate(:post).topic }
+
       let(:policy_raw) { <<~MD }
           [policy group=#{group.name}]
           Text
           [/policy]
         MD
 
-      it "ignores a policy in text nobody submitted" do
-        post = create_post(user: moderator, raw: policy_raw)
+      it "ignores a policy nobody submitted, even after an edit changes how it is written and rendered" do
+        post = create_post(user: moderator, raw: <<~MD)
+          [policy group=#{group.name}]
+          ## Rules
+          [/policy]
+        MD
 
-        post.revise(moderator, { raw: "#{policy_raw}\nExtra line" }, user_submitted: true)
+        post.revise(moderator, { raw: <<~MD }, user_submitted: true)
+          ## About
+
+          [policy group="#{group.name}" version="1"]
+          ## Rules
+          [/policy]
+        MD
 
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
-      it "ignores a policy that becomes the first one when another is removed" do
-        first_policy = policy_raw.sub("Text", "First")
-        post =
-          create_post(user: moderator, raw: "#{first_policy}\n#{policy_raw}", user_submitted: true)
+      it "ignores a policy hidden in an HTML comment" do
+        post = create_post(user: moderator, user_submitted: true, raw: <<~MD)
+          <!--
+          [policy group=#{Fabricate(:group).name}]
+          Text
+          [/policy]
+          -->
 
-        expect { post.revise(moderator, { raw: policy_raw }, user_submitted: true) }.to change {
-          PostPolicy.exists?(post: post)
-        }.from(true).to(false)
+          #{policy_raw}
+        MD
+
+        expect(post.post_policy.groups).to contain_exactly(group)
+      end
+
+      it "clears the policy when a rewrite nobody submitted names another group" do
+        post = create_post(user: moderator, raw: policy_raw, user_submitted: true)
+
+        post.revise(
+          moderator,
+          { raw: policy_raw.sub(group.name, Fabricate(:group).name) },
+          skip_validations: true,
+        )
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "clears renewal and reminder settings removed from the policy" do
+        raw = policy_raw.sub("]", " renew=monthly reminder=weekly]")
+        post = create_post(user: moderator, raw:, user_submitted: true)
+
+        post.revise(moderator, { raw: policy_raw }, user_submitted: true)
+
+        expect(post.reload.post_policy).to have_attributes(renew_interval: nil, reminder: nil)
+      end
+
+      it "keeps the policy when its post is merged into a later reply" do
+        post = create_post(user: moderator, topic:, raw: policy_raw, user_submitted: true)
+        reply = create_post(user: moderator, topic:)
+
+        PostMerger.new(moderator, [post, reply]).merge
+
+        expect(reply.reload.post_policy.groups).to contain_exactly(group)
+      end
+
+      it "clears the policy when a post with an ignored policy is merged above it" do
+        ignored = create_post(user: moderator, topic:, raw: policy_raw)
+        post =
+          create_post(
+            user: moderator,
+            topic:,
+            raw: policy_raw,
+            user_submitted: true,
+            skip_validations: true,
+          )
+
+        PostMerger.new(moderator, [ignored, post]).merge
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
       it "ignores a new policy submitted with a quote or chat transcript" do
@@ -124,6 +186,18 @@ describe DiscoursePolicy do
         )
 
         expect(PostPolicy.exists?(post: post)).to eq(true)
+      end
+
+      it "applies a removed group grant in a post with a quote" do
+        target_group = Fabricate(:group)
+        target_group.add_owner(moderator)
+        raw = "[quote]\nText\n[/quote]\n\n#{policy_raw}"
+        granting_policy = policy_raw.sub("]", " add-users-to-group=#{target_group.name}]")
+        post = create_post(user: moderator, raw: granting_policy, user_submitted: true)
+
+        post.revise(moderator, { raw: }, user_submitted: true)
+
+        expect(post.reload.post_policy).to have_attributes(add_users_to_group: nil, groups: [group])
       end
 
       it "ignores a policy written as HTML" do
@@ -357,14 +431,7 @@ describe DiscoursePolicy do
           user_submitted: true,
         )
 
-        policy_post.reload
-        expect(policy_post.post_policy.groups).to contain_exactly(group)
-        expect(policy_post.post_policy.version).to be_nil
-
-        policy_node = Nokogiri::HTML5.fragment(policy_post.cooked).at_css(".policy")
-        expect(policy_node["data-groups"]).to eq(group.name)
-        expect(policy_node["data-group"]).to be_nil
-        expect(policy_node["data-version"]).to eq("1")
+        expect(policy_post.reload.post_policy).to be_nil
       end
     end
   end

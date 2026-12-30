@@ -19,30 +19,34 @@ module DiscoursePolicy
 
     def reconcile(doc)
       policy_node = PolicyMarkup.policy_nodes(doc).first
-      return clear_policy if !eligible_post? || policy_node.blank? || post.post_policy.blank?
+      post_policy = post.post_policy
+      return clear_policy if !eligible_post? || policy_node.blank? || post_policy.blank?
 
-      sync_policy_node_attributes(policy_node:, post_policy: post.post_policy)
+      group_ids = extract_group_ids(policy_node)
+      return clear_policy if group_ids.empty? || (group_ids - post_policy.group_ids).any?
+
+      post_policy.post_policy_groups.where.not(group_id: group_ids).destroy_all
+      if post_policy.add_users_to_group != find_target_group(policy_node)&.id
+        post_policy.add_users_to_group = nil
+      end
+      post_policy.private ||= policy_node["data-private"] == "true"
+      apply_version(post_policy:, policy_node:)
+      post_policy.save!
     end
 
     def call(previous_raw)
       return clear_policy unless eligible_post?
-      return if PolicyMarkup.quotes_others?(post.raw)
 
       editor = post.acting_user
       return if !allowed_user?(editor)
 
-      policy_node = PolicyMarkup.submitted_policies(post.raw).first
-      return clear_policy if policy_node.blank?
-
-      previous_policies = PolicyMarkup.submitted_policies(previous_raw).map(&:to_html)
-      return if policy_node.to_html == previous_policies.first
-      return clear_policy if previous_policies.include?(policy_node.to_html)
-
-      existing_policy = post.post_policy
+      policy_node = PolicyMarkup.submitted_policy(post.raw)
+      return if policy_node.blank?
 
       new_group_ids = extract_group_ids(policy_node)
       return clear_policy if new_group_ids.empty?
 
+      existing_policy = post.post_policy
       existing_ids = existing_policy ? existing_policy.post_policy_groups.pluck(:group_id) : []
       add_to_group = find_target_group(policy_node)
       author_can_manage_target = can_manage_group?(post.user, add_to_group)
@@ -52,13 +56,18 @@ module DiscoursePolicy
       grant_changed =
         existing_policy.nil? || desired_add_users_to_group != existing_policy.add_users_to_group ||
           new_group_ids.sort != existing_ids.sort
+      grant_widened =
+        (new_group_ids - existing_ids).any? ||
+          [nil, existing_policy&.add_users_to_group].exclude?(desired_add_users_to_group)
 
       return if grant_changed && author_can_manage_target && !editor_can_manage_target
+      return if grant_widened && !new_text?(policy_node, previous_raw)
 
       post_policy = existing_policy || post.build_post_policy
       new_relations = build_group_relations(post_policy:, new_group_ids:, existing_ids:)
       apply_renew(post_policy:, policy_node:)
-      group_removal = apply_version(post_policy:, policy_node:, editor:)
+      group_removal = users_to_remove(post_policy:, policy_node:, editor:)
+      apply_version(post_policy:, policy_node:)
       apply_reminder(post_policy:, policy_node:)
       post_policy.private = policy_node["data-private"] == "true"
       post_policy.add_users_to_group =
@@ -97,11 +106,19 @@ module DiscoursePolicy
       user.present? && group.present? && user.guardian.can_edit_group?(group)
     end
 
+    def new_text?(policy_node, previous_raw)
+      group_names = [*extract_group_names(policy_node), policy_node["data-add-users-to-group"]]
+
+      !PolicyMarkup.quotes_others?(post.raw) &&
+        !PolicyMarkup.mentions_policy_for?(previous_raw, group_names.compact_blank)
+    end
+
+    def extract_group_names(policy_node)
+      [policy_node["data-group"], *policy_node["data-groups"]&.split(",")].compact
+    end
+
     def extract_group_ids(policy_node)
-      group_names = []
-      group_names << policy_node["data-group"] if policy_node["data-group"]
-      group_names.concat(policy_node["data-groups"].split(",")) if policy_node["data-groups"]
-      Group.where(name: group_names).pluck(:id)
+      Group.where(name: extract_group_names(policy_node)).pluck(:id)
     end
 
     def find_target_group(policy_node)
@@ -147,66 +164,34 @@ module DiscoursePolicy
         end
       else
         post_policy.renew_days = nil
+        post_policy.renew_interval = nil
         post_policy.renew_start = nil
         post_policy.next_renew_at = nil
       end
     end
 
-    def apply_version(post_policy:, policy_node:, editor:)
-      version = policy_node["data-version"]
-      return if version.blank?
+    def version_changed?(post_policy:, policy_node:)
+      policy_node["data-version"].present? &&
+        policy_node["data-version"] != (post_policy.version || "1")
+    end
 
-      old_version = post_policy.version || "1"
-      return if version == old_version
+    def apply_version(post_policy:, policy_node:)
+      return if !version_changed?(post_policy:, policy_node:)
 
-      existing_target_group = post_policy.add_users_group
-      removal =
-        if existing_target_group.present? &&
-             (editor == post.user || can_manage_group?(editor, existing_target_group))
-          [existing_target_group, post_policy.accepted_policy_users.pluck(:user_id)]
-        end
+      post_policy.version = policy_node["data-version"]
+    end
 
-      post_policy.version = version
-      removal
+    def users_to_remove(post_policy:, policy_node:, editor:)
+      target_group = post_policy.add_users_group
+      return if target_group.blank? || !version_changed?(post_policy:, policy_node:)
+      return if editor != post.user && !can_manage_group?(editor, target_group)
+
+      [target_group, post_policy.accepted_policy_users.pluck(:user_id)]
     end
 
     def apply_reminder(post_policy:, policy_node:)
-      reminder = policy_node["data-reminder"]
-      return if reminder.blank?
-
-      post_policy.reminder = reminder
-      post_policy.last_reminded_at ||= Time.zone.now
-    end
-
-    def sync_policy_node_attributes(policy_node:, post_policy:)
-      policy_node.remove_attribute("data-group")
-      set_or_delete_attr(
-        policy_node,
-        "data-groups",
-        post_policy.groups.order(:id).pluck(:name).join(","),
-      )
-      set_or_delete_attr(policy_node, "data-version", post_policy.version || "1")
-      set_or_delete_attr(
-        policy_node,
-        "data-renew",
-        post_policy.renew_days&.to_s || post_policy.renew_interval,
-      )
-      set_or_delete_attr(
-        policy_node,
-        "data-renew-start",
-        post_policy.renew_start&.strftime("%Y-%m-%d"),
-      )
-      set_or_delete_attr(policy_node, "data-reminder", post_policy.reminder)
-      set_or_delete_attr(policy_node, "data-private", post_policy.private? ? "true" : nil)
-      set_or_delete_attr(policy_node, "data-add-users-to-group", post_policy.add_users_group&.name)
-    end
-
-    def set_or_delete_attr(node, name, value)
-      if value.present?
-        node[name] = value
-      else
-        node.remove_attribute(name)
-      end
+      post_policy.reminder = policy_node["data-reminder"].presence
+      post_policy.last_reminded_at ||= Time.zone.now if post_policy.reminder
     end
 
     def clear_policy

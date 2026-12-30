@@ -385,6 +385,20 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
     expect(policy.reload.next_renew_at).to be_nil
   end
 
+  it "does not send reminders for a stored policy on a post that cannot have one" do
+    freeze_time
+    post = create_post(user_submitted: true, user: Fabricate(:admin), raw: <<~MD)
+      [policy group=#{group.name} reminder=weekly]
+      Text
+      [/policy]
+    MD
+    post.update_column(:via_email, true)
+
+    freeze_time 2.weeks.from_now
+
+    expect { job.execute }.not_to change { user1.notifications.count }
+  end
+
   it "skips reminders, renewals, and serialization for legacy wiki policies" do
     freeze_time Time.utc(2026, 1, 1)
 

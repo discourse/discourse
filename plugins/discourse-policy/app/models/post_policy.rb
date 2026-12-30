@@ -55,6 +55,15 @@ class PostPolicy < ActiveRecord::Base
     Group.find_by(id: add_users_to_group)
   end
 
+  def copy_to(target_post)
+    transaction do
+      PostPolicy.where(post: target_post).destroy_all
+      dup.update!(post: target_post, groups: groups)
+      target_post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
+      target_post.save_custom_fields
+    end
+  end
+
   def accepted_policy_users
     policy_users.accepted.with_version(version)
   end

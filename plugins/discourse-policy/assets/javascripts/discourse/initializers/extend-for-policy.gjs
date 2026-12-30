@@ -58,7 +58,7 @@ function _buildPolicyAttributes(policy) {
 }
 
 function attachPolicy(cooked, helper) {
-  const policy = [...cooked.querySelectorAll(".policy")].find(
+  const policy = [...cooked.querySelectorAll("div.policy")].find(
     (element) => !element.closest(EMBEDDED_CONTENT)
   );
 

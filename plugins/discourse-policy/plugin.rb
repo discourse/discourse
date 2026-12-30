@@ -76,12 +76,24 @@ after_initialize do
   on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.reconcile(doc:, post:) }
 
   on(:post_moved) do |new_post, _original_topic_id, old_post|
-    next if new_post.id == old_post.id || old_post.wiki? || old_post.post_policy.blank?
+    next if old_post.blank? || new_post.id == old_post.id
+    next if old_post.wiki? || !old_post.supports_policy?
 
-    policy = old_post.post_policy.dup
-    policy.update!(post: new_post, groups: old_post.post_policy.groups)
-    new_post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
-    new_post.save_custom_fields
+    old_post.post_policy&.copy_to(new_post)
+  end
+
+  on(:posts_merged) do |post, merged_posts|
+    source =
+      merged_posts.find do |merged|
+        DiscoursePolicy::PolicyMarkup.rendered_policies(merged.raw).any?
+      end
+    next if source.blank? || post.wiki?
+
+    if source.post_policy && source.supports_policy?
+      source.post_policy.copy_to(post)
+    else
+      PostPolicy.where(post:).destroy_all
+    end
   end
 
   add_to_serializer(:current_user, :can_create_policy) do
@@ -101,6 +113,7 @@ after_initialize do
       FROM post_policies pp
       JOIN post_policy_groups pg on pg.post_policy_id = pp.id
       JOIN posts p ON p.id = pp.post_id AND p.deleted_at is null AND NOT p.wiki
+        AND p.user_id > 0 AND NOT p.via_email AND COALESCE(p.action_code, '') = ''
       JOIN topics t ON t.id = p.topic_id AND t.deleted_at is null
       JOIN group_users gu ON gu.group_id = pg.group_id
       LEFT JOIN policy_users pu ON
