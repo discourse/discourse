@@ -13,6 +13,14 @@ module DiscoursePolicy
       new(post).reconcile(doc)
     end
 
+    def self.copy(from:, to:)
+      if from.post_policy && [from, to].all? { |post| !post.wiki? && post.supports_policy? }
+        from.post_policy.copy_to(to)
+      else
+        clear(to)
+      end
+    end
+
     def self.clear(post)
       new(post).clear
     end
@@ -22,20 +30,10 @@ module DiscoursePolicy
     end
 
     def reconcile(doc)
-      policy_node = PolicyMarkup.policy_nodes(doc).first
-      post_policy = post.post_policy
-      return clear if !eligible_post? || policy_node.blank? || post_policy.blank?
-
-      group_ids = post_policy.group_ids & extract_group_ids(policy_node)
-      return clear if group_ids.empty?
-
-      post_policy.post_policy_groups.where.not(group_id: group_ids).destroy_all
-      if post_policy.add_users_to_group != find_target_group(policy_node)&.id
-        post_policy.add_users_to_group = nil
+      Post.transaction do
+        current_raw = Post.with_deleted.lock.where(id: post.id).pick(:raw)
+        apply_rendered_policy(doc) if current_raw == post.raw
       end
-      post_policy.private ||= policy_node["data-private"] == "true"
-      apply_version(post_policy:, policy_node:)
-      post_policy.save!
     end
 
     def call(previous_raw)
@@ -45,19 +43,17 @@ module DiscoursePolicy
       return if !allowed_user?(editor)
 
       policy_node = PolicyMarkup.submitted_policy(post.raw)
-      return if policy_node.blank?
+      if policy_node.blank?
+        clear if PolicyMarkup.submitted_policy(previous_raw)
+        return
+      end
 
       existing_policy = post.post_policy
       existing_ids = existing_policy ? existing_policy.post_policy_groups.pluck(:group_id) : []
       new_group_ids = extract_group_ids(policy_node)
       add_to_group = find_target_group(policy_node)
 
-      added_group_names = Group.where(id: new_group_ids - existing_ids).pluck(:name)
-      if add_to_group && add_to_group.id != existing_policy&.add_users_to_group
-        added_group_names << add_to_group.name
-      end
-
-      if !new_text?(added_group_names, previous_raw)
+      if !can_add_groups?(previous_raw)
         new_group_ids &= existing_ids
         add_to_group = nil if add_to_group&.id != existing_policy&.add_users_to_group
       end
@@ -119,6 +115,23 @@ module DiscoursePolicy
       allowed_user?(post&.user) && post.supports_policy? && !post.wiki?
     end
 
+    def apply_rendered_policy(doc)
+      policy_node = PolicyMarkup.policy_nodes(doc).first
+      post_policy = post.post_policy
+      return clear if !eligible_post? || policy_node.blank? || post_policy.blank?
+
+      group_ids = post_policy.group_ids & extract_group_ids(policy_node)
+      return clear if group_ids.empty?
+
+      post_policy.post_policy_groups.where.not(group_id: group_ids).destroy_all
+      if post_policy.add_users_to_group != find_target_group(policy_node)&.id
+        post_policy.add_users_to_group = nil
+      end
+      post_policy.private ||= policy_node["data-private"] == "true"
+      apply_version(post_policy:, policy_node:)
+      post_policy.save!
+    end
+
     def allowed_user?(user)
       user&.in_any_groups?(SiteSetting.create_policy_allowed_groups_map)
     end
@@ -127,9 +140,25 @@ module DiscoursePolicy
       user.present? && group.present? && user.guardian.can_edit_group?(group)
     end
 
-    def new_text?(added_group_names, previous_raw)
-      !PolicyMarkup.quotes_others?(post.raw) &&
-        !PolicyMarkup.mentions_policy_for?(previous_raw, added_group_names)
+    def can_add_groups?(previous_raw)
+      return false if PolicyMarkup.quotes_others?(post.raw)
+
+      case PolicyMarkup.tag_count(previous_raw)
+      when 0
+        true
+      when 1
+        grants_only_stored_groups?(PolicyMarkup.submitted_policy(previous_raw))
+      else
+        false
+      end
+    end
+
+    def grants_only_stored_groups?(policy_node)
+      post_policy = post.post_policy
+      return false if policy_node.blank? || post_policy.blank?
+
+      (extract_group_ids(policy_node) - post_policy.group_ids).empty? &&
+        find_target_group(policy_node)&.id == post_policy.add_users_to_group
     end
 
     def extract_group_names(policy_node)

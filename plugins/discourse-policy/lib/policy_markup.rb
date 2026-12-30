@@ -4,7 +4,6 @@ module DiscoursePolicy
   module PolicyMarkup
     QUOTED_CONTENT = %r{\[/(?:quote|chat)\]}i
     EMBEDDED_CONTENT = "blockquote, .onebox, .chat-transcript"
-    ATTRIBUTE_SEPARATORS = /[[:space:]\uFEFF,=\[\]"'«»“”‘’„‚‹›]+/
 
     def self.quotes_others?(raw)
       raw.to_s.match?(QUOTED_CONTENT)
@@ -12,7 +11,8 @@ module DiscoursePolicy
 
     def self.submitted_policy(raw)
       marker = "tag#{SecureRandom.hex}"
-      policy = rendered_policies(raw.gsub(/\[policy(?=\s)/i) { |tag| "#{tag} #{marker}=1" }).first
+      policy =
+        rendered_policies(raw.to_s.gsub(/\[policy(?=\s)/i) { |tag| "#{tag} #{marker}=1" }).first
       policy if policy&.key?("data-#{marker}")
     end
 
@@ -26,13 +26,8 @@ module DiscoursePolicy
       doc.css("div.policy").select { |node| node.ancestors(EMBEDDED_CONTENT).none? }
     end
 
-    def self.mentions_policy_for?(raw, group_names)
-      raw.to_s.each_line.any? do |line|
-        text = CGI.unescapeHTML(line).scrub("").delete("\\").downcase
-        _, tag, attributes = text.partition("[policy")
-        tag.present? &&
-          (group_names.map(&:downcase) - attributes.split(ATTRIBUTE_SEPARATORS)).empty?
-      end
+    def self.tag_count(raw)
+      CGI.unescapeHTML(raw.to_s).scrub("").delete("\\").scan(/\[policy/i).size
     end
   end
 end

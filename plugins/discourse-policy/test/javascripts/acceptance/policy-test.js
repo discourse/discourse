@@ -173,7 +173,7 @@ acceptance("post", function (needs) {
       topic_id: topic.id,
       policy_can_accept: true,
       cooked: `<blockquote><div class="policy" data-group="everyone">Quoted</div></blockquote><div class="policy" data-groups="staff">Real</div>`,
-      raw: "> [policy group=everyone]\n> Quoted\n> [/policy]\n\n[policy groups=staff]\nReal\n[/policy]",
+      raw: "> [policy group=everyone]\n> Quoted\n> [/policy]\n\n[POLICY groups=staff tag-index=0]\nReal\n[/policy]",
     };
     topic.post_stream = { posts: [post], stream: [post.id] };
     pretender.get("/t/130.json", () => response(topic));

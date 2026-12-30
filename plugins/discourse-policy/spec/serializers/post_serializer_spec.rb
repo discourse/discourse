@@ -45,6 +45,16 @@ describe PostSerializer do
     expect(accepted.map { |u| u[:id] }).to contain_exactly(user1.id)
   end
 
+  it "omits policy attributes when the post is marked as having a policy it does not have" do
+    post = Fabricate(:post)
+    post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
+    post.save_custom_fields
+
+    json = PostSerializer.new(post, scope: user1.guardian, root: false).as_json
+
+    expect(json).not_to include(:policy_can_accept)
+  end
+
   it "works if group not found" do
     raw = <<~MD
      [policy group=#{group.name}]

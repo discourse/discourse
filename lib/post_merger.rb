@@ -38,7 +38,7 @@ class PostMerger
       .new(post, post.topic)
       .revise!(@user, changes) do
         posts.each { |p| PostDestroyer.new(@user, p).destroy }
-        DiscourseEvent.trigger(:posts_merged, post, posts)
+        DiscourseEvent.trigger(:posts_merged, post, posts) if post.errors.blank?
       end
   end
 

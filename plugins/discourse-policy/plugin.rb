@@ -77,9 +77,8 @@ after_initialize do
 
   on(:post_moved) do |new_post, _original_topic_id, old_post|
     next if old_post.blank? || new_post.id == old_post.id
-    next if old_post.wiki? || !old_post.supports_policy?
 
-    old_post.post_policy&.copy_to(new_post)
+    DiscoursePolicy::PostPolicySync.copy(from: old_post, to: new_post)
   end
 
   on(:posts_merged) do |post, merged_posts|
@@ -87,13 +86,7 @@ after_initialize do
       merged_posts.find do |merged|
         DiscoursePolicy::PolicyMarkup.rendered_policies(merged.raw).any?
       end
-    next if source.blank?
-
-    if source.post_policy && [source, post].all? { |p| !p.wiki? && p.supports_policy? }
-      source.post_policy.copy_to(post)
-    else
-      DiscoursePolicy::PostPolicySync.clear(post)
-    end
+    DiscoursePolicy::PostPolicySync.copy(from: source, to: post) if source
   end
 
   add_to_serializer(:current_user, :can_create_policy) do

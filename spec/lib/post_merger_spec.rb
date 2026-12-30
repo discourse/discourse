@@ -78,6 +78,17 @@ RSpec.describe PostMerger do
       expect(reply2.raw).to eq(merged_raw)
     end
 
+    it "does not report a merge that fails validation" do
+      reply1 = create_post(topic: topic, raw: "The first reply", user: user)
+      reply2 = create_post(topic: topic, raw: "The second reply", user: user)
+      Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "first")
+
+      events =
+        DiscourseEvent.track_events(:posts_merged) { PostMerger.new(admin, [reply1, reply2]).merge }
+
+      expect(events).to be_empty
+    end
+
     it "rejects merging posts from different topics" do
       another_post = create_post(user: post.user)
 

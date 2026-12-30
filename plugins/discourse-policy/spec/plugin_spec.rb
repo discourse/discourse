@@ -105,11 +105,56 @@ describe DiscoursePolicy do
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
-      it "ignores a policy nobody submitted when it also names an unknown group" do
-        raw = policy_raw.sub("group=#{group.name}", "groups=\"#{group.name}, unknown\"")
-        post = create_post(user: moderator, raw:)
+      it "ignores a policy written over one nobody submitted" do
+        post = create_post(user: moderator, raw: policy_raw)
+        raw = policy_raw.sub(group.name, Fabricate(:group).name)
 
-        post.revise(moderator, { raw: "#{raw}\nMore text" }, user_submitted: true)
+        post.revise(moderator, { raw: }, user_submitted: true)
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "creates a policy after an ignored one is deleted" do
+        post = create_post(user: moderator, raw: policy_raw)
+
+        post.revise(moderator, { raw: "Text without a policy" }, user_submitted: true)
+        post.revise(moderator, { raw: policy_raw }, user_submitted: true)
+
+        expect(post.reload.post_policy.groups).to contain_exactly(group)
+      end
+
+      it "adds groups to an existing policy" do
+        added_group = Fabricate(:group)
+        raw = policy_raw.sub("group=#{group.name}", "groups=#{group.name},#{added_group.name}")
+        post = create_post(user: moderator, raw: policy_raw, user_submitted: true)
+
+        post.revise(moderator, { raw: }, user_submitted: true)
+
+        expect(post.reload.post_policy.groups).to contain_exactly(group, added_group)
+      end
+
+      it "does not add groups to an existing policy when the post has another policy" do
+        added_group = Fabricate(:group)
+        raw = "#{policy_raw}\n#{policy_raw.sub(group.name, added_group.name)}"
+        post = create_post(user: moderator, raw:, user_submitted: true)
+
+        post.revise(
+          moderator,
+          { raw: raw.sub("group=#{group.name}", "groups=#{group.name},#{added_group.name}") },
+          user_submitted: true,
+        )
+
+        expect(post.reload.post_policy.groups).to contain_exactly(group)
+      end
+
+      it "clears the policy when its tag is replaced with HTML" do
+        post = create_post(user: moderator, raw: policy_raw, user_submitted: true)
+
+        post.revise(moderator, { raw: <<~HTML }, user_submitted: true)
+          <div class="policy" data-group="#{group.name}" data-version="2">
+          Text
+          </div>
+        HTML
 
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
@@ -148,6 +193,20 @@ describe DiscoursePolicy do
         post.rebake!
 
         expect(post.reload.post_policy.groups).to contain_exactly(group)
+      end
+
+      it "keeps a policy added while the previous text was still being processed" do
+        post = create_post(user: moderator)
+        stale_post = Post.find(post.id)
+        post.revise(moderator, { raw: policy_raw }, user_submitted: true)
+
+        DiscourseEvent.trigger(
+          :post_process_cooked,
+          Nokogiri::HTML5.fragment(stale_post.cooked),
+          stale_post,
+        )
+
+        expect(PostPolicy.exists?(post: post)).to eq(true)
       end
 
       it "clears renewal and reminder settings removed from the policy" do
@@ -281,6 +340,16 @@ describe DiscoursePolicy do
         new_topic = topic.move_posts(moderator, [post.id], title: "This is a brand new topic")
 
         expect(new_topic.first_post.post_policy.groups).to contain_exactly(group)
+      end
+
+      it "removes the policy when a wiki first post moves to a new topic" do
+        post = create_post(user: moderator, raw: policy_raw, user_submitted: true)
+        post.update_column(:wiki, true)
+
+        Jobs.run_later!
+        new_topic = post.topic.move_posts(moderator, [post.id], title: "This is a brand new topic")
+
+        expect(new_topic.first_post.custom_fields).not_to include(DiscoursePolicy::HAS_POLICY)
       end
     end
 

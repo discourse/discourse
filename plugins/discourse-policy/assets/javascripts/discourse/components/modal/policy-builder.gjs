@@ -137,7 +137,7 @@ export default class PolicyBuilder extends Component {
   }
 
   async replaceRaw(raw, data) {
-    const policyRegex = /\[policy\s(.*?)\]/g;
+    const policyRegex = /\[policy\s(.*?)\]/gi;
     const replaceTags = (callback) => {
       let index = 0;
       return raw.replace(policyRegex, (tag) => callback(tag, index++));
@@ -145,7 +145,7 @@ export default class PolicyBuilder extends Component {
 
     const template = document.createElement("template");
     template.innerHTML = await cook(
-      replaceTags((tag, index) => tag.replace(/\s/, ` tag-index=${index} `))
+      replaceTags((tag, index) => tag.replace(/\]$/, ` tag-index=${index}]`))
     );
     const tagIndex = findPolicyElement(template.content)?.dataset.tagIndex;
 
