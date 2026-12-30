@@ -29,13 +29,13 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_css(
       ".admin-feature-item[data-feature-id='summaries'] .admin-settings-form",
     )
-    expect(page).to have_css("[data-link-name='admin_ia_section_ai'].active")
+    expect(page).to have_css("[data-link-name='admin_ia_feature_summaries'].active")
 
     visit "/admin/features/search/ai-search"
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/search/edit")
     expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .admin-settings-form")
-    expect(page).to have_css("[data-link-name='admin_ia_section_members'].active")
+    expect(page).to have_css("[data-link-name='admin_ia_feature_search'].active")
     expect(page).to have_css(
       ".admin-feature-item__tab.active[data-tab-id='ai-search'] a[href$='/ai-features/search/edit']",
     )

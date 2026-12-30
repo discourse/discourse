@@ -290,6 +290,16 @@
     gap: var(--space-2);
   }
 
+  // Looks like an input, so it doesn't change color like a button.
+  .admin-home__search:is(:hover, :focus, :active) {
+    background: var(--secondary);
+    color: var(--primary-medium);
+
+    .d-icon {
+      color: var(--d-button-default-icon-color);
+    }
+  }
+
   .admin-home__shortcut {
     background: var(--secondary);
     border: 1px solid var(--content-border-color);

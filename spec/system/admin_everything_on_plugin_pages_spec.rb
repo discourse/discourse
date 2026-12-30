@@ -234,14 +234,17 @@ RSpec.describe "Plugin admin pages with everything on" do
   it "shows the sidebar's sections and features in the same order in All settings" do
     visit("/admin/all-settings")
     expect(page).to have_css(".admin-all-settings__group")
-    page.all(".sidebar-section-header-toggle").each(&:click)
     sidebar =
       page
         .all(".sidebar-section-nested")
         .to_h do |group|
+          if group.has_no_css?(".sidebar-section-link", wait: 0)
+            group.find(".sidebar-section-header-toggle[aria-expanded='false']").click
+          end
+          links = group.all(".sidebar-section-link", minimum: 1)
           [
             group.find(".sidebar-section-header-link").text,
-            group.all(".sidebar-section-link").map { _1["data-link-name"][/feature_(.+)/, 1] },
+            links.map { _1["data-link-name"][/feature_(.+)/, 1] },
           ]
         end
     all_settings =

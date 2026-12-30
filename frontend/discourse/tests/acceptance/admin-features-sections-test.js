@@ -8,6 +8,7 @@ import {
   stubAdminFeatureRequests,
   translationShortcut,
 } from "discourse/tests/helpers/admin-ia-helpers";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const groupHeading = (id) =>
@@ -71,7 +72,7 @@ acceptance("Admin - features: sections and cards", function (needs) {
       );
   });
 
-  test("a group opens only by its arrow, to a link per card", async function (assert) {
+  test("one group is open at a time, with a link per card", async function (assert) {
     const openLinks = () =>
       [
         ...document.querySelectorAll(
@@ -85,20 +86,13 @@ acceptance("Admin - features: sections and cards", function (needs) {
 
     await visit(adminFeatureUrl("moderation"));
     const moderation = cards();
-    assert.deepEqual(openLinks(), [], "closed on its own page");
-    assert.dom(groupToggle("moderation")).hasAria("expanded", "false");
-
-    await click(groupToggle("moderation"));
-    assert.deepEqual(openLinks(), moderation);
+    assert.deepEqual(openLinks(), moderation, "open on its own page");
     assert.dom(groupHeading("moderation")).hasClass("active");
 
     await click(groupHeading("appearance"));
     assert.strictEqual(currentURL(), adminFeatureUrl("appearance"));
-    assert.deepEqual(openLinks(), moderation, "going to a page opens nothing");
-
-    await click(groupToggle("appearance"));
-    assert.strictEqual(currentURL(), adminFeatureUrl("appearance"));
-    assert.deepEqual(openLinks(), [...cards(), ...moderation], "both are open");
+    const appearance = cards();
+    assert.deepEqual(openLinks(), appearance, "the other one closed");
 
     await visit(adminFeatureUrl("logo", "mobile"));
     assert
@@ -106,11 +100,67 @@ acceptance("Admin - features: sections and cards", function (needs) {
       .hasClass("active", "a feature's link is highlighted on its tabs");
     assert.dom(groupHeading("appearance")).doesNotHaveClass("active");
 
-    await click(groupToggle("appearance"));
+    await click(groupToggle("moderation"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("logo", "mobile"));
+    assert.deepEqual(openLinks(), moderation, "a look at another");
     assert
       .dom(groupHeading("appearance"))
-      .hasClass("active", "the closed group shows where you are");
-    assert.dom(groupHeading("appearance")).doesNotHaveAria("current", "page");
+      .hasClass("active", "the closed group shows where you are")
+      .doesNotHaveAria("current", "page");
+
+    await visit(adminFeatureUrl("logo", "logo"));
+    assert.deepEqual(openLinks(), moderation, "until you go to another");
+
+    await click(groupHeading("appearance"));
+    assert.deepEqual(openLinks(), appearance);
+    await visit("/admin");
+    assert.deepEqual(openLinks(), appearance, "Home closes nothing");
+    await click(groupToggle("appearance"));
+    assert.deepEqual(openLinks(), []);
+  });
+
+  test("a favorite closes the group you left and doesn't open its own", async function (assert) {
+    const [users, community] = [
+      adminFeatureUrl("users", "all-users"),
+      adminFeatureUrl("community"),
+    ];
+    pretender.get("/admin/features/favorites.json", () =>
+      response({
+        pages: [
+          { title: "Users", url: users },
+          { title: "Community", url: community },
+        ],
+      })
+    );
+    const open = () =>
+      [
+        ...document.querySelectorAll(
+          ".sidebar-section-header-toggle[aria-expanded='true']"
+        ),
+      ].map((toggle) => toggle.previousElementSibling.textContent.trim());
+    const favorite = (url) => `[data-link-name='admin_ia_favorite_${url}']`;
+
+    await visit(adminFeatureUrl("logo", "mobile"));
+    assert.deepEqual(open(), ["Appearance"]);
+
+    await click(`a${favorite(users)}`);
+    assert.deepEqual(open(), []);
+
+    await visit(adminFeatureUrl("groups"));
+    assert.deepEqual(open(), ["Member experience"], "a page that isn't one");
+    await click(`a${favorite(users)}`);
+    assert.deepEqual(open(), ["Member experience"], "already open");
+
+    await click(`a${favorite(community)}`);
+    assert.deepEqual(open(), []);
+    await visit(adminFeatureUrl("categories"));
+    assert.deepEqual(open(), ["Community"], "a feature of a favorite section");
+
+    await click(`a${favorite(community)}`);
+    await click(groupToggle("community"));
+    assert.deepEqual(open(), []);
+    await click(groupHeading("community"));
+    assert.deepEqual(open(), ["Community"], "its name always opens it");
   });
 
   test("pinned links sit above the sections, outside any section header", async function (assert) {

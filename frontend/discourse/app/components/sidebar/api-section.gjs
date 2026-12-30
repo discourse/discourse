@@ -25,11 +25,6 @@ export default class SidebarApiSection extends Component {
     return this.args.section.collapsable ?? this.args.collapsable;
   }
 
-  // Or stay as the reader left it, whichever page is open.
-  get expandWhenActive() {
-    return this.args.section.expandWhenActive ?? this.args.expandWhenActive;
-  }
-
   get moreLinks() {
     return this.args.section.filteredMoreLinks ?? [];
   }
@@ -45,7 +40,8 @@ export default class SidebarApiSection extends Component {
         @collapsable={{this.collapsable}}
         @collapsedByDefault={{@section.collapsedByDefault}}
         @displaySection={{@section.displaySection}}
-        @expandWhenActive={{this.expandWhenActive}}
+        @expanded={{@section.expanded}}
+        @expandWhenActive={{@expandWhenActive}}
         @headerActions={{@section.actions}}
         @headerActionsIcon={{@section.actionsIcon}}
         @headerActionsInline={{@section.actionsInline}}
@@ -56,11 +52,13 @@ export default class SidebarApiSection extends Component {
         @headerLinkTitle={{@section.title}}
         @hideSectionHeader={{@section.hideSectionHeader}}
         @linkDropEnabled={{@section.linkDropEnabled}}
+        @onHeaderClick={{@section.onHeaderClick}}
         @onLinkDrop={{@section.dropLink}}
         @onLinkMove={{@section.moveLink}}
         @persistentActions={{@section.persistentActions}}
         @scrollActiveLinkIntoView={{@scrollActiveLinkIntoView}}
         @sectionName={{@section.sectionKey}}
+        @toggleExpanded={{@section.toggleExpanded}}
         @willDestroy={{@section.willDestroy}}
         as |linkDrop|
       >

@@ -225,9 +225,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       `${adminFeatureUrl("users", "all-users")}/1/eviltrout`,
       "today's URL redirects"
     );
-    assert
-      .dom("[data-link-name='admin_ia_section_members']")
-      .hasClass("active");
+    assert.dom("[data-link-name='admin_ia_feature_users']").hasClass("active");
     assert
       .dom(".d-breadcrumbs__item")
       .exists({ count: 4 }, "today's Admin and Users crumbs aren't repeated");

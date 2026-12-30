@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { click, fillIn, find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -147,17 +148,21 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
     assert.dom(".sidebar-section-link").hasText("Pages");
   });
 
-  test("a section whose heading is a link opens only by its arrow", async function (assert) {
+  test("a section with a link for a heading, that keeps its own state", async function (assert) {
+    const expanded = tracked(false);
     const Guides = section({
       name: "guides",
       text: "Guides",
       links: [link("pages", "Pages", true)],
-      collapsedByDefault: true,
     });
     configurePanel(this.owner, [
       class extends Guides {
         headerHref = "#guides";
-        expandWhenActive = false;
+        toggleExpanded = () => (expanded.value = !expanded.value);
+
+        get expanded() {
+          return expanded.value;
+        }
       },
     ]);
     const heading = ".sidebar-section-header-link";

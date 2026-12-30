@@ -250,6 +250,16 @@ function droppedAdminPage(link) {
 const REVIEW_URL = "/admin/features/review/queue";
 const withoutQuery = (url) => url.split(/[?#]/)[0];
 
+// "Mobile" for "Logo › Mobile" (PM 420271 post 432), unless another favorite
+// would read the same (two features' Settings).
+function favoriteName({ title }, pages) {
+  const ownName = (page) => page.title.split(" › ").at(-1);
+  const name = ownName({ title });
+  return pages.filter((page) => ownName(page) === name).length > 1
+    ? title
+    : name;
+}
+
 function favoritesSection(favorites, activeUrl) {
   return {
     name: "favorites",
@@ -281,7 +291,8 @@ function favoritesSection(favorites, activeUrl) {
     links: favorites.pages.map((page) => ({
       name: `admin_ia_favorite_${page.url}`,
       href: page.url,
-      text: page.title,
+      text: favoriteName(page, favorites.pages),
+      title: page.title,
       icon: page.icon,
       currentWhen: () => activeUrl() === page.url,
       // Review keeps its pending count as a favorite (seeded for admins).

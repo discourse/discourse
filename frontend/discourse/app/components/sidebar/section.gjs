@@ -97,6 +97,11 @@ export default class SidebarSection extends Component {
       return true;
     }
 
+    // Set by a section that keeps its own state (`toggleExpanded`).
+    if (this.args.expanded !== undefined) {
+      return this.args.expanded;
+    }
+
     if (this.activeExpanded) {
       return true;
     }
@@ -164,7 +169,9 @@ export default class SidebarSection extends Component {
   toggleSectionDisplay(_, event) {
     this.activeExpanded = false;
 
-    if (this.displaySectionContent) {
+    if (this.args.toggleExpanded) {
+      this.args.toggleExpanded();
+    } else if (this.displaySectionContent) {
       this.sidebarState.collapseSection(this.args.sectionName);
     } else {
       this.sidebarState.resetLinkReveal(
@@ -391,6 +398,7 @@ export default class SidebarSection extends Component {
               @isExpanded={{this.displaySectionContent}}
               @linkName={{@headerLinkName}}
               @name={{@headerLinkText}}
+              @onClick={{@onHeaderClick}}
               @sidebarSectionContentId={{this.sidebarSectionContentId}}
               @toggleSectionDisplay={{this.toggleSectionDisplay}}
             >

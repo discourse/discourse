@@ -45,11 +45,11 @@ describe "Admin | Sidebar Navigation" do
     }.each do |page_name, path|
       visit("/admin/config/customize/#{page_name}")
       expect(page).to have_current_path("/admin/features/#{path}")
-      expect(page).to have_css("#{group_link("appearance")}.active")
+      expect(page).to have_css(active_link("admin_ia_feature_#{path[%r{[^/]+}]}"))
     end
 
     visit("/admin/all-settings")
-    expect(page).to have_css("#{group_link("advanced")}.active")
+    expect(page).to have_css(active_link("admin_ia_feature_all-settings"))
 
     visit("/")
     expect(sidebar).to have_add_section_button
@@ -104,19 +104,19 @@ describe "Admin | Sidebar Navigation" do
     expect(page).to have_no_css(".sidebar-toggle-all-sections")
 
     toggle_group("site")
-    toggle_group("appearance")
     expect(page).to have_current_path("/admin")
     find(".sidebar-section-link[data-link-name='admin_ia_feature_localization']").click
     expect(page).to have_css(active_link("admin_ia_feature_localization"))
-    expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_feature_logo']")
 
     find(group_link("community")).click
     expect(page).to have_current_path("/admin/features/community")
     expect(page).to have_css("#{group_link("community")}.active")
-    expect(sidebar).to have_section_collapsed("admin-customize/admin-community")
+    expect(sidebar).to have_section_expanded("admin-customize/admin-community")
+    expect(sidebar).to have_section_collapsed("admin-customize/admin-site")
 
-    page.refresh
-    expect(sidebar).to have_section_expanded("admin-customize/admin-site")
+    find("a[data-link-name='admin_ia_favorite_/admin/features/dashboard/highlights']").click
+    expect(sidebar).to have_section_collapsed("admin-customize/admin-community")
+    expect(sidebar).to have_section_collapsed("admin-manage/admin-analytics")
   end
 
   context "with subfolder" do
