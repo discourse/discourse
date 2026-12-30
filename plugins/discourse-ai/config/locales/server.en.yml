@@ -489,9 +489,14 @@ en:
         list_group_posts: "List group posts"
         get_category: "Get category settings"
         get_current_user: "Get current user"
+        update_user: "Update user profile"
+        set_user_status: "Set user status"
         list_bookmarks: "List bookmarks"
         list_notifications: "List notifications"
         get_draft: "Get draft"
+        save_draft: "Save draft"
+        delete_draft: "Delete draft"
+        upload_file: "Upload file"
         list_private_messages: "List personal messages"
         read_private_message: "Read personal message"
         get_user: "Get user"
@@ -1303,6 +1308,11 @@ en:
         discourse_bookmark_list: "List bookmarks"
         discourse_notification_list: "List notifications"
         discourse_get_draft: "Get draft"
+        discourse_save_draft: "Save draft"
+        discourse_delete_draft: "Delete draft"
+        discourse_upload_file: "Upload file"
+        discourse_update_user: "Update user profile"
+        discourse_user_status_set: "Set user status"
         discourse_list_private_messages: "List personal messages"
         discourse_read_private_message: "Read personal message"
         mark_as_solved: "Mark as solved"
@@ -1443,6 +1453,11 @@ en:
         discourse_bookmark_list: "List your own bookmarks"
         discourse_notification_list: "List your own notifications"
         discourse_get_draft: "Read one of your own saved drafts"
+        discourse_save_draft: "Save one of your own drafts"
+        discourse_delete_draft: "Delete one of your own drafts"
+        discourse_upload_file: "Upload a file or image for your account"
+        discourse_update_user: "Update your own user profile"
+        discourse_user_status_set: "Set or clear your own user status"
         discourse_list_private_messages: "List your own personal messages and those of your groups"
         discourse_read_private_message: "Read a personal message you take part in"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
@@ -1574,6 +1589,11 @@ en:
         discourse_bookmark_list: "Listed your bookmarks"
         discourse_notification_list: "Listed your notifications"
         discourse_get_draft: "Read your draft %{draft_key}"
+        discourse_save_draft: "Saved your draft %{draft_key}"
+        discourse_delete_draft: "Deleted your draft %{draft_key}"
+        discourse_upload_file: "Uploaded %{upload_type} file"
+        discourse_update_user: "Updated profile for %{username}"
+        discourse_user_status_set: "Updated your status"
         discourse_list_private_messages: "Listed your personal messages"
         discourse_read_private_message: "Read personal message %{topic_id}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
@@ -1957,6 +1977,12 @@ en:
       get_draft:
         errors:
           private_message_draft: "Drafts of personal messages are not available to the assistant."
+      save_draft:
+        errors:
+          topic_not_accessible: "Cannot save a draft for a topic you cannot access."
+      personal_writes:
+        errors:
+          not_allowed: "You are not allowed to perform this action."
       list_private_messages:
         errors:
           not_allowed: "The assistant can list only your own personal messages and those of groups you belong to."

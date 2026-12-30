@@ -34,6 +34,10 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
+        ToolHelpers.text_and_structured(upload!(arguments, user:))
+      end
+
+      def self.upload!(arguments, user:)
         if UPLOAD_TYPES.exclude?(arguments.fetch("upload_type"))
           raise ToolError, I18n.t("mcp.errors.invalid_upload_type")
         end
@@ -50,36 +54,38 @@ module DiscourseMcp
           1.minute,
         ).performed!
         file = uploaded_file(arguments)
-        upload =
-          UploadsController.create_upload(
-            current_user: user,
-            file:,
-            url: arguments["url"],
-            type: arguments.fetch("upload_type"),
-            for_private_message: false,
-            for_site_setting: false,
-            pasted: false,
-            is_api: true,
-            retain_hours: 0,
-          )
+        begin
+          upload =
+            UploadsController.create_upload(
+              current_user: user,
+              file:,
+              url: arguments["url"],
+              type: arguments.fetch("upload_type"),
+              for_private_message: false,
+              for_site_setting: false,
+              pasted: false,
+              is_api: true,
+              retain_hours: 0,
+            )
+        ensure
+          file&.tempfile&.close!
+        end
         if !upload.is_a?(Upload)
           raise ToolError, Array(upload[:errors] || upload["errors"]).join(", ")
         end
 
         serialized = UploadsController.serialize_upload(upload).deep_symbolize_keys
-        ToolHelpers.text_and_structured(
-          serialized.slice(
-            :id,
-            :url,
-            :short_url,
-            :short_path,
-            :original_filename,
-            :extension,
-            :width,
-            :height,
-            :filesize,
-            :human_filesize,
-          ),
+        serialized.slice(
+          :id,
+          :url,
+          :short_url,
+          :short_path,
+          :original_filename,
+          :extension,
+          :width,
+          :height,
+          :filesize,
+          :human_filesize,
         )
       end
 
