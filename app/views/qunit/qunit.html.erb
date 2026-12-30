@@ -37,6 +37,83 @@
         };
       </script>
 
+      <%#
+        QUnit captures window.setTimeout when test-entrypoint evaluates it and
+        chains one argument setTimeout(fn) calls between tests, keeping browser
+        timer nesting depth >= 5 and clamping setTimeout(0) to 4ms. Dispatching
+        captured one argument calls via MessageChannel resets nesting depth to 0
+        while startTests() restores native globals before app and plugin boot.
+      %>
+      <script nonce="<%= csp_nonce_placeholder %>">
+        (() => {
+          const origSetTimeout = window.setTimeout;
+          const origClearTimeout = window.clearTimeout;
+          const channel = new MessageChannel();
+          const callbacks = new Map();
+          let nextId = 1_000_000_000;
+          let restored = false;
+
+          function maybeRestoreClearTimeout() {
+            if (
+              restored &&
+              callbacks.size === 0 &&
+              window.clearTimeout === fastFrameworkClearTimeout
+            ) {
+              window.clearTimeout = origClearTimeout;
+            }
+          }
+
+          channel.port1.onmessage = (event) => {
+            const id = event.data;
+            const fn = callbacks.get(id);
+            if (!fn) {
+              return;
+            }
+            callbacks.delete(id);
+            maybeRestoreClearTimeout();
+            fn.call(window);
+          };
+
+          function fastFrameworkSetTimeout(fn, delay, ...args) {
+            if (restored && window.setTimeout !== origSetTimeout) {
+              // Fake timers or another setTimeout stub are active, so yield past the 20ms shouldAdvanceTime interval to let teardown Backburner timers drain before clock.restore().
+              return origSetTimeout.call(window, fn, delay ?? 25, ...args);
+            }
+            if (
+              typeof fn === "function" &&
+              delay === undefined &&
+              args.length === 0
+            ) {
+              const id = nextId++;
+              callbacks.set(id, fn);
+              channel.port2.postMessage(id);
+              return id;
+            }
+            return origSetTimeout.call(window, fn, delay, ...args);
+          }
+
+          function fastFrameworkClearTimeout(id) {
+            if (callbacks.delete(id)) {
+              maybeRestoreClearTimeout();
+              return;
+            }
+            return origClearTimeout.call(window, id);
+          }
+
+          window.setTimeout = fastFrameworkSetTimeout;
+          window.clearTimeout = fastFrameworkClearTimeout;
+
+          window.__restoreNativeTimers = () => {
+            restored = true;
+            if (window.setTimeout === fastFrameworkSetTimeout) {
+              window.setTimeout = origSetTimeout;
+            }
+            maybeRestoreClearTimeout();
+            delete window.__restoreNativeTimers;
+          };
+        })();
+      </script>
+
       <%= preload_script "test-support" %>
 
       <%= theme_lookup("head_tag") %>

@@ -1634,14 +1634,13 @@ third line`
           .lookup("service:app-events")
           .trigger("composer:replace-text", "green", "yellow", { forceFocus: true });
 
-        next(() => {
-          let expect = formatTextWithSelection(AFTER, CASE.after);
-          let actual = formatTextWithSelection(
-            value.value,
-            getTextareaSelection(textarea)
-          );
-          assert.strictEqual(actual, expect);
-        });
+        await new Promise((resolve) => next(resolve));
+        let expect = formatTextWithSelection(AFTER, CASE.after);
+        let actual = formatTextWithSelection(
+          value.value,
+          getTextareaSelection(textarea)
+        );
+        assert.strictEqual(actual, expect);
       });
     }
   })();

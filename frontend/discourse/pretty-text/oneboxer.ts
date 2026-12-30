@@ -1,4 +1,4 @@
-import type { Timer } from "@ember/runloop";
+import { cancel, type Timer } from "@ember/runloop";
 import type { ajax as discourseAjax, AjaxError } from "discourse/lib/ajax";
 import domFromString from "discourse/lib/dom-from-string";
 import discourseLater from "discourse/lib/later";
@@ -22,12 +22,18 @@ interface QueuedOnebox {
   onResolve?: (html: string | null) => void;
 }
 
-let timeout: Timer | null | undefined;
+let timeout: Timer | null = null;
+let cacheGeneration = 0;
 const loadingQueue: QueuedOnebox[] = [];
 
 export const LOADING_ONEBOX_CSS_CLASS = "loading-onebox";
 
 export function resetCache() {
+  cacheGeneration++;
+  if (timeout !== null) {
+    cancel(timeout);
+    timeout = null;
+  }
   loadingQueue.length = 0;
   resetLocalCache();
   resetFailedCache();
@@ -89,6 +95,8 @@ function loadNext(ajax: typeof discourseAjax): Promise<void> | undefined {
     return loadNext(ajax);
   }
 
+  const generation = cacheGeneration;
+
   // Retrieve the onebox
   return ajax<string>("/onebox", {
     dataType: "html",
@@ -101,6 +109,9 @@ function loadNext(ajax: typeof discourseAjax): Promise<void> | undefined {
   })
     .then(
       (template) => {
+        if (generation !== cacheGeneration) {
+          return;
+        }
         const node = domFromString(template)[0];
         setLocalCache(normalize(url), node);
         onResolve?.(template);
@@ -108,6 +119,9 @@ function loadNext(ajax: typeof discourseAjax): Promise<void> | undefined {
         applySquareGenericOnebox(node);
       },
       (result: Partial<AjaxError> | null | undefined) => {
+        if (generation !== cacheGeneration) {
+          return;
+        }
         if (result?.jqXHR?.status === 429) {
           timeoutMs = 2000;
           removeLoading = false;
@@ -126,6 +140,12 @@ function loadNext(ajax: typeof discourseAjax): Promise<void> | undefined {
       }
     )
     .finally(() => {
+      if (generation !== cacheGeneration) {
+        return;
+      }
+      if (timeout !== null) {
+        cancel(timeout);
+      }
       timeout = discourseLater(() => loadNext(ajax), timeoutMs);
       if (removeLoading) {
         elem.classList.remove(LOADING_ONEBOX_CSS_CLASS);
@@ -212,6 +232,6 @@ export function load({
   if (synchronous) {
     return loadNext(ajax);
   } else {
-    timeout = timeout || discourseLater(() => loadNext(ajax), 150);
+    timeout ??= discourseLater(() => loadNext(ajax), 150);
   }
 }

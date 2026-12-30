@@ -2075,7 +2075,8 @@ module(
         list_type: "ip_address",
         requires_confirmation: "simple",
       };
-      const current = tracked(SiteSetting.create(attrs));
+      const originalSetting = SiteSetting.create(attrs);
+      const current = tracked(originalSetting);
       const shown = tracked(true);
       await clearRender();
       await render(
@@ -2085,27 +2086,25 @@ module(
           {{/if}}
         </template>
       );
-      // `settled` would wait on the held count requests
-      const rendered = () => new Promise((resolve) => setTimeout(resolve));
 
       find(".ip-address-list__remove").click();
-      await rendered();
+      await waitUntil(() => find(".setting-controls__ok"));
       find(".setting-controls__ok").click();
       await waitUntil(() => counts.length === 1);
 
       // like switching to the keys tab and back, which reloads the setting
       shown.value = false;
-      await rendered();
+      await waitUntil(() => !find(".ip-address-list__remove"));
       current.value = SiteSetting.create(attrs);
       shown.value = true;
-      await rendered();
+      await waitUntil(() => findAll(".ip-address-list__remove").length > 1);
       findAll(".ip-address-list__remove")[1].click();
-      await rendered();
+      await waitUntil(() => find(".setting-controls__ok"));
       find(".setting-controls__ok").click();
       await waitUntil(() => counts.length === 2);
 
       pretender.resolve(counts[0]);
-      await rendered();
+      await waitUntil(() => !originalSetting.isSaving);
       assert.false(this.alert.called, "the departed row asks nothing");
 
       pretender.resolve(counts[1]);

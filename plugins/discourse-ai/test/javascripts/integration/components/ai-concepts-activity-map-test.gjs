@@ -9,6 +9,7 @@ import { module, test } from "qunit";
 import { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import { dashboardIdentifier } from "discourse/plugins/discourse-ai/discourse/components/admin-report-concept-activity";
 import AiConceptsActivityMap from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-activity-map";
 
@@ -161,6 +162,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
 
     const countAvatars = () =>
       findAll(".ai-concepts-activity__participant:not(.--more)").length;
+    await settledAfterFrame();
     const initial = countAvatars();
     assert.true(initial > 0, "shows avatars");
     assert.true(initial < PARTICIPANTS, "starts with a few rows");

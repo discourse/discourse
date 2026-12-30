@@ -1,5 +1,8 @@
 import { module, test } from "qunit";
-import { shouldDeferSwipeToContent } from "discourse/lib/swipe-events";
+import sinon from "sinon";
+import SwipeEvents, {
+  shouldDeferSwipeToContent,
+} from "discourse/lib/swipe-events";
 
 function swipeState(direction, target) {
   return {
@@ -76,5 +79,65 @@ module("Unit | Lib | swipe-events | shouldDeferSwipeToContent", function () {
       shouldDeferSwipeToContent(swipeState("down", child), container)
     );
     container.remove();
+  });
+});
+
+module("Unit | Lib | swipe-events | SwipeEvents", function () {
+  test("emits swipestart with finite velocity and epoch timestamp within the same millisecond", function (assert) {
+    const fixedNow = 1_700_000_000_000;
+    const dateNowStub = sinon.stub(Date, "now").returns(fixedNow);
+    const element = document.createElement("div");
+    const swipeEvents = new SwipeEvents(element);
+    const swipeStartEvents = [];
+
+    element.addEventListener("swipestart", (event) => {
+      swipeStartEvents.push(event.detail);
+    });
+
+    try {
+      swipeEvents.touchStart({ touches: [{ clientX: 0, clientY: 0 }] });
+      swipeEvents.touchMove({
+        touches: [{ clientX: 0, clientY: 20 }],
+        stopPropagation() {},
+      });
+      swipeEvents.touchMove({
+        touches: [{ clientX: 0, clientY: 35 }],
+        stopPropagation() {},
+      });
+      swipeEvents.touchEnd({ touches: [], stopPropagation() {} });
+    } finally {
+      dateNowStub.restore();
+    }
+
+    assert.strictEqual(swipeStartEvents.length, 1, "emits swipestart");
+    assert.strictEqual(
+      swipeStartEvents[0].timestamp,
+      fixedNow,
+      "preserves the epoch timestamp"
+    );
+    assert.true(
+      Number.isFinite(swipeStartEvents[0].velocityY),
+      "computes a finite swipestart velocity"
+    );
+    assert.strictEqual(
+      swipeStartEvents[0].velocityY,
+      20,
+      "clamps zero millisecond delta to 1ms"
+    );
+    assert.strictEqual(
+      swipeEvents.swipeState.deltaY,
+      35,
+      "updates deltaY on subsequent same millisecond moves"
+    );
+    assert.strictEqual(
+      swipeEvents.swipeState.velocityY,
+      15,
+      "computes exact finite velocity on subsequent same millisecond moves"
+    );
+    assert.strictEqual(
+      swipeEvents.swipeState.timestamp,
+      fixedNow,
+      "preserves the epoch timestamp on subsequent moves"
+    );
   });
 });

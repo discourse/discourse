@@ -129,4 +129,103 @@ module("Unit | Utility | oneboxer", function (hooks) {
     assert.deepEqual(failedCache, {});
     assert.deepEqual(localCache, {});
   });
+
+  test("resetCache - cancels pending timers from multiple synchronous loads", async function (assert) {
+    let earlierRequests = 0;
+    const earlierAjax = (...args) => {
+      earlierRequests++;
+      return ajax(...args);
+    };
+
+    for (let i = 0; i < 2; i++) {
+      const element = document.createElement("A");
+      element.setAttribute("href", "http://somegoodurl.com");
+      await load({
+        elem: element,
+        refresh: true,
+        ajax: earlierAjax,
+        synchronous: true,
+        categoryId: 1,
+        topicId: 1,
+      });
+    }
+
+    resetCache();
+    earlierRequests = 0;
+
+    let laterRequests = 0;
+    const laterAjax = (...args) => {
+      laterRequests++;
+      return ajax(...args);
+    };
+    const element = document.createElement("A");
+    element.setAttribute("href", "http://somegoodurl.com");
+    load({ elem: element, refresh: true, ajax: laterAjax });
+
+    await settled();
+
+    assert.strictEqual(
+      earlierRequests,
+      0,
+      "does not invoke the ajax handler from earlier synchronous loads"
+    );
+    assert.strictEqual(
+      laterRequests,
+      1,
+      "invokes the new ajax handler for the queued load"
+    );
+  });
+
+  test("resetCache - ignores stale in-flight requests that resolve after reset", async function (assert) {
+    let resolveEarlier;
+    let earlierRequests = 0;
+    const earlierAjax = () => {
+      earlierRequests++;
+      return new Promise((resolve) => {
+        resolveEarlier = resolve;
+      });
+    };
+
+    const staleElement = document.createElement("A");
+    staleElement.setAttribute("href", "http://staleurl.com");
+    const staleLoad = load({
+      elem: staleElement,
+      refresh: true,
+      ajax: earlierAjax,
+      synchronous: true,
+      categoryId: 1,
+      topicId: 1,
+    });
+
+    resetCache();
+
+    let laterRequests = 0;
+    const laterAjax = (...args) => {
+      laterRequests++;
+      return ajax(...args);
+    };
+    const nextElement = document.createElement("A");
+    nextElement.setAttribute("href", "http://somegoodurl.com");
+    load({ elem: nextElement, refresh: true, ajax: laterAjax });
+
+    resolveEarlier("<aside class='onebox'>stale</aside>");
+    await staleLoad;
+    await settled();
+
+    assert.strictEqual(
+      earlierRequests,
+      1,
+      "does not reuse the stale ajax handler for loads queued after reset"
+    );
+    assert.strictEqual(
+      laterRequests,
+      1,
+      "serves the queued load with its own ajax handler"
+    );
+    assert.strictEqual(
+      localCache["http://staleurl.com"],
+      undefined,
+      "does not write stale results into the reset cache"
+    );
+  });
 });

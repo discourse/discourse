@@ -223,7 +223,7 @@ module(
     });
 
     test("a failed request is retried after a wait", async function (assert) {
-      const clock = sinon.useFakeTimers({ now: 1000, toFake: ["Date"] });
+      const clock = sinon.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
       this.setTriggers([trigger({ patterns: [pattern("Magic words")] })]);
       const composer = this.openDraft();
 
@@ -283,7 +283,7 @@ module(
     });
 
     test("triggers without phrases fire on changed text, throttled", async function (assert) {
-      const clock = sinon.useFakeTimers({ now: 1000, toFake: ["Date"] });
+      const clock = sinon.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
       this.setTriggers([trigger()]);
       const composer = this.openDraft();
 
@@ -309,7 +309,7 @@ module(
     });
 
     test("a trigger without phrases retries the same text after a failed request", async function (assert) {
-      const clock = sinon.useFakeTimers({ now: 1000, toFake: ["Date"] });
+      const clock = sinon.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
       this.setTriggers([trigger()]);
       const composer = this.openDraft();
 
@@ -326,7 +326,7 @@ module(
     });
 
     test("triggers without phrases share one interval", async function (assert) {
-      const clock = sinon.useFakeTimers({ now: 1000, toFake: ["Date"] });
+      const clock = sinon.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
       this.setTriggers([
         trigger({ workflow_id: 1 }),
         trigger({

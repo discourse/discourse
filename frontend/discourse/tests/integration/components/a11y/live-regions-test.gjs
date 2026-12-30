@@ -828,7 +828,8 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     await new Promise((resolve) => next(resolve));
 
     a11y.announce("2 results", "polite");
-    sinon.stub(Date, "now").returns(Date.now() + 15);
+    const now = Date.now();
+    sinon.stub(Date, "now").returns(now + 15);
     try {
       await waitUntil(() => a11y.liveRegionWriteCount("polite") === 2);
       assert.strictEqual(

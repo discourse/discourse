@@ -206,10 +206,7 @@ export default class SwipeEvents {
       return oldState;
     }
     const newTimestamp = Date.now();
-    const timeDiffSeconds = newTimestamp - oldState.timestamp;
-    if (timeDiffSeconds === 0) {
-      return oldState;
-    }
+    const timeDiffSeconds = Math.max(newTimestamp - oldState.timestamp, 1);
     //calculate delta x, y from START location
     const deltaX = e.clientX - oldState.startLocation.x;
     const deltaY = e.clientY - oldState.startLocation.y;

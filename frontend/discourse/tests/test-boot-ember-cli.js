@@ -33,6 +33,8 @@ export async function awaitVisualReadiness({
 }
 
 export async function startTests() {
+  window.__restoreNativeTimers?.();
+
   await loadAdmin();
   await loadThemesAndPlugins();
 
