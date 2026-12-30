@@ -184,6 +184,13 @@ const extension = {
         // MathJax renders next to the source it hides, so only the source is kept
         { tag: "span.mathjax-math", ignore: true, priority: 60 },
         {
+          tag: 'span[data-math-source][data-math-display="false"]',
+          getAttrs: (dom) => ({
+            text: dom.getAttribute("data-math-source"),
+            mathType: "tex",
+          }),
+        },
+        {
           tag: "span.math",
           getAttrs: (dom) => ({
             text: mathSource(dom).trim(),
@@ -213,6 +220,18 @@ const extension = {
       createGapCursor: true,
       parseDOM: [
         { tag: "div.mathjax-math", ignore: true, priority: 60 },
+        {
+          tag: 'span[data-math-source][data-math-display="true"]',
+          getContent: (dom, schema) =>
+            schema.nodes.math_block.create(
+              null,
+              previewSourceNode(
+                schema,
+                dom.getAttribute("data-math-source"),
+                LANGUAGE
+              )
+            ).content,
+        },
         {
           tag: "div.math",
           // cooked source is plain text the parser would otherwise collapse

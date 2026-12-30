@@ -41,4 +41,46 @@ After`;
 
     assert.strictEqual(await toMarkdown(html), markdown);
   });
+
+  test("converts inline clipboard math to markdown", async function (assert) {
+    const html = String.raw`<p>The eigenvalues are <span><span data-math-source="E_n=\hbar\omega(n+\frac12)" data-math-display="false">\(E_n=\hbar\omega(n+\frac12)\)</span></span>.</p>`;
+
+    const markdown = String.raw`The eigenvalues are $E_n=\hbar\omega(n+\frac12)$.`;
+
+    assert.strictEqual(await toMarkdown(html), markdown);
+  });
+
+  test("converts block clipboard math to markdown", async function (assert) {
+    const html = String.raw`<p>The Hamiltonian is</p>
+    <div><span data-math-source="\hat H=\hbar\omega\left(\hat a^\dagger\hat a+\frac12\right)." data-math-display="true">\[
+\hat H=\hbar\omega\left(\hat a^\dagger\hat a+\frac12\right).
+\]</span></div>
+    <p>After.</p>`;
+
+    const markdown = String.raw`The Hamiltonian is
+
+$$
+\hat H=\hbar\omega\left(\hat a^\dagger\hat a+\frac12\right).
+$$
+
+After.`;
+
+    assert.strictEqual(await toMarkdown(html), markdown);
+  });
+
+  test("preserves multiline clipboard math and HTML entities", async function (assert) {
+    const html = String.raw`<div><span data-math-source="\begin{aligned}
+a &amp;= b \\
+c &amp;= d
+\end{aligned}" data-math-display="true">Rendered equation</span></div>`;
+
+    const markdown = String.raw`$$
+\begin{aligned}
+a &= b \\
+c &= d
+\end{aligned}
+$$`;
+
+    assert.strictEqual(await toMarkdown(html), markdown);
+  });
 });
