@@ -43,13 +43,17 @@ export default class LiveVideoTile extends Component {
     );
   }
 
+  get tileKey() {
+    return this.args.tileKey ?? String(this.participant.id);
+  }
+
   get tileStyle() {
     let style = `aspect-ratio: ${this.aspect ?? DEFAULT_TILE_ASPECT};`;
 
     // View transition names must be unique on the page, so only the room
     // page's tiles opt in.
     if (this.args.animatesLayout) {
-      const name = CSS.escape(`live-tile-${this.participant.id}`);
+      const name = CSS.escape(`live-tile-${this.tileKey}`);
       style += ` view-transition-name: ${name};`;
     }
 
@@ -75,9 +79,50 @@ export default class LiveVideoTile extends Component {
   }
 
   get stream() {
+    if (this.publishingKind === "screen") {
+      if (this.args.isSelf) {
+        return (
+          this.liveWebrtc.localScreenStream ??
+          (this.liveWebrtc.localVideoKind === "screen"
+            ? this.liveWebrtc.localVideoStream
+            : null) ??
+          (this.liveWebrtc.isObsActiveIn?.(this.args.room?.id)
+            ? this.liveWebrtc.localObsVideoStream
+            : null)
+        );
+      }
+
+      if (typeof this.liveWebrtc.remoteScreenStreamFor === "function") {
+        const screenStream = this.liveWebrtc.remoteScreenStreamFor(
+          this.args.room.id,
+          this.participant.id
+        );
+        if (screenStream?.getVideoTracks?.().length) {
+          return screenStream;
+        }
+        // Fallback for older single-video mesh peers that deliver screen
+        // share on the primary video slot when camera is off.
+        if (!this.participant.is_video_on) {
+          return this.liveWebrtc.remoteStreamFor(
+            this.args.room.id,
+            this.participant.id
+          );
+        }
+        return screenStream;
+      }
+
+      return this.liveWebrtc.remoteStreamFor(
+        this.args.room.id,
+        this.participant.id
+      );
+    }
+
     if (this.args.isSelf) {
       return (
-        this.liveWebrtc.localVideoStream ||
+        this.liveWebrtc.localCameraStream ??
+        (this.liveWebrtc.localVideoKind === "camera"
+          ? this.liveWebrtc.localVideoStream
+          : null) ??
         (this.liveWebrtc.isObsActiveIn?.(this.args.room?.id)
           ? this.liveWebrtc.localObsVideoStream
           : null)
@@ -91,6 +136,10 @@ export default class LiveVideoTile extends Component {
   }
 
   get publishingKind() {
+    if (this.args.feedKind !== undefined) {
+      return this.args.feedKind;
+    }
+
     if (this.args.isSelf) {
       return (
         this.liveWebrtc.localVideoKind ||
@@ -186,6 +235,7 @@ export default class LiveVideoTile extends Component {
         canManageRoom: this.args.room?.can_manage,
         isCurrentUser: this.args.isSelf,
         isSpotlighted: this.args.spotlighted,
+        spotlightKey: this.tileKey,
         onSpotlight: this.args.onSpotlight,
       },
     });
@@ -202,6 +252,7 @@ export default class LiveVideoTile extends Component {
         (if this.isSpeaking "--speaking")
         (if this.participant.reconnecting "--reconnecting")
       }}
+      data-tile-kind={{this.publishingKind}}
       data-user-id={{this.participant.id}}
       style={{this.tileStyle}}
       ...attributes

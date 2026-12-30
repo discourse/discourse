@@ -54,6 +54,9 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
   // parity: plugin-ai.concepts.activity.details
   test("renders treemap nodes, ranks leaves, and shows details for the selected concept", async function (assert) {
     const PARTICIPANTS = 100;
+    // Smaller than MORE_PARTICIPANT_ROWS * default columns (60) so expanding
+    // once always fetches a follow-up page regardless of ResizeObserver timing.
+    const INITIAL_PAGE = 25;
     let pageRequest;
 
     // The test runs as a subfolder install (setPrefix below), so ajax requests
@@ -78,7 +81,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
             ],
             posts: [],
           },
-          participants: people(0, 60),
+          participants: people(0, INITIAL_PAGE),
           participants_count: PARTICIPANTS,
         });
       }
@@ -176,7 +179,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
 
     assert.true(countAvatars() > initial, "shows more rows");
     assert.true(
-      Number(pageRequest?.participants_offset) >= 60,
+      Number(pageRequest?.participants_offset) >= INITIAL_PAGE,
       "fetches the next page"
     );
 

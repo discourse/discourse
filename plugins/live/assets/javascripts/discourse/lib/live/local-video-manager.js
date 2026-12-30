@@ -19,13 +19,13 @@ import {
 
 const BUILTIN_BLUR_ID = "background-blur";
 
-// Owns the local video pipeline: camera/screen capture, optional video effects
-// (built-in background blur or registered external processors), device
-// switching, per-peer sender sync and the is_video_on/is_screen_sharing state
-// broadcast.
+// Owns the local video pipelines: independent camera and screen-share capture,
+// optional camera video effects (built-in background blur or registered
+// external processors), device switching, per-peer sender sync and the
+// is_video_on/is_screen_sharing state broadcast.
 export default class LocalVideoManager {
-  @tracked stream = null;
-  @tracked kind = null;
+  @tracked cameraStream = null;
+  @tracked screenStream = null;
   @tracked blurEnabled = BackgroundBlurManager.isPreferred();
   @tracked blurAmount = BackgroundBlurManager.storedAmount();
   @tracked inputDeviceId = preferredVideoInputDeviceId();
@@ -34,13 +34,14 @@ export default class LocalVideoManager {
   #rawStream = null;
   #activeProcessor = null;
 
-  // All async mutations of the video pipeline (blur toggle, device switch)
+  // All async mutations of the camera pipeline (blur toggle, device switch)
   // run through this queue so they can't interleave, and each op validates
   // the epoch after every await so a camera stop/restart during the await
   // (which can take seconds on first model load) is detected instead of
   // resurrecting streams that were already stopped.
   #queue = Promise.resolve();
-  #epoch = 0;
+  #cameraEpoch = 0;
+  #screenEpoch = 0;
 
   #peerManager;
   #getParticipantSessionId;
@@ -55,6 +56,7 @@ export default class LocalVideoManager {
   #getCameraQuality;
   #getScreenQuality;
   #getScreenContent;
+  #shouldKeepCameraWhileScreenSharing;
   #isBlurAllowed;
   #setParticipantVideoState;
   #showError;
@@ -75,6 +77,8 @@ export default class LocalVideoManager {
     this.#getCameraQuality = options.getCameraQuality;
     this.#getScreenQuality = options.getScreenQuality;
     this.#getScreenContent = options.getScreenContent;
+    this.#shouldKeepCameraWhileScreenSharing =
+      options.shouldKeepCameraWhileScreenSharing ?? (() => true);
     this.#isBlurAllowed = options.isBlurAllowed;
     this.#setParticipantVideoState = options.setParticipantVideoState;
     this.#showError = options.showError;
@@ -85,52 +89,91 @@ export default class LocalVideoManager {
     return BackgroundBlurManager.isSupported();
   }
 
+  get cameraActive() {
+    return !!this.cameraStream;
+  }
+
+  get screenActive() {
+    return !!this.screenStream;
+  }
+
+  get active() {
+    return this.cameraActive || this.screenActive;
+  }
+
+  // Compatibility getters for single-stream callers.
+  get stream() {
+    return this.screenStream ?? this.cameraStream;
+  }
+
+  get kind() {
+    if (this.screenStream) {
+      return "screen";
+    }
+    if (this.cameraStream) {
+      return "camera";
+    }
+    return null;
+  }
+
+  get cameraTrack() {
+    return this.cameraStream?.getVideoTracks()?.[0] || null;
+  }
+
+  get screenTrack() {
+    return this.screenStream?.getVideoTracks()?.[0] || null;
+  }
+
   get track() {
-    return this.stream?.getVideoTracks()?.[0] || null;
+    return this.cameraTrack || this.screenTrack;
   }
 
   get screenAudioTrack() {
-    if (this.kind !== "screen") {
-      return null;
-    }
-    return this.stream?.getAudioTracks()?.[0] || null;
+    return this.screenStream?.getAudioTracks()?.[0] || null;
   }
 
-  trackFor(roomId, remoteUserId) {
-    const track = this.track;
+  cameraTrackFor(roomId, remoteUserId) {
+    const track = this.cameraTrack;
     if (!track) {
       return null;
     }
+    return this.#peerWatching(roomId, remoteUserId) ? track : null;
+  }
 
-    if (!this.#isActiveRoom(roomId) && !this.#isConnectingRoom(roomId)) {
+  screenTrackFor(roomId, remoteUserId) {
+    const track = this.screenTrack;
+    if (!track) {
       return null;
     }
+    return this.#peerWatching(roomId, remoteUserId) ? track : null;
+  }
 
-    const room = this.#getRoom(roomId);
-    const participant = (room?.active_participants || []).find(
-      (entry) => Number(entry?.id) === Number(remoteUserId)
-    );
-
-    return participant?.watching_video ? track : null;
+  trackFor(roomId, remoteUserId) {
+    return this.cameraTrackFor(roomId, remoteUserId);
   }
 
   screenAudioTrackFor(roomId, remoteUserId) {
     if (!this.screenAudioTrack) {
       return null;
     }
-    return this.trackFor(roomId, remoteUserId) ? this.screenAudioTrack : null;
+    return this.screenTrackFor(roomId, remoteUserId)
+      ? this.screenAudioTrack
+      : null;
   }
 
   destroy() {
-    this.stream?.getTracks().forEach((track) => track.stop());
-    this.stream = null;
-    this.kind = null;
+    this.#cameraEpoch++;
+    this.#screenEpoch++;
+    this.cameraStream?.getTracks().forEach((track) => track.stop());
+    this.screenStream?.getTracks().forEach((track) => track.stop());
+    this.cameraStream = null;
+    this.screenStream = null;
     this.#teardownEffects();
   }
 
   async toggleCamera() {
-    if (this.kind === "camera") {
-      await this.stop();
+    if (this.cameraActive) {
+      await this.stopCamera();
       return;
     }
 
@@ -138,8 +181,8 @@ export default class LocalVideoManager {
   }
 
   async toggleScreenShare() {
-    if (this.kind === "screen") {
-      await this.stop();
+    if (this.screenActive) {
+      await this.stopScreen();
       return;
     }
 
@@ -231,28 +274,43 @@ export default class LocalVideoManager {
       return;
     }
 
-    if (this.kind) {
-      await this.stop({ broadcast: false });
-    }
-
     const track = stream.getVideoTracks()[0];
     if (!track) {
       stream.getTracks().forEach((streamTrack) => streamTrack.stop());
       return;
     }
 
-    // Steers the encoder's sharpness/smoothness trade-off; the matching
-    // degradationPreference is applied per-sender in applyVideoQuality.
-    if (kind === "screen" && "contentHint" in track) {
-      track.contentHint =
-        this.#getScreenContent() === SCREEN_CONTENT_MOTION
-          ? "motion"
-          : "detail";
+    if (kind === "screen") {
+      if (this.screenActive) {
+        await this.stopScreen({ broadcast: false });
+      }
+      if (this.cameraActive && !this.#shouldKeepCameraWhileScreenSharing()) {
+        await this.stopCamera({ broadcast: false });
+      }
+    } else {
+      if (this.cameraActive) {
+        await this.stopCamera({ broadcast: false });
+      }
+      if (this.screenActive && !this.#shouldKeepCameraWhileScreenSharing()) {
+        await this.stopScreen({ broadcast: false });
+      }
     }
 
-    const epoch = ++this.#epoch;
+    // Steers the encoder's sharpness/smoothness trade-off; the matching
+    // degradationPreference is applied per-sender in applyVideoQuality.
+    if (kind === "screen") {
+      if ("contentHint" in track) {
+        track.contentHint =
+          this.#getScreenContent() === SCREEN_CONTENT_MOTION
+            ? "motion"
+            : "detail";
+      }
+    } else {
+      track.contentHint = "motion";
+    }
 
-    track.contentHint = kind === "screen" ? "detail" : "motion";
+    const epoch = kind === "screen" ? ++this.#screenEpoch : ++this.#cameraEpoch;
+
     track.addEventListener("ended", () => this.#handleTrackEnded(epoch, kind), {
       once: true,
     });
@@ -268,7 +326,7 @@ export default class LocalVideoManager {
       const effect = await this.#startEffect(
         stream,
         () =>
-          epoch === this.#epoch &&
+          epoch === this.#cameraEpoch &&
           this.#isActiveRoom(roomId) &&
           (!shouldContinue || shouldContinue()),
         { silent }
@@ -287,13 +345,20 @@ export default class LocalVideoManager {
       }
     }
 
-    this.stream = outgoingStream;
-    this.kind = kind;
+    if (kind === "screen") {
+      this.screenStream = outgoingStream;
+    } else {
+      this.cameraStream = outgoingStream;
+    }
 
     try {
       await this.#broadcastState(roomId);
     } catch (error) {
-      await this.stop({ broadcast: false });
+      if (kind === "screen") {
+        await this.stopScreen({ broadcast: false });
+      } else {
+        await this.stopCamera({ broadcast: false });
+      }
       if (!silent) {
         popupAjaxError(error);
       }
@@ -304,7 +369,11 @@ export default class LocalVideoManager {
       return;
     }
     if (shouldContinue && !shouldContinue()) {
-      await this.stop();
+      if (kind === "screen") {
+        await this.stopScreen();
+      } else {
+        await this.stopCamera();
+      }
       return;
     }
 
@@ -314,26 +383,73 @@ export default class LocalVideoManager {
       return;
     }
     if (shouldContinue && !shouldContinue()) {
-      await this.stop();
+      if (kind === "screen") {
+        await this.stopScreen();
+      } else {
+        await this.stopCamera();
+      }
       return;
     }
 
     // Applies any effect preference change that raced this startup (e.g. a
     // toggle was flipped while the model loaded for the initial wrap).
-    this.#enqueueOp(() => this.#reconcileEffectsOp());
+    if (kind === "camera") {
+      this.#enqueueOp(() => this.#reconcileEffectsOp());
+    }
+  }
+
+  async stopCamera({ broadcast = true } = {}) {
+    // Invalidates any queued pipeline op that is mid-await on this session.
+    this.#cameraEpoch++;
+
+    const roomId = this.#getFirstActiveRoomId();
+    const stream = this.cameraStream;
+
+    this.cameraStream = null;
+
+    stream?.getTracks().forEach((track) => track.stop());
+    this.#teardownEffects();
+
+    if (roomId) {
+      await this.syncSenders(roomId);
+      if (broadcast) {
+        await this.#broadcastState(roomId).catch(() => {});
+      }
+    }
+  }
+
+  async stopScreen({ broadcast = true } = {}) {
+    this.#screenEpoch++;
+
+    const roomId = this.#getFirstActiveRoomId();
+    const stream = this.screenStream;
+
+    this.screenStream = null;
+
+    stream?.getTracks().forEach((track) => track.stop());
+
+    if (roomId) {
+      await this.syncSenders(roomId);
+      if (broadcast) {
+        await this.#broadcastState(roomId).catch(() => {});
+      }
+    }
   }
 
   async stop({ broadcast = true } = {}) {
     // Invalidates any queued pipeline op that is mid-await on this session.
-    this.#epoch++;
+    this.#cameraEpoch++;
+    this.#screenEpoch++;
 
     const roomId = this.#getFirstActiveRoomId();
-    const stream = this.stream;
+    const cameraStream = this.cameraStream;
+    const screenStream = this.screenStream;
 
-    this.stream = null;
-    this.kind = null;
+    this.cameraStream = null;
+    this.screenStream = null;
 
-    stream?.getTracks().forEach((track) => track.stop());
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    screenStream?.getTracks().forEach((track) => track.stop());
     this.#teardownEffects();
 
     if (roomId) {
@@ -355,14 +471,14 @@ export default class LocalVideoManager {
     }
 
     const roomId = this.#getActiveRoomId();
-    if (!roomId || !this.kind) {
+    if (!roomId || !this.active) {
       return;
     }
 
-    if (this.kind === "camera") {
+    if (this.cameraActive) {
       const track =
         this.#rawStream?.getVideoTracks?.()?.[0] ??
-        this.stream?.getVideoTracks?.()?.[0];
+        this.cameraStream?.getVideoTracks?.()?.[0];
       if (track) {
         try {
           await track.applyConstraints(
@@ -380,19 +496,19 @@ export default class LocalVideoManager {
     await this.#applyQuality(roomId);
   }
 
-  // Each peer has a dedicated sender, so video is only attached toward peers
-  // currently watching the room page — every skipped peer saves an entire
-  // encoder session, not just bandwidth.
+  // Each peer has dedicated camera and screen senders, so video is only
+  // attached toward peers currently watching the room page — every skipped
+  // peer saves an entire encoder session, not just bandwidth.
   async syncSenders(roomId) {
     if (!this.#isMeshRoom(roomId)) {
       // The SFU is published to once regardless of watchers; per-watcher
       // receive gating happens on the subscriber side instead
       // (setVideoSubscriptionsEnabled).
-      await this.#getLivekitSession(roomId)?.syncLocalVideo(
-        this.track,
-        this.screenAudioTrack,
-        this.kind
-      );
+      await this.#getLivekitSession(roomId)?.syncLocalVideo({
+        cameraTrack: this.cameraTrack,
+        screenTrack: this.screenTrack,
+        screenAudioTrack: this.screenAudioTrack,
+      });
       return;
     }
 
@@ -402,20 +518,53 @@ export default class LocalVideoManager {
     }
 
     for (const [remoteUserId, pc] of peers) {
-      const desired = this.trackFor(roomId, remoteUserId);
+      const desiredCamera = this.cameraTrackFor(roomId, remoteUserId);
+      const desiredScreen = this.screenTrackFor(roomId, remoteUserId);
 
-      const transceiver = PeerManager.videoTransceiverFor(pc);
-      if (transceiver && transceiver.sender.track !== desired) {
-        try {
-          await transceiver.sender.replaceTrack(desired);
-        } catch {
-          liveLog.warn("[live] failed to sync video sender for peer");
+      const videoTransceiver = PeerManager.videoTransceiverFor(pc);
+      const screenTransceiver = PeerManager.screenVideoTransceiverFor(pc);
+
+      if (PeerManager.hasNegotiatedScreenVideo(pc)) {
+        if (
+          videoTransceiver &&
+          videoTransceiver.sender.track !== desiredCamera
+        ) {
+          try {
+            await videoTransceiver.sender.replaceTrack(desiredCamera);
+          } catch {
+            liveLog.warn("[live] failed to sync camera video sender for peer");
+          }
+        }
+
+        if (
+          screenTransceiver &&
+          screenTransceiver.sender.track !== desiredScreen
+        ) {
+          try {
+            await screenTransceiver.sender.replaceTrack(desiredScreen);
+          } catch {
+            liveLog.warn("[live] failed to sync screen video sender for peer");
+          }
+        }
+      } else {
+        // Older peer with only one negotiated video m-line: prefer screen over
+        // camera, matching the pre-dual-video behavior.
+        const desiredSingle = desiredScreen || desiredCamera;
+        if (
+          videoTransceiver &&
+          videoTransceiver.sender.track !== desiredSingle
+        ) {
+          try {
+            await videoTransceiver.sender.replaceTrack(desiredSingle);
+          } catch {
+            liveLog.warn("[live] failed to sync video sender for peer");
+          }
         }
       }
 
-      // Screen audio follows the same watching gate as the video track, so
-      // non-watchers don't get a soundtrack without a picture.
-      const desiredAudio = desired ? this.screenAudioTrack : null;
+      // Screen audio follows the same watching gate as the screen video track,
+      // so non-watchers don't get a soundtrack without a picture.
+      const desiredAudio = desiredScreen ? this.screenAudioTrack : null;
       const audioTransceiver = PeerManager.screenAudioTransceiverFor(pc);
       if (audioTransceiver && audioTransceiver.sender.track !== desiredAudio) {
         try {
@@ -430,6 +579,19 @@ export default class LocalVideoManager {
     }
 
     await this.#applyQuality(roomId);
+  }
+
+  #peerWatching(roomId, remoteUserId) {
+    if (!this.#isActiveRoom(roomId) && !this.#isConnectingRoom(roomId)) {
+      return false;
+    }
+
+    const room = this.#getRoom(roomId);
+    const participant = (room?.active_participants || []).find(
+      (entry) => Number(entry?.id) === Number(remoteUserId)
+    );
+
+    return !!participant?.watching_video;
   }
 
   #enqueueOp(operation) {
@@ -468,7 +630,7 @@ export default class LocalVideoManager {
   // camera is off (the preference simply applies at the next camera start) or
   // when the pipeline already matches.
   async #reconcileEffectsOp() {
-    if (this.kind !== "camera") {
+    if (!this.cameraActive) {
       return;
     }
 
@@ -477,19 +639,19 @@ export default class LocalVideoManager {
       return;
     }
 
-    const raw = this.#rawStream ?? this.stream;
+    const raw = this.#rawStream ?? this.cameraStream;
     if (!raw) {
       return;
     }
 
-    const epoch = this.#epoch;
-    const previousStream = this.stream;
+    const epoch = this.#cameraEpoch;
+    const previousStream = this.cameraStream;
     const effect = await this.#startEffect(
       raw,
       () =>
-        epoch === this.#epoch &&
-        (this.#rawStream ?? this.stream) === raw &&
-        this.stream === previousStream,
+        epoch === this.#cameraEpoch &&
+        (this.#rawStream ?? this.cameraStream) === raw &&
+        this.cameraStream === previousStream,
       { keepId: this.activeProcessorId }
     );
 
@@ -513,9 +675,9 @@ export default class LocalVideoManager {
       this.#activeProcessor = effect.manager;
       this.activeProcessorId = effect.id;
       this.#rawStream = raw;
-      this.stream = effect.processed;
+      this.cameraStream = effect.processed;
     } else {
-      this.stream = raw;
+      this.cameraStream = raw;
       this.#teardownEffects();
     }
 
@@ -537,12 +699,12 @@ export default class LocalVideoManager {
     const previousDeviceId = this.inputDeviceId;
     this.inputDeviceId = deviceId;
 
-    if (this.kind !== "camera") {
+    if (!this.cameraActive) {
       setPreferredVideoInputDeviceId(deviceId);
       return true;
     }
 
-    const epoch = this.#epoch;
+    const epoch = this.#cameraEpoch;
     const constraints = {
       video: cameraConstraints(deviceId, this.#getCameraQuality(), {
         exact: true,
@@ -560,7 +722,7 @@ export default class LocalVideoManager {
         return false;
       }
 
-      if (epoch !== this.#epoch || this.kind !== "camera") {
+      if (epoch !== this.#cameraEpoch || !this.cameraActive) {
         setPreferredVideoInputDeviceId(deviceId);
         return true;
       }
@@ -587,7 +749,7 @@ export default class LocalVideoManager {
   }
 
   #stopCurrentCapture() {
-    const capture = this.#rawStream ?? this.stream;
+    const capture = this.#rawStream ?? this.cameraStream;
     capture?.getVideoTracks().forEach((track) => track.stop());
   }
 
@@ -606,14 +768,14 @@ export default class LocalVideoManager {
     liveLog.warn("[live] failed to switch camera");
     this.inputDeviceId = previousDeviceId;
 
-    if (epoch === this.#epoch && this.kind === "camera") {
+    if (epoch === this.#cameraEpoch && this.cameraActive) {
       let previousStream;
       try {
         previousStream = await navigator.mediaDevices.getUserMedia({
           video: cameraConstraints(previousDeviceId, this.#getCameraQuality()),
         });
       } catch {
-        await this.stop();
+        await this.stopCamera();
       }
 
       if (previousStream) {
@@ -630,7 +792,7 @@ export default class LocalVideoManager {
 
     // The camera may have been stopped while the new capture started; the
     // preference is kept but nothing is swapped.
-    if (epoch !== this.#epoch || this.kind !== "camera") {
+    if (epoch !== this.#cameraEpoch || !this.cameraActive) {
       newStream.getTracks().forEach((streamTrack) => streamTrack.stop());
       return true;
     }
@@ -642,15 +804,15 @@ export default class LocalVideoManager {
 
     track.contentHint = "motion";
 
-    const oldStream = this.stream;
+    const oldStream = this.cameraStream;
     const oldRaw = this.#rawStream;
 
     const effect = await this.#startEffect(
       newStream,
       () =>
-        epoch === this.#epoch &&
-        this.kind === "camera" &&
-        this.stream === oldStream
+        epoch === this.#cameraEpoch &&
+        this.cameraActive &&
+        this.cameraStream === oldStream
     );
 
     if (!effect) {
@@ -662,9 +824,9 @@ export default class LocalVideoManager {
     this.#activeProcessor = effect.manager;
     this.activeProcessorId = effect.id;
     this.#rawStream = effect.manager ? newStream : null;
-    this.stream = effect.processed ?? newStream;
+    this.cameraStream = effect.processed ?? newStream;
 
-    const swappedEpoch = ++this.#epoch;
+    const swappedEpoch = ++this.#cameraEpoch;
     track.addEventListener(
       "ended",
       () => this.#handleTrackEnded(swappedEpoch, "camera"),
@@ -783,7 +945,7 @@ export default class LocalVideoManager {
     this.activeProcessorId = null;
 
     if (this.#rawStream) {
-      if (this.#rawStream !== this.stream) {
+      if (this.#rawStream !== this.cameraStream) {
         this.#rawStream.getTracks().forEach((track) => track.stop());
       }
       this.#rawStream = null;
@@ -791,31 +953,37 @@ export default class LocalVideoManager {
   }
 
   #ownsPipeline(epoch, stream, kind) {
-    return (
-      epoch === this.#epoch && this.stream === stream && this.kind === kind
-    );
+    if (kind === "screen") {
+      return epoch === this.#screenEpoch && this.screenStream === stream;
+    }
+    return epoch === this.#cameraEpoch && this.cameraStream === stream;
   }
 
   #handleTrackEnded(epoch, endedKind) {
-    if (epoch !== this.#epoch || endedKind !== this.kind) {
+    if (endedKind === "screen") {
+      if (epoch !== this.#screenEpoch || !this.screenActive) {
+        return;
+      }
+      this.stopScreen()
+        .then(() => {
+          this.#onScreenShareEnded?.();
+        })
+        .catch(() => {
+          liveLog.warn("[live] failed to stop local screen share");
+        });
       return;
     }
-    this.stop()
-      .then(() => {
-        if (endedKind === "screen") {
-          this.#onScreenShareEnded?.();
-        }
-      })
-      .catch(() => {
-        liveLog.warn("[live] failed to stop local video");
-      });
+
+    if (epoch !== this.#cameraEpoch || !this.cameraActive) {
+      return;
+    }
+    this.stopCamera().catch(() => {
+      liveLog.warn("[live] failed to stop local camera");
+    });
   }
 
   #applyContentHint() {
-    if (this.kind !== "screen") {
-      return;
-    }
-    const track = this.stream?.getVideoTracks?.()?.[0];
+    const track = this.screenTrack;
     if (track && "contentHint" in track) {
       track.contentHint =
         this.#getScreenContent() === SCREEN_CONTENT_MOTION
@@ -826,30 +994,49 @@ export default class LocalVideoManager {
 
   async #applyQuality(roomId) {
     const peers = this.#peerManager.getRoomPeers(roomId);
-    if (!peers || !this.kind) {
+    if (!peers || !this.active) {
       return;
     }
 
-    const sendingSenders = [];
+    const cameraSenders = [];
+    const screenSenders = [];
     for (const [, pc] of peers) {
-      const sender = PeerManager.videoTransceiverFor(pc)?.sender;
-      if (sender?.track) {
-        sendingSenders.push(sender);
+      const videoSender = PeerManager.videoTransceiverFor(pc)?.sender;
+      const screenSender = PeerManager.screenVideoTransceiverFor(pc)?.sender;
+
+      if (PeerManager.hasNegotiatedScreenVideo(pc)) {
+        if (videoSender?.track) {
+          cameraSenders.push(videoSender);
+        }
+        if (screenSender?.track) {
+          screenSenders.push(screenSender);
+        }
+      } else if (videoSender?.track) {
+        if (this.screenTrack && videoSender.track === this.screenTrack) {
+          screenSenders.push(videoSender);
+        } else {
+          cameraSenders.push(videoSender);
+        }
       }
     }
 
-    await applyVideoQuality(sendingSenders, this.kind, {
-      tier:
-        this.kind === "screen"
-          ? this.#getScreenQuality(roomId)
-          : this.#getCameraQuality(roomId),
-      screenContent: this.#getScreenContent(),
-    });
+    if (cameraSenders.length) {
+      await applyVideoQuality(cameraSenders, "camera", {
+        tier: this.#getCameraQuality(roomId),
+      });
+    }
+
+    if (screenSenders.length) {
+      await applyVideoQuality(screenSenders, "screen", {
+        tier: this.#getScreenQuality(roomId),
+        screenContent: this.#getScreenContent(),
+      });
+    }
   }
 
   #broadcastState(roomId) {
-    const video = this.kind === "camera";
-    const screen = this.kind === "screen";
+    const video = this.cameraActive;
+    const screen = this.screenActive;
 
     this.#setParticipantVideoState(roomId, {
       is_video_on: video,

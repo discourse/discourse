@@ -164,7 +164,8 @@ function buildLiveCallActions({
     });
   }
 
-  const cameraActive = liveWebrtc.localVideoKind === "camera";
+  const cameraActive =
+    liveWebrtc.localCameraActive ?? liveWebrtc.localVideoKind === "camera";
   if (
     liveWebrtc.videoAllowedIn(room) &&
     (cameraActive || liveWebrtc.canPublishCamera(room.id))
@@ -182,7 +183,8 @@ function buildLiveCallActions({
     });
   }
 
-  const screenShareActive = liveWebrtc.localVideoKind === "screen";
+  const screenShareActive =
+    liveWebrtc.localScreenActive ?? liveWebrtc.localVideoKind === "screen";
   if (
     liveWebrtc.screenShareAllowedIn(room) &&
     liveWebrtc.screenShareSupported &&

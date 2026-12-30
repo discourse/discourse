@@ -90,5 +90,67 @@ module Documentation
         { category_id: parameters[:category_id] }
       end
     end
+
+    class EditDocumentationIndex < DiscourseAi::Agents::Tools::McpWriteTool
+      MCP_IDENTIFIER = "discourse_documentation_index_patch"
+
+      def self.signature
+        {
+          name: name,
+          description:
+            "Applies one change to a category's documentation sidebar (add_section, move_section, add_topic_links, remove_section, or remove_topic_link). Needs an administrator's approval. Use IDs from discourse_documentation_index_read. Administrators only.",
+          json_schema: mcp_json_schema.except("oneOf", "dependentRequired"),
+        }
+      end
+
+      def self.arguments_schema
+        mcp_json_schema
+      end
+
+      def self.authorized_guardian?(guardian)
+        guardian.is_admin?
+      end
+
+      def self.reviewable_by_moderator?
+        false
+      end
+
+      def description_args
+        { category_id: parameters[:category_id], operation: parameters[:operation] }
+      end
+
+      private
+
+      def check(arguments, guardian)
+        category = Category.find_by(id: arguments["category_id"])
+        if category.blank? || !guardian.can_see?(category)
+          return error_response(I18n.t("mcp_tools.errors.category_not_found"))
+        end
+        if category.documentation_index&.mode_topic?
+          return error_response(I18n.t("documentation.errors.index_topic_managed"))
+        end
+
+        nil
+      end
+
+      def perform(arguments, guardian)
+        mcp_operation.patch!(arguments, guardian:, fits: method(:fits?))[:structuredContent]
+      end
+
+      def fits?(result)
+        return false if llm.nil? || !DiscourseAi::Agents::McpAppSetup.private_conversation?(context)
+
+        budget = [(llm.max_prompt_tokens * 0.3).to_i, 20_000].min
+        llm.tokenizer.size(result[:structuredContent].to_json) <= budget
+      end
+
+      def not_allowed_message
+        I18n.t("documentation.errors.index_admin_required")
+      end
+
+      def unavailable_message
+        I18n.t("documentation.errors.index_editor_unavailable")
+      end
+    end
   end
 end
