@@ -146,6 +146,26 @@ DiscourseEvent.on(:before_post_process_cooked) do |doc, post|
 end
 ```
 
+### Read the HTML that Discourse cooked
+
+Do not call `PrettyText.cook` on the raw of a post. Discourse cooks each post when it validates, saves and processes it, and one more cook makes posting slower. Use the HTML from the step that you need:
+
+- To accept or reject a post, use `validate_cooked_post`. It gives you the post and a parsed document.
+
+  ```rb
+  validate_cooked_post do |post, doc|
+    post.errors.add(:base, I18n.t("my_plugin.no_tables")) if doc.at_css("table")
+  end
+  ```
+
+  All plugins share the document, so only read it. It holds the HTML from before oneboxes are added, so a onebox cannot hide content from your check.
+
+- To store data from a processed post, use the document that the `post_process_cooked` event gives you. It contains oneboxes, and their content can come from other sites. Do not use it for permission checks.
+
+- At any other time, read `post.cooked`.
+
+You can call `PrettyText.cook` on text that is not the raw of a post, such as a setting or a custom field.
+
 ### You may need some custom CSS
 
 If you want to ship custom css, be sure to register the file in `plugin.rb`
