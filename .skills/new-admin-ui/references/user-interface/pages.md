@@ -14,6 +14,19 @@ Start with what a staff member needs to do and find the existing page's tests, a
 
 Avoid stubs and “Manage…” buttons that send someone to a second admin layout. Check `admin/lib/admin-ia-destination.js` for `adminTabKind`, `opensElsewhere` and `jumpsOut`. The coherence test records deliberate exceptions, including All settings. Investigate a new failure before changing an exception list.
 
+## Home
+
+`/admin` is Home for all staff. On the spike `admin/components/admin-home.gjs` renders, in order:
+
+1. The search box, which opens the command center in the admin scope.
+2. Shortcut pills from `admin/components/admin-home-shortcuts.gjs`: Invite people, Manage account, What's new, Upcoming changes and Get support, then the first three favorites that aren't already pills. Each shows only to staff who can use it. Manage account opens hosting's own `/admin/manage-account` where that [route exists](../routing/urls.md), otherwise the first tab of the Manage account feature. With neither it is left out.
+3. Two equal columns. **Requires your attention** has up to three problems, high priority first, and a link to the rest. **Recent visits** has the latest three [visits](../database/history-and-favorites.md). An empty column is left out and the other takes the full width.
+4. The whole dashboard, through `AdminFeatureDashboard`, with its date range and Configure. The Dashboard feature keeps its own page too.
+
+One request to `/admin/dashboard.json` supplies the problems and the dashboard. Everything below the pills waits for it, the visits and the favorites, so nothing moves while loading. Descriptions in Recent visits depend on the column's width through a container query. #48153 still has an earlier Home.
+
+Check `tests/integration/components/admin-features/admin-home-test.gjs`, and the Home examples in `spec/system/admin_new_navigation_spec.rb`.
+
 ## Follow the render path
 
 - `admin/templates/admin-features/item/tab.gjs` renders `AdminFeatureItemHeader` and a keyed `AdminFeatureTab`. The latter handles setup, embedded content, settings and outlets. Keep the heading, switch, breadcrumb trail, tab actions and favorite control in the shared shell. Use `DPageSubheader` for local actions. Let the active tab own the primary action and keep plugin header actions secondary. Avoid a second page header.

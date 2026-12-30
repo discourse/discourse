@@ -17,7 +17,7 @@ description: Work on or review the Discourse admin overhaul, its YAML feature ma
 
 Check `git status -sb` and `git worktree list` before editing. Use the existing spike worktree. Inspect other branches read-only unless asked to work there. The plan alone does not authorize merging, pushing or rewriting any branch.
 
-The references describe spike `9ffce587b87`, rollout `a1867bc9c6c` and characterization `31e4f7f000d`. The rollout history is rewritten. Check current refs and compare each branch to its own merge base before copying behavior. These commands assume the local branches are available.
+The references describe spike `9ffce587b87`, rollout `a1867bc9c6c` and characterization `31e4f7f000d`. The rollout history is rewritten. Home is described as of spike `f544755c86e`. Check current refs and compare each branch to its own merge base before copying behavior. These commands assume the local branches are available.
 
 ```sh
 git diff --stat origin/main...HEAD -- config lib frontend/discourse/admin
@@ -43,6 +43,10 @@ Paths in the references are repository-relative. Frontend paths beginning with `
 - [Routing](references/routing/urls.md) for feature URLs, details, deep links, redirects, filters and Back.
 - [Backend](references/backend/registry-and-rollout.md) for the per-user gate, payload, permission checks, summaries and the rollout review matrix. Read this for any extraction.
 - [Database](references/database/history-and-favorites.md) for persistent URLs, history, favorites, seeding and migration boundaries.
+
+## Keep these files current
+
+When a change on the spike alters something these files describe, such as a page's structure, a route, a storage rule or a team decision, update the matching reference in the same commit. Leave out small visual and copy changes.
 
 ## Verify a change
 

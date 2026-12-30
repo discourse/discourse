@@ -25,7 +25,7 @@ Both models include `app/models/concerns/admin_page.rb`. The page identity is a 
 
 ## Changing a URL or title
 
-Check both History and `app/services/admin-features-favorites.js`. Keep titles free of secrets, such as webhook paths. Treat stored labels as snapshots. Keep the optimistic client state consistent after failure. Home's Recent list filters visits in `admin/lib/admin-ia-recent.js`.
+Check both History and `app/services/admin-features-favorites.js`. Keep titles free of secrets, such as webhook paths. Treat stored labels as snapshots. Keep the optimistic client state consistent after failure. [Home](../user-interface/pages.md) shows the latest three visits. `admin/lib/admin-ia-recent.js` leaves out pages of cards and pages the sidebar or a Home shortcut already links to. Home also shows the first three favorites as pills, so their titles and icons appear there.
 
 Recheck access at read time. `reachable` removes disabled plugin pages except settings and checks route recognition for moderators. Client `canOpenAdminPage` also checks visibility. Neither a saved URL nor route recognition authorizes data access. Test a former admin, a disabled plugin and a different user's records.
 

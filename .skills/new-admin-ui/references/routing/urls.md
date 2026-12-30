@@ -4,7 +4,7 @@
 
 | What the staff member opens | Spike #47934 | Rollout #48153 when enabled |
 | --- | --- | --- |
-| Home | `/admin` (Ember `admin.dashboard`) | Same. With the gate off this remains the classic dashboard. |
+| Home | `/admin` (Ember `admin.dashboard`). It includes the dashboard, whose date range is in the URL as `range`, `start_date` and `end_date`. | Same URL and route, with an earlier Home. With the gate off this remains the classic dashboard. |
 | Dashboard | `/admin/dashboard` leads to `/admin/features/dashboard/highlights` | The corresponding feature URL includes `analytics` before `dashboard`. |
 | All features | `/admin/features` | Same |
 | Group or section | `/admin/features/:id` | `/admin/features/:section_id` |
@@ -17,6 +17,8 @@ History is `/admin/history` for staff. All settings and Recent changes use `/adm
 Check `config/routes.rb` alongside `admin/routes/admin-route-map.js`. The spike uses staff HTML constraints for the app shell and explicit endpoints before feature wildcards. A route-specific Rails constraint can replace the namespace constraint. Preserve staff checks, format distinctions and dotted detail IDs.
 
 On the spike follow `admin/routes/admin-features/item.js`, `item/index.js` and `item/tab.js`. A feature ID resolves before a page or shortcut. A card page with one ordinary card can skip the extra step. Use `featureUrl` in `admin/lib/admin-ia-destination.js` for a first-tab link, `tabUrl` for the tab's real destination, and the bare item URL for tab cards. Respect base paths and existing route helpers. A tab opening a tool under its own route still needs the feature shell.
+
+On the spike an admin URL that no page answers matches the catch-all route `adminRetired`, which follows the redirect map or shows not found. To check whether an optional page exists, such as one added by hosting, compare `router.recognize(url).name` with `adminRetired`. Do not add a redirect for a URL that another plugin may serve, because the server redirects before the app boots.
 
 ## Move a page
 
