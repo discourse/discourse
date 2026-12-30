@@ -46,11 +46,8 @@ import topicList from "../components/sections/organisms/05-topic-list.gjs";
 import basicTopicList from "../components/sections/organisms/basic-topic-list.gjs";
 import categoriesList from "../components/sections/organisms/categories-list.gjs";
 import dockedComposer from "../components/sections/organisms/docked-composer.gjs";
-<<<<<<< HEAD
 import floatingSidePanel from "../components/sections/organisms/floating-side-panel.gjs";
-=======
 import forms from "../components/sections/organisms/forms.gjs";
->>>>>>> origin/main
 import modal from "../components/sections/organisms/modal.gjs";
 import moreTopics from "../components/sections/organisms/more-topics.gjs";
 import navigation from "../components/sections/organisms/navigation.gjs";
@@ -143,15 +140,12 @@ const SECTIONS = [
   { component: basicTopicList, category: "organisms", id: "basic-topic-list" },
   { component: categoriesList, category: "organisms", id: "categories-list" },
   { component: dockedComposer, category: "organisms", id: "docked-composer" },
-<<<<<<< HEAD
   {
     component: floatingSidePanel,
     category: "organisms",
     id: "floating-side-panel",
   },
-=======
   { component: forms, category: "organisms", id: "forms" },
->>>>>>> origin/main
   { component: modal, category: "organisms", id: "modal" },
   { component: navigation, category: "organisms", id: "navigation" },
   { component: siteHeader, category: "organisms", id: "site-header" },

@@ -3,11 +3,8 @@ import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { slugify } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
-<<<<<<< HEAD
 import AiSummaryModal from "../components/modal/ai-summary-modal.gjs";
-=======
 import AiCommandCenterDiscovery from "../components/ai-command-center-discovery.gjs";
->>>>>>> origin/main
 import { storeConversationDraft } from "../lib/ai-bot-conversation-draft.js";
 import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
 
