@@ -19,12 +19,19 @@ module Boards
       attribute :notes, :string
       attribute :after_card_id, :integer
       attribute :assigned_to_name, :string
+      attribute :attachment_upload_ids, :array
       attribute :tag_ids, :array
       attribute :tag_names, :array
 
       validates :board_id, presence: true
       validates :column_id, presence: true
       validates :notes, length: { maximum: ::Boards::Card::MAX_NOTES_LENGTH }, allow_nil: true
+
+      validate do
+        if topic_id.present? && attachment_upload_ids.present?
+          errors.add(:base, I18n.t("boards.errors.attachments_require_floater"))
+        end
+      end
     end
 
     model :board
@@ -119,6 +126,7 @@ module Boards
       LooseCardTagMutator.apply_to_card!(card:, column:)
       CardOrdering.append_to_column!(card, column)
       card.save!
+      card.update_attachments!(user: guardian.user, add: params.attachment_upload_ids)
       card
     end
 
