@@ -19,6 +19,19 @@ RSpec.describe BackupRestore::BackupFileHandler do
       tmpfile&.unlink
     end
 
+    it "downloads from a protocol relative URL" do
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("backup.internal")
+      url = "//backup.internal:8443/backups/backup.tar.gz"
+      stub_request(:get, "https:#{url}").to_return(status: 200, body: "backup")
+
+      tmpfile = described_class.download(url)
+
+      expect(tmpfile.read).to eq("backup")
+    ensure
+      tmpfile&.close
+      tmpfile&.unlink
+    end
+
     it "rejects redirects to an unapproved port on another origin" do
       GlobalSetting.stubs(:allowed_internal_hosts).returns("backup.internal")
       from = "https://backup.internal:8443/backups/backup.tar.gz"

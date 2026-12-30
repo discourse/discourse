@@ -113,6 +113,11 @@ class FileHelper
     url = "https:" + url if url.start_with?("//")
     raise Discourse::InvalidParameters.new(:url) unless url =~ %r{\Ahttps?://}
 
+    allowed_origins =
+      Array(allowed_origins).map do |origin|
+        origin.is_a?(String) && origin.start_with?("//") ? "https:" + origin : origin
+      end
+
     tmp = nil
 
     fd =

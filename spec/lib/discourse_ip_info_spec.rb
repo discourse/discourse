@@ -113,6 +113,18 @@ RSpec.describe DiscourseIpInfo do
       expect(WebMock).to have_requested(:get, url).once
     end
 
+    it "downloads MaxMind databases from a protocol relative mirror URL" do
+      global_setting :maxmind_mirror_url, "//mirror.internal:8443/mirror"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("mirror.internal")
+
+      url = "https://mirror.internal:8443/mirror/GeoLite2-City.tar.gz"
+      stub_request(:get, url).to_return(status: 200, body: "")
+
+      described_class.mmdb_download("GeoLite2-City")
+
+      expect(WebMock).to have_requested(:get, url).once
+    end
+
     it "rejects redirects from a configured mirror to an unapproved port" do
       global_setting :maxmind_mirror_url, "https://mirror.internal:8443/mirror"
       GlobalSetting.stubs(:allowed_internal_hosts).returns("mirror.internal")
