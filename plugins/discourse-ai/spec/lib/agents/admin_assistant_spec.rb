@@ -161,7 +161,7 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       expect(prompt.system_message_text).to include(
         "Plugins can be disabled via their enable site setting (false disables, true enables)",
         "call `list_upcoming_changes`",
-        "never bypass hidden-setting restrictions with `change_site_setting`",
+        "never bypass hidden-setting restrictions with `discourse_update_site_setting`",
       )
       expect(prompt.tools.map(&:name)).to include("list_upcoming_changes")
     end
