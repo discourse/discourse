@@ -25,6 +25,7 @@ minimumReleaseAgeExclude:
 - rolldown@1.5.1
 - "@rolldown/binding-*@1.5.1"
 - vite@8.4.5
+- rtlcss@4.6.0
 packages:
 - "docs/developer-guides"
 - "frontend/deprecation-silencer"

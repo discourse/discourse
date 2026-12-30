@@ -20,6 +20,8 @@
         aspect-ratio: 1;
         background: currentcolor;
         forced-color-adjust: preserve-parent-color;
+
+        /*! rtl:ignore */
         clip-path: polygon(10% 8%, 22% 2%, 96% 44%, 96% 56%, 22% 98%, 10% 92%);
 
         @media (prefers-reduced-motion: no-preference) {
@@ -28,6 +30,7 @@
       }
 
       &:dir(rtl)::#{$marker} {
+        /*! rtl:ignore */
         rotate: 180deg;
       }
     }
@@ -36,6 +39,8 @@
       @media (forced-colors: none) {
         color: var(--token-color-icon-subtle);
       }
+
+      /*! rtl:ignore */
       rotate: 90deg;
     }
   }

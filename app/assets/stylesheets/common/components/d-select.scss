@@ -248,18 +248,10 @@
 
     &.--turn-cw {
       rotate: 90deg;
-
-      .rtl & {
-        rotate: -90deg;
-      }
     }
 
     &.--turn-ccw {
       rotate: -90deg;
-
-      .rtl & {
-        rotate: 90deg;
-      }
     }
   }
 

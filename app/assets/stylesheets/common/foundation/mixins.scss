@@ -341,21 +341,12 @@ $hpad: 0.65em;
         transparent calc(100% - var(--scroll-strip-fade-start))
       );
 
-      // The edges are logical, the gradients physical, so RTL swaps them.
       &[data-d-scroll-at-start] {
         mask-image: linear-gradient(
           to right,
           #000 calc(100% - var(--scroll-strip-fade-end)),
           transparent calc(100% - var(--scroll-strip-fade-start))
         );
-
-        .rtl & {
-          mask-image: linear-gradient(
-            to left,
-            #000 calc(100% - var(--scroll-strip-fade-end)),
-            transparent calc(100% - var(--scroll-strip-fade-start))
-          );
-        }
       }
 
       &[data-d-scroll-at-end] {
@@ -364,14 +355,6 @@ $hpad: 0.65em;
           transparent var(--scroll-strip-fade-start),
           #000 var(--scroll-strip-fade-end)
         );
-
-        .rtl & {
-          mask-image: linear-gradient(
-            to left,
-            transparent var(--scroll-strip-fade-start),
-            #000 var(--scroll-strip-fade-end)
-          );
-        }
       }
     }
 
@@ -401,11 +384,7 @@ $hpad: 0.65em;
       }
     }
 
-    // The .rtl copy only exists to outrank the .rtl at-start/at-end rules
-    // above, which score a class higher than the bare selector.
-    &[data-d-scroll-overflow][data-d-scroll-at-start][data-d-scroll-at-end],
-    .rtl
-      &[data-d-scroll-overflow][data-d-scroll-at-start][data-d-scroll-at-end] {
+    &[data-d-scroll-overflow][data-d-scroll-at-start][data-d-scroll-at-end] {
       mask-image: none;
     }
   }

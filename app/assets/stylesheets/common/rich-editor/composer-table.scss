@@ -151,12 +151,15 @@
       &.--row {
         inset-inline-start: 0;
         top: 50%;
+
+        /*! rtl:ignore */
         translate: -50% -50%;
         width: var(--handle-thickness);
         height: var(--handle-length);
         touch-action: none;
 
         &:dir(rtl) {
+          /*! rtl:ignore */
           translate: 50% -50%;
         }
       }
@@ -378,6 +381,8 @@
         top: 0;
         bottom: 0;
         width: 2px;
+
+        /*! rtl:ignore */
         translate: -1px 0;
       }
     }
