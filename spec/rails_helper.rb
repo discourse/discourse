@@ -208,6 +208,9 @@ RSpec.configure do |config|
   end
 
   config.before(:suite) do
+    # Defer reads Rails.env.test? on first load, so initialize it before examples can stub Rails.env.
+    Scheduler::Defer.async = false
+
     # Rebase the seeded DB settings as defaults, then swap in the in-memory provider.
     TestLocalProcessProvider.install!
 
