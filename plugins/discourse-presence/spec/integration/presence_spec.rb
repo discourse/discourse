@@ -71,20 +71,13 @@ RSpec.describe "discourse-presence" do
       p = Fabricate(:post, topic: private_topic, user: private_topic.user)
 
       c = PresenceChannel.new("/discourse-presence/edit/#{p.id}")
-      expect(c.config.allowed_group_ids).to contain_exactly(
-        Group::AUTO_GROUPS[:admins],
-        Group::AUTO_GROUPS[:moderators],
-      )
+      expect(c.config.allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins])
 
       SiteSetting.enable_category_group_moderation = true
       Fabricate(:category_moderation_group, category:, group:)
 
       c = PresenceChannel.new("/discourse-presence/edit/#{p.id}", use_cache: false)
-      expect(c.config.allowed_group_ids).to contain_exactly(
-        Group::AUTO_GROUPS[:admins],
-        Group::AUTO_GROUPS[:moderators],
-        group.id,
-      )
+      expect(c.config.allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], group.id)
     end
 
     it "adds edit_all_post_groups to the presence channel" do
@@ -118,11 +111,7 @@ RSpec.describe "discourse-presence" do
     it "handles permissions for private messages" do
       c = PresenceChannel.new("/discourse-presence/reply/#{private_message.id}")
       expect(c.config.public).to eq(false)
-      expect(c.config.allowed_group_ids).to contain_exactly(
-        group.id,
-        Group::AUTO_GROUPS[:admins],
-        Group::AUTO_GROUPS[:moderators],
-      )
+      expect(c.config.allowed_group_ids).to contain_exactly(group.id, Group::AUTO_GROUPS[:admins])
       expect(c.config.allowed_user_ids).to contain_exactly(
         *private_message.topic_allowed_users.pluck(:user_id),
       )
@@ -182,15 +171,12 @@ RSpec.describe "discourse-presence" do
       expect(c.config.allowed_user_ids).to contain_exactly(user.id)
     end
 
-    it "allows author and staff when editing a private message" do
+    it "allows author and admins when editing a private message" do
       post = Fabricate(:post, topic: private_message, user: user)
 
       c = PresenceChannel.new("/discourse-presence/edit/#{post.id}")
       expect(c.config.public).to eq(false)
-      expect(c.config.allowed_group_ids).to contain_exactly(
-        Group::AUTO_GROUPS[:admins],
-        Group::AUTO_GROUPS[:moderators],
-      )
+      expect(c.config.allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins])
       expect(c.config.allowed_user_ids).to contain_exactly(user.id)
     end
 
@@ -201,7 +187,6 @@ RSpec.describe "discourse-presence" do
       expect(c.config.public).to eq(false)
       expect(c.config.allowed_group_ids).to contain_exactly(
         Group::AUTO_GROUPS[:admins],
-        Group::AUTO_GROUPS[:moderators],
         *private_message.allowed_groups.pluck(:id),
       )
       expect(c.config.allowed_user_ids).to contain_exactly(
@@ -234,11 +219,7 @@ RSpec.describe "discourse-presence" do
 
         c = PresenceChannel.new("/discourse-presence/translate/#{post.id}")
         expect(c.config.public).to eq(false)
-        expect(c.config.allowed_group_ids).to contain_exactly(
-          Group::AUTO_GROUPS[:admins],
-          Group::AUTO_GROUPS[:moderators],
-          group.id,
-        )
+        expect(c.config.allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], group.id)
         expect(c.config.allowed_user_ids).to eq([])
       end
 
@@ -248,11 +229,7 @@ RSpec.describe "discourse-presence" do
 
         c = PresenceChannel.new("/discourse-presence/translate/#{post.id}")
         expect(c.config.public).to eq(false)
-        expect(c.config.allowed_group_ids).to contain_exactly(
-          Group::AUTO_GROUPS[:admins],
-          Group::AUTO_GROUPS[:moderators],
-          group.id,
-        )
+        expect(c.config.allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], group.id)
         expect(c.config.allowed_user_ids).to contain_exactly(
           *private_message.topic_allowed_users.pluck(:user_id),
         )
