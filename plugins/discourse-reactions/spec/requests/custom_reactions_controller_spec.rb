@@ -151,7 +151,7 @@ describe DiscourseReactions::CustomReactionsController do
       expect(messages.first.user_ids).not_to include(user_1.id)
     end
 
-    it "does not publish reactions to an empty secure audience" do
+    it "publishes reactions to nobody when the secure audience is empty" do
       category = Fabricate(:category, read_restricted: true)
       topic = Fabricate(:topic, category: category)
       post = Fabricate(:post, topic: topic)
@@ -167,7 +167,7 @@ describe DiscourseReactions::CustomReactionsController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["reactions"]).to eq(payload_with_user)
-      expect(messages).to be_empty
+      expect(messages.map(&:group_ids)).to eq([[]])
     end
 
     it "errors when reaction is invalid" do
