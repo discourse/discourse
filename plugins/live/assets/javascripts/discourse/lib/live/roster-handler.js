@@ -445,15 +445,41 @@ export default class RosterHandler {
         continue;
       }
 
-      const track = this.#peerManager.remoteVideoTrack(roomId, participantId);
-      if (track) {
-        this.#registerTrack(roomId, participantId, track);
+      if (participant.is_video_on) {
+        const track = this.#peerManager.remoteVideoTrack(roomId, participantId);
+        if (track) {
+          this.#registerTrack(roomId, participantId, track, [], null, {
+            mediaKind: "camera",
+          });
+        }
       }
 
-      // Screen audio dropped by a revoked entitlement never gets another
-      // ontrack once the right comes back.
+      // Screen video and audio dropped by a revoked entitlement never get
+      // another ontrack once the right comes back.
       if (participant.is_screen_sharing) {
-        const screenAudioTrack = this.#peerManager.remoteScreenAudioTrack(
+        const screenTrack = this.#peerManager.remoteScreenVideoTrack?.(
+          roomId,
+          participantId
+        );
+        if (screenTrack) {
+          this.#registerTrack(roomId, participantId, screenTrack, [], null, {
+            mediaKind: "screen",
+          });
+        } else {
+          // Fallback for older single-video peers that carry screen share on
+          // the primary video m-line.
+          const track = this.#peerManager.remoteVideoTrack(
+            roomId,
+            participantId
+          );
+          if (track) {
+            this.#registerTrack(roomId, participantId, track, [], null, {
+              mediaKind: "camera",
+            });
+          }
+        }
+
+        const screenAudioTrack = this.#peerManager.remoteScreenAudioTrack?.(
           roomId,
           participantId
         );
@@ -517,9 +543,20 @@ export default class RosterHandler {
       } else if (
         !participantEntitledToMedia(participant, { screenOnly: true })
       ) {
-        // While sharing, the one video m-line is carrying the screen.
+        const hasDedicatedScreen = !!this.#peerManager.remoteScreenVideoTrack?.(
+          roomId,
+          participantId
+        );
+        // Legacy single-video peers carry their screen on the primary video
+        // m-line when not publishing camera; drop that too if they lack a
+        // dedicated screen slot.
         this.#removeRemoteMedia(roomId, participantId, {
-          keepVideo: !participant.is_screen_sharing,
+          keepCamera: hasDedicatedScreen || !participant.is_screen_sharing,
+        });
+      } else if (!participant.can_publish_video) {
+        this.#removeRemoteMedia(roomId, participantId, {
+          keepScreenVideo: true,
+          keepScreenAudio: true,
         });
       }
     }

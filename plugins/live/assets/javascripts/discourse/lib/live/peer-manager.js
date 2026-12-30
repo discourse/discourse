@@ -11,6 +11,16 @@ const screenAudioTransceivers = new WeakMap();
 // captured after the connection was negotiated can be attached to it.
 const micTransceivers = new WeakMap();
 
+// Camera and screen-share video each have their own pre-negotiated video
+// m-line so users can keep their camera on while sharing their screen. Both
+// report kind "video", so each slot is remembered per connection.
+const cameraVideoTransceivers = new WeakMap();
+const screenVideoTransceivers = new WeakMap();
+
+function isAssociated(transceiver) {
+  return transceiver?.mid != null;
+}
+
 // Recent ICE candidate errors per connection, kept for connection diagnostics:
 // they are the only signal that a STUN/TURN server rejected or never answered
 // this peer's allocation.
@@ -53,17 +63,70 @@ export default class PeerManager {
   }
 
   // Prefer the transceiver associated with a negotiated m-line (mid set):
-  // on the answerer side the connection can briefly hold two video
-  // transceivers — the negotiated one and the unassociated pre-allocated one.
+  // on the answerer side the connection can briefly hold pre-allocated
+  // transceivers alongside the negotiated ones.
   static videoTransceiverFor(pc) {
+    const tracked = cameraVideoTransceivers.get(pc);
+    if (tracked && isAssociated(tracked)) {
+      return tracked;
+    }
+
     const videoTransceivers = pc
       .getTransceivers()
       .filter((transceiver) => transceiver.receiver?.track?.kind === "video");
 
     return (
-      videoTransceivers.find((transceiver) => transceiver.mid !== null) ??
-      videoTransceivers[0]
+      videoTransceivers.find(isAssociated) ?? tracked ?? videoTransceivers[0]
     );
+  }
+
+  static screenVideoTransceiverFor(pc) {
+    return screenVideoTransceivers.get(pc) || null;
+  }
+
+  // Older single-video peers negotiate only the primary video m-line, leaving
+  // the pre-allocated screen-video transceiver unassociated (mid null) while
+  // the camera one has a mid. Before negotiation (or in fake PCs where mid is
+  // unset on both) the dedicated screen slot is available.
+  static hasNegotiatedScreenVideo(pc) {
+    const screen = PeerManager.screenVideoTransceiverFor(pc);
+    if (!screen) {
+      return false;
+    }
+
+    const camera = PeerManager.videoTransceiverFor(pc);
+    return !(isAssociated(camera) && !isAssociated(screen));
+  }
+
+  // Distinguishes camera vs screen-share video on incoming ontrack events,
+  // including during setRemoteDescription(offer) on the answerer before
+  // align*TransceiverForAnswer runs.
+  static videoKindForTransceiver(pc, transceiver, receiver, track) {
+    const transceivers = pc?.getTransceivers?.() || [];
+    const target =
+      transceiver ??
+      transceivers.find(
+        (entry) =>
+          (receiver && entry.receiver === receiver) ||
+          (track && entry.receiver?.track === track)
+      );
+    if (!target) {
+      return "camera";
+    }
+    if (screenVideoTransceivers.get(pc) === target) {
+      return "screen";
+    }
+    if (cameraVideoTransceivers.get(pc) === target) {
+      return "camera";
+    }
+
+    const associatedVideo = transceivers.filter(
+      (entry) => entry.receiver?.track?.kind === "video" && isAssociated(entry)
+    );
+    return associatedVideo.length >= 2 &&
+      associatedVideo[associatedVideo.length - 1] === target
+      ? "screen"
+      : "camera";
   }
 
   static screenAudioTransceiverFor(pc) {
@@ -98,9 +161,7 @@ export default class PeerManager {
       .getTransceivers()
       .filter((transceiver) => transceiver.receiver?.track?.kind === "video");
 
-    const associated = videoTransceivers.find(
-      (transceiver) => transceiver.mid !== null
-    );
+    const associated = videoTransceivers.find(isAssociated);
     if (!associated) {
       return;
     }
@@ -110,9 +171,17 @@ export default class PeerManager {
       associated.direction = direction;
     }
 
-    const orphan = videoTransceivers.find(
-      (transceiver) => transceiver !== associated && transceiver.mid === null
-    );
+    const preallocated = cameraVideoTransceivers.get(pc);
+    const screenPreallocated = screenVideoTransceivers.get(pc);
+    const orphan =
+      preallocated && preallocated !== associated && !isAssociated(preallocated)
+        ? preallocated
+        : videoTransceivers.find(
+            (transceiver) =>
+              transceiver !== associated &&
+              transceiver !== screenPreallocated &&
+              !isAssociated(transceiver)
+          );
     const orphanTrack = orphan?.sender?.track;
     if (orphanTrack && !associated.sender.track) {
       associated.sender.replaceTrack(orphanTrack).catch(() => {
@@ -120,6 +189,47 @@ export default class PeerManager {
       });
       orphan.sender.replaceTrack(null).catch(() => {});
     }
+
+    cameraVideoTransceivers.set(pc, associated);
+  }
+
+  // Same JSEP problem for the second video m-line carrying screen sharing:
+  // the camera m-line always precedes the screen-video m-line, so among
+  // associated video transceivers the screen one is the last.
+  static alignScreenVideoTransceiverForAnswer(pc, { canPublish = true } = {}) {
+    const associated = pc
+      .getTransceivers()
+      .filter(
+        (transceiver) =>
+          transceiver.receiver?.track?.kind === "video" &&
+          isAssociated(transceiver)
+      );
+
+    // A single video m-line means the remote is an older client that doesn't
+    // negotiate a dedicated screen-share video slot; leave the pre-allocated
+    // transceiver idle.
+    if (associated.length < 2) {
+      return;
+    }
+
+    const screenTransceiver = associated[associated.length - 1];
+    const direction = canPublish ? "sendrecv" : "recvonly";
+    if (screenTransceiver.direction !== direction) {
+      screenTransceiver.direction = direction;
+    }
+
+    const orphan = screenVideoTransceivers.get(pc);
+    if (orphan && orphan !== screenTransceiver) {
+      const orphanTrack = orphan.sender?.track;
+      if (orphanTrack && !screenTransceiver.sender.track) {
+        screenTransceiver.sender.replaceTrack(orphanTrack).catch(() => {
+          liveLog.warn("[live] failed to migrate screen video track");
+        });
+        orphan.sender.replaceTrack(null).catch(() => {});
+      }
+    }
+
+    screenVideoTransceivers.set(pc, screenTransceiver);
   }
 
   // Same JSEP problem as the video m-line, for a microphone m-line answered
@@ -214,6 +324,7 @@ export default class PeerManager {
   #canPublishMedia;
   #getLocalStream;
   #getLocalVideoTrack;
+  #getLocalScreenVideoTrack;
   #getLocalScreenAudioTrack;
   #sendSignal;
   #flushQueuedSignals;
@@ -230,6 +341,7 @@ export default class PeerManager {
     canPublishMedia = () => true,
     getLocalStream,
     getLocalVideoTrack = () => null,
+    getLocalScreenVideoTrack = () => null,
     getLocalScreenAudioTrack = () => null,
     sendSignal,
     flushQueuedSignals,
@@ -245,6 +357,7 @@ export default class PeerManager {
     this.#canPublishMedia = canPublishMedia;
     this.#getLocalStream = getLocalStream;
     this.#getLocalVideoTrack = getLocalVideoTrack;
+    this.#getLocalScreenVideoTrack = getLocalScreenVideoTrack;
     this.#getLocalScreenAudioTrack = getLocalScreenAudioTrack;
     this.#sendSignal = sendSignal;
     this.#flushQueuedSignals = flushQueuedSignals;
@@ -276,6 +389,15 @@ export default class PeerManager {
     }
 
     return PeerManager.videoTransceiverFor(pc)?.receiver?.track || null;
+  }
+
+  remoteScreenVideoTrack(roomId, userId) {
+    const pc = this.get(roomId, userId);
+    if (!pc || !PeerManager.hasNegotiatedScreenVideo(pc)) {
+      return null;
+    }
+
+    return PeerManager.screenVideoTransceiverFor(pc)?.receiver?.track || null;
   }
 
   remoteScreenAudioTrack(roomId, userId) {
@@ -424,15 +546,16 @@ export default class PeerManager {
       );
     }
 
-    // The video m-line is negotiated up-front so that turning a camera or
-    // screen share on later is a plain replaceTrack with no renegotiation —
-    // the signaling layer only supports one-shot negotiation at peer setup.
-    // An idle sender transmits nothing. When the local role cannot publish
-    // (stage listener) the m-line is receive-only; a promotion rebuilds all
-    // peers, so the direction never needs to change on a live connection.
+    // The camera video m-line is negotiated up-front so that turning a camera
+    // on later is a plain replaceTrack with no renegotiation — the signaling
+    // layer only supports one-shot negotiation at peer setup. An idle sender
+    // transmits nothing. When the local role cannot publish (stage listener)
+    // the m-line is receive-only; a promotion rebuilds all peers, so the
+    // direction never needs to change on a live connection.
     const videoTransceiver = pc.addTransceiver("video", {
       direction: canPublish ? "sendrecv" : "recvonly",
     });
+    cameraVideoTransceivers.set(pc, videoTransceiver);
     const videoTrack = this.#getLocalVideoTrack(roomId, remoteUserId);
     if (videoTrack) {
       videoTransceiver.sender.replaceTrack(videoTrack).catch(() => {
@@ -458,13 +581,42 @@ export default class PeerManager {
       });
     }
 
+    // A second video m-line, pre-negotiated for the same reason as camera
+    // video and screen audio, carries screen sharing independently so a user
+    // can keep their camera running while sharing their screen.
+    const screenVideoTransceiver = pc.addTransceiver("video", {
+      direction: canPublish ? "sendrecv" : "recvonly",
+    });
+    screenVideoTransceivers.set(pc, screenVideoTransceiver);
+    const screenVideoTrack = this.#getLocalScreenVideoTrack(
+      roomId,
+      remoteUserId
+    );
+    if (screenVideoTrack) {
+      screenVideoTransceiver.sender.replaceTrack(screenVideoTrack).catch(() => {
+        liveLog.warn("[live] failed to attach screen video track");
+      });
+    }
+
     pc.ontrack = (event) => {
+      const options =
+        event.track?.kind === "video"
+          ? {
+              mediaKind: PeerManager.videoKindForTransceiver(
+                pc,
+                event.transceiver,
+                event.receiver,
+                event.track
+              ),
+            }
+          : undefined;
       this.#onTrack(
         roomId,
         remoteUserId,
         event.track,
         event.streams,
-        event.receiver
+        event.receiver,
+        options
       );
     };
 

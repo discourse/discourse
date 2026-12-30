@@ -54,10 +54,17 @@ module("Unit | Utility | sharing", function (hooks) {
     });
     Sharing.addSharingId("another-source");
 
+    assert.true(
+      Sharing.activeSources(sharingSettings, privateContext).every(
+        (source) => source.disabled
+      ),
+      "it returns regular sources with a disabled flag in a private context"
+    );
+
     assert.strictEqual(
-      Sharing.activeSources(sharingSettings, privateContext).length,
+      Sharing.activeSources(sharingSettings, privateContext, true).length,
       0,
-      "it does not add a regular source to sources in a private context"
+      "it hides regular sources in a private context when hideDisallowed is set"
     );
 
     Sharing.addSource({
@@ -68,8 +75,20 @@ module("Unit | Utility | sharing", function (hooks) {
 
     assert.strictEqual(
       Sharing.activeSources(sharingSettings, privateContext).length,
+      3,
+      "it keeps all sources available when they can be shown disabled"
+    );
+
+    assert.strictEqual(
+      Sharing.activeSources(sharingSettings, privateContext, true).length,
       1,
-      "it does not add a regular source to sources in a private context"
+      "it keeps only private-friendly sources when hideDisallowed is set"
+    );
+
+    assert.strictEqual(
+      Sharing.activeSources(sharingSettings, privateContext).at(-1).disabled,
+      undefined,
+      "it does not mark private-friendly sources as disabled"
     );
   });
 });
