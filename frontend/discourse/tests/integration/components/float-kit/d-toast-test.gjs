@@ -24,6 +24,7 @@ import {
   useSheetUnmountClock,
   waitForSheetOpen,
 } from "discourse/tests/helpers/d-sheet-helper";
+import DStack from "discourse/ui-kit/d-stack";
 
 const FRONT_TOAST = ".d-toast__inner-content[data-front='true']";
 const PROGRESS_BAR = ".fk-d-default-toast__progress-bar";
@@ -341,6 +342,68 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
     undo.focus();
     assert.dom(undo).isFocused("Undo is available on the front toast");
   });
+
+  for (const { order, beforeSheets } of [
+    { order: "before", beforeSheets: true },
+    { order: "after", beforeSheets: false },
+  ]) {
+    test(`pressing a button on a toast shown ${order} nested sheets keeps them open`, async function (assert) {
+      skipSheetAnimations();
+      const toasts = this.owner.lookup("service:toasts");
+      const showToasts = () => {
+        for (const message of ["Saved", "Updated"]) {
+          toasts.show({
+            autoClose: false,
+            data: {
+              message,
+              cancel: { onClick: () => assert.step(message) },
+            },
+          });
+        }
+      };
+      if (beforeSheets) {
+        showToasts();
+      }
+
+      await render(
+        <template>
+          <DStack as |stack|>
+            <stack.Trigger class="open-parent">Open</stack.Trigger>
+            <stack.Content as |content|>
+              <content.Title>Parent</content.Title>
+              <content.Stack as |nested|>
+                <nested.Trigger class="open-nested">Open nested</nested.Trigger>
+                <nested.Content as |nestedContent|>
+                  <nestedContent.Title>Nested</nestedContent.Title>
+                </nested.Content>
+              </content.Stack>
+            </stack.Content>
+          </DStack>
+          <DToasts />
+        </template>
+      );
+      await click(".open-parent");
+      await waitForSheetOpen({ count: beforeSheets ? 3 : 1 });
+      await click(".open-nested");
+      await waitForSheetOpen({ count: beforeSheets ? 4 : 2 });
+      if (!beforeSheets) {
+        showToasts();
+        await waitForSheetOpen({ count: 4 });
+      }
+
+      for (const message of ["Updated", "Saved"]) {
+        const cancel = `${FRONT_TOAST} .fk-d-default-toast__cancel-btn`;
+        await focus(cancel);
+        assert.dom(cancel).isFocused("the toast button accepts focus");
+
+        await click(cancel);
+        assert.verifySteps([message], "the button runs its action");
+        assert
+          .dom(".d-stack__view:not([data-d-sheet~='closed'])")
+          .exists({ count: 2 }, "both sheets stay open");
+      }
+    });
+  }
 
   test("a burst of notifications releases a displaced closing toast", async function (assert) {
     const reducedMotion = skipSheetAnimations();

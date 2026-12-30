@@ -6,6 +6,7 @@ import { trackedSet } from "@ember/reactive/collections";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import type DToastInstance from "discourse/float-kit/lib/d-toast-instance";
+import registerSheetLayer from "discourse/float-kit/modifiers/register-sheet-layer";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSheet from "./d-sheet.ts";
 
@@ -193,6 +194,7 @@ export default class DToast extends Component<DToastSignature> {
           @onPresentAutoFocus={{hash focus=false}}
           @onTravelStatusChange={{this.handleTravelStatusChange}}
           @sheet={{sheet}}
+          {{registerSheetLayer}}
           {{this.setStackOrder}}
         >
           <DSheet.Content @sheet={{sheet}} as |ContentTag|>
