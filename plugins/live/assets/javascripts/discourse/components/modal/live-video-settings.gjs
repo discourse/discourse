@@ -85,7 +85,10 @@ export default class LiveVideoSettingsModal extends Component {
   }
 
   get usingLiveStream() {
-    return this.liveWebrtc.localVideoKind === "camera";
+    return (
+      this.liveWebrtc.localCameraActive ??
+      this.liveWebrtc.localVideoKind === "camera"
+    );
   }
 
   get cameraQualityOptions() {
@@ -119,7 +122,7 @@ export default class LiveVideoSettingsModal extends Component {
 
   get stream() {
     return this.usingLiveStream
-      ? this.liveWebrtc.localVideoStream
+      ? (this.liveWebrtc.localCameraStream ?? this.liveWebrtc.localVideoStream)
       : this.previewStream;
   }
 

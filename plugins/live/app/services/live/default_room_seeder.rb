@@ -6,6 +6,7 @@ module Live
     MUTEX = "live-default-room-seeder"
 
     def self.ensure!
+      return if GlobalSetting.skip_db?
       return unless SiteSetting.live_enabled?
       return unless schema_ready?
       return if Live::Room.persistent.exists?
@@ -23,12 +24,15 @@ module Live
       DistributedMutex.synchronize(MUTEX) do
         next if Live::Room.persistent.exists?
 
+        creator = Discourse.system_user
+        next unless creator
+
         room =
           Live::Room.create!(
             name: DEFAULT_NAME,
             description: I18n.t("live.defaults.watercooler_description"),
             public: true,
-            creator: Discourse.system_user,
+            creator: creator,
           )
 
         Live::DirectoryBroadcaster.broadcast(action: :created, room: room)

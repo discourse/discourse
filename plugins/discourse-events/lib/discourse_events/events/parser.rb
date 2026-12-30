@@ -61,7 +61,9 @@ module DiscourseEvents
                 event ||= {}
                 value = CGI.unescapeHTML(value) if LEGACY_ESCAPED_ATTRS.include?(name)
                 event[name.sub("data-", "").to_sym] = case name
-                when "data-name", "data-url", "data-image", "data-location", "data-recording"
+                when "data-url"
+                  resolve_room_url(value, post)
+                when "data-name", "data-image", "data-location", "data-recording"
                   value
                 else
                   CGI.escapeHTML(value)
@@ -84,6 +86,23 @@ module DiscourseEvents
           end
           .compact
       end
+
+      def self.resolve_room_url(value, post)
+        return value unless value.match?(/\A#[^:\s]+(?:::room)?\z/)
+
+        types = HashtagAutocompleteService.ordered_types_for_context("topic-composer")
+        return value if types.exclude?("room")
+
+        editor = post.last_editor
+        return value unless editor
+
+        hashtags = HashtagAutocompleteService.new(editor.guardian)
+        match = hashtags.lookup([value.delete_prefix("#")], types).values.flatten.first
+        return value if match&.type != "room"
+
+        UrlHelper.absolute_without_cdn(match.relative_url)
+      end
+      private_class_method :resolve_room_url
 
       def self.valid_option_attributes
         VALID_OPTIONS.map { |option| "data-#{option}" }

@@ -751,4 +751,42 @@ module("Integration | Component | live/call-widget", function (hooks) {
       .includesText("Second line")
       .includesText("Third line");
   });
+
+  test("renders both screen and camera tiles for a participant sharing both in the widget", async function (assert) {
+    const camStream = { id: "bob-cam", getVideoTracks: () => [{ id: "c1" }] };
+    const screenStream = {
+      id: "bob-screen",
+      getVideoTracks: () => [{ id: "s1" }],
+    };
+    this.liveWebrtc.videoStreams.set("1:2", camStream);
+    this.liveWebrtc.remoteScreenStreamFor = (_roomId, userId) =>
+      userId === 2 ? screenStream : null;
+
+    this.liveRooms.setParticipants(1, [
+      ...this.liveRooms.roomById(1).active_participants,
+      {
+        id: 2,
+        username: "bob",
+        avatar_template: "/letter_avatar_proxy/v4/letter/b/{size}.png",
+        is_video_on: true,
+        is_screen_sharing: true,
+      },
+    ]);
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(
+        ".live-call-widget .live-video-tile.--video[data-user-id='2'][data-tile-kind='screen']"
+      )
+      .exists("renders bob's screen tile in the widget");
+    assert
+      .dom(
+        ".live-call-widget .live-video-tile.--video[data-user-id='2'][data-tile-kind='camera']"
+      )
+      .exists("renders bob's camera tile alongside his screen share");
+    assert
+      .dom(".live-call-widget__overflow-tile")
+      .doesNotExist("does not count bob as hidden");
+  });
 });

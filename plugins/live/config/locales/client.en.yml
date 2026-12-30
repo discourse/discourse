@@ -158,6 +158,7 @@ en:
       video:
         camera_on: "Turn on camera"
         camera_off: "Turn off camera"
+        keep_camera_while_screen_sharing: "Keep camera while screen sharing"
         screen_share_start: "Share your screen"
         screen_share_stop: "Stop sharing your screen"
         publisher_limit: "The maximum number of simultaneous video streams has been reached."

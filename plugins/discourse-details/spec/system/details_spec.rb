@@ -6,6 +6,37 @@ describe "Details button" do
   let(:composer) { PageObjects::Components::Composer.new }
   let(:rich) { composer.rich_editor }
 
+  it "keeps an empty summary visible and clickable" do
+    raw = <<~MD
+      [details]
+      Hidden content
+      [/details]
+
+      [details=Summary]
+      Other content
+      [/details]
+    MD
+
+    post = Fabricate(:post, raw:)
+
+    PageObjects::Pages::Topic.new.visit_topic(post.topic)
+
+    summaries = all(".topic-body .cooked details summary", count: 2, visible: :all)
+    heights = page.evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll('.topic-body .cooked details summary'),
+        summary => summary.getBoundingClientRect().height)
+    JS
+
+    expect(heights.first).to be > 0
+    expect(heights.first).to eq(heights.last)
+
+    summaries.first.click
+    expect(page).to have_css(".cooked details[open] p", text: "Hidden content")
+
+    summaries.first.click
+    expect(page).to have_no_css(".cooked details[open] p", text: "Hidden content")
+  end
+
   context "with rich editor" do
     before { sign_in(admin) }
 

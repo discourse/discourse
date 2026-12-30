@@ -16,9 +16,9 @@ export default class LivekitCoordinator {
   #getParticipantSessionId;
   #onParticipantSessionRenewed;
   #getLocalStream;
-  #getLocalVideoTrack;
+  #getLocalCameraTrack;
+  #getLocalScreenTrack;
   #getLocalScreenAudioTrack;
-  #getLocalVideoKind;
   #getVideoPublisherCount;
   #getQualityTiers;
   #onTrack;
@@ -41,9 +41,9 @@ export default class LivekitCoordinator {
     getParticipantSessionId = () => undefined,
     onParticipantSessionRenewed = () => {},
     getLocalStream,
-    getLocalVideoTrack,
+    getLocalCameraTrack,
+    getLocalScreenTrack,
     getLocalScreenAudioTrack,
-    getLocalVideoKind,
     getVideoPublisherCount,
     getQualityTiers,
     onTrack,
@@ -65,9 +65,9 @@ export default class LivekitCoordinator {
     this.#getParticipantSessionId = getParticipantSessionId;
     this.#onParticipantSessionRenewed = onParticipantSessionRenewed;
     this.#getLocalStream = getLocalStream;
-    this.#getLocalVideoTrack = getLocalVideoTrack;
+    this.#getLocalCameraTrack = getLocalCameraTrack;
+    this.#getLocalScreenTrack = getLocalScreenTrack;
     this.#getLocalScreenAudioTrack = getLocalScreenAudioTrack;
-    this.#getLocalVideoKind = getLocalVideoKind;
     this.#getVideoPublisherCount = getVideoPublisherCount;
     this.#getQualityTiers = getQualityTiers;
     this.#onTrack = onTrack;
@@ -264,9 +264,9 @@ export default class LivekitCoordinator {
       roomId,
       currentUserId: this.#getCurrentUserId(),
       getLocalStream: this.#getLocalStream,
-      getLocalVideoTrack: this.#getLocalVideoTrack,
+      getLocalCameraTrack: this.#getLocalCameraTrack,
+      getLocalScreenTrack: this.#getLocalScreenTrack,
       getLocalScreenAudioTrack: this.#getLocalScreenAudioTrack,
-      getLocalVideoKind: this.#getLocalVideoKind,
       getVideoPublisherCount: () => this.#getVideoPublisherCount(roomId),
       onTrack: (id, userId, track, streams, receiver, options) =>
         this.#onTrack(id, userId, track, streams, receiver, options),

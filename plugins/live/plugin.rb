@@ -62,6 +62,8 @@ register_svg_icon "clock"
 register_svg_icon "video"
 register_svg_icon "video-slash"
 register_svg_icon "display"
+register_svg_icon "far-square"
+register_svg_icon "far-square-check"
 register_svg_icon "expand"
 register_svg_icon "compress"
 register_svg_icon "far-comment"
@@ -207,9 +209,6 @@ after_initialize do
 
   add_to_serializer(:site, :live_reaction_emojis) { Live::Reactions.emojis }
   add_to_serializer(:site, :live_reactions_allow_any_emoji) { Live::Reactions.allow_any_emoji? }
-
-  Live::DefaultRoomSeeder.ensure! if SiteSetting.live_enabled?
-  Live::AgentBot.ensure! if SiteSetting.live_enabled?
 
   add_to_serializer(:site, :live_livekit_agent_bot_id) do
     Live::AgentBot.user&.id if scope.can_invite_live_agents? && Live::AgentBot.available?

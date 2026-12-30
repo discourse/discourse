@@ -1214,6 +1214,10 @@
   }
 }
 
+.live-call-menu__keep-camera.--checked .d-icon {
+  color: var(--tertiary);
+}
+
 .live-invite-modal {
   .d-modal__body {
     display: flex;
