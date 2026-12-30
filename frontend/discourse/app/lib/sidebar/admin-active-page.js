@@ -1,8 +1,10 @@
 // Spike: which feature, tab and section of the admin navigation a route is on.
+import { adminIaGroupOf } from "discourse/lib/admin-ia-groups";
 import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
 import {
   adminIaCoreSections,
   findFeatureIn,
+  isOffSectionPage,
 } from "discourse/lib/admin-ia-sections";
 
 const itemRoutes = (item) =>
@@ -154,6 +156,13 @@ export function activeSectionId(routeInfo) {
       .filter((s) => count(s))
       .sort((a, b) => count(b) - count(a) || owns(b) - owns(a))[0]?.id;
   }
+}
+
+// The sidebar's group that has the current page.
+export function activeGroupId(routeInfo) {
+  const sectionId =
+    !isOffSectionPage(activeItemId(routeInfo)) && activeSectionId(routeInfo);
+  return sectionId ? (adminIaGroupOf(sectionId)?.id ?? sectionId) : undefined;
 }
 
 // A route's own page or, on a tab's detail page (a badge, a report), the

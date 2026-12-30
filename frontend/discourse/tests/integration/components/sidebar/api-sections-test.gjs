@@ -1,5 +1,12 @@
 import { tracked } from "@glimmer/tracking";
-import { click, fillIn, find, findAll, render } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  findAll,
+  render,
+  rerender,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Sidebar from "discourse/components/sidebar";
@@ -185,6 +192,65 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
 
     await click(toggle);
     assert.dom(".sidebar-section-link").doesNotExist();
+  });
+
+  test("a heading's link is highlighted for a page without a link", async function (assert) {
+    const Guides = section({
+      name: "guides",
+      text: "Guides",
+      links: [link("pages", "Pages")],
+    });
+    configurePanel(this.owner, [
+      class extends Guides {
+        headerHref = "#guides";
+        headerActive = true;
+        expanded = true;
+      },
+    ]);
+
+    await render(<template><ApiSections @collapsable={{true}} /></template>);
+
+    assert.dom(".sidebar-section-link").exists();
+    assert
+      .dom(".sidebar-section-header-link")
+      .hasClass("active")
+      .doesNotHaveAria("current", "page");
+  });
+
+  test("a heading's link scrolls into view on its own page", async function (assert) {
+    const Guides = section({
+      name: "guides",
+      text: "Guides",
+      links: [link("pages", "Pages")],
+    });
+    const current = tracked(false);
+    configurePanel(this.owner, [
+      class extends Guides {
+        headerHref = "#guides";
+        toggleExpanded = () => {};
+
+        get headerCurrent() {
+          return current.value;
+        }
+      },
+    ]);
+
+    await render(
+      <template>
+        <div class="scroller" style="height: 200px; overflow-y: auto">
+          <div style="height: 600px"></div>
+          <ApiSections
+            @collapsable={{true}}
+            @scrollActiveLinkIntoView={{true}}
+          />
+        </div>
+      </template>
+    );
+    assert.strictEqual(find(".scroller").scrollTop, 0);
+
+    current.value = true;
+    await rerender();
+    assert.true(find(".scroller").scrollTop > 0);
   });
 
   test("items take precedence over links", async function (assert) {

@@ -45,6 +45,7 @@ export default class SidebarApiSection extends Component {
         @headerActions={{@section.actions}}
         @headerActionsIcon={{@section.actionsIcon}}
         @headerActionsInline={{@section.actionsInline}}
+        @headerActive={{@section.headerActive}}
         @headerCurrent={{@section.headerCurrent}}
         @headerHref={{@section.headerHref}}
         @headerLinkName={{@section.headerLinkName}}

@@ -1,6 +1,6 @@
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
-import { adminIaGroupOf, adminIaOutline } from "discourse/lib/admin-ia-groups";
+import { adminIaOutline } from "discourse/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
 import {
   MODERATION_SECTION,
@@ -18,9 +18,9 @@ import {
 import { withoutPrefix } from "discourse/lib/get-url";
 import { activeFavoriteUrl } from "discourse/lib/sidebar/admin-active-favorite";
 import {
+  activeGroupId,
   activeItemId,
   activePage,
-  activeSectionId,
 } from "discourse/lib/sidebar/admin-active-page";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
@@ -192,21 +192,15 @@ function groupSection(router, sections, { id, items }) {
   if (!cards.some((item) => !item.shortcut)) {
     return;
   }
+  const active = () => activeGroupId(router.currentRoute) === id;
   return {
     name: id,
     linkName: `admin_ia_section_${id}`,
     text: sections.find((section) => section.id === id).name,
     href: `/admin/features/${id}`,
+    active,
     // On its page of cards, or that of one of its parts (Branding)
-    current: () => {
-      const { currentRoute } = router;
-      const sectionId = activeSectionId(currentRoute);
-      return (
-        !activeItemId(currentRoute) &&
-        Boolean(sectionId) &&
-        (adminIaGroupOf(sectionId)?.id ?? sectionId) === id
-      );
-    },
+    current: () => active() && !activeItemId(router.currentRoute),
     links: cards.map((item) => cardLink(item, sections, router)),
   };
 }
@@ -331,6 +325,7 @@ export function newNavigationSections({
         section.name === "favorites" ? link : unlessFavorite(link, activeUrl)
       ),
     ...(section.current && {
+      active: () => !activeUrl() && section.active(),
       current: () => !activeUrl() && section.current(),
     }),
     groups: section.groups?.map(prepare),

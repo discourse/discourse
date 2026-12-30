@@ -1,13 +1,11 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
-import { adminIaGroupOf } from "discourse/lib/admin-ia-groups";
-import { isOffSectionPage } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import { activeFavoriteUrl } from "discourse/lib/sidebar/admin-active-favorite";
 import {
+  activeGroupId,
   activeItemId,
   activePage,
-  activeSectionId,
 } from "discourse/lib/sidebar/admin-active-page";
 
 // Spike: which of the admin sidebar's groups is open, one at a time (PM 420271
@@ -53,22 +51,19 @@ export default class AdminSidebarGroups extends Service {
 
   #follow() {
     const { currentRoute } = this.router;
-    const itemId = activeItemId(currentRoute);
-    const sectionId =
-      !isOffSectionPage(itemId) && activeSectionId(currentRoute);
-    if (!sectionId) {
+    const id = activeGroupId(currentRoute);
+    if (!id) {
       this.#current = null; // Home: whatever is open stays open
       return;
     }
 
-    const id = adminIaGroupOf(sectionId)?.id ?? sectionId;
     const viaFavorite = this.#isFavorite();
     const isAnother = id !== this.#current;
     if (viaFavorite) {
       if (isAnother && this.open !== id) {
         this.open = null;
       }
-    } else if (isAnother || this.#viaFavorite || !itemId) {
+    } else if (isAnother || this.#viaFavorite || !activeItemId(currentRoute)) {
       this.open = id;
     }
     this.#current = id;

@@ -2,6 +2,7 @@ import { on } from "@ember/modifier";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 
 const SidebarSectionHeader = <template>
@@ -15,6 +16,10 @@ const SidebarSectionHeader = <template>
       data-link-name={{@linkName}}
       href={{@href}}
       {{(if @onClick (modifier on "click" @onClick))}}
+      {{dScrollIntoView
+        (and @scrollIntoView @isCurrent)
+        (hash behavior="auto")
+      }}
     >
       {{yield}}
     </a>

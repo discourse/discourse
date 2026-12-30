@@ -119,6 +119,15 @@ acceptance("Admin - features: sections and cards", function (needs) {
     assert.deepEqual(openLinks(), []);
   });
 
+  test("a group is highlighted for its pages without a link", async function (assert) {
+    for (const page of [["updates"], ["updates", "experimental"]]) {
+      await visit(adminFeatureUrl(...page));
+      assert.dom(groupToggle("site")).hasAria("expanded", "true");
+      assert.dom(".admin-panel .active").exists({ count: 1 });
+      assert.dom(groupHeading("site")).hasClass("active");
+    }
+  });
+
   test("a favorite closes the group you left and doesn't open its own", async function (assert) {
     const [users, community] = [
       adminFeatureUrl("users", "all-users"),

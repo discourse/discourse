@@ -280,6 +280,10 @@ function defineAdminSection(
       return this.adminNavSectionData.linkName;
     }
 
+    get headerActive() {
+      return this.adminNavSectionData.active?.();
+    }
+
     get headerCurrent() {
       return this.adminNavSectionData.current?.();
     }

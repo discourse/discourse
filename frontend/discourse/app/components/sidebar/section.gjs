@@ -113,11 +113,13 @@ export default class SidebarSection extends Component {
   }
 
   // A heading that is a link stands in for the current page's link while its
-  // section is closed.
+  // section is closed, or when the page is in the section but has no link.
   get headerLinkActive() {
     return (
       Boolean(this.args.headerCurrent) ||
-      (!this.displaySectionContent && this.isActive)
+      (this.isActive
+        ? !this.displaySectionContent
+        : Boolean(this.args.headerActive))
     );
   }
 
@@ -399,6 +401,7 @@ export default class SidebarSection extends Component {
               @linkName={{@headerLinkName}}
               @name={{@headerLinkText}}
               @onClick={{@onHeaderClick}}
+              @scrollIntoView={{@scrollActiveLinkIntoView}}
               @sidebarSectionContentId={{this.sidebarSectionContentId}}
               @toggleSectionDisplay={{this.toggleSectionDisplay}}
             >
