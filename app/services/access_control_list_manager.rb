@@ -21,6 +21,7 @@ class AccessControlListManager
   model :flattened_acl_with_mandatory, optional: true
   policy :has_no_banned_acl
   policy :has_at_least_one_acl
+  policy :can_see_added_groups
 
   transaction do
     step :destroy_acls
@@ -54,6 +55,17 @@ class AccessControlListManager
 
   def has_at_least_one_acl(flattened_acl_with_mandatory:)
     flattened_acl_with_mandatory.any?
+  end
+
+  def can_see_added_groups(params:, guardian:, previous_permissions:)
+    requested_group_ids =
+      params.flattened_acl.filter_map { |acl| acl[:id].to_i if acl[:type].to_sym == :group }.uniq
+    added_group_ids = requested_group_ids - previous_permissions.flat_map(&:allowed_group_ids)
+
+    Group
+      .where(id: added_group_ids)
+      .visible_groups(guardian.user, nil, include_everyone: true, include_pseudogroups: true)
+      .count == added_group_ids.length
   end
 
   def insert_acls(params:, flattened_acl_with_mandatory:)

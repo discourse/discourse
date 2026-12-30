@@ -54,6 +54,32 @@ RSpec.describe AccessControlListManager do
       it { is_expected.to fail_a_policy(:has_at_least_one_acl) }
     end
 
+    context "when the actor cannot see a requested group" do
+      fab!(:actor, :user)
+      fab!(:hidden_group) { Fabricate(:group, visibility_level: Group.visibility_levels[:owners]) }
+
+      let(:guardian) { actor.guardian }
+      let(:flattened_acl) { [{ type: "group", id: hidden_group.id, permission: "view" }] }
+
+      it "rejects adding the group" do
+        expect(result).to fail_a_policy(:can_see_added_groups)
+      end
+
+      it "keeps the group when it already has access" do
+        Fabricate(
+          :access_control_list_with_groups,
+          target:,
+          permission: "view",
+          groups: [hidden_group],
+        )
+
+        expect(result).to run_successfully
+        expect(AccessControlList.find_by!(target:, permission: "view").allowed_group_ids).to eq(
+          [hidden_group.id],
+        )
+      end
+    end
+
     context "when everything is ok" do
       it { is_expected.to run_successfully }
 
