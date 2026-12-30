@@ -45,6 +45,7 @@
 
   .sidebar-section-header-link {
     height: 100%;
+    scroll-margin-block: var(--space-6);
     padding-inline-start: var(--d-sidebar-row-horizontal-padding);
     font-size: var(--font-0);
     color: var(--d-sidebar-link-color);
