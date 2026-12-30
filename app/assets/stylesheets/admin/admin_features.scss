@@ -326,7 +326,8 @@
       }
 
       &:hover {
-        background: var(--danger-low-mid);
+        background: var(--danger-low);
+        border-color: var(--danger);
       }
     }
   }
