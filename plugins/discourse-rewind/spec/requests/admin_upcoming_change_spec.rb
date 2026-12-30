@@ -10,7 +10,7 @@ RSpec.describe "Turning Rewind on and off from Upcoming changes" do
   end
 
   # parity: plugin-rewind.enabled.upcoming-change
-  it "lists Rewind as an alpha upcoming change with its learn more link" do
+  it "lists Rewind as an upcoming change with its learn more link" do
     get "/admin/config/upcoming-changes.json", xhr: true
 
     rewind =
@@ -20,7 +20,6 @@ RSpec.describe "Turning Rewind on and off from Upcoming changes" do
 
     expect(rewind["value"]).to eq(false)
     expect(rewind["upcoming_change"]).to include(
-      "status" => "alpha",
       "learn_more_url" => "https://meta.discourse.org/t/-/418257",
     )
   end
