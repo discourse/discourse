@@ -312,8 +312,10 @@ class CookedPostProcessor
         end
 
         el = el.parent if %w[video audio].include?(el.parent.name)
+        el = el.parent if el.parent&.classes&.include?("video-container")
 
-        el = el.parent if el.parent.classes.include?("video-container")
+        # A placeholder for an earlier blocked child may already have replaced this element
+        next if !el.ancestors.include?(@doc)
 
         add_blocked_hotlinked_media_placeholder!(el, src)
       end

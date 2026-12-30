@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe "hotlinked media blocking" do
+  fab!(:user)
   let(:hotlinked_url) { "http://example.com/images/2/2e/Longcat1.png" }
   let(:onebox_url) { "http://example.com/onebox" }
   let(:png) do
@@ -101,8 +102,6 @@ RSpec.describe "hotlinked media blocking" do
       expect(post.cooked).to have_tag("img", with: { src: src })
     end
 
-<<<<<<< refs/backport/target
-=======
     it "blocks protocol-relative URLs" do
       post = Fabricate :post, raw: <<~RAW
         <img src="//evil.example/image.png">
@@ -240,7 +239,6 @@ RSpec.describe "hotlinked media blocking" do
       )
     end
 
->>>>>>> refs/backport/source
     it "allows an exception" do
       post = Fabricate :post, raw: <<~RAW
         ![](https://example.com)
