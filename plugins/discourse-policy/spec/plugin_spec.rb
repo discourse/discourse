@@ -93,6 +93,28 @@ describe DiscoursePolicy do
       end
     end
 
+    it "does not persist a policy in a post by the system user" do
+      post = create_post(user: Discourse.system_user, raw: <<~MD)
+        [policy group=#{group.name}]
+        Text
+        [/policy]
+      MD
+
+      expect(PostPolicy.exists?(post: post)).to eq(false)
+    end
+
+    it "persists a policy in a staff whisper" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff]
+      topic = Fabricate(:post).topic
+      post = create_post(user: moderator, topic:, post_type: Post.types[:whisper], raw: <<~MD)
+        [policy group=#{group.name}]
+        Text
+        [/policy]
+      MD
+
+      expect(PostPolicy.exists?(post: post)).to eq(true)
+    end
+
     it "removes and does not recreate a policy on an automated notice" do
       notice = create_post(user: moderator, raw: <<~MD)
         [policy group=#{group.name}]

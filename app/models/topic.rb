@@ -686,9 +686,9 @@ class Topic < ActiveRecord::Base
   end
 
   # Used when interpolating a topic title into a Markdown link label, where
-  # unescaped brackets, backslashes or HTML tags could change the resulting link.
+  # unescaped Markdown or HTML could change the resulting link.
   def markdown_link_title
-    title.gsub(/([\\\[\]<])/) { "\\#{$1}" }
+    title.gsub(/([\\\[\]`*_~&])/) { "\\#{$1}" }.gsub("<", "&lt;")
   end
 
   def fancy_title
