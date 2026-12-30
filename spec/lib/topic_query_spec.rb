@@ -2331,6 +2331,35 @@ RSpec.describe TopicQuery do
         unread_topic.id,
       )
     end
+
+    it "prioritizes the user's own topics and paginates across both sets" do
+      user.grant_admin!
+      Fabricate(:category_with_definition)
+      own_topic = Fabricate(:new_reply_topic, current_user: user, user: user)
+      own_topic.update_columns(bumped_at: 3.hours.ago)
+      unread_topic.update_columns(bumped_at: 2.hours.ago)
+      new_topic.update_columns(bumped_at: 1.hour.ago)
+
+      query = TopicQuery.new(user, no_definitions: true, per_page: 2)
+      expect(query.new_and_unread_results.to_a).to eq([own_topic, new_topic])
+      expect(query.new_and_unread_results(page: 1).to_a).to eq([unread_topic])
+    end
+
+    it "preserves a custom source that excludes topics" do
+      Topic
+        .from(Topic.where.not(id: new_topic.id), :topics)
+        .scoping { expect(TopicQuery.new(user).new_and_unread_results.to_a).to eq([unread_topic]) }
+    end
+
+    it "returns each matching new or unread topic once when filtering by multiple tags" do
+      tags = Fabricate.times(2, :tag)
+      new_topic.update!(tags: tags)
+      unread_topic.update!(tags: [tags.first])
+      Fabricate(:topic)
+
+      results = TopicQuery.new(user, tags: tags.map(&:id)).new_and_unread_results
+      expect(results.to_a).to contain_exactly(new_topic, unread_topic)
+    end
   end
 
   describe "#apply_ordering" do

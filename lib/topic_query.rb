@@ -686,23 +686,36 @@ class TopicQuery
   def new_and_unread_results(options = {})
     base = default_results(options.reverse_merge(unordered: true))
 
-    new_results =
+    new_topics =
       TopicQuery.new_filter(
-        base,
+        Topic.unscoped,
         treat_as_new_topic_start_date: @user.user_option.treat_as_new_topic_start_date,
       )
+    new_topics = remove_muted(new_topics, @user, options)
+    new_topics = remove_dismissed(new_topics, @user)
 
-    new_results = remove_muted(new_results, @user, options)
-    new_results = remove_dismissed(new_results, @user)
+    unread_topics = TopicQuery.unread_filter(Topic.unscoped, whisperer: @user.whisperer?)
+    unread_topics = apply_max_age_limit(unread_topics, options)
 
-    unread_results =
-      apply_max_age_limit(TopicQuery.unread_filter(base, whisperer: @user&.whisperer?), options)
+    priority = "CASE WHEN topics.user_id = tu.user_id THEN 1 ELSE 2 END"
+    results =
+      if use_new_and_unread_union?(base, options)
+        # New and unread are disjoint (last_read_post_number is NULL vs non-NULL).
+        # Plan them independently, keeping permissions, ordering and pagination on the outer query.
+        projection = "topics.*, #{priority} AS own_topic_priority"
+        candidates = <<~SQL
+          (
+            #{joined_topic_user(new_topics).select(projection).to_sql}
+            UNION ALL
+            #{joined_topic_user(unread_topics).select(projection).to_sql}
+          ) AS topics
+        SQL
+        # Keep the category join for admins, whose permission scope doesn't reference it.
+        base.from(candidates).references(:categories).order("topics.own_topic_priority")
+      else
+        base.merge(new_topics.or(unread_topics)).order(priority)
+      end
 
-    base.joins_values.concat(new_results.joins_values, unread_results.joins_values)
-    base.joins_values.uniq!
-    results = base.merge(new_results.or(unread_results))
-
-    results = results.order("CASE WHEN topics.user_id = tu.user_id THEN 1 ELSE 2 END")
     suggested_ordering(results, options)
   end
 
@@ -1315,6 +1328,15 @@ class TopicQuery
   end
 
   private
+
+  def use_new_and_unread_union?(base, options)
+    # Don't replace a custom source. Bulk dismissals add their filters after building the scope.
+    return false if !base.from_clause.empty? || base.limit_value.nil?
+
+    # Selective filters and explicit sorts can use their own indexes before testing eligibility.
+    return false if base.order_values.any?
+    @options.merge(options).values_at(:category, :tags, :search, :state, :filter, :f).all?(&:blank?)
+  end
 
   def with_keyword_search_timeout(scope, &block)
     return yield unless scope.respond_to?(:with_keyword_search_timeout)
