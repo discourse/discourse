@@ -760,6 +760,13 @@
   pointer-events: none;
 }
 
+[data-d-sheet~="view"][data-d-sheet~="closed"] {
+  > [data-d-sheet~="bottom-color-fade"],
+  > [data-d-sheet~="bottom-color-border"] {
+    display: none;
+  }
+}
+
 [data-d-sheet~="bottom-color-fade"] {
   height: 5px;
   background-color: var(--secondary);

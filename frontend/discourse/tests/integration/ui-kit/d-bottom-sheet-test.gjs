@@ -8,6 +8,8 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
@@ -72,6 +74,31 @@ module("Integration | ui-kit | DBottomSheet", function (hooks) {
       .dom(dialog.querySelector("p"))
       .hasAttribute("id", dialog.getAttribute("aria-describedby"))
       .hasText("Choose your preferences");
+  });
+
+  test("does not leave a color for Safari to sample after closing", async function (assert) {
+    sinon.stub(capabilities, "isWebKit").value(true);
+    skipSheetAnimations();
+    await renderSheet(DBottomSheet);
+    await click(".open-sheet");
+    await waitForSheetOpen();
+
+    assert
+      .dom("[data-d-sheet='bottom-color-fade']")
+      .hasStyle({ display: "block", position: "fixed" });
+
+    await click(".dismiss-sheet");
+    await waitFor(".d-bottom-sheet__view[data-d-sheet~='closed']", {
+      timeout: 3000,
+    });
+
+    assert
+      .dom("[data-d-sheet='bottom-color-fade']")
+      .hasStyle({ display: "none" });
+    assert
+      .dom("[data-d-sheet='bottom-color-border']")
+      .hasStyle({ display: "none" });
+    assert.dom(".open-sheet").isFocused("focus returns to the trigger");
   });
 
   test("opens and closes with other sheet roots mounted", async function (assert) {
