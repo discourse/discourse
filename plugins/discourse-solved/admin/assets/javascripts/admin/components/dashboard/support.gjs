@@ -41,6 +41,7 @@ const DeltaPill = <template>
 </template>;
 
 export default class SupportSection extends Component {
+  @service capabilities;
   @service currentUser;
   @service siteSettings;
   @service toasts;
@@ -404,11 +405,11 @@ export default class SupportSection extends Component {
               <DSelectCategory
                 @exclude={{categoryIds this.blockedCategories}}
                 @maximum={{MAX_CATEGORIES}}
-                @maxVisibleChips={{2}}
+                @maxVisibleChips={{if this.capabilities.viewport.sm 2 1}}
                 @multiple={{true}}
                 @onChange={{this.onCategoriesChange}}
                 @onClose={{this.onClose}}
-                @showAncestors={{true}}
+                @showAncestors={{this.capabilities.viewport.sm}}
                 @texts={{hash placeholder=(i18n "category.all")}}
                 @value={{this.selectedCategories}}
               />
