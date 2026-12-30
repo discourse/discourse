@@ -13,6 +13,7 @@ import DeleteMessagesConfirm from "discourse/plugins/chat/discourse/components/c
 import ChatModalMoveMessageToChannel from "discourse/plugins/chat/discourse/components/chat/modal/move-message-to-channel";
 
 const DELETE_COUNT_LIMIT = 200;
+const QUOTE_COUNT_LIMIT = 200;
 
 export default class ChatSelectionManager extends Component {
   @service("composer") topicComposer;
@@ -29,6 +30,13 @@ export default class ChatSelectionManager extends Component {
 
   get anyMessagesSelected() {
     return this.args.pane.selectedMessageIds.length > 0;
+  }
+
+  get quoteDisabled() {
+    return (
+      !this.anyMessagesSelected ||
+      this.args.pane.selectedMessageIds.length > QUOTE_COUNT_LIMIT
+    );
   }
 
   get deleteCountLimitReached() {
@@ -104,6 +112,7 @@ export default class ChatSelectionManager extends Component {
       quoteMarkdown = await quoteMarkdownBlob.text();
     } catch (error) {
       popupAjaxError(error);
+      return;
     }
 
     const openOpts = {};
@@ -165,7 +174,7 @@ export default class ChatSelectionManager extends Component {
         <DButton
           @icon="quote-left"
           @label="chat.selection.quote_selection"
-          @disabled={{not this.anyMessagesSelected}}
+          @disabled={{this.quoteDisabled}}
           @action={{this.quoteMessages}}
           id="chat-quote-btn"
         />
@@ -173,7 +182,7 @@ export default class ChatSelectionManager extends Component {
         <DButton
           @icon="copy"
           @label="chat.selection.copy"
-          @disabled={{not this.anyMessagesSelected}}
+          @disabled={{this.quoteDisabled}}
           @action={{this.copyMessages}}
           id="chat-copy-btn"
         />

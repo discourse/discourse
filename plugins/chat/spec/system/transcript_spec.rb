@@ -32,7 +32,14 @@ RSpec.describe "Quoting chat message transcripts" do
   def generate_transcript(messages, acting_user)
     messages = Array.wrap(messages)
     Chat::TranscriptService
-      .new(messages.first.chat_channel, acting_user, messages_or_ids: messages.map(&:id))
+      .new(
+        messages.first.chat_channel,
+        acting_user,
+        messages_or_ids: messages.map(&:id),
+        opts: {
+          expand_thread: true,
+        },
+      )
       .generate_markdown
       .chomp
   end
