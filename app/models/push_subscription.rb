@@ -1,7 +1,13 @@
 # frozen_string_literal: true
 
 class PushSubscription < ActiveRecord::Base
+  MAX_DATA_BYTES = 64.kilobytes
+
   belongs_to :user
+
+  scope :within_size_limit,
+        -> { where("octet_length(push_subscriptions.data) <= ?", MAX_DATA_BYTES) }
+  scope :oversized, -> { where("octet_length(push_subscriptions.data) > ?", MAX_DATA_BYTES) }
 
   def parsed_data
     JSON.parse(data)
