@@ -22,7 +22,8 @@ module DiscoursePolicy
     def record_authored_text
       previous_raw = raw_before_last_save
 
-      if user_submitted_raw == raw && (acting_user == user || acting_user&.admin?) &&
+      if SiteSetting.policy_enabled && user_submitted_raw == raw &&
+           (acting_user == user || acting_user&.admin?) &&
            (previous_raw.nil? || authored_text?(previous_raw)) && !raw.match?(QUOTED_TEXT) &&
            user&.in_any_groups?(SiteSetting.create_policy_allowed_groups_map)
         custom_fields[AUTHORED_TEXT] = authored_text_digest(raw)
