@@ -1887,26 +1887,6 @@ module("Integration | ui-kit | DEditor | Rich Editor", function (hooks) {
       .doesNotExist("a second click removes it without reselecting");
   });
 
-  test("the text size menu shows shortcuts without repeating labels in tooltips", async function (assert) {
-    await setupRichEditor("Hello world");
-    await click("button.heading");
-
-    const row = find('[data-name="heading-2"]');
-    await focus(row);
-
-    assert
-      .dom(row)
-      .doesNotHaveAttribute("title", "no duplicate tooltip covers the next row")
-      .hasAttribute(
-        "aria-keyshortcuts",
-        /.+/,
-        "the shortcut is still announced"
-      );
-    assert
-      .dom(".d-shortcut", row)
-      .hasStyle({ visibility: "visible" }, "the shortcut appears inline");
-  });
-
   test("the text size menu checks only the active heading on initial render", async function (assert) {
     await render(
       <template>

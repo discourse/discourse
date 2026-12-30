@@ -145,10 +145,6 @@ export default class ToolbarPopupMenuOptions extends Component {
         ? i18n(content.title)
         : labelText;
 
-    if (labelText && shortcutKeys && title === labelText) {
-      return;
-    }
-
     if (labelText || !shortcutKeys || !this.capabilities.hasKeyboard) {
       return title;
     }
