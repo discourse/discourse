@@ -926,6 +926,7 @@ RSpec.describe SiteSettingExtension do
       DiscoursePluginRegistry.unregister_modifier(plugin, :hidden_site_settings, &modifier)
     end
 
+    # parity: extension-points.modifier.site-setting-result
     it "calls the site_setting_result modifier for each setting" do
       plugin = Plugin::Instance.new
       modifier = ->(opts) do

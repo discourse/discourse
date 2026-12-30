@@ -952,6 +952,31 @@ module("Integration | Component | SiteSetting", function (hooks) {
     );
   });
 
+  // parity: extension-points.outlet.site-setting-after-label
+  // parity: extension-points.outlet.site-setting-after-description
+  // parity: extension-points.disabled-setting
+  test("a plugin can lock a setting and say why", async function (assert) {
+    const Plan = <template>
+      <i class="plan">{{@outletArgs.setting.upsell.plan}}</i>
+    </template>;
+    withPluginApi((api) => {
+      api.renderInOutlet("site-setting-after-label", Plan);
+      api.renderInOutlet("site-setting-after-description", Plan);
+    });
+
+    await renderSetting({
+      setting: "allow_restore",
+      value: "false",
+      type: "bool",
+      disabled: true,
+      upsell: { plan: "pro" },
+    });
+
+    assert.dom("input[type=checkbox]").isDisabled();
+    assert.dom(".setting-label .plan").hasText("pro");
+    assert.dom(".setting-value .plan").hasText("pro");
+  });
+
   test("reorders, removes, and restores registered mobile footer tabs", async function (assert) {
     const settingName = "mobile_footer_navigation_tabs";
     const body = captureSave(settingName);

@@ -44,6 +44,24 @@ acceptance("Admin - Page plugin outlets", function (needs) {
       })
     );
     server.get("/admin/backups.json", () => helper.response([]));
+    server.get("/admin/email/templates", () =>
+      helper.response({
+        email_templates: [{ id: "signup", title: "Signup" }],
+      })
+    );
+    server.get("/admin/email/templates/signup", () =>
+      helper.response({ email_template: { id: "signup", title: "Signup" } })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({
+        site_settings: [
+          { setting: "discourse_connect_url", type: "string", value: "" },
+        ],
+      })
+    );
+    server.get("/admin/config/colors", () =>
+      helper.response({ palettes: [], extras: { default_theme: { id: 1 } } })
+    );
     server.get("/admin/customize/email_style", () =>
       helper.response({
         email_style: {
@@ -99,5 +117,38 @@ acceptance("Admin - Page plugin outlets", function (needs) {
     renderMarker("admin-customize-email-style-edit");
     await visit("/admin/customize/email_style/css");
     assert.dom(".outlet-marker").hasText("admin-customize-email-style-edit");
+  });
+
+  // parity: extension-points.outlet.admin-email-templates
+  test("admin-email-templates-index and -edit wrap the email templates", async function (assert) {
+    renderMarker("admin-email-templates-index");
+    renderMarker("admin-email-templates-edit");
+    await visit("/admin/email/templates");
+    assert.dom(".outlet-marker").hasText("admin-email-templates-index");
+    assert.dom(".email-templates-list").doesNotExist();
+
+    await visit("/admin/email/templates/signup");
+    assert.dom(".outlet-marker").hasText("admin-email-templates-edit");
+    assert.dom(".email-template").doesNotExist();
+  });
+
+  // parity: extension-points.outlet.admin-customize-colors-new-button
+  test("admin-customize-colors-new-button wraps the New button", async function (assert) {
+    renderMarker("admin-customize-colors-new-button");
+    await visit("/admin/config/colors");
+    assert
+      .dom(".d-page-subheader .outlet-marker")
+      .hasText("admin-customize-colors-new-button");
+    assert.dom(".create-new-palette").doesNotExist();
+  });
+
+  // parity: extension-points.outlet.admin-config-area-filtered-site-settings
+  test("admin-config-area-filtered-site-settings wraps a login tab's settings", async function (assert) {
+    renderMarker("admin-config-area-filtered-site-settings");
+    await visit("/admin/config/login-and-authentication/discourseconnect");
+    assert
+      .dom(".outlet-marker")
+      .hasText("admin-config-area-filtered-site-settings");
+    assert.dom(".admin-filtered-site-settings").doesNotExist();
   });
 });

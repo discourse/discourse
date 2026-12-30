@@ -14,6 +14,7 @@ RSpec.describe SiteSettings::HiddenProvider do
       expect(hidden_provider.all).not_to include(:secret_setting)
     end
 
+    # parity: extension-points.modifier.hidden-site-settings
     it "can return results from modifiers" do
       hidden_provider.add_hidden(:secret_setting)
       plugin = Plugin::Instance.new
