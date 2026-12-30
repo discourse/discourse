@@ -24,3 +24,8 @@ RSpec.configure do |config|
 
   config.include DiscourseWorkflowsSpecHelper, discourse_workflows: true
 end
+
+if defined?(FastFabricator)
+  FastFabricator.allow_plugin("discourse-workflows", kinds: %i[user])
+  FastFabricator.register_dirty_model(DiscourseWorkflows::Workflow, kinds: %i[user])
+end

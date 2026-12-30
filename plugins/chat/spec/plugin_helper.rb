@@ -200,3 +200,15 @@ RSpec.configure do |config|
     c.max_formatted_output_length = nil
   end
 end
+
+if defined?(FastFabricator)
+  # Zero-row INSERT ... SELECT runs on :user_added_to_group when no auto-join channel exists.
+  FastFabricator.allow_plugin(
+    "chat",
+    kinds: %i[user],
+    expected_tables: %w[user_chat_channel_memberships],
+  )
+  FastFabricator.register_dirty_model(Chat::Channel, kinds: %i[user]) do |channel|
+    channel.auto_join_users
+  end
+end
