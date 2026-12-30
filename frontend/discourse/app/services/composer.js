@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import EmberObject, { action, computed } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
-import { trackedSet } from "@ember/reactive/collections";
+import { trackedObject, trackedSet } from "@ember/reactive/collections";
 import { cancel, next, scheduleOnce } from "@ember/runloop";
 import Service, { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -165,7 +165,7 @@ export default class ComposerService extends Service {
   #renderingForm = false;
 
   #onSaved = null;
-  #textManipulation = null;
+  #textManipulation = trackedObject({ current: null });
 
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
@@ -813,6 +813,17 @@ export default class ComposerService extends Service {
   @computed("model.composeState")
   get visible() {
     return this.model?.composeState && this.model?.composeState !== "closed";
+  }
+
+  get canUndoPreferredHtmlPaste() {
+    const undo = this.#textManipulation.current?.preferredHtmlPasteUndo;
+
+    return !!(
+      undo &&
+      this.model &&
+      undo.draft === this.model &&
+      undo.value === this.model.reply
+    );
   }
 
   @observes("showPreview", "allowPreview")
@@ -1998,21 +2009,28 @@ export default class ComposerService extends Service {
   }
 
   registerEditor(textManipulation) {
-    this.#textManipulation = textManipulation;
+    this.#textManipulation.current = textManipulation;
   }
 
   unregisterEditor(textManipulation) {
-    if (this.#textManipulation === textManipulation) {
-      this.#textManipulation = null;
+    if (this.#textManipulation.current === textManipulation) {
+      this.#textManipulation.current = null;
+    }
+  }
+
+  @action
+  undoPreferredHtmlPaste() {
+    if (this.canUndoPreferredHtmlPaste) {
+      this.#textManipulation.current.undoPreferredHtmlPaste();
     }
   }
 
   createToolbarEvent(trimLeading = false) {
-    if (!this.#textManipulation) {
+    if (!this.#textManipulation.current) {
       return null;
     }
 
-    return buildToolbarEvent(this.#textManipulation, {
+    return buildToolbarEvent(this.#textManipulation.current, {
       trimLeading,
       getText: () => this.model?.reply ?? "",
     });

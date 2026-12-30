@@ -121,4 +121,97 @@ $$`;
       textarea.remove();
     }
   });
+
+  test("can safely undo a preferred mathematical HTML paste", async function (assert) {
+    const textarea = document.createElement("textarea");
+    document.body.appendChild(textarea);
+
+    const manipulation = new TextareaTextManipulation(this.owner, {
+      textarea,
+      eventPrefix: null,
+    });
+
+    manipulation.siteSettings.enable_rich_text_paste = true;
+
+    const composer = this.owner.lookup("service:composer");
+    const previousModel = composer.model;
+
+    const before = "$x$ before ";
+    const after = " after";
+    const html = String.raw`<p><span data-math-source="x" data-math-display="false">\(x\)</span></p>`;
+    const plainText = String.raw`\\(x\\)`;
+
+    const paste = async () => {
+      textarea.value = before + after;
+      textarea.setSelectionRange(before.length, before.length);
+
+      await manipulation.paste({
+        target: textarea,
+        preventDefault() {},
+        clipboardData: {
+          files: [],
+          types: ["text/plain", "text/html"],
+          getData(type) {
+            return type === "text/html" ? html : plainText;
+          },
+        },
+      });
+
+      composer.model.reply = textarea.value;
+    };
+
+    try {
+      composer.model = { reply: "" };
+      composer.registerEditor(manipulation);
+
+      await paste();
+
+      assert.strictEqual(textarea.value, before + "$x$" + after);
+      assert.true(composer.canUndoPreferredHtmlPaste);
+
+      composer.undoPreferredHtmlPaste();
+
+      assert.strictEqual(
+        textarea.value,
+        before + plainText + after,
+        "restores the exact pasted range, not an earlier matching expression"
+      );
+
+      assert.false(composer.canUndoPreferredHtmlPaste);
+
+      await paste();
+
+      textarea.value += " edited";
+      textarea.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      composer.model.reply = textarea.value;
+
+      assert.false(composer.canUndoPreferredHtmlPaste);
+
+      manipulation.undoPreferredHtmlPaste();
+
+      assert.strictEqual(
+        textarea.value,
+        before + "$x$" + after + " edited",
+        "does not overwrite subsequent edits"
+      );
+
+      await paste();
+
+      composer.model = { reply: textarea.value };
+
+      assert.false(composer.canUndoPreferredHtmlPaste);
+
+      manipulation.undoPreferredHtmlPaste();
+
+      assert.strictEqual(
+        textarea.value,
+        before + "$x$" + after,
+        "does not modify a different draft"
+      );
+    } finally {
+      composer.unregisterEditor(manipulation);
+      composer.model = previousModel;
+      textarea.remove();
+    }
+  });
 });

@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
 import { destroy } from "@ember/destroyable";
 import { type default as Owner, getOwner, setOwner } from "@ember/owner";
@@ -107,6 +108,16 @@ export default class TextareaTextManipulation implements TextManipulation {
   @service declare siteSettings: SiteSettings;
 
   @service declare capabilities: CapabilitiesService;
+  @service declare composer: ComposerServiceWithModel;
+
+  @tracked
+  preferredHtmlPasteUndo: {
+    draft: unknown;
+    value: string;
+    start: number;
+    end: number;
+    plainText: string;
+  } | null = null;
 
   autocompletes: object[] = [];
 
@@ -453,6 +464,8 @@ export default class TextareaTextManipulation implements TextManipulation {
       return;
     }
 
+    this.clearPreferredHtmlPasteUndo();
+
     // eslint-disable-next-line prefer-const
     let { clipboard, canPasteHtml, canUpload } = clipboardHelpers(e, {
       siteSettings: this.siteSettings,
@@ -529,23 +542,47 @@ export default class TextareaTextManipulation implements TextManipulation {
 
       let markdown = await toMarkdown(html);
 
-      if (
-        !plainText ||
-        plainText.length < markdown.length ||
-        (markdown.length > 0 && shouldPreferHtmlPaste(html))
-      ) {
+      const preferHtmlPaste =
+        plainText.length >= markdown.length &&
+        markdown.length > 0 &&
+        shouldPreferHtmlPaste(html);
+
+      if (!plainText || plainText.length < markdown.length || preferHtmlPaste) {
         if (isInlinePasting) {
           markdown = markdown.replace(/^#+/, "").trim();
           markdown = pre.match(/\S$/) ? ` ${markdown}` : markdown;
         }
 
         if (isComposer) {
+          const selection = preferHtmlPaste ? this.getSelected() : null;
+
           this.eventPrefix
             ? this.appEvents.trigger(
                 `${this.eventPrefix}:insert-text`,
                 markdown
               )
             : this.insertText(markdown);
+
+          if (
+            selection &&
+            this.textarea.isConnected &&
+            this.value === selection.pre + markdown + selection.post
+          ) {
+            this.preferredHtmlPasteUndo = {
+              draft: this.composer.model,
+              value: this.value,
+              start: selection.start,
+              end: selection.start + markdown.length,
+              plainText,
+            };
+
+            this.textarea.addEventListener(
+              "input",
+              this.clearPreferredHtmlPasteUndo,
+              { once: true }
+            );
+          }
+
           handled = true;
         }
       } else if (plainText && isComposer) {
@@ -559,6 +596,31 @@ export default class TextareaTextManipulation implements TextManipulation {
     if (handled || (canUpload && !plainText)) {
       e.preventDefault();
     }
+  }
+
+  @bind
+  clearPreferredHtmlPasteUndo(): void {
+    this.textarea.removeEventListener(
+      "input",
+      this.clearPreferredHtmlPasteUndo
+    );
+    this.preferredHtmlPasteUndo = null;
+  }
+
+  undoPreferredHtmlPaste(): void {
+    const undo = this.preferredHtmlPasteUndo;
+    this.clearPreferredHtmlPasteUndo();
+
+    if (
+      !undo ||
+      !this.textarea.isConnected ||
+      this.composer.model !== undo.draft ||
+      this.value !== undo.value
+    ) {
+      return;
+    }
+
+    this._insertAt(undo.start, undo.end, undo.plainText);
   }
 
   maybeContinueList(): void {
