@@ -139,6 +139,7 @@ class PresenceChannel
     return true if config.public
     return false if user_id.nil?
     return true if config.audience.include?(user: user_id)
+    return false if config.audience.types.exclude?(:group)
 
     group_ids ||= GroupUser.where(user_id: user_id).pluck("group_id")
     # `everyone` (0) and `logged_in_users` (5) are pseudogroups with no

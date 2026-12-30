@@ -2436,8 +2436,8 @@ class Topic < ActiveRecord::Base
   def private_message_audience
     pseudogroup_ids = Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users, :logged_in_users)
     group_ids = TopicAllowedGroup.where(topic_id: id).pluck(:group_id) - pseudogroup_ids
-    group_ids << Group::AUTO_GROUPS[:admins]
-    group_ids << Group::AUTO_GROUPS[:moderators] if private_message_shown_to_moderators?
+    group_ids |= [Group::AUTO_GROUPS[:admins]]
+    group_ids |= [Group::AUTO_GROUPS[:moderators]] if private_message_shown_to_moderators?
 
     MessageBus.audience(:group, any_of: group_ids).or(
       :user,
