@@ -481,9 +481,9 @@ RSpec.describe EmailLoginCode::Redeem do
         expect(staged_user.reload).not_to be_active
       end
 
-      it "removes a password left by an unverified staged registration" do
-        staged_user.password = "attacker-password"
-        staged_user.save!
+      it "removes a password left on a staged account that staff activated" do
+        Fabricate(:email_token, user: staged_user, confirmed: true)
+        staged_user.update!(active: true, password: "attacker-password")
 
         expect(result).to run_successfully
         expect(staged_user.reload.user_password).to be_nil

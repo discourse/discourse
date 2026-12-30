@@ -245,7 +245,7 @@ module ::Blog
     end
 
     def editorial_topic
-      draft_topic || (topic if topic.category_id == SiteSetting.blog_drafts_category.to_i)
+      draft_topic || (topic if topic&.category_id == SiteSetting.blog_drafts_category.to_i)
     end
 
     def editable_topic

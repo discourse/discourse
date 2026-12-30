@@ -236,5 +236,31 @@ acceptance(
           `[event start="2022-07-01 12:00" status=public timezone=Europe/Paris end="2022-07-01 13:00" reminders=notification.15.minutes]\n[/event]`
         );
     });
+
+    test("invites the picked groups to a private event with the new select", async function (assert) {
+      await visit("/");
+      await click("#create-topic");
+      await dSelect(".category-input .d-select-category").select(2);
+      await click(".toolbar-menu__options-trigger");
+      await click(
+        `button[title='${i18n("discourse_post_event.builder_modal.attach")}']`
+      );
+      await waitFor(".d-editor-preview .composer-event__more-dropdown button");
+      await click(".d-editor-preview .composer-event__more-dropdown button");
+
+      const modal = ".post-event-builder-modal";
+      await click(`${modal} input[type='radio'][value='private']`);
+      const invitees = dSelect(`${modal} [data-name='rawInvitees'] .d-select`);
+      await invitees.open();
+      assert
+        .dSelect(invitees)
+        .hasNoOption("staff", "automatic groups aren't offered");
+      await invitees.select("custom_group");
+      await click(`${modal} .d-modal__footer .btn-primary`);
+
+      assert
+        .dom(".d-editor-input")
+        .hasValue(/allowedGroups=custom_group/, "the picked group is invited");
+    });
   }
 );

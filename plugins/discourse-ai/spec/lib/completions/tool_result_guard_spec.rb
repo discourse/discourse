@@ -24,6 +24,22 @@ RSpec.describe DiscourseAi::Completions::ToolResultGuard do
     expect(guard.cap(results)).to eq(results)
   end
 
+  it "uses a producer's own cut only when it fits, and cuts in the middle otherwise" do
+    text = numbered("Row", 6000)
+    clean = "Rows 1 to 10 only"
+    refits = { 0 => clean, 1 => text }
+
+    capped = guard.cap([text, text], refit: ->(index, _fits) { refits[index] })
+
+    expect(capped.first).to eq(clean)
+    expect(capped.last).to include("characters omitted")
+
+    # tools fall back to this when nothing fits; it must fit even the smallest share
+    no_room = DiscourseAi::Agents::Tools::McpTool::NO_ROOM.to_json
+    crowded = Array.new(400) { |index| numbered("Item #{index}", 50) }
+    expect(guard.cap(crowded, refit: ->(_index, _fits) { no_room })).to all(eq(no_room))
+  end
+
   it "keeps a long but token-cheap result that fits" do
     table = Array.new(900) { |index| "#{index}#{" " * 60}|" }.join("\n")
     expect(table.length).to be > result_limit * 16

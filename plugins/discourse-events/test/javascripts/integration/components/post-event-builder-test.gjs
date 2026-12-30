@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -114,6 +115,23 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       "minutes",
       "leaves the other unit unchanged"
     );
+  });
+
+  test("deleting passes the event to onDelete", async function (assert) {
+    sinon
+      .stub(getOwner(this).lookup("service:dialog"), "yesNoConfirm")
+      .resolves(true);
+    const event = eventWith({ id: 42 });
+    let deletedEvent;
+    await renderAdvanced(event, {
+      onDelete: (value) => {
+        deletedEvent = value;
+      },
+    });
+
+    await click(".btn-danger");
+
+    assert.strictEqual(deletedEvent?.id, 42);
   });
 
   test("advanced screen renders an existing image upload as its URL", async function (assert) {

@@ -10,6 +10,7 @@
 export default class RemoteStreamRegistry {
   #streams = new Map();
   #streamToParticipant = new WeakMap();
+  #trackOwners = new WeakMap();
 
   #onChange;
   #onMicTrack;
@@ -60,7 +61,14 @@ export default class RemoteStreamRegistry {
     return this.#streamToParticipant.get(stream);
   }
 
-  register(roomId, userId, track, streams, receiver = null) {
+  register(
+    roomId,
+    userId,
+    track,
+    streams,
+    receiver = null,
+    { owner = null } = {}
+  ) {
     if (!roomId || !userId || !track) {
       return;
     }
@@ -81,15 +89,22 @@ export default class RemoteStreamRegistry {
 
     const isScreenAudio = track.kind === "audio" && !streams?.length;
 
+    if (owner) {
+      this.#trackOwners.set(track, owner);
+    } else {
+      this.#trackOwners.delete(track);
+    }
+
     if (isScreenAudio) {
       if (!entry.screenAudioStream) {
         entry.screenAudioStream = new MediaStream();
       }
       const existingTracks = entry.screenAudioStream.getTracks();
       if (!existingTracks.includes(track)) {
-        existingTracks.forEach((existing) =>
-          entry.screenAudioStream.removeTrack(existing)
-        );
+        existingTracks.forEach((existing) => {
+          this.#trackOwners.delete(existing);
+          entry.screenAudioStream.removeTrack(existing);
+        });
         entry.screenAudioStream.addTrack(track);
       }
       this.#streamToParticipant.set(entry.screenAudioStream, {
@@ -102,7 +117,10 @@ export default class RemoteStreamRegistry {
       if (!existingTracks.includes(track)) {
         existingTracks
           .filter((existing) => existing.kind === track.kind)
-          .forEach((existing) => entry.stream.removeTrack(existing));
+          .forEach((existing) => {
+            this.#trackOwners.delete(existing);
+            entry.stream.removeTrack(existing);
+          });
         entry.stream.addTrack(track);
       }
     }
@@ -119,7 +137,7 @@ export default class RemoteStreamRegistry {
   // Revokes a sender's video and screen audio while leaving their microphone
   // playing — what a lost publish entitlement costs them. `keepVideo` revokes
   // screen audio alone, for a sender who may still use the camera.
-  removeMedia(roomId, userId, { keepVideo = false } = {}) {
+  removeMedia(roomId, userId, { keepVideo = false, owner = null } = {}) {
     const entry = (this.#streams.get(roomId) || []).find(
       (candidate) => Number(candidate?.userId) === Number(userId)
     );
@@ -128,18 +146,33 @@ export default class RemoteStreamRegistry {
       return false;
     }
 
-    const videoTracks = keepVideo ? [] : entry.stream.getVideoTracks();
-    const screenAudioTracks = entry.screenAudioStream?.getTracks() || [];
+    const matchesOwner = (track) =>
+      !owner || this.#trackOwners.get(track) === owner;
+    const videoTracks = keepVideo
+      ? []
+      : entry.stream.getVideoTracks().filter(matchesOwner);
+    const screenAudioTracks = (
+      entry.screenAudioStream?.getTracks() || []
+    ).filter(matchesOwner);
 
     if (!videoTracks.length && !screenAudioTracks.length) {
       return false;
     }
 
-    videoTracks.forEach((track) => entry.stream.removeTrack(track));
-    screenAudioTracks.forEach((track) =>
-      entry.screenAudioStream.removeTrack(track)
-    );
-    entry.screenAudioStream = null;
+    videoTracks.forEach((track) => {
+      this.#trackOwners.delete(track);
+      entry.stream.removeTrack(track);
+    });
+    screenAudioTracks.forEach((track) => {
+      this.#trackOwners.delete(track);
+      entry.screenAudioStream.removeTrack(track);
+    });
+    if (
+      entry.screenAudioStream &&
+      !entry.screenAudioStream.getTracks().length
+    ) {
+      entry.screenAudioStream = null;
+    }
 
     this.#onChange();
     return true;

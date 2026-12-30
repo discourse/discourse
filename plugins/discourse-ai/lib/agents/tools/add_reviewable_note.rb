@@ -8,7 +8,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "Adds a note to a review queue item without changing its status. Use this to record an assessment or judgment about a reviewable so human moderators can see it. Use list_reviewables first to find items and their existing notes.",
+              "Adds a note to a review queue item without changing its status. Use this to record an assessment or judgment about a reviewable so human moderators can see it. Use discourse_list_reviewables first to find items and their existing notes.",
             parameters: [
               {
                 name: "reviewable_id",

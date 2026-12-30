@@ -163,7 +163,7 @@ class TopicsFilter
     @custom_status_filters ||= {}
   end
 
-  def filter_status(status:, category_id: nil)
+  def filter_status(status:, viewing_own_topics: false)
     case status
     when "open"
       @scope = @scope.where("NOT topics.closed AND NOT topics.archived")
@@ -174,18 +174,17 @@ class TopicsFilter
     when "listed"
       @scope = @scope.where("topics.visible")
     when "unlisted"
+      if !viewing_own_topics && !@guardian.can_see_unlisted_topics? &&
+           @guardian.moderated_category_ids.any?
+        @scope =
+          @scope.unscope(where: :visible).where(category_id: @guardian.moderated_category_ids)
+      end
       @scope = @scope.where("NOT topics.visible")
     when "deleted"
-      category = category_id.present? ? Category.find_by(id: category_id) : nil
-
-      if @guardian.can_see_deleted_topics?(category)
-        @scope = @scope.unscope(where: :deleted_at).where.not(topics: { deleted_at: nil })
-
-        if !@guardian.can_delete_all_posts_and_topics?
-          @scope = @scope.where(category_id: @guardian.category_group_moderator_scope.select(:id))
-        end
-      else
-        @scope = @scope.none
+      @scope = @scope.only_deleted
+      if !@guardian.can_delete_all_posts_and_topics?
+        @scope =
+          @scope.unscope(where: :visible).where(category_id: @guardian.moderated_category_ids)
       end
     when "public"
       @scope = @scope.joins(:category).where("NOT categories.read_restricted")

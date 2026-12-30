@@ -46,6 +46,7 @@ import type {
   SelectEngineInit,
   SelectGroupInfo,
   SelectKindTexts,
+  SelectMarkerIcon,
   SelectResolvedOption,
   SelectTextWrapper,
   SelectValue,
@@ -238,8 +239,9 @@ export interface DSelectSignature {
     /** Marks the control invalid (`aria-invalid`), for a form that owns the validation. */
     invalid?: boolean;
     /**
-     * How many placeholder rows the loading skeleton shows. By default a reload mirrors the rows
-     * it replaces, so the panel keeps its size.
+     * How many placeholder rows the loading skeleton shows before anything has loaded, such as
+     * the most results a search returns. A reload always mirrors the rows it replaces, so the
+     * panel keeps its size.
      */
     skeletonCount?: number;
     /**
@@ -248,11 +250,13 @@ export interface DSelectSignature {
      */
     loadingStatus?: boolean;
     /**
-     * Icon marking the held options. A single select shows a check by default, with room for it
-     * only while it holds a value or its none option, and `false` leaves it without a marker. A
-     * multi-select draws a checkbox on every option by default, and `false` asserts there.
+     * The marker of the held options: an icon shown on held options, or a pair,
+     * `{ selected, unselected }`, that shows `selected` on held options and `unselected` on the
+     * others. A single select has no marker without one; with one, it keeps room for it only
+     * while it holds a value or its none option. A multi-select draws a checkbox by default, and
+     * `false` asserts there. Extensions can set it with a `markerIcon` config step.
      */
-    selectedIcon?: string | false | null;
+    markerIcon?: SelectMarkerIcon | false | null;
     /**
      * The trigger style. `"typeahead"` (default) makes the trigger itself a
      * `role="combobox"` input; `"button"` keeps a button trigger with the filter in the
@@ -1050,6 +1054,7 @@ export default class DSelect extends Component<DSelectSignature> {
               footer=(and (has-block "footer") (not @suppressFooter))
             }}
             @filterInput={{this.interaction.filterInput}}
+            @holdsLoading={{true}}
             @host={{this.host}}
             @label={{this.presenter.ariaLabelText}}
             @labelledBy={{this.presenter.ariaLabelledBy}}

@@ -136,6 +136,7 @@ module DiscourseAi
         end
         update_blk ||= proc {}
         context.partial_raw_context = nil
+        context.incomplete_reason = nil
 
         context.cancel_manager ||= DiscourseAi::Completions::CancelManager.new
         current_llm = llm
@@ -347,6 +348,7 @@ module DiscourseAi
           batch_start = prompt.messages.length
           raw_batch_start = raw_context.length
           batch_evidence = []
+          batch_refits = []
 
           begin
             result =
@@ -355,6 +357,7 @@ module DiscourseAi
                 feature_name: context.feature_name,
                 partial_tool_calls: allow_partial_tool_calls,
                 output_thinking: true,
+                on_incomplete: ->(reason) { context.incomplete_reason = reason },
                 work_generation_admitted: true,
                 cancel_manager: context.cancel_manager,
                 **generation_options,
@@ -402,6 +405,7 @@ module DiscourseAi
                       context: context,
                       current_thinking: current_thinking,
                       batch_evidence: batch_evidence,
+                      batch_refits: batch_refits,
                     )
 
                   tool_invocation_budget_exhausted ||=
@@ -419,7 +423,6 @@ module DiscourseAi
                   tool_halted = true if !chain_next_response
                 else
                   next if tool_halted
-                  needs_newlines = true
                   if partial.is_a?(DiscourseAi::Completions::ToolCall)
                     if context.tool_discovery && !partial.partial?
                       unavailable_tool_names << partial.name
@@ -445,6 +448,7 @@ module DiscourseAi
                         end
                       end
                     else
+                      needs_newlines = true
                       if partial.is_a?(DiscourseAi::Completions::StructuredOutput)
                         update_blk.call(partial, nil, :structured_output)
                       else
@@ -461,6 +465,7 @@ module DiscourseAi
               prompt.messages.drop(batch_start),
               raw_context.drop(raw_batch_start),
               batch_evidence,
+              batch_refits,
               context.execution_context.work_budget,
             )
             if tool_batch_count > 1 && current_llm.llm_model.provider == "gemini_interactions"
@@ -475,6 +480,14 @@ module DiscourseAi
                 .partition { |entry| !entry.is_a?(Array) || entry[2] != "tool" }
                 .flatten(1)
             end
+          end
+
+          if context.incomplete_reason
+            if !tool_found && context.incomplete_reason == :truncated
+              text = DiscourseAi::Completions::Llm.text_from_response(result)
+              raw_context << [text, bot_user&.username] if text.present?
+            end
+            break
           end
 
           if !tool_found && defer_forced_tool && !fallback_force_required && !final_answer_requested
@@ -523,7 +536,7 @@ module DiscourseAi
           prompt.push(type: :user, content: discovery_retry_hint) if discovery_retry_hint
         end
 
-        if (tool_discovery_failed || recovering_tool_discovery) &&
+        if !context.incomplete_reason && (tool_discovery_failed || recovering_tool_discovery) &&
              !context.cancel_manager.cancelled? &&
              DiscourseAi::Completions::Llm.text_from_response(result).blank?
           text = I18n.t("discourse_ai.ai_bot.tool_discovery_failed")
@@ -725,6 +738,7 @@ module DiscourseAi
         context:,
         current_thinking:,
         batch_evidence:,
+        batch_refits:,
         execute: true
       )
         tool_call_id = tool.tool_call_id
@@ -756,7 +770,7 @@ module DiscourseAi
         tool_call_message = {
           type: :tool_call,
           id: tool_call_id,
-          content: { arguments: tool.parameters }.to_json,
+          content: { arguments: tool.redacted_parameters }.to_json,
           name: tool.name,
         }
         tool_call_message[:provider_data] = tool.provider_data if tool.provider_data.present?
@@ -790,6 +804,12 @@ module DiscourseAi
         prompt.push(**tool_call_message)
         prompt.push(**tool_message)
         batch_evidence << tool.work_evidence(invocation_result)
+        # the final result, image list included, so a refit sees what the model would
+        batch_refits << (
+          if tool.respond_to?(:fit_result) && invocation_result.is_a?(Hash)
+            [tool, invocation_result]
+          end
+        )
 
         raw_context << [
           tool_call_message[:content],
@@ -805,13 +825,19 @@ module DiscourseAi
 
       # Results are capped once the whole batch is known, so they can share its budget,
       # and the work budget is charged for what the model will see, not the raw output.
-      def cap_tool_batch!(guard, messages, raw_entries, evidence, work_budget)
+      def cap_tool_batch!(guard, messages, raw_entries, evidence, refits, work_budget)
         messages = messages.select { |message| message[:type] == :tool }
         return if messages.empty?
 
         raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
+        # tools that can cut at item boundaries do so, instead of a cut in the middle
+        refit =
+          lambda do |index, fits|
+            tool, result = refits[index]
+            tool&.fit_result(result.deep_dup, ->(value) { fits.call(value.to_json) })&.to_json
+          end
         guard
-          .cap(messages.map { |message| message[:content] })
+          .cap(messages.map { |message| message[:content] }, refit:)
           .each_with_index do |content, index|
             messages[index][:content] = content
             raw_entry = raw_entries[index]
@@ -937,14 +963,9 @@ module DiscourseAi
             end
           end
 
-        if show_placeholder
-          tool_details = build_placeholder(tool.summary, tool.details, custom_raw: tool.custom_raw)
-          update_blk.call(tool_details, nil, :thinking)
-        elsif tool.custom_raw.present?
-          # we also rendered a placeholder for custom raw. Place something generic there
-          tool_details = build_placeholder(tool.summary, tool.details, custom_raw: "")
-          update_blk.call(tool_details, nil, :thinking)
-          update_blk.call(tool.custom_raw, nil, :custom_raw)
+        if show_placeholder || tool.custom_raw.present?
+          update_blk.call(build_placeholder(tool.summary, tool.details), nil, :thinking)
+          update_blk.call(tool.custom_raw, nil, :custom_raw) if tool.custom_raw.present?
         end
 
         result
@@ -1002,16 +1023,8 @@ module DiscourseAi
         associated_llm
       end
 
-      def build_placeholder(summary, details, custom_raw: nil)
-        # No nested details blocks - just output as plain text within thinking block
-        placeholder = +"**#{summary}**\n#{details}\n\n"
-
-        if custom_raw
-          placeholder << custom_raw
-          placeholder << "\n\n"
-        end
-
-        placeholder
+      def build_placeholder(summary, details)
+        "**#{summary}**\n#{details}\n\n"
       end
     end
   end

@@ -188,7 +188,7 @@ module("Integration | Component | WorkflowsForm", function (hooks) {
       .doesNotIncludeText("<strong>");
   });
 
-  test("renders workflow errors returned by submit", async function (assert) {
+  test("keeps the answers when submit returns an error", async function (assert) {
     pretender.post(
       "/workflows/form/a1b2c3d4-e5f6-7890-abcd-ef0123456789.json",
       () =>
@@ -202,14 +202,16 @@ module("Integration | Component | WorkflowsForm", function (hooks) {
       form_title: "Intake",
       form_submit_url:
         "/workflows/form/a1b2c3d4-e5f6-7890-abcd-ef0123456789.json",
-      data: {},
-      fields: [],
+      data: { name: "" },
+      fields: [{ name: "name", title: "Name", type: "input" }],
     };
 
     await render(<template><WorkflowsForm @model={{this.model}} /></template>);
+    await formKit().field("name").fillIn("Alice");
     await formKit().submit();
 
     assert.dom(".workflows-form__error").hasText("Error in workflow");
+    assert.form().field("name").hasValue("Alice");
   });
 
   test("renders structured validation errors returned by submit", async function (assert) {

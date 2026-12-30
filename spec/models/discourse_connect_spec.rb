@@ -955,6 +955,15 @@ RSpec.describe DiscourseConnect do
       expect(user.active).to eq(true)
     end
 
+    it "removes an unverified password when activating a registration matched by email" do
+      registrant = Fabricate(:inactive_user, email: sso.email)
+
+      sso.lookup_or_create_user(ip_address)
+
+      expect(registrant.reload).to be_active
+      expect(registrant).not_to have_password
+    end
+
     it "does not activate user when asked not to" do
       sso.require_activation = true
       user = sso.lookup_or_create_user(ip_address)

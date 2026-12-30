@@ -9,12 +9,12 @@
   .text-preview,
   .inline-diff {
     ins {
-      background-color: var(--success-low);
+      background-color: var(--highlight-success);
       text-decoration: none;
     }
 
     del {
-      background-color: var(--danger-low);
+      background-color: var(--highlight-danger);
       text-decoration: line-through;
     }
 

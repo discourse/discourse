@@ -2,7 +2,6 @@ import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import escape from "discourse/lib/escape";
 import { i18n } from "discourse-i18n";
 
 export default class AutomationIndex extends Controller {
@@ -26,7 +25,7 @@ export default class AutomationIndex extends Controller {
   destroyAutomation(automation) {
     this.dialog.deleteConfirm({
       message: i18n("discourse_automation.destroy_automation.confirm", {
-        name: escape(automation.name),
+        name: automation.name,
       }),
       didConfirm: () => {
         return automation

@@ -74,7 +74,7 @@ function buildSearchAllChatItem(query, extra = {}) {
   return {
     id: `chat:search-all:${query}`,
     label: i18n("chat.command_center.search_chat_for", { query }),
-    icon: "magnifying-glass",
+    icon: "d-chat",
     url: getURL(`/chat/search?q=${encodeURIComponent(query)}`),
     matchAll: true,
     keywords: ["chat", "search", query],
@@ -653,7 +653,7 @@ export default {
         async: true,
         slow: true,
         modes: ["default"],
-        priority: 42,
+        priority: 46,
         async getItems(query, context, signal) {
           if (!siteSettings.chat_search_enabled || !chatService.userCanChat) {
             return [];
@@ -674,8 +674,9 @@ export default {
           }
 
           const groupExtra = {
-            group: "chat",
-            groupLabel: i18n("chat.command_center.group"),
+            group: "chat_messages",
+            groupLabel: i18n("chat.command_center.messages_group"),
+            lowPriority: true,
             modes: ["default"],
           };
 
@@ -688,7 +689,10 @@ export default {
                 })
               )
               .filter(Boolean),
-            buildSearchAllChatItem(cleanTerm, groupExtra),
+            buildSearchAllChatItem(cleanTerm, {
+              group: "search",
+              modes: ["default"],
+            }),
           ];
         },
       });

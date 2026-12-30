@@ -3,7 +3,6 @@ import fontScale from "../components/sections/atoms/01-font-scale.gjs";
 import buttons from "../components/sections/atoms/02-buttons.gjs";
 import colors from "../components/sections/atoms/03-colors.gjs";
 import icons from "../components/sections/atoms/04-icons.gjs";
-import forms from "../components/sections/atoms/05-forms.gjs";
 import spinners from "../components/sections/atoms/06-spinners.gjs";
 import otp from "../components/sections/atoms/07-otp.gjs";
 import dateTimeInputs from "../components/sections/atoms/08-date-time-inputs.gjs";
@@ -48,6 +47,7 @@ import basicTopicList from "../components/sections/organisms/basic-topic-list.gj
 import categoriesList from "../components/sections/organisms/categories-list.gjs";
 import dockedComposer from "../components/sections/organisms/docked-composer.gjs";
 import floatingSidePanel from "../components/sections/organisms/floating-side-panel.gjs";
+import forms from "../components/sections/organisms/forms.gjs";
 import modal from "../components/sections/organisms/modal.gjs";
 import moreTopics from "../components/sections/organisms/more-topics.gjs";
 import navigation from "../components/sections/organisms/navigation.gjs";
@@ -66,12 +66,6 @@ const SECTIONS = [
   { component: buttons, category: "atoms", id: "buttons", priority: 2 },
   { component: colors, category: "atoms", id: "colors", priority: 3 },
   { component: icons, category: "atoms", id: "icons", priority: 4 },
-  {
-    component: forms,
-    category: "atoms",
-    id: "forms",
-    priority: 5,
-  },
   { component: spinners, category: "atoms", id: "spinners", priority: 6 },
   { component: otp, category: "atoms", id: "otp", priority: 7 },
   { component: dateTimeInputs, category: "atoms", id: "date-time-inputs" },
@@ -151,6 +145,7 @@ const SECTIONS = [
     category: "organisms",
     id: "floating-side-panel",
   },
+  { component: forms, category: "organisms", id: "forms" },
   { component: modal, category: "organisms", id: "modal" },
   { component: navigation, category: "organisms", id: "navigation" },
   { component: siteHeader, category: "organisms", id: "site-header" },

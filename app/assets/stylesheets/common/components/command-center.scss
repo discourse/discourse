@@ -140,6 +140,18 @@
     }
   }
 
+  &__panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(65dvh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    @include viewport.until(sm) {
+      max-height: none;
+    }
+  }
+
   &__group {
     padding-bottom: var(--space-2);
 

@@ -42,10 +42,14 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
       )
   end
 
-  it "lets an admin see anonymous traffic without a crawler series when detection is disabled",
+  it "handles empty results, disabled crawler detection, and raw session KPIs",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-    SiteSetting.improved_crawler_detection = false
     sign_in(admin)
+
+    traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
+    expect(traffic).to have_empty_state
+
+    SiteSetting.improved_crawler_detection = false
 
     Fabricate(
       :browser_pageview_event,
@@ -58,11 +62,8 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
     expect(traffic).to have_series_total(label: "anonymous-human", value: "1")
     expect(traffic).to have_no_series(label: "likely-crawler")
-  end
 
-  it "lets an admin see session KPIs formed from available raw pageviews",
-     time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-    sign_in(admin)
+    SiteSetting.improved_crawler_detection = true
 
     Fabricate(
       :browser_pageview_event,
@@ -93,49 +94,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(traffic).to have_metric(label: "Average session duration", value: "0.5s")
   end
 
-  it "lets an admin preview traffic type filters before applying them",
-     time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-    sign_in(admin)
-
-    Fabricate(
-      :browser_pageview_event,
-      user_id: admin.id,
-      session_id: "logged-in-session",
-      created_at: "2026-05-10 10:00:00",
-    )
-    Fabricate(
-      :browser_pageview_event,
-      session_id: "anonymous-session",
-      created_at: "2026-05-11 10:00:00",
-    )
-    Fabricate(
-      :browser_pageview_event,
-      session_id: "crawler-session",
-      score: CrawlerScorer::BOT_SCORE_THRESHOLD + 1,
-      created_at: "2026-05-12 10:00:00",
-    )
-
-    traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
-    expect(traffic).to have_selected_legend_item(label: "Likely crawlers")
-
-    traffic.toggle_chart_legend(label: "Likely crawlers")
-
-    expect(traffic).to have_deselected_legend_item(label: "Likely crawlers")
-    expect(traffic).to have_apply_filters(count: 2)
-
-    traffic.toggle_chart_legend(label: "Likely crawlers")
-
-    expect(traffic).to have_selected_legend_item(label: "Likely crawlers")
-    expect(traffic).to have_no_apply_filters
-
-    traffic.toggle_chart_legend(label: "Likely crawlers")
-    traffic.apply_filters
-
-    expect(traffic).to have_deselected_legend_item(label: "Likely crawlers")
-    expect(traffic).to have_series_total(label: "likely-crawler", value: "0")
-  end
-
-  it "lets an admin investigate traffic with dates and filters",
+  it "lets an admin investigate traffic with dates, filters, and legend previews",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     sign_in(admin)
 
@@ -401,9 +360,27 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&start_date=2026-05-01",
     )
+
+    expect(traffic).to have_selected_legend_item(label: "Likely crawlers")
+
+    traffic.toggle_chart_legend(label: "Likely crawlers")
+
+    expect(traffic).to have_deselected_legend_item(label: "Likely crawlers")
+    expect(traffic).to have_apply_filters(count: 2)
+
+    traffic.toggle_chart_legend(label: "Likely crawlers")
+
+    expect(traffic).to have_selected_legend_item(label: "Likely crawlers")
+    expect(traffic).to have_no_apply_filters
+
+    traffic.toggle_chart_legend(label: "Likely crawlers")
+    traffic.apply_filters
+
+    expect(traffic).to have_deselected_legend_item(label: "Likely crawlers")
+    expect(traffic).to have_series_total(label: "likely-crawler", value: "0")
   end
 
-  it "lets an admin filter additional results from an expanded table",
+  it "lets an admin filter additional results from an expanded table and combine multiple filter values",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     sign_in(admin)
 
@@ -451,11 +428,6 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
         "range=custom&start_date=2026-05-01&" \
         "top_url=#{ERB::Util.url_encode(additional_paths.to_json)}"
     expect(page).to have_current_path(expected_path)
-  end
-
-  it "lets an admin review and apply several filter values together",
-     time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
-    sign_in(admin)
 
     [
       %w[/first one.example US first-session],
@@ -472,11 +444,11 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
         normalized_referrer: normalized_referrer,
         normalized_referrer_version: BrowserPageviewEventUrlNormalizer::REFERRER_VERSION,
         session_id: session_id,
-        created_at: "2026-05-10 10:00:00",
+        created_at: "2026-04-10 10:00:00",
       )
     end
 
-    traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
+    traffic.visit(start_date: "2026-04-01", end_date: "2026-04-12")
 
     traffic.select_filter_row(card: "acquisition", label: "one.example")
     traffic.select_filter_row(card: "acquisition", label: "two.example")
@@ -492,7 +464,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
     expect(traffic).to have_apply_filters(count: 5)
     expect(page).to have_current_path(
-      "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&start_date=2026-05-01",
+      "/admin/dashboard/site-traffic-explorer?end_date=2026-04-12&range=custom&start_date=2026-04-01",
     )
 
     traffic.expand_filter_pill("referrer")
@@ -527,7 +499,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
     expect(traffic).to have_no_apply_filters
     expect(page).to have_current_path(
-      "/admin/dashboard/site-traffic-explorer?country=US&end_date=2026-05-12&range=custom&referrer=%5B%22one.example%22%2C%22two.example%22%2C%22three.example%22%5D&start_date=2026-05-01",
+      "/admin/dashboard/site-traffic-explorer?country=US&end_date=2026-04-12&range=custom&referrer=%5B%22one.example%22%2C%22two.example%22%2C%22three.example%22%5D&start_date=2026-04-01",
     )
     expect(traffic).to have_rows(
       card: "acquisition",
@@ -557,7 +529,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
 
     expect(traffic).to have_no_filter_pills
     expect(page).to have_current_path(
-      "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&start_date=2026-05-01",
+      "/admin/dashboard/site-traffic-explorer?end_date=2026-04-12&range=custom&start_date=2026-04-01",
     )
   end
 
@@ -586,13 +558,5 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
       reason:
         "Results include the most recent 2 pageviews, beginning Aug 17, 2026 at 10:27 PM. Earlier pageviews in the selected date range are not included; pageview data before May 20, 2026 is no longer available.",
     )
-  end
-
-  it "tells an admin when no pageviews match" do
-    sign_in(admin)
-
-    traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
-
-    expect(traffic).to have_empty_state
   end
 end

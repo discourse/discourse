@@ -3,8 +3,21 @@
 module DiscourseAi
   module Agents
     module Tools
-      class ListCategories < Tool
+      class ListCategories < McpTool
         include ForumRead
+
+        MCP_IDENTIFIER = "discourse_category_list"
+        LEGACY_NAME = "categories"
+        COLUMNS = {
+          name: "Name",
+          slug: "Slug",
+          description: "Description",
+          posts_year: "Posts Year",
+          posts_month: "Posts Month",
+          posts_week: "Posts Week",
+          id: "id",
+          parent_category_id: "parent_category_id",
+        }.freeze
 
         def self.accepted_options
           [option(:read_private, type: :boolean, default: false)]
@@ -18,35 +31,34 @@ module DiscourseAi
           }
         end
 
-        def self.name
-          "categories"
-        end
-
         def invoke
-          columns = {
-            name: "Name",
-            slug: "Slug",
-            description: "Description",
-            posts_year: "Posts Year",
-            posts_month: "Posts Month",
-            posts_week: "Posts Week",
-            id: "id",
-            parent_category_id: "parent_category_id",
-          }
-
           guardian = forum_guardian
-          categories = Category.secured(guardian)
-          rows = categories.limit(100).pluck(*columns.keys)
-          parent_ids = rows.filter_map(&:last).uniq
-          if parent_ids.present?
-            visible_parents = categories.where(id: parent_ids).pluck(:id).to_set
-            rows.each { |row| row[-1] = nil if visible_parents.exclude?(row.last) }
-          end
+          categories, visible_parent_ids =
+            mcp_operation.visible_categories(guardian:, limit: 100, columns: COLUMNS.keys)
+          rows =
+            categories.map do |category|
+              parent_id =
+                (
+                  if visible_parent_ids.include?(category.parent_category_id)
+                    category.parent_category_id
+                  end
+                )
+              [
+                category.name,
+                category.slug,
+                category.description,
+                category.posts_year,
+                category.posts_month,
+                category.posts_week,
+                category.id,
+                parent_id,
+              ]
+            end
 
           record_forum_reads(guardian, category_ids: rows.flat_map { |row| row.last(2) }.compact)
           @last_count = rows.length
 
-          { rows: rows, column_names: columns.values }
+          { rows: rows, column_names: COLUMNS.values }
         end
 
         private

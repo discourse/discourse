@@ -12,6 +12,24 @@ class AiToolAction < ActiveRecord::Base
         tool < DiscourseAi::Agents::Tools::McpTool && tool::LEGACY_NAME == tool_name
       end
   end
+
+  def redacted_tool_parameters
+    klass = tool_class
+    if klass&.redacted_approval_parameters.blank? || !tool_parameters.is_a?(Hash)
+      return tool_parameters
+    end
+
+    tool_parameters.each_with_object({}) do |(key, value), result|
+      result[key] = klass.redact_approval_parameter(key, value)
+    end
+  end
+
+  def scrub_redacted_parameters!
+    return if tool_class&.redacted_approval_parameters.blank? || !tool_parameters.is_a?(Hash)
+
+    scrubbed = redacted_tool_parameters
+    update!(tool_parameters: scrubbed) if scrubbed != tool_parameters
+  end
 end
 
 # == Schema Information

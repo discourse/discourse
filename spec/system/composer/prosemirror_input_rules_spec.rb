@@ -3,7 +3,8 @@
 describe "Composer - ProseMirror - Input rules" do
   include_context "with prosemirror editor"
 
-  it "applies block input rules to independent documents", aggregate_failures: true do
+  it "applies block, typographer, and autolink input rules to independent documents",
+     aggregate_failures: true do
     open_composer
 
     aggregate_failures("supports > to create a blockquote") do
@@ -77,9 +78,33 @@ describe "Composer - ProseMirror - Input rules" do
 
       expect(rich).to have_css("hr", count: 5)
     end
+
+    reset_composer
+
+    aggregate_failures("does not apply typographer replacements") do
+      text = "foo +- bar... test???? wow!!!! x,, y-- --- a--> b<-- c-> d<- e<-> f<--> (tm) (pa)"
+      composer.type_content(text)
+
+      # Typographer replacements are disabled in the rich editor, so the text is
+      # kept verbatim instead of being converted to ±, …, smart quotes, etc.
+      expect(rich).to have_css("p", text:)
+    end
+
+    reset_composer
+
+    aggregate_failures("supports <http://example.com> to create an 'autolink'") do
+      composer.type_content("<http://example.com>")
+
+      expect(rich).to have_css("a", text: "http://example.com")
+
+      composer.toggle_rich_editor
+
+      expect(composer).to have_value("<http://example.com>")
+    end
   end
 
-  it "applies inline formatting input rules to independent documents", aggregate_failures: true do
+  it "applies inline, quote, and code boundary input rules to independent documents",
+     aggregate_failures: true do
     open_composer
 
     aggregate_failures("supports _ or * to create an italic text") do
@@ -121,10 +146,8 @@ describe "Composer - ProseMirror - Input rules" do
 
       expect(rich).to have_css("code", text: "This is code")
     end
-  end
 
-  it "applies quote input rules with independent attribution", aggregate_failures: true do
-    open_composer
+    reset_composer
 
     aggregate_failures("supports [quote] to create a quote block") do
       composer.type_content("[quote]")
@@ -175,10 +198,8 @@ describe "Composer - ProseMirror - Input rules" do
       expect(rich).to have_no_css("aside.quote")
       expect(rich).to have_content("This [quote] should not trigger")
     end
-  end
 
-  it "keeps code boundaries isolated from other input rules", aggregate_failures: true do
-    open_composer
+    reset_composer
 
     aggregate_failures("avoids applying input rules in inline code if part of the matched text") do
       composer.type_content("This `__code` should not__ be bold. `and this, ")
@@ -205,27 +226,6 @@ describe "Composer - ProseMirror - Input rules" do
 
       expect(composer).to have_value("\\`\\*\\*not bold\\*\\*\n\n\\`:tada:")
     end
-  end
-
-  it "does not apply typographer replacements" do
-    open_composer
-    text = "foo +- bar... test???? wow!!!! x,, y-- --- a--> b<-- c-> d<- e<-> f<--> (tm) (pa)"
-    composer.type_content(text)
-
-    # Typographer replacements are disabled in the rich editor, so the text is
-    # kept verbatim instead of being converted to ±, …, smart quotes, etc.
-    expect(rich).to have_css("p", text:)
-  end
-
-  it "supports <http://example.com> to create an 'autolink'" do
-    open_composer
-    composer.type_content("<http://example.com>")
-
-    expect(rich).to have_css("a", text: "http://example.com")
-
-    composer.toggle_rich_editor
-
-    expect(composer).to have_value("<http://example.com>")
   end
 
   it "does not convert emoji shortcuts when enable_emoji_shortcuts is disabled" do

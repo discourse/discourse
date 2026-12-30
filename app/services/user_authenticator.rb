@@ -20,7 +20,10 @@ class UserAuthenticator
   end
 
   def start
-    @user.active = true if authenticated?
+    if authenticated?
+      @user.active = true
+      @user.verified_associated_account_id = authenticated_associated_account_id
+    end
     @auth_result.apply_user_attributes! if @auth_result && (authenticated? || !email_valid?)
 
     @user.password_required! if !@auth_result && @require_password
@@ -62,6 +65,7 @@ class UserAuthenticator
     if @user.email == signup_email && authenticated? && @auth_result.skip_email_validation
       @user.skip_email_validation = true
     end
+    @user.active = false
     @user.unstage!
   end
 

@@ -23,6 +23,9 @@ export default class LivekitCoordinator {
   #getQualityTiers;
   #onTrack;
   #removeRemoteStream;
+  #onParticipantMediaGone;
+  #onLocalObsVideoTrack;
+  #onSelfObsStateChange;
   #getRemoteUserIds;
   #bumpConnectionRevision;
   #isActiveRoom;
@@ -45,6 +48,9 @@ export default class LivekitCoordinator {
     getQualityTiers,
     onTrack,
     removeRemoteStream,
+    onParticipantMediaGone = () => {},
+    onLocalObsVideoTrack = () => {},
+    onSelfObsStateChange = () => {},
     getRemoteUserIds,
     bumpConnectionRevision,
     isActiveRoom,
@@ -66,6 +72,9 @@ export default class LivekitCoordinator {
     this.#getQualityTiers = getQualityTiers;
     this.#onTrack = onTrack;
     this.#removeRemoteStream = removeRemoteStream;
+    this.#onParticipantMediaGone = onParticipantMediaGone;
+    this.#onLocalObsVideoTrack = onLocalObsVideoTrack;
+    this.#onSelfObsStateChange = onSelfObsStateChange;
     this.#getRemoteUserIds = getRemoteUserIds;
     this.#bumpConnectionRevision = bumpConnectionRevision;
     this.#isActiveRoom = isActiveRoom;
@@ -259,9 +268,15 @@ export default class LivekitCoordinator {
       getLocalScreenAudioTrack: this.#getLocalScreenAudioTrack,
       getLocalVideoKind: this.#getLocalVideoKind,
       getVideoPublisherCount: () => this.#getVideoPublisherCount(roomId),
-      onTrack: (id, userId, track, streams, receiver) =>
-        this.#onTrack(id, userId, track, streams, receiver),
+      onTrack: (id, userId, track, streams, receiver, options) =>
+        this.#onTrack(id, userId, track, streams, receiver, options),
       onParticipantGone: (id, userId) => this.#removeRemoteStream(id, userId),
+      onParticipantMediaGone: (id, userId, options) =>
+        this.#onParticipantMediaGone(id, userId, options),
+      onLocalObsVideoTrack: (id, track) =>
+        this.#onLocalObsVideoTrack(id, track),
+      onSelfObsStateChange: (id, connected) =>
+        this.#onSelfObsStateChange(id, connected),
       onDisconnected: (kind, reason) =>
         this.#handleDisconnected(roomId, kind, reason),
       onConnectionChange: () => this.#bumpConnectionRevision(),

@@ -137,9 +137,7 @@ export default class ParamInputForm extends Component {
 
   promiseNormalizations = [];
 
-  formLoaded = new Promise((res) => {
-    this.__form_load_callback = res;
-  });
+  #formLoad = Promise.withResolvers();
 
   constructor() {
     super(...arguments);
@@ -213,7 +211,7 @@ export default class ParamInputForm extends Component {
 
   @action
   async addError(identifier, message) {
-    await this.formLoaded;
+    await this.#formLoad.promise;
     this.form.addError(identifier, {
       title: identifier,
       message,
@@ -448,7 +446,7 @@ export default class ParamInputForm extends Component {
 
   @action
   onRegisterApi(form) {
-    this.__form_load_callback();
+    this.#formLoad.resolve();
     this.form = form;
   }
 

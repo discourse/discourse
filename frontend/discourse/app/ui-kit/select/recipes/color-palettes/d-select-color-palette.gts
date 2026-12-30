@@ -243,10 +243,10 @@ export default class DSelectColorPalette extends Component<DSelectColorPaletteSi
       @invalid={{@invalid}}
       @kind="select-color-palette"
       @kindTexts={{this.kindTexts}}
+      @markerIcon={{@markerIcon}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @options={{this.options}}
-      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @variant={{@variant}}

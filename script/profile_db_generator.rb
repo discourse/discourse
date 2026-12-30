@@ -52,7 +52,7 @@ def create_user(seq, admin: false, username: nil)
       user.change_trust_level!(TrustLevel[4])
     end
 
-    user.activate
+    user.activate(keep_password: true)
   end
 end
 

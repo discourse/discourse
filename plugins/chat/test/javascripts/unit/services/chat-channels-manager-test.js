@@ -632,6 +632,71 @@ module("Unit | Service | chat-channels-manager", function (hooks) {
       );
     });
 
+    test("keeps the active channel in place until the user leaves it", function (assert) {
+      this.preferences.channelsSort = CHAT_CHANNEL_LIST_SORTS.PRIORITY;
+      const alpha = this.buildChannel({
+        id: 1,
+        slug: "alpha",
+        createdAt: "2026-09-01",
+      });
+      const bravo = this.buildChannel({
+        id: 2,
+        slug: "bravo",
+        createdAt: "2026-09-02",
+        unreadCount: 1,
+      });
+      const foxtrot = this.buildChannel({
+        id: 3,
+        slug: "foxtrot",
+        createdAt: "2026-09-03",
+        unreadCount: 1,
+      });
+      const chat = getOwner(this).lookup("service:chat");
+      const chatStateManager = getOwner(this).lookup(
+        "service:chat-state-manager"
+      );
+      chatStateManager.isDrawerExpanded = true;
+      chat.activeChannel = foxtrot;
+
+      assert.deepEqual(
+        this.subject.sidebarPublicMessageChannels,
+        [bravo, foxtrot, alpha],
+        "unread channels are first"
+      );
+
+      foxtrot.tracking.unreadCount = 0;
+
+      assert.deepEqual(
+        this.subject.sidebarPublicMessageChannels,
+        [bravo, foxtrot, alpha],
+        "reading the active channel does not move it"
+      );
+
+      chat.activeChannel = alpha;
+
+      assert.deepEqual(
+        this.subject.sidebarPublicMessageChannels,
+        [bravo, alpha, foxtrot],
+        "the channel moves once another one is opened"
+      );
+
+      alpha.tracking.mentionCount = 1;
+
+      assert.deepEqual(
+        this.subject.sidebarPublicMessageChannels,
+        [bravo, alpha, foxtrot],
+        "new activity does not move the active channel"
+      );
+
+      chatStateManager.isDrawerExpanded = false;
+
+      assert.deepEqual(
+        this.subject.sidebarPublicMessageChannels,
+        [alpha, bravo, foxtrot],
+        "collapsing the drawer releases it"
+      );
+    });
+
     test("filters channels by recent activity", function (assert) {
       const clock = sinon.useFakeTimers(new Date("2026-09-03T12:00:00Z"));
 

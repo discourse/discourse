@@ -24,6 +24,17 @@ class ColorScheme < ActiveRecord::Base
     "Dracula Light" => -20,
   }
 
+  # color name => [old default, refreshed default]
+  REFRESHED_STATE_COLORS = {
+    light: {
+      "success" => %w[009900 0a7b30],
+    },
+    dark: {
+      "success" => %w[1ca551 2cba56],
+      "danger" => %w[e45735 fc6050],
+    },
+  }.freeze
+
   BUILT_IN_SCHEMES = {
     Dark: {
       "primary" => "dddddd",
@@ -520,6 +531,18 @@ class ColorScheme < ActiveRecord::Base
 
   @mutex = Mutex.new
 
+  # Replaces the old default state colors, leaving any that were customized.
+  def self.refresh_state_colors(colors)
+    dark = ColorMath.brightness(colors["primary"]) > ColorMath.brightness(colors["secondary"])
+    replacements = REFRESHED_STATE_COLORS[dark ? :dark : :light]
+
+    colors.to_h do |name, hex|
+      old_hex, new_hex = replacements[name]
+      full_hex = hex.to_s.length == 3 ? hex.gsub(/./) { |char| char * 2 } : hex.to_s
+      [name, full_hex.casecmp?(old_hex.to_s) ? new_hex : hex]
+    end
+  end
+
   def self.base_colors
     return @base_colors if @base_colors
     @mutex.synchronize do
@@ -704,7 +727,7 @@ class ColorScheme < ActiveRecord::Base
 
       Theme.notify_theme_change(
         theme_ids,
-        with_scheme: true,
+        with_scheme: theme_ids.include?(SiteSetting.default_theme_id),
         clear_manager_cache: false,
         all_themes: true,
       )

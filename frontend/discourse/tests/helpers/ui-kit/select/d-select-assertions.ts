@@ -639,6 +639,17 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks how many placeholder rows stand in for the results while they load. */
+  hasSkeletonRows(count: number, message?: string): this {
+    this.context.strictEqual(
+      this.#dom.loadingList?.querySelectorAll(".d-select__skeleton").length ??
+        0,
+      count,
+      this.#message(`has ${count} skeleton rows`, message)
+    );
+    return this;
+  }
+
   /** Reads the held selection's stringified values from the root hook. */
   hasValue(value: unknown, message?: string): this {
     this.context

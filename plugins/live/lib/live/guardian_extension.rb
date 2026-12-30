@@ -197,6 +197,17 @@ module Live
       live_media_entitlements(room)[:can_screen_share]
     end
 
+    def eligible_to_use_live_ingress?(room)
+      return false unless SiteSetting.live_livekit_ingress_enabled
+      return false unless eligible_to_screen_share_in_live_room?(room)
+
+      user.in_any_groups?(SiteSetting.live_livekit_ingress_allowed_groups_map)
+    end
+
+    def can_use_live_ingress?(room)
+      eligible_to_use_live_ingress?(room) && live_room_media_live?(room)
+    end
+
     # Local recordings never touch the server; this only gates the control
     # and the roster flag that tells everyone else a recording is running.
     def can_record_live_locally?

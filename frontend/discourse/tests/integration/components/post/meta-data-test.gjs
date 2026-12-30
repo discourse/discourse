@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { render } from "@ember/test-helpers";
+import { find, render, rerender } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import PostMetaData from "discourse/components/post/meta-data";
 import { withPluginApi } from "discourse/lib/plugin-api";
@@ -25,6 +25,25 @@ module("Integration | Component | Post | PostMetaData", function (hooks) {
     });
 
     this.post = post;
+  });
+
+  test("post info stays aligned when the author is deleted", async function (assert) {
+    this.post.user_id = 1;
+    this.post.username = "eviltrout";
+    await renderComponent(this.post);
+
+    assert.dom(".names").exists("the author is shown");
+    const right = find(".post-infos").getBoundingClientRect().right;
+
+    this.post.user_id = null;
+    await rerender();
+
+    assert.dom(".names").doesNotExist("the deleted author is hidden");
+    assert.strictEqual(
+      find(".post-infos").getBoundingClientRect().right,
+      right,
+      "the post info remains at the same edge of the header"
+    );
   });
 
   test("post-meta-data-infos value transformer (DAG API)", async function (assert) {

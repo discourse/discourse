@@ -86,6 +86,31 @@ module DiscourseAi
           expect(context).to match(Regexp.new(regex, Regexp::MULTILINE))
         end
 
+        it "keeps the most liked posts when there are more than max_posts" do
+          post_with_likes.update!(created_at: 12.hours.ago)
+
+          context =
+            ReportContextGenerator.generate(start_date: 1.day.ago, duration: 2.days, max_posts: 1)
+
+          expect(context).to include("likes: 10")
+        end
+
+        it "keeps the most liked posts of prioritized groups when there are more than max_posts" do
+          post_in_private_category.update!(created_at: 12.hours.ago, like_count: 7)
+          Fabricate(:post, user: user_in_group)
+
+          context =
+            ReportContextGenerator.generate(
+              start_date: 1.day.ago,
+              duration: 2.days,
+              prioritized_group_ids: [group.id],
+              allow_secure_categories: true,
+              max_posts: 1,
+            )
+
+          expect(context).to include("likes: 7")
+        end
+
         it "allows you to prioritize groups" do
           context =
             ReportContextGenerator.generate(

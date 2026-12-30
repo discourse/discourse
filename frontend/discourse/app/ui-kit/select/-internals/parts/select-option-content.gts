@@ -202,20 +202,17 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
         {{else if @descriptor.flags.create}}
           {{! The create row's plus takes the marker's place. }}
         {{else if @engine.showsSelectionMarkers}}
-          {{#if @engine.selectedIcon}}
-            {{dIcon
-              @engine.selectedIcon
-              class="d-select__option-selected-icon"
-            }}
-          {{else}}
-            {{! The hollow square pair reads as a checkbox, and the solid variant is absent from
-            the icon sprite. The checked glyph sits over the box and the stylesheet shows it, so
-            toggling keeps both and the tick can animate in and out. }}
-            <span class="d-select__option-selected-icon --checkbox">
-              {{dIcon "far-square"}}
-              {{dIcon "far-square-check" class="d-select__option-tick"}}
-            </span>
-          {{/if}}
+          {{#let @engine.markerIcons as |markers|}}
+            {{#if markers.unselected}}
+              {{! Both glyphs stay in the row and the stylesheet swaps them, so a toggle animates. }}
+              <span class="d-select__option-marker --pair">
+                {{dIcon markers.unselected}}
+                {{dIcon markers.selected class="d-select__option-tick"}}
+              </span>
+            {{else}}
+              {{dIcon markers.selected class="d-select__option-marker"}}
+            {{/if}}
+          {{/let}}
         {{/if}}
         {{#if @icon}}
           {{dIcon @icon class="d-select__option-icon"}}

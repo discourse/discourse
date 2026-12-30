@@ -21,6 +21,7 @@ describe UserActivator do
 
       expect(inactive_user.reload).to be_active
       expect(inactive_user).to be_email_confirmed
+      expect(inactive_user).to have_password
     end
   end
 

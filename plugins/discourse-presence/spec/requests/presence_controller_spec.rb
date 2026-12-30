@@ -381,7 +381,12 @@ RSpec.describe PresenceController do
       users = Fabricate.times(10, :user)
       users.each { |user| shared_group.add(user) }
       topics =
-        Fabricate.times(50, :topic, category: Fabricate(:private_category, group: shared_group))
+        Fabricate.times(
+          50,
+          :topic,
+          user: users.first,
+          category: Fabricate(:private_category, group: shared_group),
+        )
       channel_names = topics.map { |topic| "/discourse-presence/whisper/#{topic.id}" }
       SiteSetting.whispers_allowed_groups = shared_group.id.to_s
 

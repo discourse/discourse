@@ -33,38 +33,92 @@ describe "Admin Dashboard Redesign | Engagement section" do
     sign_in(current_user)
   end
 
-  it "persists an admin's 'Activity by category' selection per-site across a refresh",
+  it "persists an admin's category, who's posting, and group selections across refreshes",
      time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
+    support_group = Fabricate(:group, name: "support")
+    poster = Fabricate(:user, created_at: "2026-05-01")
+    Fabricate(:group_user, group: support_group, user: poster)
+    support_topic = Fabricate(:topic, category: category_alpha, created_at: "2026-06-12")
+    Fabricate(:post, topic: support_topic, user: poster, created_at: "2026-06-12")
+
     dashboard.visit
     expect(dashboard).to have_section("engagement")
     expect(engagement).to have_activity_row(category_alpha)
+    expect(engagement).to have_activity_row_with_parent(category_charlie)
+    expect(engagement).to have_no_whos_posting_bar("support")
 
     engagement.deselect_activity_category(category_alpha)
 
     expect(engagement).to have_no_activity_row(category_alpha)
     expect(engagement).to have_activity_row(category_bravo)
 
+    engagement.select_whos_posting_category(category_charlie)
+    expect(engagement).to have_selected_whos_posting_category_with_parent(category_charlie)
+    engagement.close_whos_posting_category_filter
+
+    engagement.select_whos_posting_category(category_alpha)
+    engagement.close_whos_posting_category_filter
+
+    engagement.expand_whos_posting_category_filter
+    expect(engagement).to have_selected_whos_posting_category(category_alpha)
+    engagement.close_whos_posting_category_filter
+
     dashboard.visit
 
     expect(engagement).to have_activity_row(category_bravo)
     expect(engagement).to have_no_activity_row(category_alpha)
+    expect(engagement).to have_activity_row_with_parent(category_charlie)
+
+    engagement.expand_activity_category_filter
+    expect(engagement).to have_selected_activity_category_with_parent(category_charlie)
+
+    engagement.expand_whos_posting_category_filter
+    expect(engagement).to have_selected_whos_posting_category(category_alpha)
+    expect(engagement).to have_selected_whos_posting_category_with_parent(category_charlie)
+    engagement.close_whos_posting_category_filter
+
+    engagement.open_compare_groups_modal
+    engagement.toggle_compare_groups_row("group:#{support_group.id}")
+    engagement.apply_compare_groups
+
+    expect(engagement).to have_whos_posting_bar("support")
+
+    dashboard.visit
+
+    expect(engagement).to have_whos_posting_bar("support")
   end
 
-  it "does not persist a moderator's 'Activity by category' selection",
+  it "does not persist a moderator's category, who's posting, or group selections",
      time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
+    support_group = Fabricate(:group, name: "support")
+    poster = Fabricate(:user, created_at: "2026-05-01")
+    Fabricate(:group_user, group: support_group, user: poster)
+    Fabricate(:post, user: poster, created_at: "2026-06-12")
     sign_in(moderator)
 
     dashboard.visit
     expect(engagement).to have_activity_row(category_alpha)
 
     engagement.deselect_activity_category(category_alpha)
-
     expect(engagement).to have_no_activity_row(category_alpha)
+
+    engagement.open_compare_groups_modal
+    engagement.toggle_compare_groups_row("group:#{support_group.id}")
+    engagement.apply_compare_groups
+    expect(engagement).to have_whos_posting_bar("support")
+
+    engagement.select_whos_posting_category(category_alpha)
+    engagement.close_whos_posting_category_filter
 
     dashboard.visit
 
     expect(engagement).to have_activity_row(category_alpha)
     expect(engagement).to have_activity_row(category_bravo)
+
+    engagement.expand_whos_posting_category_filter
+    expect(engagement).to have_no_selected_whos_posting_category(category_alpha)
+
+    expect(engagement).to have_no_whos_posting_bar("support")
   end
 
   it "keeps a persisted category selected even when it has no activity in the period",
@@ -87,95 +141,6 @@ describe "Admin Dashboard Redesign | Engagement section" do
 
     expect(engagement).to have_selected_activity_category(category_alpha)
     expect(engagement).to have_selected_activity_category(category_dormant)
-  end
-
-  it "shows the parent category next to a sub-category in the Activity by category table and the category filters",
-     time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
-    dashboard.visit
-    expect(dashboard).to have_section("engagement")
-
-    expect(engagement).to have_activity_row_with_parent(category_charlie)
-
-    engagement.expand_activity_category_filter
-
-    expect(engagement).to have_selected_activity_category_with_parent(category_charlie)
-
-    engagement.select_whos_posting_category(category_charlie)
-
-    expect(engagement).to have_selected_whos_posting_category_with_parent(category_charlie)
-  end
-
-  it "saves an admin's 'Who's posting' selection when the picker closes, and persists it across a refresh",
-     time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
-    dashboard.visit
-    expect(dashboard).to have_section("engagement")
-
-    engagement.select_whos_posting_category(category_alpha)
-    engagement.close_whos_posting_category_filter
-
-    engagement.expand_whos_posting_category_filter
-    expect(engagement).to have_selected_whos_posting_category(category_alpha)
-
-    dashboard.visit
-
-    engagement.expand_whos_posting_category_filter
-    expect(engagement).to have_selected_whos_posting_category(category_alpha)
-  end
-
-  it "does not persist a moderator's 'Who's posting' selection",
-     time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
-    sign_in(moderator)
-
-    dashboard.visit
-    engagement.select_whos_posting_category(category_alpha)
-    engagement.close_whos_posting_category_filter
-
-    dashboard.visit
-    engagement.expand_whos_posting_category_filter
-
-    expect(engagement).to have_no_selected_whos_posting_category(category_alpha)
-  end
-
-  it "adds a group via the Compare groups modal and persists it across a refresh",
-     time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
-    support_group = Fabricate(:group, name: "support")
-    poster = Fabricate(:user, created_at: "2026-05-01")
-    Fabricate(:group_user, group: support_group, user: poster)
-    Fabricate(:post, user: poster, created_at: "2026-06-12")
-
-    dashboard.visit
-    expect(dashboard).to have_section("engagement")
-    expect(engagement).to have_no_whos_posting_bar("support")
-
-    engagement.open_compare_groups_modal
-    engagement.toggle_compare_groups_row("group:#{support_group.id}")
-    engagement.apply_compare_groups
-
-    expect(engagement).to have_whos_posting_bar("support")
-
-    dashboard.visit
-
-    expect(engagement).to have_whos_posting_bar("support")
-  end
-
-  it "does not persist a moderator's group selection",
-     time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
-    support_group = Fabricate(:group, name: "support")
-    poster = Fabricate(:user, created_at: "2026-05-01")
-    Fabricate(:group_user, group: support_group, user: poster)
-    Fabricate(:post, user: poster, created_at: "2026-06-12")
-    sign_in(moderator)
-
-    dashboard.visit
-    engagement.open_compare_groups_modal
-    engagement.toggle_compare_groups_row("group:#{support_group.id}")
-    engagement.apply_compare_groups
-
-    expect(engagement).to have_whos_posting_bar("support")
-
-    dashboard.visit
-
-    expect(engagement).to have_no_whos_posting_bar("support")
   end
 
   it "shows that engagement is up when every engagement metric improves",

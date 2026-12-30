@@ -16,6 +16,7 @@
 # of the username and datetime of the message.
 module Chat
   class TranscriptService
+    MAX_EXPANDED_THREAD_REPLIES = 20
     CHAINED_ATTR = "chained=\"true\""
     MULTIQUOTE_ATTR = "multiQuote=\"true\""
     NO_LINK_ATTR = "noLink=\"true\""
@@ -198,16 +199,23 @@ module Chat
 
       previous_message = nil
       rendered_markdown = []
-      rendered_thread_markdown = []
+      omitted_replies_count = 0
       threading_enabled = @channel.threading_enabled?
       thread_id = threading_enabled ? messages.first.thread_id : nil
       thread = Chat::Thread.find_by(id: thread_id) if thread_id.present? && threading_enabled
 
       # We are getting only the OP of the thread, let's expand it to
-      # include all the replies for the thread.
-      if !@opts[:no_thread_expansion] && messages.count == 1 &&
+      # include the first replies for the thread.
+      if @opts[:expand_thread] && messages.count == 1 &&
            thread&.original_message_id == messages.first.id
-        @messages = [messages.first] + messages.first.thread.replies
+        replies =
+          thread
+            .replies
+            .reorder(:id)
+            .limit(MAX_EXPANDED_THREAD_REPLIES)
+            .sort_by { |reply| [reply.created_at, reply.id] }
+        omitted_replies_count = thread.replies.count - replies.size
+        @messages = [messages.first] + replies
       end
 
       all_messages_same_user = messages.map(&:user_id).uniq.count == 1
@@ -259,9 +267,10 @@ module Chat
         previous_message = message
         next if !threading_enabled
 
+        rendered_thread_markdown = []
+
         if message_data.length > 1
           previous_thread_message = nil
-          rendered_thread_markdown.clear
 
           thread_bbcode_tag =
             TranscriptBBCode.new(
@@ -298,6 +307,14 @@ module Chat
             previous_thread_message = thread_message
           end
           rendered_thread_markdown << thread_bbcode_tag.render
+
+          if omitted_replies_count > 0
+            rendered_thread_markdown << I18n.t(
+              "chat.transcript.more_replies",
+              count: omitted_replies_count,
+              url: thread.relative_url,
+            )
+          end
         end
         thread_id = message_data.first.thread_id
         if thread_id.present?

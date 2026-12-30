@@ -121,84 +121,11 @@ RSpec.describe "Flagging a user profile" do
     expect(admin_page).to have_unsilence_button
   end
 
-  it "lets a moderator remove current profile content from the Yes menu" do
-    target.user_profile.update!(bio_raw: "Reported biography")
-    sign_in(reporter)
-    visit(target.relative_url)
-    click_button(class: "flag-profile")
-    flag_modal.choose_type(:spam)
-    flag_modal.confirm_flag
-    expect(page).to have_css(
-      ".user-profile-flagged-notice",
-      text: I18n.t("js.flagging_profile.by_you.spam"),
-    )
-
-    edited_bio = "Biography edited after the report"
-    target.user_profile.update!(bio_raw: edited_bio)
-    sign_in(moderator)
-    report = ReviewableFlaggedProfile.sole
-    review_page.visit_reviewable(report)
-    review_page.select_bundled_action(
-      report,
-      "user_profile-remove_profile_content",
-      bundle_index: 1,
-    )
-    dialog = PageObjects::Components::Dialog.new
-    expect(dialog).to have_content(I18n.t("reviewables.actions.remove_profile_content.confirm"))
-    dialog.click_danger
-    expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
-    visit(target.relative_url)
-    expect(page).to have_no_content(edited_bio)
-  end
-
-  it "lets a moderator remove profile content while suspending the owner" do
-    target.user_profile.update!(bio_raw: "Reported biography")
-    report =
-      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
-    sign_in(moderator)
-
-    review_page.visit_reviewable(report)
-    review_page.select_bundled_action(report, "user_profile-suspend_user", bundle_index: 1)
-    penalty = PageObjects::Modals::PenalizeUser.new("suspend")
-    penalty.check_remove_profile_content
-    penalty.suspend("Offensive profile")
-
-    expect(penalty).to be_closed
-    expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
-    expect(target.reload).to be_suspended
-    expect(target.user_profile.reload.bio_raw).to be_nil
-  end
-
-  it "shows moderators the pending report on the profile and links to it" do
-    report =
-      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
-    sign_in(moderator)
-
-    PageObjects::Pages::User.new.visit(target)
-    notice = find(".user-profile-flagged-notice")
-    expect(notice).to have_text("This profile has 1 pending flag.")
-    notice.click_link("Review")
-
-    expect(page).to have_current_path("/review/#{report.id}")
-  end
-
-  it "lets a moderator delete the profile owner from the Yes menu" do
-    report =
-      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
-    sign_in(moderator)
-
-    review_page.visit_reviewable(report)
-    review_page.select_bundled_action(report, "user_profile-delete_user", bundle_index: 1)
-    dialog = PageObjects::Components::Dialog.new
-    expect(dialog).to have_content(target.username)
-    dialog.click_danger
-
-    expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
-    expect(User.exists?(target.id)).to eq(false)
-  end
-
-  it "asks whether the profile is spam and lets a moderator dismiss the flag under No" do
+  it "lets a member flag profiles as spam and a moderator dismiss or remove current profile content" do
     SiteSetting.review_queue_consistent_answers = true
+    second_target = Fabricate(:user)
+    second_target.user_profile.update!(bio_raw: "Reported biography")
+
     sign_in(reporter)
     PageObjects::Pages::User.new.visit(target)
     click_button(class: "flag-profile")
@@ -210,20 +137,82 @@ RSpec.describe "Flagging a user profile" do
     page.refresh
     expect(page).to have_css(".user-profile-flagged-notice", text: notice)
 
+    visit(second_target.relative_url)
+    click_button(class: "flag-profile")
+    flag_modal.choose_type(:spam)
+    flag_modal.confirm_flag
+    expect(page).to have_css(".user-profile-flagged-notice", text: notice)
+
+    edited_bio = "Biography edited after the report"
+    second_target.user_profile.update!(bio_raw: edited_bio)
+
     sign_in(moderator)
-    reviewable = ReviewableFlaggedProfile.sole
-    review_page.visit_reviewable(reviewable)
-    expect(review_page).to have_context_question(reviewable, "Is this profile spam?")
+    dismiss_report = ReviewableFlaggedProfile.find_by!(target: target.user_profile)
+    review_page.visit_reviewable(dismiss_report)
+    expect(review_page).to have_context_question(dismiss_report, "Is this profile spam?")
     within(".review-item__moderator-actions") do
       expect(page).to have_css(".reviewable-action-dropdown .select-kit-header", text: "Yes")
       expect(page).to have_css(".reviewable-action-dropdown .select-kit-header", text: "No")
     end
     review_page.select_bundled_action(
-      reviewable,
+      dismiss_report,
       "user_profile-dismiss_profile_flag",
       bundle_index: 2,
     )
-    expect(review_page).to have_reviewable_with_no_problem_found_status(reviewable)
+    expect(review_page).to have_reviewable_with_no_problem_found_status(dismiss_report)
+
+    remove_report = ReviewableFlaggedProfile.find_by!(target: second_target.user_profile)
+    review_page.visit_reviewable(remove_report)
+    review_page.select_bundled_action(
+      remove_report,
+      "user_profile-remove_profile_content",
+      bundle_index: 1,
+    )
+    dialog = PageObjects::Components::Dialog.new
+    expect(dialog).to have_content(I18n.t("reviewables.actions.remove_profile_content.confirm"))
+    dialog.click_danger
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(remove_report)
+    visit(second_target.relative_url)
+    expect(page).to have_no_content(edited_bio)
+  end
+
+  it "shows moderators the pending report on the profile and lets them suspend or delete flagged users" do
+    target.user_profile.update!(bio_raw: "Reported biography")
+    suspend_report =
+      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
+    delete_target = Fabricate(:user)
+    delete_report =
+      Fabricate(
+        :reviewable_flagged_profile,
+        target: delete_target.user_profile,
+        created_by: reporter,
+      )
+    sign_in(moderator)
+
+    PageObjects::Pages::User.new.visit(target)
+    notice = find(".user-profile-flagged-notice")
+    expect(notice).to have_text("This profile has 1 pending flag.")
+    notice.click_link("Review")
+
+    expect(page).to have_current_path("/review/#{suspend_report.id}")
+    review_page.select_bundled_action(suspend_report, "user_profile-suspend_user", bundle_index: 1)
+    penalty = PageObjects::Modals::PenalizeUser.new("suspend")
+    penalty.check_remove_profile_content
+    penalty.suspend("Offensive profile")
+
+    expect(penalty).to be_closed
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(suspend_report)
+    expect(target.reload).to be_suspended
+    expect(target.user_profile.reload.bio_raw).to be_nil
+
+    review_page.visit_reviewable(delete_report)
+    review_page.select_bundled_action(delete_report, "user_profile-delete_user", bundle_index: 1)
+    dialog = PageObjects::Components::Dialog.new
+    expect(dialog).to have_content(delete_target.username)
+    dialog.click_danger
+
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(delete_report)
+    expect(User.exists?(delete_target.id)).to eq(false)
   end
 
   it "shows the current flags and the removal warning when classifying a reopened report" do

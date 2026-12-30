@@ -163,6 +163,42 @@ RSpec.describe UsersController do
         end
       end
 
+      context "when the registration has a password" do
+        before do
+          UsersController.any_instance.stubs(:honeypot_value).returns(nil)
+          UsersController.any_instance.stubs(:challenge_value).returns(nil)
+          post "/u.json",
+               params: {
+                 email: "owner@example.com",
+                 username: "registrant",
+                 password: "registrant-password",
+               }
+        end
+
+        let(:registrant) { User.find_by_username("registrant") }
+
+        def activate_from_email
+          token = Jobs::CriticalUserEmail.jobs.last["args"].first["email_token"]
+          put "/u/activate-account/#{token}.json"
+        end
+
+        it "removes the password when another browser activates the account" do
+          reset!
+          activate_from_email
+
+          expect(session[:current_user_id]).to eq(registrant.id)
+          expect(registrant).not_to have_password
+        end
+
+        it "keeps the password when the signup browser requested a new activation email" do
+          post "/u/action/send_activation_email.json", params: { username: "registrant" }
+          activate_from_email
+
+          expect(registrant).to be_active
+          expect(registrant.confirm_password?("registrant-password")).to eq(true)
+        end
+      end
+
       context "with honeypot" do
         it "raises an error if the honeypot is invalid" do
           UsersController.any_instance.stubs(:honeypot_or_challenge_fails?).returns(true)
@@ -1396,11 +1432,7 @@ RSpec.describe UsersController do
           activated = true
           token =
             Fabricate(:email_token, user: created_user, scope: EmailToken.scopes[:email_login])
-          EmailToken.confirm(
-            token.token,
-            scope: EmailToken.scopes[:email_login],
-            invalidate_unverified_password: true,
-          )
+          EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])
         end
         saved
       end
@@ -5479,7 +5511,6 @@ RSpec.describe UsersController do
 
           expect(response.status).to eq(409)
           expect(response.parsed_body["errors"]).to include(I18n.t("activation.activated"))
-          expect(session[SessionController::ACTIVATE_USER_KEY]).to eq(nil)
         end
       end
 
@@ -5498,8 +5529,6 @@ RSpec.describe UsersController do
           ) { post "/u/action/send_activation_email.json", params: { username: user.username } }
 
           expect(response.status).to eq(200)
-
-          expect(session[SessionController::ACTIVATE_USER_KEY]).to eq(nil)
         end
       end
 
@@ -5540,7 +5569,6 @@ RSpec.describe UsersController do
           end
 
           expect(response.status).to eq(200)
-          expect(session[SessionController::ACTIVATE_USER_KEY]).to eq(nil)
         end
       end
 
@@ -5562,8 +5590,6 @@ RSpec.describe UsersController do
           expect do
             post "/u/action/send_activation_email.json", params: { username: user.username }
           end.to change { Jobs::CriticalUserEmail.jobs.size }.by(1)
-
-          expect(session[SessionController::ACTIVATE_USER_KEY]).to eq(nil)
         end
       end
     end
@@ -7229,7 +7255,7 @@ RSpec.describe UsersController do
         allow_any_instance_of(User).to receive(:lock!).and_wrap_original do |lock, *args|
           if activation_pending
             activation_pending = false
-            user.activate(invalidate_unverified_password: true)
+            user.activate
           end
           lock.call(*args)
         end

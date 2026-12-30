@@ -11,6 +11,12 @@ module DiscourseAi
             llm_model.url.to_s.include?("/v1/responses")
         end
 
+        def incomplete_reason
+          return unless processor.incomplete?
+
+          processor.stop_reason == "max_output_tokens" ? :truncated : :incomplete
+        end
+
         private
 
         def srv_fallback_path

@@ -10,6 +10,7 @@ import SettingDefinitionField from "discourse/components/setting-definition-fiel
 import { ajax } from "discourse/lib/ajax";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
+import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import { i18n } from "discourse-i18n";
 
 const FIELD_TYPE_TO_SETTING_TYPE = {
@@ -139,7 +140,8 @@ export default class WorkflowsForm extends Component {
 
   @action
   async handleSubmit(formData) {
-    this.state = "submitting";
+    this.errorMessage = null;
+    let result;
 
     try {
       const payload = { form_data: formData };
@@ -149,16 +151,18 @@ export default class WorkflowsForm extends Component {
         payload.resume_token = this.formSchema.resume_token;
       }
 
-      const result = await ajax(submitUrl, {
+      result = await ajax(submitUrl, {
         type: "POST",
         data: payload,
       });
-
-      this.#handleSubmissionResult(result);
     } catch (e) {
-      this.state = "error";
+      // the form stays rendered, so the answers aren't lost
       this.errorMessage = responseErrorMessage(e?.jqXHR?.responseJSON);
+      return;
     }
+
+    this.state = "submitting";
+    this.#handleSubmissionResult(result);
   }
 
   #handleSubmissionResult(result) {
@@ -303,6 +307,13 @@ export default class WorkflowsForm extends Component {
               />
             {{/if}}
           {{/each}}
+
+          <DFlashMessage
+            class="workflows-form__error"
+            @announce={{true}}
+            @flash={{this.errorMessage}}
+            @type="error"
+          />
 
           <form.Submit @label="discourse_workflows.form.submit" />
         </Form>

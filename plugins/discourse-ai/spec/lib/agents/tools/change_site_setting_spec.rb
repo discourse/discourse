@@ -4,7 +4,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ChangeSiteSetting do
   fab!(:llm_model)
   fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
-  let(:context) { DiscourseAi::Agents::BotContext.new }
+  let(:context) { private_conversation_context(bot_user) }
 
   include_context "with AI bot enabled"
 
@@ -63,6 +63,25 @@ RSpec.describe DiscourseAi::Agents::Tools::ChangeSiteSetting do
   end
 
   it "changes the setting and logs a staff action" do
+    expect(described_class.name).to eq("discourse_update_site_setting")
+    expect(described_class.reviewable_by_moderator?).to eq(false)
+    expect(AiToolAction.new(tool_name: "change_site_setting").tool_class).to eq(described_class)
+
+    public_context =
+      DiscourseAi::Agents::BotContext.new(user: bot_user, topic: Fabricate(:topic, user: bot_user))
+    expect(described_class.available_for_context?(public_context)).to eq(false)
+    expect(
+      described_class.new(
+        { setting_name: "min_post_length", value: "42", reason: "Testing" },
+        bot_user: bot_user,
+        llm: llm,
+        context: public_context,
+      ).validation_error,
+    ).to eq(
+      status: "error",
+      error: I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"),
+    )
+
     result = tool(setting_name: "min_post_length", value: "42", reason: "Testing").invoke
 
     expect(result[:status]).to eq("success")

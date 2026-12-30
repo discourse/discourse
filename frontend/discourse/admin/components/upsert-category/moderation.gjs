@@ -2,7 +2,10 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import withEventValue from "discourse/helpers/with-event-value";
-import { POSTING_REVIEW_GROUP_BASED_MODES } from "discourse/lib/constants";
+import {
+  AUTO_GROUPS,
+  POSTING_REVIEW_GROUP_BASED_MODES,
+} from "discourse/lib/constants";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DRelativeTimePicker from "discourse/ui-kit/d-relative-time-picker";
@@ -58,6 +61,12 @@ export default class UpsertCategoryModeration extends Component {
         value: "no_one_except",
       },
     ];
+  }
+
+  get postingReviewGroups() {
+    return this.site.groups.filter(
+      (group) => group.id !== AUTO_GROUPS.anonymous_users.id
+    );
   }
 
   get topicModeRequiresGroups() {
@@ -273,6 +282,7 @@ export default class UpsertCategoryModeration extends Component {
                   @invalid={{if field.error true false}}
                   @multiple={{true}}
                   @onChange={{field.set}}
+                  @options={{this.postingReviewGroups}}
                   @texts={{hash
                     ariaLabel=field.title
                     placeholder=(i18n
@@ -285,7 +295,7 @@ export default class UpsertCategoryModeration extends Component {
                 {{! TODO (select-kit-replacement-cleanup) }}
                 <GroupChooser
                   class="posting-review-group-chooser"
-                  @content={{this.site.groups}}
+                  @content={{this.postingReviewGroups}}
                   @onChange={{field.set}}
                   @options={{hash
                     none="category.posting_review_groups_placeholder"
@@ -358,6 +368,7 @@ export default class UpsertCategoryModeration extends Component {
                   @invalid={{if field.error true false}}
                   @multiple={{true}}
                   @onChange={{field.set}}
+                  @options={{this.postingReviewGroups}}
                   @texts={{hash
                     ariaLabel=field.title
                     placeholder=(i18n
@@ -370,7 +381,7 @@ export default class UpsertCategoryModeration extends Component {
                 {{! TODO (select-kit-replacement-cleanup) }}
                 <GroupChooser
                   class="posting-review-group-chooser"
-                  @content={{this.site.groups}}
+                  @content={{this.postingReviewGroups}}
                   @onChange={{field.set}}
                   @options={{hash
                     none="category.posting_review_groups_placeholder"

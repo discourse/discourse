@@ -67,6 +67,10 @@ interface LoadingListSignature {
     host: SelectHost;
     /** Whether the call site supplied a `:skeleton` block. */
     hasSkeletonBlock: boolean;
+    /** Whether filler bars pad the list where its height is held. */
+    fill?: boolean;
+    /** The type hint the results will show, copied above the list where its height is held. */
+    hint?: string;
   };
   /** The component's blocks. */
   Blocks: {
@@ -77,15 +81,19 @@ interface LoadingListSignature {
   Element: HTMLUListElement;
 }
 
+/** Enough filler bars to cover the default list cap. */
+const FILLERS = Array.from({ length: 16 }, (_, index) => index);
+
 /** The list while rows are loading, or while hidden rows page on. */
 const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
-  {{! The skeleton scrolls itself, and its rows are inert placeholders, so it would be
-  adopted as a tab stop by a browser with keyboard-focusable scrollers — a stop onto
-  nothing, in a panel the reader is still waiting on. }}
+  {{#if @hint}}
+    {{! Only holds the hint's place: the real hint is spoken once per opening, and a copy
+      read out would repeat it on every reload. }}
+    <div aria-hidden="true" class="d-select__type-hint-copy">{{@hint}}</div>
+  {{/if}}
   <ul
     aria-busy="true"
     class="d-select__listbox --loading"
-    tabindex="-1"
     ...attributes
     {{didInsert @host.feedback.loadingListShown}}
     {{willDestroy @host.feedback.loadingListGone}}
@@ -103,8 +111,16 @@ const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
         </span>
       </li>
     {{/if}}
+    {{! Placeholders, not options: a screen reader would list them as blank items. The loading
+      state is said through aria-busy and the announcer. A call site's own skeleton keeps its
+      content exposed. }}
     {{#each @host.feedback.skeletonRows key="key" as |row|}}
-      <li class="d-select__skeleton" data-key={{row.key}}>
+      <li
+        aria-hidden={{unless @hasSkeletonBlock "true"}}
+        class="d-select__skeleton"
+        data-key={{row.key}}
+        role="presentation"
+      >
         {{#if @hasSkeletonBlock}}
           {{yield to="skeleton"}}
         {{else}}
@@ -112,6 +128,18 @@ const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
         {{/if}}
       </li>
     {{/each}}
+    {{#if (and @fill (not @hasSkeletonBlock))}}
+      {{! Hidden by the stylesheet unless the list area is held. }}
+      {{#each FILLERS}}
+        <li
+          aria-hidden="true"
+          class="d-select__skeleton-filler"
+          role="presentation"
+        >
+          <DSkeleton @variant="text" />
+        </li>
+      {{/each}}
+    {{/if}}
   </ul>
 </template>;
 
@@ -184,6 +212,11 @@ interface SelectPanelSignature<State> {
   Args: {
     /** The host's engine, its helpers and its list loader. */
     host: SelectHost;
+    /**
+     * Whether a reload holds the list area: filler bars and a copy of the hint stand in, and the
+     * real hint follows the search being typed rather than the rows on screen.
+     */
+    holdsLoading?: boolean;
     /** Which of the host's blocks the call site supplied. */
     blocks: SelectBlocks;
     /** Presentation state for the option list. */
@@ -314,6 +347,14 @@ export default class SelectPanel<State> extends Component<
     return this.args.host.engine.config;
   }
 
+  /** The type hint a held reload copies above its skeleton, for the search being typed. */
+  get heldHint(): string | undefined {
+    if (this.args.holdsLoading) {
+      return this.args.presenter.typeHint(this.args.host.engine.filter, true);
+    }
+    return undefined;
+  }
+
   /** The host's row modifier, or one that does nothing. */
   get observeRow(): ModifierLike<{ Element: HTMLElement }> {
     return this.args.observeRow ?? observeNothing;
@@ -416,7 +457,12 @@ export default class SelectPanel<State> extends Component<
         @retainWhileReloading={{@host.feedback.retainRowsWhileReloading}}
       >
         <:loading>
-          <LoadingList @hasSkeletonBlock={{@blocks.skeleton}} @host={{@host}}>
+          <LoadingList
+            @fill={{@holdsLoading}}
+            @hasSkeletonBlock={{@blocks.skeleton}}
+            @hint={{this.heldHint}}
+            @host={{@host}}
+          >
             <:skeleton>
               {{yield to="skeleton"}}
             </:skeleton>
@@ -430,7 +476,19 @@ export default class SelectPanel<State> extends Component<
           }}
             {{#if list.rows.length}}
               {{#unless @host.engine.atCapWithMore}}
-                {{#let (@presenter.typeHint content.filter true) as |hint|}}
+                {{! Where a reload holds the list area, the hint leaves on the keystroke and
+                  comes back only with rows it belongs to, never over a typed search's rows. }}
+                {{#let
+                  (@presenter.typeHint
+                    (if
+                      @holdsLoading
+                      (or @host.engine.filter content.filter)
+                      content.filter
+                    )
+                    true
+                  )
+                  as |hint|
+                }}
                   {{#if hint}}
                     {{! Ahead of the listbox, which admits only options. Focus is already on the
               field or an option when it appears, so the a11y service speaks it. }}
@@ -729,7 +787,9 @@ export default class SelectPanel<State> extends Component<
                 load. With no list to scroll, this asks for the next page. The reveal limit stops
                 a run of pages that add nothing. }}
               <LoadingList
+                @fill={{@holdsLoading}}
                 @hasSkeletonBlock={{@blocks.skeleton}}
+                @hint={{this.heldHint}}
                 @host={{@host}}
                 {{didInsert @host.engine.revealMore}}
                 {{didUpdate @host.engine.revealMore @host.engine.serverPending}}

@@ -205,7 +205,7 @@
     border: none;
 
     .topic-list-data {
-      border-top: 1px solid light-dark(var(--danger-medium), var(--danger));
+      border-top: 1px solid var(--danger);
       line-height: 0em;
       padding: 0;
       text-align: center;
@@ -214,7 +214,7 @@
     .topic-list-data span {
       position: relative; // Chrome needs this, otherwise the line is above the text
       background-color: var(--secondary);
-      color: light-dark(var(--danger-medium), var(--danger));
+      color: var(--danger);
       padding: 0 var(--space-2);
       font-size: var(--font-down-1);
     }
@@ -461,7 +461,7 @@
     background-color: transparent;
     padding: 0;
     border: 0;
-    color: var(--danger-medium);
+    color: var(--danger);
     font-size: var(--font-0);
     cursor: default;
   }

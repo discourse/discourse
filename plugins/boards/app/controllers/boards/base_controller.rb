@@ -38,6 +38,8 @@ module Boards
         :notes,
         :after_card_id,
         :assigned_to_name,
+        attachment_upload_ids: [],
+        removed_attachment_upload_ids: [],
         tag_ids: [],
         tag_names: [],
       )
