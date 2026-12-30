@@ -960,8 +960,8 @@ class TopicQuery
     if status = options[:status]
       result =
         TopicsFilter.new(scope: result, guardian: @guardian).filter_status(
-          status: options[:status],
-          category_id: options[:category],
+          status:,
+          viewing_own_topics:,
         )
     end
 

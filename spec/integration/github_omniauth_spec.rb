@@ -143,6 +143,23 @@ describe "GitHub Oauth2" do
     expect(session[:current_user_id]).to eq(user2.id)
   end
 
+  it "removes an unverified password when a verified non-primary email activates the account" do
+    user2.update!(active: false)
+    post "/auth/github"
+    setup_github_emails_stub(
+      [
+        { email: "octocat@github.com", primary: true, verified: true, visibility: "private" },
+        { email: user2.email, primary: false, verified: true, visibility: "private" },
+      ],
+    )
+
+    post "/auth/github/callback", params: { state: session["omniauth.state"], code: temp_code }
+
+    expect(session[:current_user_id]).to eq(user2.id)
+    expect(user2.reload).to be_active
+    expect(user2).not_to have_password
+  end
+
   it "doesn't match a non-primary email if it's not verified" do
     post "/auth/github"
     expect(response.status).to eq(302)

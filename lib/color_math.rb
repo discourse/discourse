@@ -28,6 +28,67 @@ module ColorMath
     Converters.rgb_to_hex(Converters.hsl_to_rgb(h, s, l))
   end
 
+  # Equivalent to oklch-shade() in variables.scss
+  def self.oklch_shade(color, lightness, strength)
+    _, main_chroma, hue = hex_to_oklch(color)
+    chroma = [oklch_max_chroma(lightness, hue) * strength, main_chroma].min
+    Converters.rgb_to_hex(
+      oklch_to_linear_rgb(lightness, chroma, hue).map do |channel|
+        channel = channel.clamp(0, 1)
+        channel = channel <= 0.0031308 ? channel * 12.92 : 1.055 * channel**(1 / 2.4) - 0.055
+        (channel * 255).round
+      end,
+    )
+  end
+
+  # Equivalent to oklch-step() in variables.scss
+  def self.oklch_step(color, from, step, strength)
+    lightness, = hex_to_oklch(from)
+    oklch_shade(color, (lightness + step).clamp(0.0, 1.0), strength)
+  end
+
+  def self.hex_to_oklch(color)
+    r, g, b = Converters.hex_to_rgb(color).map { |channel| SRGB_LINEAR_LUMINANCE[channel] }
+    l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    b = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    [lightness, Math.hypot(a, b), Math.atan2(b, a)]
+  end
+  private_class_method :hex_to_oklch
+
+  # Equivalent to oklch-max-chroma() in variables.scss
+  def self.oklch_max_chroma(lightness, hue)
+    low = 0.0
+    high = 0.4
+    12.times do
+      chroma = (low + high) / 2
+      if oklch_to_linear_rgb(lightness, chroma, hue).all? { |channel| channel.between?(0, 1) }
+        low = chroma
+      else
+        high = chroma
+      end
+    end
+    low
+  end
+  private_class_method :oklch_max_chroma
+
+  def self.oklch_to_linear_rgb(lightness, chroma, hue)
+    a = chroma * Math.cos(hue)
+    b = chroma * Math.sin(hue)
+    l = (lightness + 0.3963377774 * a + 0.2158037573 * b)**3
+    m = (lightness - 0.1055613458 * a - 0.0638541728 * b)**3
+    s = (lightness - 0.0894841775 * a - 1.2914855480 * b)**3
+    [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+    ]
+  end
+  private_class_method :oklch_to_linear_rgb
+
   # WCAG 2 relative luminance, from 0 for black to 1 for white
   def self.relative_luminance(color)
     r, g, b = Converters.hex_to_rgb(color)

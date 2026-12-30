@@ -1567,6 +1567,49 @@ acceptance("Admin - MCP", function (needs) {
     );
   });
 
+  test("edits the eligible scopes for one group with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/config/mcp/access/42/edit");
+
+    const scopes = dSelect(".admin-mcp__access-form .admin-mcp__scope-select");
+    assert
+      .dSelect(scopes)
+      .hasChips(
+        ["mcp:content:read", "mcp:content:write", "mcp:profile:read"],
+        "the group's saved scopes are held"
+      );
+    assert
+      .dSelect(scopes)
+      .hasLockedValue("mcp:profile:read", "the initial scope can't be removed");
+
+    await scopes.open();
+    assert
+      .dom(scopes.optionDescriptionElement("chat:read"))
+      .hasText(
+        i18n("admin.config.mcp.access.scope_primitives", { count: 1 }),
+        "the option explains its primitive usage"
+      );
+
+    await scopes.select("chat:read");
+    await click(".admin-mcp__access-form .btn-primary");
+
+    assert.strictEqual(
+      savedAccessRule.groupId,
+      "42",
+      "the edited group is saved"
+    );
+    assert.deepEqual(
+      savedAccessRule.scopes.sort(),
+      [
+        "chat:read",
+        "mcp:content:read",
+        "mcp:content:write",
+        "mcp:profile:read",
+      ],
+      "selected scope identifiers are saved directly"
+    );
+  });
+
   test("adds group access for a picked group with the new controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     await visit("/admin/config/mcp/access/new");

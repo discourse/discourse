@@ -11,6 +11,8 @@ module Boards
     belongs_to :updated_by, class_name: "User", optional: true
     belongs_to :notes_author, class_name: "User", optional: true
     belongs_to :assigned_to, polymorphic: true, optional: true
+    has_many :attachment_references, -> { order(:id) }, as: :target, class_name: "UploadReference"
+    has_many :attachments, through: :attachment_references, source: :upload
 
     attr_accessor :notes_editor_id
 
@@ -32,6 +34,7 @@ module Boards
     before_validation :initialize_column_changed_at, on: :create
     before_save :save_notes_author, :cook_notes, if: :will_save_change_to_notes?
     before_create :set_updated_by_id
+    after_destroy :clear_attachments!, if: :floater?
 
     scope :with_column, -> { where.not(column_id: nil) }
     scope :ordered, -> { order(:position, :id) }
@@ -49,6 +52,13 @@ module Boards
           end
 
     class << self
+      def destroy_with_attachments!(cards)
+        transaction do
+          cards.floater.find_each(&:destroy!)
+          cards.topic.delete_all
+        end
+      end
+
       def outside_constraints(category_ids:, tag_ids:)
         return none if category_ids.blank? && tag_ids.blank?
 
@@ -140,6 +150,10 @@ module Boards
       "#{Discourse.base_url}/boards/#{board.slug}/#{board.id}/cards/#{id}"
     end
 
+    def relative_url
+      "#{Discourse.base_path}/boards/api/boards/#{board_id}/cards/#{id}"
+    end
+
     def tags
       @tags ||= Tag.where(id: tag_ids).order(:name).to_a
     end
@@ -179,7 +193,45 @@ module Boards
       Jobs.enqueue(Jobs::Boards::ProcessCardNotes, card_id: id, user_id: editor_id, notes_digest:)
     end
 
+    def clear_attachments!
+      UploadReference.where(target: self).delete_all
+    end
+
+    def update_attachments!(user:, add: nil, remove: nil)
+      return if add.blank? && remove.blank?
+
+      add_ids = normalize_attachment_ids(add)
+      remove_ids = normalize_attachment_ids(remove)
+      with_lock do
+        unless floater?
+          raise Discourse::InvalidParameters.new(
+                  I18n.t("boards.errors.attachments_require_floater"),
+                )
+        end
+
+        new_ids = add_ids - attachment_references.pluck(:upload_id)
+        uploads =
+          Upload.where(id: new_ids).where(id: UserUpload.where(user:).select(:upload_id)).to_a
+
+        if uploads.length != new_ids.length ||
+             uploads.any? { |upload|
+               upload.url.blank? || (upload.secure? && upload.access_control_post_id?)
+             }
+          raise Discourse::InvalidParameters.new(I18n.t("boards.errors.invalid_card_attachments"))
+        end
+
+        attachment_references.where(upload_id: remove_ids - add_ids).delete_all
+        new_ids.each { |upload_id| attachment_references.create!(upload_id:) }
+      end
+    end
+
     private
+
+    def normalize_attachment_ids(values)
+      Array(values).compact_blank.map { |value| Integer(value.to_s, 10) }.uniq
+    rescue ArgumentError
+      raise Discourse::InvalidParameters.new(I18n.t("boards.errors.invalid_card_attachments"))
+    end
 
     def save_notes_author
       notes_author_id_will_change!

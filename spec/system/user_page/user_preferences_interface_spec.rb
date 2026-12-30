@@ -9,7 +9,7 @@ describe "User preferences | Interface" do
 
   before { sign_in(user) }
 
-  it "changes the bookmark and send shortcut preferences" do
+  it "changes bookmark and send shortcut preferences and lists default home page options" do
     SiteSetting.content_localization_enabled = true
 
     user_preferences_page.visit(user)
@@ -40,36 +40,24 @@ describe "User preferences | Interface" do
         send_shortcut: "meta_enter",
       ),
     ).to be_truthy
-  end
 
-  describe "Default Home Page" do
-    context "when a user has picked a home page that is no longer available in top_menu" do
-      it "shows the selected homepage" do
-        SiteSetting.top_menu = "latest|hot"
+    SiteSetting.top_menu = "latest|hot"
+    user_preferences_page.visit(user)
+    click_link(I18n.t("js.user.preferences_nav.interface"))
 
-        user.user_option.update!(homepage_id: UserOption::HOMEPAGES.key("unread"))
-        user_preferences_page.visit(user)
-        click_link(I18n.t("js.user.preferences_nav.interface"))
+    dropdown = PageObjects::Components::SelectKit.new("#home-selector")
+    dropdown.expand
+    expect(dropdown).to have_option_value(UserOption::HOMEPAGES.key("latest"))
+    expect(dropdown).to have_option_value(UserOption::HOMEPAGES.key("hot"))
+    expect(dropdown).to have_no_option_value(UserOption::HOMEPAGES.key("top"))
+    expect(dropdown).to have_no_option_value(UserOption::HOMEPAGES.key("new"))
 
-        dropdown = PageObjects::Components::SelectKit.new("#home-selector")
+    user.user_option.update!(homepage_id: UserOption::HOMEPAGES.key("unread"))
+    user_preferences_page.visit(user)
+    click_link(I18n.t("js.user.preferences_nav.interface"))
 
-        expect(dropdown).to have_selected_name("Unread")
-      end
-    end
-
-    it "shows only the available home pages from top_menu" do
-      SiteSetting.top_menu = "latest|hot"
-
-      user_preferences_page.visit(user)
-      click_link(I18n.t("js.user.preferences_nav.interface"))
-
-      dropdown = PageObjects::Components::SelectKit.new("#home-selector")
-      dropdown.expand
-      expect(dropdown).to have_option_value(UserOption::HOMEPAGES.key("latest"))
-      expect(dropdown).to have_option_value(UserOption::HOMEPAGES.key("hot"))
-      expect(dropdown).to have_no_option_value(UserOption::HOMEPAGES.key("top"))
-      expect(dropdown).to have_no_option_value(UserOption::HOMEPAGES.key("new"))
-    end
+    dropdown = PageObjects::Components::SelectKit.new("#home-selector")
+    expect(dropdown).to have_selected_name("Unread")
   end
 
   describe "Color palette" do
@@ -307,25 +295,25 @@ describe "User preferences | Interface" do
         "the dropdown should still have dark mode selected after a page refresh"
       end
 
-      it "shows the mode selector when user has selected a dark color scheme" do
+      it "shows or hides the mode selector based on available dark color schemes" do
         user.user_option.update!(dark_scheme_id: color_scheme_dark_1.id)
 
         user_preferences_interface_page.visit(user)
         expect(page).to have_css(".interface-color-mode")
-      end
 
-      it "hides the mode selector when theme has identical light and dark schemes" do
+        user.user_option.update!(dark_scheme_id: nil)
         Theme.find_default.update!(
-          color_scheme_id: color_scheme_light_1,
-          dark_color_scheme_id: color_scheme_light_1,
+          color_scheme_id: color_scheme_light_1.id,
+          dark_color_scheme_id: color_scheme_light_1.id,
         )
 
         user_preferences_interface_page.visit(user)
         expect(page).to have_no_css(".interface-color-mode")
-      end
 
-      it "hides the mode selector when theme has no dark scheme" do
-        Theme.find_default.update!(color_scheme_id: color_scheme_light_1, dark_color_scheme_id: nil)
+        Theme.find_default.update!(
+          color_scheme_id: color_scheme_light_1.id,
+          dark_color_scheme_id: nil,
+        )
 
         user_preferences_interface_page.visit(user)
         expect(page).to have_no_css(".interface-color-mode")
@@ -360,44 +348,7 @@ describe "User preferences | Interface" do
         )
       end
 
-      it "shows the target user's theme, color palette, and text size, not the admin's" do
-        admin.user_option.update!(
-          theme_ids: [SiteSetting.default_theme_id],
-          color_scheme_id: nil,
-          dark_scheme_id: nil,
-          text_size: :normal,
-        )
-        user.user_option.update!(
-          theme_ids: [user_selectable_theme.id],
-          color_scheme_id: user_selectable_color_scheme.id,
-          dark_scheme_id: user_selectable_dark_color_scheme.id,
-          text_size: :larger,
-        )
-
-        user_preferences_interface_page.visit(user)
-
-        expect(user_preferences_interface_page.theme_dropdown).to have_selected_value(
-          user_selectable_theme.id,
-        ),
-        "the theme dropdown should show the target user's theme"
-
-        expect(user_preferences_interface_page.light_scheme_dropdown).to have_selected_value(
-          user_selectable_color_scheme.id,
-        ),
-        "the light color palette dropdown should show the target user's color scheme"
-
-        expect(user_preferences_interface_page.dark_scheme_dropdown).to have_selected_value(
-          user_selectable_dark_color_scheme.id,
-        ),
-        "the dark color palette dropdown should show the target user's dark color scheme"
-
-        expect(user_preferences_interface_page.text_size_dropdown).to have_selected_name(
-          I18n.t("js.user.text_size.larger"),
-        ),
-        "the text size dropdown should show the target user's text size"
-      end
-
-      it "doesn't affect the viewing admin preferences and changes the target user's default preference for all devices" do
+      it "shows the target user's preferences and saves color mode without affecting the admin" do
         user_preferences_interface_page.visit(user)
 
         expect(interface_color_mode).to have_dark_mode_forced,
@@ -445,6 +396,41 @@ describe "User preferences | Interface" do
           I18n.t("js.user.color_schemes.interface_modes.auto"),
         ),
         "the dropdown should still have auto mode selected after a page refresh"
+
+        admin.user_option.update!(
+          theme_ids: [SiteSetting.default_theme_id],
+          color_scheme_id: nil,
+          dark_scheme_id: nil,
+          text_size: :normal,
+        )
+        user.user_option.update!(
+          theme_ids: [user_selectable_theme.id],
+          color_scheme_id: user_selectable_color_scheme.id,
+          dark_scheme_id: user_selectable_dark_color_scheme.id,
+          text_size: :larger,
+        )
+
+        user_preferences_interface_page.visit(user)
+
+        expect(user_preferences_interface_page.theme_dropdown).to have_selected_value(
+          user_selectable_theme.id,
+        ),
+        "the theme dropdown should show the target user's theme"
+
+        expect(user_preferences_interface_page.light_scheme_dropdown).to have_selected_value(
+          user_selectable_color_scheme.id,
+        ),
+        "the light color palette dropdown should show the target user's color scheme"
+
+        expect(user_preferences_interface_page.dark_scheme_dropdown).to have_selected_value(
+          user_selectable_dark_color_scheme.id,
+        ),
+        "the dark color palette dropdown should show the target user's dark color scheme"
+
+        expect(user_preferences_interface_page.text_size_dropdown).to have_selected_name(
+          I18n.t("js.user.text_size.larger"),
+        ),
+        "the text size dropdown should show the target user's text size"
       end
     end
   end

@@ -31,7 +31,7 @@ Do all of this before the first line of recipe code, and note what you found:
    whole model. Note what each member caches, what it writes to the site, and its defaults
    (`search` returns five matches unless given a `limit`).
 3. **Shared helpers.** `frontend/discourse/app/ui-kit/helpers/` (domain badges such as
-   `dCategoryBadge`, `dDiscourseTag`), `lib/helpers.ts` (`makeArray`), `lib/utilities.js`
+   `dCategoryBadge`, `dDiscourseTag`), `lib/helpers.ts` (`makeArray`), `lib/utilities.ts`
    (`removeAccents`), `lib/array-tools.js`.
 4. **The nearest shipped recipe**, as a pattern for structure only. Never copy its helpers or
    its getters: they may be the mistakes this skill lists.

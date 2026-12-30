@@ -145,6 +145,14 @@ export default class MultiChips extends Component<MultiChipsSignature> {
   /** The device capabilities service. */
   @service declare capabilities: CapabilitiesService;
 
+  /** Records the placeholder the input was last rendered with, for `inputPlaceholder`. */
+  notePlaceholder = createModifier<{
+    Element: HTMLElement;
+    Args: { Positional: [placeholder: string | undefined] };
+  }>((_element, [placeholder]) => {
+    this.#shownPlaceholder = placeholder;
+  });
+
   /**
    * Placeholders show while the held labels load, and chips that go meanwhile must not come
    * back only to exit.
@@ -176,6 +184,22 @@ export default class MultiChips extends Component<MultiChipsSignature> {
 
   #element: HTMLElement | null = null;
   #presence = new AnimatedPresence<SelectHeldRow>();
+  #shownPlaceholder: string | undefined;
+
+  /**
+   * The query input's placeholder. While a removed chip exits it keeps taking its room, so a
+   * prompt that comes back with the removal waits for the exit to end rather than wrapping the
+   * input onto a row of its own for a moment.
+   */
+  get inputPlaceholder(): string | undefined {
+    const selection = this.args.selection;
+    if (selection.isResolved && this.#presence.exiting(selection.value ?? [])) {
+      return this.#shownPlaceholder;
+    }
+    return this.args.pending
+      ? this.args.engine.text("updatingSelection")
+      : this.args.placeholder;
+  }
 
   /** Whether the chips are hidden behind a count while the overlay is open. */
   get summarized(): boolean {
@@ -361,9 +385,16 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     }
   }
 
-  /** Focuses the input before removal so an unmounted button cannot drop focus to the body. */
+  /**
+   * Removes a chip clicked anywhere, its remove button included. Focuses the input before
+   * removal so an unmounted button cannot drop focus to the body. A display-only chip lets the
+   * click through to the trigger.
+   */
   @action
   removeSelected(chip: SelectHeldRow, event?: MouseEvent): void {
+    if (!this.args.triggerChipsInteractive) {
+      return;
+    }
     event?.stopPropagation();
     if (this.args.presenter.isLocked || this.isLockedChip(chip)) {
       return;
@@ -460,7 +491,10 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                 entry.item entry.index (this.isLockedChip entry.item)
                 as |chip index locked|
               }}
-                {{! An exiting chip is only a picture of one, out of reach until its exit ends. }}
+                {{! An exiting chip is only a picture of one, out of reach until its exit ends.
+                  A pointer can remove a chip from anywhere on it. Keyboard and screen reader
+                  users remove it with its button, whose clicks bubble up to the chip. }}
+                {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
                 <li
                   aria-hidden={{if entry.exiting "true"}}
                   class="d-select__chip
@@ -470,6 +504,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                   data-value={{this.chipValue chip}}
                   inert={{entry.exiting}}
                   {{exited entry.done}}
+                  {{on "click" (fn this.removeSelected chip)}}
                 >
                   {{! Interactive chips are named through the remove button; display-only
                   chips expose their own label text. }}
@@ -518,7 +553,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                       class="d-select__chip-remove"
                       tabindex="-1"
                       type="button"
-                      {{on "click" (fn this.removeSelected chip)}}
                       {{on "keydown" (fn this.handleChipKeydown chip index)}}
                     >
                       <span
@@ -588,15 +622,12 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           @onEscape={{@onEscape}}
           @onOpen={{@showMenu}}
           @onRequestClose={{@closeMenu}}
-          @placeholder={{if
-            @pending
-            (@engine.text "updatingSelection")
-            @placeholder
-          }}
+          @placeholder={{this.inputPlaceholder}}
           @queryDisplay={{@queryDisplay}}
           @registerInput={{@registerInput}}
           @shouldSelectOnFocus={{@shouldSelectOnFocus}}
           {{on "paste" @onPaste}}
+          {{this.notePlaceholder this.inputPlaceholder}}
           {{(if
             @shouldCorrectKeyboardOcclusion
             (modifier keepAboveKeyboard @shouldCorrectKeyboardOcclusion)

@@ -21,7 +21,7 @@ RSpec.describe "Workflow Expression Editor" do
     expression_editor.switch_to_expression_mode
   end
 
-  it "opens CodeMirror, closes expression braces and offers dollar variable completions" do
+  it "handles completions and syntax highlighting in CodeMirror" do
     expect(expression_editor).to have_expression_editor
 
     expression_editor.type_in_editor("{{")
@@ -40,10 +40,8 @@ RSpec.describe "Workflow Expression Editor" do
     expect(expression_editor).to have_autocomplete_dropdown
     expect(expression_editor).to have_autocomplete_option("$json")
     expect(expression_editor).to have_autocomplete_option("$vars")
-  end
 
-  it "completes globals, execution fields and static methods" do
-    expression_editor.type_in_editor("{{ Ma")
+    expression_editor.clear_editor.type_in_editor("{{ Ma")
     expect(expression_editor).to have_autocomplete_dropdown
     expect(expression_editor).to have_autocomplete_option("Math")
 
@@ -56,10 +54,8 @@ RSpec.describe "Workflow Expression Editor" do
     expect(expression_editor).to have_autocomplete_dropdown
     expect(expression_editor).to have_autocomplete_option("keys")
     expect(expression_editor).to have_autocomplete_option("values")
-  end
 
-  it "highlights closed braces and marks unclosed expressions as errors" do
-    expression_editor.type_in_editor("{{ $json.title")
+    expression_editor.clear_editor.type_in_editor("{{ $json.title")
     expect(expression_editor).to have_syntax_highlight("cm-wf-brace")
     expect(expression_editor).to have_no_syntax_error
 
@@ -69,24 +65,7 @@ RSpec.describe "Workflow Expression Editor" do
     expect(expression_editor).to have_syntax_error
   end
 
-  it "updates the field as the user types and previews plain text" do
-    expression_editor.type_in_editor("Hello world")
-    expect(expression_editor.editor_text).to include("Hello world")
-    expect(expression_editor).to have_expression_preview
-    expect(expression_editor).to have_expression_preview_plaintext("Hello world")
-  end
-
-  it "shows a tooltip when hovering over a dollar variable" do
-    # An expression that stays raw (not a pill) so the $json token is present
-    # to hover; a bare reference would render as a pill.
-    expression_editor.type_in_editor("{{ $json + 1 }}")
-    expression_editor.hover_variable("$json")
-
-    expect(expression_editor).to have_hover_tooltip
-    expect(expression_editor.hover_tooltip_text).to include("current input item")
-  end
-
-  it "previews resolved expressions, invalid JavaScript and missing function calls" do
+  it "previews expressions and plain text, highlights invalid expressions, and shows hover tooltips" do
     expression_editor.type_in_editor("{{ $current_user.username }}")
     expect(expression_editor).to have_expression_preview
     expect(expression_editor).to have_expression_preview_result("valid", text: admin.username)
@@ -104,14 +83,24 @@ RSpec.describe "Workflow Expression Editor" do
       "warning",
       text: "Missing function call",
     )
-  end
 
-  it "highlights invalid expressions in the editor with red background" do
     # A raw (non-pill) trailing-dot expression; a $-reference would render as
     # a pill and carry its own invalid styling instead.
-    expression_editor.type_in_editor("{{ foo. }}")
-
+    expression_editor.clear_editor.type_in_editor("{{ foo. }}")
     expect(page).to have_css(".cm-wf-invalid-expression", wait: 10)
+
+    # An expression that stays raw (not a pill) so the $json token is present
+    # to hover; a bare reference would render as a pill.
+    expression_editor.clear_editor.type_in_editor("{{ $json + 1 }}")
+    expression_editor.hover_variable("$json")
+
+    expect(expression_editor).to have_hover_tooltip
+    expect(expression_editor.hover_tooltip_text).to include("current input item")
+
+    expression_editor.clear_editor.type_in_editor("Hello world")
+    expect(expression_editor.editor_text).to include("Hello world")
+    expect(expression_editor).to have_expression_preview
+    expect(expression_editor).to have_expression_preview_plaintext("Hello world")
   end
 
   context "with workflow variables" do

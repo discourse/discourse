@@ -31,6 +31,9 @@ module Live
 
       if room.update(room_params)
         Live::StageRoles.sync_room_type_change!(room) if room.saved_change_to_room_type?
+        if room.saved_change_to_video_enabled?(from: true, to: false)
+          Live::IngressManager.stop_for_room!(room)
+        end
         if room.saved_change_to_room_type? || room.saved_change_to_speak_requests_enabled?
           Live::DirectoryBroadcaster.broadcast(action: :updated, room: room)
         end
@@ -48,6 +51,7 @@ module Live
     def destroy
       room = Live::Room.find(params[:id])
       room.destroy!
+      Live::IngressManager.stop_for_room!(room, clear_screen_state: false)
       Live::AgentManager.evict_agents_in_room!(room)
       head :no_content
     end
@@ -61,6 +65,7 @@ module Live
       room = Live::Room.find(params[:id])
       participant_ids = Live::ParticipantTracker.user_ids(room.id)
 
+      Live::IngressManager.stop_for_room!(room)
       Live::StageRoles.clear_session_speakers!(room)
       Live::AgentManager.evict_agents_in_room!(room)
       participant_ids.each { |user_id| Live::RoomBroadcaster.publish_kick(room, user_id) }

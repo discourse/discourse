@@ -641,11 +641,7 @@ RSpec.describe Users::OmniauthCallbacksController do
         ).and_wrap_original do |lookup, *args, **kwargs|
           association = lookup.call(*args, **kwargs)
           token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
-          EmailToken.confirm(
-            token.token,
-            scope: EmailToken.scopes[:email_login],
-            invalidate_unverified_password: true,
-          )
+          EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])
           association
         end
 

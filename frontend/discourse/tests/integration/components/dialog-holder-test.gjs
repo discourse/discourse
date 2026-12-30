@@ -1,4 +1,5 @@
 /* eslint-disable qunit/no-conditional-assertions */
+import { trustHTML } from "@ember/template";
 import {
   click,
   fillIn,
@@ -105,6 +106,36 @@ module("Integration | Component | DialogHolder", function (hooks) {
     assert
       .dom(".dialog-body")
       .hasText("An alert message", "dialog message is shown");
+  });
+
+  test("alert with a trusted HTML parameter", async function (assert) {
+    await render(<template><DialogHolder /></template>);
+
+    this.dialog.alert(trustHTML("This is <b>important</b>"));
+    await settled();
+
+    assert
+      .dom(".dialog-body b")
+      .hasText("important", "the message is rendered as HTML");
+  });
+
+  test("shows a string message as plain text", async function (assert) {
+    const message = 'Move "<b>Draft</b>" & <form>notes</form>?';
+    await render(<template><DialogHolder /></template>);
+
+    this.dialog.alert({ message });
+    await settled();
+
+    assert.dom(".dialog-body").hasText(message, "markup is shown literally");
+  });
+
+  test("renders a trusted message as HTML", async function (assert) {
+    await render(<template><DialogHolder /></template>);
+
+    this.dialog.alert({ message: trustHTML("This is <b>important</b>") });
+    await settled();
+
+    assert.dom(".dialog-body b").hasText("important", "markup is rendered");
   });
 
   test("confirm", async function (assert) {

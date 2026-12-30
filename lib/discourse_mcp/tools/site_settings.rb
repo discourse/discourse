@@ -5,6 +5,7 @@ module DiscourseMcp
     module SiteSettingSupport
       CREDENTIAL_NAME =
         /(?:\A|_)(?:secret|token|password|passphrase|private_key|pem|access_keys?|api_keys?|credentials?)(?:\z|_)/i
+      NON_CREDENTIAL_TYPES = %w[integer float bool enum group_list].freeze
       UNSUPPORTED_TYPES = %w[upload uploaded_image_list uploaded-image-list objects].freeze
       UPDATE_POLICIES = %i[
         settings_are_not_deprecated
@@ -33,7 +34,11 @@ module DiscourseMcp
       end
 
       def blocked?(setting)
-        setting[:secret] || setting[:setting].to_s.match?(CREDENTIAL_NAME)
+        setting[:secret] ||
+          (
+            !NON_CREDENTIAL_TYPES.include?(setting[:type].to_s) &&
+              setting[:setting].to_s.match?(CREDENTIAL_NAME)
+          )
       end
 
       def unsupported_type?(setting)
@@ -276,9 +281,12 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.update!(arguments, guardian:, require_confirmation: true)
         SiteSettingSupport.ensure_admin!(guardian)
-        if arguments["confirm_change"] != true
+        if require_confirmation && arguments["confirm_change"] != true
           raise ToolError, I18n.t("mcp.errors.site_setting_change_confirmation_required")
         end
         setting_name = arguments.fetch("setting")
@@ -292,15 +300,17 @@ module DiscourseMcp
         end
 
         expected_values = SiteSettingSupport.ensure_dependencies!(setting)
-        expected = SiteSettingSupport.normalize(arguments.fetch("expected_current_value"))
-        if expected != SiteSettingSupport.normalize(setting[:value])
-          raise ToolError, I18n.t("mcp.errors.site_setting_conflict")
-        end
-        if setting[:requires_confirmation].present? && !arguments["confirm_required_setting"]
-          raise ToolError, I18n.t("mcp.errors.site_setting_confirmation_required")
+        if require_confirmation
+          expected = SiteSettingSupport.normalize(arguments.fetch("expected_current_value"))
+          if expected != SiteSettingSupport.normalize(setting[:value])
+            raise ToolError, I18n.t("mcp.errors.site_setting_conflict")
+          end
+          if setting[:requires_confirmation].present? && !arguments["confirm_required_setting"]
+            raise ToolError, I18n.t("mcp.errors.site_setting_confirmation_required")
+          end
         end
 
-        operation = arguments.fetch("operation")
+        operation = arguments.fetch("operation", "set")
         value =
           case operation
           when "set"
@@ -314,7 +324,8 @@ module DiscourseMcp
             end
             setting[:default]
           end
-        if SiteSettingSupport.normalize(value) == SiteSettingSupport.normalize(setting[:value])
+        if require_confirmation &&
+             SiteSettingSupport.normalize(value) == SiteSettingSupport.normalize(setting[:value])
           raise ToolError, I18n.t("mcp.errors.site_setting_no_change")
         end
 
@@ -329,19 +340,20 @@ module DiscourseMcp
         if after_setting.blank?
           raise ToolError, I18n.t("mcp.errors.site_setting_verification_failed")
         end
-        if SiteSettingSupport.normalize(after_setting[:value]) ==
-             SiteSettingSupport.normalize(setting[:value])
+        if require_confirmation &&
+             SiteSettingSupport.normalize(after_setting[:value]) ==
+               SiteSettingSupport.normalize(setting[:value])
           raise ToolError, I18n.t("mcp.errors.site_setting_no_change")
         end
 
-        ToolHelpers.text_and_structured(
+        {
           updated: true,
           setting: setting_name,
           operation:,
           before:,
           after: SiteSettingSupport.project(after_setting),
           verified: true,
-        )
+        }
       end
     end
   end

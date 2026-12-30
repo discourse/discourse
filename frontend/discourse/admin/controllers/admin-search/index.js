@@ -5,6 +5,7 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminSearchIndexController extends Controller {
   @service capabilities;
+  @service siteSettings;
 
   queryParams = ["filter"];
 
@@ -18,7 +19,10 @@ export default class AdminSearchIndexController extends Controller {
       return description;
     }
 
-    const shortcutHTML = formatShortcut("mod+/")
+    const shortcutKeys = this.siteSettings.enable_command_center
+      ? "mod+k"
+      : "mod+/";
+    const shortcutHTML = formatShortcut(shortcutKeys)
       .keys.map((key) => `<kbd>${key.label}</kbd>`)
       .join(" ");
 

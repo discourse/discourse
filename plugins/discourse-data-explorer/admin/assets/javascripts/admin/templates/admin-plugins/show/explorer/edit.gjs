@@ -115,9 +115,11 @@ export default class QueriesEdit extends Component {
                   {{#if @controller.siteSettings.enable_new_select_controls}}
                     <DSelectGroup
                       @ariaLabelledBy="query-edit-allow-groups-label"
+                      @everyone={{false}}
                       @multiple={{true}}
                       @onChange={{@controller.updateGroupIds}}
-                      @options={{@controller.groupOptions}}
+                      @options={{@controller.groups}}
+                      @pseudogroups={{false}}
                       @value={{@controller.model.group_ids}}
                     />
                   {{else}}

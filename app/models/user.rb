@@ -198,6 +198,7 @@ class User < ActiveRecord::Base
   after_create :set_default_categories_preferences
   after_create :set_default_tags_preferences
   after_create :set_default_sidebar_section_links
+  before_update :discard_unverified_credentials, if: -> { will_save_change_to_active?(to: true) }
   after_update :set_default_sidebar_section_links, if: Proc.new { saved_change_to_staged? }
 
   after_update :trigger_user_updated_event,
@@ -279,6 +280,8 @@ class User < ActiveRecord::Base
 
   # Skip validating email, for example from a particular auth provider plugin
   attr_accessor :skip_email_validation
+  attr_accessor :keep_password_on_activation
+  attr_accessor :verified_associated_account_id
   attr_accessor :enforce_username_restrictions
 
   # DiscourseConnect is authoritative for usernames, so watched words must not block SSO users.
@@ -583,9 +586,11 @@ class User < ActiveRecord::Base
     if staged
       ActiveRecord::Base.transaction do
         self.staged = false
+        self.last_seen_at = nil if !active
         custom_fields[FROM_STAGED] = true
         notifications.destroy_all
         save!
+        email_tokens.where(confirmed: true).destroy_all if !active
       end
 
       DiscourseEvent.trigger(:user_unstaged, self)
@@ -1051,8 +1056,11 @@ class User < ActiveRecord::Base
   end
 
   def unverified_registration?
-    !active? && !seen_before? && !email_tokens.where(confirmed: true).exists? &&
-      single_sign_on_record&.external_email.blank?
+    !active_in_database && last_seen_at_in_database.blank? &&
+      !email_tokens
+        .where(confirmed: true)
+        .where("scope IS DISTINCT FROM ?", EmailToken.scopes[:email_update])
+        .exists?
   end
 
   def unverified_registration_password?
@@ -1522,16 +1530,12 @@ class User < ActiveRecord::Base
       single_sign_on_record&.external_email&.downcase == email
   end
 
-  def activate(
-    activation_email = email,
-    invalidate_unverified_password: false,
-    preserve_associated_account_id: nil
-  )
+  def activate(activation_email = email, keep_password: false, preserve_associated_account_id: nil)
     email_token = email_tokens.create!(email: activation_email, scope: EmailToken.scopes[:signup])
     EmailToken.confirm(
       email_token.token,
       scope: EmailToken.scopes[:signup],
-      invalidate_unverified_password:,
+      keep_password:,
       preserve_associated_account_id:,
     )
     reload
@@ -2347,6 +2351,18 @@ class User < ActiveRecord::Base
   end
 
   private
+
+  def discard_unverified_credentials
+    return if keep_password_on_activation || !unverified_registration?
+
+    if user_password && !user_password.password_hash_changed?
+      user_password.destroy!
+      association(:user_password).reset
+    end
+
+    user_associated_accounts.where.not(id: verified_associated_account_id).destroy_all
+    association(:user_associated_accounts).reset
+  end
 
   def publish_stored_notifications_state
     self.class.uncached do

@@ -55,7 +55,8 @@ module DiscourseAi
           end
 
           # Discovery loads the signature and system message on demand unless this is true.
-          # Return true when the system message tells the model when to use the tool.
+          # Return true when its system message says when to use the tool. An agent that calls a
+          # tool on many replies lists it in Agent#upfront_tools instead.
           # inject_prompt always runs upfront, so put context the model needs to pick a tool there.
           def upfront?
             false
@@ -76,6 +77,18 @@ module DiscourseAi
           # Approvals carry the tool's parameters, so admin-only tools keep them from moderators.
           def reviewable_by_moderator?
             true
+          end
+
+          # Parameter names redacted in approval views and scrubbed once the approval resolves.
+          def redacted_approval_parameters
+            []
+          end
+
+          def redact_approval_parameter(key, value)
+            return value if value.blank?
+            return "[FILTERED]" if redacted_approval_parameters.map(&:to_s).include?(key.to_s)
+
+            value
           end
 
           # Tools that can take minutes, so conversations can tell the user it is still working.
@@ -195,6 +208,15 @@ module DiscourseAi
 
         def parameters_for_approval
           parameters
+        end
+
+        def redacted_parameters
+          redacted = self.class.redacted_approval_parameters
+          return parameters if redacted.blank? || !parameters.is_a?(Hash)
+
+          parameters.each_with_object({}) do |(key, value), result|
+            result[key] = self.class.redact_approval_parameter(key, value)
+          end
         end
 
         def approval_parameters

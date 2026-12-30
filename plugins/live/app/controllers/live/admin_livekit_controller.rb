@@ -44,6 +44,9 @@ module Live
       if configured
         payload[:token_check] = token_check || Livekit::HealthCheck.token_check
         payload[:server_check] = server_check || Livekit::HealthCheck.server_check
+        if SiteSetting.live_livekit_ingress_enabled
+          payload[:ingress_check] = Livekit::HealthCheck.ingress_check
+        end
 
         # When the server is already known unreachable, per-room participant
         # probes would only stack timeouts onto the response.

@@ -113,7 +113,7 @@ export default {
           if (container.dataset.thumbnailSrc) {
             const thumbnail = new Image();
             thumbnail.onload = function () {
-              container.style.backgroundImage = "url('" + thumbnail.src + "')";
+              container.style.backgroundImage = `url(${JSON.stringify(thumbnail.src)})`;
             };
             thumbnail.src = container.dataset.thumbnailSrc;
           }

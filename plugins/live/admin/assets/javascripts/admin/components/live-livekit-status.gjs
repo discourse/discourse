@@ -112,6 +112,25 @@ export default class LiveLivekitStatus extends Component {
       );
     }
 
+    if (status.ingress_check) {
+      checks.push(
+        status.ingress_check.ok
+          ? {
+              state: "ok",
+              label: i18n(`${PREFIX}.ingress_ok`, {
+                latency: status.ingress_check.latency_ms,
+                count: status.ingress_check.active_count,
+              }),
+            }
+          : {
+              state: "error",
+              label: i18n(`${PREFIX}.ingress_error`, {
+                error: status.ingress_check.error,
+              }),
+            }
+      );
+    }
+
     if (status.last_probe) {
       checks.push({
         state: status.last_probe.ok ? "ok" : "error",

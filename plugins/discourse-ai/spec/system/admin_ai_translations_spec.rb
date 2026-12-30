@@ -68,7 +68,7 @@ describe "Admin AI translations" do
       translations_page.visit
     end
 
-    it "shows translation progress and links to core language settings" do
+    it "shows translation progress, caches and reloads per-target details, and links to core language settings" do
       expect(translations_page).to have_translations_page
       expect(page).to have_content(I18n.t("js.discourse_ai.translations.title"))
       expect(page).to have_content(I18n.t("js.discourse_ai.translations.description"))
@@ -106,11 +106,6 @@ describe "Admin AI translations" do
 
       screenshot_marker(label: "ai-admin-translations", only: "desktop")
 
-      find(".ai-translations__more-settings").click
-      expect(page).to have_current_path("/admin/config/localization")
-    end
-
-    it "loads and reuses per-target locale details when a card is expanded" do
       translations_page.toggle_target("post")
       expect(translations_page).to have_expanded_target("post")
       expect(translations_page).to have_detail_table
@@ -128,11 +123,6 @@ describe "Admin AI translations" do
       translations_page.toggle_target("post")
       expect(translations_page).to have_detail_table
       expect(DiscourseAi::Translation::Progress).to have_received(:fetch_detail).with("post").once
-    end
-
-    it "reloads expanded details after category settings change" do
-      translations_page.toggle_target("post")
-      expect(translations_page).to have_detail_table
 
       form.field("ai_translation_category_scope").select("all")
       form.submit
@@ -140,14 +130,20 @@ describe "Admin AI translations" do
 
       expect(translations_page).to have_detail_table
       expect(DiscourseAi::Translation::Progress).to have_received(:fetch_detail).with("post").twice
+
+      find(".ai-translations__more-settings").click
+      expect(page).to have_current_path("/admin/config/localization")
     end
   end
 
-  it "saves languages without enabling generation or reader visibility" do
+  it "saves languages, category scope, and backfill, and controls generation independently from readers" do
+    category = Fabricate(:category)
     SiteSetting.discourse_ai_enabled = true
     SiteSetting.ai_translation_enabled = false
     SiteSetting.content_localization_enabled = false
     SiteSetting.content_localization_supported_locales = ""
+    SiteSetting.ai_translation_category_scope = "public"
+    SiteSetting.content_localization_language_switcher = "none"
 
     translations_page.visit
     expect(translations_page).to have_toggle_disabled
@@ -165,16 +161,7 @@ describe "Admin AI translations" do
     expect(form.field("content_localization_enabled")).to be_unchecked
     expect(translations_page).to have_toggle_off
     expect(translations_page).to have_no_toggle_disabled
-  end
 
-  it "saves category scope, selected categories, and backfill in the same form" do
-    category = Fabricate(:category)
-    SiteSetting.discourse_ai_enabled = true
-    SiteSetting.ai_translation_enabled = false
-    SiteSetting.content_localization_supported_locales = "en|fr"
-    SiteSetting.ai_translation_category_scope = "public"
-
-    translations_page.visit
     expect(page).to have_no_css("[data-name='ai_translation_categories']")
     form.field("ai_translation_category_scope").select("include")
     category_picker =
@@ -189,16 +176,7 @@ describe "Admin AI translations" do
     expect(form.field("ai_translation_category_scope")).to have_value("include")
     expect(page).to have_css(category_picker, text: category.name)
     expect(form.field("ai_translation_backfill_hourly_rate")).to have_value("75")
-  end
 
-  it "controls generation independently from readers" do
-    SiteSetting.discourse_ai_enabled = true
-    SiteSetting.ai_translation_enabled = false
-    SiteSetting.content_localization_supported_locales = "en|fr"
-    SiteSetting.content_localization_enabled = false
-    SiteSetting.content_localization_language_switcher = "none"
-
-    translations_page.visit
     translations_page.toggle_translations
     expect(translations_page).to have_toggle_on
     expect(page).to have_css(".ai-translations__readers-notice a[href='#ai-translations-readers']")

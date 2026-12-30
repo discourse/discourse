@@ -95,7 +95,7 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
     expect(visible.map(&:to_s)).to contain_exactly(*allowed)
   end
 
-  it "hides the agent-only review queue and admin setting reads from an admin in a public topic" do
+  it "hides the agent-only admin setting reads from an admin in a public topic" do
     public_context =
       DiscourseAi::Agents::BotContext.new(
         user: admin,
@@ -103,14 +103,11 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
         messages: [],
       )
     tools = [
-      DiscourseAi::Agents::Tools::ListReviewables,
       DiscourseAi::Agents::Tools::ReadSiteSetting,
       DiscourseAi::Agents::Tools::ListUpcomingChanges,
     ]
 
-    expect(tools.map { |tool| tool.available_for_context?(public_context) }).to eq(
-      [false, false, false],
-    )
+    expect(tools.map { |tool| tool.available_for_context?(public_context) }).to eq([false, false])
     read_setting =
       DiscourseAi::Agents::Tools::ReadSiteSetting.new(
         { setting_name: "title" },

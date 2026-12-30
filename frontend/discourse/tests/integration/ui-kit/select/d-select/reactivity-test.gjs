@@ -1069,10 +1069,11 @@ module(
       }
     });
 
-    test("typing or clearing the search during a context reload brings back no row from the old context", async function (assert) {
+    test("typing or clearing the search during a context reload leaves no row from the old context to pick", async function (assert) {
       const state = contextState();
       const onChange = sinon.spy();
       const pending = [];
+      const shown = {};
       let answerAll = false;
       const load = (filter, opts) => {
         if (answerAll) {
@@ -1081,14 +1082,15 @@ module(
         if (opts.context?.categoryId === 1) {
           return rowsFor(opts.context);
         }
+        // Acts before the loading delay, which tests shorten to a few milliseconds.
+        shown[filter] = optionLabels();
+        findAll("[role='option']")
+          .find((option) => option.textContent.includes("Cat 1"))
+          ?.click();
         const gate = deferred();
         pending.push(gate);
         return gate.promise;
       };
-      // Reads before the loading feedback, which tests shorten to a few milliseconds, would
-      // replace the rows anyway.
-      const beforeFeedback = () =>
-        new Promise((resolve) => setTimeout(resolve, 0));
       const answerPending = async () => {
         answerAll = true;
         pending.splice(0).forEach((gate) => gate.resolve(rowsFor(state)));
@@ -1115,29 +1117,25 @@ module(
         });
         // These searches don't settle: the context's reload waits until the test answers it.
         await dSelect().search("1", { settle: false });
-        await beforeFeedback();
-
-        assert.false(
-          optionLabels().some((label) => label.startsWith("Cat 1")),
-          "the old context's rows don't return for the typed search"
+        await waitUntil(() => shown["1"]);
+        assert.deepEqual(
+          shown["1"],
+          ["Cat 1 A", "Cat 1 B"],
+          "precondition: the old context's rows are on screen"
         );
-        findAll("[role='option']")
-          .find((option) => option.textContent.includes("Cat 1"))
-          ?.click();
-        assert.true(onChange.notCalled, "nor can one be clicked");
+        assert.true(onChange.notCalled, "none can be clicked after typing");
 
+        delete shown[""];
         await dSelect().search("", { settle: false });
-        await beforeFeedback();
-        assert.false(
-          optionLabels().some((label) => label.startsWith("Cat 1")),
-          "nor do they return once the search is cleared"
-        );
+        await waitUntil(() => shown[""]);
+        assert.deepEqual(shown[""], ["Cat 1 A", "Cat 1 B"]);
+        assert.true(onChange.notCalled, "nor after clearing the search");
 
         await answerPending();
         await dSelect().search("2", { settle: false });
-        await beforeFeedback();
+        await waitUntil(() => shown["2"]);
         assert.deepEqual(
-          optionLabels(),
+          shown["2"],
           ["Cat 2 A", "Cat 2 B"],
           "once the new context has answered, typing keeps its rows while the search loads"
         );
@@ -1193,16 +1191,22 @@ module(
       }
     });
 
-    test("a context reload leaves no row from the old context to pick", async function (assert) {
+    test("a context reload keeps the old context's rows until the loading delay, but none can be picked", async function (assert) {
       const state = contextState();
       const pending = deferred();
       const onChange = sinon.spy();
-      const contexts = [];
+      let heldRows;
       const load = (filter, opts) => {
-        contexts.push(opts.context?.categoryId);
-        return opts.context?.categoryId === 2
-          ? pending.promise
-          : rowsFor({ categoryId: 1 });
+        if (opts.context?.categoryId !== 2) {
+          return rowsFor({ categoryId: 1 });
+        }
+        // Acts before the loading delay, which tests shorten to a few milliseconds.
+        heldRows = optionLabels();
+        pressEnter("[role='combobox']");
+        findAll("[role='option']")
+          .find((option) => option.textContent.includes("Cat 1"))
+          ?.click();
+        return pending.promise;
       };
 
       await render(
@@ -1223,23 +1227,21 @@ module(
 
       state.categoryId = 2;
       try {
-        await waitUntil(() => contexts.includes(2), {
+        await waitUntil(() => heldRows, {
           timeout: 3000,
           timeoutMessage: "the context change never re-queried",
         });
-        pressEnter("[role='combobox']");
-        assert.true(
-          onChange.notCalled,
-          "a row from the old context is not picked"
+        assert.deepEqual(
+          heldRows,
+          ["Cat 1 A", "Cat 1 B"],
+          "the old context's rows stay while the new ones load"
         );
+        assert.true(onChange.notCalled, "neither Enter nor a click picks one");
 
-        findAll("[role='option']")
-          .find((option) => option.textContent.includes("Cat 1"))
-          ?.click();
-        assert.true(onChange.notCalled, "nor can one be clicked");
+        await waitUntil(() => find(".d-select__skeleton"));
         assert.false(
           optionLabels().some((label) => label.startsWith("Cat 1")),
-          "the old context's rows are gone while the new ones load"
+          "the skeleton replaces them once the loading delay passes"
         );
       } finally {
         pending.resolve(rowsFor({ categoryId: 2 }));

@@ -28,7 +28,7 @@ describe "Topic list" do
     page.evaluate_script("document.activeElement.closest('.onscreen-post')?.dataset.postId")&.to_i
   end
 
-  it "refocusses last clicked topic when going back to topic list" do
+  it "manages topic list focus across navigation paths and opens topics in a new window" do
     visit("/latest")
     expect(page).to have_css("body.navigation-topics")
     expect(discovery.topic_list).to have_topics
@@ -50,10 +50,6 @@ describe "Topic list" do
     find(".sidebar-section-link[data-link-name='everything']").click
     expect(page).to have_css("body.navigation-topics")
     expect(focussed_topic_id).to eq(nil)
-  end
-
-  it "refocusses properly when navigating via the 'last activity' link" do
-    visit("/latest")
 
     # Visit topic via activity column and keyboard
     discovery.topic_list.visit_topic_last_reply_via_keyboard(topics[2])
@@ -72,10 +68,6 @@ describe "Topic list" do
     page.go_back
     expect(page).to have_css("body.navigation-topics")
     expect(focussed_topic_id).to eq(topics[4].id)
-  end
-
-  it "does not refocus topic when visiting via something other than topic list" do
-    visit("/latest")
 
     # Clicking sidebar link should visit topic
     find(".sidebar-section-link[data-link-name='my topic link']").click
@@ -85,6 +77,11 @@ describe "Topic list" do
     page.go_back
     expect(page).to have_css("body.navigation-topics")
     expect(focussed_topic_id).to eq(nil)
+
+    new_window =
+      window_opened_by { discovery.topic_list.send_keys_to_topic(topics[5], %i[meta return]) }
+
+    within_window(new_window) { expect(topic).to have_topic_title(topics[5].title) }
   end
 
   it "refocusses properly when there are multiple pages of topics" do
@@ -107,16 +104,6 @@ describe "Topic list" do
     page.go_back
     expect(page).to have_css("body.navigation-topics")
     expect(focussed_topic_id).to eq(oldest_topic.id)
-  end
-
-  it "opens topic in new window when pressing meta+Enter" do
-    visit("/latest")
-    expect(discovery.topic_list).to have_topics
-
-    new_window =
-      window_opened_by { discovery.topic_list.send_keys_to_topic(topics[5], %i[meta return]) }
-
-    within_window(new_window) { expect(topic).to have_topic_title(topics[5].title) }
   end
 
   it "shows a topic list" do

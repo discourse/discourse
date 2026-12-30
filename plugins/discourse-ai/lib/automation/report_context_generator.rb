@@ -179,7 +179,7 @@ module DiscourseAi
 
         post_count = 0
 
-        @posts = @posts.order("posts.like_count desc, posts.created_at desc")
+        @posts = @posts.reorder("posts.like_count desc, posts.created_at desc")
 
         if @prioritized_group_ids.present?
           user_groups = GroupUser.where(group_id: @prioritized_group_ids)

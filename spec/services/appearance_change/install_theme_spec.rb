@@ -137,10 +137,12 @@ RSpec.describe AppearanceChange::InstallTheme do
     end
 
     context "with a core theme" do
-      let(:params) { { core_theme: "horizon" } }
-      let(:horizon) { Theme.horizon_theme }
+      fab!(:horizon) do
+        SystemThemesManager.sync_theme!("horizon")
+        Theme.horizon_theme
+      end
 
-      before { SystemThemesManager.sync_theme!("horizon") }
+      let(:params) { { core_theme: "horizon" } }
 
       it { is_expected.to run_successfully }
 

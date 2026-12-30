@@ -153,7 +153,6 @@ class Invite::RedeemWithEmailCode
           user_custom_fields: params.user_fields,
           ip_address: ip_address,
           email_verified: true,
-          invalidate_unverified_password: true,
         }
       end
 
@@ -165,7 +164,7 @@ class Invite::RedeemWithEmailCode
   end
 
   def activate_user(user:, params:)
-    user.activate(params.email, invalidate_unverified_password: true)
+    user.activate(params.email)
     fail!("activation failed") if !user.active?
   end
 

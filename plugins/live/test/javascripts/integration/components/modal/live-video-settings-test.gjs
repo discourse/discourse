@@ -4,6 +4,7 @@ import Service from "@ember/service";
 import { clearRender, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { polyfillPromiseWithResolvers } from "discourse/polyfills";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
@@ -14,10 +15,14 @@ const CAMERA_QUALITY = ".live-video-settings__camera-quality-select";
 const SCREEN_QUALITY = ".live-video-settings__screen-quality-select";
 const SCREEN_CONTENT = ".live-video-settings__screen-content-select";
 
-/** Runs `callback` as on Safari before 17.4, which has no `Promise.withResolvers`. */
-async function withoutPromiseWithResolvers(callback) {
+/**
+ * Runs `callback` as on Safari before 17.4, where core's polyfill supplies
+ * `Promise.withResolvers` in place of a native method.
+ */
+async function withPolyfilledPromiseWithResolvers(callback) {
   const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
   delete Promise.withResolvers;
+  polyfillPromiseWithResolvers();
   try {
     await callback();
   } finally {
@@ -102,8 +107,8 @@ module("Integration | Component | LiveVideoSettingsModal", function (hooks) {
       .resolves(new MediaStream());
   });
 
-  test("renders on browsers without Promise.withResolvers", async function (assert) {
-    await withoutPromiseWithResolvers(() =>
+  test("renders on browsers without a native Promise.withResolvers", async function (assert) {
+    await withPolyfilledPromiseWithResolvers(() =>
       render(<template><LiveVideoSettingsModal @inline={{true}} /></template>)
     );
 

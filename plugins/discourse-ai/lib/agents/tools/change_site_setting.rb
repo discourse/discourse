@@ -3,18 +3,13 @@
 module DiscourseAi
   module Agents
     module Tools
-      class ChangeSiteSetting < Tool
-        # Upload-backed values cannot be expressed reliably as a string
-        # parameter (an unknown URL silently resolves to an empty value),
-        # so they stay admin-UI only.
-        UNSUPPORTED_TYPES = %i[upload uploaded_image_list].freeze
+      class ChangeSiteSetting < McpTool
+        MCP_IDENTIFIER = "discourse_update_site_setting"
+        LEGACY_NAME = "change_site_setting"
 
-        UPDATE_POLICIES = %i[
-          settings_are_not_deprecated
-          settings_are_unshadowed_globally
-          settings_are_visible
-          settings_are_configurable
-        ].freeze
+        # Upload-backed and structured object values cannot be expressed
+        # reliably as a string parameter, so they stay admin-UI only.
+        UNSUPPORTED_TYPES = %i[upload uploaded_image_list objects].freeze
 
         def self.signature
           {
@@ -45,8 +40,8 @@ module DiscourseAi
           }
         end
 
-        def self.name
-          "change_site_setting"
+        def self.available_for_context?(context)
+          super && !!context&.private_conversation_for_tools?
         end
 
         def self.requires_approval?
@@ -55,6 +50,10 @@ module DiscourseAi
 
         def self.mandatory_approval?
           true
+        end
+
+        def self.reviewable_by_moderator?
+          false
         end
 
         def self.attribute_to_approver?
@@ -75,6 +74,12 @@ module DiscourseAi
           if !guardian.is_admin?
             return(
               error_response(I18n.t("discourse_ai.ai_bot.change_site_setting.errors.not_allowed"))
+            )
+          end
+
+          if context&.reviewable_id.blank? && !McpAppSetup.private_conversation?(context)
+            return(
+              error_response(I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"))
             )
           end
 
@@ -118,7 +123,7 @@ module DiscourseAi
             )
           end
 
-          if SiteSetting.secret_settings.include?(setting_sym)
+          if secret_setting?
             return(
               error_response(
                 I18n.t(
@@ -184,6 +189,14 @@ module DiscourseAi
             )
           end
 
+          if (setting = DiscourseMcp::Tools::SiteSettingSupport.exact_setting(setting_name))
+            begin
+              DiscourseMcp::Tools::SiteSettingSupport.ensure_dependencies!(setting)
+            rescue DiscourseMcp::ToolError => e
+              return error_response(e.message)
+            end
+          end
+
           error =
             DiscoursePluginRegistry.apply_modifier(
               :ai_bot_site_setting_change_error,
@@ -209,10 +222,7 @@ module DiscourseAi
         end
 
         def approval_changes
-          if !SiteSetting.has_setting?(setting_name) ||
-               SiteSetting.secret_settings.include?(setting_sym)
-            return []
-          end
+          return [] if !SiteSetting.has_setting?(setting_name) || secret_setting?
 
           empty = I18n.t("discourse_ai.ai_bot.chat_tool_approval.empty_value")
           [
@@ -278,6 +288,14 @@ module DiscourseAi
           e.message
         end
 
+        def secret_setting?
+          DiscourseMcp::Tools::SiteSettingSupport.blocked?(
+            setting: setting_name,
+            secret: SiteSetting.secret_settings.include?(setting_sym),
+            type: setting_type,
+          )
+        end
+
         def perform_update
           if !guardian.is_admin?
             return(
@@ -285,26 +303,11 @@ module DiscourseAi
             )
           end
 
-          result =
-            begin
-              SiteSetting::Update.call(
-                guardian: guardian,
-                params: {
-                  settings: [{ setting_name: setting_name, value: new_value }],
-                },
-              )
-            rescue Discourse::InvalidParameters => e
-              return(
-                error_response(
-                  I18n.t(
-                    "discourse_ai.ai_bot.change_site_setting.errors.invalid_value",
-                    error: e.message,
-                  ),
-                )
-              )
-            end
-
-          return error_response(update_error_message(result)) if result.failure?
+          mcp_operation.update!(
+            { "setting" => setting_name, "operation" => "set", "value" => new_value },
+            guardian:,
+            require_confirmation: false,
+          )
 
           {
             status: "success",
@@ -315,27 +318,10 @@ module DiscourseAi
                 value: new_value,
               ),
           }
-        end
-
-        def update_error_message(result)
-          contract_result = result["result.contract.default"]
-          return contract_result.errors.full_messages.to_sentence if contract_result&.failure?
-
-          if result["result.policy.current_user_is_admin"]&.failure?
-            return I18n.t("discourse_ai.ai_bot.change_site_setting.errors.not_allowed")
-          end
-
-          UPDATE_POLICIES.each do |policy_name|
-            policy_result = result["result.policy.#{policy_name}"]
-            next if !policy_result&.failure?
-            return policy_result.reason if policy_result.reason.present?
-            return I18n.t("discourse_ai.ai_bot.change_site_setting.errors.failed")
-          end
-
-          save_error = result["result.step.save"]&.exception&.message
-          return save_error if save_error.present?
-
-          I18n.t("discourse_ai.ai_bot.change_site_setting.errors.failed")
+        rescue DiscourseMcp::ToolError => e
+          error_response(e.message)
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("discourse_ai.ai_bot.change_site_setting.errors.not_allowed"))
         end
       end
     end

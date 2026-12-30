@@ -37,7 +37,7 @@
   }
 
   .warning {
-    background-color: var(--danger-medium);
+    background-color: var(--danger);
     padding: 5px 8px;
     margin-block: 0.5rem;
     color: var(--secondary);
@@ -200,7 +200,7 @@
   .search-notice .fps-invalid {
     padding: 0.5em;
     background-color: var(--danger-low);
-    border: 1px solid var(--danger-medium);
+    border: 1px solid var(--danger-low-mid);
     color: var(--danger);
   }
 

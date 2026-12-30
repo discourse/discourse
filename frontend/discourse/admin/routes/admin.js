@@ -52,7 +52,7 @@ export default class AdminRoute extends DiscourseRoute {
     event.preventDefault();
     event.stopPropagation();
     if (this.siteSettings.enable_command_center) {
-      this.commandCenter.open({ scope: "admin" });
+      this.commandCenter.open();
       return;
     }
 

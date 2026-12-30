@@ -115,6 +115,13 @@ RSpec.describe "tasks/uploads" do
             invoke_task
             expect(upload_2.reload.secure).to eq(false)
           end
+
+          it "sets a read restricted category upload to not secure" do
+            post_3.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+            upload_2.update!(secure: true)
+            invoke_task
+            expect(upload_2.reload.secure).to eq(false)
+          end
         end
 
         it "sets the uploads that are media and attachments in the read restricted topic category to secure" do
@@ -183,6 +190,28 @@ RSpec.describe "tasks/uploads" do
             invoke_task
             expect(upload_to_mark_not_secure.reload.secure).to eq(false)
           end
+        end
+
+        it "sets the upload in a public banner topic to not secure" do
+          post_3.topic.update!(archetype: Archetype.banner)
+          upload_2.update!(secure: true)
+          invoke_task
+          expect(upload_2.reload.secure).to eq(false)
+        end
+
+        it "keeps private uploads secure when another upload changes to not secure" do
+          pm_upload, draft_upload = Fabricate.times(2, :upload_s3, secure: true)
+          UploadReference.create!(target: Fabricate(:private_message_post), upload: pm_upload)
+          UploadReference.create!(target: Fabricate(:draft), upload: draft_upload)
+          post_3.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+          [upload_1, upload_2].each { |upload| upload.update!(secure: true) }
+
+          invoke_task
+
+          expect(upload_1.reload.secure).to eq(false)
+          expect([pm_upload, upload_2, draft_upload].map { |upload| upload.reload.secure }).to all(
+            eq(true),
+          )
         end
       end
     end
