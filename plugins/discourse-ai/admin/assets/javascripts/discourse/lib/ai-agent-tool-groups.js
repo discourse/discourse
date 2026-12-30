@@ -20,6 +20,7 @@ const TOOL_GROUPS = {
     "GetChatMessages",
     "ReadDocumentationIndex",
     "ListUnindexedDocumentationTopics",
+    "EditDocumentationIndex",
     "Search",
     "SearchUploadedDocuments",
     "Researcher",

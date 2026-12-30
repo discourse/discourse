@@ -126,4 +126,105 @@ describe Documentation::AgentTools do
       )
     end
   end
+
+  describe Documentation::AgentTools::EditDocumentationIndex do
+    fab!(:approver, :admin)
+    fab!(:moderator)
+    fab!(:ai_agent)
+    fab!(:direct_category, :category)
+    fab!(:direct_index) do
+      Fabricate(
+        :documentation_index,
+        category: direct_category,
+        index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
+      )
+    end
+
+    def build_tool(actor, params, context: private_context(actor))
+      described_class.new(params, bot_user: Discourse.system_user, llm: nil, context:)
+    end
+
+    it "requires an admin in a private conversation with mandatory admin-only approval and strips top-level oneOf" do
+      public_context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          topic: Fabricate(:topic, user: admin),
+          messages: [],
+        )
+
+      expect(described_class.name).to eq("discourse_documentation_index_patch")
+      expect(described_class.requires_approval?).to eq(true)
+      expect(described_class.mandatory_approval?).to eq(true)
+      expect(described_class.reviewable_by_moderator?).to eq(false)
+      expect(described_class.signature[:json_schema]).not_to have_key("oneOf")
+      expect(described_class.signature[:json_schema]).not_to have_key("dependentRequired")
+      expect(described_class.available_for_context?(private_context(admin))).to eq(true)
+      expect(described_class.available_for_context?(private_context(moderator))).to eq(false)
+      expect(described_class.available_for_context?(public_context)).to eq(false)
+
+      valid_params = { category_id: direct_category.id, operation: "add_section", title: "Guides" }
+      expect(build_tool(admin, valid_params).validation_error).to be_nil
+      expect(build_tool(admin, valid_params).details).to eq(
+        "Apply add_section to documentation sidebar of category #{direct_category.id}",
+      )
+      expect(
+        build_tool(
+          admin,
+          { category_id: category.id, operation: "add_section", title: "Blocked" },
+        ).validation_error,
+      ).to eq(status: "error", error: I18n.t("documentation.errors.index_topic_managed"))
+      expect(build_tool(moderator, valid_params).validation_error).to eq(
+        status: "error",
+        error: I18n.t("documentation.errors.index_admin_required"),
+      )
+      expect(build_tool(admin, valid_params, context: public_context).validation_error).to eq(
+        status: "error",
+        error: I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"),
+      )
+      expect(
+        build_tool(
+          admin,
+          { category_id: direct_category.id, operation: "add_section" },
+        ).validation_error,
+      ).to include(status: "error")
+    end
+
+    it "applies an approved documentation index patch" do
+      action =
+        AiToolAction.create!(
+          ai_agent:,
+          tool_name: described_class.name,
+          tool_parameters: {
+            category_id: direct_category.id,
+            operation: "add_section",
+            title: "Guides",
+          },
+          bot_user_id: Discourse.system_user.id,
+        )
+      reviewable =
+        ReviewableAiToolAction.create!(
+          created_by: admin,
+          target: action,
+          reviewable_by_moderator: described_class.reviewable_by_moderator?,
+          payload: {
+          },
+        )
+      expect(Reviewable.viewable_by(moderator).exists?(id: reviewable.id)).to eq(false)
+
+      approval_post =
+        Fabricate(
+          :post,
+          user: Discourse.system_user,
+          raw: "<div data-ai-tool-approval-reviewable-id='#{reviewable.id}'></div>",
+        )
+      reviewable.update!(topic_id: approval_post.topic_id)
+      reviewable.perform(approver, :approve, post_id: approval_post.id)
+      expect(direct_index.reload.sidebar_sections.pluck(:title)).to include("Guides")
+      expect(reviewable.reload.payload.dig("continuation", "tool_result")).to eq(
+        "applied" => true,
+        "category_id" => direct_category.id,
+        "read_offset" => 0,
+      )
+    end
+  end
 end
