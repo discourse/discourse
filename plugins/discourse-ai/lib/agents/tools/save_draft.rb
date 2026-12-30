@@ -21,18 +21,12 @@ module DiscourseAi
         end
 
         def invoke
-          arguments = mcp_arguments
-          draft_key = arguments.fetch("draft_key")
-          if (match = draft_key.match(/\Atopic_(\d+)\z/))
-            topic = Topic.find_by(id: match[1].to_i)
-            if topic.nil? || !context.user.guardian.can_see?(topic)
-              return(
-                error_response(I18n.t("discourse_ai.ai_bot.save_draft.errors.topic_not_accessible"))
-              )
-            end
-          end
-
-          mcp_operation.save!(arguments, user: context.user) do
+          mcp_operation.save!(
+            mcp_arguments,
+            user: context.user,
+            topic_not_found_error:
+              I18n.t("discourse_ai.ai_bot.save_draft.errors.topic_not_accessible"),
+          ) do
             raise DiscourseMcp::ToolError,
                   I18n.t("discourse_ai.ai_bot.get_draft.errors.private_message_draft")
           end

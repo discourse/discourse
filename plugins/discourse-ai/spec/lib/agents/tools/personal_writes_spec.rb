@@ -82,6 +82,7 @@ describe DiscourseAi::Agents::Tools do
 
     SiteSetting.enable_user_status = false
     expect(status_tool.available_on_site?).to eq(false)
+    expect(status_tool.available_for_context?(private_conversation_context(user))).to eq(false)
     expect(invoke(status_tool, { description: "At lunch", emoji: "pizza" })).to eq(
       status: "error",
       error: I18n.t("discourse_ai.ai_bot.personal_writes.errors.not_allowed"),
@@ -89,6 +90,7 @@ describe DiscourseAi::Agents::Tools do
 
     SiteSetting.enable_user_status = true
     expect(status_tool.available_on_site?).to eq(true)
+    expect(status_tool.available_for_context?(private_conversation_context(user))).to eq(true)
     expect(status_tool.signature[:json_schema]).not_to have_key("oneOf")
     expect(invoke(status_tool, {})).to include(status: "error")
 

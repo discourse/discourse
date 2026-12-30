@@ -54,22 +54,18 @@ module DiscourseMcp
           1.minute,
         ).performed!
         file = uploaded_file(arguments)
-        begin
-          upload =
-            UploadsController.create_upload(
-              current_user: user,
-              file:,
-              url: arguments["url"],
-              type: arguments.fetch("upload_type"),
-              for_private_message: false,
-              for_site_setting: false,
-              pasted: false,
-              is_api: true,
-              retain_hours: 0,
-            )
-        ensure
-          file&.tempfile&.close!
-        end
+        upload =
+          UploadsController.create_upload(
+            current_user: user,
+            file:,
+            url: arguments["url"],
+            type: arguments.fetch("upload_type"),
+            for_private_message: false,
+            for_site_setting: false,
+            pasted: false,
+            is_api: true,
+            retain_hours: 0,
+          )
         if !upload.is_a?(Upload)
           raise ToolError, Array(upload[:errors] || upload["errors"]).join(", ")
         end

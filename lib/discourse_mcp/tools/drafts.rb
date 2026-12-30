@@ -29,7 +29,11 @@ module DiscourseMcp
       # The block runs before a private message draft is returned. It raises to refuse it.
       def self.read!(arguments, user:)
         draft_key = arguments.fetch("draft_key")
-        yield if ToolHelpers.private_message_draft?(draft_key)
+        yield if draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE)
+        if (topic_id = ToolHelpers.draft_topic_id(draft_key))
+          topic = Topic.with_deleted.find_by(id: topic_id)
+          yield if topic&.private_message? && user.guardian.can_see?(topic)
+        end
 
         sequence =
           if arguments.key?("sequence")
@@ -115,10 +119,9 @@ module DiscourseMcp
       end
 
       # The block runs before a private message draft is written. It raises to refuse it.
-      def self.save!(arguments, user:)
+      def self.save!(arguments, user:, topic_not_found_error: I18n.t("mcp.errors.topic_not_found"))
         draft_key = arguments.fetch("draft_key")
         action = arguments["action"] || default_action(draft_key)
-        yield if ToolHelpers.private_message_draft?(draft_key, action:)
         stored = Draft.find_by(user_id: user.id, draft_key:)
         if stored.present? &&
              ToolHelpers.private_message_draft?(
@@ -128,6 +131,13 @@ module DiscourseMcp
              )
           yield
         end
+        if (topic_id = ToolHelpers.draft_topic_id(draft_key))
+          topic = Topic.find_by(id: topic_id)
+          if topic.nil? || !user.guardian.can_see?(topic)
+            raise DiscourseMcp::ToolError, topic_not_found_error
+          end
+        end
+        yield if ToolHelpers.private_message_draft?(draft_key, action:)
 
         if stored.blank? && Draft.where(user_id: user.id).count >= SiteSetting.max_drafts_per_user
           raise DiscourseMcp::ToolError, I18n.t("draft.too_many_drafts.title")
@@ -139,8 +149,8 @@ module DiscourseMcp
         data[:categoryId] = arguments["category_id"] if arguments.key?("category_id")
         data[:tags] = arguments["tags"] if arguments["tags"].present?
 
-        if (match = draft_key.match(/\Atopic_(\d+)\z/))
-          data[:topic_id] = match[1].to_i
+        if (topic_id = ToolHelpers.draft_topic_id(draft_key))
+          data[:topic_id] = topic_id
         end
 
         serialized_data = data.to_json
@@ -187,7 +197,7 @@ module DiscourseMcp
       # The block runs before a private message draft is deleted. It raises to refuse it.
       def self.delete!(arguments, user:)
         draft_key = arguments.fetch("draft_key")
-        yield if ToolHelpers.private_message_draft?(draft_key)
+        yield if draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE)
         stored = Draft.find_by(user_id: user.id, draft_key:)
         if stored.present? &&
              ToolHelpers.private_message_draft?(

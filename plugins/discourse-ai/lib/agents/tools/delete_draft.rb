@@ -18,14 +18,7 @@ module DiscourseAi
         end
 
         def invoke
-          arguments = mcp_arguments
-          draft_key = arguments.fetch("draft_key")
-          # with no draft there is nothing to refuse, so a topic key can't reveal whether it is a PM
-          if !Draft.exists?(user_id: context.user.id, draft_key:)
-            return { draft_key:, deleted: true }
-          end
-
-          mcp_operation.delete!(arguments, user: context.user) do
+          mcp_operation.delete!(mcp_arguments, user: context.user) do
             raise DiscourseMcp::ToolError,
                   I18n.t("discourse_ai.ai_bot.get_draft.errors.private_message_draft")
           end

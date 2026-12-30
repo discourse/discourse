@@ -17,6 +17,10 @@ module DiscourseAi
           }
         end
 
+        def self.available_for_context?(context)
+          super && available_on_site?
+        end
+
         def self.arguments_schema
           mcp_json_schema
         end
