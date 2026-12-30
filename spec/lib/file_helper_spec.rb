@@ -30,12 +30,13 @@ RSpec.describe FileHelper do
           client&.close
         end
 
+      url = "http://example.com:#{server.addr[1]}/image.jpg"
       file =
         FileHelper.download(
-          "http://example.com:#{server.addr[1]}/image.jpg",
+          url,
           max_file_size: size,
           tmp_file_name: "image",
-          validate_uri: false,
+          allowed_origins: [url],
         )
 
       expect(file.size).to eq(size)

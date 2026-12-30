@@ -106,7 +106,8 @@ class FinalDestination
     @limited_ips = []
     @verbose = @opts[:verbose] || false
     @preserve_fragment_url = @preserve_fragment_url_hosts.any? { |host| hostname_matches?(host) }
-    @validate_uri = @opts.fetch(:validate_uri) { true }
+    raise ArgumentError, "validate_uri is not supported" if @opts.key?(:validate_uri)
+    @allowed_origins = parse_allowed_origins(@opts[:allowed_origins])
     @user_agent =
       (
         if @force_custom_user_agent_hosts.any? { |host| hostname_matches?(host) }
@@ -393,21 +394,18 @@ class FinalDestination
     nil
   end
 
-  def skip_validations?
-    !@validate_uri
-  end
-
   def validate_uri
     return false if !@uri
     policy = Thread.current[:final_destination_url_policy]
     return false if policy && !policy.call(@uri)
 
-    skip_validations? || validate_uri_format
+    validate_uri_format
   end
 
   def validate_uri_format
-    return false if @uri&.host.blank?
+    return false if @uri&.hostname.blank?
     return false if %w[https http].exclude?(@uri.scheme)
+    return true if origin_allowed?
 
     # In some cases (like local/test environments) we may want to allow http URLs
     # to be used for internal hosts, but only if it's the case that the host is
@@ -549,6 +547,25 @@ class FinalDestination
   end
 
   private
+
+  def parse_allowed_origins(origins)
+    return [] if origins.blank?
+
+    Array(origins).map do |origin|
+      parsed = origin.is_a?(URI) ? origin : uri(UrlHelper.normalized_encode(origin.to_s))
+      if parsed&.hostname.blank? || %w[https http].exclude?(parsed.scheme)
+        raise ArgumentError, "Invalid allowed_origins entry: #{origin.inspect}"
+      end
+
+      [parsed.scheme.downcase, parsed.hostname.downcase, parsed.port]
+    end
+  end
+
+  def origin_allowed?
+    return false if @allowed_origins.empty?
+
+    @allowed_origins.include?([@uri.scheme.downcase, @uri.hostname.downcase, @uri.port])
+  end
 
   def absolute_location(location)
     Addressable::URI.join(@uri.to_s, location).to_s
