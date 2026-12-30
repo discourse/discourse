@@ -25,6 +25,8 @@ module PrettyText
   VIMEO_PLAYER_PATH = %r{\A/video/(?<id>\d+)/?\z}
   VIMEO_UNLISTED_HASH = /\A[a-zA-Z0-9]+\z/
 
+  MAX_V8_HEAP_GROWTH = 16.megabytes
+
   @mutex = Mutex.new
   @ctx_init = Mutex.new
 
@@ -120,6 +122,7 @@ module PrettyText
     DiscoursePluginRegistry.vendored_pretty_text.each { |vpt| ctx.eval(File.read(vpt)) }
 
     ctx.low_memory_notification # GC to free up memory used during init
+    @v8_heap_after_gc = ctx.heap_stats[:used_heap_size]
 
     ctx
   end
@@ -139,7 +142,7 @@ module PrettyText
   def self.reset_translations
     @mutex.synchronize do
       v8.call("__PrettyText.resetTranslations")
-      v8.low_memory_notification if GlobalSetting.mini_racer_single_threaded
+      collect_v8_garbage
     end
   end
 
@@ -766,17 +769,20 @@ module PrettyText
     rval = nil
     @mutex.synchronize do
       rval = yield
-      collect = GlobalSetting.mini_racer_single_threaded
-      if collect && Rails.env.test?
-        # Amortize explicit collections in test runs; automatic GC still runs between notifications.
-        @v8_calls_since_gc ||= 0
-        collect = @v8_calls_since_gc.zero?
-        @v8_calls_since_gc = (@v8_calls_since_gc + 1) % 256
-      end
-      v8.low_memory_notification if collect
+      collect_v8_garbage
     end
     rval
   end
+
+  # MiniRacer has no idle GC in single-threaded mode, so a large cook would keep its garbage
+  def self.collect_v8_garbage
+    return if !GlobalSetting.mini_racer_single_threaded
+    return if v8.heap_stats[:used_heap_size] - @v8_heap_after_gc < MAX_V8_HEAP_GROWTH
+
+    v8.low_memory_notification
+    @v8_heap_after_gc = v8.heap_stats[:used_heap_size]
+  end
+  private_class_method :collect_v8_garbage
 
   def self.cleanup(html, opts = {})
     doc = Nokogiri::HTML5.fragment(html)
