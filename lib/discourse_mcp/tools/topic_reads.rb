@@ -42,13 +42,28 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          read!(arguments, guardian: request_context.guardian) do |topic|
+            ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
+          end,
+        )
+      end
+
+      def self.read!(
+        arguments,
+        guardian:,
+        include_deleted: true,
+        include_private_messages: true,
+        include_whispers: true
+      )
         validate_selection!(arguments)
-        topic = Topic.with_deleted.find_by(id: arguments.fetch("topic_id"))
-        guardian = request_context.guardian
-        if topic.blank? || !guardian.can_see?(topic)
+        topic_scope = include_deleted ? Topic.with_deleted : Topic.all
+        topic = topic_scope.find_by(id: arguments.fetch("topic_id"))
+        if topic.blank? || (!include_private_messages && topic.private_message?) ||
+             !guardian.can_see?(topic)
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found")
         end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
+        yield topic if block_given?
 
         selection_mode = arguments.fetch("selection_mode")
         limit = arguments.fetch("limit", 20)
@@ -59,13 +74,30 @@ module DiscourseMcp
         if selection_mode == "post_ids"
           selected_ids = arguments.fetch("post_ids")
         elsif selection_mode == "around_post"
-          posts = around_posts(topic, arguments.fetch("post_number"), limit, request_context.user)
+          posts =
+            around_posts(
+              topic,
+              arguments.fetch("post_number"),
+              limit,
+              guardian.user,
+              include_deleted:,
+              include_whispers:,
+            )
         else
-          stream_size, selected_ids = stream_selection(topic, arguments, request_context)
+          stream_size, selected_ids =
+            stream_selection(topic, arguments, guardian, include_deleted:, include_whispers:)
         end
 
-        posts ||= posts_for_ids(topic, selected_ids, request_context.user, guardian)
-        ToolHelpers.text_and_structured(
+        posts ||=
+          posts_for_ids(
+            topic,
+            selected_ids,
+            guardian.user,
+            guardian,
+            include_deleted:,
+            include_whispers:,
+          )
+        {
           topic_id: topic.id,
           selection_mode:,
           posts: posts.map { |post| ToolHelpers.evidence_post_json(post, include_raw: true) },
@@ -76,7 +108,7 @@ module DiscourseMcp
             max_requests: %w[post_ids around_post].include?(selection_mode) ? 1 : 2,
             exhaustive: false,
           },
-        )
+        }
       end
 
       def self.validate_selection!(arguments)
@@ -96,17 +128,21 @@ module DiscourseMcp
       end
       private_class_method :validate_selection!
 
-      def self.stream_selection(topic, arguments, request_context)
+      def self.stream_selection(
+        topic,
+        arguments,
+        guardian,
+        include_deleted: true,
+        include_whispers: true
+      )
         options = { limit: 1, include_suggested: false, include_related: false }
         if arguments.fetch("selection_mode") == "usernames"
           options[:username_filters] = arguments.fetch("usernames")
         end
-        topic_view = TopicView.new(topic, request_context.user, options)
-        posts =
-          request_context.guardian.filter_hidden_posts(
-            topic_view.filtered_posts,
-            category: topic.category,
-          )
+        topic_view = TopicView.new(topic, guardian.user, options)
+        posts = guardian.filter_hidden_posts(topic_view.filtered_posts, category: topic.category)
+        posts = posts.where(deleted_at: nil) if !include_deleted
+        posts = posts.where.not(post_type: Post.types[:whisper]) if !include_whispers
         stream_size = posts.count
         posts = posts.where("posts.post_number > 1") if arguments["replies_only"]
         limit = arguments.fetch("limit", 20)
@@ -120,22 +156,68 @@ module DiscourseMcp
       end
       private_class_method :stream_selection
 
-      def self.around_posts(topic, post_number, limit, user)
-        topic_view =
-          TopicView.new(
-            topic,
-            user,
-            post_number:,
-            limit:,
-            include_suggested: false,
-            include_related: false,
+      def self.around_posts(
+        topic,
+        post_number,
+        limit,
+        user,
+        include_deleted: true,
+        include_whispers: true
+      )
+        if include_deleted && include_whispers
+          topic_view =
+            TopicView.new(
+              topic,
+              user,
+              post_number:,
+              limit:,
+              include_suggested: false,
+              include_related: false,
+            )
+          return(
+            posts_visible_to_guardian(
+              topic_view.posts,
+              topic,
+              topic_view.guardian,
+              include_deleted:,
+              include_whispers:,
+            ).first(limit)
           )
+        end
+
+        topic_view =
+          TopicView.new(topic, user, limit: 1, include_suggested: false, include_related: false)
         guardian = topic_view.guardian
-        posts_visible_to_guardian(topic_view.posts, topic, guardian).first(limit)
+        scope = guardian.filter_hidden_posts(topic_view.filtered_posts, category: topic.category)
+        scope = scope.where(deleted_at: nil) if !include_deleted
+        scope = scope.where.not(post_type: Post.types[:whisper]) if !include_whispers
+
+        before_limit = limit == 1 ? 0 : [limit / 4, 1].max
+        before_scope = scope.where("posts.post_number < ?", post_number).reorder(sort_order: :desc)
+        before_ids = before_limit > 0 ? before_scope.limit(before_limit).pluck(:id).reverse : []
+        after_ids =
+          scope
+            .where("posts.post_number >= ?", post_number)
+            .reorder(sort_order: :asc)
+            .limit(limit - before_ids.length)
+            .pluck(:id)
+        if before_ids.length + after_ids.length < limit
+          before_ids = before_scope.limit(limit - after_ids.length).pluck(:id).reverse
+        end
+        selected_ids = before_ids + after_ids
+
+        posts_for_ids(topic, selected_ids, user, guardian, include_deleted:, include_whispers:)
       end
       private_class_method :around_posts
 
-      def self.posts_for_ids(topic, post_ids, user, guardian)
+      def self.posts_for_ids(
+        topic,
+        post_ids,
+        user,
+        guardian,
+        include_deleted: true,
+        include_whispers: true
+      )
         topic_view =
           TopicView.new(
             topic,
@@ -145,14 +227,30 @@ module DiscourseMcp
             include_suggested: false,
             include_related: false,
           )
-        visible_posts = posts_visible_to_guardian(topic_view.posts, topic, guardian)
+        visible_posts =
+          posts_visible_to_guardian(
+            topic_view.posts,
+            topic,
+            guardian,
+            include_deleted:,
+            include_whispers:,
+          )
         posts = visible_posts.index_by(&:id)
         post_ids.filter_map { |post_id| posts[post_id] }
       end
       private_class_method :posts_for_ids
 
-      def self.posts_visible_to_guardian(posts, topic, guardian)
+      def self.posts_visible_to_guardian(
+        posts,
+        topic,
+        guardian,
+        include_deleted: true,
+        include_whispers: true
+      )
         posts.select do |post|
+          next false if !include_deleted && post.trashed?
+          next false if !include_whispers && post.whisper?
+
           post.association(:topic).target = topic
           guardian.can_see?(post)
         end
@@ -485,26 +583,21 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        topic = Topic.find_by(id: arguments.fetch("topic_id").to_i)
-        if topic.blank? || !request_context.guardian.can_see?(topic)
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found")
-        end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
-
         limit = arguments.fetch("post_limit", 5)
         start_post_number = arguments.fetch("start_post_number", 1)
-        posts =
-          Post
-            .secured(request_context.guardian)
-            .where(topic_id: topic.id)
-            .where(post_number: start_post_number..)
-            .order(:post_number)
-            .limit(limit + 1)
-            .includes(:topic, :user)
-            .to_a
-        has_more = posts.length > limit
-        posts = posts.first(limit)
-        visible_tag_ids = ToolHelpers.visible_tag_ids([topic], request_context.guardian)
+        topic, posts, has_more =
+          read_posts!(
+            arguments.fetch("topic_id"),
+            guardian: request_context.guardian,
+            start_post_number:,
+            post_limit: limit,
+          ) { |t| ToolHelpers.ensure_private_message_scope!(t, request_context, access: :read) }
+        visible_tag_ids =
+          if request_context.guardian.can_see_tags?(topic)
+            ToolHelpers.visible_tag_ids([topic], request_context.guardian)
+          else
+            Set.new
+          end
         result =
           ToolHelpers.topic_json(topic, request_context.guardian, visible_tag_ids:).merge(
             posts: posts.map { |post| ToolHelpers.evidence_post_json(post, include_raw: true) },
@@ -517,6 +610,41 @@ module DiscourseMcp
         plugin_data = ToolHelpers.topic_plugin_data([topic], request_context)
         result[:plugin_data] = plugin_data[topic.id] if plugin_data[topic.id].present?
         ToolHelpers.text_and_structured(result)
+      end
+
+      def self.read_posts!(
+        topic_id,
+        guardian:,
+        start_post_number: 1,
+        post_limit: 5,
+        post_numbers: nil,
+        include_whispers: true
+      )
+        topic = Topic.find_by(id: topic_id.to_i)
+        if topic.blank? || !guardian.can_see?(topic)
+          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found")
+        end
+        yield topic if block_given?
+
+        scope = Post.secured(guardian).where(topic_id: topic.id).order(:post_number)
+        scope = scope.where.not(post_type: Post.types[:whisper]) if !include_whispers
+
+        if post_numbers.present?
+          posts =
+            scope.where(post_number: post_numbers).limit(post_limit).includes(:topic, :user).to_a
+          has_more = false
+        else
+          posts =
+            scope
+              .where(post_number: start_post_number..)
+              .limit(post_limit + 1)
+              .includes(:topic, :user)
+              .to_a
+          has_more = posts.length > post_limit
+          posts = posts.first(post_limit)
+        end
+
+        [topic, posts, has_more]
       end
     end
 

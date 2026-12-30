@@ -4717,7 +4717,7 @@ en:
       text_body_template: |
         We're sorry, but your email message to %{destination} (titled %{former_title}) didn't work.
 
-        Your reply was sent from a blocked email address. Try sending from another email address, or [contact a staff member](%{base_url}/about).
+        Your reply was sent from a blocked email address. If you believe this is an error, [contact a staff member](%{base_url}/about).
 
     email_reject_not_allowed_email:
       title: "Email Reject Not Allowed Email"

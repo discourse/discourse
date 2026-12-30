@@ -26,6 +26,7 @@
 # efficient updating of many uploads in bulk.
 class UploadSecurity
   @@custom_public_types = []
+  @@custom_secure_types = Set.new
 
   PUBLIC_TYPES = %w[
     avatar
@@ -57,6 +58,10 @@ class UploadSecurity
 
   def self.register_custom_public_type(type)
     @@custom_public_types << type if !@@custom_public_types.include?(type)
+  end
+
+  def self.register_custom_secure_type(type)
+    @@custom_secure_types.add(type)
   end
 
   # used in tests
@@ -108,6 +113,7 @@ class UploadSecurity
       access_control_post_should_secure_uploads: "access control post dictates security",
       secure_creation_for_modifiers: "one or more creation for_modifiers was satisfied",
       uploading_in_composer: "uploading via the composer",
+      secure_creation_for_type: "upload type requires secure storage at creation",
       already_secure: "upload is already secure",
     }
   end
@@ -191,6 +197,10 @@ class UploadSecurity
   def secure_creation_for_modifiers_check
     return false if !@creating
     @upload.for_private_message || @upload.for_group_message
+  end
+
+  def secure_creation_for_type_check
+    @creating && @@custom_secure_types.include?(@upload_type)
   end
 
   def already_secure_check

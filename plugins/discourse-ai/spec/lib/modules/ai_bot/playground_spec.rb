@@ -1237,7 +1237,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         source.update!(raw: "Record: amber inventory checked. " * 1500)
         call =
           DiscourseAi::Completions::ToolCall.new(
-            name: "read",
+            name: "discourse_read_topic",
             parameters: {
               topic_id: source.topic_id,
             },
@@ -3265,7 +3265,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
           when :tools
             [
               DiscourseAi::Completions::ToolCall.new(
-                name: "read",
+                name: "discourse_read_topic",
                 parameters: {
                   topic_id: source.topic_id,
                   post_numbers: [1],
@@ -3356,7 +3356,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       data = Fabricate(:post, raw: "Important tool evidence " * 5000)
       call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "read",
+          name: "discourse_read_topic",
           parameters: {
             topic_id: data.topic_id,
             post_numbers: [1],
@@ -3407,7 +3407,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       data = Fabricate(:post, raw: "Important tool evidence " * 5000)
       call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "read",
+          name: "discourse_read_topic",
           parameters: {
             topic_id: data.topic_id,
             post_numbers: [1],
