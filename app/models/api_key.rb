@@ -218,8 +218,10 @@ class ApiKey < ActiveRecord::Base
   end
 
   def request_allowed?(env)
-    return false if !ip_allowed?(env)
+    ip_allowed?(env) && scopes_allow?(env)
+  end
 
+  def scopes_allow?(env)
     if RouteMatcher.new(methods: :get, actions: %w[session#scopes about#index]).match?(env: env)
       return true
     end

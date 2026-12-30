@@ -78,6 +78,34 @@ RSpec.describe "api keys" do
     expect(topic.reload.title).not_to eq("This is an unauthorized title change")
   end
 
+  it "enforces granular API key scopes on the overridden method of overloaded requests" do
+    global_setting :reject_anonymous_min_queue_seconds, 1.0
+
+    topic = Fabricate(:topic)
+    restricted_category = Fabricate(:private_category, group: Fabricate(:group))
+    restricted_post = Fabricate(:post, topic: Fabricate(:topic, category: restricted_category))
+    scope =
+      ApiKeyScope.new(
+        resource: "topics",
+        action: "write",
+        allowed_parameters: {
+          topic_id: [topic.id.to_s],
+        },
+      )
+    scoped_api_key = Fabricate(:api_key, user: Fabricate(:admin), api_key_scopes: [scope])
+    params = { topic_id: topic.id, raw: "This reply is within the scope of the key." }
+    headers = { HTTP_API_KEY: scoped_api_key.key, HTTP_X_REQUEST_START: "t=0" }
+
+    post "/posts.json", params:, headers: headers.merge(HTTP_X_HTTP_METHOD_OVERRIDE: "GET")
+
+    expect(response.status).to eq(403)
+    expect(response.body).not_to include(restricted_post.raw)
+
+    post "/posts.json", params:, headers: headers
+
+    expect(response.status).to eq(200)
+  end
+
   it "does not let an empty-named parameter satisfy a parameter restriction" do
     scope =
       ApiKeyScope.new(resource: "topics", action: "write", allowed_parameters: { topic_id: ["3"] })

@@ -444,7 +444,8 @@ class ApiKeyScope < ActiveRecord::Base
   private
 
   def mapping
-    @mapping ||= self.class.scope_mappings.dig(resource.to_sym, action.to_sym)
+    return @mapping if defined?(@mapping)
+    @mapping = self.class.scope_mappings.dig(resource.to_sym, action.to_sym)
   end
 end
 

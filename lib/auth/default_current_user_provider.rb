@@ -38,6 +38,7 @@ class Auth::DefaultCurrentUserProvider
   API_KEY_ENV = "_DISCOURSE_API"
   SCOPED_API_KEY_ENV = "_DISCOURSE_SCOPED_API"
   USER_API_KEY_ENV = "_DISCOURSE_USER_API"
+  AUTHENTICATED_KEYS_ENV = "_DISCOURSE_AUTHENTICATED_KEYS"
   TOKEN_COOKIE = ENV["DISCOURSE_TOKEN_COOKIE"] || "_t"
   PATH_INFO = "PATH_INFO"
   COOKIE_ATTEMPTS_PER_MIN = 10
@@ -148,7 +149,10 @@ class Auth::DefaultCurrentUserProvider
 
   # our current user, return nil if none is found
   def current_user
-    return @env[CURRENT_USER_KEY] if @env.key?(CURRENT_USER_KEY)
+    if @env.key?(CURRENT_USER_KEY)
+      ensure_scopes_allow_request!
+      return @env[CURRENT_USER_KEY]
+    end
 
     @env.delete(BROWSER_LOGIN_ID)
 
@@ -286,6 +290,7 @@ class Auth::DefaultCurrentUserProvider
       end
     end
 
+    @env[AUTHENTICATED_KEYS_ENV] = [@api_key, user_api_key_obj]
     @env[CURRENT_USER_KEY] = current_user
   end
 
@@ -518,6 +523,7 @@ class Auth::DefaultCurrentUserProvider
 
       return nil if !api_key.request_allowed?(@env)
 
+      @api_key = api_key
       @env[SCOPED_API_KEY_ENV] = scopes.present?
 
       user =
@@ -561,6 +567,14 @@ class Auth::DefaultCurrentUserProvider
   # so we need to add some exceptions
   def api_parameter_allowed?
     parameter_api_patterns.any? { |p| p.match?(env: @env) }
+  end
+
+  def ensure_scopes_allow_request!
+    api_key, user_api_key = @env[AUTHENTICATED_KEYS_ENV]
+
+    @env.delete(RouteMatcher::PATH_PARAMETERS)
+    raise Discourse::InvalidAccess if api_key && !api_key.scopes_allow?(@env)
+    user_api_key&.ensure_allowed!(@env)
   end
 
   def header_api_key?

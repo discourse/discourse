@@ -378,6 +378,44 @@ RSpec.describe Auth::DefaultCurrentUserProvider do
       expect(provider.env[Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY]).to eq(u)
     end
 
+    it "checks API key scopes again when the method or path changes before routing" do
+      scope = ApiKeyScope.new(resource: "topics", action: "write")
+      api_key = Fabricate(:api_key, user: user, api_key_scopes: [scope])
+      provider = provider("/posts.json", "REQUEST_METHOD" => "POST", "HTTP_API_KEY" => api_key.key)
+
+      expect(provider.current_user).to eq(user)
+
+      provider.env["REQUEST_METHOD"] = "GET"
+      expect { provider.current_user }.to raise_error(Discourse::InvalidAccess)
+
+      provider.env.merge!("REQUEST_METHOD" => "POST", "PATH_INFO" => "/logs")
+      expect { provider.current_user }.to raise_error(Discourse::InvalidAccess)
+    end
+
+    it "checks user API key scopes again when the route changes" do
+      scope = Fabricate.build(:user_api_key_scope, name: "notifications")
+      user_api_key = Fabricate(:user_api_key, user: user, scopes: [scope])
+      provider = provider("/notifications.json", described_class::USER_API_KEY => user_api_key.key)
+
+      expect(provider.current_user).to eq(user)
+
+      provider.env[ActionDispatch::Http::Parameters::PARAMETERS_KEY] = {
+        controller: "list",
+        action: "latest",
+      }
+      expect { provider.current_user }.to raise_error(Discourse::InvalidAccess)
+    end
+
+    it "does not check allowed IPs again when they change during a request" do
+      api_key = Fabricate(:api_key, user: user)
+      provider = provider("/", "HTTP_API_KEY" => api_key.key, "REMOTE_ADDR" => "10.0.0.1")
+      provider.current_user
+
+      SiteSetting.api_key_default_allowed_ips = "192.0.2.1"
+
+      expect(provider.current_user).to eq(user)
+    end
+
     context "with the shared session key header" do
       let(:token) { UserAuthToken.generate!(user_id: user.id) }
       let(:key) { described_class.store_shared_session_key(token, user) }
