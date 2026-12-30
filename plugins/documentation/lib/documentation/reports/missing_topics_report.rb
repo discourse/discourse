@@ -120,9 +120,8 @@ module ::Documentation::Reports
         missing_topic_ids = existing_topic_ids - indexed_topic_ids - [index_topic_id]
 
         data +=
-          Topic
-            .secured(@report.guardian)
-            .where(id: missing_topic_ids, visible: true)
+          (@report.guardian || Guardian.new)
+            .visible_topic_scope(Topic.where(id: missing_topic_ids, visible: true))
             .pluck(:id, :title)
             .map do |id, title|
               {

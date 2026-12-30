@@ -224,13 +224,13 @@ RSpec.describe ::Documentation::Reports::MissingTopicsReport do
       )
     end
 
-    it "omits topics from subcategories the viewer cannot see" do
+    it "omits topics that are not public when there is no viewer" do
       documentation_subcategory.set_permissions(admins: :full)
       documentation_subcategory.save!
 
       generated_report =
         report(
-          guardian: moderator.guardian,
+          guardian: nil,
           filters: {
             doc_category: documentation_category.id,
             include_topic_from_subcategories: true,
