@@ -508,6 +508,28 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     );
   });
 
+  test("scrollIntoView keeps the link clear of what covers the end of the list", async function (assert) {
+    await render(
+      <template>
+        <div
+          class="scroller"
+          style="position: relative; height: 100px; overflow-y: auto; scroll-padding-bottom: 40px"
+        >
+          <div style="height: 65px"></div>
+          <SectionLink
+            style="display: block; height: 30px"
+            @href="/test"
+            @linkName="test"
+            @scrollIntoView={{true}}
+          />
+          <div style="height: 200px"></div>
+        </div>
+      </template>
+    );
+
+    assert.true(find(".scroller").scrollTop > 0);
+  });
+
   test("scrollIntoView measures against the scrolling ancestor, not the window", async function (assert) {
     // A scroller shorter than the window, with the link pushed below its
     // visible area but still well inside the viewport.
