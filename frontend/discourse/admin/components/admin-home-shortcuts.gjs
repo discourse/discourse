@@ -2,42 +2,59 @@ import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import StartBackupModal from "discourse/admin/components/modal/start-backup";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import getURL from "discourse/lib/get-url";
 import { showCreateInviteModal } from "discourse/lib/invite-modal";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
+const FAVORITES_LIMIT = 3;
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
 const TABS = {
   whats_new: { item: "updates", tab: "what-s-new", icon: "gift" },
   upcoming_changes: { item: "updates", tab: "upcoming-changes", icon: "flask" },
-  rate_limits: { item: "rate-limits", tab: "settings", icon: "rocket" },
-  summaries: { item: "summaries", tab: "settings", icon: "list-ul" },
 };
 
-// The admin URLs Home's shortcuts open for this staff member.
-export function homeShortcutUrls(user) {
-  return Object.values(TABS)
+// The page hosting adds, or its feature's once that has tabs; sites Discourse
+// doesn't host have neither.
+const ACCOUNT_URL = "/admin/manage-account";
+// The route of admin URLs that no page has.
+const NO_PAGE = "adminRetired";
+
+function accountUrl(user, router) {
+  if (!user.admin) {
+    return;
+  }
+  if (router.recognize(getURL(ACCOUNT_URL)).name !== NO_PAGE) {
+    return ACCOUNT_URL;
+  }
+  const item = findAdminIaFeature("manage-account", user)?.item;
+  return item?.tabs?.length
+    ? `/admin/features/manage-account/${item.tabs[0].id}`
+    : undefined;
+}
+
+// The admin URLs Home's own shortcuts open for this staff member.
+export function homeShortcutUrls(user, router) {
+  const tabs = Object.values(TABS)
     .filter(({ item, tab }) =>
       findAdminIaFeature(item, user)?.item.tabs?.some(({ id }) => id === tab)
     )
     .map(({ item, tab }) => `/admin/features/${item}/${tab}`);
+  return [accountUrl(user, router), ...tabs].filter(Boolean);
 }
 
-// Spike: the row of pills under Home's search. Which ones is still open (PM
-// post 409); each shows only to those who can use it.
+// Spike: the row of pills under Home's search (PM post 412): Home's own, each
+// only for those who can use it, then the first favorites.
 export default class AdminHomeShortcuts extends Component {
-  @service adminBackups;
+  @service adminFeaturesFavorites;
   @service currentUser;
-  @service modal;
   @service router;
-  @service siteSettings;
 
   get shortcuts() {
-    const urls = homeShortcutUrls(this.currentUser);
+    const urls = homeShortcutUrls(this.currentUser, this.router);
+    const account = accountUrl(this.currentUser, this.router);
     const tabs = Object.entries(TABS)
       .map(([id, { item, tab, icon }]) => ({
         id,
@@ -53,12 +70,11 @@ export default class AdminHomeShortcuts extends Component {
         icon: "user-plus",
         action: this.invite,
       },
-      this.siteSettings.enable_backups &&
-        findAdminIaFeature("backups", this.currentUser) && {
-          id: "backup",
-          icon: "box-archive",
-          action: this.backUp,
-        },
+      account && {
+        id: "manage_account",
+        icon: "id-card",
+        href: getURL(account),
+      },
       ...tabs,
       this.support,
     ].filter(Boolean);
@@ -75,22 +91,17 @@ export default class AdminHomeShortcuts extends Component {
     };
   }
 
+  // One that's already a pill isn't repeated.
+  get favorites() {
+    const urls = homeShortcutUrls(this.currentUser, this.router);
+    return this.adminFeaturesFavorites.pages
+      .filter(({ url }) => !urls.includes(url))
+      .slice(0, FAVORITES_LIMIT);
+  }
+
   @action
   invite() {
     showCreateInviteModal(this, { model: { invites: [] } });
-  }
-
-  // The backup's progress is on Backups' Logs tab.
-  @action
-  backUp() {
-    this.modal.show(StartBackupModal, {
-      model: {
-        startBackup: (withUploads) => {
-          this.router.transitionTo("/admin/features/backups/logs");
-          return this.adminBackups.startBackup(withUploads);
-        },
-      },
-    });
   }
 
   <template>
@@ -108,6 +119,17 @@ export default class AdminHomeShortcuts extends Component {
             @translatedLabel={{i18n
               (concat "admin.new_navigation.home.shortcuts." shortcut.id)
             }}
+          />
+        </li>
+      {{/each}}
+      {{#each this.favorites key="url" as |page|}}
+        <li>
+          <DButton
+            class="btn-default btn-small admin-home__shortcut --favorite"
+            title={{page.title}}
+            @href={{getURL page.url}}
+            @icon={{page.icon}}
+            @translatedLabel={{page.title}}
           />
         </li>
       {{/each}}

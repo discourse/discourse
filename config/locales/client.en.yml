@@ -8590,7 +8590,7 @@ en:
           remove: "Remove from Favorites"
         home:
           title: "Home"
-          favorites: "Favorites"
+          attention: "Requires your attention"
           recent: "Recent visits"
           show_all: "Show all"
           more_problems:
@@ -8600,11 +8600,9 @@ en:
           view_all: "View all"
           shortcuts:
             invite: "Invite people"
-            backup: "Back up now"
+            manage_account: "Manage account"
             whats_new: "What's new"
             upcoming_changes: "Upcoming changes"
-            rate_limits: "Rate limits"
-            summaries: "Summaries"
             support: "Get support"
         recent_activity:
           title: "Recent activity"

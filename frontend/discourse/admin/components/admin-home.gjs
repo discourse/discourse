@@ -14,7 +14,6 @@ import DShortcut from "discourse/ui-kit/d-shortcut";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-const FAVORITES_LIMIT = 3;
 const PROBLEMS_LIMIT = 3;
 
 // Problems are written as HTML, with links; a line is one link of its own.
@@ -39,9 +38,8 @@ function splitTitle(title) {
     : { feature: title.slice(0, end), rest: title.slice(end) };
 }
 
-// Spike: the admin Home: search, shortcuts, the first favorites beside the
-// problems that need attention and the latest visits, then the dashboard (PM
-// post 409).
+// Spike: the admin Home: search, shortcuts, the problems that need attention
+// beside the latest visits, then the dashboard (PM posts 409 and 412).
 export default class AdminHome extends Component {
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
@@ -62,17 +60,13 @@ export default class AdminHome extends Component {
     this.loadPages();
   }
 
-  get favorites() {
-    return this.adminFeaturesFavorites.pages.slice(0, FAVORITES_LIMIT);
-  }
-
   @cached
   get recent() {
     return recentOnHome({
       user: this.currentUser,
       visits: this.adminFeaturesHistory.visits,
       favorites: this.adminFeaturesFavorites,
-      linked: homeShortcutUrls(this.currentUser),
+      linked: homeShortcutUrls(this.currentUser, this.router),
       router: this.router,
     });
   }
@@ -136,34 +130,11 @@ export default class AdminHome extends Component {
 
       {{#if this.pagesLoaded}}
         <div class="admin-home__pages">
-          {{#if this.favorites.length}}
-            <section class="admin-home__group" data-group="favorites">
+          {{#if this.problems.length}}
+            <section class="admin-home__group" data-group="attention">
               <h2 class="admin-home__group-title">{{i18n
-                  "admin.new_navigation.home.favorites"
+                  "admin.new_navigation.home.attention"
                 }}</h2>
-              <ul class="admin-home__favorites">
-                {{#each this.favorites key="url" as |page|}}
-                  <li>
-                    <a class="admin-home__favorite" href={{getURL page.url}}>
-                      {{dIcon page.icon}}
-                      <PageTitle @title={{page.title}} />
-                    </a>
-                  </li>
-                {{/each}}
-              </ul>
-            </section>
-          {{/if}}
-
-          {{#if (or this.problems.length this.recent.length)}}
-            <section class="admin-home__group" data-group="recent">
-              <div class="admin-home__group-header">
-                <h2 class="admin-home__group-title">{{i18n
-                    "admin.new_navigation.home.recent"
-                  }}</h2>
-                <a href={{this.recentUrl}}>{{i18n
-                    "admin.new_navigation.home.show_all"
-                  }}</a>
-              </div>
               <ul class="admin-home__lines">
                 {{#each this.problems key="id" as |problem|}}
                   <li>
@@ -191,6 +162,21 @@ export default class AdminHome extends Component {
                       }}</a>
                   </li>
                 {{/if}}
+              </ul>
+            </section>
+          {{/if}}
+
+          {{#if this.recent.length}}
+            <section class="admin-home__group" data-group="recent">
+              <div class="admin-home__group-header">
+                <h2 class="admin-home__group-title">{{i18n
+                    "admin.new_navigation.home.recent"
+                  }}</h2>
+                <a href={{this.recentUrl}}>{{i18n
+                    "admin.new_navigation.home.show_all"
+                  }}</a>
+              </div>
+              <ul class="admin-home__lines">
                 {{#each this.recent key="url" as |page|}}
                   <li>
                     <a class="admin-home__line --page" href={{getURL page.url}}>

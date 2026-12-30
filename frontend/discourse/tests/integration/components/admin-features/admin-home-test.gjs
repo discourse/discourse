@@ -1,7 +1,6 @@
 import { click, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
-import StartBackupModal from "discourse/admin/components/modal/start-backup";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import CreateInvite from "discourse/components/modal/create-invite";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
@@ -22,8 +21,21 @@ const hrefs = (selector) =>
   [...document.querySelectorAll(selector)].map((el) => el.getAttribute("href"));
 
 const VISITS = "[data-group='recent'] .--page";
-const FAVORITES = "[data-group='favorites'] a";
-const PROBLEMS = "[data-group='recent'] .--problem";
+const PROBLEMS = "[data-group='attention'] .--problem";
+const PILLS = ".admin-home__shortcut";
+const FAVORITES = `${PILLS}.--favorite`;
+
+const shortcuts = () =>
+  [...document.querySelectorAll("[data-shortcut]")].map(
+    (el) => el.dataset.shortcut
+  );
+
+const giveManageAccountTabs = () =>
+  addAdminFeatureTab({
+    section: "site",
+    item: "manage-account",
+    tab: { id: "billing", name: "Billing", settings: ["title"] },
+  });
 
 const problem = (id, priority = "low") => ({
   id,
@@ -67,8 +79,8 @@ module("Integration | Component | AdminHome", function (hooks) {
     pretender.get("/admin/dashboard.json", () => dashboard());
   });
 
-  test("shows search, shortcuts, favorites, recent visits and the dashboard in order", async function (assert) {
-    stubFavorites(["/admin/features/logo/logo"]);
+  test("shows search, shortcuts, problems, recent visits and the dashboard in order", async function (assert) {
+    pretender.get("/admin/dashboard.json", () => dashboard([problem(1)]));
     stubVisits(["/admin/features/fonts/fonts"]);
 
     await render(<template><AdminHome /></template>);
@@ -76,7 +88,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     const blocks = [
       ".admin-home__search",
       ".admin-home__shortcuts",
-      "[data-group='favorites']",
+      "[data-group='attention']",
       "[data-group='recent']",
       ".admin-home__dashboard",
     ];
@@ -99,12 +111,23 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.dom(".admin-home__search").hasAttribute("aria-keyshortcuts");
   });
 
-  test("shows the first three favorites", async function (assert) {
-    stubFavorites(["/admin/a", "/admin/b", "/admin/c", "/admin/d"]);
+  test("the first three favorites that aren't pills yet end the shortcuts", async function (assert) {
+    stubFavorites([
+      "/admin/a",
+      "/admin/features/updates/what-s-new",
+      "/admin/b",
+      "/admin/c",
+      "/admin/d",
+    ]);
 
     await render(<template><AdminHome /></template>);
 
     assert.deepEqual(hrefs(FAVORITES), ["/admin/a", "/admin/b", "/admin/c"]);
+    assert.deepEqual(
+      hrefs(PILLS).slice(-4),
+      ["https://meta.discourse.org", "/admin/a", "/admin/b", "/admin/c"],
+      "after Get support"
+    );
   });
 
   test("shows the three latest visits", async function (assert) {
@@ -201,8 +224,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.dom(".admin-home__dashboard").isVisible();
   });
 
-  test("problems lead the recent visits, the important ones first, as plain text", async function (assert) {
-    stubVisits(["/admin/features/fonts/fonts"]);
+  test("lists the problems that need attention, the important ones first, as plain text", async function (assert) {
     pretender.post("/admin/dashboard/problems.json", () => {
       assert.step("runs the checks");
       return response({ problems: [] });
@@ -230,14 +252,13 @@ module("Integration | Component | AdminHome", function (hooks) {
     ]);
     assert.dom(PROBLEMS).hasClass("--high");
     assert
-      .dom("[data-group='recent'] .--more")
+      .dom("[data-group='attention'] .--more")
       .hasText(i18n("admin.new_navigation.home.more_problems", { count: 2 }));
     assert.true(
       hrefs(`${PROBLEMS}, .--more`).every(
         (href) => href === "/admin/features/problem-checks/problems"
       )
     );
-    assert.dom("[data-group='recent'] li:last-child .--page").exists();
     assert.verifySteps(
       ["dashboard"],
       "one request, without running the checks"
@@ -245,7 +266,7 @@ module("Integration | Component | AdminHome", function (hooks) {
   });
 
   test("everything under the shortcuts waits, so nothing moves", async function (assert) {
-    stubFavorites(["/admin/features/logo/logo"]);
+    stubVisits(["/admin/features/fonts/fonts"]);
     let send;
     pretender.get(
       "/admin/dashboard.json",
@@ -260,39 +281,61 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     send();
     await settled();
-    assert.dom("[data-group='favorites']").exists();
+    assert.dom("[data-group='recent']").exists();
     assert.dom(".admin-home__dashboard").isVisible();
   });
 
-  test("shows the pages when the dashboard can't load", async function (assert) {
-    stubFavorites(["/admin/features/logo/logo"]);
+  test("shows the visits when the dashboard can't load", async function (assert) {
+    stubVisits(["/admin/features/fonts/fonts"]);
     pretender.get("/admin/dashboard.json", () => response(500, {}));
 
     await render(<template><AdminHome /></template>);
 
-    assert.dom("[data-group='favorites']").exists();
+    assert.dom("[data-group='recent']").exists();
     assert.dom(".admin-home__dashboard .db-main__error").exists();
   });
 
-  test("Invite and Back up now open their dialogs", async function (assert) {
-    this.siteSettings.enable_backups = true;
+  test("Invite people opens its dialog", async function (assert) {
     const shown = [];
     this.owner.lookup("service:modal").show = (component) =>
       shown.push(component);
 
     await render(<template><AdminHome /></template>);
     await click("[data-shortcut='invite']");
-    await click("[data-shortcut='backup']");
 
-    assert.deepEqual(shown, [CreateInvite, StartBackupModal]);
+    assert.deepEqual(shown, [CreateInvite]);
   });
 
-  test("Back up now is left out while backups are off", async function (assert) {
-    this.siteSettings.enable_backups = false;
+  test("Manage account comes after Invite people, only where hosting provides it", async function (assert) {
+    await render(<template><AdminHome /></template>);
+    assert.deepEqual(shortcuts(), [
+      "invite",
+      "whats_new",
+      "upcoming_changes",
+      "support",
+    ]);
+
+    giveManageAccountTabs();
+    await render(<template><AdminHome /></template>);
+    assert.deepEqual(shortcuts().slice(0, 2), ["invite", "manage_account"]);
+    assert
+      .dom("[data-shortcut='manage_account']")
+      .hasAttribute("href", "/admin/features/manage-account/billing");
+  });
+
+  test("Manage account opens hosting's own page where there is one", async function (assert) {
+    const router = this.owner.lookup("service:router");
+    const recognize = router.recognize.bind(router);
+    router.recognize = (url) =>
+      url === "/admin/manage-account"
+        ? { name: "adminManageAccount" }
+        : recognize(url);
 
     await render(<template><AdminHome /></template>);
 
-    assert.dom("[data-shortcut='backup']").doesNotExist();
+    assert
+      .dom("[data-shortcut='manage_account']")
+      .hasAttribute("href", "/admin/manage-account");
   });
 
   test("Support opens Meta in a new tab, or the Support feature once it has tabs", async function (assert) {
@@ -318,7 +361,7 @@ module("Integration | Component | AdminHome", function (hooks) {
   test("moderators get only what they can open", async function (assert) {
     asModerator(this.owner);
     this.owner.lookup("service:current-user").can_invite_to_forum = false;
-    this.siteSettings.enable_backups = true;
+    giveManageAccountTabs();
     stubVisits(
       ["users/all-users", "users/all-users/1/sam", "tags/tags"].map(
         (page) => `/admin/features/${page}`
@@ -332,12 +375,7 @@ module("Integration | Component | AdminHome", function (hooks) {
       ["/admin/features/users/all-users/1/sam"],
       "not a page only admins can open, nor one their sidebar links to"
     );
-    assert.deepEqual(
-      [...document.querySelectorAll("[data-shortcut]")].map(
-        (el) => el.dataset.shortcut
-      ),
-      ["whats_new", "support"]
-    );
+    assert.deepEqual(shortcuts(), ["whats_new", "support"]);
     assert.dom(".admin-home__dashboard .db-configure-trigger").doesNotExist();
   });
 });

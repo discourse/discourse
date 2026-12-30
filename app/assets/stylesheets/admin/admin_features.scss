@@ -279,7 +279,6 @@
   }
 
   &__shortcuts,
-  &__favorites,
   &__lines {
     margin: 0;
     list-style: none;
@@ -300,6 +299,11 @@
       color: var(--tertiary);
     }
 
+    .d-button-label {
+      @include ellipsis;
+      max-width: 16rem;
+    }
+
     &:hover {
       background: var(--primary-very-low);
       color: var(--primary);
@@ -316,11 +320,8 @@
 
   &__group {
     min-width: 0;
-    flex: 1 1 14rem;
-
-    &[data-group="recent"] {
-      flex: 2 1 26rem;
-    }
+    flex: 1 1 18rem;
+    container-type: inline-size;
   }
 
   &__group-header {
@@ -341,18 +342,12 @@
     color: var(--primary-high);
   }
 
-  &__favorites {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  &__favorite,
   &__line {
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: 2.5rem;
+    min-height: 3rem;
     box-sizing: border-box;
     padding: var(--space-1) var(--space-3);
     font-size: var(--font-down-1);
@@ -369,23 +364,14 @@
     }
   }
 
-  &__favorite {
-    border: 1px solid var(--content-border-color);
-    border-radius: var(--d-border-radius);
-
-    &:hover {
-      border-color: var(--tertiary);
-    }
-  }
-
-  // The visits' titles, descriptions and ages line up; a title gets its room
-  // before a description does.
+  // The visits' titles, descriptions and ages line up; there are descriptions
+  // where a title leaves enough room for one.
   &__lines {
     display: grid;
-    grid-template-columns: fit-content(60%) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
 
-    @include viewport.until(md) {
-      grid-template-columns: minmax(0, 1fr) auto;
+    @container (width >= 36rem) {
+      grid-template-columns: fit-content(60%) minmax(0, 1fr) auto;
     }
 
     > li {
@@ -400,10 +386,6 @@
   }
 
   &__line {
-    // As tall as a favorite with the space after it, so the rows line up.
-    min-height: calc(2.5rem + var(--space-2));
-    grid-column: 1 / -1;
-
     &.--page {
       display: grid;
       grid-template-columns: subgrid;
@@ -427,17 +409,21 @@
   }
 
   &__page-title,
-  &__page-description,
-  &__problem {
+  &__page-description {
     @include ellipsis;
     min-width: 0;
   }
 
+  &__problem {
+    @include line-clamp(2);
+  }
+
   &__page-description {
+    display: none;
     color: var(--primary-medium);
 
-    @include viewport.until(md) {
-      display: none;
+    @container (width >= 36rem) {
+      display: block;
     }
   }
 
