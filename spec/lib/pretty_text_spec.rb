@@ -2637,6 +2637,17 @@ HTML
     expect(PrettyText.cook("<p class='hi'>hi</p>")).to eq "<p>hi</p>"
   end
 
+  it "processes elements at the top level of the HTML" do
+    user = Fabricate(:user)
+
+    expect(PrettyText.cleanup("<span class='mention'>@#{user.username}</span>")).to eq(
+      %(<a class="mention" href="/u/#{user.username_lower}">@#{user.username}</a>),
+    )
+    expect(PrettyText.cleanup("<a href='https://example.com'>link</a>")).to eq(
+      '<a href="https://example.com" rel="noopener nofollow ugc">link</a>',
+    )
+  end
+
   it "strips script elements" do
     expect(PrettyText.cook("<script>alert(42)</script>")).to eq ""
     expect(PrettyText.cook("<div><script>alert(42)</script></div>")).to eq "<div></div>"
@@ -2649,6 +2660,14 @@ HTML
     expect(
       PrettyText.cook("<div><script>alert(42)</script></div>", sanitize: false),
     ).to eq "<div></div>"
+  end
+
+  it "strips scripts that only appear on the second parse, for HTML that skipped the sanitizer" do
+    html =
+      "<form><math><mtext></form><form><mglyph><style></math><script>alert(42)</script></style></mglyph></form>"
+
+    expect(PrettyText.cleanup(html)).not_to include("<script")
+    expect(PrettyText.cook(html)).not_to match(/<(script|form)/)
   end
 
   it "allows sanitization to be bypassed" do

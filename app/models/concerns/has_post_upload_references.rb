@@ -47,13 +47,15 @@ module HasPostUploadReferences
 
     selectors =
       fragments.css(
-        "a/@href",
-        "img/@src",
-        "source/@src",
-        "track/@src",
-        "video/@poster",
-        "div/@data-video-src",
-        "div/@data-original-video-src",
+        %w[
+          a/@href
+          img/@src
+          source/@src
+          track/@src
+          video/@poster
+          div/@data-video-src
+          div/@data-original-video-src
+        ].join(", "),
       )
 
     links =

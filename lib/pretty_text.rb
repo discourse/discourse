@@ -791,9 +791,10 @@ module PrettyText
 
     add_mentions(doc, user_id: opts[:user_id]) if SiteSetting.enable_mentions
 
-    scrubber = Loofah::Scrubber.new { |node| node.remove if node.name == "script" }
-    loofah_fragment = Loofah.html5_fragment(doc.to_html)
-    loofah_fragment.scrub!(scrubber).to_html
+    # Parsing changes some markup, so script elements are removed from the reparsed document.
+    doc = Nokogiri::HTML5.fragment(doc.serialize)
+    doc.css("script").remove
+    doc.serialize
   end
 
   private
