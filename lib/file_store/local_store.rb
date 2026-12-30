@@ -33,6 +33,10 @@ module FileStore
       "#{Discourse.asset_host}#{relative_base_url}"
     end
 
+    def url_for_path(path)
+      File.join(relative_base_url, path)
+    end
+
     def relative_base_url
       File.join(Discourse.base_path, upload_path)
     end

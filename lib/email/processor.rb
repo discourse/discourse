@@ -102,8 +102,12 @@ module Email
           :email_reject_reply_to_digest
         when Email::Receiver::TooManyRecipientsError
           :email_reject_too_many_recipients
+<<<<<<< refs/backport/target
         when Email::Receiver::MaxMimeDepthExceededError, Email::Receiver::MaxMimePartsExceededError,
              Email::Receiver::MaxRecipientsExceededError
+=======
+        when Email::Receiver::MaxMimeDepthExceededError, Email::Receiver::MaxMimePartsExceededError
+>>>>>>> refs/backport/source
           # the structure is too deeply nested or too wide to process, don't bounce back
           return nil
         else

@@ -67,6 +67,15 @@ class S3Helper
     s3_bucket_name.downcase.split("/", 2)
   end
 
+  def self.path_in_folder(path, folder:)
+    if folder && !path.starts_with?(folder) &&
+         !path.starts_with?(File.join(FileStore::BaseStore::TEMPORARY_UPLOAD_PREFIX, folder))
+      return File.join(folder, path)
+    end
+
+    path
+  end
+
   def upload(file, path, options = {})
     path = get_path_for_s3_upload(path)
     obj = s3_bucket.object(path)
@@ -479,14 +488,7 @@ class S3Helper
   end
 
   def get_path_for_s3_upload(path)
-    if @s3_bucket_folder_path && !path.starts_with?(@s3_bucket_folder_path) &&
-         !path.starts_with?(
-           File.join(FileStore::BaseStore::TEMPORARY_UPLOAD_PREFIX, @s3_bucket_folder_path),
-         )
-      return File.join(@s3_bucket_folder_path, path)
-    end
-
-    path
+    self.class.path_in_folder(path, folder: @s3_bucket_folder_path)
   end
 
   def multisite_upload_path
