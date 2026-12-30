@@ -128,6 +128,43 @@ describe DiscourseEvents::Events::Parser do
     expect(events[0][:image]).to eq("upload://6c4fsAgNM6Npo7raNCPqVm2whzz.jpeg")
   end
 
+  if defined?(Live::Room)
+    context "with a room hashtag as the event URL" do
+      fab!(:user)
+      fab!(:room) { Fabricate(:live_room, name: "Watercooler", creator: user, public: false) }
+
+      before { SiteSetting.live_enabled = true }
+
+      def event_url(value, editor: nil)
+        post = build_post(user, <<~RAW)
+          [event start="2026-01-13 11:00" url="#{value}"]
+          [/event]
+        RAW
+        post.last_editor_id = editor.id if editor
+        parser.extract_events(post).first[:url]
+      end
+
+      it "requires the room suffix when a tag has the same name" do
+        set_subfolder "/forum"
+        Fabricate(:tag, name: "watercooler")
+
+        expect(event_url("#watercooler")).to eq("#watercooler")
+        expect(event_url("#Watercooler")).to eq("#Watercooler")
+        expect(event_url("#watercooler::room")).to eq("#{Discourse.base_url}/live/r/watercooler")
+      end
+
+      it "resolves an unambiguous room hashtag" do
+        expect(event_url("#watercooler")).to eq("#{Discourse.base_url}/live/r/watercooler")
+      end
+
+      it "leaves a private room visible only to the original author unresolved on edit" do
+        editor = Fabricate(:user)
+
+        expect(event_url("#watercooler::room", editor: editor)).to eq("#watercooler::room")
+      end
+    end
+  end
+
   it "doesn't escape location" do
     post_event = build_post user, <<~TXT
         [event start="2020" location="Joe & Sons (downtown)"]
