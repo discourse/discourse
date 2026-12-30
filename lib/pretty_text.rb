@@ -374,7 +374,13 @@ module PrettyText
     allowed_pattern = allowed_src_pattern
 
     doc
+<<<<<<< refs/backport/target
       .css("img[src], source[src], source[srcset], track[src], div[data-video-src]")
+=======
+      .css(
+        "img[src], source[src], source[srcset], track[src], video[poster], div[data-video-src], [data-thumbnail-src]",
+      )
+>>>>>>> refs/backport/source
       .each do |el|
         if el["src"] && !el["src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el.delete("src")
@@ -382,6 +388,16 @@ module PrettyText
         if el["data-video-src"] && !el["data-video-src"].match?(allowed_pattern)
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el["data-video-src"]
         end
+<<<<<<< refs/backport/target
+=======
+        if el["data-thumbnail-src"] && !el["data-thumbnail-src"].match?(allowed_pattern)
+          el.delete("data-thumbnail-src")
+        end
+        if el["poster"] && !el["poster"].match?(allowed_pattern)
+          poster = el.delete("poster").to_s
+          el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = poster if safe_media_url?(poster)
+        end
+>>>>>>> refs/backport/source
 
         if el["srcset"]
           srcs = el["srcset"].split(",").map { |e| e.split(" ", 2)[0].presence }
