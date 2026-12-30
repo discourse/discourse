@@ -99,7 +99,16 @@ class Invite < ActiveRecord::Base
   end
 
   def redeemable?
-    !redeemed? && !expired? && !deleted_at? && !destroyed? && link_valid?
+    !redeemed? && !expired? && !deleted_at? && !destroyed? && link_valid? &&
+      !admin_invite_needs_reissue?
+  end
+
+  def admin_invite_needs_reissue?
+    admin_confirmed_at.nil? && admin_invite_improvements_enabled?
+  end
+
+  def admin_invite_improvements_enabled?
+    admin? && invited_by&.upcoming_change_enabled?(:admin_confirm_admin_invite_improvements)
   end
 
   def redeemed_by_user?(redeeming_user)
@@ -178,7 +187,11 @@ class Invite < ActiveRecord::Base
     end
 
     emailed_status =
-      if opts[:skip_email] || invite&.emailed_status == emailed_status_types[:not_required]
+      if opts[:skip_email] ||
+           (
+             !opts[:admin_confirmed_at] &&
+               invite&.emailed_status == emailed_status_types[:not_required]
+           )
         emailed_status_types[:not_required]
       elsif opts[:emailed_status].present?
         opts[:emailed_status]
@@ -188,7 +201,7 @@ class Invite < ActiveRecord::Base
         emailed_status_types[:not_required]
       end
 
-    if invite
+    if invite && !opts[:admin_confirmed_at]
       was_admin = invite.admin?
       invite.update_columns(
         created_at: Time.zone.now,
@@ -199,6 +212,7 @@ class Invite < ActiveRecord::Base
         # ensure_valid_admin_invite / ensure_valid_moderator_invite have to be
         # re-applied here
         admin: !!opts[:admin] && !!invited_by&.admin?,
+        admin_confirmed_at: nil,
         moderator: !!opts[:moderator] && !!invited_by&.staff?,
       )
     else
@@ -209,6 +223,7 @@ class Invite < ActiveRecord::Base
           :domain,
           :moderator,
           :admin,
+          :admin_confirmed_at,
           :custom_message,
           :max_redemptions_allowed,
         )
@@ -218,7 +233,12 @@ class Invite < ActiveRecord::Base
       create_args[:expires_at] = opts[:expires_at] ||
         time_zone.now + SiteSetting.invite_expiry_days.days
 
-      invite = Invite.create!(create_args)
+      invite =
+        Invite.transaction do
+          # A previously shared link must not gain admin privileges when reissued.
+          invite&.trash!(invited_by)
+          Invite.create!(create_args)
+        end
     end
 
     DiscourseEvent.trigger(:admin_invite_created, invite) if invite.admin? && !was_admin
@@ -296,6 +316,24 @@ class Invite < ActiveRecord::Base
           redeeming_user: user,
           email_verified: email_verified,
         ).complete_private_topic_grants
+      end
+  end
+
+  def self.complete_deferred_grants_for_verified_email(user, except_invite: nil)
+    complete_private_topic_grants_for(user, email_verified: true, except_invite:)
+    return unless UpcomingChanges.enabled?(:admin_confirm_admin_invite_improvements)
+
+    records = InvitedUser.where(user:, admin_grant_pending_email: Email.downcase(user.email))
+    records = records.where.not(invite_id: except_invite.id) if except_invite
+    records
+      .includes(:invite)
+      .find_each do |record|
+        InviteRedeemer.new(
+          invite: record.invite,
+          email: record.admin_grant_pending_email,
+          redeeming_user: user,
+          email_verified: true,
+        ).complete_admin_grant(record)
       end
   end
 
@@ -381,16 +419,30 @@ class Invite < ActiveRecord::Base
       invited_users.where(private_topic_grants_pending: true).update_all(
         private_topic_grants_pending: false,
       )
+      if admin_confirmed_at
+        invited_users
+          .where.not(admin_grant_pending_email: nil)
+          .update_all(admin_grant_pending_email: nil)
+      end
       topic_invites.where.not(deferred_recipient_id: nil).update_all(deferred_recipient_id: nil)
     end
     self
   end
 
   def resend_invite
+    if admin_invite_improvements_enabled?
+      return false if !redeemable?
+
+      # Resending an authorized invite keeps the original expiration and recipient.
+      Jobs.enqueue(:invite_email, invite_id: id)
+      return true
+    end
+
     update_columns(
       updated_at: Time.zone.now,
       invalidated_at: nil,
       expires_at: SiteSetting.invite_expiry_days.days.from_now,
+      admin_confirmed_at: nil,
     )
     Jobs.enqueue(:invite_email, invite_id: id)
   end
@@ -488,6 +540,7 @@ end
 #
 #  id                      :integer          not null, primary key
 #  admin                   :boolean          default(FALSE), not null
+#  admin_confirmed_at      :datetime
 #  custom_message          :text
 #  deleted_at              :datetime
 #  description             :string(100)

@@ -110,6 +110,19 @@ class InviteRedeemer
     end
   end
 
+  def complete_admin_grant(record)
+    invite.with_lock do
+      return if invite.expired? || invite.deleted_at? || !invite.link_valid?
+      return if !invite.admin_invite_improvements_enabled?
+
+      record.reload
+      return if record.admin_grant_pending_email != email || !email_ownership_verified?
+
+      grant_preconfirmed_admin
+      record.update!(admin_grant_pending_email: nil)
+    end
+  end
+
   # The email must be present in some form since many of the methods
   # for processing + redemption rely on it. If it's still nil after
   # these checks then we have hit an edge case and should not proceed!
@@ -219,8 +232,8 @@ class InviteRedeemer
         user.custom_fields = fields
       end
 
-      if (invite.moderator? && invite.invited_by.staff?) ||
-           InviteRedeemer.admin_invite_grantable?(invite)
+      if !invite.admin_invite_improvements_enabled? &&
+           ((invite.moderator? && invite.invited_by.staff?) || admin_invite_grantable?(invite))
         user.moderator = true
       end
 
@@ -332,7 +345,7 @@ class InviteRedeemer
     send_welcome_message
     notify_invitee
     grant_moderator_from_invite
-    create_admin_grant_confirmation
+    process_admin_grant
   end
 
   # Moderator invites grant moderator on redemption. Users created from the
@@ -340,26 +353,45 @@ class InviteRedeemer
   # existing users redeeming the invite.
   def grant_moderator_from_invite
     return if !invite.moderator? || !invite.invited_by&.staff?
-    # The API can set both admin and moderator on one invite. Those are granted
-    # and logged in create_admin_grant_confirmation, so skip them here to avoid
-    # logging the same grant twice.
+    # An invite can request both roles. Process that combination with the admin grant.
     return if InviteRedeemer.admin_invite_grantable?(invite)
 
     invited_user.grant_moderation! if !invited_user.moderator?
     StaffActionLogger.new(invite.invited_by).log_grant_moderation(invited_user)
   end
 
-  # Admin invites grant moderator right away; full admin requires the inviter
-  # to confirm via the same email confirmation used when granting admin from
-  # the admin user page.
-  def create_admin_grant_confirmation
+  def process_admin_grant
     return if !InviteRedeemer.admin_invite_grantable?(invite)
+
+    if invite.admin_invite_improvements_enabled?
+      if email_ownership_verified?
+        grant_preconfirmed_admin
+      else
+        @invited_user_record.update!(admin_grant_pending_email: Email.downcase(email.strip))
+      end
+      return
+    end
 
     invited_user.grant_moderation! if !invited_user.moderator?
     StaffActionLogger.new(invite.invited_by).log_grant_moderation(invited_user)
 
     if invite.invited_by.guardian.can_grant_admin?(invited_user)
       AdminConfirmation.new(invited_user, invite.invited_by).create_confirmation
+    end
+  end
+
+  def grant_preconfirmed_admin
+    return if !invite.admin_confirmed_at
+
+    inviter = User.find_by(id: invite.invited_by_id)
+    return if !inviter&.guardian&.can_grant_admin?(invited_user)
+
+    logger = StaffActionLogger.new(inviter)
+    invited_user.grant_admin!
+    logger.log_grant_admin(invited_user)
+    if invite.moderator? && !invited_user.moderator?
+      invited_user.grant_moderation!
+      logger.log_grant_moderation(invited_user)
     end
   end
 

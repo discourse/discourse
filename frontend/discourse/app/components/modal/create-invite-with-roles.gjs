@@ -2,16 +2,21 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
+import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
 import DSegmentedControl from "discourse/components/d-segmented-control";
+import ConfirmSession, {
+  hasConfirmSessionMethod,
+} from "discourse/components/dialog-messages/confirm-session";
 import Form from "discourse/components/form";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { extractError } from "discourse/lib/ajax-error";
 import { INVITE_DESCRIPTION_MAX_LENGTH } from "discourse/lib/constants";
 import { shortDate } from "discourse/lib/formatter";
+import getURL from "discourse/lib/get-url";
 import { canNativeShare, nativeShare } from "discourse/lib/pwa-utils";
 import { sanitize } from "discourse/lib/text";
 import { FORMAT as DATE_INPUT_FORMAT } from "discourse/lib/time-shortcut";
@@ -20,6 +25,7 @@ import {
   emailValid,
   hostnameValid,
 } from "discourse/lib/utilities";
+import { isWebauthnSupported } from "discourse/lib/webauthn";
 import Invite from "discourse/models/invite";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import TopicChooser from "discourse/select-kit/components/topic-chooser";
@@ -36,9 +42,13 @@ const FORM = "form";
 const SUMMARY = "summary";
 const EMAIL_SENT = "email-sent";
 
+export const ADMIN_INVITE_DRAFT_KEY = "admin-invite-draft";
+
 export default class CreateInviteWithRoles extends Component {
   @service appEvents;
   @service currentUser;
+  @service dialog;
+  @service sessionStore;
   @service site;
   @service siteSettings;
 
@@ -79,6 +89,15 @@ export default class CreateInviteWithRoles extends Component {
     }
 
     this.initialStaffRole = this.staffRole;
+
+    if (this.model.adminInviteDraft) {
+      this.delivery = this.model.adminInviteDraft.delivery;
+      next(() => {
+        if (!this.isDestroying) {
+          this.save(this.model.adminInviteDraft.data, SUMMARY);
+        }
+      });
+    }
   }
 
   get allowEmailInvites() {
@@ -222,6 +241,10 @@ export default class CreateInviteWithRoles extends Component {
 
   @cached
   get adminFormData() {
+    if (this.model.adminInviteDraft) {
+      return this.model.adminInviteDraft.form;
+    }
+
     const data = {
       email: this.invite.email ?? "",
       domain: this.invite.domain ?? "",
@@ -335,6 +358,18 @@ export default class CreateInviteWithRoles extends Component {
     return !this.inviteCreated && !this.isEmailDelivery;
   }
 
+  get isManualAdminLinkCreation() {
+    return this.isLinkCreation && this.isAdminInviteConfirmationEnabled;
+  }
+
+  get isAdminInviteConfirmationEnabled() {
+    return (
+      this.isAdminInvite &&
+      !this.isModeratorInvite &&
+      this.siteSettings.admin_confirm_admin_invite_improvements
+    );
+  }
+
   get emailFieldLabel() {
     return this.isAdminInvite
       ? i18n("user.invited.invite_roles.admin_email_label")
@@ -351,12 +386,32 @@ export default class CreateInviteWithRoles extends Component {
       .format(DATE_INPUT_FORMAT);
   }
 
-  async save(data, nextScreen) {
+  async save(data, nextScreen, form) {
+    if (this.saving) {
+      return;
+    }
+
     this.saving = true;
     this.flashText = null;
 
     try {
-      await this.invite.save(data);
+      try {
+        await this.invite.save(data);
+      } catch (error) {
+        const challenge = error?.jqXHR?.responseJSON;
+        if (!form || !challenge?.admin_invite_confirmation) {
+          throw error;
+        }
+
+        const confirmedData = {
+          ...data,
+          admin_invite_confirmation: challenge.admin_invite_confirmation,
+        };
+        if (!(await this.#confirmAdminInvite(challenge, confirmedData, form))) {
+          return;
+        }
+        await this.invite.save(confirmedData);
+      }
 
       const invites = this.model?.invites;
       if (invites && !invites.some((i) => i.id === this.invite.id)) {
@@ -443,7 +498,7 @@ export default class CreateInviteWithRoles extends Component {
       submitData.skip_email = true;
     }
 
-    await this.save(submitData, SUMMARY);
+    await this.save(submitData, SUMMARY, data);
   }
 
   @action
@@ -477,7 +532,7 @@ export default class CreateInviteWithRoles extends Component {
   async submitForm() {
     this.linkAutoCopied = false;
 
-    if (this.isLinkCreation) {
+    if (this.isLinkCreation && !this.isManualAdminLinkCreation) {
       // save and copy in one user gesture so the browser allows the
       // clipboard write after the network round-trip
       try {
@@ -534,6 +589,60 @@ export default class CreateInviteWithRoles extends Component {
     } else {
       this.args.closeModal();
     }
+  }
+
+  #confirmAdminInvite(challenge, data, form) {
+    const methods = {
+      ...challenge.methods,
+      passkey: challenge.methods.passkey && isWebauthnSupported(),
+    };
+    if (!hasConfirmSessionMethod(methods)) {
+      this.flashText = i18n(
+        "user.invited.invite_roles.admin_confirmation_unavailable"
+      );
+      this.flashClass = "error";
+      return false;
+    }
+
+    const origin = getURL(
+      `/new-invite?admin_invite_confirmation=${challenge.admin_invite_confirmation}`
+    );
+    return new Promise((resolve) => {
+      this.dialog.dialog({
+        title: i18n("user.confirm_access.title"),
+        type: "notice",
+        bodyComponent: ConfirmSession,
+        bodyComponentModel: {
+          methods,
+          origin,
+          finePrint: i18n(
+            "user.invited.invite_roles.admin_confirmation_fine_print"
+          ),
+          willRedirect: () =>
+            this.sessionStore.setObject({
+              key: ADMIN_INVITE_DRAFT_KEY,
+              value: {
+                userId: this.currentUser.id,
+                data,
+                form,
+                delivery: this.delivery,
+                invite: this.invite.getProperties(
+                  "id",
+                  "email",
+                  "domain",
+                  "description",
+                  "custom_message",
+                  "expires_at",
+                  "grants_admin",
+                  "grants_moderator"
+                ),
+              },
+            }),
+        },
+        didConfirm: () => resolve(!this.isDestroying),
+        didCancel: () => resolve(false),
+      });
+    });
   }
 
   <template>
@@ -969,6 +1078,7 @@ export default class CreateInviteWithRoles extends Component {
 
             <div class="create-invite-with-roles-modal__link-share">
               <ShareOrCopyInviteLink
+                @copyOnly={{this.isAdminInviteConfirmationEnabled}}
                 @invite={{this.invite}}
                 @isCopied={{this.linkAutoCopied}}
               />
@@ -1003,7 +1113,11 @@ export default class CreateInviteWithRoles extends Component {
             @icon={{if
               this.inviteCreated
               "check"
-              (if this.isEmailDelivery "paper-plane" "copy")
+              (if
+                this.isEmailDelivery
+                "paper-plane"
+                (if this.isManualAdminLinkCreation "link" "copy")
+              )
             }}
             @translatedLabel={{if
               this.inviteCreated
@@ -1011,7 +1125,11 @@ export default class CreateInviteWithRoles extends Component {
               (if
                 this.isEmailDelivery
                 (i18n "user.invited.invite_roles.create_and_send")
-                (i18n "user.invited.invite_roles.create_and_copy")
+                (if
+                  this.isManualAdminLinkCreation
+                  (i18n "user.invited.invite_roles.create_admin_link")
+                  (i18n "user.invited.invite_roles.create_and_copy")
+                )
               )
             }}
           />
@@ -1094,6 +1212,10 @@ const ExpiryField = <template>
 class ShareOrCopyInviteLink extends Component {
   @service capabilities;
 
+  get canShare() {
+    return !this.args.copyOnly && canNativeShare(this.capabilities);
+  }
+
   @action
   async nativeShare() {
     await nativeShare(this.capabilities, { url: this.args.invite.link });
@@ -1107,7 +1229,7 @@ class ShareOrCopyInviteLink extends Component {
       type="text"
       value={{@invite.link}}
     />
-    {{#if (canNativeShare this.capabilities)}}
+    {{#if this.canShare}}
       <DButton
         class="btn-primary"
         @action={{this.nativeShare}}

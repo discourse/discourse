@@ -91,7 +91,7 @@ class EmailToken < ActiveRecord::Base
             ],
           )
         # Password reset invalidates the invite after confirmation, so finish grants here.
-        Invite.complete_private_topic_grants_for(user, email_verified: true)
+        Invite.complete_deferred_grants_for_verified_email(user)
       end
 
       user.reload

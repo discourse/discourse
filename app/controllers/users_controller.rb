@@ -1723,7 +1723,11 @@ class UsersController < ApplicationController
       raise Discourse::InvalidAccess
     end
 
-    unless Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: true)
+    unless Auth::SessionConfirmation.mark_confirmed!(
+             request,
+             current_user,
+             origin: payload[:origin],
+           )
       raise Discourse::InvalidAccess
     end
 
@@ -2632,7 +2636,7 @@ class UsersController < ApplicationController
       end
     end
 
-    Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: true)
+    Auth::SessionConfirmation.mark_confirmed!(request, current_user, origin: confirm_session_origin)
   end
 
   def server_session_confirmed?
@@ -2654,9 +2658,7 @@ class UsersController < ApplicationController
   end
 
   def email_code_confirmation_allowed?
-    !SiteSetting.enable_discourse_connect && SiteSetting.enable_local_logins &&
-      SiteSetting.enable_local_logins_via_email && current_user&.active? &&
-      current_user.email_confirmed?
+    Auth::SessionConfirmation.email_code_allowed?(current_user)
   end
 
   def confirm_session_methods(webauthn_supported: true)
@@ -2665,15 +2667,7 @@ class UsersController < ApplicationController
       return { password: false, passkey: false, email_code: false, external_providers: [] }
     end
 
-    local_logins_available = SiteSetting.enable_local_logins
-    {
-      password: local_logins_available && current_user.has_password?,
-      passkey:
-        local_logins_available && webauthn_supported && SiteSetting.enable_passkeys &&
-          current_user.passkey_credential_ids.any?,
-      email_code: email_code_confirmation_allowed?,
-      external_providers: Auth::SessionConfirmation.connected_external_providers(current_user),
-    }
+    Auth::SessionConfirmation.methods_for(current_user, webauthn_supported:)
   end
 
   def any_confirm_session_method?(methods)

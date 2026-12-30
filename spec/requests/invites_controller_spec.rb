@@ -822,6 +822,122 @@ RSpec.describe InvitesController do
       end
     end
 
+    context "with admin invite confirmation enabled" do
+      fab!(:inviter) { Fabricate(:admin, password: "secure-inviter-password") }
+
+      before do
+        freeze_time
+        SiteSetting.admin_confirm_admin_invite_improvements = true
+        SiteSetting.allow_email_invites = true
+        Discourse.stubs(:site_creation_date).returns(14.days.ago)
+        sign_in(inviter)
+      end
+
+      it "requires a fresh confirmation bound to each invite after the trial" do
+        invite_params = { email: "future-admin@example.com", is_admin: "true" }
+
+        post "/u/confirm-session.json", params: { password: "secure-inviter-password" }
+        expect(response.parsed_body["success"]).to eq("OK")
+
+        expect { post "/invites.json", params: invite_params }.not_to change(Invite, :count)
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body.dig("methods", "password")).to eq(true)
+        confirmation = response.parsed_body.fetch("admin_invite_confirmation")
+        params_with_confirmation = invite_params.merge(admin_invite_confirmation: confirmation)
+
+        post "/u/confirm-session.json",
+             params: {
+               password: "incorrect",
+               origin: "/new-invite?admin_invite_confirmation=#{confirmation}",
+             }
+        expect(response.parsed_body["failed"]).to eq("FAILED")
+        post "/invites.json", params: params_with_confirmation
+        expect(response).to have_http_status(:forbidden)
+
+        post "/u/confirm-session.json",
+             params: {
+               password: "secure-inviter-password",
+               origin: "/new-invite?admin_invite_confirmation=#{confirmation}",
+             }
+        expect(response.parsed_body["success"]).to eq("OK")
+
+        post "/invites.json", params: params_with_confirmation.merge(email: "other@example.com")
+        expect(response).to have_http_status(:forbidden)
+
+        expect { post "/invites.json", params: params_with_confirmation }.to change(
+          Invite,
+          :count,
+        ).by(1)
+        expect(response).to have_http_status(:ok)
+        invite = Invite.find(response.parsed_body["id"])
+        expect(invite.admin_confirmed_at).to eq_time(Time.current)
+        expect(job_enqueued?(job: :invite_email, args: { invite_id: invite.id })).to eq(true)
+
+        expect { post "/invites.json", params: params_with_confirmation }.not_to change(
+          Invite,
+          :count,
+        )
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "reuses explicit confirmation for twelve hours during the trial" do
+        Discourse.stubs(:site_creation_date).returns(2.days.ago)
+        post "/u/confirm-session.json", params: { password: "secure-inviter-password" }
+        expect(response.parsed_body["success"]).to eq("OK")
+
+        freeze_time(11.hours.from_now)
+        post "/invites.json", params: { is_admin: "true", skip_email: "true" }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["link"]).to be_present
+
+        freeze_time(1.hour.from_now)
+        expect do
+          post "/invites.json", params: { is_admin: "true", skip_email: "true" }
+        end.not_to change(Invite, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "requires confirmation when the trial ends in the same browser session" do
+        Discourse.stubs(:site_creation_date).returns(14.days.ago + 1.hour)
+        post "/u/confirm-session.json", params: { password: "secure-inviter-password" }
+
+        freeze_time(1.hour.from_now)
+        post "/invites.json", params: { is_admin: "true", skip_email: "true" }
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "requires confirmation again in a new browser session" do
+        Discourse.stubs(:site_creation_date).returns(2.days.ago)
+        post "/u/confirm-session.json", params: { password: "secure-inviter-password" }
+        sign_out
+        sign_in(inviter)
+
+        post "/invites.json", params: { is_admin: "true", skip_email: "true" }
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "creates a distinct link when reissuing an earlier invitation to the same address" do
+        Discourse.stubs(:site_creation_date).returns(2.days.ago)
+        previous = Fabricate(:invite, admin: true, invited_by: inviter, email: "admin@example.com")
+        post "/u/confirm-session.json", params: { password: "secure-inviter-password" }
+
+        post "/invites.json", params: { is_admin: "true", email: previous.email }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["link"]).not_to eq(previous.link)
+        expect(Invite.find_by(id: previous.id)).to be_nil
+      end
+
+      it "still lets admins send member and moderator invites without confirming" do
+        post "/invites.json", params: { is_moderator: "true", skip_email: "true" }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["grants_moderator"]).to eq(true)
+
+        post "/invites.json", params: { skip_email: "true" }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["grants_admin"]).to eq(false)
+      end
+    end
+
     context "with admin invite" do
       before { SiteSetting.enable_invite_modal_with_roles = true }
 
@@ -1310,6 +1426,40 @@ RSpec.describe InvitesController do
 
   describe "#update" do
     fab!(:invite) { Fabricate(:invite, invited_by: admin, email: "test@example.com") }
+
+    it "confirms a new recipient and rotates the admin invite link" do
+      inviter = Fabricate(:admin, password: "secure-inviter-password")
+      admin_invite =
+        Fabricate(
+          :invite,
+          admin: true,
+          invited_by: inviter,
+          admin_confirmed_at: 1.day.ago,
+          email: "old-recipient@example.com",
+        )
+      SiteSetting.admin_confirm_admin_invite_improvements = true
+      Discourse.stubs(:site_creation_date).returns(15.days.ago)
+      sign_in(inviter)
+      invite_path = "/invites/#{admin_invite.id}.json"
+      new_email = "new-recipient@example.com"
+      old_key = admin_invite.invite_key
+
+      put invite_path, params: { email: new_email }
+      expect(response).to have_http_status(:forbidden)
+      expect(admin_invite.reload.email).to eq("old-recipient@example.com")
+      confirmation = response.parsed_body.fetch("admin_invite_confirmation")
+
+      post "/u/confirm-session.json",
+           params: {
+             password: "secure-inviter-password",
+             origin: "/new-invite?admin_invite_confirmation=#{confirmation}",
+           }
+      put invite_path, params: { email: new_email, admin_invite_confirmation: confirmation }
+
+      expect(response).to have_http_status(:ok)
+      expect(admin_invite.reload.email).to eq(new_email)
+      expect(admin_invite.invite_key).not_to eq(old_key)
+    end
 
     it "requires to be logged in" do
       put "/invites/#{invite.id}.json", params: { email: "test2@example.com" }

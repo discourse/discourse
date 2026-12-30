@@ -8145,7 +8145,8 @@ CREATE TABLE public.invited_users (
     redeemed_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    private_topic_grants_pending boolean DEFAULT false NOT NULL
+    private_topic_grants_pending boolean DEFAULT false NOT NULL,
+    admin_grant_pending_email character varying
 );
 
 
@@ -8191,7 +8192,8 @@ CREATE TABLE public.invites (
     email_token character varying,
     domain character varying,
     description character varying(100),
-    admin boolean DEFAULT false NOT NULL
+    admin boolean DEFAULT false NOT NULL,
+    admin_confirmed_at timestamp(6) without time zone
 );
 
 
@@ -27807,6 +27809,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230052811'),
+('20261230052738'),
 ('20261229124847'),
 ('20261222132154'),
 ('20261221082728'),

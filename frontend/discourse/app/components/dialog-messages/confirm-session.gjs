@@ -56,7 +56,6 @@ export default class ConfirmSession extends Component {
   @tracked resetEmailSent = null;
   @tracked sendingEmailCode = false;
 
-  finePrint = i18n("user.confirm_access.fine_print");
   instructions = i18n("user.confirm_access.instructions");
   loggedInAs = i18n("user.confirm_access.logged_in_as");
   password = "";
@@ -80,6 +79,10 @@ export default class ConfirmSession extends Component {
       this.siteSettings.enable_local_logins &&
       this.siteSettings.enable_local_logins_via_email
     );
+  }
+
+  get finePrint() {
+    return this.args.model?.finePrint ?? i18n("user.confirm_access.fine_print");
   }
 
   get canUsePasskeys() {
@@ -240,6 +243,7 @@ export default class ConfirmSession extends Component {
       if (!this.isDestroying) {
         const nonce = e?.jqXHR?.responseJSON?.second_factor_challenge_nonce;
         if (nonce) {
+          this.args.model?.willRedirect?.();
           this.dialog.cancel();
           this.router.transitionTo("second-factor-auth", {
             queryParams: { nonce },
@@ -272,7 +276,7 @@ export default class ConfirmSession extends Component {
 
       const result = await ajax("/u/confirm-session.json", {
         type: "POST",
-        data: { publicKeyCredential },
+        data: { publicKeyCredential, origin: this.args.model?.origin },
       });
 
       if (result.success) {
@@ -288,6 +292,7 @@ export default class ConfirmSession extends Component {
 
   @action
   confirmWithProvider(provider) {
+    this.args.model?.willRedirect?.();
     provider.doLogin({
       confirmSession: true,
       params: {
@@ -435,6 +440,7 @@ export default class ConfirmSession extends Component {
         type: "POST",
         data: {
           password: this.password,
+          origin: this.args.model?.origin,
         },
       });
 
@@ -460,6 +466,10 @@ export default class ConfirmSession extends Component {
   }
 
   #currentOrigin() {
+    if (this.args.model?.origin) {
+      return this.args.model.origin;
+    }
+
     return this.router?.currentURL
       ? getURL(this.router.currentURL)
       : window.location.pathname + window.location.search;
