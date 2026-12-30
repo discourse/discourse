@@ -84,6 +84,8 @@ import { applyVoiceQuality } from "../../lib/live/video-quality.js";
 
 // Pre-rename key, kept so saved preferences survive.
 const CAMERA_ENABLED_KEY_PREFIX = "voice-camera-enabled";
+const KEEP_CAMERA_WHILE_SCREEN_SHARING_KEY =
+  "live_keep_camera_while_screen_sharing";
 
 function offerSenderIds(signalPayloads) {
   return new Set(
@@ -226,6 +228,7 @@ export default class LiveWebrtcService extends Service {
   @tracked screenQuality = preferredScreenQuality();
   @tracked screenContent = preferredScreenContent();
   @tracked cameraPermissionGranted = false;
+  @tracked keepCameraWhileScreenSharing = true;
   @tracked obsIngress = null;
   @tracked localObsVideoStream = null;
 
@@ -330,7 +333,9 @@ export default class LiveWebrtcService extends Service {
       getIceTransportPolicy: () => this.iceTransportPolicy,
       getLocalStream: () => this.localStream,
       getLocalVideoTrack: (roomId, uid) =>
-        this.#localVideo.trackFor(roomId, uid),
+        this.#localVideo.cameraTrackFor(roomId, uid),
+      getLocalScreenVideoTrack: (roomId, uid) =>
+        this.#localVideo.screenTrackFor(roomId, uid),
       getLocalScreenAudioTrack: (roomId, uid) =>
         this.#localVideo.screenAudioTrackFor(roomId, uid),
       sendSignal: (roomId, uid, payload) =>
@@ -338,8 +343,15 @@ export default class LiveWebrtcService extends Service {
       flushQueuedSignals: (roomId, uid) =>
         this.#signaling.flushQueued(roomId, uid),
       canPublishMedia: (roomId) => this.#canPublishMediaIn(roomId),
-      onTrack: (roomId, uid, track, streams, receiver) =>
-        this.#registerRemoteTrack(roomId, uid, track, streams, receiver),
+      onTrack: (roomId, uid, track, streams, receiver, options) =>
+        this.#registerRemoteTrack(
+          roomId,
+          uid,
+          track,
+          streams,
+          receiver,
+          options
+        ),
       clearSignalQueue: (roomId, uid) =>
         this.#signaling.clearForPeer(roomId, uid),
       onPeerDestroyed: (roomId, uid) => {
@@ -488,6 +500,8 @@ export default class LiveWebrtcService extends Service {
       getCameraQuality: (roomId) => this.effectiveCameraQuality(roomId),
       getScreenQuality: (roomId) => this.effectiveScreenQuality(roomId),
       getScreenContent: () => this.screenContent,
+      shouldKeepCameraWhileScreenSharing: () =>
+        this.keepCameraWhileScreenSharing,
       isBlurAllowed: () => this.videoBlurAvailable,
       setParticipantVideoState: (roomId, state) =>
         this.liveRooms?.setParticipantVideoState(
@@ -496,6 +510,7 @@ export default class LiveWebrtcService extends Service {
           state
         ),
       onScreenShareEnded: () => {
+        this.#localRecording.sync();
         if (this.watchingRoomId) {
           this.#restorePreferredCamera(this.watchingRoomId);
         }
@@ -519,7 +534,7 @@ export default class LiveWebrtcService extends Service {
       addProvisionalParticipant: (roomId, participant) =>
         this.liveRooms?.addParticipant(roomId, participant),
       onOfferHandled: async (roomId) => {
-        if (this.localVideoKind) {
+        if (this.hasLocalVideo) {
           await this.#localVideo.syncSenders(roomId);
         }
       },
@@ -534,9 +549,9 @@ export default class LiveWebrtcService extends Service {
         }
       },
       getLocalStream: () => this.localStream,
-      getLocalVideoTrack: () => this.localVideoTrack,
+      getLocalCameraTrack: () => this.localCameraTrack,
+      getLocalScreenTrack: () => this.localScreenTrack,
       getLocalScreenAudioTrack: () => this.localScreenAudioTrack,
-      getLocalVideoKind: () => this.localVideoKind,
       getVideoPublisherCount: (roomId) => this.videoPublisherCount(roomId),
       getQualityTiers: (roomId) => ({
         live: this.effectiveVoiceQuality(roomId),
@@ -603,8 +618,15 @@ export default class LiveWebrtcService extends Service {
       isConnectingRoom: (roomId) => this.#connectingRoomIds.has(roomId),
       isShowingRoomPage: (roomId) => this.#isShowingRoomPage(roomId),
       isMeshRoom: (roomId) => this.#isMeshRoom(roomId),
-      registerTrack: (roomId, userId, track) =>
-        this.#registerRemoteTrack(roomId, userId, track),
+      registerTrack: (roomId, userId, track, streams, receiver, options) =>
+        this.#registerRemoteTrack(
+          roomId,
+          userId,
+          track,
+          streams,
+          receiver,
+          options
+        ),
       getRemoteUserIds: (roomId) =>
         this.#remoteStreamRegistry.userIdsFor(roomId),
       removeRemoteStream: (roomId, userId) =>
@@ -643,6 +665,13 @@ export default class LiveWebrtcService extends Service {
         localStorage.getItem("voice_call_widget_hidden") === "true";
     } catch {
       this.callWidgetHidden = false;
+    }
+
+    try {
+      const stored = localStorage.getItem(KEEP_CAMERA_WHILE_SCREEN_SHARING_KEY);
+      this.keepCameraWhileScreenSharing = stored !== "false";
+    } catch {
+      this.keepCameraWhileScreenSharing = true;
     }
   }
 
@@ -828,7 +857,7 @@ export default class LiveWebrtcService extends Service {
   get canToggleCamera() {
     return (
       this.hasActiveRoom &&
-      (this.localVideoKind === "camera" ||
+      (this.localCameraActive ||
         (this.connectionStateFor(this.activeRoomId) === "connected" &&
           this.cameraPermissionGranted &&
           this.canPublishCamera(this.activeRoomId)))
@@ -839,6 +868,26 @@ export default class LiveWebrtcService extends Service {
 
   get screenShareSupported() {
     return !!navigator.mediaDevices?.getDisplayMedia;
+  }
+
+  get localCameraStream() {
+    return this.#localVideo.cameraStream;
+  }
+
+  get localScreenStream() {
+    return this.#localVideo.screenStream;
+  }
+
+  get localCameraActive() {
+    return this.#localVideo.cameraActive || this.localVideoKind === "camera";
+  }
+
+  get localScreenActive() {
+    return this.#localVideo.screenActive || this.localVideoKind === "screen";
+  }
+
+  get hasLocalVideo() {
+    return this.localCameraActive || this.localScreenActive;
   }
 
   get localVideoStream() {
@@ -873,6 +922,14 @@ export default class LiveWebrtcService extends Service {
 
   get activeVideoProcessorId() {
     return this.#localVideo.activeProcessorId;
+  }
+
+  get localCameraTrack() {
+    return this.#localVideo.cameraTrack;
+  }
+
+  get localScreenTrack() {
+    return this.#localVideo.screenTrack;
   }
 
   get localVideoTrack() {
@@ -997,6 +1054,11 @@ export default class LiveWebrtcService extends Service {
   remoteStreamFor(roomId, userId) {
     manuallyTrack(this.remoteStreamsRevision);
     return this.#remoteStreamRegistry.streamFor(roomId, userId);
+  }
+
+  remoteScreenStreamFor(roomId, userId) {
+    manuallyTrack(this.remoteStreamsRevision);
+    return this.#remoteStreamRegistry.screenStreamFor(roomId, userId);
   }
 
   connectionStateFor(roomId) {
@@ -1392,7 +1454,7 @@ export default class LiveWebrtcService extends Service {
     const wasConnecting = this.#connectingRoomIds.has(room.id);
     const wasConnected = this.#activeRoomIds.has(room.id);
 
-    if (this.localVideoKind && (wasConnected || wasConnecting)) {
+    if (this.hasLocalVideo && (wasConnected || wasConnecting)) {
       this.#localVideo.stop({ broadcast: false }).catch(() => {});
     }
     this.#clearObsState(room.id);
@@ -1767,7 +1829,7 @@ export default class LiveWebrtcService extends Service {
       return false;
     }
 
-    if (this.localVideoKind || this.isObsActiveIn(roomId)) {
+    if (this.hasLocalVideo || this.isObsActiveIn(roomId)) {
       return true;
     }
 
@@ -1778,7 +1840,7 @@ export default class LiveWebrtcService extends Service {
   }
 
   async startObsIngress(roomId) {
-    if (this.localVideoKind) {
+    if (this.hasLocalVideo) {
       await this.#localVideo.stop();
     }
 
@@ -1812,14 +1874,14 @@ export default class LiveWebrtcService extends Service {
         type: "DELETE",
         data: {
           participant_session_id: this.#roomSessions.get(targetRoomId),
-          clear_screen_state: this.localVideoKind !== "screen",
+          clear_screen_state: !this.localScreenActive,
         },
       });
     }
 
     this.#clearObsState(targetRoomId);
 
-    if (targetRoomId && !this.localVideoKind) {
+    if (targetRoomId && !this.localScreenActive) {
       this.liveRooms?.setParticipantVideoState(
         targetRoomId,
         this.currentUser?.id,
@@ -1856,17 +1918,17 @@ export default class LiveWebrtcService extends Service {
 
   async toggleCamera() {
     const userId = this.currentUser?.id;
-    if (!this.localVideoKind && this.#cameraRestorePromise) {
+    if (!this.localCameraActive && this.#cameraRestorePromise) {
       this.#setCameraPreferred(false, userId);
       this.#queuedCameraRestoreRoomId = null;
       await this.#cameraRestorePromise;
-      if (this.localVideoKind === "camera") {
-        await this.#localVideo.stop();
+      if (this.localCameraActive) {
+        await this.#localVideo.stopCamera();
       }
       return;
     }
 
-    const cameraWasActive = this.localVideoKind === "camera";
+    const cameraWasActive = this.localCameraActive;
     if (cameraWasActive) {
       this.#setCameraPreferred(false, userId);
     } else if (this.isObsActiveIn(this.activeRoomId)) {
@@ -1880,21 +1942,22 @@ export default class LiveWebrtcService extends Service {
 
     const result = await this.#localVideo.toggleCamera();
 
-    if (!cameraWasActive && this.localVideoKind === "camera") {
+    if (!cameraWasActive && this.localCameraActive) {
       this.#setCameraPreferred(true, userId);
     }
+    this.#localRecording.sync();
 
     return result;
   }
 
   async toggleScreenShare() {
-    const screenWasActive = this.localVideoKind === "screen";
+    const screenWasActive = this.localScreenActive;
     // Start capture before stopping OBS so Firefox keeps the click's transient
     // activation alive for getDisplayMedia.
     const result = await this.#localVideo.toggleScreenShare();
     if (
       !screenWasActive &&
-      this.localVideoKind === "screen" &&
+      this.localScreenActive &&
       this.isObsActiveIn(this.activeRoomId)
     ) {
       try {
@@ -1906,11 +1969,43 @@ export default class LiveWebrtcService extends Service {
     }
     this.#localRecording.sync();
 
-    if (screenWasActive && !this.localVideoKind && this.watchingRoomId) {
+    if (
+      screenWasActive &&
+      !this.localScreenActive &&
+      !this.localCameraActive &&
+      this.watchingRoomId
+    ) {
       this.#restorePreferredCamera(this.watchingRoomId);
     }
 
     return result;
+  }
+
+  @action
+  toggleKeepCameraWhileScreenSharing() {
+    this.setKeepCameraWhileScreenSharing(!this.keepCameraWhileScreenSharing);
+  }
+
+  @action
+  setKeepCameraWhileScreenSharing(enabled) {
+    this.keepCameraWhileScreenSharing = !!enabled;
+    try {
+      if (this.keepCameraWhileScreenSharing) {
+        localStorage.removeItem(KEEP_CAMERA_WHILE_SCREEN_SHARING_KEY);
+      } else {
+        localStorage.setItem(KEEP_CAMERA_WHILE_SCREEN_SHARING_KEY, "false");
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    if (
+      !this.keepCameraWhileScreenSharing &&
+      this.localCameraActive &&
+      (this.localScreenActive || this.isObsActiveIn(this.activeRoomId))
+    ) {
+      this.#localVideo.stopCamera().catch(() => {});
+    }
   }
 
   toggleVideoBlur() {
@@ -1975,7 +2070,7 @@ export default class LiveWebrtcService extends Service {
     // is also a visible control surface; when it is present, route changes can
     // keep video alive without leaving capture running invisibly.
     const keepVideo = options.keepVideo === true;
-    const stoppingVideo = !watching && !keepVideo && !!this.localVideoKind;
+    const stoppingVideo = !watching && !keepVideo && this.hasLocalVideo;
     if (stoppingVideo) {
       this.#localVideo.stop({ broadcast: false }).catch(() => {
         liveLog.warn("[live] failed to stop video on page leave");
@@ -2173,7 +2268,7 @@ export default class LiveWebrtcService extends Service {
     if (!this.#activeRoomIds.has(roomId)) {
       return false;
     }
-    if (this.localVideoKind || this.isObsActiveIn(roomId)) {
+    if (this.hasLocalVideo || this.isObsActiveIn(roomId)) {
       return true;
     }
     return (
@@ -2269,7 +2364,8 @@ export default class LiveWebrtcService extends Service {
       this.#cameraRestorePromise ||
       !this.#activeRoomIds.has(roomId) ||
       this.watchingRoomId !== roomId ||
-      this.localVideoKind ||
+      this.localCameraActive ||
+      (this.localScreenActive && !this.keepCameraWhileScreenSharing) ||
       this.isObsActiveIn(roomId) ||
       !this.#cameraPreferred(userId) ||
       !this.canPublishCamera(roomId)
@@ -2284,7 +2380,7 @@ export default class LiveWebrtcService extends Service {
           this.currentUser?.id === userId &&
           this.#activeRoomIds.has(roomId) &&
           this.watchingRoomId === roomId &&
-          (!this.localVideoKind || this.localVideoKind === "camera") &&
+          (!this.localScreenActive || this.keepCameraWhileScreenSharing) &&
           this.#cameraPreferred(userId) &&
           this.canPublishCamera(roomId),
       })
@@ -2425,7 +2521,7 @@ export default class LiveWebrtcService extends Service {
 
     if (this.isObsActiveIn(roomId) && !this.ingressAllowedIn(room)) {
       this.#clearObsState(roomId);
-      if (!this.localVideoKind) {
+      if (!this.hasLocalVideo) {
         this.toasts.default({
           duration: "long",
           data: { message: i18n("live.video.room_disabled") },
@@ -2433,17 +2529,23 @@ export default class LiveWebrtcService extends Service {
       }
     }
 
-    if (!this.localVideoKind) {
+    if (!this.hasLocalVideo) {
       return;
     }
 
-    const stillAllowed =
-      this.localVideoKind === "screen"
-        ? this.screenShareAllowedIn(room)
-        : this.videoAllowedIn(room);
+    const stopCamera = this.localCameraActive && !this.videoAllowedIn(room);
+    const stopScreen =
+      this.localScreenActive && !this.screenShareAllowedIn(room);
 
-    if (!stillAllowed) {
+    if (stopCamera && stopScreen) {
       this.#localVideo.stop().catch(() => {});
+    } else if (stopCamera) {
+      this.#localVideo.stopCamera().catch(() => {});
+    } else if (stopScreen) {
+      this.#localVideo.stopScreen().catch(() => {});
+    }
+
+    if (stopCamera || stopScreen) {
       this.toasts.default({
         duration: "long",
         data: { message: i18n("live.video.room_disabled") },
@@ -2697,8 +2799,8 @@ export default class LiveWebrtcService extends Service {
 
     participant.is_muted = !this.audioEnabled;
     participant.is_deafened = this.deafened;
-    participant.is_video_on = this.localVideoKind === "camera";
-    participant.is_screen_sharing = this.localVideoKind === "screen";
+    participant.is_video_on = this.localCameraActive;
+    participant.is_screen_sharing = this.localScreenActive;
     participant.watching_video = this.isWatchingRoom(roomId);
 
     const room = this.liveRooms?.roomById(roomId);
@@ -2721,10 +2823,22 @@ export default class LiveWebrtcService extends Service {
   // remote track the sender's server-attested role, entitlements and the
   // room's media policy allow. On LiveKit the SFU enforces publish
   // permissions instead.
-  #registerRemoteTrack(roomId, userId, track, streams, receiver = null) {
+  #registerRemoteTrack(
+    roomId,
+    userId,
+    track,
+    streams,
+    receiver = null,
+    options = undefined
+  ) {
     const room = this.liveRooms?.roomById(roomId);
     const mesh = this.#isMeshRoom(roomId);
-    if (!remoteTrackAllowed(room, userId, track, streams, { mesh })) {
+    if (
+      !remoteTrackAllowed(room, userId, track, streams, {
+        mesh,
+        mediaKind: options?.mediaKind,
+      })
+    ) {
       liveLog.warn(
         `[live] dropping ${track?.kind} track from peer: not allowed to publish in room ${roomId}`
       );
@@ -2746,7 +2860,8 @@ export default class LiveWebrtcService extends Service {
       userId,
       track,
       streams,
-      receiver
+      receiver,
+      options
     );
   }
 
@@ -2792,7 +2907,7 @@ export default class LiveWebrtcService extends Service {
       this.obsIngress = { ...this.obsIngress, connected };
     }
 
-    if (!connected && this.localVideoKind === "screen") {
+    if (!connected && this.localScreenActive) {
       return;
     }
 
@@ -2858,7 +2973,7 @@ export default class LiveWebrtcService extends Service {
     this.#teardownRoom(roomId);
 
     if (this.#activeRoomIds.size === 0) {
-      if (this.localVideoKind) {
+      if (this.hasLocalVideo) {
         this.#localVideo.stop({ broadcast: false }).catch(() => {});
       }
       this.#localAudio.stop();

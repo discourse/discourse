@@ -60,13 +60,14 @@ export function remoteTrackAllowed(
   userId,
   track,
   streams,
-  { mesh = false } = {}
+  { mesh = false, mediaKind = null } = {}
 ) {
   if (!room || !track) {
     return false;
   }
 
   const isScreenAudio = track.kind === "audio" && !streams?.length;
+  const isScreenVideo = track.kind === "video" && mediaKind === "screen";
   if (track.kind === "video" || isScreenAudio) {
     if (!room.video_enabled) {
       return false;
@@ -74,7 +75,9 @@ export function remoteTrackAllowed(
 
     if (
       mesh &&
-      !senderEntitledToMedia(room, userId, { screenOnly: isScreenAudio })
+      !senderEntitledToMedia(room, userId, {
+        screenOnly: isScreenAudio || isScreenVideo,
+      })
     ) {
       return false;
     }
@@ -83,8 +86,9 @@ export function remoteTrackAllowed(
   return participantCanSpeak(room, userId);
 }
 
-// Mesh carries camera and screen on one video m-line, so the video track is
-// allowed for a sender entitled to either; screen audio needs screen sharing.
+// The dedicated screen-share video and audio slots strictly require screen
+// share entitlement; the primary video slot allows either so older
+// single-video mesh peers can still deliver screen shares on it.
 export function participantEntitledToMedia(
   participant,
   { screenOnly = false } = {}
