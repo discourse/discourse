@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render } from "@ember/test-helpers";
+import { click, find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import PinnedButton from "discourse/components/pinned-button";
@@ -132,6 +132,36 @@ module(
       assert
         .dSelect(PIN)
         .hasLabel(i18n("topic_statuses.pinned_globally.title"));
+    });
+
+    test("keeps its label on one line beside a long reason", async function (assert) {
+      const topic = this.buildTopic({ pinned: true, pinned_globally: true });
+
+      await render(
+        <template>
+          <div id="topic-footer-buttons" style="width: 360px">
+            <PinnedButton
+              class="--alone"
+              @pinned={{topic.pinned}}
+              @topic={{topic}}
+            />
+            <PinnedButton
+              class="--with-reason"
+              @appendReason={{true}}
+              @pinned={{topic.pinned}}
+              @topic={{topic}}
+            />
+          </div>
+        </template>
+      );
+
+      const alone = find(`.--alone ${PIN}`).getBoundingClientRect();
+      const withReason = find(`.--with-reason ${PIN}`).getBoundingClientRect();
+      assert.deepEqual(
+        [withReason.width, withReason.height],
+        [alone.width, alone.height],
+        "the reason beside it doesn't squeeze the trigger"
+      );
     });
 
     test("shows only its icon on a small screen", async function (assert) {
