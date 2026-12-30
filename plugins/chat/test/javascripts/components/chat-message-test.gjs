@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
-import { clearRender, render } from "@ember/test-helpers";
+import { clearRender, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import CoreFabricators from "discourse/lib/fabricators";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import ChatMessage from "discourse/plugins/chat/discourse/components/chat-message";
@@ -226,5 +227,72 @@ module("Component | ChatMessage", function (hooks) {
       .exists(
         "when replying to current user, it has the stop streaming button"
       );
+  });
+
+  test("Mentioned user status tooltip is destroyed on unmount and status updates after destroy are ignored", async function (assert) {
+    const tooltip = this.owner.lookup("service:tooltip");
+    const originalRegister = tooltip.register;
+    const instances = [];
+    const registerStub = sinon
+      .stub(tooltip, "register")
+      .get(() => (...args) => {
+        const instance = originalRegister(...args);
+        const originalDestroy = instance.destroy;
+        const destroySpy = sinon.spy((...destroyArgs) =>
+          originalDestroy(...destroyArgs)
+        );
+        const destroyStub = sinon
+          .stub(instance, "destroy")
+          .get(() => destroySpy);
+        instances.push({ instance, destroySpy, destroyStub });
+        return instance;
+      });
+
+    try {
+      const mentionedUser = {
+        id: 1000,
+        username: "alice",
+        status: {
+          description: "Getting coffee",
+          emoji: "coffee",
+        },
+      };
+      this.message = new ChatFabricators(getOwner(this)).message({
+        cooked: '<p>Hey <a class="mention" href="/u/alice">@alice</a></p>',
+        mentioned_users: [mentionedUser],
+      });
+
+      await render(
+        <template><ChatMessage @message={{this.message}} /></template>
+      );
+
+      assert
+        .dom("a.mention span.user-status-message")
+        .exists("renders the mentioned user's status");
+      assert.strictEqual(
+        instances.length,
+        1,
+        "registers a tooltip instance for the mention status"
+      );
+
+      const [userModel] = this.message.mentionedUsers.values();
+      await clearRender();
+
+      assert.true(
+        instances[0].destroySpy.calledOnce,
+        "destroys the tooltip instance when the message is torn down"
+      );
+
+      userModel.trigger("status-changed");
+      await settled();
+      assert.strictEqual(
+        instances.length,
+        1,
+        "ignores status-changed events after the message is destroyed"
+      );
+    } finally {
+      registerStub.restore();
+      instances.forEach(({ destroyStub }) => destroyStub.restore());
+    }
   });
 });
