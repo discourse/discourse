@@ -515,12 +515,8 @@ class Auth::DefaultCurrentUserProvider
 
       return nil if !api_key.request_allowed?(@env)
 
-<<<<<<< refs/backport/target
-=======
       @api_key = api_key
-      @env[SCOPED_API_KEY_ENV] = scopes.present?
 
->>>>>>> refs/backport/source
       user =
         if api_key.user
           api_key.user if !api_username || (api_key.user.username_lower == api_username.downcase)

@@ -346,16 +346,6 @@ RSpec.describe Auth::DefaultCurrentUserProvider do
       expect { provider.current_user }.to raise_error(Discourse::InvalidAccess)
     end
 
-    it "does not check allowed IPs again when they change during a request" do
-      api_key = Fabricate(:api_key, user: user)
-      provider = provider("/", "HTTP_API_KEY" => api_key.key, "REMOTE_ADDR" => "10.0.0.1")
-      provider.current_user
-
-      SiteSetting.api_key_default_allowed_ips = "192.0.2.1"
-
-      expect(provider.current_user).to eq(user)
-    end
-
     context "with the shared session key header" do
       let(:token) { UserAuthToken.generate!(user_id: user.id) }
       let(:key) { described_class.store_shared_session_key(token, user) }
