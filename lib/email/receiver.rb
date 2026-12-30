@@ -346,7 +346,7 @@ module Email
 
         mail[field].each do |address_field|
           address_field.decoded
-          recipients << address_field.address.downcase
+          recipients << address_field.address.downcase if address_field.address
         end
       end
 
@@ -411,11 +411,10 @@ module Email
     end
 
     def bounce_key
-      @bounce_key ||=
-        begin
-          verp = all_destinations.select { |to| to[/\+verp-\h{32}@/] }.first
-          verp && verp[/\+verp-(\h{32})@/, 1]
-        end
+      return @bounce_key if defined?(@bounce_key)
+
+      verp = all_destinations.select { |to| to[/\+verp-\h{32}@/] }.first
+      @bounce_key = verp && verp[/\+verp-(\h{32})@/, 1]
     end
 
     def email_log
@@ -927,11 +926,19 @@ module Email
     end
 
     def all_destinations
-      @all_destinations ||= [
-        @mail.destinations,
-        [@mail[:x_forwarded_to]].flatten.compact.map(&:decoded),
-        [@mail[:delivered_to]].flatten.compact.map(&:decoded),
-      ].flatten.select(&:present?).uniq.lazy
+      @all_destinations ||=
+        [
+          @mail.destinations,
+          [@mail[:x_forwarded_to]].flatten.compact.map(&:decoded),
+          [@mail[:delivered_to]].flatten.compact.map(&:decoded),
+        ].flat_map do |addresses|
+            addresses
+              .select(&:present?)
+              .uniq
+              .first(SiteSetting.maximum_recipients_per_new_group_email)
+          end
+          .uniq
+          .lazy
     end
 
     def destinations
@@ -1204,6 +1211,12 @@ module Email
         if embedded_email_raw.present?
           mail = Mail.new(embedded_email_raw)
           Email::Validator.ensure_valid_address_lists!(mail)
+
+          if (get_all_recipients(@mail) | get_all_recipients(mail)).size >
+               SiteSetting.maximum_recipients_per_new_group_email
+            %i[to cc bcc].each { |field| mail[field] = nil }
+          end
+
           mail
         else
           nil
@@ -1785,15 +1798,17 @@ module Email
 
     def add_other_addresses(post, sender, mail_object)
       max_staged_users_post = nil
+      seen_emails = Set.new
 
       %i[to cc bcc].each do |d|
         next if mail_object[d].blank?
 
         mail_object[d].each do |address_field|
           address_field.decoded
-          email = address_field.address.downcase
+          email = address_field.address&.downcase
           display_name = address_field.display_name.try(:to_s)
-          next if !email.include?("@")
+          next if !email&.include?("@")
+          next if !seen_emails.add?(email)
 
           if should_invite?(email)
             user = User.find_by_email(email)
