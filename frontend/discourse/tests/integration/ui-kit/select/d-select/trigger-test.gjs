@@ -767,7 +767,7 @@ module(
       assert.true(end >= 2, `the row ends off the sheet's edge (${end}px)`);
     });
 
-    test("a single static or button trigger is as wide as its value, and the others fill the field", async function (assert) {
+    test("a single static or button trigger is as wide as its value, cut short when too long, and the others fill the field", async function (assert) {
       const items = [
         { id: 1, name: "Short" },
         {
@@ -804,6 +804,18 @@ module(
           width(),
           field,
           `a ${name} trigger holding a long value stops at the field's width`
+        );
+
+        const value = find(".d-select__value");
+        assert.notStrictEqual(
+          getComputedStyle(value).overflowX,
+          "visible",
+          `a ${name} trigger's long value is clipped to the trigger`
+        );
+        assert.strictEqual(
+          getComputedStyle(value).textOverflow,
+          "ellipsis",
+          `a ${name} trigger's long value is cut short with an ellipsis`
         );
       }
 
