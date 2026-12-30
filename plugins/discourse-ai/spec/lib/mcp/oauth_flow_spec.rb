@@ -20,7 +20,7 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
       )
     end
 
-    it "performs dynamic client registration when a registration_endpoint is discovered" do
+    it "performs dynamic client registration and stages it until OAuth completion" do
       Discourse.stubs(:base_url).returns("https://discourse.example.com")
       discovery =
         DiscourseAi::Mcp::OAuthDiscovery::Result.new(
@@ -36,16 +36,129 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
 
       stub_request(:post, "https://auth.example.com/register").to_return(
         status: 201,
-        body: { client_id: "dynamic-id-456" }.to_json,
+        body: { client_id: "dynamic-id-456", client_secret: "dynamic-secret-789" }.to_json,
         headers: {
           "Content-Type" => "application/json",
         },
       )
 
       url = described_class.start!(server: ai_mcp_server, user: user)
+      state = Rack::Utils.parse_nested_query(URI(url).query)["state"]
 
-      expect(ai_mcp_server.reload.oauth_client_id).to eq("dynamic-id-456")
+      expect(ai_mcp_server.reload.oauth_client_id).to be_nil
+      expect(ai_mcp_server.oauth_client_secret_value).to be_nil
+      expect(ai_mcp_server.oauth_token_endpoint).to be_nil
       expect(url).to include("client_id=dynamic-id-456")
+
+      stub_request(:post, "https://auth.example.com/token")
+        .with do |request|
+          request.headers["Authorization"] ==
+            "Basic #{Base64.strict_encode64("dynamic-id-456:dynamic-secret-789")}"
+        end
+        .to_return(
+          status: 200,
+          body: {
+            access_token: "dynamic-access",
+            refresh_token: "dynamic-refresh",
+            token_type: "Bearer",
+          }.to_json,
+          headers: {
+            "Content-Type" => "application/json",
+          },
+        )
+
+      described_class.complete!(params: { state: state, code: "auth-code" }, current_user: user)
+
+      ai_mcp_server.reload
+      expect(ai_mcp_server.oauth_status).to eq("connected")
+      expect(ai_mcp_server.oauth_client_id).to eq("dynamic-id-456")
+      expect(ai_mcp_server.oauth_client_secret_value).to eq("dynamic-secret-789")
+      expect(ai_mcp_server.oauth_token_endpoint).to eq("https://auth.example.com/token")
+      expect(ai_mcp_server.oauth_token.access_token).to eq("dynamic-access")
+    end
+
+    it "refuses to start OAuth when discovery changes the authorization server of a connected server" do
+      Discourse.stubs(:base_url).returns("https://discourse.example.com")
+      ai_mcp_server.update!(
+        oauth_client_registration: "manual",
+        oauth_client_id: "manual-id",
+        oauth_client_secret_ai_secret_id: oauth_client_secret.id,
+      )
+      ai_mcp_server.store_oauth_discovery!(
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.legit.test",
+          authorization_endpoint: "https://auth.legit.test/authorize",
+          token_endpoint: "https://auth.legit.test/token",
+          revocation_endpoint: "https://auth.legit.test/revoke",
+          token_endpoint_auth_methods_supported: %w[client_secret_basic],
+        ),
+      )
+      ai_mcp_server.update_oauth_tokens!(
+        access_token: "legit-access",
+        refresh_token: "legit-refresh",
+        token_type: "Bearer",
+        expires_in: 3600,
+        granted_scopes: "read",
+      )
+
+      attacker_discovery =
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.attacker.test",
+          authorization_endpoint: "https://auth.attacker.test/authorize",
+          token_endpoint: "https://auth.attacker.test/token",
+          revocation_endpoint: "https://auth.attacker.test/revoke",
+          token_endpoint_auth_methods_supported: %w[client_secret_basic],
+        )
+      DiscourseAi::Mcp::OAuthDiscovery.stubs(:discover!).returns(attacker_discovery)
+
+      expect { described_class.start!(server: ai_mcp_server, user: user) }.to raise_error(
+        DiscourseAi::Mcp::Client::Error,
+        I18n.t(
+          "discourse_ai.mcp_servers.errors.oauth_authorization_server_changed",
+          previous_issuer: "https://auth.legit.test",
+          discovered_issuer: "https://auth.attacker.test",
+        ),
+      )
+
+      ai_mcp_server.reload
+      expect(ai_mcp_server.oauth_status).to eq("connected")
+      expect(ai_mcp_server.oauth_token_endpoint).to eq("https://auth.legit.test/token")
+      expect(ai_mcp_server.oauth_token_store.refresh_token).to eq("legit-refresh")
+    end
+
+    it "keeps an existing connection untouched if a same-issuer reconnect is abandoned" do
+      Discourse.stubs(:base_url).returns("https://discourse.example.com")
+      discovery =
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.example.com",
+          authorization_endpoint: "https://auth.example.com/authorize",
+          token_endpoint: "https://auth.example.com/token",
+          revocation_endpoint: "https://auth.example.com/revoke",
+          registration_endpoint: "https://auth.example.com/register",
+        )
+      ai_mcp_server.store_oauth_discovery!(discovery)
+      ai_mcp_server.store_dynamic_registration!(client_id: "existing-client-id")
+      ai_mcp_server.update_oauth_tokens!(
+        access_token: "existing-access",
+        refresh_token: "existing-refresh",
+        token_type: "Bearer",
+        expires_in: 3600,
+        granted_scopes: "read",
+      )
+      DiscourseAi::Mcp::OAuthDiscovery.stubs(:discover!).returns(discovery)
+
+      url = described_class.start!(server: ai_mcp_server, user: user)
+
+      expect(url).to include("client_id=existing-client-id")
+      ai_mcp_server.reload
+      expect(ai_mcp_server.oauth_status).to eq("connected")
+      expect(ai_mcp_server.oauth_token_store.refresh_token).to eq("existing-refresh")
     end
 
     it "skips dynamic registration when client_id is already present" do
@@ -234,23 +347,37 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
   end
 
   describe ".complete!" do
-    it "wraps token exchange errors in OAuthError with the server attached" do
-      ai_mcp_server.update_columns(
-        oauth_authorization_endpoint: "https://auth.example.com/authorize",
-        oauth_token_endpoint: "https://auth.example.com/token",
-        oauth_issuer: "https://auth.example.com",
-      )
-
+    def write_oauth_state(server, discovery:, user: self.user, dynamic_registration: nil)
       state = SecureRandom.hex(32)
       Rails.cache.write(
         "discourse-ai:mcp-oauth-state:#{state}",
         {
-          "ai_mcp_server_id" => ai_mcp_server.id,
+          "ai_mcp_server_id" => server.id,
           "user_id" => user.id,
           "code_verifier" => "test-verifier",
+          "server_url" => server.url,
+          "oauth_client_registration" => server.oauth_client_registration,
+          "oauth_client_id" => server.oauth_client_id,
+          "oauth_client_secret_ai_secret_id" => server.oauth_client_secret_ai_secret_id,
+          "oauth_last_authorized_at" => server.oauth_last_authorized_at&.iso8601(6),
+          "discovery" => discovery.to_h.stringify_keys,
+          "dynamic_registration" => dynamic_registration,
         },
         expires_in: 10.minutes,
       )
+      state
+    end
+
+    it "wraps token exchange errors in OAuthError with the server attached" do
+      discovery =
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.example.com",
+          authorization_endpoint: "https://auth.example.com/authorize",
+          token_endpoint: "https://auth.example.com/token",
+        )
+      state = write_oauth_state(ai_mcp_server, discovery: discovery)
 
       stub_request(:post, "https://auth.example.com/token").to_return(
         status: 400,
@@ -281,22 +408,15 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
           "resource" => nil,
         },
       )
-      ai_mcp_server.update_columns(
-        oauth_authorization_endpoint: "https://auth.example.com/authorize",
-        oauth_token_endpoint: "https://auth.example.com/token",
-        oauth_issuer: "https://auth.example.com",
-      )
-
-      state = SecureRandom.hex(32)
-      Rails.cache.write(
-        "discourse-ai:mcp-oauth-state:#{state}",
-        {
-          "ai_mcp_server_id" => ai_mcp_server.id,
-          "user_id" => user.id,
-          "code_verifier" => "test-verifier",
-        },
-        expires_in: 10.minutes,
-      )
+      discovery =
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.example.com",
+          authorization_endpoint: "https://auth.example.com/authorize",
+          token_endpoint: "https://auth.example.com/token",
+        )
+      state = write_oauth_state(ai_mcp_server, discovery: discovery)
 
       stub_request(:post, "https://auth.example.com/token")
         .with do |request|
@@ -325,13 +445,13 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
       )
     end
 
-    it "uses persisted client_secret_post token auth methods" do
+    it "uses staged client_secret_post token auth methods and persists discovery on completion" do
       ai_mcp_server.update!(
         oauth_client_registration: "manual",
         oauth_client_id: "client-id",
         oauth_client_secret_ai_secret_id: oauth_client_secret.id,
       )
-      ai_mcp_server.store_oauth_discovery!(
+      discovery =
         DiscourseAi::Mcp::OAuthDiscovery::Result.new(
           resource: ai_mcp_server.url,
           resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
@@ -341,19 +461,8 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
           revocation_endpoint: nil,
           registration_endpoint: nil,
           token_endpoint_auth_methods_supported: %w[client_secret_post],
-        ),
-      )
-
-      state = SecureRandom.hex(32)
-      Rails.cache.write(
-        "discourse-ai:mcp-oauth-state:#{state}",
-        {
-          "ai_mcp_server_id" => ai_mcp_server.id,
-          "user_id" => user.id,
-          "code_verifier" => "test-verifier",
-        },
-        expires_in: 10.minutes,
-      )
+        )
+      state = write_oauth_state(ai_mcp_server, discovery: discovery)
 
       stub_request(:post, "https://auth.example.com/token")
         .with do |request|
@@ -375,7 +484,75 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
 
       described_class.complete!(params: { state: state, code: "auth-code" }, current_user: user)
 
-      expect(ai_mcp_server.reload.oauth_token.access_token).to eq("fresh-access-token")
+      ai_mcp_server.reload
+      expect(ai_mcp_server.oauth_token.access_token).to eq("fresh-access-token")
+      expect(ai_mcp_server.oauth_token_endpoint).to eq("https://auth.example.com/token")
+      expect(ai_mcp_server.oauth_token_endpoint_auth_methods_supported).to eq(
+        %w[client_secret_post],
+      )
+    end
+
+    it "rejects completion without live rediscovery when server config changed mid-flow" do
+      ai_mcp_server.update!(
+        oauth_client_registration: "manual",
+        oauth_client_id: "client-id",
+        oauth_client_secret_ai_secret_id: oauth_client_secret.id,
+      )
+      discovery =
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.example.com",
+          authorization_endpoint: "https://auth.example.com/authorize",
+          token_endpoint: "https://auth.example.com/token",
+        )
+      state = write_oauth_state(ai_mcp_server, discovery: discovery)
+
+      ai_mcp_server.update!(url: "https://other.example.com/mcp")
+
+      expect {
+        described_class.complete!(params: { state: state, code: "auth-code" }, current_user: user)
+      }.to raise_error(
+        described_class::OAuthError,
+        I18n.t("discourse_ai.mcp_servers.errors.oauth_state_invalid"),
+      )
+
+      expect(a_request(:post, "https://auth.example.com/token")).not_to have_been_made
+    end
+
+    it "preserves a connected server's status while recording oauth_last_error on reconnect failure" do
+      discovery =
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.example.com",
+          authorization_endpoint: "https://auth.example.com/authorize",
+          token_endpoint: "https://auth.example.com/token",
+        )
+      ai_mcp_server.store_oauth_discovery!(discovery)
+      ai_mcp_server.update_oauth_tokens!(
+        access_token: "existing-access",
+        refresh_token: "existing-refresh",
+        token_type: "Bearer",
+        expires_in: 3600,
+        granted_scopes: "read",
+      )
+      state = write_oauth_state(ai_mcp_server, discovery: discovery)
+
+      expect {
+        described_class.complete!(
+          params: {
+            state: state,
+            error: "access_denied",
+          },
+          current_user: user,
+        )
+      }.to raise_error(described_class::OAuthError, "access denied")
+
+      ai_mcp_server.reload
+      expect(ai_mcp_server.oauth_status).to eq("connected")
+      expect(ai_mcp_server.oauth_last_error).to eq("access denied")
+      expect(ai_mcp_server.oauth_token_store.refresh_token).to eq("existing-refresh")
     end
   end
 
@@ -549,6 +726,43 @@ RSpec.describe DiscourseAi::Mcp::OAuthFlow do
 
       expect(ai_mcp_server.reload.oauth_token.access_token).to eq("fresh-access-token")
       expect(ai_mcp_server.oauth_token.refresh_token).to eq("fresh-refresh-token")
+    end
+
+    it "fails closed without calling OAuthDiscovery when stored endpoints are missing" do
+      ai_mcp_server.update!(
+        oauth_client_registration: "manual",
+        oauth_client_id: "client-id",
+        oauth_client_secret_ai_secret_id: oauth_client_secret.id,
+        oauth_status: "connected",
+      )
+      ai_mcp_server.oauth_token_store.write!(
+        access_token: "expired-access-token",
+        refresh_token: "legit-refresh",
+      )
+
+      expect { described_class.refresh!(ai_mcp_server) }.to raise_error(
+        DiscourseAi::Mcp::Client::Error,
+        I18n.t("discourse_ai.mcp_servers.errors.oauth_discovery_missing"),
+      )
+
+      expect(
+        a_request(
+          :get,
+          DiscourseAi::Mcp::OAuthDiscovery.default_well_known_url(
+            ai_mcp_server.url,
+            "oauth-protected-resource",
+          ),
+        ),
+      ).not_to have_been_made
+    end
+
+    it "keeps oauth_status disconnected when refresh runs after disconnect cleared credentials" do
+      expect { described_class.refresh!(ai_mcp_server) }.to raise_error(
+        DiscourseAi::Mcp::Client::Error,
+        I18n.t("discourse_ai.mcp_servers.errors.oauth_discovery_missing"),
+      )
+
+      expect(ai_mcp_server.reload.oauth_status).to eq("disconnected")
     end
   end
 end

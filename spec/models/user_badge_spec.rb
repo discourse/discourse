@@ -50,6 +50,7 @@ RSpec.describe UserBadge do
   describe ".with_visible_profiles" do
     fab!(:trusted_grantee) { Fabricate(:user, trust_level: TrustLevel[2]) }
     fab!(:tl1_posted_grantee, :trust_level_1)
+    fab!(:tl1_topic_grantee, :trust_level_1)
     fab!(:tl1_grantee, :trust_level_1)
     fab!(:tl0_posted_grantee, :trust_level_0)
     fab!(:tl0_grantee, :trust_level_0)
@@ -65,6 +66,7 @@ RSpec.describe UserBadge do
       [
         trusted_grantee,
         tl1_posted_grantee,
+        tl1_topic_grantee,
         tl1_grantee,
         tl0_posted_grantee,
         tl0_grantee,
@@ -80,6 +82,7 @@ RSpec.describe UserBadge do
 
     before do
       tl1_posted_grantee.user_stat.update!(post_count: 1)
+      tl1_topic_grantee.user_stat.update!(topic_count: 1)
       tl0_posted_grantee.user_stat.update!(post_count: 1)
       hidden_grantee.user_option.update!(hide_profile: true)
       hidden_admin_grantee.user_option.update!(hide_profile: true)

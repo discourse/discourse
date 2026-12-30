@@ -21,31 +21,54 @@ module DiscourseAi
       end
 
       def fetch
-        uri = parse_uri(@url)
+        response = nil
+        body = +""
+        redirects = 0
+        valid_target = true
+        destination =
+          FinalDestination.new(
+            parse_uri(@url).to_s,
+            headers: request_headers,
+            max_redirects: MAX_REDIRECTS,
+          )
 
-        (MAX_REDIRECTS + 1).times do |redirect_count|
-          response = request(uri)
-          return build_result(response, uri) if response[:location].blank?
-          raise FetchError, "The page redirected too many times" if redirect_count == MAX_REDIRECTS
+        url =
+          FinalDestination.with_url_policy(->(uri) { uri.userinfo.blank? }) do
+            destination
+              .get do |current, chunk|
+                if !current.equal?(response)
+                  response = current
+                  body = +""
+                  redirects += 1 if Net::HTTPRedirection === current
+                end
 
-          uri = parse_uri(URI.join(uri.to_s, response[:location]).to_s)
+                body << chunk if chunk
+                if body.bytesize > MAX_RESPONSE_BODY_LENGTH
+                  raise FetchError, "The page is larger than 5 MB"
+                end
+              end
+              .tap { |result| valid_target = destination.validate_uri if !result }
+          end
+
+        if url && !(Net::HTTPSuccess === response)
+          if destination.status_code == 200
+            raise FetchError, "The page did not contain readable text"
+          end
+          raise FetchError, "The page returned HTTP #{destination.status_code}"
         end
-      rescue FetchError
-        raise
-      rescue FinalDestination::SSRFError,
-             SocketError,
-             Timeout::Error,
-             OpenSSL::SSL::SSLError,
-             EOFError,
-             SystemCallError,
-             URI::Error => error
+
+        build_result(response, body, url, redirects, valid_target)
+      rescue FinalDestination::RequestError, URI::Error => error
         raise FetchError, error.message
       end
 
       private
 
       def request_headers
-        { "Accept" => ACCEPT_HEADER }.tap do |headers|
+        {
+          "Accept" => ACCEPT_HEADER,
+          "User-Agent" => DiscourseAi::AiBot::USER_AGENT,
+        }.tap do |headers|
           headers["If-None-Match"] = @etag if @etag.present?
           headers["If-Modified-Since"] = @last_modified if @last_modified.present?
         end
@@ -61,62 +84,24 @@ module DiscourseAi
         uri
       end
 
-      def request(uri)
-        result = nil
-        request = FinalDestination::HTTP::Get.new(uri.request_uri, request_headers)
-        request["User-Agent"] = DiscourseAi::AiBot::USER_AGENT
+      def build_result(response, body, url, redirects, valid_target)
+        raise FetchError, "The page could not be fetched" if !response
+        return { not_modified: true } if response.code == "304"
 
-        FinalDestination::HTTP.start(
-          uri.hostname,
-          uri.port,
-          use_ssl: uri.scheme == "https",
-          open_timeout: FinalDestination.connection_timeout,
-        ) do |http|
-          http.read_timeout = FinalDestination.connection_timeout
-          http.request(request) do |response|
-            if response.code == "304"
-              result = { code: response.code }
-            elsif Net::HTTPRedirection === response
-              result = { code: response.code, location: response["Location"] }
-            elsif response.code != "200"
-              result = { code: response.code }
-            else
-              result = {
-                code: response.code,
-                content_type: response["Content-Type"],
-                etag: response["ETag"],
-                last_modified: response["Last-Modified"],
-                body: read_body(response),
-              }
-            end
-          end
+        if Net::HTTPRedirection === response && response["Location"].present?
+          raise FetchError, "The page redirected too many times" if redirects > MAX_REDIRECTS
+          raise FetchError, "The page URL is invalid" if !valid_target
+          raise FetchError, "The page could not be fetched"
         end
 
-        result || raise(FetchError, "The page could not be fetched")
-      end
+        raise FetchError, "The page returned HTTP #{response.code}" if response.code != "200"
+        raise FetchError, "The page could not be fetched" if !url
 
-      def read_body(response)
-        body = +""
-        response.read_body do |chunk|
-          body << chunk
-          if body.bytesize > MAX_RESPONSE_BODY_LENGTH
-            raise FetchError, "The page is larger than 5 MB"
-          end
-        end
-        body.scrub
-      end
-
-      def build_result(response, resolved_uri)
-        return { not_modified: true } if response[:code] == "304"
-
-        raise FetchError, "The page returned HTTP #{response[:code]}" if response[:code] != "200"
-
-        content_type = response[:content_type].to_s.split(";", 2).first.downcase
+        content_type = response["Content-Type"].to_s.split(";", 2).first.to_s.downcase
         if content_type.present? && SUPPORTED_CONTENT_TYPES.exclude?(content_type)
           raise FetchError, "Unsupported content type: #{content_type}"
         end
 
-        body = response[:body]
         text =
           if content_type.in?(%w[text/plain text/markdown])
             body.force_encoding(Encoding::UTF_8).scrub
@@ -127,10 +112,10 @@ module DiscourseAi
 
         {
           not_modified: false,
-          url: resolved_uri.to_s,
-          text: text,
-          etag: response[:etag],
-          last_modified: response[:last_modified],
+          url:,
+          text:,
+          etag: response["ETag"],
+          last_modified: response["Last-Modified"],
         }
       end
 

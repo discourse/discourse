@@ -1134,11 +1134,22 @@ export function isPrimaryTab(): Promise<boolean> {
 /**
  * Reads an export of a module, when the module exists.
  *
+ * @deprecated Import the module with `with { discourseImport: "optional" }`.
+ * The import is `undefined` when the module does not exist.
+ *
  * @param path - The module name.
  * @param name - The export name. Defaults to `"default"`.
  * @returns The export, or false when there is no such module.
  */
 export function optionalRequire(path: string, name = "default") {
+  deprecated(
+    '`optionalRequire()` is deprecated. Import the module with `with { discourseImport: "optional" }` instead.',
+    {
+      since: "2026.12.0-latest",
+      id: "discourse.optional-require",
+    }
+  );
+
   return require.has(path) && require(path)[name];
 }
 

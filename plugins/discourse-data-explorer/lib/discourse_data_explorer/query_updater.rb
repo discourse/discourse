@@ -2,13 +2,14 @@
 
 module DiscourseDataExplorer
   class QueryUpdater
-    def self.update(query:, query_params:, group_ids: nil)
+    def self.update(query:, query_params:, group_ids: nil, user: nil)
       query_params = query_params.to_h.symbolize_keys
       sql_changed = query_params.key?(:sql) && query.sql != query_params[:sql]
       tag_names = query_params.delete(:tags)
 
       Query.transaction do
         query.update!(query_params.merge(hidden: false))
+        query.record_version!(user:) if query.definition_previously_changed?
         QueryTag.sync!(query:, names: tag_names) unless tag_names.nil?
 
         unless group_ids.nil?

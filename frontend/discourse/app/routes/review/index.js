@@ -4,6 +4,11 @@ import { bind } from "discourse/lib/decorators";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class ReviewIndex extends DiscourseRoute {
+  queryParams = {
+    score_type: { refreshModel: true },
+    additional_filters: { refreshModel: true },
+  };
+
   get _reviewableCountsChannel() {
     return `/reviewable_counts/${this.currentUser.id}`;
   }
@@ -34,6 +39,12 @@ export default class ReviewIndex extends DiscourseRoute {
       );
     }
 
+    const matchedScoreType = isPresent(meta.score_type)
+      ? ((meta.score_types || []).find(
+          (st) => String(st.id) === String(meta.score_type)
+        )?.id ?? meta.score_type)
+      : null;
+
     controller.setProperties({
       reviewables: model,
       type: meta.type,
@@ -45,6 +56,7 @@ export default class ReviewIndex extends DiscourseRoute {
       reviewableTypes: meta.reviewable_types,
       unknownReviewableTypes: meta.unknown_reviewable_types_and_sources,
       scoreTypes: meta.score_types,
+      filterScoreType: matchedScoreType,
       filterUsername: meta.username,
       filterReviewedBy: meta.reviewed_by,
       filterFlaggedBy: meta.flagged_by,

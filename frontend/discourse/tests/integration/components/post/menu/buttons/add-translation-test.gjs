@@ -179,7 +179,7 @@ module(
           "translation locales use readable names"
         );
       assert.deepEqual(
-        formKit(".post-translations-modal__post-language")
+        await formKit(".post-translations-modal__post-language")
           .field("locale")
           .options(),
         ["__NONE__", "en", "fr", "de"],

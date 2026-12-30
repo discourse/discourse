@@ -314,4 +314,36 @@ RSpec.describe Chat::ChannelHashtagDataSource do
       )
     end
   end
+
+  describe ".visible_ids_for_group_sets" do
+    it "returns only channels whose category posting groups and chat_allowed_groups cover every group set" do
+      SiteSetting.chat_allowed_groups =
+        "#{Group::AUTO_GROUPS[:admins]}|#{Group::AUTO_GROUPS[:moderators]}|#{Group::AUTO_GROUPS[:trust_level_0]}"
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [channel1.id, channel2.id],
+          group_id_sets: [[group.id, Group::AUTO_GROUPS[:trust_level_0]]],
+        ),
+      ).to contain_exactly(channel1.id, channel2.id)
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [channel1.id, channel2.id],
+          group_id_sets: [[Group::AUTO_GROUPS[:trust_level_0]]],
+        ),
+      ).to eq([channel1.id])
+    end
+
+    it "returns nothing when any group set lacks chat_allowed_groups access" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      expect(
+        described_class.visible_ids_for_group_sets(
+          ids: [channel1.id],
+          group_id_sets: [[Group::AUTO_GROUPS[:trust_level_0]]],
+        ),
+      ).to be_empty
+    end
+  end
 end

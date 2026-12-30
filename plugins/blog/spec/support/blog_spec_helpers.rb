@@ -27,11 +27,12 @@ module BlogSpecHelpers
     blog
   end
 
-  def create_blog_theme(attributes, user:, source: nil)
+  def create_blog_theme(attributes, user:, source: nil, assets: nil)
     Blog::BlogTheme::Create.call!(
       params: attributes,
       options: {
         source:,
+        assets:,
       },
       guardian: user.guardian,
     )[

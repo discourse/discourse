@@ -127,7 +127,6 @@ export default class SearchResultEntry extends Component {
             {{/if}}
             <span>
               <PluginOutlet
-                @connectorTagName="div"
                 @name="full-page-search-category"
                 @outletArgs={{lazyHash post=@post}}
               />

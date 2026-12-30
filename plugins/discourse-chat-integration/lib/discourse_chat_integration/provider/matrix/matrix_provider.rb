@@ -28,7 +28,7 @@ module DiscourseChatIntegration
         http = FinalDestination::HTTP.new(uri.host, uri.port)
         http.use_ssl = true
 
-        req = Net::HTTP::Put.new(uri, "Content-Type" => "application/json")
+        req = FinalDestination::HTTP::Put.new(uri, "Content-Type" => "application/json")
         req.body = message.to_json
         response = http.request(req)
 

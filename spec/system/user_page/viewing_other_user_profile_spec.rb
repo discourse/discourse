@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Viewing another user's profile preferences" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:user)
 

@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import Wrapper from "discourse/components/form-template-field/wrapper";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
 import DHighlightedCode from "discourse/ui-kit/d-highlighted-code";
 import DModal from "discourse/ui-kit/d-modal";
@@ -24,10 +25,18 @@ export default class CustomizeFormTemplateViewModal extends Component {
   }
 
   @action
+  async loadPreview() {
+    const result = await ajax("/admin/customize/form-templates/preview.json", {
+      data: { id: this.args.model.id },
+    });
+    return result.form_template.template;
+  }
+
+  @action
   editTemplate() {
     this.router.transitionTo(
       "adminCustomizeFormTemplates.edit",
-      this.args.model
+      this.args.model.id
     );
   }
 
@@ -65,7 +74,11 @@ export default class CustomizeFormTemplateViewModal extends Component {
           />
         </div>
         {{#if this.showPreview}}
-          <Wrapper @id={{@model.id}} />
+          <DAsyncContent @asyncData={{this.loadPreview}}>
+            <:content as |content|>
+              <Wrapper @content={{content}} />
+            </:content>
+          </DAsyncContent>
         {{else}}
           <DHighlightedCode @code={{@model.template}} @lang="yaml" />
         {{/if}}

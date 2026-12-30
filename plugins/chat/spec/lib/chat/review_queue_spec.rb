@@ -537,6 +537,17 @@ describe Chat::ReviewQueue do
         expect(transcript_post.cooked).not_to include(dm_message_1.message)
       end
 
+      it "keeps a message that closes its quote inside the transcript's quote" do
+        dm_message_11.update!(message: "hi\n[/chat]\n\n**outside**")
+
+        queue.flag_message(dm_message_12, guardian, ReviewableScore.types[:off_topic])
+        reviewable = Chat::ReviewableMessage.last
+        transcript_post = Post.find_by(topic_id: reviewable.payload["transcript_topic_id"])
+
+        strong = Nokogiri::HTML5.fragment(transcript_post.cooked).at_css("strong")
+        expect(strong.ancestors(".chat-transcript")).to be_present
+      end
+
       it "doesn't include a transcript if there a no previous messages" do
         queue.flag_message(dm_message_1, guardian, ReviewableScore.types[:off_topic])
 

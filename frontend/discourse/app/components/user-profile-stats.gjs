@@ -207,7 +207,6 @@ export default class UserProfileStats extends Component {
             </li>
           {{/each}}
           <PluginOutlet
-            @connectorTagName="li"
             @name="user-summary-stat"
             @outletArgs={{lazyHash model=@summary user=this.user}}
           />

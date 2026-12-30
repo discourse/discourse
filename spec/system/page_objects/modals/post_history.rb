@@ -5,6 +5,58 @@ module PageObjects
     class PostHistory < PageObjects::Modals::Base
       MODAL_SELECTOR = ".history-modal"
 
+      def display_raw
+        body.find(".revision-display__raw").click
+        self
+      end
+
+      def display_rendered
+        body.find(".revision-display__rendered").click
+        self
+      end
+
+      def display_unified
+        find(".revision-display__unified").click
+        self
+      end
+
+      def display_split
+        find(".revision-display__split").click
+        self
+      end
+
+      def open_layout_menu
+        body.find(".revision-display__layout-trigger").click
+        self
+      end
+
+      def has_unified_raw_diff?
+        body.has_checked_field?("revision-content", with: "raw", visible: :all) &&
+          body.has_css?(".body-diff .raw-diff")
+      end
+
+      def has_split_rendered_diff?
+        body.has_css?(".body-diff .revision-content", count: 2)
+      end
+
+      def has_raw_diff?
+        body.has_css?(".body-diff table.markdown")
+      end
+
+      def has_inline_diff?
+        body.has_css?(".body-diff .inline-diff")
+      end
+
+      def has_content_within_viewport?
+        has_css?("#{MODAL_SELECTOR} .d-modal__body") { |element| element.evaluate_script(<<~JS) }
+            (() => {
+              const bounds = this.getBoundingClientRect();
+              return this.scrollWidth <= this.clientWidth &&
+                bounds.left >= 0 && bounds.right <= window.innerWidth;
+            })()
+          JS
+      end
+
       def click_previous_revision
         footer.find("button.previous-revision").click
         self
@@ -46,7 +98,12 @@ module PageObjects
 
       def choose_visibility(visibility)
         open_visibility_menu
-        find("#{MODAL_SELECTOR} [data-revision-visibility='#{visibility}']").click
+        # TODO (select-kit-replacement-cleanup): Drop the old menu after rollout.
+        if SiteSetting.enable_new_select_controls
+          visibility_select.select(visibility)
+        else
+          find("#{MODAL_SELECTOR} [data-revision-visibility='#{visibility}']").click
+        end
         self
       end
 
@@ -69,10 +126,13 @@ module PageObjects
       end
 
       def destroy_revisions
+        # TODO (select-kit-replacement-cleanup): Drop the old menu after rollout.
+        return visibility_select.select("delete") if SiteSetting.enable_new_select_controls
         find("#{MODAL_SELECTOR} .destroy-revision").click
       end
 
       def has_destroy_revisions_button?
+        return visibility_select.has_option?("delete") if SiteSetting.enable_new_select_controls
         has_css?("#{MODAL_SELECTOR} .destroy-revision")
       end
 
@@ -117,6 +177,10 @@ module PageObjects
       end
 
       private
+
+      def visibility_select
+        PageObjects::Components::UiKit::DSelect.by_identifier("revision-visibility")
+      end
 
       def revision_numbers
         footer.find("#revision-numbers")

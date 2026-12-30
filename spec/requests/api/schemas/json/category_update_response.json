@@ -65,6 +65,13 @@
             "null"
           ]
         },
+        "description_mode": {
+          "type": "string",
+          "enum": ["topic", "simple"]
+        },
+        "simple_description": {
+          "type": ["string", "null"]
+        },
         "description_excerpt": {
           "type": [
             "string",
@@ -443,6 +450,7 @@
         "position",
         "description",
         "description_text",
+        "description_mode",
         "description_excerpt",
         "topic_url",
         "read_restricted",

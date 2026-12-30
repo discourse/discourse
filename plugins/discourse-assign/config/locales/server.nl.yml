@@ -17,7 +17,6 @@ nl:
     unassign_on_close: "Hef automatische de toewijzing van het topic op wanneer het wordt gesloten. OPMERKING: er wordt geen volgbericht gemaakt."
     reassign_on_open: "Wanneer een topic wordt geopend, eerder toegewezen gebruikers/groepen opnieuw toewijzen"
     invite_on_assign: "Wanneer een persoonlijk bericht is toegewezen aan een gebruiker of groep, nodig deze dan uit voor het PB als deze nog geen deelnemer is."
-    assign_mailer: "Wanneer een e-mailmelding sturen voor toewijzingen"
     remind_assigns: "Gebruikers aan wachtende toewijzingen herinneren"
     remind_assigns_frequency: "Frequentie voor het herinneren van gebruikers aan toegewezen topics."
     pending_assign_reminder_threshold: "Aantal wachtende toewijzingen dat een herinneringsmelding activeert."

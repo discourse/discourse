@@ -33,6 +33,25 @@ RSpec.describe ProblemCheck::UpcomingChangeStableOptedOut do
       end
     end
 
+    context "when upcoming change is stable, not opted in and has no permanent warning" do
+      before do
+        mock_upcoming_change_metadata(
+          {
+            enable_upload_debug_mode: {
+              impact: "other,developers",
+              status: :stable,
+              impact_type: "feature",
+              impact_role: "admins",
+              permanent_warning: false,
+            },
+          },
+        )
+        SiteSetting.enable_upload_debug_mode = false
+      end
+
+      it { expect(check).to be_chill_about_it }
+    end
+
     context "when upcoming change is not yet stable and not opted in" do
       before do
         mock_upcoming_change_metadata(

@@ -15,6 +15,28 @@ RSpec.describe AdminUserListSerializer do
 
       expect(json[:second_factor_enabled]).to eq(true)
     end
+
+    it "includes second_factor_enabled when local logins are disabled and external auth 2FA is enabled" do
+      SiteSetting.enable_local_logins = false
+      SiteSetting.enforce_second_factor_on_external_auth = true
+
+      expect(serializer.as_json[:second_factor_enabled]).to eq(true)
+    end
+
+    it "omits second_factor_enabled when local logins and external auth 2FA are disabled" do
+      SiteSetting.enable_local_logins = false
+      SiteSetting.enforce_second_factor_on_external_auth = false
+
+      expect(serializer.as_json).not_to have_key(:second_factor_enabled)
+    end
+
+    it "omits second_factor_enabled when discourse connect is enabled" do
+      SiteSetting.discourse_connect_url = "http://someurl.com"
+      SiteSetting.discourse_connect_secret = "x" * 10
+      SiteSetting.enable_discourse_connect = true
+
+      expect(serializer.as_json).not_to have_key(:second_factor_enabled)
+    end
   end
 
   context "when security keys enabled" do
@@ -24,6 +46,13 @@ RSpec.describe AdminUserListSerializer do
       json = serializer.as_json
 
       expect(json[:second_factor_enabled]).to eq(true)
+    end
+
+    it "includes second_factor_enabled when local logins are disabled and external auth 2FA is enabled" do
+      SiteSetting.enable_local_logins = false
+      SiteSetting.enforce_second_factor_on_external_auth = true
+
+      expect(serializer.as_json[:second_factor_enabled]).to eq(true)
     end
   end
 

@@ -1,9 +1,18 @@
+import getURL from "discourse/lib/get-url";
+
+export const TOPIC_PATH = /^\/t\/(?:[^/]*[^\d/][^/]*\/)?(\d+)(?:\/\d+)?\/?$/;
+
+export function sidebarLinkUrl(href) {
+  const path = href?.split(/[?#]/, 1)[0];
+  return path && TOPIC_PATH.test(path) ? getURL(href) : href;
+}
+
 export function topicLinkAttributes(topic) {
   const title = topic.title || topic.fancy_title;
   return {
     type: "topic",
     topic_id: topic.id,
-    href: topic.slug ? `/t/${topic.slug}/${topic.id}` : `/t/${topic.id}`,
+    href: getURL(topic.slug ? `/t/${topic.slug}/${topic.id}` : `/t/${topic.id}`),
     title,
     topicTitle: title,
     autoTitle: true,

@@ -12,8 +12,12 @@ class Blog::BlogTheme::Update
     validates :theme_id, :revision, presence: true
   end
 
-  # Provenance of a Git pull, set by Pull rather than by request params.
-  options { attribute :source }
+  # Provenance and files of a Git pull, set by Pull rather than by request params.
+
+  options do
+    attribute :source
+    attribute :assets
+  end
 
   policy :can_manage_themes
   policy :custom_themes_allowed, class_name: Blog::BlogTheme::Policy::CustomThemesAllowed
@@ -36,7 +40,12 @@ class Blog::BlogTheme::Update
   end
 
   def revise_theme(params:, options:, theme:)
-    Blog::BlogTheme.revise(theme, params.theme_attributes, source: options.source)
+    Blog::BlogTheme.revise(
+      theme,
+      params.theme_attributes,
+      source: options.source,
+      assets: options.assets,
+    )
   end
 
   def log_save(guardian:, revised_theme:)

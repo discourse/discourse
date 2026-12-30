@@ -149,15 +149,20 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        limit = arguments.fetch("limit", 100)
-        results =
-          TagGroupSearch.search(
-            request_context.guardian,
+        ToolHelpers.text_and_structured(
+          search!(
+            guardian: request_context.guardian,
             q: arguments["q"],
             names: arguments["names"],
-            limit:,
-          )
-        ToolHelpers.text_and_structured(results:, limit:, truncated: results.length == limit)
+            limit: arguments["limit"],
+          ),
+        )
+      end
+
+      def self.search!(guardian:, q: nil, names: nil, limit: nil)
+        limit ||= 100
+        results = TagGroupSearch.search(guardian, q:, names:, limit:)
+        { results:, limit:, truncated: results.length == limit }
       end
     end
 
@@ -176,19 +181,29 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_staff!
-        limit = arguments.fetch("limit", 100)
+        ToolHelpers.text_and_structured(
+          list!(
+            guardian: request_context.guardian,
+            limit: arguments["limit"],
+            offset: arguments["offset"],
+          ),
+        )
+      end
+
+      def self.list!(guardian:, limit: nil, offset: nil)
+        guardian.ensure_is_staff!
+        limit ||= 100
         groups =
           TagGroup
             .order(:name, :id)
-            .offset(arguments.fetch("offset", 0))
+            .offset(offset || 0)
             .limit(limit + 1)
             .preload(:parent_tag, :base_tags, :tag_group_permissions)
             .to_a
-        ToolHelpers.text_and_structured(
+        {
           tag_groups: groups.first(limit).map { |group| TagGroupSupport.json(group) },
           has_more: groups.length > limit,
-        )
+        }
       end
     end
 
@@ -198,10 +213,16 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(tag_group: TagGroupSupport::GROUP_SCHEMA)
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_staff!
-        group = TagGroup.find_by(id: arguments.fetch("tag_group_id"))
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("tag_group_id"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(tag_group_id, guardian:)
+        guardian.ensure_is_staff!
+        group = TagGroup.find_by(id: tag_group_id)
         raise ToolError, I18n.t("mcp.errors.tag_group_not_found") unless group
-        ToolHelpers.text_and_structured(tag_group: TagGroupSupport.json(group))
+        { tag_group: TagGroupSupport.json(group) }
       end
     end
 
@@ -212,11 +233,22 @@ module DiscourseMcp
       OUTPUT_SCHEMA = GetTagGroup::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(create!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
         guardian.ensure_can_admin_tag_groups!
-        group = TagGroupCreator.create(guardian, TagGroupSupport.attributes(arguments))
+        attributes = TagGroupSupport.attributes(arguments)
+        candidate = TagGroup.new(name: attributes["name"])
+        raise ToolError, candidate.errors.full_messages.to_sentence unless candidate.valid?
+        attributes
+      end
+
+      def self.create!(arguments, guardian:)
+        attributes = check!(arguments, guardian:)
+        group = TagGroupCreator.create(guardian, attributes)
         raise ToolError, group.errors.full_messages.to_sentence unless group.persisted?
-        ToolHelpers.text_and_structured(tag_group: TagGroupSupport.json(group))
+        { tag_group: TagGroupSupport.json(group) }
       end
     end
 
@@ -231,14 +263,31 @@ module DiscourseMcp
       OUTPUT_SCHEMA = GetTagGroup::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
         group = TagGroupSupport.find!(guardian, arguments.fetch("tag_group_id"))
         attributes = TagGroupSupport.attributes(arguments)
         raise ToolError, I18n.t("mcp.errors.tag_group_update_required") if attributes.empty?
+        if attributes.key?("name") &&
+             TagGroup
+               .where("lower(name) = lower(?)", attributes["name"])
+               .where.not(id: group.id)
+               .exists?
+          raise ToolError, group.errors.full_message(:name, I18n.t("errors.messages.taken"))
+        end
+        [group, attributes]
+      end
+
+      def self.update!(arguments, guardian:)
+        group, attributes = check!(arguments, guardian:)
         unless TagGroupUpdater.update(guardian, group, attributes, partial: true)
           raise ToolError, group.errors.full_messages.to_sentence
         end
-        ToolHelpers.text_and_structured(tag_group: TagGroupSupport.json(group.reload))
+        { tag_group: TagGroupSupport.json(group.reload) }
+      rescue ActiveRecord::RecordNotFound
+        raise ToolError, I18n.t("mcp.errors.tag_group_not_found")
       end
     end
 
@@ -257,16 +306,26 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        group = TagGroupSupport.find!(guardian, arguments.fetch("tag_group_id"))
+        ToolHelpers.text_and_structured(delete!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        TagGroupSupport.find!(guardian, arguments.fetch("tag_group_id"))
+      end
+
+      def self.delete!(arguments, guardian:, require_confirmation: true)
+        group = check!(arguments, guardian:)
         TagGroup.transaction do
           group.lock!
-          unless arguments["confirm"] == true && arguments["expected_name"] == group.name
+          if require_confirmation &&
+               !(arguments["confirm"] == true && arguments["expected_name"] == group.name)
             raise ToolError, I18n.t("mcp.errors.tag_group_delete_confirmation")
           end
           TagGroupDestroyer.destroy(guardian, group)
         end
-        ToolHelpers.text_and_structured(deleted: true, tag_group_id: group.id)
+        { deleted: true, tag_group_id: group.id }
+      rescue ActiveRecord::RecordNotFound
+        raise ToolError, I18n.t("mcp.errors.tag_group_not_found")
       end
     end
   end

@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, render, settled } from "@ember/test-helpers";
+import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -152,6 +152,44 @@ module("Integration | ui-kit | DVirtualList | container", function (hooks) {
   // The most likely first-run mistake, and silent: the viewport's height belongs to
   // the consumer, and without one the window computes to nothing and the list draws
   // no rows, with no error to explain it.
+  test("container: the sizer counts every item, mounted or not", async function (assert) {
+    const items = tracked(buildRows(COUNT));
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 400px;
+            overflow-y: auto;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items.value}}
+          @key="id"
+          as |item|
+        >
+          <div class="row" style="height: 40px">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    assert.true(
+      findAll(".d-virtual-list__item").length < COUNT,
+      "precondition: windowing leaves rows unmounted"
+    );
+    assert
+      .dom(".d-virtual-list__sizer")
+      .hasAttribute("data-item-count", String(COUNT), "every item is counted");
+
+    items.value = buildRows(3);
+    await settled();
+    assert
+      .dom(".d-virtual-list__sizer")
+      .hasAttribute("data-item-count", "3", "the count follows @items");
+  });
+
   test("container fallback: a zero-height viewport warns in development", async function (assert) {
     const items = buildRows(COUNT);
     const warn = sinon.stub(console, "warn");

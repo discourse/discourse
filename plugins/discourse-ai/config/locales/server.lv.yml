@@ -62,3 +62,8 @@ lv:
           title: "Noraidīt"
     ai_staff_action_logger:
       removed: "noņemts"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Skatījumi"
+          posts: "Ieraksti"

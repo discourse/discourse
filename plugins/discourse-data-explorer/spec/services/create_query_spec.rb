@@ -107,6 +107,12 @@ RSpec.describe DiscourseDataExplorer::CreateQuery do
         expect { result }.to change { DiscourseDataExplorer::Query.count }.by(1)
       end
 
+      it "records the first version" do
+        expect(query.versions.pluck(:version_number, :sql, :user_id)).to eq(
+          [[1, params[:sql], actor.id]],
+        )
+      end
+
       it "assigns the query attributes" do
         expect(query).to have_attributes(
           name: params[:name],

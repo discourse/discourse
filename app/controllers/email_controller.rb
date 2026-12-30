@@ -8,18 +8,18 @@ class EmailController < ApplicationController
                      :redirect_to_login_if_required,
                      :redirect_to_profile_if_required
 
-  skip_before_action :verify_authenticity_token, only: [:unsubscribe], if: :one_click_unsubscribe?
+  skip_before_action :verify_authenticity_token, if: :one_click_unsubscribe?
 
   def unsubscribe
     key = UnsubscribeKey.includes(:user).find_by(key: params[:key])
     @found = key.present?
     @key_owner_found = key&.user.present?
 
-    if @found && @key_owner_found
-      UnsubscribeKey.get_unsubscribe_strategy_for(key)&.prepare_unsubscribe_options(self)
+    if @key_owner_found
+      UnsubscribeKey.get_unsubscribe_strategy_for(key).prepare_unsubscribe_options(self)
 
       if current_user.present? && (@user != current_user)
-        @different_user = @user.name
+        @different_user = true
         @return_url = request.original_url
       end
     end
@@ -32,23 +32,10 @@ class EmailController < ApplicationController
     raise Discourse::NotFound if key.nil? || key.user.nil?
     user = key.user
 
-    resolved_params = params.dup
+    unsubscriber = UnsubscribeKey.get_unsubscribe_strategy_for(key)
+    resolved_params = one_click_unsubscribe? ? params.merge(unsubscriber.one_click_params) : params
 
-    if params["List-Unsubscribe"] == "One-Click"
-      # digests
-      resolved_params["digest_after_minutes"] = 0
-
-      # specific topics
-      resolved_params["unwatch_topic"] = true
-      resolved_params["unwatch_category"] = true
-
-      # everything else (mailing list mode etc...)
-      resolved_params["unsubscribe_all"] = true
-    end
-
-    updated = UnsubscribeKey.get_unsubscribe_strategy_for(key)&.unsubscribe(resolved_params)
-
-    if updated
+    if unsubscriber.unsubscribe(resolved_params)
       cache_key = "unsub_#{SecureRandom.hex}"
       Discourse.cache.write(
         cache_key,
@@ -83,6 +70,6 @@ class EmailController < ApplicationController
   private
 
   def one_click_unsubscribe?
-    request.post? && params["List-Unsubscribe"] == "One-Click"
+    params["List-Unsubscribe"] == "One-Click"
   end
 end

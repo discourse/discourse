@@ -26,6 +26,7 @@ export default class BlogThemesNewRoute extends DiscourseRoute {
         preset: false,
         locally_modified: false,
         preview_url: null,
+        description: "",
         name:
           base.id === DEFAULT_THEME_ID
             ? i18n("blog.admin.new_theme_name")

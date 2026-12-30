@@ -7,24 +7,24 @@ module DiscourseWorkflows
         MAX_RESPONSE_BODY_SIZE = 1.megabyte
         MAX_ALLOWED_SIZE = 10.megabytes
 
-        def self.parse(response, max_size_kb: nil, log: nil)
-          max_size =
-            if max_size_kb
-              max_size_kb.to_i.kilobytes.clamp(1.kilobyte, MAX_ALLOWED_SIZE)
-            else
-              MAX_RESPONSE_BODY_SIZE
-            end
+        def self.max_bytes(max_size_kb)
+          return MAX_RESPONSE_BODY_SIZE unless max_size_kb
+
+          max_size_kb.to_i.kilobytes.clamp(1.kilobyte, MAX_ALLOWED_SIZE)
+        end
+
+        def self.parse(response, max_size_kb: nil, log: nil, body: response.body)
           {
-            status: response.status,
-            status_message: response.respond_to?(:reason_phrase) ? response.reason_phrase : nil,
-            headers: response.headers.to_h,
-            body: parse_body(response, max_size, log),
+            status: response.code.to_i,
+            status_message: response.message,
+            headers: response.each_header.to_h,
+            body: parse_body(response, body, max_bytes(max_size_kb), log),
           }
         end
 
-        def self.parse_body(response, max_size, log)
-          content_type = response.headers["content-type"] || ""
-          body = truncate_body(response.body, max_size, log)
+        def self.parse_body(response, body, max_size, log)
+          content_type = response["content-type"] || ""
+          body = truncate_body(body, max_size, log)
 
           if content_type.include?("application/json")
             JSON.parse(body)
@@ -37,9 +37,7 @@ module DiscourseWorkflows
 
         def self.truncate_body(raw_body, max_size, log)
           if raw_body.is_a?(String) && raw_body.bytesize > max_size
-            log&.warn(
-              "Response body truncated from #{raw_body.bytesize} bytes to #{max_size} bytes",
-            )
+            log&.warn("Response body truncated to #{max_size} bytes")
             raw_body.scrub("").byteslice(0, max_size).scrub("")
           else
             raw_body.to_s

@@ -30,6 +30,12 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
 
   include_context "with AI bot enabled"
 
+  def private_reader(topic_id, **attributes)
+    options = { "read_private" => true }
+    context = DiscourseAi::Agents::BotContext.new(**attributes)
+    described_class.new({ topic_id: }, bot_user:, llm:, context:, agent_options: options)
+  end
+
   describe "#process" do
     it "uses usernames for authors when names are disabled" do
       SiteSetting.enable_names = false
@@ -39,6 +45,29 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
 
       expect(content).to include("#{post1.username} said:")
       expect(content).not_to include(post1.user.name)
+    end
+
+    it "uses the configured system runner for private workflow reads" do
+      runner = Discourse.system_user
+      category.set_permissions(Group::AUTO_GROUPS[:staff] => :full)
+      category.save!
+
+      reader =
+        private_reader(
+          topic_with_tags.id,
+          user: runner,
+          guardian: runner.guardian,
+          feature_name: "workflow",
+        )
+      expect(reader.invoke[:content]).to include(post1.raw)
+    end
+
+    it "uses the retrying reader's Guardian when attribution belongs to another user" do
+      user = Fabricate(:user)
+      pm = Fabricate(:private_message_topic, user:, recipient: Fabricate(:user))
+      post = Fabricate(:post, topic: pm, user:)
+      reader = private_reader(pm.id, user: Fabricate(:user), guardian: user.guardian)
+      expect(reader.invoke[:content]).to include(post.raw)
     end
 
     it "can read private topics if allowed to" do
@@ -69,7 +98,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
           context: DiscourseAi::Agents::BotContext.new(user: admin),
         )
       results = tool.invoke
-      expect(results[:content]).to include("hello there")
+      expect(results[:content]).to include("hello there", tag_hidden.name)
 
       tool =
         described_class.new(
@@ -100,6 +129,22 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
           )
         expect(authorized_tool.invoke[:content]).to include(post2.raw)
       end
+    end
+
+    it "omits PM tags when the requester can read the message but cannot see its tags" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.pm_tags_allowed_for_groups = ""
+      user = Fabricate(:user)
+      pm = Fabricate(:private_message_topic, user:, recipient: bot_user, tags: [tag_funny])
+      post = Fabricate(:post, topic: pm, user:)
+      reader = private_reader(pm.id, user:, topic: pm)
+
+      content = reader.invoke[:content]
+      expect(content).to include(post.raw)
+      expect(content).not_to include(tag_funny.name)
+
+      SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:everyone]
+      expect(reader.invoke[:content]).to include(tag_funny.name)
     end
 
     it "can read specific posts" do

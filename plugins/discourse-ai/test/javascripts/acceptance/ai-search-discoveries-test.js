@@ -229,7 +229,8 @@ acceptance("AI Discoveries - header search", function (needs) {
       .dom(".search-menu-initial-options .search-menu-assistant-item")
       .doesNotExist("the native search-all-topics row steps aside for them");
 
-    await fillIn("#icon-search-input", "miyazaki #code");
+    const query = "miyazaki #code";
+    await fillIn("#icon-search-input", query);
 
     assert
       .dom(".search-menu-initial-options .search-menu-assistant-item")
@@ -266,7 +267,7 @@ acceptance("AI Discoveries - header search", function (needs) {
 
     await publishToMessageBus("/discourse-ai/discoveries", {
       request_id: submittedRequestId,
-      query: "miyazaki",
+      query,
       ai_discover_reply: "An answer.",
       answerable: true,
       done: true,
@@ -1211,6 +1212,21 @@ acceptance("AI Discoveries - full page search", function (needs) {
     submittedRequestId = undefined;
   });
 
+  async function selectAskAI(query) {
+    const selecting = click(
+      '.search-types__type[data-search-type="ai_discoveries"]'
+    );
+    await waitUntil(() => submittedRequestId);
+    await publishToMessageBus("/discourse-ai/discoveries", {
+      request_id: submittedRequestId,
+      query,
+      ai_discover_reply: "An answer.",
+      answerable: true,
+      done: true,
+    });
+    await selecting;
+  }
+
   test("switches type with augmented results already on the page", async function (assert) {
     await visit("/search?q=dev");
 
@@ -1227,7 +1243,7 @@ acceptance("AI Discoveries - full page search", function (needs) {
       .dom(".search-results .fps-result")
       .exists("the augmented results are on the page to begin with");
 
-    await click('.search-types__type[data-search-type="ai_discoveries"]');
+    await selectAskAI("dev");
 
     assert
       .dom(".ai-search-discoveries")
@@ -1279,7 +1295,7 @@ acceptance("AI Discoveries - full page search", function (needs) {
         "the button is labelled for the type in effect"
       );
 
-    await click('.search-types__type[data-search-type="ai_discoveries"]');
+    await selectAskAI("dev");
 
     assert
       .dom(".search-cta")
@@ -1291,21 +1307,11 @@ acceptance("AI Discoveries - full page search", function (needs) {
       .dom(".search-cta .d-icon-far-discobot")
       .exists("and the icon follows the label");
 
-    await waitUntil(() => submittedRequestId);
-
     assert.strictEqual(
       discoveryRequests,
       1,
       "picking the type asks, without a second submission"
     );
-
-    await publishToMessageBus("/discourse-ai/discoveries", {
-      request_id: submittedRequestId,
-      query: "dev",
-      ai_discover_reply: "An answer.",
-      answerable: true,
-      done: true,
-    });
 
     await waitFor(".full-page-discoveries");
     await settled();
@@ -1408,19 +1414,20 @@ acceptance("Deprecated Discoveries", function (needs) {
       .dom(".ai-discoveries-search-options")
       .doesNotExist("Ask AI options are not added to deprecated Discoveries");
 
-    await triggerKeyEvent("#icon-search-input", "keyup", "Enter");
+    const search = triggerKeyEvent("#icon-search-input", "keyup", "Enter");
     await waitUntil(() => discoveryRequests === 1);
     await waitFor(".ai-search-discoveries");
 
     const legacyDiscoveries = getOwner(this).lookup(
       "service:legacy-discobot-discoveries"
     );
-    legacyDiscoveries.onDiscoveryUpdate({
+    await legacyDiscoveries.onDiscoveryUpdate({
       query: "miyazaki",
       model_used: "Test model",
       ai_discover_reply: "Legacy answer",
       done: true,
     });
+    await search;
 
     assert.strictEqual(legacyDiscoveries.discovery, "Legacy answer");
     assert.strictEqual(legacyDiscoveries.modelUsed, "Test model");

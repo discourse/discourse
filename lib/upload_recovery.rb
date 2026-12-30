@@ -158,6 +158,7 @@ class UploadRecovery
               url,
               max_file_size: SiteSetting.max_image_size_kb.kilobytes,
               tmp_file_name: "recover_from_s3",
+              total_timeout: 3.minutes,
             )
 
           if tmp

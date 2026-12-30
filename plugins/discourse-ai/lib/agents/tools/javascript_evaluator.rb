@@ -6,14 +6,13 @@ module DiscourseAi
   module Agents
     module Tools
       class JavascriptEvaluator < Tool
-        TIMEOUT = 500
-        MAX_MEMORY = 10_000_000
-        MARSHAL_STACK_DEPTH = 20
+        FUEL = 12_500_000_000
+        MAX_MEMORY = 16.megabytes
 
         def self.signature
           {
             name: name,
-            description: "Evaluates JavaScript code using MiniRacer",
+            description: "Evaluates JavaScript code in a sandbox",
             parameters: [
               {
                 name: "script",
@@ -33,14 +32,6 @@ module DiscourseAi
           parameters[:script].to_s
         end
 
-        def timeout
-          @timeout || TIMEOUT
-        end
-
-        def timeout=(value)
-          @timeout = value
-        end
-
         def max_memory
           @max_memory || MAX_MEMORY
         end
@@ -50,12 +41,7 @@ module DiscourseAi
         end
 
         def invoke
-          context =
-            MiniRacer::Context.new(
-              timeout: timeout,
-              max_memory: MAX_MEMORY,
-              marshal_stack_depth: MARSHAL_STACK_DEPTH,
-            )
+          context = QuickRacer::Context.new(fuel: FUEL, max_memory: max_memory)
 
           # works around llms like anthropic loving console.log
           eval_script = <<~JS
@@ -75,12 +61,14 @@ module DiscourseAi
           end
 
           { result: result }
-        rescue MiniRacer::ScriptTerminatedError => e
-          { error: "JavaScript execution timed out: #{e.message}" }
-        rescue MiniRacer::V8OutOfMemoryError => e
+        rescue QuickRacer::ScriptTerminatedError => e
+          { error: e.message }
+        rescue QuickRacer::OutOfMemoryError => e
           { error: "JavaScript execution exceeded memory limit: #{e.message}" }
-        rescue MiniRacer::Error => e
-          { error: "JavaScript execution error: #{e.message}" }
+        rescue QuickRacer::Error => e
+          { error: "JavaScript execution error: #{e.try(:js_message) || e.message}" }
+        ensure
+          context&.dispose
         end
 
         def details

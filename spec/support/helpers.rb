@@ -239,7 +239,9 @@ module Helpers
     files.each do |name, data|
       FileUtils.mkdir_p(Pathname.new("#{repo_dir}/#{name}").dirname)
       File.write("#{repo_dir}/#{name}", data)
-      system("git -C #{repo_dir} add #{name}", exception: true)
+    end
+    if files.any?
+      system("git", "-C", repo_dir, "add", "--", *files.keys.map(&:to_s), exception: true)
     end
     system(
       "git -C #{repo_dir} commit -q -am 'first commit'",
@@ -268,7 +270,9 @@ module Helpers
     files.each do |name, data|
       FileUtils.mkdir_p(Pathname.new("#{repo_dir}/#{name}").dirname)
       File.write("#{repo_dir}/#{name}", data)
-      system("git -C #{repo_dir} add #{name}", exception: true)
+    end
+    if files.any?
+      system("git", "-C", repo_dir, "add", "--", *files.keys.map(&:to_s), exception: true)
     end
     system("git -C #{repo_dir} commit -q -am 'add #{files.size} files'", exception: true)
     repo_dir

@@ -21,7 +21,7 @@ RSpec.describe "Events Category Type Setup" do
     expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "events"))
 
     expect(form.field("name").value).to eq("Events")
-    expect(category_page).to have_style_emoji("spiral_calendar")
+    expect(category_page).to have_style_icon("calendar-days")
 
     expect(banner).to be_visible
     banner.click_save
@@ -47,13 +47,13 @@ RSpec.describe "Events Category Type Setup" do
       )
     end
 
-    it "does not preload basic data for the events category type" do
+    it "suggests the available name and card icon for another category of this type" do
       visit("/new-category/setup")
       category_type_card.find_type_card("events").click
 
       expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "events"))
-      expect(form.field("name").value).to eq("")
-      expect(category_page).to have_no_style_emoji
+      expect(form.field("name").value).to eq("Events")
+      expect(category_page).to have_style_icon("calendar-days")
     end
 
     it "saves calendar view and weekend preferences and the upcoming-events sidebar setting" do

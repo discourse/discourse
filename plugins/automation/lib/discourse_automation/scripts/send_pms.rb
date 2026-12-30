@@ -7,7 +7,9 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::SEND_PMS) do
   placeholder :receiver_username
 
   field :sender, component: :user
-  field :receiver, component: :user, triggerable: :recurring
+  # Blank only removes a PM target, it does not make the script act as another
+  # account, so a deleted account can be dropped from this field.
+  field :receiver, component: :user, triggerable: :recurring, removable: true
   field :sendable_pms, component: :pms, accepts_placeholders: true, required: true
 
   triggerables %i[
@@ -21,18 +23,28 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::SEND_PMS) do
                ]
 
   script do |context, fields, automation|
-    sender_username = fields.dig("sender", "value") || Discourse.system_user.username
+    sender_user = utils.resolve_actor(fields["sender"])
+    next unless sender_user
 
+    sender_username = sender_user.username
     placeholders = { sender_username: sender_username }.merge(context["placeholders"] || {})
 
-    usernames = context["usernames"] || []
+    targets = Array(context["usernames"]).compact
 
-    # optional field when using recurring triggerable
-    if u = fields.dig("receiver", "value")
-      usernames << u
-    end
+    receiver_field = fields["receiver"] || {}
+    receiver_id = Array(receiver_field["user_ids"]).first.to_i
+    receiver_user = receiver_id != 0 ? User.find_by(id: receiver_id) : nil
+    targets << receiver_user.username if receiver_user
 
-    usernames.compact.uniq.each do |username|
+    targets.uniq.each do |username|
+      receiver_user_id =
+        (
+          if receiver_user && DiscourseAutomation.same_username?(receiver_user.username, username)
+            receiver_user.id
+          else
+            nil
+          end
+        )
       placeholders[:receiver_username] = username
       Array(fields.dig("sendable_pms", "value")).each do |sendable|
         next if !sendable["title"] || !sendable["raw"]
@@ -40,11 +52,15 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::SEND_PMS) do
         pm = {}
         pm["title"] = utils.apply_placeholders(sendable["title"], placeholders)
         pm["raw"] = utils.apply_placeholders(sendable["raw"], placeholders)
-        pm["target_usernames"] = Array(username)
+        if receiver_user_id
+          pm["target_user_ids"] = [receiver_user_id]
+        else
+          pm["target_usernames"] = Array(username)
+        end
 
         utils.send_pm(
           pm,
-          sender: sender_username,
+          sender: sender_user.id,
           automation_id: automation.id,
           delay: sendable["delay"],
         )

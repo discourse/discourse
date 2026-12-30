@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "open-uri"
-
 task "javascript:update_constants" => :environment do
   write_template(
     "../plugins/discourse-events/assets/javascripts/discourse/lib/constants.js",
@@ -33,7 +31,11 @@ task "javascript:update_constants" => :environment do
   holiday_regions = Holidays.available_regions.map(&:to_s) - unused_regions
 
   time_zone_to_region = {}
-  data = JSON.parse(URI.parse(timezone_definitions).open.read)
+  response = FinalDestination::HTTP.get_response(URI(timezone_definitions))
+  unless response.code.to_i == 200
+    raise FinalDestination::HTTPError.new("HTTP #{response.code}", status: response.code.to_i)
+  end
+  data = JSON.parse(response.body)
   data["zones"].sort.each do |timezone, timezone_data|
     country_code = timezone_data["countries"].first.downcase
 

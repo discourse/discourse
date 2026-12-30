@@ -10,13 +10,13 @@ describe DiscourseTemplates::TopicQueryExtension do
     TopicQuery.new(user, per_page: SiteSetting.discourse_templates_max_replies_fetched.to_i)
   end
 
+  around { |example| stub_const(TopicQuery, :DEFAULT_PER_PAGE_COUNT, 3) { example.run } }
+
   describe "list_category_templates" do
     fab!(:other_category, :category_with_definition)
     fab!(:other_topics) { Fabricate.times(5, :topic, category: other_category) }
     fab!(:discourse_templates_category, :category_with_definition)
-    fab!(:templates) do
-      Fabricate.times(100, :template_item, category: discourse_templates_category)
-    end
+    fab!(:templates) { Fabricate.times(20, :template_item, category: discourse_templates_category) }
 
     before { SiteSetting.discourse_templates_categories = discourse_templates_category.id.to_s }
 
@@ -127,10 +127,10 @@ describe DiscourseTemplates::TopicQueryExtension do
     fab!(:tag_a) { Fabricate(:tag, name: "templates") }
     fab!(:tag_b) { Fabricate(:tag, name: "private-templates") }
     fab!(:private_templates_tag_a) do
-      Fabricate.times(25, :private_template_item, user: user, tags: [tag_a])
+      Fabricate.times(5, :private_template_item, user: user, tags: [tag_a])
     end
     fab!(:private_templates_tag_b) do
-      Fabricate.times(18, :private_template_item, user: user, tags: [tag_b])
+      Fabricate.times(4, :private_template_item, user: user, tags: [tag_b])
     end
     fab!(:private_messages_from_user_a) do
       Fabricate.times(5, :private_template_item, user: user_a, recipient: user, tags: [tag_a])

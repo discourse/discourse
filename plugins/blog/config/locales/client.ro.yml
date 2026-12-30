@@ -28,7 +28,6 @@ ro:
         edit: Editează
         activate: Activează
         preview: Previzualizează
-        customize: Personalizare
         import: Importă
         export: Exportă
         active: Activă
@@ -39,8 +38,9 @@ ro:
         change:
           title: titlu
           body: corp
+          author: autor
           tags: etichete
-        settings_button: Setări
+        settings: Setări
       review:
         create: Creează legătură
         copy: Copiază
@@ -63,5 +63,10 @@ ro:
       pages: Pagini
       preview: Previzualizează
       article_settings:
+        kind: Tip
         kind_page: Pagină
+        tab_general: General
+        tab_seo: SEO
+      path: URL
+      author: Autor
       appearance_link: Aspect

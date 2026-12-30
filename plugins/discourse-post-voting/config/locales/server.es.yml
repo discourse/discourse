@@ -5,6 +5,25 @@
 # https://translate.discourse.org/
 
 es:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Comentario denunciado y eliminado por el personal"
+      subject_template: "Comentario denunciado y eliminado por el personal"
+      comment_reference: "tu comentario"
+      text_body_template: |
+        Hola:
+
+        Este es un mensaje automático de %{site_name} para informarte de que se ha eliminado %{comment_reference}.
+
+        %{flag_reason}
+
+        La comunidad ha denunciado este comentario y un miembro del equipo ha decidido eliminarlo.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Revisa nuestras [directrices de la comunidad](%{base_url}/guidelines) para obtener más información.
   post:
     post_voting:
       errors:
@@ -85,6 +104,7 @@ es:
     comment:
       errors:
         post_voting_not_enabled: "No está permitido comentar una publicación que no esté en un tema Votar publicación."
+        requires_approval: "Este comentario requiere la aprobación de un moderador y no se ha enviado."
         not_permitted: "No se permite comentar los mensajes asociados."
         limit_exceeded: "Se ha alcanzado el límite de %{limit} comentarios por publicación."
         perform: "Comentario de votación de publicación denunciado con una puntuación lo suficientemente alta como para silenciar al usuario."

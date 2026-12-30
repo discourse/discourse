@@ -29,13 +29,20 @@ class TopicCreator
     if category.present? && guardian.can_tag?(topic)
       tags =
         if @opts[:tags].present?
-          input = @opts[:tags]
-          if input.first.is_a?(String)
+          input = Array(@opts[:tags])
+          if input.all?(String)
             input
           else
-            ids = input.filter_map { |t| t[:id]&.to_i }
-            names = input.filter_map { |t| t[:id].blank? && t[:name].presence }
-            Tag.where(id: ids).pluck(:name) + names
+            ids = input.filter_map { |t| t[:id]&.to_i if t.is_a?(Hash) }
+            names =
+              input.filter_map do |t|
+                if t.is_a?(String)
+                  t.presence
+                elsif t.is_a?(Hash) && t[:id].blank?
+                  t[:name].presence
+                end
+              end
+            Tag.visible(guardian).where(id: ids).pluck(:name) + names
           end
         else
           []
@@ -45,12 +52,29 @@ class TopicCreator
       DiscourseTagging.validate_category_tags(guardian, topic, category, tags)
     end
 
+    if SiteSetting.tagging_enabled && !@opts[:skip_validations] && topic.errors.empty? &&
+         @opts[:tags].present?
+      @tag_selection =
+        DiscourseTagging::TagSelection.new(
+          topic:,
+          guardian:,
+          category:,
+          tags: @opts[:tags],
+          current_tag_names: [],
+        )
+      @tag_selection.valid?
+    end
+
     DiscourseEvent.trigger(:after_validate_topic, topic, self)
     valid &&= topic.errors.empty?
 
     add_errors_from(topic) unless valid
 
     valid
+  end
+
+  def resolved_tag_names
+    @tag_selection&.resolved_tags&.map(&:name)
   end
 
   def create
@@ -229,7 +253,19 @@ class TopicCreator
 
       if !valid_tags
         if @opts[:skip_validations]
-          all_names = tags.filter_map { |t| t.is_a?(String) ? t : t[:name] }
+          ids = []
+          all_names =
+            tags.filter_map do |t|
+              if t.is_a?(String)
+                t
+              elsif t[:id].present?
+                ids << t[:id].to_i
+                nil
+              else
+                t[:name]
+              end
+            end
+          all_names += Tag.visible(@guardian).where(id: ids).pluck(:name) if ids.present?
           DiscourseTagging.add_or_create_tags_by_name(topic, all_names)
         else
           topic.errors.add(:base, :unable_to_tag)

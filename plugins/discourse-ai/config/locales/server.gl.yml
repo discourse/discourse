@@ -121,3 +121,8 @@ gl:
     ai_staff_action_logger:
       updated: "actualizado"
       removed: "retirado"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Visualizacións"
+          posts: "Publicacións"

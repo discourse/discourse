@@ -85,6 +85,7 @@ module DiscourseWorkflows
       filterable
       height
       lang
+      load_selected_option
       name_property
       none
       none_label_field

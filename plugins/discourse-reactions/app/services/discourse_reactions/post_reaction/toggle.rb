@@ -20,7 +20,7 @@ module DiscourseReactions
 
       try(Discourse::InvalidAccess) { step :toggle_reaction }
 
-      step :publish_post_acted
+      step :publish_reactions_changed
       step :publish_reaction_change
 
       private
@@ -51,8 +51,17 @@ module DiscourseReactions
         # Concurrent toggles are idempotent from the caller's perspective.
       end
 
-      def publish_post_acted(post:)
-        post.publish_change_to_clients!(:acted)
+      def publish_reactions_changed(post:, guardian:)
+        return if post.topic.blank?
+
+        fresh_post = Post.find_by(id: post.id) || post
+        post.publish_change_to_clients!(
+          :reactions_changed,
+          reactions: ReactionsSerializerHelpers.reactions_for_post(fresh_post),
+          reaction_users_count:
+            ReactionsSerializerHelpers.reaction_users_count_for_post(fresh_post).to_i,
+          acting_user_id: guardian.user.id,
+        )
       end
 
       def publish_reaction_change(post:, reaction_manager:)

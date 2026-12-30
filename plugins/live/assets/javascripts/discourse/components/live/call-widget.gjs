@@ -25,6 +25,7 @@ import LiveConnectionDiagnosticsModal from "../modal/live-connection-diagnostics
 import LiveInviteUsersModal from "../modal/live-invite-users.gjs";
 import LiveRoomInfoModal from "../modal/live-room-info.gjs";
 import LiveCallControls from "./call-controls.gjs";
+import LiveCaptionOverlay from "./caption-overlay.gjs";
 import LiveLocalRecordingMenuItem from "./local-recording-menu-item.gjs";
 import LiveReactionOverlay from "./reaction-overlay.gjs";
 import LiveRecordingBadge from "./recording-badge.gjs";
@@ -646,7 +647,9 @@ export default class LiveCallWidget extends Component {
 
   #tileRank(participant) {
     if (participant.id === this.currentUser?.id) {
-      const kind = this.liveWebrtc.localVideoKind;
+      const kind =
+        this.liveWebrtc.localVideoKind ||
+        (this.liveWebrtc.isObsConnectedIn?.(this.room?.id) ? "screen" : null);
       if (kind === "screen") {
         return 0;
       }
@@ -667,7 +670,10 @@ export default class LiveCallWidget extends Component {
 
   #isPublishing(participant) {
     if (participant.id === this.currentUser?.id) {
-      return !!this.liveWebrtc.localVideoKind;
+      return (
+        !!this.liveWebrtc.localVideoKind ||
+        !!this.liveWebrtc.isObsConnectedIn?.(this.room?.id)
+      );
     }
     return participant.is_video_on || participant.is_screen_sharing;
   }
@@ -778,6 +784,11 @@ export default class LiveCallWidget extends Component {
             {{/if}}
           </div>
 
+          <LiveCaptionOverlay
+            @compact={{true}}
+            @maxLines={{2}}
+            @room={{this.room}}
+          />
           <LiveReactionOverlay @room={{this.room}} />
         {{/unless}}
 

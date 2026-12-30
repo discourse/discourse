@@ -285,13 +285,11 @@ export default class LiveRoomForm extends Component {
             @type="select"
             as |field|
           >
-            <field.Control @includeNone={{false}} as |select|>
-              {{#each this.qualityProfileOptions as |option|}}
-                <select.Option @value={{option.id}}>
-                  {{option.name}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @includeNone={{false}}
+              @options={{this.qualityProfileOptions}}
+              @variant="static"
+            />
           </form.Field>
         </details>
 
@@ -305,13 +303,10 @@ export default class LiveRoomForm extends Component {
               @type="select"
               as |field|
             >
-              <field.Control as |select|>
-                {{#each this.chatChannels as |channel|}}
-                  <select.Option
-                    @value={{channel.id}}
-                  >{{channel.title}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @labelField="title"
+                @options={{this.chatChannels}}
+              />
             </form.Field>
 
             {{#unless this.chatChannels.length}}

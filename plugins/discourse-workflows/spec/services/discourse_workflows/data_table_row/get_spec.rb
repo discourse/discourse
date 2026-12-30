@@ -6,7 +6,7 @@ RSpec.describe DiscourseWorkflows::DataTableRow::Get do
   end
 
   describe ".call" do
-    subject(:result) { described_class.call(params:, **dependencies) }
+    subject(:result) { described_class.call(params:, options:, **dependencies) }
 
     fab!(:admin)
     fab!(:data_table) do
@@ -23,6 +23,7 @@ RSpec.describe DiscourseWorkflows::DataTableRow::Get do
     fab!(:row_2) { insert_data_table_row(data_table, "email" => "bob@test.com", "score" => 20) }
 
     let(:params) { { data_table_id: data_table.id } }
+    let(:options) { {} }
     let(:dependencies) { { guardian: admin.guardian } }
 
     context "when contract is invalid" do
@@ -132,6 +133,15 @@ RSpec.describe DiscourseWorkflows::DataTableRow::Get do
 
       it "returns the total count" do
         expect(result[:query_result][:count]).to eq(2)
+      end
+    end
+
+    context "when exporting CSV" do
+      let(:options) { { export_csv: true } }
+
+      it "returns a CSV exporter" do
+        expect(result).to run_successfully
+        expect(result[:query_result]).to be_a(DiscourseWorkflows::DataTables::CsvExporter)
       end
     end
   end

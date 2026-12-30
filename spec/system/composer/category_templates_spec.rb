@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Composer Form Templates" do
+  with_select_controls(false)
+
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:form_template_1) do
     Fabricate(
@@ -309,29 +311,68 @@ describe "Composer Form Templates" do
     expect(composer).to have_form_template_field("checkbox")
   end
 
-  it "shows the template options and updates the form when choosing a template or switching categories" do
-    category_page.visit(category_with_multiple_templates_1)
-    category_page.new_topic_button.click
+  def form_template_select
+    PageObjects::Components::UiKit::DSelect.by_identifier("composer-form-template")
+  end
 
-    expect(composer).to have_form_template_chooser
-    expect(composer).to have_form_template_field("input")
-    expect(form_template_chooser).to have_selected_name(form_template_1.name)
+  def pick_form_template(name)
+    if SiteSetting.enable_new_select_controls
+      form_template_select.select_by_name(name)
+    else
+      form_template_chooser.select_row_by_name(name)
+    end
+  end
 
-    form_template_chooser.expand
-    expect(form_template_chooser).to have_selected_choice_name(form_template_1.name)
-    expect(form_template_chooser).to have_option_name(form_template_2.name)
-    composer.switch_category(category_with_multiple_templates_2.name)
-    form_template_chooser.expand
-    expect(form_template_chooser).to have_selected_choice_name(form_template_3.name)
-    expect(form_template_chooser).to have_option_name(form_template_4.name)
+  def expect_held_form_template(name)
+    if SiteSetting.enable_new_select_controls
+      expect(form_template_select).to have_name(name)
+    else
+      expect(form_template_chooser).to have_selected_name(name)
+    end
+  end
 
-    composer.switch_category(category_with_multiple_templates_1.name)
-    expect(composer).to have_form_template_field("input")
-    expect(form_template_chooser).to have_selected_name(form_template_1.name)
-    form_template_chooser.select_row_by_name(form_template_2.name)
+  def expect_offered_form_templates(held, other)
+    if SiteSetting.enable_new_select_controls
+      form_template_select.open
+      expect(form_template_select).to have_selected_option_name(held)
+      expect(form_template_select).to have_option_name(other)
+      form_template_select.close
+    else
+      form_template_chooser.expand
+      expect(form_template_chooser).to have_selected_choice_name(held)
+      expect(form_template_chooser).to have_option_name(other)
+    end
+  end
 
-    expect(composer).to have_form_template_field("checkbox")
-    expect(form_template_chooser).to have_selected_name(form_template_2.name)
+  shared_examples "picking a form template" do
+    it "shows the template options and updates the form when choosing a template or switching categories" do
+      category_page.visit(category_with_multiple_templates_1)
+      category_page.new_topic_button.click
+
+      expect(composer).to have_form_template_chooser
+      expect(composer).to have_form_template_field("input")
+      expect_held_form_template(form_template_1.name)
+
+      expect_offered_form_templates(form_template_1.name, form_template_2.name)
+      composer.switch_category(category_with_multiple_templates_2.name)
+      expect_offered_form_templates(form_template_3.name, form_template_4.name)
+
+      composer.switch_category(category_with_multiple_templates_1.name)
+      expect(composer).to have_form_template_field("input")
+      expect_held_form_template(form_template_1.name)
+      pick_form_template(form_template_2.name)
+
+      expect(composer).to have_form_template_field("checkbox")
+      expect_held_form_template(form_template_2.name)
+    end
+  end
+
+  include_examples "picking a form template"
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    include_examples "picking a form template"
   end
 
   it "allows uploading from paste after switching from a template category to a non-template category" do
@@ -386,9 +427,23 @@ describe "Composer Form Templates" do
     )
   end
 
-  it "publishes one attachment and lets the user replace an attachment in a new single-file field" do
+  it "rejects invalid file types, publishes one attachment, and lets the user replace an attachment in a new single-file field" do
     category_page.visit(category_with_upload_template)
     category_page.new_topic_button.click
+
+    attach_file "prescription-uploader",
+                "#{Rails.root.join("spec/fixtures/images/animated.gif")}",
+                make_visible: true
+    dialog = PageObjects::Components::Dialog.new
+    expect(page).to have_css(
+      "#dialog-holder .dialog-body p",
+      text: I18n.t("js.pick_files_button.unsupported_file_picked", { types: ".jpg, .png" }),
+      visible: :all,
+    )
+    expect(page).to have_no_css(".form-template-field__uploaded-files")
+    dialog.click_yes
+    expect(dialog).to be_closed
+
     attach_file "prescription-uploader",
                 Rails.root.join("spec/fixtures/images/logo.png"),
                 make_visible: true
@@ -419,22 +474,6 @@ describe "Composer Form Templates" do
     expect(page).to have_css(".form-template-field__uploaded-files li", count: 1)
     expect(page).to have_css(".d-editor-preview img[alt='logo.jpg']")
     expect(page).to have_no_css(".d-editor-preview img[alt='logo.png']")
-  end
-
-  it "doesn't allow uploading an invalid file type" do
-    category_page.visit(category_with_upload_template)
-    category_page.new_topic_button.click
-    attach_file "prescription-uploader",
-                "#{Rails.root.join("spec/fixtures/images/animated.gif")}",
-                make_visible: true
-
-    expect(page).to have_css(
-      "#dialog-holder .dialog-body p",
-      text: I18n.t("js.pick_files_button.unsupported_file_picked", { types: ".jpg, .png" }),
-      visible: :all,
-    )
-
-    expect(page).to have_no_css(".form-template-field__uploaded-files")
   end
 
   it "creates a post with multiple uploads" do
@@ -591,19 +630,15 @@ describe "Composer Form Templates" do
       Fabricate(:category, topic_title_placeholder: "Describe your issue briefly")
     end
 
-    it "shows custom topic title placeholder in the composer" do
+    it "shows custom topic title placeholder and falls back to default when nil" do
       category_page.visit(category_with_title_placeholder)
       category_page.new_topic_button.click
-
       expect(page).to have_field("reply-title", placeholder: "Describe your issue briefly")
-    end
 
-    it "falls back to default placeholder if category topic title placeholder is nil" do
       SiteSetting.topic_featured_link_enabled = false
       category_with_title_placeholder.update!(topic_title_placeholder: nil)
       category_page.visit(category_with_title_placeholder)
       category_page.new_topic_button.click
-
       expect(find("#reply-title")[:placeholder]).to eq(I18n.t("js.composer.title_placeholder"))
     end
   end

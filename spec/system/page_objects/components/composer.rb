@@ -75,6 +75,14 @@ module PageObjects
         find(@composer_id).native.bounding_box["height"].round
       end
 
+      def has_settled_height?(height, at_y: nil)
+        has_css?(@composer_id) do |control|
+          box = control.native.bounding_box
+          control.evaluate_script("this.getAnimations().length === 0") &&
+            box["height"].round == height && (at_y.nil? || box["y"].round == at_y)
+        end
+      end
+
       def drag_resize_by(pixels)
         drag_with_pointer(from: "#{@composer_id} .grippie", by: { y: -pixels })
         self
@@ -98,6 +106,15 @@ module PageObjects
 
       # Methods for when the enable_composer_redesign upcoming change is enabled.
 
+      def swipe_down
+        editor = composer_input.native.bounding_box
+        box = find(@composer_id).native.bounding_box
+        x = editor["x"] + editor["width"] / 2
+        from = { x:, y: box["y"] + box["height"] * 0.25 }
+        to = { x:, y: box["y"] + box["height"] * 0.75 }
+        page.driver.with_browser_page { |browser| browser.touchscreen.drag(from:, to:) }
+      end
+
       def has_footer_toolbar?
         page.has_css?("#{@composer_id} .composer-footer__toolbar .d-editor-button-bar")
       end
@@ -108,6 +125,10 @@ module PageObjects
           toolbar.evaluate_script("this.getBoundingClientRect().width") >=
             panel.evaluate_script("this.getBoundingClientRect().width")
         end
+      end
+
+      def title_obscured?
+        find("#{@composer_id} #reply-title").obscured?
       end
 
       def has_title_below_category_row?
@@ -258,7 +279,12 @@ module PageObjects
       end
 
       def category_chooser
-        Components::SelectKit.new(".category-chooser")
+        new_chooser = "#{@composer_id} .d-select-category"
+        if find(".category-chooser, #{new_chooser}").matches_css?(".d-select", wait: 0)
+          Components::UiKit::DSelect.at(new_chooser)
+        else
+          Components::SelectKit.new(".category-chooser")
+        end
       end
 
       def locale
@@ -271,8 +297,13 @@ module PageObjects
       end
 
       def switch_category(category_name)
-        category_chooser.expand
-        category_chooser.select_row_by_name(category_name)
+        chooser = category_chooser
+        if chooser.is_a?(Components::UiKit::DSelect)
+          chooser.select_by_name(category_name)
+        else
+          chooser.expand
+          chooser.select_row_by_name(category_name)
+        end
       end
 
       def preview
@@ -413,6 +444,10 @@ module PageObjects
         find(".form-template-field[data-field-type='#{field}']")
       end
 
+      def form_template_control(id)
+        find(".form-template-field [name='#{id}']")
+      end
+
       def move_cursor_after(text)
         execute_script(<<~JS, text)
           const text = arguments[0];
@@ -475,6 +510,15 @@ module PageObjects
       end
 
       def select_pm_user(username)
+        # TODO (select-kit-replacement-cleanup): Keep only the new control once rollout completes.
+        if page.has_css?("#{@composer_id} .d-select-user", wait: 0)
+          recipients = PageObjects::Components::UiKit::DSelect.at("#{@composer_id} .d-select-user")
+          recipients.search(username)
+          recipients.select(username)
+          recipients.close
+          return
+        end
+
         select_kit = PageObjects::Components::SelectKit.new("#private-message-users")
         select_kit.expand
         select_kit.search(username)

@@ -10,10 +10,6 @@ module Live
     # structured result: the caller (RecordingManager) must know whether a
     # recording actually started before telling a room it is being recorded.
     class EgressClient
-      # Starting an egress spins up a recorder process on the media server,
-      # which is much slower than a RoomService metadata call.
-      TIMEOUT_SECONDS = 10
-
       class << self
         def start_room_composite(room, filepath:)
           output = { filepath: filepath }
@@ -38,12 +34,27 @@ module Live
             end
           end
 
-          request(
-            "StartRoomCompositeEgress",
-            roomName: Livekit.room_name(room),
-            audioOnly: !room.video_enabled?,
-            fileOutputs: [output],
-          )
+          result =
+            request(
+              "StartRoomCompositeEgress",
+              roomName: Livekit.room_name(room),
+              audioOnly: !room.video_enabled?,
+              fileOutputs: [output],
+            )
+          return result unless result[:uncertain]
+
+          # A lost acknowledgement does not mean the recorder failed to start.
+          # Only adopt the egress with this attempt's random storage path.
+          active = request("ListEgress", roomName: Livekit.room_name(room), active: true)
+          return result unless active[:ok]
+
+          match =
+            Array(active[:data]["items"]).find do |item|
+              composite = item["roomComposite"] || item["room_composite"] || {}
+              files = composite["fileOutputs"] || composite["file_outputs"]
+              Array(files).any? { |file| file["filepath"] == filepath }
+            end
+          match ? { ok: true, data: match } : result
         end
 
         def stop(egress_id)
@@ -67,7 +78,7 @@ module Live
               grants: {
                 roomRecord: true,
               },
-              timeout: TIMEOUT_SECONDS,
+              timeout: 10,
             )
 
           if response.status == 200
@@ -84,10 +95,10 @@ module Live
             ok: false,
             error: "The LiveKit URL resolves to an address this server is not allowed to reach",
           }
-        rescue StandardError => e
+        rescue FinalDestination::RequestError, JSON::ParserError => e
           message = redact_credentials(e.message)
           Live.warn("[live-livekit] #{method} failed: #{e.class}")
-          { ok: false, error: "#{e.class}: #{message}" }
+          { ok: false, error: "#{e.class}: #{message}", uncertain: true }
         end
 
         def redact_credentials(message)

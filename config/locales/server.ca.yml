@@ -45,6 +45,7 @@ ca:
       date_only: "%-d %B %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -455,6 +456,10 @@ ca:
           attributes:
             word:
               too_many: "Massa paraules per a aquesta acció"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "ha de ser en el futur."
       <<: *errors
   uncategorized_category_name: "Sense categoria"
   general_category_name: "General"
@@ -464,8 +469,6 @@ ca:
   staff_category_description: "Categoria privada per a converses de l'equip responsable. Els temes només seran visibles per a discussions entre moderadors i administradors."
   category:
     topic_prefix: "Quant a la categoria %{category} "
-    replace_paragraph: "(Substituïu aquest primer paràgraf per una descripció breu de la vostra nova categoria. Aquesta guia apareixerà en l'àrea de selecció de categories, de manera que intenteu mantenir-la per sota dels 200 caràcters.)"
-    post_template: "%{replace_paragraph}\n\nFeu servir els paràgrafs següents per a una descripció més llarga o per a establir guies o regles de categoria:\n\n- Per què la gent hauria de fer servir aquesta categoria? Per a què serveix?\n\n- Com es diferencia realment de les altres categories que ja tenim?\n\n- Què haurien de contenir generalment els temes d'aquesta categoria?\n\n- Ens cal aquesta categoria? Podem combinar-la amb una altra categoria o subcategoria?\n"
     errors:
       not_found: "Categoria no trobada!"
       uncategorized_parent: "'Sense categoria' no pot tenir una categoria primària"
@@ -734,26 +737,11 @@ ca:
   unsubscribed:
     title: "S'han actualitzat les preferències de correu electrònic."
     topic_description: "Per a tornar a subscriure-us a %{link}, feu servir el control de notificacions a baix o a la dreta del tema."
-    private_topic_description: "Per a tornar a subscriure-us, utilitzeu el control de notificació a baix o la dreta del tema."
   unsubscribe:
     unsubscribe: "Cancel·la la subscripció!"
-    stop_watching_topic: "Deixa de vigilar el tema, %{link}"
-    mute_topic: "Silencia totes les notificacions per a aquest tema, %{link}"
     unwatch_category: "Deixa de vigilar tots els temes en %{category}"
-    mailing_list_mode: "Apaga el mode de llista de correu"
     different_user_description: "Actualment heu iniciat la sessió amb una identitat diferent d'aquella a la qual hem enviat un correu. Tanqueu la sessió o entreu anònimament, i torneu a provar-ho."
     log_out: "Tanca la sessió"
-    submit: "Desa les preferències"
-    digest_frequency:
-      title: "Rebeu correus de resum %{frequency}"
-      select_title: "Estableix la freqüència de correus de resum a:"
-      never: "mai"
-      every_30_minutes: "cada 30 minuts"
-      every_hour: "cada hora"
-      daily: "diari"
-      weekly: "setmanal"
-      every_month: "cada mes"
-      every_six_months: "cada sis mesos"
   user_api_key:
     authorize: "Autoritza"
     deny: "Cancel·la"
@@ -1807,6 +1795,15 @@ ca:
     text_body_template: "Vet aquí la [descàrrega de la còpia de seguretat del lloc web](%{backup_file_path}) que heu sol·licitat. \n\nHem enviat aquest enllaç de descàrrega a la vostra adreça de correu validada per motius de seguretat. \n\n(Si *no* heu sol·licitat aquesta descàrrega, heu de preocupar-vos seriosament: algú té accés d'administrador al vostre lloc web.)\n"
     no_token: |
       Ho sentim, aquest enllaç de descàrrega de còpia de seguretat ja s'ha utilitzat o ha caducat.
+  bot_roles:
+    timeframes:
+      forever: "sempre"
+    confirm:
+      grant: "Atorga accés d'administrador"
+      cancel: "Cancel·la"
+    audit:
+      active: "actiu"
+      revoked: "revocat"
   admin_confirmation_mailer:
     title: "Confirmació d'administració"
     subject_template: "[%{email_prefix}] Confirmeu un nou compte d'administració"

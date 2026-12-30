@@ -101,6 +101,13 @@ files:
     destination_path: plugins/spoiler-alert/server.yml
     label: spoiler-alert
 
+  - source_path: plugins/suggested-edits/config/locales/client.en.yml
+    destination_path: plugins/suggested-edits/client.yml
+    label: suggested-edits
+  - source_path: plugins/suggested-edits/config/locales/server.en.yml
+    destination_path: plugins/suggested-edits/server.yml
+    label: suggested-edits
+
   - source_path: plugins/checklist/config/locales/server.en.yml
     destination_path: plugins/checklist/server.yml
     label: checklist

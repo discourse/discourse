@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "faker"
-require "net/http"
 require "json"
 
 module Faker
@@ -45,8 +44,7 @@ module Faker
           else
             @next_page = (@next_page || 0) + 1
             url = URI("https://picsum.photos/v2/list?page=#{@next_page}&limit=50")
-            response = Net::HTTP.get(url)
-            json = JSON.parse(response)
+            json = JSON.parse(FinalDestination::HTTP.get_response(URI(url)).body)
 
             if json.blank?
               @stop_loading_images = true

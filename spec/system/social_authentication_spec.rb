@@ -1,16 +1,15 @@
 # frozen_string_literal: true
 
-shared_context "with omniauth setup" do
+describe "Social authentication" do
   include OmniauthHelpers
 
   let(:login_page) { PageObjects::Pages::Login.new }
   let(:signup_page) { PageObjects::Pages::Signup.new }
 
-  before { OmniAuth.config.test_mode = true }
-end
-
-shared_examples "social authentication scenarios" do
-  include_context "with omniauth setup"
+  before do
+    SiteSetting.full_name_requirement = "optional_at_signup"
+    OmniAuth.config.test_mode = true
+  end
 
   context "when user does not exist" do
     context "with Facebook" do
@@ -579,17 +578,5 @@ shared_examples "social authentication scenarios" do
 
       expect(page).to have_css(".alert-error", text: I18n.t("login.omniauth_error.request_error"))
     end
-  end
-end
-
-describe "Social authentication" do
-  before { SiteSetting.full_name_requirement = "optional_at_signup" }
-
-  context "when desktop" do
-    include_examples "social authentication scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "social authentication scenarios"
   end
 end

@@ -136,6 +136,7 @@ end
 #
 # Indexes
 #
+#  idx_reviewable_scores_on_workflow_context         (context,reviewable_id) WHERE starts_with((context)::text, 'discourse_workflows:workflow:'::text)
 #  index_reviewable_scores_on_reviewable_id          (reviewable_id)
 #  index_reviewable_scores_on_reviewable_score_type  (reviewable_score_type)
 #  index_reviewable_scores_on_user_id                (user_id)

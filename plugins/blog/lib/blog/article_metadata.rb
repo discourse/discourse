@@ -38,11 +38,12 @@ module ::Blog
       people =
         @revision
           .authors(@publication.discussion_topic&.user)
-          .map do |user, name|
+          .map do |author, name|
             {
-              "@type" => "Person",
+              "@type" => author.is_a?(Group) ? "Organization" : "Person",
               "name" => name,
-              "url" => "#{Configuration.base_url(@publication.blog)}#{Revision.author_path(user)}",
+              "url" =>
+                "#{Configuration.base_url(@publication.blog)}#{Revision.author_path(author)}",
             }
           end
       people.many? ? people : people.first

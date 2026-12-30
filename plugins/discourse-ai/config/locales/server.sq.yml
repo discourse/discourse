@@ -93,3 +93,8 @@ sq:
           title: "Refuzo"
     ai_staff_action_logger:
       removed: "u hoq"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Shikimet"
+          posts: "Postime"

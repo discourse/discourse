@@ -202,6 +202,8 @@ et:
       draft_channel_screen:
         header: "Uus sõnum"
         cancel: "Tühista"
+      command_center:
+        group: "Vestlus"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
     discourse_automation:

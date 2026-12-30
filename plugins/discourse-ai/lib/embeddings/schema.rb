@@ -335,6 +335,20 @@ module DiscourseAi
         )
       end
 
+      # Marks embeddings as up to date without regenerating them, so backfills can move on.
+      def touch(target_ids, time)
+        return if target_ids.empty?
+
+        DB.exec(<<~SQL, target_ids:, time:, vid: vector_def.id, vsid: vector_def.strategy_id)
+          UPDATE #{table}
+          SET updated_at = :time
+          WHERE
+            model_id = :vid AND
+            strategy_id = :vsid AND
+            #{target_column} IN (:target_ids)
+        SQL
+      end
+
       private
 
       def hnsw_scan_relaxed_order

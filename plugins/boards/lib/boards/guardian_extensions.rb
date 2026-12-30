@@ -7,16 +7,16 @@ module Boards
     end
 
     def can_create_board?
-      can_manage_boards?
+      !is_silenced? && can_manage_boards?
     end
 
     def can_destroy_board?(board)
-      !board.archived? &&
+      !is_silenced? && !board.archived? &&
         (is_acl_owner?(board) || (can_manage_boards? && has_acl_permission?(board, "manage")))
     end
 
     def can_manage_board?(board)
-      !board.archived? &&
+      !is_silenced? && !board.archived? &&
         (is_acl_owner?(board) || (can_manage_boards? && has_acl_permission?(board, "manage")))
     end
 
@@ -27,15 +27,15 @@ module Boards
     end
 
     def can_write_board?(board)
-      !board.archived? && has_any_acl_permission?(board, %w[edit manage])
+      !is_silenced? && !board.archived? && has_any_acl_permission?(board, %w[edit manage])
     end
 
     def can_archive_board?(board)
-      authenticated? && !board.archived? && has_acl_permission?(board, "manage")
+      !is_silenced? && authenticated? && !board.archived? && has_acl_permission?(board, "manage")
     end
 
     def can_unarchive_board?(board)
-      authenticated? && board.archived? && has_acl_permission?(board, "manage")
+      !is_silenced? && authenticated? && board.archived? && has_acl_permission?(board, "manage")
     end
 
     def can_view_card?(card)

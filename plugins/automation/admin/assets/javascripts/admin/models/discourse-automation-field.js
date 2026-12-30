@@ -12,6 +12,14 @@ export default class DiscourseAutomationField {
     field.component = template.component;
     field.isDisabled = template.read_only;
 
+    if (json?.metadata) {
+      for (const [key, value] of Object.entries(json.metadata)) {
+        if (key !== "value") {
+          field.metadata[key] = value;
+        }
+      }
+    }
+
     // backwards compatibility with forced scriptable fields
     if (field.isDisabled) {
       field.metadata.value =

@@ -98,9 +98,17 @@ module Scheduler
     # rather than during.
     def capture_later
       captured = []
-      define_singleton_method(:later) { |*, **, &blk| captured << blk }
-      yield
-      captured.shift.call until captured.empty?
+      define_singleton_method(
+        :later,
+      ) do |desc = nil, db = RailsMultisite::ConnectionManagement.current_db, force: true, current_user: nil, &blk|
+        captured << { desc:, db:, force:, current_user:, job: blk }
+      end
+      yield(captured)
+      index = 0
+      while index < captured.length
+        captured[index][:job].call
+        index += 1
+      end
     ensure
       singleton_class.remove_method(:later)
     end

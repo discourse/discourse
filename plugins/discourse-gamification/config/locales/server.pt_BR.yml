@@ -31,3 +31,9 @@ pt_BR:
       recalculate_scores_remaining: "Você atingiu o número máximo de pontuação recalculada. Espere %{time_left} antes de tentar novamente."
   errors:
     leaderboard_positions_not_ready: "Estamos gerando seu placar. Tente novamente em alguns minutos."
+  discourse_gamification:
+    discourse_workflows:
+      gamification_score:
+        invalid_points: "Os pontos devem ser um número inteiro diferente de zero, recebido: %{points}"
+        invalid_date: "Data inválida: %{date}"
+        invalid_category: "Categoria não encontrada: %{category_id}"

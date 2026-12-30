@@ -142,7 +142,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
     tools = rendered.tools
 
-    expect(tools.find { |t| t.name == "search" }).to be_present
+    expect(tools.find { |t| t.name == "discourse_search" }).to be_present
     expect(tools.find { |t| t.name == "tags" }).to be_present
 
     # needs to be configured so it is not available
@@ -170,7 +170,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "can parse string that are wrapped in quotes" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           search_query: "\"quoted search term\"",
@@ -186,7 +186,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "enforces enums" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -202,7 +202,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -220,7 +220,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "can coerce integers" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -516,6 +516,37 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
       expect(described_class.system_agents).to have_key(FakeExternalAgent)
     end
+  end
+
+  it "adds each tool's instructions once when discovery loads it" do
+    record = Fabricate(:ai_agent, tools: %w[InstallPopularTheme GenerateAppearanceChange])
+    agent = record.class_instance.new
+    context =
+      DiscourseAi::Agents::BotContext.new(
+        user: Fabricate(:admin),
+        allow_tool_discovery: true,
+        messages: [{ type: :user, content: "Which themes can I use?" }],
+      )
+    SiteSetting.ai_tool_discovery_min_tokens = 0
+    prompt = agent.craft_prompt(context)
+    installer = DiscourseAi::Agents::Tools::InstallPopularTheme
+    generator = DiscourseAi::Agents::Tools::GenerateAppearanceChange
+    options = "Appearance options for this administrator"
+
+    expect(prompt.tools.map(&:name)).to eq(["tool_discovery"])
+    expect(prompt.messages.first[:content]).not_to include(options)
+    expect(prompt.messages.first[:content]).not_to include(installer.custom_system_message)
+
+    context.tool_discovery.lookup([installer.name])
+    agent.prepare_next_completion(prompt:, context:, llm: nil)
+    context.tool_discovery.lookup([generator.name])
+    agent.prepare_next_completion(prompt:, context:, llm: nil)
+
+    expect(prompt.tools.map(&:name)).to include(installer.name, generator.name)
+    system_message = prompt.messages.first[:content]
+    expect(system_message.scan(installer.custom_system_message).size).to eq(1)
+    expect(system_message.scan(generator.custom_system_message).size).to eq(1)
+    expect(system_message.scan(options).size).to eq(1)
   end
 
   describe "#craft_prompt" do

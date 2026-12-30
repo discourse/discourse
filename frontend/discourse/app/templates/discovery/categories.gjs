@@ -59,7 +59,6 @@ export default <template>
       </div>
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="below-discovery-categories"
         @outletArgs={{lazyHash
           categories=@controller.model.content

@@ -76,7 +76,12 @@ export default class LiveVideoTile extends Component {
 
   get stream() {
     if (this.args.isSelf) {
-      return this.liveWebrtc.localVideoStream;
+      return (
+        this.liveWebrtc.localVideoStream ||
+        (this.liveWebrtc.isObsActiveIn?.(this.args.room?.id)
+          ? this.liveWebrtc.localObsVideoStream
+          : null)
+      );
     }
 
     return this.liveWebrtc.remoteStreamFor(
@@ -87,7 +92,12 @@ export default class LiveVideoTile extends Component {
 
   get publishingKind() {
     if (this.args.isSelf) {
-      return this.liveWebrtc.localVideoKind;
+      return (
+        this.liveWebrtc.localVideoKind ||
+        (this.liveWebrtc.isObsConnectedIn?.(this.args.room?.id)
+          ? "screen"
+          : null)
+      );
     }
 
     if (this.participant.is_screen_sharing) {
@@ -190,6 +200,7 @@ export default class LiveVideoTile extends Component {
         (if this.isPortrait "--portrait")
         (if @isSelf "--self")
         (if this.isSpeaking "--speaking")
+        (if this.participant.reconnecting "--reconnecting")
       }}
       data-user-id={{this.participant.id}}
       style={{this.tileStyle}}
@@ -223,6 +234,11 @@ export default class LiveVideoTile extends Component {
           <span
             class="live-video-tile__role --{{this.participant.role}}"
           >{{this.stageRoleBadge}}</span>
+        {{/if}}
+        {{#if this.participant.reconnecting}}
+          <span class="live-video-tile__role --reconnecting">
+            {{i18n "live.room.reconnecting"}}
+          </span>
         {{/if}}
         {{#if this.participant.is_muted}}
           {{dIcon "microphone-slash"}}

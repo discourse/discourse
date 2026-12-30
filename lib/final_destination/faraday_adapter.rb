@@ -21,6 +21,11 @@ class FinalDestination
 
     private
 
+    def configure_request(http, req)
+      super
+      http.total_timeout = req[:timeout] if req[:timeout] && http.respond_to?(:total_timeout=)
+    end
+
     def configure_ssl(http, ssl)
       if http.respond_to?(:allow_unverified_tls=)
         http.allow_unverified_tls =

@@ -403,10 +403,19 @@ RSpec.describe SiteSetting do
   end
 
   describe "#all_settings" do
-    it "does not include the `default_locale` setting if include_locale_setting is false" do
-      expect(SiteSetting.all_settings.map { |s| s[:setting] }).to include(:default_locale)
+    it "respects include_locale_setting and only_overridden for the default locale" do
+      expect(SiteSetting.all_settings.pluck(:setting)).to include(:default_locale)
+      expect(SiteSetting.all_settings(only_overridden: true).pluck(:setting)).not_to include(
+        :default_locale,
+      )
+
+      SiteSetting.default_locale = "de"
+
+      expect(SiteSetting.all_settings(only_overridden: true).pluck(:setting)).to include(
+        :default_locale,
+      )
       expect(
-        SiteSetting.all_settings(include_locale_setting: false).map { |s| s[:setting] },
+        SiteSetting.all_settings(include_locale_setting: false).pluck(:setting),
       ).not_to include(:default_locale)
     end
 

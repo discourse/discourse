@@ -23,6 +23,8 @@ export default {
         });
       }
       api.renderInOutlet("topic-above-post-stream", BlogPublicationPanel);
+      // Keeps automatic groups out of the author search.
+      api.addUserSearchOption("blogAuthorGroups");
       // Set by "New draft" in the editor.
       api.serializeOnCreate("blog_id", "blogId");
       api.serializeToDraft("blogId");

@@ -36,7 +36,7 @@ RSpec.describe RemoteTheme do
           "scss/oldpath.scss" => ".class2{color:blue}",
           "stylesheets/file.scss" => ".class1{color:red}",
           "stylesheets/empty.scss" => "",
-          "javascripts/discourse/controllers/test.js.es6" => "console.log('test');",
+          "javascripts/discourse/controllers/test.js" => "console.log('test');",
           "test/acceptance/theme-test.js" => "assert.ok(true);",
           "common/header.html" => "I AM HEADER",
           "common/random.html" => "I AM SILLY",

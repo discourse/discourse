@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { action } from "@ember/object";
+import { action, set } from "@ember/object";
 import { service } from "@ember/service";
 import FormTemplateValidationOptionsModal from "discourse/admin/components/modal/form-template-validation-options";
 import { templateFormFields } from "discourse/admin/lib/template-form-fields";
@@ -18,7 +18,9 @@ const OUTPUT_ANSWER_EXAMPLE = "{{ answers.name }}";
 export default class FormTemplateForm extends Component {
   @service router;
   @service dialog;
+  @service languageNameLookup;
   @service modal;
+  @service toasts;
 
   @tracked formSubmitted = false;
   @tracked templateContent = this.args.model?.template || "";
@@ -90,6 +92,41 @@ export default class FormTemplateForm extends Component {
     },
   ];
   #outputForm = null;
+  #leaving = false;
+  #savedName = this.args.model?.name || "";
+  #savedTemplate = this.args.model?.template || "";
+  #savedOutput = this.args.model?.output_template || "";
+
+  #confirmLeave = (transition) => {
+    const routeChanging = transition.to?.name !== transition.from?.name;
+    if (
+      this.#leaving ||
+      transition.isAborted ||
+      (transition.queryParamsOnly && !routeChanging) ||
+      !this.#hasUnsavedChanges
+    ) {
+      return;
+    }
+
+    transition.abort();
+    this.dialog.yesNoConfirm({
+      message: i18n("form_kit.dirty_form"),
+      didConfirm: () => {
+        this.#leaving = true;
+        transition.retry();
+      },
+    });
+  };
+
+  constructor() {
+    super(...arguments);
+    this.router.on("routeWillChange", this.#confirmLeave);
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.router.off("routeWillChange", this.#confirmLeave);
+  }
 
   get outputAnswerExample() {
     return OUTPUT_ANSWER_EXAMPLE;
@@ -103,10 +140,23 @@ export default class FormTemplateForm extends Component {
     return Boolean(!this.templateName.length || !this.templateContent.length);
   }
 
+  /** A new template must not change before it exists, or the next save creates it again. */
+  get isCreating() {
+    return this.formSubmitted && !this.isEditing;
+  }
+
   get disableSubmitButton() {
     return (
       Boolean(!this.templateName.length || !this.templateContent.length) ||
       this.formSubmitted
+    );
+  }
+
+  get #hasUnsavedChanges() {
+    return (
+      this.templateName !== this.#savedName ||
+      this.templateContent !== this.#savedTemplate ||
+      (this.#outputForm?.get("outputTemplate") || "") !== this.#savedOutput
     );
   }
 
@@ -117,8 +167,8 @@ export default class FormTemplateForm extends Component {
 
   @action
   onSubmit() {
-    if (!this.formSubmitted) {
-      this.formSubmitted = true;
+    if (this.formSubmitted) {
+      return;
     }
 
     const postData = {
@@ -128,23 +178,21 @@ export default class FormTemplateForm extends Component {
     };
 
     if (this.isEditing) {
-      postData["id"] = this.args.model.id;
+      postData.id = this.args.model.id;
     }
 
-    FormTemplate.createOrUpdateTemplate(postData)
-      .then(() => {
-        this.formSubmitted = false;
-        this.#outputForm?.reset();
-        this.router.transitionTo("adminCustomizeFormTemplates.index");
-      })
-      .catch((e) => {
-        popupAjaxError(e);
-        this.formSubmitted = false;
-      });
+    this.#save(postData);
+  }
+
+  /** The leave check below covers the output template too, so FormKit skips its own. */
+  @action
+  skipOutputDirtyCheck() {
+    return false;
   }
 
   @action
   onCancel() {
+    this.#leaving = true;
     this.router.transitionTo("adminCustomizeFormTemplates.index");
   }
 
@@ -155,6 +203,7 @@ export default class FormTemplateForm extends Component {
       didConfirm: () => {
         FormTemplate.deleteTemplate(this.args.model.id)
           .then(() => {
+            this.#leaving = true;
             this.router.transitionTo("adminCustomizeFormTemplates.index");
           })
           .catch(popupAjaxError);
@@ -198,6 +247,54 @@ export default class FormTemplateForm extends Component {
       .catch(popupAjaxError);
   }
 
+  #save(postData) {
+    this.formSubmitted = true;
+    FormTemplate.createOrUpdateTemplate(postData)
+      .then(({ form_template }) => {
+        this.formSubmitted = false;
+        this.#savedName = postData.name;
+        this.#savedTemplate = postData.template;
+        this.#savedOutput = postData.output_template;
+        this.toasts.success({ data: { message: i18n("saved") } });
+
+        if (this.isEditing) {
+          set(this.args.model, "name", postData.name);
+        } else {
+          this.#leaving = true;
+          this.router.transitionTo(
+            "adminCustomizeFormTemplates.edit",
+            form_template.id
+          );
+        }
+      })
+      .catch((e) => {
+        this.formSubmitted = false;
+        const removals =
+          e.jqXHR?.status === 409 && e.jqXHR.responseJSON?.translation_removals;
+        if (removals) {
+          this.#confirmTranslationRemoval(postData, removals);
+        } else {
+          popupAjaxError(e);
+        }
+      });
+  }
+
+  #confirmTranslationRemoval(postData, removals) {
+    const count = Object.values(removals).reduce((sum, n) => sum + n, 0);
+    const languages = Object.keys(removals)
+      .map((locale) => this.languageNameLookup.getLanguageName(locale))
+      .join(", ");
+
+    this.dialog.yesNoConfirm({
+      message: i18n("admin.form_templates.translation_removal_confirm", {
+        count,
+        languages,
+      }),
+      didConfirm: () =>
+        this.#save({ ...postData, confirm_translation_removal: true }),
+    });
+  }
+
   <template>
     <div class="form-templates__form">
       <div class="control-group">
@@ -206,6 +303,7 @@ export default class FormTemplateForm extends Component {
         </label>
         <DTextField
           class="form-templates__form-name-input"
+          @disabled={{this.isCreating}}
           @name="template-name"
           @placeholderKey="admin.form_templates.new_template_form.name.placeholder"
           @value={{this.templateName}}
@@ -220,6 +318,7 @@ export default class FormTemplateForm extends Component {
             <DButton
               class="btn-flat btn-icon-text quick-insert-{{field.type}}"
               @action={{fn this.onInsertField field.type}}
+              @disabled={{this.isCreating}}
               @icon={{field.icon}}
               @label="admin.form_templates.quick_insert_fields.{{field.type}}"
             />
@@ -243,6 +342,7 @@ export default class FormTemplateForm extends Component {
       <div class="control-group">
         <CodeEditor
           class="form-templates__structure-editor"
+          @disabled={{this.isCreating}}
           @language="yaml"
           @onChange={{fn (mut this.templateContent)}}
           @value={{this.templateContent}}
@@ -251,6 +351,7 @@ export default class FormTemplateForm extends Component {
 
       <Form
         @data={{this.outputData}}
+        @onDirtyCheck={{this.skipOutputDirtyCheck}}
         @onRegisterApi={{this.registerOutputForm}}
         as |form|
       >
@@ -259,6 +360,7 @@ export default class FormTemplateForm extends Component {
             "admin.form_templates.new_template_form.output.description"
             example=this.outputAnswerExample
           }}
+          @disabled={{this.isCreating}}
           @name="outputTemplate"
           @title={{i18n "admin.form_templates.new_template_form.output.label"}}
           @type="custom"

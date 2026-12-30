@@ -28,10 +28,7 @@ RSpec.describe DiscourseAi::Automation::AiToolAction do
     )
   end
 
-  before do
-    SiteSetting.ai_bot_enabled = true
-    SiteSetting.discourse_ai_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   it "executes tool that reads from context" do
     result = described_class.handle(post: post, tool_id: context_tool.id)

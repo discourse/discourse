@@ -545,13 +545,22 @@ module Jobs
             I18n.t("csv_export.boolean_no")
           end
         )
+      @topic_visibility ||= {}
+      can_see_topic =
+        @topic_visibility.fetch(topic_data.id) do
+          @topic_visibility[topic_data.id] = guardian.can_see_topic?(topic_data, false)
+        end
       url =
-        "#{Discourse.base_url}/t/#{topic_data.slug}/#{topic_data.id}/#{user_archive["post_number"]}"
+        if can_see_topic
+          "#{Discourse.base_url}/t/#{topic_data.slug}/#{topic_data.id}/#{user_archive["post_number"]}"
+        else
+          ""
+        end
 
       topic_hash = {
         "post_raw" => user_archive["raw"],
         "post_cooked" => user_archive["cooked"],
-        "topic_title" => topic_data.title,
+        "topic_title" => can_see_topic ? topic_data.title : "-",
         "categories" => categories,
         "is_pm" => is_pm,
         "url" => url,

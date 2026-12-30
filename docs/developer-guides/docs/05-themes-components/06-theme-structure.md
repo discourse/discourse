@@ -50,7 +50,6 @@ stylesheets/{anything}/{anything}/{anything}.scss
 
 javascripts/{anything}.js
 javascripts/{anything}.gjs
-javascripts/{anything}.hbs
 
 assets/{asset_filename}
 

@@ -25,14 +25,24 @@ import {
   foldKeymap,
   indentOnInput,
 } from "@codemirror/language";
-import { type Diagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
+import {
+  type Diagnostic,
+  forceLinting,
+  linter,
+  lintGutter,
+} from "@codemirror/lint";
 import {
   closeSearchPanel,
   highlightSelectionMatches,
   search,
   searchKeymap,
 } from "@codemirror/search";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  type Extension,
+  StateField,
+} from "@codemirror/state";
 import {
   crosshairCursor,
   drawSelection,
@@ -165,7 +175,8 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
   #completions = new Compartment();
   #history = new Compartment();
   #container: HandleElement | null = null;
-  #lastWarningsKey: string | null = null;
+  #warnings = new Compartment();
+  #lastWarningsKey = "[]";
 
   get #commandKeymap(): KeyBinding[] {
     const bindings: KeyBinding[] = [];
@@ -247,6 +258,7 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
         ...historyKeymap,
       ]),
       this.#language.of([]),
+      this.#warnings.of([]),
       this.#readOnly.of(this.#readOnlyExtensions),
       this.#placeholder.of(this.#placeholderExtension),
       this.#completions.of(this.#completionExtensions),
@@ -445,13 +457,13 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
             autocompletion(),
           ]
         : [];
-      this.view.dispatch({ effects: this.#language.reconfigure(extension) });
+      this.#replaceLanguage(this.view, extension);
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error(error);
 
-      if (load === this.#languageLoads) {
-        this.view?.dispatch({ effects: this.#language.reconfigure([]) });
+      if (this.view && load === this.#languageLoads) {
+        this.#replaceLanguage(this.view, []);
       }
     }
   }
@@ -463,21 +475,43 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
     }
 
     const doc = this.view.state.doc;
-    const diagnostics: Diagnostic[] = (this.args.lineWarnings || [])
+    const diagnostics: Diagnostic[] = (this.args.lineWarnings ?? [])
       .filter(({ line }) => line >= 1 && line <= doc.lines)
       .map(({ line, message }) => {
         const { from, to } = doc.line(line);
         return { from, to, severity: "warning", message };
       });
-
-    // Callers rebuild this list each render; skip identical dispatches.
     const key = JSON.stringify(diagnostics);
     if (key === this.#lastWarningsKey) {
       return;
     }
     this.#lastWarningsKey = key;
 
-    this.view.dispatch(setDiagnostics(this.view.state, diagnostics));
+    // Keep the warnings anchored to their original text between caller updates.
+    const ranges = StateField.define<Diagnostic[]>({
+      create: () => diagnostics,
+      update(current, { changes }) {
+        if (changes.empty) {
+          return current;
+        }
+        const mapped: Diagnostic[] = [];
+        for (const warning of current) {
+          const from = changes.mapPos(warning.from, 1);
+          const to = changes.mapPos(warning.to, -1);
+          if (from < to || (from === to && warning.from === warning.to)) {
+            mapped.push({ ...warning, from, to });
+          }
+        }
+        return mapped;
+      },
+    });
+    this.view.dispatch({
+      effects: this.#warnings.reconfigure([
+        ranges,
+        linter(({ state }) => state.field(ranges)),
+      ]),
+    });
+    forceLinting(this.view);
   }
 
   @action
@@ -501,17 +535,23 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
     // A replacement from outside is a new document: undoing back into the
     // old one would hand the caller stale content as if the user typed it.
     this.#suppressChange = true;
-    this.view.dispatch({
-      changes: { from: 0, to: this.view.state.doc.length, insert: value },
-      effects: this.#history.reconfigure([]),
-    });
-    this.view.dispatch({ effects: this.#history.reconfigure(history()) });
-    this.#lastValue = value;
+    try {
+      this.view.dispatch({
+        changes: { from: 0, to: this.view.state.doc.length, insert: value },
+        effects: this.#history.reconfigure([]),
+      });
+      this.view.dispatch({ effects: this.#history.reconfigure(history()) });
+      this.#lastValue = value;
 
-    // The replacement dropped the diagnostics along with the old text.
-    this.#lastWarningsKey = null;
-    this.updateWarnings();
-    this.#suppressChange = false;
+      if (this.args.lineWarnings?.length || this.#lastWarningsKey !== "[]") {
+        this.#lastWarningsKey = "";
+        this.updateWarnings();
+      } else {
+        forceLinting(this.view);
+      }
+    } finally {
+      this.#suppressChange = false;
+    }
   }
 
   @action
@@ -523,6 +563,11 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
       delete this.#container.codemirrorView;
       this.#container = null;
     }
+  }
+
+  #replaceLanguage(view: EditorView, extension: Extension) {
+    view.dispatch({ effects: this.#language.reconfigure(extension) });
+    forceLinting(view);
   }
 
   <template>

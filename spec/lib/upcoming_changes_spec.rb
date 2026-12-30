@@ -1081,13 +1081,15 @@ RSpec.describe UpcomingChanges do
     end
 
     it "maps each upcoming change to the latest status_changed new_value and timestamp" do
-      travel_to Time.zone.parse("2024-06-01 12:00:00") do
+      beta_at = Time.zone.parse("2024-06-01 12:00:00")
+      travel_to beta_at do
         UpcomingChangeEvent.create!(
           event_type: :status_changed,
           upcoming_change_name: "timeline_status_setting",
           event_data: {
             "previous_value" => "alpha",
             "new_value" => "beta",
+            "whats_new_at" => beta_at.iso8601(6),
           },
         )
       end
@@ -1100,6 +1102,7 @@ RSpec.describe UpcomingChanges do
             event_data: {
               "previous_value" => "beta",
               "new_value" => "stable",
+              "whats_new_at" => beta_at.iso8601(6),
             },
           )
         end
@@ -1107,7 +1110,36 @@ RSpec.describe UpcomingChanges do
       result = described_class.current_statuses
 
       expect(result["timeline_status_setting"]).to eq(
-        { status: "stable", changed_at: latest_event.created_at, was_conditionally_displayed: nil },
+        {
+          status: "stable",
+          changed_at: latest_event.created_at,
+          was_conditionally_displayed: nil,
+          legacy_permanent: false,
+          whats_new_at: beta_at,
+        },
+      )
+    end
+
+    it "dates What's New visibility from the latest event, not an earlier Beta" do
+      returned_at = Time.zone.parse("2024-06-15 12:00:00")
+      [
+        ["beta", "2024-06-01T12:00:00Z", Time.zone.parse("2024-06-01 12:00:00")],
+        ["experimental", nil, Time.zone.parse("2024-06-10 12:00:00")],
+        ["beta", returned_at.iso8601(6), returned_at],
+      ].each do |new_value, whats_new_at, created_at|
+        UpcomingChangeEvent.create!(
+          event_type: :status_changed,
+          upcoming_change_name: "timeline_status_setting",
+          event_data: {
+            "new_value" => new_value,
+            "whats_new_at" => whats_new_at,
+          },
+          created_at:,
+        )
+      end
+
+      expect(described_class.current_statuses["timeline_status_setting"][:whats_new_at]).to eq_time(
+        returned_at,
       )
     end
 

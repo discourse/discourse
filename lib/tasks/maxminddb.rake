@@ -73,7 +73,7 @@ task "maxminddb:refresh": "environment" do
     if GlobalSetting.maxmind_backup_path.present?
       copy_maxmind(DiscourseIpInfo.path, GlobalSetting.maxmind_backup_path)
     end
-  rescue OpenURI::HTTPError => e
+  rescue FinalDestination::HTTPError => e
     STDERR.puts("*" * 100)
     STDERR.puts("MaxMindDB (#{name}) could not be downloaded: #{e}")
     STDERR.puts("*" * 100)

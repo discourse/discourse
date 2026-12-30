@@ -24,6 +24,9 @@ el:
     overall_sentiment:
       yaxis: "Ημερομηνία"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Μόνο κατόπιν πρόσκλησης"
     unknown_model: "Άγνωστο μοντέλο AI"
     tools:
       catalog_names:
@@ -184,3 +187,8 @@ el:
     translation:
       errors:
         all_posts_translated: "Όλες οι αναρτήσεις σε αυτό το θέμα είναι ήδη μεταφρασμένες."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Προβολές"
+          posts: "Αναρτήσεις"

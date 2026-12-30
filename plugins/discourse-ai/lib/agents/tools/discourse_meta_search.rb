@@ -66,6 +66,10 @@ module DiscourseAi
             "search_meta_discourse"
           end
 
+          def upfront?
+            true
+          end
+
           def custom_system_message
             <<~TEXT
             You were trained on OLD data, lean on search to get up to date information
@@ -97,7 +101,7 @@ module DiscourseAi
 
           url = "https://meta.discourse.org/search.json?q=#{CGI.escape(search_string)}"
 
-          json = JSON.parse(Net::HTTP.get(URI(url)))
+          json = JSON.parse(FinalDestination::HTTP.get_response(URI(url)).body)
 
           # let's be frugal with tokens, 50 results is too much and stuff gets cut off
           max_results = calculate_max_results(llm)
@@ -157,7 +161,7 @@ module DiscourseAi
           return @categories if defined?(@categories)
 
           url = "https://meta.discourse.org/site.json"
-          json = JSON.parse(Net::HTTP.get(URI(url)))
+          json = JSON.parse(FinalDestination::HTTP.get_response(URI(url)).body)
           @categories =
             json["categories"]
               .map do |c|

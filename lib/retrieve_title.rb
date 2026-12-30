@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 module RetrieveTitle
-  CRAWL_TIMEOUT = 1
   UNRECOVERABLE_ERRORS = [
     Errno::ECONNRESET,
     Net::ReadTimeout,
@@ -82,8 +81,8 @@ module RetrieveTitle
     fd =
       FinalDestination.new(
         url,
-        timeout: CRAWL_TIMEOUT,
         stop_at_blocked_pages: true,
+        total_timeout: 1,
         max_redirects: max_redirects,
         initial_https_redirect_ignore_limit: initial_https_redirect_ignore_limit,
         headers: headers.merge({ Accept: "text/html,*/*" }),

@@ -150,7 +150,7 @@ RSpec.describe PostLocalization do
 
       before do
         SiteSetting.video_thumbnails_enabled = true
-        thumbnail_upload.update!(original_filename: "#{video_upload.sha1}.png")
+        Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload:)
       end
 
       it "links video thumbnails" do

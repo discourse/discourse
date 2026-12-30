@@ -172,6 +172,7 @@ de:
           descriptions:
             data_explorer:
               run_queries: "Daten-Explorer-Anfragen ausführen. Schränke den API-Schlüssel auf eine Reihe von Anfragen ein, indem du Anfrage-IDs angibst."
+              manage_queries: "Data-Explorer-Abfragen erstellen, bearbeiten und löschen sowie über die Vorschau von Abfragen beliebiges schreibgeschütztes SQL auf der gesamten Datenbank ausführen. Kann nicht auf bestimmte Abfragen beschränkt werden."
     discourse_workflows:
       node_unavailable:
         requires_data_explorer: "Erfordert die Aktivierung des Daten-Explorer-Plug-ins."

@@ -61,7 +61,8 @@
     margin-inline-start: auto;
     font-size: var(--font-down-1);
 
-    .d-native-select {
+    .d-native-select,
+    .d-select {
       width: auto;
       max-width: 100%;
     }

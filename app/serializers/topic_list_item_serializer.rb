@@ -160,18 +160,15 @@ class TopicListItemSerializer < ListableTopicSerializer
   # The *only* "topic has new content" signal we render for nested topics —
   # the existing unread_posts/new_posts/unseen badges are deliberately not
   # shown when is_nested_view is true (see post-count-or-badges.gjs).
+  #
+  # Sent as an explicit `false` rather than omitted, because the client merges
+  # list payloads into topics it already holds and would keep a stale `true`.
   def has_new_replies
-    true
+    object.last_post_user_id != scope.user.id && object.bumped_at > object.user_data.last_visited_at
   end
 
   def include_has_new_replies?
-    return false unless scope.user
-    return false unless object.nested_view?
-
-    last_visited = object.user_data&.last_visited_at
-    return false if last_visited.blank?
-    return false if object.last_post_user_id == scope.user.id
-    object.bumped_at > last_visited
+    scope.user.present? && object.nested_view? && object.user_data&.last_visited_at.present?
   end
 
   private

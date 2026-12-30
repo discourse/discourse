@@ -1,6 +1,26 @@
 # frozen_string_literal: true
 
 describe DiscourseAutomation::Field do
+  describe ".resolve_metadata" do
+    it "fails closed for legacy username-only identity bindings" do
+      Fabricate(:user, username: "reclaimed_user")
+
+      array_metadata =
+        described_class.resolve_metadata(
+          "users",
+          { "value" => %w[reclaimed_user alerts@example.com] },
+        )
+      scalar_metadata = described_class.resolve_metadata("user", { "value" => "reclaimed_user" })
+
+      expect(array_metadata).to include(
+        "value" => ["alerts@example.com"],
+        "user_ids" => [0],
+        "unresolved" => ["reclaimed_user"],
+      )
+      expect(scalar_metadata).to eq("unresolved" => "reclaimed_user")
+    end
+  end
+
   describe "post field" do
     DiscourseAutomation::Scriptable.add("test_post_field") { field :foo, component: :post }
 

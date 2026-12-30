@@ -326,7 +326,11 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
+        guardian.ensure_is_admin!
         scope = WebHook.all
         scope = scope.where(active: arguments["active"]) if arguments.key?("active")
         if status = arguments["delivery_status"]
@@ -357,7 +361,7 @@ module DiscourseMcp
           next_offset: has_more ? offset + limit : nil,
         }
         result[:catalog] = WebHookSupport.catalog if arguments["include_catalog"]
-        ToolHelpers.text_and_structured(result)
+        result
       end
     end
 
@@ -377,10 +381,14 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        hook = WebHookSupport.find!(request_context.guardian, arguments.fetch("webhook_id"))
+        ToolHelpers.text_and_structured(read!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.read!(arguments, guardian:)
+        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
         result = { webhook: WebHookSupport.json(hook) }
         result[:catalog] = WebHookSupport.catalog if arguments["include_catalog"]
-        ToolHelpers.text_and_structured(result)
+        result
       end
     end
 
@@ -406,13 +414,20 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        hook = WebHookSupport.find!(request_context.guardian, arguments.fetch("webhook_id"))
-        include_content = arguments.fetch("include_content", false)
-        if include_content
-          WebHookSupport.confirmed!(arguments, "confirm_sensitive_content")
-          # Delivery bodies can contain private messages without a reliable payload discriminator.
-          request_context.ensure_scopes!([Scopes::PRIVATE_MESSAGES_READ])
-        end
+        ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian) do
+            WebHookSupport.confirmed!(arguments, "confirm_sensitive_content")
+            # Delivery bodies can contain private messages without a reliable payload discriminator.
+            request_context.ensure_scopes!([Scopes::PRIVATE_MESSAGES_READ])
+          end,
+        )
+      end
+
+      # Content is only included when the caller passes a block that allows it.
+      def self.list!(arguments, guardian:)
+        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
+        include_content = block_given? && arguments.fetch("include_content", false)
+        yield if include_content
         events =
           hook
             .web_hook_events
@@ -437,7 +452,7 @@ module DiscourseMcp
         offset = arguments.fetch("offset", 0)
         rows = events.select(*columns).offset(offset).limit(limit + 1).to_a
         has_more = rows.length > limit
-        ToolHelpers.text_and_structured(
+        {
           webhook_id: hook.id,
           events:
             rows
@@ -452,7 +467,7 @@ module DiscourseMcp
               end,
           has_more:,
           next_offset: has_more ? offset + limit : nil,
-        )
+        }
       end
     end
 

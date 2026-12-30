@@ -4,12 +4,11 @@ import { ajax } from "discourse/lib/ajax";
 import discourseDebounce from "discourse/lib/debounce";
 import { withoutPrefix } from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
-import { sectionEntries, sectionLinks } from "./doc-index-tree.js";
+import { sectionEntries, sectionLinks, TOPIC_PATH } from "./doc-index-tree.js";
 
 const MAX_HREF_LENGTH = 2000;
 
 const RECOUNT_DELAY = 500;
-const TOPIC_PATH = /^\/t\/(?:[^/]*[^\d/][^/]*\/)?(\d+)(?:\/\d+)?\/?$/;
 
 function sameSiteDraftHref(href) {
   if (!href?.trim()) {

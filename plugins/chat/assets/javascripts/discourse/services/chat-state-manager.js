@@ -1,10 +1,12 @@
 import { tracked } from "@glimmer/tracking";
+import { getOwner } from "@ember/owner";
 import Service, { service } from "@ember/service";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { discoveryHomepageRoute } from "discourse/lib/homepage-router-overrides";
 import KeyValueStore from "discourse/lib/key-value-store";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
+import ChatChannelFilterState from "discourse/plugins/chat/discourse/lib/chat-channel-filter-state";
 import { getUserChatSeparateSidebarMode } from "discourse/plugins/chat/discourse/lib/get-user-chat-separate-sidebar-mode";
 import { CHAT_PANEL } from "discourse/plugins/chat/discourse/lib/init-sidebar-state";
 
@@ -41,6 +43,13 @@ export default class ChatStateManager extends Service {
    */
   @tracked headerNavbarSlot = null;
 
+  /**
+   * Where a channel renders its search bar when a theme's header stands in
+   * for the channel's navbar.
+   */
+  @tracked channelSearchSlot = null;
+
+  @tracked _channelSearch = null;
   @tracked _chatURL = null;
   @tracked _appURL = null;
 
@@ -120,6 +129,23 @@ export default class ChatStateManager extends Service {
     this._store.remove(PREFERRED_MODE_KEY);
     this._chatURL = null;
     this._appURL = null;
+  }
+
+  channelSearchFor(channel) {
+    return channel && this._channelSearch?.channel === channel
+      ? this._channelSearch
+      : null;
+  }
+
+  toggleChannelSearch(channel) {
+    this._channelSearch = this.channelSearchFor(channel)
+      ? null
+      : new ChatChannelFilterState(getOwner(this), channel);
+    this.chat.activeMessage = null;
+  }
+
+  closeChannelSearch() {
+    this._channelSearch = null;
   }
 
   prefersFullPage() {

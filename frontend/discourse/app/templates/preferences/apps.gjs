@@ -7,7 +7,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-apps"
       @outletArgs={{lazyHash model=@controller.model}}
     />

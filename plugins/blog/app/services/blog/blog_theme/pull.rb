@@ -17,7 +17,10 @@ class Blog::BlogTheme::Pull
   policy :imported_from_repository
   policy :can_import_repository
   policy :revision_is_current, class_name: Blog::BlogTheme::Policy::RevisionIsCurrent
-  try(Blog::ThemeImporter::InvalidTheme, RemoteTheme::ImportError) { step :read_repository }
+  try(Blog::ThemeImporter::InvalidTheme, RemoteTheme::ImportError) do
+    step :read_repository
+    step :store_assets
+  end
   step :revise_theme
 
   private
@@ -46,8 +49,13 @@ class Blog::BlogTheme::Pull
     )
   end
 
+  # Uploads left behind by a failed import have no references and get cleaned up.
+  def store_assets(imported_theme:, guardian:)
+    context[:assets] = Blog::ThemeAssets.store(imported_theme.assets, user: guardian.user)
+  end
+
   # The draft can change or disappear while the repository is cloned.
-  def revise_theme(params:, guardian:, imported_theme:)
+  def revise_theme(params:, guardian:, imported_theme:, assets:)
     Blog::BlogTheme::Update.call(
       params:
         imported_theme.attributes.merge(
@@ -56,6 +64,7 @@ class Blog::BlogTheme::Pull
         ),
       options: {
         source: imported_theme.source,
+        assets:,
       },
       guardian:,
     ) do

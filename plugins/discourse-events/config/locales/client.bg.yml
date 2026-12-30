@@ -11,7 +11,7 @@ bg:
         event_started:
           fields:
             topic_id:
-              label: Тема ID
+              label: ID на тема
     discourse_events:
       livestream:
         zoom:
@@ -22,12 +22,14 @@ bg:
           preferences:
             notification: "Известие"
             none: "Без"
+        all_events_description: "Всички форумни събития"
       disable_holiday: "Деактивиране"
       enable_holiday: "Позволи"
       date: "Дата"
       region:
         title: "Регион"
         none: "Без"
+        use_current_region: "Използване на текущия регион"
         names:
           bg_bg: "България (bg_bg)"
           bg_en: "България (bg_en)"
@@ -39,23 +41,30 @@ bg:
         day: "Ден"
         year: "Година"
     group_timezones:
-      search: "Търсене ... "
+      search: "Търсене..."
     discourse_workflows:
       post_event:
-        topic_id: "Тема ID "
+        topic_id: "ID на тема"
     discourse_post_event:
       notifications:
         invite_user_notification: "%{username} %{description}"
       event_description:
         show_more: "Покажи повече"
         show_less: "Покажи по-малко"
+      show_all: "Покажи всички"
       bulk_invite: "Групова покана"
       bulk_invite_modal:
         title: "Групова покана"
         success: "Файлът е качен успешно. Ще бъдете информирани чрез съобщение, когато процесът завърши."
         error: "За съжаление файлът трябва да е във формат CSV."
       upcoming_events:
+        title: "Предстоящи събития"
         status: "Статус"
+        all_events: "Всички събития"
+        my_events: "Моите събития"
+      upcoming_events_list:
+        title: "Предстоящи събития"
+        empty: "Няма предстоящи събития"
       models:
         event:
           closed: "Затворена"
@@ -78,7 +87,7 @@ bg:
               other: "часа"
             days:
               one: "ден"
-              other: "дни "
+              other: "дни"
       composer_actions:
         create_topic:
           label: "Създаване на тема"
@@ -86,21 +95,21 @@ bg:
         custom_fields:
           placeholder: "По избор"
         create: "Създай"
-        update: "Запази "
+        update: "Запазване"
         timezone:
           label: Часова зона
         reminders:
           units:
             minutes: "минути"
             hours: "часа"
-            days: "дни "
+            days: "дни"
           periods:
             before: "преди"
             after: "след"
         attendance:
           none: "Без"
         location:
-          label: "Локация"
+          label: "Местоположение"
         url:
           label: "URL"
           placeholder: "По избор"

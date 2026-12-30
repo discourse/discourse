@@ -83,6 +83,10 @@
 
 .poll-breakdown-dropdown {
   margin-left: 1rem;
+
+  &.d-select {
+    width: auto;
+  }
 }
 
 .poll-breakdown-charts {

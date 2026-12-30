@@ -14,8 +14,10 @@ zh_TW:
     about: 關於
     community: 社群
     preview: 預覽
+    tags: 標簽
     author: 作者
     search: 搜索
+    search_placeholder: "搜尋…"
     replies:
       other: "%{count} 則回覆"
     themes:

@@ -33,6 +33,7 @@ import { takeConversationDraft } from "discourse/plugins/discourse-ai/discourse/
 export default class AiBotConversations extends Component {
   @service aiCredits;
   @service aiBotConversationsHiddenSubmit;
+  @service appEvents;
   @service capabilities;
   @service currentUser;
   @service mediaOptimizationWorker;
@@ -97,6 +98,12 @@ export default class AiBotConversations extends Component {
   constructor() {
     super(...arguments);
 
+    this.appEvents.on(
+      "discourse-ai:restore-conversation-draft",
+      this,
+      this.#onRestoreConversationDraft
+    );
+
     this.uppyUpload = new UppyUpload(this, {
       id: "ai-bot-file-uploader",
       type: "ai-bot-conversation",
@@ -141,6 +148,11 @@ export default class AiBotConversations extends Component {
 
   willDestroy() {
     super.willDestroy(...arguments);
+    this.appEvents.off(
+      "discourse-ai:restore-conversation-draft",
+      this,
+      this.#onRestoreConversationDraft
+    );
     this.textarea?.removeEventListener("paste", this.#handlePaste);
     // needed for safety (textarea may not have a autocomplete)
     if (this.textarea.autocomplete) {
@@ -238,6 +250,25 @@ export default class AiBotConversations extends Component {
         this.sendOnMetaEnter &&
         !event.isComposing &&
         (event.metaKey || event.ctrlKey)
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.prepareAndSubmitToBot();
+        return;
+      }
+      // Cancel a plain Enter here rather than only its line break in
+      // beforeinput: WebKit stops wheel scrolling on the topic we open next
+      // if the Enter keydown itself goes through. Safari reports IME-confirming
+      // keydowns as keyCode 229, even after compositionend; beforeinput still
+      // decides those.
+      if (
+        !this.sendOnMetaEnter &&
+        !event.shiftKey &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.isComposing &&
+        event.keyCode !== 229
       ) {
         event.preventDefault();
         event.stopPropagation();
@@ -391,6 +422,15 @@ export default class AiBotConversations extends Component {
     } catch (error) {
       popupAjaxError(error);
     }
+  }
+
+  #onRestoreConversationDraft() {
+    if (!this.textarea) {
+      return;
+    }
+
+    this.#restoreDraft();
+    scheduleOnce("afterRender", this, this.focusTextarea);
   }
 
   #restoreDraft() {

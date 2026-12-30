@@ -53,13 +53,27 @@ module Dsa
         "dsa_notice.summary",
         reference:,
         content_url: plain_text ? content_url : "<#{content_url}>",
-        explanation: plain_text ? explanation : escaped(explanation),
+        explanation: plain_text ? explanation : code_block(explanation),
         reporter_email:,
-        reporter_name: plain_text ? name : escaped(name),
+        reporter_name: plain_text ? name : code_span(name),
       )
     end
 
     private
+
+    def code_block(value)
+      fence = "`" * [3, longest_backtick_run(value) + 1].max
+      "#{fence}markdown\n#{value}\n#{fence}"
+    end
+
+    def code_span(value)
+      fence = "`" * (longest_backtick_run(value) + 1)
+      "#{fence} #{value.squish} #{fence}"
+    end
+
+    def longest_backtick_run(value)
+      value.scan(/`+/).map(&:length).max || 0
+    end
 
     def escaped(value)
       ERB::Util.html_escape(

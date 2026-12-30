@@ -33,6 +33,9 @@ de:
               label: Themen-ID
     discourse_events:
       title: "Ereignisse"
+      recurring_topic_mode:
+        reuse_topic: "Dasselbe Thema wiederverwenden"
+        create_next_topic: "Für jedes Vorkommen ein neues Thema erstellen"
       livestream:
         zoom:
           join: "Zoom beitreten"

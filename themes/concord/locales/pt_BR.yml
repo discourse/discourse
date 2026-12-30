@@ -6,8 +6,16 @@
 
 pt_BR:
   theme_metadata:
+    description: "Substitui a barra lateral por uma única lista de canais composta por categorias, canais de chat e salas de voz."
     settings:
+      include_tags: "Listar as tags da barra lateral do(a) usuário(a) como canais. Desativado por padrão, por enquanto."
+      include_chat_channels: "Listar canais de chat como canais de texto: todos os abertos que o(a) usuário(a) pode ver, tendo entrado neles ou não (requer o chat)."
+      show_logo: "Exibir o logotipo do site no lugar do nome do site no topo da lista de canais. O nome continua sendo exibido se nenhum logotipo estiver definido."
+      home_link: "Adicionar um link para a página inicial no topo do menu do nome do servidor."
+      ai_conversations_link: "Exibir um link para as conversas com o bot de IA ao lado do nome do servidor, para as pessoas que podem iniciar uma (requer Discourse AI)."
+      remember_last_channel: "Reabrir o último canal em que a pessoa estava quando ela voltar ao endereço do site. Links para outras páginas e o link da página inicial não são afetados. Somente para pessoas conectadas."
       sidebar_sections:
+        description: "Seções com título em que a lista de canais é dividida, e os canais de cada uma. A janela de criação de canal adiciona itens a elas; canais sem seção são listados no topo, sem título."
         schema:
           properties:
             name:
@@ -20,34 +28,87 @@ pt_BR:
                     label: "Tipo"
                   id:
                     label: "ID"
+                    description: "ID da categoria para forum, ID do canal de chat para text, ID da sala para voice, ID da tag para tag."
+      member_list_roles: "Grupos exibidos como cargos na lista de membros, nesta ordem. Os membros on-line de cada grupo ganham uma seção própria, acima de todas as outras pessoas."
+      chat_container_category: "Slug da categoria que contém as categorias associadas aos canais de chat criados pela janela de criação de canal. Ela é criada se não existir e fica oculta na lista de canais."
   create_channel:
     action: "Criar canal"
     title: "Criar canal"
+    type: "Tipo de canal"
     types:
       text:
         title: "Texto"
+        description: "Envie mensagens, imagens, GIFs, emojis e opiniões"
+      voice:
+        title: "Voz"
+        description: "Passe um tempo junto com voz, vídeo e compartilhamento de tela"
       forum:
         title: "Fórum"
+        description: "Crie um espaço para discussões organizadas"
+    section: "Seção"
+    no_section: "Sem seção"
+    section_description: "Escolha uma seção para o canal ou digite um novo nome para criar uma."
     name: "Nome do canal"
+    name_placeholder: "novo-canal"
+    private: "Canal privado"
+    private_description: "Somente os grupos selecionados poderão visualizar este canal."
+    groups: "Quem pode acessar este canal"
+    groups_required: "Escolha pelo menos um grupo para um canal privado."
+    voice_groups_note: "Canais de voz adicionam os membros atuais destes grupos. Pessoas que entrarem em um grupo depois não terão acesso automaticamente."
+    voice_members_capped: "Somente os primeiros %{count} membros foram adicionados ao canal de voz."
     container_name: "Canais de chat"
     submit: "Criar canal"
   channel_menu:
+    title: "Opções do canal"
+    section_title: "Opções da seção"
     name: "Nome"
+    rename: "Renomear"
+    rename_section: "Renomear seção"
     move_up: "Mover para cima"
     move_down: "Mover para baixo"
     delete: "Excluir"
+    delete_section: "Excluir seção"
+    delete_section_confirm: "Excluir a seção \"%{name}\"? Os canais dela serão mantidos e movidos para o topo da lista."
+    delete_confirm: "Excluir \"%{name}\"? Esta ação não pode ser desfeita."
+    mark_read: "Marcar como lido"
     notifications: "Notificações"
+    all_posts: "Todas as postagens"
     default: "Padrão"
+    all_messages: "Todas as mensagens"
+    mentions_only: "Apenas menções"
+    nothing: "Nenhuma notificação"
     mute: "Silenciar"
     copy_link: "Copiar link"
     link_copied: "Link copiado"
+    move_to_section: "Mover para seção"
+    no_section: "Sem seção"
+    close_dm: "Fechar conversa"
     privacy: "Privacidade"
+    new_section: "Nova seção…"
+    create_section: "Criar seção"
+  channel_privacy:
+    title: "Privacidade de %{name}"
+    shared: "Quem pode ver este canal é definido pela categoria %{category}, que também é usada pelo canal de fórum dele. Altere isso nas configurações de segurança dessa categoria."
+    open_category: "Abrir segurança da categoria"
+    voice_groups: "Adicionar membros destes grupos"
+    required_groups: "Sempre incluídos, pois as subcategorias da categoria os usam: %{groups}"
+    public_subcategory: "Não pode ser privado enquanto a subcategoria %{name} estiver aberta a todos."
+    private_parent: "Permanece privado, pois a categoria pai %{name} é privada."
+    parent_groups: "Somente grupos que podem ver %{name} podem ser adicionados: %{groups}."
+    voice_note: "Adiciona os membros atuais desses grupos. Pessoas que entrarem em um grupo depois não terão acesso. Para remover alguém, use a lista de membros da sala."
+  ai_conversations: "Conversas com IA"
+  back_to_channels: "Voltar para todos os canais"
+  direct_messages:
+    title: "Mensagens diretas"
+    new: "Nova MD ou chat em grupo"
   channel_header:
     back: "Voltar para %{name}"
     more: "Mais"
     threads: "Linhas de discussão"
     pins: "Mensagens fixadas"
+    member_list: "Lista de membros"
     settings: "Configurações do canal"
+    exit_admin: "Sair da administração"
   member_list:
     title: "Membros"
     online: "On-line"

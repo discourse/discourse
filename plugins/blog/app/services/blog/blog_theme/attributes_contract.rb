@@ -7,6 +7,7 @@ class Blog::BlogTheme::AttributesContract < Service::ContractBase
   HEX_COLOR = /\A\h{6}\z/
 
   attribute :name, :string
+  attribute :description, :string, default: ""
   Blog::BlogTheme::COLOR_FIELDS.each { |field| attribute field, :string }
   Blog::BlogTheme::CODE_FIELDS.each { |field| attribute field, :string }
   Blog::BlogTheme::TEMPLATE_FIELDS.each { |field| attribute field, :string, default: "" }
@@ -21,7 +22,7 @@ class Blog::BlogTheme::AttributesContract < Service::ContractBase
   private
 
   def appearance_is_valid
-    return if valid_name? && valid_colors? && valid_code?
+    return if valid_name? && valid_description? && valid_colors? && valid_code?
     errors.add(:base, I18n.t("blog.themes.invalid"))
   end
 
@@ -32,6 +33,10 @@ class Blog::BlogTheme::AttributesContract < Service::ContractBase
 
   def valid_name?
     name.present? && name.length <= Blog::BlogTheme::MAX_NAME_LENGTH
+  end
+
+  def valid_description?
+    description.to_s.length <= Blog::BlogTheme::MAX_DESCRIPTION_LENGTH
   end
 
   def valid_colors?

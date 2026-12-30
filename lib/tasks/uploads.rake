@@ -52,7 +52,7 @@ def gather_uploads
       old_db = from[%r{\A/uploads/([^/]+)/}, 1]
       raise if !old_db || FileHelper.path_has_dot_segments?(from)
 
-      to = from.sub("/uploads/#{old_db}/", "/uploads/#{current_db}/")
+      to = from.sub("/uploads/#{old_db}/") { "/uploads/#{current_db}/" }
       source =
         FileHelper.contained_path_without_symlinks("#{public_directory}#{from}", uploads_directory)
       destination =
@@ -376,6 +376,7 @@ def regenerate_missing_optimized
                   max_file_size: SiteSetting.max_image_size_kb.kilobytes,
                   tmp_file_name: "discourse-missing",
                   follow_redirect: true,
+                  total_timeout: 1.minute,
                 )
               rescue StandardError
                 nil
@@ -847,16 +848,17 @@ def update_specific_upload_security_no_login_required
   SQL
   puts "Marked #{post_upload_ids_marked_secure.length} uploads as secure."
 
-  # Anything in a public category or a regular topic should not be secure.
-  post_upload_ids_marked_not_secure = DB.query_single(<<~SQL)
+  # Anything outside of a secure context should not be secure.
+  post_upload_ids_marked_not_secure =
+    DB.query_single(<<~SQL, pm_only: SiteSetting.secure_uploads_pm_only?)
     WITH upl AS (
       SELECT DISTINCT ON (upload_id) upload_id
       FROM upload_references
       INNER JOIN posts ON posts.id = upload_references.target_id AND upload_references.target_type = 'Post'
       INNER JOIN topics ON topics.id = posts.topic_id
       LEFT JOIN categories ON categories.id = topics.category_id
-      WHERE (topics.archetype = 'regular' AND topics.category_id IS NOT NULL AND NOT categories.read_restricted) OR
-            (topics.archetype = 'regular' AND topics.category_id IS NULL)
+      WHERE topics.archetype <> 'private_message' AND
+            (:pm_only OR topics.category_id IS NULL OR NOT categories.read_restricted)
     )
     UPDATE uploads
     SET secure = false,
@@ -868,25 +870,13 @@ def update_specific_upload_security_no_login_required
   SQL
   puts "Marked #{post_upload_ids_marked_not_secure.length} uploads as not secure."
 
-  # Everything else should not be secure!
   upload_ids_changed = (post_upload_ids_marked_secure + post_upload_ids_marked_not_secure).uniq
-  upload_ids_marked_not_secure = DB.query_single(<<~SQL, upload_ids_changed)
-    UPDATE uploads
-    SET secure = false,
-        security_last_changed_reason = 'upload security rake task mark as not secure',
-        security_last_changed_at = NOW()
-    WHERE id NOT IN (?) AND uploads.secure
-    RETURNING uploads.id
-  SQL
-  puts "Finished updating upload security. Marked #{upload_ids_marked_not_secure.length} uploads not linked to posts as not secure."
-
-  all_upload_ids_changed = (upload_ids_changed + upload_ids_marked_not_secure).uniq
   post_ids_to_rebake =
     DB.query_single(
       "SELECT DISTINCT target_id FROM upload_references WHERE upload_id IN (?) AND target_type = 'Post'",
       upload_ids_changed,
     )
-  [post_ids_to_rebake, all_upload_ids_changed]
+  [post_ids_to_rebake, upload_ids_changed]
 end
 
 def update_uploads_access_control_post
@@ -944,7 +934,7 @@ def inline_uploads(post)
         result = $1
 
         if upload&.id
-          result.sub!($2, upload.short_url)
+          result.sub!($2) { upload.short_url }
           replaced = true
         else
           puts "Upload not found #{$2} in Post #{post.id} - #{post.url}"
@@ -1166,6 +1156,7 @@ def fix_missing_s3
           upload.url,
           max_file_size: 30.megabytes,
           tmp_file_name: "#{SecureRandom.hex}.#{upload.extension}",
+          total_timeout: 3.minutes,
         )
       downloaded_from = upload.url
     rescue => e
@@ -1176,6 +1167,7 @@ def fix_missing_s3
               upload.origin,
               max_file_size: 30.megabytes,
               tmp_file_name: "#{SecureRandom.hex}.#{upload.extension}",
+              total_timeout: 3.minutes,
             )
           downloaded_from = upload.origin
         rescue => e

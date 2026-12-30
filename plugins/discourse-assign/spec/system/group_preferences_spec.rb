@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Assign | Group Preferences" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:group)
 

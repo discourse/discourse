@@ -214,8 +214,15 @@ class DiscourseAi::Completions::AnthropicMessageProcessor
       @cache_read_input_tokens = usage[:cache_read_input_tokens]
     elsif parsed[:type] == "message_delta"
       @stop_reason = parsed.dig(:delta, :stop_reason) || @stop_reason
-      @output_tokens =
-        parsed.dig(:usage, :output_tokens) || parsed.dig(:delta, :usage, :output_tokens)
+      usage = parsed.dig(:delta, :usage).to_h.compact.merge(parsed[:usage].to_h.compact)
+      @input_tokens = usage[:input_tokens] if usage.key?(:input_tokens)
+      @cache_creation_input_tokens = usage[:cache_creation_input_tokens] if usage.key?(
+        :cache_creation_input_tokens,
+      )
+      @cache_read_input_tokens = usage[:cache_read_input_tokens] if usage.key?(
+        :cache_read_input_tokens,
+      )
+      @output_tokens = usage[:output_tokens] if usage.key?(:output_tokens)
     elsif parsed[:type] == "message_stop"
       result = build_anthropic_content_blocks_thinking if @output_thinking
       # bedrock has this ...

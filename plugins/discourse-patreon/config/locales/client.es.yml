@@ -19,6 +19,8 @@ es:
       title: 'Patreon'
       header:
         rules: 'Filtros'
+      unconfigured: "Patreon aún no está conectado. Consulta <a href='%{url}' target='_blank'>la documentación en Discourse Meta</a> para obtener más detalles."
+      configure_tokens: 'Ir a los ajustes'
       group: 'Grupo'
       rewards: 'Recompensas'
       filter: 'Filtro'

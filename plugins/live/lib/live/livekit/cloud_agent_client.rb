@@ -13,7 +13,6 @@ module Live
 
       CACHE_KEY = "live:livekit:cloud_agents"
       CACHE_TTL = 30.seconds
-      TIMEOUT_SECONDS = 5
 
       # The catalogue API refuses requests that do not identify a CLI version.
       # This is the version whose response shape `agent_names` follows.
@@ -63,7 +62,6 @@ module Live
               "X-LIVEKIT-CLI-VERSION" => CLIENT_VERSION,
             },
             base_url:,
-            timeout: TIMEOUT_SECONDS,
           )
         raise RequestError, "HTTP #{response.status}" unless response.status == 200
 

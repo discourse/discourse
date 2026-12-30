@@ -1,16 +1,15 @@
 # frozen_string_literal: true
 
+require_relative "helpers"
+
 module Onebox
   class Preview
-    # see https://bugs.ruby-lang.org/issues/14688
-    client_exception =
-      defined?(Net::HTTPClientException) ? Net::HTTPClientException : Net::HTTPServerException
     WEB_EXCEPTIONS = [
-      client_exception,
-      OpenURI::HTTPError,
-      Timeout::Error,
-      Net::HTTPError,
-      Errno::ECONNREFUSED,
+      FinalDestination::RequestError,
+      FinalDestination::HTTPError,
+      Helpers::DownloadTooLarge,
+      Addressable::URI::InvalidURIError,
+      FinalDestination::UrlEncodingError,
     ]
 
     def initialize(url, options = Onebox.options)

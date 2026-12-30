@@ -330,6 +330,9 @@ hr:
       draft_channel_screen:
         header: "Nova poruka"
         cancel: "Odustani"
+      command_center:
+        group: "Čavrljanje"
+        chat_with_group: "Čavrljaj s %{group}"
     notifications:
       chat_invitation_html: "<span>%{username}</span> <span>vas je pozvao da se pridružite chat kanalu</span>"
       chat_quoted: "<span>%{username}</span> %{description}"

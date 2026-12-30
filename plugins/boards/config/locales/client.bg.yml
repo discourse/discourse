@@ -7,20 +7,28 @@
 bg:
   js:
     discourse_workflows:
+      nodes:
+        "action:create_board_column": "Създаване на колона на таблото"
+        "action:create_board": "Създаване на табло"
       create_board_column:
         title: "Заглавие"
         icon: "Икона"
         color: "Цвят"
+        default_sort_priority: "Приоритет"
       create_board:
         name: "Име"
         slug: "Slug"
         tag_names: "Етикети"
         category_ids: "Категории"
+      card_moved:
+        board_id_placeholder: "Всички табла"
     boards:
+      filter_boards: "Филтрирайте табла"
       status:
         all: "Всички"
         open: "Отвори"
       board:
+        all_boards: "Всички табла"
         remove_card: "Премахване"
         title: "Заглавие"
         tags: "Етикети"
@@ -31,16 +39,34 @@ bg:
           one: "Притежател"
           other: "Собственици"
       manage:
+        title: "Табла"
+        description: "Създавайте и управлявайте табла с колони."
         name: "Име"
         board_description: "Описание"
         slug: "Slug"
         constraint_categories: "Категории"
         constraint_tags: "Етикети"
+        column_count:
+          one: "%{count} колона"
+          other: "%{count} колони"
+        all_boards: "Всички табла"
         columns:
+          title: "Колони"
+          column_number: "Колона №%{number}"
           remove: "Премахване"
           column_title: "Заглавие"
           icon: "Икона"
           color: "Цвят"
           color_palette: "Цветова палитра"
+          icon_search_placeholder: "Търсене…"
+          default_sort_priority: "Приоритет"
           move_to_status_open: "Отвори"
           move_to_status_closed: "Затворена"
+    keyboard_shortcuts_help:
+      boards:
+        title: "Табла"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          boards: "Табла"

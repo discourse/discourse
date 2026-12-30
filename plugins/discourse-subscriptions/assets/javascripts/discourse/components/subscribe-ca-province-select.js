@@ -6,6 +6,7 @@ import {
   selectKitOptions,
 } from "discourse/select-kit/components/select-kit";
 import { i18n } from "discourse-i18n";
+import { caProvinceOptions } from "../lib/address-options.js";
 
 @selectKitOptions({
   filterable: true,
@@ -22,22 +23,6 @@ export default class SubscribeCaProvinceSelect extends ComboBoxComponent {
 
   @computed
   get content() {
-    return [
-      ["AB", "Alberta"],
-      ["BC", "British Columbia"],
-      ["MB", "Manitoba"],
-      ["NB", "New Brunswick"],
-      ["NL", "Newfoundland and Labrador"],
-      ["NT", "Northwest Territories"],
-      ["NS", "Nova Scotia"],
-      ["NU", "Nunavut"],
-      ["ON", "Ontario"],
-      ["PE", "Prince Edward Island"],
-      ["QC", "Quebec"],
-      ["SK", "Saskatchewan"],
-      ["YT", "Yukon"],
-    ].map((arr) => {
-      return { value: arr[0], name: arr[1] };
-    });
+    return caProvinceOptions();
   }
 }

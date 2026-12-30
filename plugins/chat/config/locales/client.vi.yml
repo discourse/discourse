@@ -68,7 +68,6 @@ vi:
       email_frequency:
         description: "Sẽ chỉ gửi email nếu bạn vắng mặt 15 phút"
         never: "Không bao giờ"
-        title: "Gửi email khi tôi nhận được tin nhắn trò chuyện trực tiếp hoặc nhóm"
         when_away: "Khi vắng mặt"
       header_indicator_preference:
         title: "Hiện trạng thái hoạt động trong tiêu đề"
@@ -283,6 +282,8 @@ vi:
         options:
           frequent: "Các phản ứng chat được sử dụng phổ biến nhất"
           custom: "Tùy chỉnh phản ứng"
+      command_center:
+        group: "Trò chuyện"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
       chat_watched_thread_label:

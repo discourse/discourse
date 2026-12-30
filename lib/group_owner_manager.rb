@@ -17,6 +17,7 @@ class GroupOwnerManager
 
   def add(notify_users: false)
     users = authorized_users
+    raise Discourse::InvalidAccess if notify_users && guardian.is_silenced?
     logger = GroupActionLogger.new(guardian.user, group)
     user_ids = users.map(&:id)
     member_ids = group.group_users.where(user_id: user_ids).pluck(:user_id).to_set

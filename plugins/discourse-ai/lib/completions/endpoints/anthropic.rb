@@ -44,7 +44,7 @@ module DiscourseAi
             "content-type" => "application/json",
           }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def decode_chunk(partial_data)

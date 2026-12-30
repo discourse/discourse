@@ -32,6 +32,39 @@ RSpec.describe GroupHistory do
       )
     end
 
+    it "matches partial subjects case insensitively and treats wildcards literally" do
+      group_history.update!(subject: "members_visibility_level")
+      other_group_history.update!(subject: "visibilityXlevel")
+
+      expect(
+        described_class.with_filters(group_history.group, subject_contains: "VISIBILITY_"),
+      ).to eq([group_history])
+      expect(described_class.with_filters(group_history.group, subject_contains: "%")).to be_empty
+    end
+
+    it "allows either date boundary and excludes the start of the following day" do
+      start_date = "2026-04-01T00:00:00+10:00"
+      end_date = "2026-04-02T00:00:00+10:00"
+      group_history.update!(created_at: start_date)
+      other_group_history.update!(created_at: end_date)
+      earlier =
+        Fabricate(
+          :group_history,
+          group: group_history.group,
+          created_at: Time.iso8601(start_date) - 1.second,
+        )
+
+      expect(described_class.with_filters(group_history.group, start_date:)).to eq(
+        [other_group_history, group_history],
+      )
+      expect(described_class.with_filters(group_history.group, end_date:)).to eq(
+        [group_history, earlier],
+      )
+      expect(described_class.with_filters(group_history.group, start_date:, end_date:)).to eq(
+        [group_history],
+      )
+    end
+
     it "combines multiple filters correctly" do
       group_history.update!(action: GroupHistory.actions[:remove_user_from_group])
       other_group_history.update!(subject: "test")
@@ -75,8 +108,8 @@ RSpec.describe GroupHistory do
       expect(
         described_class.with_filters(
           group_history.group,
-          acting_user: group_history_3.acting_user.username,
-          target_user: other_group_history.target_user.username,
+          acting_user: group_history_3.acting_user.username.upcase,
+          target_user: other_group_history.target_user.username.upcase,
         ).sort,
       ).to eq([other_group_history, group_history_3])
     end

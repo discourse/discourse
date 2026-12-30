@@ -18,9 +18,16 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::TOPIC) do
   triggerables %i[recurring point_in_time user_updated]
 
   script do |context, fields, automation|
-    creator_username = fields.dig("creator", "value")
-    creator_username = context["user"]&.username if creator_username == "updated_user"
-    creator_username ||= Discourse.system_user.username
+    creator_field = fields["creator"] || {}
+    creator =
+      if Array(creator_field["user_ids"]).first.to_i == 0 &&
+           creator_field["value"] == "updated_user"
+        context_user = context["user"]
+        context_user ? (User.find_by(id: context_user.id) || context_user) : Discourse.system_user
+      else
+        utils.resolve_actor(creator_field)
+      end
+    creator_username = creator&.username
 
     placeholders = { creator_username: creator_username }.merge(context["placeholders"] || {})
 
@@ -46,7 +53,6 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::TOPIC) do
     title = fields.dig("title", "value")
     title = utils.apply_placeholders(title, placeholders)
 
-    creator = User.find_by(username: creator_username)
     if !creator
       DiscourseAutomation::Logger.warn("creator with username: `#{creator_username}` was not found")
       next

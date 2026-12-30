@@ -3,6 +3,7 @@
 module Boards
   class ClearColumn
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :board_id, :integer
@@ -14,8 +15,13 @@ module Boards
 
     model :board
     policy :can_write
-    model :column
-    step :clear
+
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :column
+      step :clear
+    end
 
     private
 

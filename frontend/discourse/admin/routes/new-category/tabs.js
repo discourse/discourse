@@ -22,31 +22,21 @@ export default class NewCategoryTabs extends DiscourseRoute {
   setupController(controller, model, transition) {
     super.setupController(...arguments);
 
-    // NOTE (martin) This was previously consume() which got rid of the selection
-    // of category type in memory, but model() is called every time the tab is changed
-    // when creating a new category, so we need to keep the selection in memory.
-    //
-    // categoryTypeChooser is reset when leaving the newCategory route anyway.
-    const result = this.categoryTypeChooser.currentSelection;
-    if (result) {
-      const initialTypes = {};
-      initialTypes[result.type] = {
-        id: result.type,
-        name: result.typeName,
-        configuration_schema: result.typeSchema,
-        title: result.typeTitle,
-        visible: result.visible,
-        available: result.available,
-      };
-      model.set("categoryTypes", initialTypes);
+    const { type, count } = this.categoryTypeChooser.currentSelection;
+    const defaults = this.categoryTypeChooser.defaultsFor(
+      type.id,
+      model.parent_category_id
+    );
+    model.setProperties({ categoryTypes: { [type.id]: type }, ...defaults });
 
-      // Only want to prefill the general settings (name etc) if it's the
-      // first category of this type.
-      if ((result.count ?? 0) === 0) {
-        result.typeSchema.general_category_settings?.forEach((setting) => {
-          model.set(setting.key, setting.default);
-        });
-      }
+    if (!count) {
+      type.configuration_schema.general_category_settings?.forEach(
+        (setting) => {
+          if (!Object.hasOwn(defaults, setting.key)) {
+            model.set(setting.key, setting.default);
+          }
+        }
+      );
     }
 
     const selectedTab = transition.to.params.tab;

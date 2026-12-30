@@ -46,13 +46,18 @@ da:
             canned_reply:
               label: "Svar"
     discourse_ai:
+      review_assessment:
+        show_details: "Detaljer"
+        action: "Handling"
+        outcome_spam: "Spam"
+        outcome_inappropriate: "Upassende"
       review_bulk:
         refresh: "Genindlæs"
-        columns:
-          user: "Bruger"
-          reason: "Anmeldt som"
-          created: "Oprettet"
-          status: "Status"
+      review_scan:
+        all: "Alle"
+        pagination:
+          previous: "Forrige"
+          next: "Næste"
       copied: "Kopieret"
       ai_decoded_transcript:
         type: "Type"
@@ -222,6 +227,11 @@ da:
           list_status:
             disabled: "Deaktiveret"
             active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -274,6 +284,8 @@ da:
         name: "Navn"
         description: "Beskrivelse"
         summary: "Statistik"
+        select_credential: "vælg"
+        done: "Færdig"
         save: "Gem"
         remove_parameter: "Fjern"
         parameter_required: "Obligatoriske"
@@ -317,6 +329,14 @@ da:
         primary_badge: "Primær"
         promote_to_tag:
           tag_name: "Mærke navn"
+        activity:
+          posts: "Indlæg"
+          topics: "Emner"
+          neutral: "Neutral"
+          top_topics: "Populære emner"
+          participant_posts:
+            one: "%{count} indlæg"
+            other: "%{count} indlæg"
         hierarchy:
           topics_count:
             one: "%{count} emne"

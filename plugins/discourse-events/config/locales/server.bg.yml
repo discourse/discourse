@@ -16,3 +16,8 @@ bg:
         week: "Седмица"
         month: "Месец"
         year: "Година"
+      sort_categories_by_event_start_date_enabled:
+        event_date: "Дата на събитието"
+    calendar_subscriptions:
+      all_events_feed_name: "%{site_title} - Всички събития"
+      my_events_feed_name: "%{site_title} - Моите събития"

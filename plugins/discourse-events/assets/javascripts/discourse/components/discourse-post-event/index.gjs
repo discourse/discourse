@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import moment from "moment";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -17,6 +18,7 @@ import {
   recurrenceContext,
   recurrenceRef,
 } from "../../lib/event-recurrence.js";
+import DiscoursePostEventEvent from "../../models/discourse-post-event-event.js";
 import ChatChannel from "./chat-channel.gjs";
 import Creator from "./creator.gjs";
 import Dates from "./dates.gjs";
@@ -100,16 +102,32 @@ export default class DiscoursePostEvent extends Component {
     }
 
     const path = `/discourse-post-event/${topicId}`;
-    this.messageBus.subscribe(path, async (msg) => {
-      const eventData = await this.discoursePostEventApi.event(msg.id);
-      this.event.updateFromEvent(eventData);
-      if (this.event.isFutureOccurrence) {
-        this.event.filterForFutureOccurrence();
+    const onUpdate = async (msg) => {
+      this.#applyUpdate(await this.discoursePostEventApi.event(msg.id));
+    };
+    this.messageBus.subscribe(path, onUpdate);
+
+    // Unsubscribing by path alone would also drop the card that replaces this one.
+    on.cleanup(() => this.messageBus.unsubscribe(path, onUpdate));
+  });
+
+  // A card rendered just before an update is published subscribes too late to
+  // hear it; the refreshed post still carries the change.
+  syncFromPost = helperFn(() => {
+    const payload = this.args.post?.event;
+    if (!payload || payload === this.#postPayload) {
+      return;
+    }
+
+    this.#postPayload = payload;
+    next(() => {
+      if (!this.isDestroying) {
+        this.#applyUpdate(DiscoursePostEventEvent.create(payload));
       }
     });
-
-    on.cleanup(() => this.messageBus.unsubscribe(path));
   });
+
+  #postPayload = this.args.post?.event;
 
   constructor() {
     super(...arguments);
@@ -268,6 +286,13 @@ export default class DiscoursePostEvent extends Component {
     }
   }
 
+  #applyUpdate(event) {
+    this.event.updateFromEvent(event);
+    if (this.event.isFutureOccurrence) {
+      this.event.filterForFutureOccurrence();
+    }
+  }
+
   <template>
     {{#let this.event as |event|}}
       <div class="discourse-post-event" ...attributes>
@@ -286,6 +311,7 @@ export default class DiscoursePostEvent extends Component {
               @postUrl={{event.post.url}}
             />
             {{this.setupMessageBus}}
+            {{this.syncFromPost}}
             <header class="event-header">
               <div class="event-date">
                 <div class="month">{{this.startsAtMonth}}</div>

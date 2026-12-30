@@ -84,7 +84,7 @@ module FileStore
     #   - private
     #   - existing_external_upload_key
     def store_file(file, path, opts = {})
-      path = path.dup
+      key = key_for_path(path)
 
       filename = opts[:filename].presence || File.basename(path)
       # cache file locally when needed
@@ -107,20 +107,18 @@ module FileStore
       # See https://github.com/discourse/discourse/commit/31e31ef44973dc4daaee2f010d71588ea5873b53
       options[:content_disposition] = self.class.content_disposition_for(filename)
 
-      path.prepend(File.join(upload_path, "/")) if Rails.configuration.multisite
-
       # if this fails, it will throw an exception
       if opts[:move_existing] && opts[:existing_external_upload_key]
         original_path = opts[:existing_external_upload_key]
         options[:apply_metadata_to_destination] = true
-        path, etag = s3_helper.copy(original_path, path, options: options)
+        _, etag = s3_helper.copy(original_path, key, options: options)
         delete_file(original_path)
       else
-        path, etag = s3_helper.upload(file, path, options)
+        _, etag = s3_helper.upload(file, key, options)
       end
 
       # return the upload url and etag
-      [File.join(absolute_base_url, path), etag]
+      [File.join(absolute_base_url, key), etag]
     end
 
     def delete_file(path)
@@ -189,6 +187,10 @@ module FileStore
       @absolute_base_url ||= SiteSetting.Upload.absolute_base_url
     end
 
+    def url_for_path(path)
+      File.join(absolute_base_url, key_for_path(path.delete_prefix("/")))
+    end
+
     def s3_upload_host
       SiteSetting.Upload.s3_cdn_url.presence || "https:#{absolute_base_url}"
     end
@@ -233,10 +235,9 @@ module FileStore
       return url if SiteSetting.Upload.s3_cdn_url.blank?
       schema = url[%r{\A(https?:)?//}, 1]
       folder = s3_bucket_folder_path.nil? ? "" : "#{s3_bucket_folder_path}/"
-      url.sub(
-        File.join("#{schema}#{absolute_base_url}", folder),
-        File.join(SiteSetting.Upload.s3_cdn_url, "/"),
-      )
+      url.sub(File.join("#{schema}#{absolute_base_url}", folder)) do
+        File.join(SiteSetting.Upload.s3_cdn_url, "/")
+      end
     end
 
     def signed_url_for_path(
@@ -473,6 +474,11 @@ module FileStore
     end
 
     private
+
+    def key_for_path(path)
+      path = File.join(upload_path, path) if Rails.configuration.multisite
+      S3Helper.path_in_folder(path, folder: s3_bucket_folder_path)
+    end
 
     def current_site_key?(key)
       return true if !Rails.configuration.multisite

@@ -24,6 +24,18 @@ RSpec.describe DiscourseTopicVoting::Categories::Types::Ideas do
       Category.reset_voting_cache
       expect(described_class.category_matches?(category)).to eq(false)
     end
+
+    it "returns false after voting setting is destroyed without executing per-category queries" do
+      setting = DiscourseTopicVoting::CategorySetting.create!(category: category)
+      expect(described_class.category_matches?(category)).to eq(true)
+
+      queries =
+        track_sql_queries { expect(described_class.category_matches?(category)).to eq(true) }
+      expect(queries).to be_empty
+
+      setting.destroy!
+      expect(described_class.category_matches?(category)).to eq(false)
+    end
   end
 
   describe ".find_matches" do

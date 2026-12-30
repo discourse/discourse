@@ -691,7 +691,6 @@ RSpec.describe User do
 
   describe "#count_by_signup_date" do
     before(:each) do
-      User.destroy_all
       freeze_time_safe
       Fabricate(:user)
       Fabricate(:user, created_at: 1.day.ago)
@@ -2146,6 +2145,38 @@ RSpec.describe User do
     end
   end
 
+  describe ".ids_by_username_or_email" do
+    fab!(:user)
+    fab!(:other_user, :user)
+
+    it "returns user ids keyed by the given usernames and email addresses" do
+      ids = User.ids_by_username_or_email([user.username, other_user.email])
+
+      expect(ids).to eq(user.username => user.id, other_user.email => other_user.id)
+    end
+
+    it "ignores the case of usernames and email addresses" do
+      username = user.username.upcase
+      email = other_user.email.upcase
+
+      ids = User.ids_by_username_or_email([username, email])
+
+      expect(ids).to eq(username => user.id, email => other_user.id)
+    end
+
+    it "leaves out values that match no user" do
+      ids = User.ids_by_username_or_email([user.username, "missing", "missing@example.com", ""])
+
+      expect(ids).to eq(user.username => user.id)
+    end
+
+    it "matches only usernames when `allow_emails` is false" do
+      ids = User.ids_by_username_or_email([user.username, other_user.email], allow_emails: false)
+
+      expect(ids).to eq(user.username => user.id)
+    end
+  end
+
   describe ".find_by_username_or_email" do
     it "finds users" do
       bob = Fabricate(:user, username: "bob", email: "bob@example.com")
@@ -3456,10 +3487,46 @@ RSpec.describe User do
       expect(user.staged).to eq(false)
     end
 
+    it "treats an inactive account as unverified despite earlier visits and confirmations" do
+      user.update!(active: false, last_seen_at: 1.year.ago)
+      Fabricate(:email_token, user:, confirmed: true)
+
+      user.unstage!
+
+      expect(user.reload).to be_unverified_registration
+    end
+
+    it "keeps the email of an active account confirmed" do
+      Fabricate(:email_token, user:, confirmed: true)
+
+      user.unstage!
+
+      expect(user.reload).to be_email_confirmed
+    end
+
     it "triggers an event" do
       event = DiscourseEvent.track(:user_unstaged) { user.unstage! }
       expect(event).to be_present
       expect(event[:params].first).to eq(user)
+    end
+  end
+
+  describe "#update!" do
+    fab!(:registrant, :inactive_user)
+
+    it "removes unverified credentials when activating the account" do
+      Fabricate(:user_associated_account, user: registrant, provider_name: "github")
+
+      registrant.update!(active: true)
+
+      expect(registrant).not_to have_password
+      expect(registrant.user_associated_accounts).to be_empty
+    end
+
+    it "keeps a password set while activating the account" do
+      registrant.update!(active: true, password: "a-brand-new-password")
+
+      expect(registrant.reload.confirm_password?("a-brand-new-password")).to eq(true)
     end
   end
 
@@ -3484,6 +3551,22 @@ RSpec.describe User do
       token.update_column(:confirmed, true)
       inactive.activate
       expect(inactive.active).to eq(true)
+    end
+  end
+
+  describe "#auto_approved?" do
+    fab!(:user) { Fabricate(:user, approved: true, approved_by: Discourse.system_user) }
+
+    it "is true when the system user or nobody is recorded as the approver" do
+      expect(user).to be_auto_approved
+
+      user.update!(approved_by: nil)
+      expect(user).to be_auto_approved
+    end
+
+    it "is false when a staff member approved the user" do
+      user.update!(approved_by: Fabricate(:admin))
+      expect(user).not_to be_auto_approved
     end
   end
 

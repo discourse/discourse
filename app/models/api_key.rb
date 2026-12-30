@@ -10,6 +10,7 @@ class ApiKey < ActiveRecord::Base
 
   scope :active,
         -> { where(revoked_at: nil).where("expires_at IS NULL OR expires_at > ?", Time.current) }
+  scope :using_default_ips, -> { active.where(allowed_ips_include_default: true) }
   scope :revoked, -> { where.not(revoked_at: nil) }
   scope :with_key, ->(key) { where(key_hash: ApiKey.hash_key(key)) }
 
@@ -17,10 +18,12 @@ class ApiKey < ActiveRecord::Base
   validate :valid_scope_mode_scopes
   validate :all_users_scopes_restricted, on: :create
   validate :expires_in_future, on: :create
+  validate :allowed_ips_are_valid
 
   enum :scope_mode, %i[global read_only granular].freeze
 
   after_initialize :generate_key
+  after_commit :refresh_empty_default_problem_check
 
   def generate_key
     if !key_hash
@@ -113,10 +116,110 @@ class ApiKey < ActiveRecord::Base
     Digest::SHA256.hexdigest key
   end
 
-  def request_allowed?(env)
-    if allowed_ips.present? && allowed_ips.none? { |ip| ip.include?(Rack::Request.new(env).ip) }
-      return false
+  DefaultAllowedIps = Data.define(:raw, :ips, :invalid, :allows_any)
+  DEFAULT_ALLOWED_IPS_TOKEN = "default"
+  INVALID_DEFAULT_WARNING_INTERVAL = 5.minutes
+  MAX_ALLOWED_IPS = IpListSettingValidator::DEFAULT_MAX_ENTRIES
+
+  # Hidden keys are affected by setting changes but never appear in the index.
+  def self.default_ip_key_counts
+    counts = using_default_ips.group(:hidden).count
+    { total: counts.values.sum, visible: counts.fetch(false, 0) }
+  end
+
+  # Unparseable entries are dropped. An empty default allows nothing.
+  def self.default_allowed_ips
+    parsed_default_allowed_ips.ips
+  end
+
+  def self.formatted_default_allowed_ips
+    default_allowed_ips.map { |ip| format_ip(ip) }
+  end
+
+  def self.default_allowed_ips_invalid?
+    parsed_default_allowed_ips.invalid
+  end
+
+  # IPAddr#== ignores the prefix, so compare prefixes explicitly.
+  def self.ips_allow_any?(ips)
+    ips.any? { |ip| ip.ipv4? && ip.prefix == 0 } && ips.any? { |ip| ip.ipv6? && ip.prefix == 0 }
+  end
+
+  def self.parsed_default_allowed_ips
+    raw = SiteSetting.api_key_default_allowed_ips
+    cache = SiteSetting.parsed_settings_cache
+    cached = cache[:api_key_default_allowed_ips]
+    return cached if cached&.raw == raw
+
+    entries = IpListSettingValidator.entries(raw)
+    ips = entries.filter_map { |entry| IpListSettingValidator.parse(entry) }.uniq
+    cache[:api_key_default_allowed_ips] = DefaultAllowedIps.new(
+      raw: raw.dup.freeze,
+      ips: ips.freeze,
+      invalid: entries.any? && ips.empty?,
+      allows_any: ips_allow_any?(ips),
+    )
+  end
+
+  def self.warn_invalid_default
+    db = RailsMultisite::ConnectionManagement.current_db
+    @invalid_default_warned_at ||= Concurrent::Map.new
+    # Process-local guard keeps Redis off the per-request path between warnings.
+    return if @invalid_default_warned_at[db]&.>(INVALID_DEFAULT_WARNING_INTERVAL.ago)
+    @invalid_default_warned_at[db] = Time.zone.now
+
+    # Redis keys are namespaced per site; this dedupes across processes.
+    key = "api_key_invalid_default_allowed_ips_warned"
+    return if !Discourse.redis.set(key, 1, nx: true, ex: INVALID_DEFAULT_WARNING_INTERVAL.to_i)
+
+    Rails.logger.warn(
+      "ApiKey: api_key_default_allowed_ips contains no valid entries, so it contributes no addresses to keys that include it (site: #{db}).",
+    )
+  rescue Redis::BaseError
+    # Logging is best-effort; the caller still denies the request.
+  end
+
+  # IPAddr#to_s loses the prefix, and to_cidr_s treats IPv6 /32 as a host.
+  def self.format_ip(ip)
+    ip.prefix == (ip.ipv4? ? 32 : 128) ? ip.to_s : "#{ip}/#{ip.prefix}"
+  end
+
+  def self.format_acl(ips, include_default, invalid: nil)
+    entries = Array(ips).filter_map { |ip| ip.is_a?(IPAddr) ? format_ip(ip) : invalid }
+    entries << DEFAULT_ALLOWED_IPS_TOKEN if include_default
+    entries
+  end
+
+  def allowed_ips=(value)
+    super
+    # A list assigned on its own has always meant only these addresses.
+    if value.present? && !allowed_ips_include_default_came_from_user?
+      self.allowed_ips_include_default = false
     end
+
+    # Array#== uses IPAddr#==, which ignores CIDR prefixes. eql? includes them.
+    unless allowed_ips_changed? || allowed_ips_in_database.eql?(allowed_ips)
+      allowed_ips_will_change!
+    end
+  end
+
+  def allowed_ips_invalid?
+    allowed_ips.present? && allowed_ips.any? { |ip| !ip.is_a?(IPAddr) }
+  end
+
+  def allowed_ips_acl
+    self.class.format_acl(allowed_ips, allowed_ips_include_default)
+  end
+
+  def ip_access
+    ips = effective_allowed_ips
+    return "any" if ips == :any || self.class.ips_allow_any?(ips)
+    ips.empty? ? "blocked" : "restricted"
+  end
+
+  def request_allowed?(env)
+    return false if !ip_allowed?(env)
+
     if RouteMatcher.new(methods: :get, actions: %w[session#scopes about#index]).match?(env: env)
       return true
     end
@@ -136,6 +239,49 @@ class ApiKey < ActiveRecord::Base
   end
 
   private
+
+  def effective_allowed_ips
+    return [] if allowed_ips_invalid?
+    return Array(allowed_ips) unless allowed_ips_include_default
+
+    default = self.class.parsed_default_allowed_ips
+    self.class.warn_invalid_default if default.invalid
+    # Avoid resolving the client IP for the out-of-the-box default.
+    return :any if default.allows_any
+    allowed_ips.present? ? allowed_ips + default.ips : default.ips
+  end
+
+  def ip_allowed?(env)
+    ips = effective_allowed_ips
+    return true if ips == :any
+    return false if ips.empty?
+
+    client = client_ip(env)
+    return false if client.nil?
+
+    ips.any? { |allowed| allowed.native.include?(client) }
+  end
+
+  # Deliberately not ActionDispatch's remote_ip, which takes X-Forwarded-For
+  # from any peer. Rack only reads forwarding headers when the peer matches
+  # Rack::Request.ip_filter (loopback, RFC 1918, fd00::/8, unix sockets).
+  def client_ip(env)
+    request = Rack::Request.new(env)
+    IPAddr.new(request.ip.to_s).native
+  rescue IPAddr::Error, ArgumentError
+    nil
+  end
+
+  # Legacy invalid keys must remain revocable until an admin repairs the list.
+  def allowed_ips_are_valid
+    return unless allowed_ips_changed? && allowed_ips
+
+    if allowed_ips.size > MAX_ALLOWED_IPS
+      errors.add(:allowed_ips, :too_many, count: MAX_ALLOWED_IPS)
+    elsif allowed_ips.any? { |ip| !ip.is_a?(IPAddr) || (ip.ipv6? && ip.zone_id) }
+      errors.add(:allowed_ips, :invalid)
+    end
+  end
 
   def valid_scope_mode_scopes
     if granular? && api_key_scopes.empty?
@@ -179,26 +325,37 @@ class ApiKey < ActiveRecord::Base
     api_key_scopes.size == 1 && api_key_scopes.first.resource == "global" &&
       api_key_scopes.first.action == "read"
   end
+
+  def refresh_empty_default_problem_check
+    return if self.class.default_allowed_ips.present?
+    unless saved_change_to_allowed_ips_include_default?
+      return unless allowed_ips_include_default
+      return unless destroyed? || saved_changes.keys.intersect?(%w[id revoked_at expires_at hidden])
+    end
+
+    ProblemCheck::ApiKeyDefaultAllowedIpsEmpty.new.run
+  end
 end
 
 # == Schema Information
 #
 # Table name: api_keys
 #
-#  id            :integer          not null, primary key
-#  allowed_ips   :inet             is an Array
-#  description   :text
-#  expires_at    :datetime
-#  hidden        :boolean          default(FALSE), not null
-#  key_hash      :string           not null
-#  last_used_at  :datetime
-#  revoked_at    :datetime
-#  scope_mode    :integer
-#  truncated_key :string           not null
-#  created_at    :datetime         not null
-#  updated_at    :datetime         not null
-#  created_by_id :integer
-#  user_id       :integer
+#  id                          :integer          not null, primary key
+#  allowed_ips                 :inet             is an Array
+#  allowed_ips_include_default :boolean          default(TRUE), not null
+#  description                 :text
+#  expires_at                  :datetime
+#  hidden                      :boolean          default(FALSE), not null
+#  key_hash                    :string           not null
+#  last_used_at                :datetime
+#  revoked_at                  :datetime
+#  scope_mode                  :integer
+#  truncated_key               :string           not null
+#  created_at                  :datetime         not null
+#  updated_at                  :datetime         not null
+#  created_by_id               :integer
+#  user_id                     :integer
 #
 # Indexes
 #

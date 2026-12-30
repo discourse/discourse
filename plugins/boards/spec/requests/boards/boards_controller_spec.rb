@@ -1325,6 +1325,51 @@ RSpec.describe Boards::Api::BoardsController do
       expect(response.status).to eq(204)
     end
 
+    it "notifies the pre-deletion audience after commit" do
+      board = Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+      Fabricate(
+        :access_control_list_with_groups,
+        target: board,
+        permission: "view",
+        groups: [read_group],
+      )
+      sign_in(manager)
+
+      messages =
+        MessageBus.track_publish("/boards/#{board.id}") do
+          Boards::Board.transaction(requires_new: true) do
+            delete "/boards/api/boards/#{board.id}.json"
+            expect(response.status).to eq(204)
+            expect(Boards::Board.exists?(board.id)).to be(false)
+          end
+        end
+
+      expect(messages).to contain_exactly(
+        have_attributes(
+          data: include(type: "board_updated"),
+          group_ids: contain_exactly(Group::AUTO_GROUPS[:admins], manage_group.id, read_group.id),
+          user_ids: [admin.id],
+        ),
+      )
+    end
+
+    it "discards the deletion update on outer rollback" do
+      board = Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+      sign_in(manager)
+
+      messages =
+        MessageBus.track_publish("/boards/#{board.id}") do
+          Boards::Board.transaction(requires_new: true) do
+            delete "/boards/api/boards/#{board.id}.json"
+            expect(response.status).to eq(204)
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(Boards::Board.exists?(board.id)).to be(true)
+      expect(messages).to be_empty
+    end
+
     it "rejects users not in the manage group" do
       board = Fabricate(:boards_board, name: "Protected", slug: "protected", created_by: admin)
 

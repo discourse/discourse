@@ -21,10 +21,7 @@ class Blog::Article::Find
   end
 
   def fetch_publication(stored_path:)
-    Blog::Publication
-      .publicly_visible
-      .includes(:published_revision, discussion_topic: %i[first_post user image_upload tags])
-      .find_by(id: stored_path.publication_id)
+    Blog::Publication.publicly_visible.with_article_details.find_by(id: stored_path.publication_id)
   end
 
   def requested_path_is_current(params:, publication:)

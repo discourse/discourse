@@ -91,7 +91,6 @@ ar:
         help: "تعيين الموضوع إلى نفسك"
       assign_mailer:
         never: "أبدًا"
-        different_users: "فقط إذا كان المعيِّن والمعيَّن مستخدمَين مختلفَين"
         always: "دائمًا"
       reminders_frequency:
         description: "معدل تكرار تلقي التذكيرات بالموضوعات المعيَّنة"

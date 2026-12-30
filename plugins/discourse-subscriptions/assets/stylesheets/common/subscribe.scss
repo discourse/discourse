@@ -67,7 +67,8 @@
     justify-content: space-between;
 
     & > input,
-    & > .select-kit {
+    & > .select-kit,
+    & > .d-select {
       width: calc(50% - 4.5px);
     }
   }

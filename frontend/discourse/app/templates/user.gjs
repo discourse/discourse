@@ -3,9 +3,9 @@ import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserNav from "discourse/components/user-nav";
+import UserNotificationLevel from "discourse/components/user-notification-level";
 import UserProfileAvatar from "discourse/components/user-profile-avatar";
 import UserProfileHeader from "discourse/components/user-profile-header";
-import bodyClass from "discourse/helpers/body-class";
 import formatUsername from "discourse/helpers/format-username";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
@@ -21,12 +21,7 @@ import { i18n } from "discourse-i18n";
 import CollapsedInfo from "./user/collapsed-info.gjs";
 
 export default <template>
-  {{#if @controller.userNavPanelActive}}
-    {{bodyClass "user-nav-panel-active"}}
-  {{/if}}
-
   <PluginOutlet
-    @connectorTagName="div"
     @name="above-user-profile"
     @outletArgs={{lazyHash model=@controller.model}}
   />
@@ -259,7 +254,6 @@ export default <template>
                   {{/if}}
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="user-post-names"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -312,7 +306,6 @@ export default <template>
                   {{/if}}
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="user-location-and-website"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -320,7 +313,6 @@ export default <template>
                 </div>
 
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="before-user-profile-bio"
                   @outletArgs={{lazyHash
                     model=@controller.model
@@ -417,7 +409,6 @@ export default <template>
 
                     <span>
                       <PluginOutlet
-                        @connectorTagName="div"
                         @name="user-profile-public-fields"
                         @outletArgs={{lazyHash
                           publicUserFields=@controller.publicUserFields
@@ -430,7 +421,6 @@ export default <template>
 
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="user-profile-primary"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />
@@ -466,7 +456,6 @@ export default <template>
                   {{/if}}
 
                   <PluginOutlet
-                    @connectorTagName="li"
                     @name="user-profile-controls"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />
@@ -504,11 +493,21 @@ export default <template>
 
                   {{#if @controller.canMuteOrIgnoreUser}}
                     <li>
-                      <UserNotificationsDropdown
-                        @updateNotificationLevel={{@controller.updateNotificationLevel}}
-                        @user={{@controller.model}}
-                        @value={{@controller.userNotificationLevel}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                      {{#if
+                        @controller.siteSettings.enable_new_select_controls
+                      }}
+                        <UserNotificationLevel
+                          @updateNotificationLevel={{@controller.updateNotificationLevel}}
+                          @user={{@controller.model}}
+                        />
+                      {{else}}
+                        <UserNotificationsDropdown
+                          @updateNotificationLevel={{@controller.updateNotificationLevel}}
+                          @user={{@controller.model}}
+                          @value={{@controller.userNotificationLevel}}
+                        />
+                      {{/if}}
                     </li>
                   {{/if}}
 

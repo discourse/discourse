@@ -161,6 +161,35 @@ RSpec.describe Categories::TypeRegistry do
     end
   end
 
+  describe ".name_conflicts" do
+    it "matches category name validation under the database's case folding rules" do
+      admin = Fabricate(:admin)
+      parent = Fabricate(:category, name: "İdeas")
+      Fabricate(:category, name: "Ideas", parent_category: parent)
+      types = [
+        { id: :ideas, name: "Ideas", configuration_schema: {} },
+        {
+          id: :feedback,
+          name: "Feedback",
+          configuration_schema: {
+            general_category_settings: [{ key: "name", default: "İdeas" }],
+          },
+        },
+      ]
+
+      conflicts = described_class.name_conflicts(types, guardian: admin.guardian)
+
+      candidate = Fabricate.build(:category, name: "Ideas")
+      candidate.valid?
+      if candidate.errors.of_kind?(:name, :taken)
+        expect(conflicts.fetch("ideas")).to contain_exactly(nil, parent.id)
+        expect(conflicts.fetch("feedback")).to contain_exactly(nil, parent.id)
+      else
+        expect(conflicts).to eq("ideas" => [parent.id], "feedback" => [nil])
+      end
+    end
+  end
+
   describe ".counts" do
     it "returns a hash of type_id => count in a single query" do
       counts = nil

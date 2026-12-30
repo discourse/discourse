@@ -82,7 +82,6 @@ export default class UserProfileAbout extends Component {
         <h2>{{i18n "user.bio"}}</h2>
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="before-user-profile-bio"
           @outletArgs={{lazyHash
             model=this.user
@@ -179,7 +178,6 @@ export default class UserProfileAbout extends Component {
               </li>
             {{/if}}
             <PluginOutlet
-              @connectorTagName="li"
               @name="user-location-and-website"
               @outletArgs={{lazyHash model=this.user}}
             />
@@ -211,7 +209,6 @@ export default class UserProfileAbout extends Component {
             {{/each}}
             {{#if @publicUserFields.length}}
               <PluginOutlet
-                @connectorTagName="li"
                 @name="user-profile-public-fields"
                 @outletArgs={{lazyHash
                   publicUserFields=@publicUserFields
@@ -223,7 +220,6 @@ export default class UserProfileAbout extends Component {
         {{/if}}
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="user-profile-secondary"
           @outletArgs={{lazyHash model=this.user}}
         />

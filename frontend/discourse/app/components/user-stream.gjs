@@ -208,7 +208,6 @@ export default class UserStreamComponent extends Component {
       <:belowPostItemMetaData as |post|>
         <span>
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-stream-item-header"
             @outletArgs={{lazyHash item=post}}
           />

@@ -724,6 +724,10 @@ sk:
         options:
           frequent: "Najčastejšie používané reakcie v chate"
           custom: "Vlastné reakcie"
+      command_center:
+        group: "Chat"
+        new_message: "Nová správa v chate"
+        chat_with_group: "Chatovať s %{group}"
     notifications:
       chat_invitation: "vás pozval do chatového kanála"
       chat_invitation_html: "<span>%{username}</span> <span>vás pozvali, aby ste sa pripojili ku kanálu četu</span>"

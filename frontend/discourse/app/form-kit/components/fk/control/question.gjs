@@ -5,8 +5,6 @@ import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
 import { i18n } from "discourse-i18n";
 
 export default class FKControlQuestion extends FKBaseControl {
-  static controlType = "question";
-
   @action
   handleInput(event) {
     this.args.field.set(event.target.value === "true");

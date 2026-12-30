@@ -14,6 +14,7 @@ bg:
     cakeday:
       today: "Днес"
       tomorrow: "Утре"
+      upcoming: "Предстоящи"
       all: "Всички"
     birthdays:
       title: "Рождени дни"
@@ -23,3 +24,11 @@ bg:
         title: "Рождени дни през %{start_date} - %{end_date}"
       today:
         title: "Рождени дни на %{date}"
+    anniversaries:
+      title: "Годишнини"
+      month:
+        title: "Годишнини през месеца на"
+      upcoming:
+        title: "Годишнини за %{start_date} - %{end_date}"
+      today:
+        title: "Годишнини за %{date}"

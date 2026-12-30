@@ -6,7 +6,7 @@ class UserActivator
     if !user.email_tokens.active.exists?
       user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
     end
-    user.activate
+    user.activate(keep_password: true)
     StaffActionLogger.new(guardian.user).log_user_activate(user, I18n.t("user.activated_by_staff"))
   end
 
@@ -51,45 +51,5 @@ class UserActivator
     else
       LoginActivator
     end
-  end
-end
-
-class ApprovalActivator < UserActivator
-  def activate
-    success_message
-  end
-
-  def success_message
-    I18n.t("login.wait_approval")
-  end
-end
-
-class EmailActivator < UserActivator
-  def activate
-    email_token = user.email_tokens.create!(email: user.email, scope: EmailToken.scopes[:signup])
-    EmailToken.enqueue_signup_email(email_token)
-    success_message
-  end
-
-  def success_message
-    I18n.t("login.activate_email", email: Rack::Utils.escape_html(user.email))
-  end
-end
-
-class LoginActivator < UserActivator
-  include CurrentUser
-
-  def activate
-    log_on_user(
-      user,
-      { authenticated_with_oauth: session[:authenticated_with_oauth] },
-      replay_anonymous_action: true,
-    )
-    user.enqueue_welcome_message("welcome_user")
-    success_message
-  end
-
-  def success_message
-    I18n.t("login.active")
   end
 end

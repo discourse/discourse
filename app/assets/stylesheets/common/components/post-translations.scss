@@ -17,6 +17,11 @@
     gap: var(--space-2);
     align-items: end;
 
+    // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
+    &:has(.d-select) {
+      width: 100%;
+    }
+
     @include viewport.until(sm) {
       display: contents;
     }
@@ -73,7 +78,8 @@
 }
 
 .post-language-selector-trigger {
-  .toolbar-popup-menu-options__trigger-label {
+  .toolbar-popup-menu-options__trigger-label,
+  .toolbar-popup-select__trigger-label {
     margin-left: var(--space-1);
     font-size: var(--font-down-2);
     text-transform: uppercase;

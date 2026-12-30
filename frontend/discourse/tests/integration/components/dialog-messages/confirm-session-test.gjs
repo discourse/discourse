@@ -111,7 +111,7 @@ module(
       });
       pretender.post("/u/confirm-session.json", (request) => {
         confirmCalls++;
-        const code = new URLSearchParams(request.requestBody).get("email_code");
+        const code = new URLSearchParams(request.requestBody).get("login_code");
         if (code === "654321") {
           return response({ success: "OK" });
         }

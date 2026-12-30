@@ -152,13 +152,25 @@ RSpec.describe DiscourseVips do
     it "rounds fractional SVG dimensions" do
       input_path = file_from_fixtures("tiny.svg").path
 
-      expect(described_class.svg_dimensions(input_path:, timeout: 5)).to eq([115, 86])
+      # tiny.svg is 1.2in x 0.9in, i.e. 115.2 x 86.4 px at 96 dpi. libvips <=
+      # 8.18 rounds to nearest, libvips >= 8.19 rounds up, so both
+      # integers describe the same nominal size.
+      width, height = described_class.svg_dimensions(input_path:, timeout: 5)
+
+      expect(width).to be_within(1).of(115.2)
+      expect(height).to be_within(1).of(86.4)
     end
 
     it "returns large SVG dimensions" do
       input_path = file_from_fixtures("massive.svg").path
 
-      expect(described_class.svg_dimensions(input_path:, timeout: 5)).to eq([11_520, 11_615])
+      # massive.svg is 120in x 120.99in, i.e. 11520 x 11615.04 px at 96 dpi. Only
+      # the height is fractional, so only it is subject to libvips' rounding
+      # policy.
+      width, height = described_class.svg_dimensions(input_path:, timeout: 5)
+
+      expect(width).to eq(11_520)
+      expect(height).to be_within(1).of(11_615.04)
     end
 
     it "uses the viewBox when the SVG has no explicit dimensions" do

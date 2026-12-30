@@ -1,0 +1,61 @@
+.d-select-period {
+  // The period reads as the title of the list it filters, so the field is sized to its words
+  // and drawn without a box until it is hovered or focused. In a form it is a field like the
+  // others.
+  &.d-select__trigger:not(:where(.form-kit *)) {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: var(--space-1) var(--space-2);
+    justify-content: flex-start;
+    background: transparent;
+    border-color: transparent;
+    font-size: var(--font-up-1);
+    font-weight: bold;
+
+    &:hover {
+      background: var(--d-hover);
+    }
+
+    // When the trigger is too narrow for both, the dates wrap under the name. The gap only
+    // opens between items on one line, and its separator sits in it, so a wrapped line starts
+    // clean: the separator falls outside the value and is clipped.
+    .d-select__value {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: calc(var(--space-1) + var(--space-2) + 0.5em);
+      overflow: hidden;
+    }
+
+    .d-select-period__name,
+    .d-select-period__dates {
+      white-space: nowrap;
+    }
+  }
+
+  // The same color as the dates beneath each name in the list.
+  &__dates {
+    position: relative;
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1);
+    font-weight: normal;
+
+    // A separator for the eye only; screen readers already pause between the name and the dates.
+    &::before {
+      content: "·" / "";
+      position: absolute;
+      inset-inline-end: calc(100% + var(--space-2));
+      color: var(--primary-low-mid);
+    }
+  }
+}
+
+// The six periods, each with its dates beneath, are listed without scrolling; the panel's own
+// height cap still applies.
+.d-select__content.--kind-select-period {
+  .d-select__panel .d-virtual-list {
+    max-height: none;
+  }
+}

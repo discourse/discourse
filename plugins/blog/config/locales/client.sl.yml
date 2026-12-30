@@ -26,7 +26,6 @@ sl:
         theme_name: Ime videza
         edit: Uredi
         preview: Predogled
-        customize: Prilagodi
         import: Uvozi
         export: Izvozi
         active: Aktivni
@@ -39,7 +38,7 @@ sl:
         change:
           title: naziv
           tags: oznake
-        settings_button: Nastavitve
+        settings: Nastavitve
       review:
         copy: Kopiraj
         open: Odpri
@@ -59,4 +58,9 @@ sl:
       all: Vsi
       drafts: Osnutki
       preview: Predogled
+      article_settings:
+        kind: Tip
+        tab_general: Splošno
+        tab_seo: SEO
+      path: URL
       appearance_link: Videz

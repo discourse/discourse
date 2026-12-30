@@ -18,6 +18,7 @@ class SiteSerializer < ApplicationSerializer
     :top_menu_items,
     :anonymous_top_menu_items,
     :uncategorized_category_id, # this is hidden so putting it here
+    :uncategorized_category_default_name,
     :user_field_max_length,
     :post_action_types,
     :topic_flag_types,
@@ -261,6 +262,10 @@ class SiteSerializer < ApplicationSerializer
     SiteSetting.uncategorized_category_id
   end
 
+  def uncategorized_category_default_name
+    I18n.t("uncategorized_category_name", locale: SiteSetting.default_locale)
+  end
+
   def user_field_max_length
     UserField.max_length
   end
@@ -495,7 +500,7 @@ class SiteSerializer < ApplicationSerializer
   end
 
   def category_types
-    Categories::TypeRegistry.list(only_visible: true, guardian: scope)
+    Categories::TypeRegistry.summaries(only_visible: true, guardian: scope)
   end
 
   def include_category_types?

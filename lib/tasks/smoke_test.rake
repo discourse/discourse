@@ -13,11 +13,10 @@ task "smoke:test" do
 
   puts "Testing: #{url}"
 
-  require "open-uri"
   require "net/http"
 
   uri = URI(url)
-  request = Net::HTTP::Get.new(uri)
+  request = Net::HTTP::Get.new(uri) # rubocop:disable Discourse/UseSafeHttpClient
 
   if ENV["AUTH_USER"] && ENV["AUTH_PASSWORD"]
     request.basic_auth(ENV["AUTH_USER"], ENV["AUTH_PASSWORD"])
@@ -34,7 +33,7 @@ task "smoke:test" do
 
   loop do
     response =
-      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
+      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http| # rubocop:disable Discourse/UseSafeHttpClient
         http.request(request)
       end
 

@@ -40,18 +40,24 @@ module Live
     end
 
     # A specific user may be rung only by callers they could receive a
-    # personal message from: muting or ignoring the caller, disabling
-    # personal messages, or an allowlist that omits the caller all block the
-    # call. Staff are exempt, as they are for personal messages.
+    # personal message from: a silenced caller, muting or ignoring the caller,
+    # disabling personal messages, or an allowlist that omits the caller all
+    # block the call. Staff are exempt, as they are for personal messages.
+    def can_ring_live_user?(target)
+      (!is_silenced? || target.staff?) &&
+        !UserCommScreener.new(
+          acting_user: user,
+          target_user_ids: [target.id],
+        ).disallowing_pms_from_actor?(target.id)
+    end
+
+    # Direct calls add their own gates on top of the ringing permission.
     def can_call_live_user?(target)
       return false unless can_start_live_call?
       return false if target.blank? || target.bot? || target.id == user.id
       return false unless target.guardian.can_access_live?
 
-      !UserCommScreener.new(
-        acting_user: user,
-        target_user_ids: [target.id],
-      ).disallowing_pms_from_actor?(target.id)
+      can_ring_live_user?(target)
     end
 
     # Being allowed to create rooms grants nothing over other people's rooms:
@@ -189,6 +195,17 @@ module Live
 
     def eligible_to_screen_share_in_live_room?(room)
       live_media_entitlements(room)[:can_screen_share]
+    end
+
+    def eligible_to_use_live_ingress?(room)
+      return false unless SiteSetting.live_livekit_ingress_enabled
+      return false unless eligible_to_screen_share_in_live_room?(room)
+
+      user.in_any_groups?(SiteSetting.live_livekit_ingress_allowed_groups_map)
+    end
+
+    def can_use_live_ingress?(room)
+      eligible_to_use_live_ingress?(room) && live_room_media_live?(room)
     end
 
     # Local recordings never touch the server; this only gates the control

@@ -355,6 +355,25 @@ describe "MCP group tools" do
     expect(visible_member_json).to include("last_seen_at", "last_posted_at")
   end
 
+  it "does not list inactive members to non-staff users" do
+    group =
+      Fabricate(
+        :group,
+        visibility_level: Group.visibility_levels[:public],
+        members_visibility_level: Group.visibility_levels[:public],
+      )
+    active_member = Fabricate(:user)
+    inactive_member = Fabricate(:user, active: false)
+    group.add(active_member)
+    group.add(inactive_member)
+    authorize("mcp:groups:read")
+
+    call_tool("discourse_list_group_members", { name: group.name })
+
+    expect(structured_content["members"].pluck("id")).to contain_exactly(active_member.id)
+    expect(structured_content["meta"]["total"]).to eq(1)
+  end
+
   it "orders member activity by visible timestamps and then username" do
     SiteSetting.allow_users_to_hide_profile = true
     group = Fabricate(:group)
@@ -1093,35 +1112,39 @@ describe "MCP group tools" do
         expect(group.reload.users).not_to include(member)
       end
 
-      it "rejects more than 100 parsed usernames before changing members or owners" do
-        selected_users = 101.times.map { |index| Fabricate(:user, username: "limituser#{index}") }
-        usernames = selected_users.map(&:username).each_slice(2).map { |names| names.join(",") }
-        authorize("mcp:groups:write")
+      it "rejects more than the maximum parsed usernames before changing members or owners" do
+        stub_const(DiscourseMcp::Tools::ManageGroupMembers, :MAX_SELECTED_USERS, 4) do
+          selected_users = 5.times.map { |index| Fabricate(:user, username: "limituser#{index}") }
+          usernames = selected_users.map(&:username).each_slice(2).map { |names| names.join(",") }
+          authorize("mcp:groups:write")
 
-        %w[discourse_manage_group_members discourse_manage_group_owners].each do |tool|
-          expect do
-            call_tool(tool, { group_id: group.id, action: "add", usernames: })
-          end.not_to change { group.group_users.count }
+          %w[discourse_manage_group_members discourse_manage_group_owners].each do |tool|
+            expect do
+              call_tool(tool, { group_id: group.id, action: "add", usernames: })
+            end.not_to change { group.group_users.count }
 
-          expect(response.parsed_body.dig("result", "isError")).to eq(true)
-          expect(tool_error).to eq(I18n.t("mcp.errors.group_user_limit", count: 100))
+            expect(response.parsed_body.dig("result", "isError")).to eq(true)
+            expect(tool_error).to eq(I18n.t("mcp.errors.group_user_limit", count: 4))
+          end
         end
       end
 
-      it "accepts exactly 100 parsed usernames for member and owner changes" do
-        selected_users = 100.times.map { |index| Fabricate(:user, username: "limituser#{index}") }
-        usernames = selected_users.map(&:username).each_slice(2).map { |names| names.join(",") }
-        authorize("mcp:groups:write")
+      it "accepts exactly the maximum parsed usernames for member and owner changes" do
+        stub_const(DiscourseMcp::Tools::ManageGroupMembers, :MAX_SELECTED_USERS, 4) do
+          selected_users = 4.times.map { |index| Fabricate(:user, username: "limituser#{index}") }
+          usernames = selected_users.map(&:username).each_slice(2).map { |names| names.join(",") }
+          authorize("mcp:groups:write")
 
-        %w[discourse_manage_group_members discourse_manage_group_owners].each do |tool|
-          call_tool(tool, { group_id: group.id, action: "add", usernames: })
+          %w[discourse_manage_group_members discourse_manage_group_owners].each do |tool|
+            call_tool(tool, { group_id: group.id, action: "add", usernames: })
 
-          expect(response.parsed_body.dig("result", "isError")).to eq(false)
-          expect(structured_content["usernames"]).to match_array(selected_users.map(&:username))
+            expect(response.parsed_body.dig("result", "isError")).to eq(false)
+            expect(structured_content["usernames"]).to match_array(selected_users.map(&:username))
+          end
+          expect(group.group_users.where(owner: true).pluck(:user_id)).to match_array(
+            [user.id, *selected_users.map(&:id)],
+          )
         end
-        expect(group.group_users.where(owner: true).pluck(:user_id)).to match_array(
-          [user.id, *selected_users.map(&:id)],
-        )
       end
 
       it "resolves decomposed Unicode usernames" do

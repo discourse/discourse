@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class FormTemplate < ActiveRecord::Base
+  include Localizable
+
   validates :name,
             presence: true,
             uniqueness: true,
@@ -24,6 +26,24 @@ class FormTemplate < ActiveRecord::Base
   has_many :category_form_templates, dependent: :destroy
   has_many :categories, through: :category_form_templates
 
+  # Keep normalized locale matches stable when more than one regional variant exists.
+  has_many :localizations,
+           -> { order(:locale) },
+           class_name: "FormTemplateLocalization",
+           dependent: :destroy,
+           inverse_of: :form_template
+
+  validates :locale,
+            inclusion: {
+              in: -> { LocaleSiteSetting.supported_locales },
+            },
+            length: {
+              maximum: 20,
+            },
+            allow_nil: true
+
+  after_update :prune_translations, if: :saved_change_to_template?
+
   class NotAllowed < StandardError
   end
 
@@ -31,6 +51,12 @@ class FormTemplate < ActiveRecord::Base
     YAML
       .safe_load(template)
       .each { |field| field.delete("validations") unless field["validations"].is_a?(Hash) }
+  end
+
+  def parsed_fields
+    return [] if template.blank?
+
+    YAML.safe_load(template)
   end
 
   def process!(guardian)
@@ -78,7 +104,48 @@ class FormTemplate < ActiveRecord::Base
     self
   end
 
+  def field_translations
+    user_localization&.overlay(FormTemplate::TranslationItems.new(self)).presence
+  end
+
+  def display_name
+    user_localization&.translated_name(name) || name
+  end
+
+  # Counts, by locale, the saved translations the assigned template would remove.
+  def translation_removals
+    items = FormTemplate::TranslationItems.new(self)
+    renames = items.choice_renames(translation_items_for(attribute_in_database(:template)))
+    localizations.each_with_object({}) do |localization, removals|
+      kept = localization.dup.tap { |copy| copy.prune(items, renames) }.entry_count
+      count = localization.entry_count - kept
+      removals[localization.locale] = count if count > 0
+    end
+  end
+
   private
+
+  def user_localization
+    return if !ContentLocalization.show_translated_form_template?(self)
+
+    get_localization(fallback: false)
+  end
+
+  def prune_translations
+    items = FormTemplate::TranslationItems.new(self)
+    renames = items.choice_renames(translation_items_for(template_before_last_save))
+    localizations.each do |localization|
+      localization.prune(items, renames)
+      localization.empty? ? localization.destroy! : localization.save!(validate: false)
+    end
+  end
+
+  def translation_items_for(yaml)
+    fields = YAML.safe_load(yaml) if yaml.present?
+    FormTemplate::TranslationItems.new(fields:)
+  rescue Psych::Exception
+    FormTemplate::TranslationItems.new(fields: nil)
+  end
 
   def validate_output_template
     FormTemplate::OutputRenderer.parse(output_template) if output_template.present?
@@ -95,6 +162,7 @@ end
 # Table name: form_templates
 #
 #  id              :bigint           not null, primary key
+#  locale          :string(20)
 #  name            :string           not null
 #  output_template :text
 #  template        :text             not null

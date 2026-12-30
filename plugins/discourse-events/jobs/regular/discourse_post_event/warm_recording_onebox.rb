@@ -8,5 +8,9 @@ module Jobs
     def link(event)
       event.recording_link
     end
+
+    def column
+      :recording_onebox
+    end
   end
 end

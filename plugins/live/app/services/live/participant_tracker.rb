@@ -5,10 +5,13 @@ module Live
     # Pre-rename key, kept so in-flight state survives the deploy.
     KEY_NAMESPACE = "voice:room"
     RECENTLY_ACTIVE_ROOMS_KEY = "voice:recently_active_rooms"
+    ACTIVE_INGRESS_ROOMS_KEY = "live:active_ingress_rooms"
+    INGRESS_INFO_FIELDS = %i[ingress_id user_id input_type mode created_at active].freeze
     SAFETY_TTL = 30.minutes.to_i
     AGENT_PRESENCE_TTL = 3.minutes.to_i
     RoomState =
       Data.define(:participant_ids, :participant_metadata, :pinned_transport, :recording_info)
+    Roster = Data.define(:users, :reconnecting_ids, :resuming_ids)
     # Must outlive one client heartbeat interval (10s) plus request latency,
     # so a beat already in flight when the user leaves can't resurrect them.
     LEFT_TOMBSTONE_TTL = 15
@@ -65,6 +68,30 @@ module Live
       redis.call('ZREM', KEYS[2], ARGV[1])
       redis.call('HDEL', KEYS[3], ARGV[1])
       redis.call('HDEL', KEYS[4], ARGV[1])
+      return 1
+    LUA
+
+    REMOVE_INGRESS_IF_MATCH = DiscourseRedis::EvalHelper.new <<~LUA
+      local raw = redis.call('HGET', KEYS[1], ARGV[1])
+      if not raw then return 0 end
+      if ARGV[2] ~= '' then
+        local stored = cjson.decode(raw)
+        if tostring(stored.ingress_id) ~= ARGV[2] then return 0 end
+      end
+      redis.call('HDEL', KEYS[1], ARGV[1])
+      if redis.call('HLEN', KEYS[1]) == 0 and redis.call('HLEN', KEYS[2]) == 0 then
+        redis.call('SREM', KEYS[3], ARGV[3])
+      end
+      return 1
+    LUA
+
+    UPDATE_INGRESS_ACTIVE_IF_MATCH = DiscourseRedis::EvalHelper.new <<~LUA
+      local raw = redis.call('HGET', KEYS[1], ARGV[1])
+      if not raw then return 0 end
+      local stored = cjson.decode(raw)
+      if tostring(stored.ingress_id) ~= ARGV[2] then return 0 end
+      stored.active = (ARGV[3] == '1')
+      redis.call('HSET', KEYS[1], ARGV[1], cjson.encode(stored))
       return 1
     LUA
 
@@ -199,16 +226,35 @@ module Live
       # resumable: likely cut off from the server rather than gone, so clients
       # keep their existing media connections instead of tearing them down.
       def resuming_user_ids(room_id)
-        present = user_ids(room_id).to_set
-        candidates = redis.hkeys(metadata_key(room_id)).map(&:to_i)
-        candidates = candidates.select { |id| id.positive? && present.exclude?(id) }
-        return [] if candidates.empty?
+        resumable_user_ids(room_id, user_ids(room_id))
+      end
 
-        exists =
-          redis.pipelined do |pipeline|
-            candidates.each { |id| pipeline.exists(participant_session_key(room_id, id)) }
+      # Present members plus resumable ones in a mesh call, whose media keeps
+      # flowing and so must stay listed (flagged reconnecting). One presence
+      # read feeds both, so a lapse mid-read can't list someone twice.
+      # resuming_ids ignores the transport, as clients keep peers by it.
+      def roster(room_id)
+        present_ids = user_ids(room_id)
+        resuming_ids = resumable_user_ids(room_id, present_ids)
+        shown_ids = shows_reconnecting?(pinned_transport(room_id)) ? resuming_ids : []
+        users = User.where(id: present_ids + shown_ids).to_a
+
+        Roster.new(users:, reconnecting_ids: users.map(&:id) & shown_ids, resuming_ids:)
+      end
+
+      # The roster's reconnecting members for many rooms at once, from states
+      # room_states already read: one round trip, none when nobody has lapsed.
+      def reconnecting_ids_by_room(room_states)
+        pairs =
+          room_states.flat_map do |room_id, state|
+            next [] if !shows_reconnecting?(state.pinned_transport)
+
+            lapsed_ids(state.participant_metadata.keys, state.participant_ids).map do |id|
+              [room_id, id]
+            end
           end
-        candidates.zip(exists).filter_map { |id, count| id if count.to_i > 0 }
+
+        holding_session(pairs).group_by(&:first).transform_values { |found| found.map(&:last) }
       end
 
       # Short-lived tombstone for a deliberate departure (leave/kick), letting
@@ -524,6 +570,82 @@ module Live
         redis.del(recording_key(room_id))
       end
 
+      # Whitelists non-secret metadata fields so stream_key and URL can never
+      # be persisted in Redis. Kept without a TTL until LiveKit confirms
+      # deletion or absence so outages cannot orphan reusable stream keys.
+      def set_ingress(room_id, user_id, info)
+        sanitized = info.symbolize_keys.slice(*INGRESS_INFO_FIELDS)
+        redis.hset(ingresses_key(room_id), user_id, sanitized.to_json)
+        redis.sadd(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+      end
+
+      def get_ingress(room_id, user_id)
+        raw = redis.hget(ingresses_key(room_id), user_id)
+        return nil if raw.nil?
+
+        JSON.parse(raw, symbolize_names: true)
+      end
+
+      def get_all_ingresses(room_id)
+        redis
+          .hgetall(ingresses_key(room_id))
+          .transform_keys(&:to_i)
+          .transform_values { |value| JSON.parse(value, symbolize_names: true) }
+      end
+
+      def remove_ingress(room_id, user_id, ingress_id: nil)
+        keys = [
+          ingresses_key(room_id),
+          pending_ingress_revocations_key(room_id),
+          ACTIVE_INGRESS_ROOMS_KEY,
+        ]
+        REMOVE_INGRESS_IF_MATCH.eval(
+          redis.without_namespace,
+          keys.map { |name| redis.namespace_key(name) },
+          [user_id.to_s, ingress_id.to_s, room_id.to_s],
+        ) == 1
+      end
+
+      def update_ingress_active(room_id, user_id, ingress_id:, active:)
+        UPDATE_INGRESS_ACTIVE_IF_MATCH.eval(
+          redis.without_namespace,
+          [redis.namespace_key(ingresses_key(room_id))],
+          [user_id.to_s, ingress_id.to_s, active ? "1" : "0"],
+        ) == 1
+      end
+
+      def add_pending_ingress_revocation(room_id, ingress_id, user_id:)
+        return if ingress_id.blank?
+
+        entry = { ingress_id: ingress_id.to_s, user_id: user_id.to_i, revoked_at: Time.now.to_f }
+        redis.hset(pending_ingress_revocations_key(room_id), ingress_id.to_s, entry.to_json)
+        redis.sadd(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+      end
+
+      def pending_ingress_revocations(room_id)
+        redis
+          .hgetall(pending_ingress_revocations_key(room_id))
+          .values
+          .map { |value| JSON.parse(value, symbolize_names: true) }
+      end
+
+      def remove_pending_ingress_revocation(room_id, ingress_id)
+        return if ingress_id.blank?
+
+        redis.hdel(pending_ingress_revocations_key(room_id), ingress_id.to_s)
+        prune_active_ingress_room(room_id)
+      end
+
+      def clear_ingresses(room_id)
+        redis.del(ingresses_key(room_id))
+        redis.del(pending_ingress_revocations_key(room_id))
+        redis.srem(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+      end
+
+      def active_ingress_room_ids
+        redis.smembers(ACTIVE_INGRESS_ROOMS_KEY).map(&:to_i).reject(&:zero?)
+      end
+
       def transport_pin_ttl
         participant_session_ttl
       end
@@ -543,6 +665,34 @@ module Live
       end
 
       private
+
+      def resumable_user_ids(room_id, present_ids)
+        candidates = lapsed_ids(redis.hkeys(metadata_key(room_id)).map(&:to_i), present_ids)
+        holding_session(candidates.map { |id| [room_id, id] }).map(&:last)
+      end
+
+      # Mesh calls always pin their transport, and the pin outlives every
+      # session; LiveKit reports departures itself, and a cleared pin leaves
+      # sessions behind that no call can resume.
+      def shows_reconnecting?(transport)
+        transport == "mesh"
+      end
+
+      def lapsed_ids(metadata_ids, present_ids)
+        present = present_ids.to_set
+        metadata_ids.select { |id| id.positive? && present.exclude?(id) }
+      end
+
+      # [room_id, user_id] pairs whose participant session is still live.
+      def holding_session(pairs)
+        return [] if pairs.empty?
+
+        exists =
+          redis.pipelined do |pipeline|
+            pairs.each { |room_id, id| pipeline.exists(participant_session_key(room_id, id)) }
+          end
+        pairs.zip(exists).filter_map { |pair, count| pair if count.to_i > 0 }
+      end
 
       def deserialize_all_metadata(raw)
         raw
@@ -607,6 +757,21 @@ module Live
 
       def session_speakers_key(room_id)
         "#{KEY_NAMESPACE}:#{room_id}:session_speakers"
+      end
+
+      def ingresses_key(room_id)
+        "#{KEY_NAMESPACE}:#{room_id}:ingresses"
+      end
+
+      def pending_ingress_revocations_key(room_id)
+        "#{KEY_NAMESPACE}:#{room_id}:pending_ingress_revocations"
+      end
+
+      def prune_active_ingress_room(room_id)
+        if redis.hlen(ingresses_key(room_id)).to_i.zero? &&
+             redis.hlen(pending_ingress_revocations_key(room_id)).to_i.zero?
+          redis.srem(ACTIVE_INGRESS_ROOMS_KEY, room_id)
+        end
       end
     end
   end

@@ -38,6 +38,24 @@ de:
       chat_upload_not_allowed_secure_uploads: "Chat-Uploads sind nicht erlaubt, wenn die Website-Einstellung für sichere Uploads aktiviert ist."
       allow_chat_in_anonymous_mode_invalid: "Für diese Einstellung muss zuerst die Einstellung „allow anonymous mode“ aktiviert werden."
   system_messages:
+    flagged_chat_message_removed:
+      title: "Gemeldete Chat-Nachricht vom Team entfernt"
+      subject_template: "Gemeldete Chat-Nachricht vom Team entfernt"
+      message_reference: "deine Chat-Nachricht"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass %{message_reference} entfernt wurde.
+
+        %{flag_reason}
+
+        Diese Chat-Nachricht wurde von der Community gemeldet und ein Team-Mitglied hat entschieden, sie zu entfernen.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     private_channel_title: "Kanal %{id}"
     chat_channel_archive_complete:
       title: "Chat-Kanal-Archivierung abgeschlossen"
@@ -231,7 +249,8 @@ de:
       notification_title_direct_message: "Nachricht mit %{channel_name}"
     personal_chat: "persönlicher Chat"
     onebox:
-      inline_to_message: "Nachricht #%{message_id} von %{username} – #%{chat_channel}"
+      inline_to_message: "%{username} in #%{chat_channel}"
+      inline_to_direct_message: "%{username} in einer Direktnachricht"
       inline_to_channel: "Chat #%{chat_channel}"
       inline_to_topic_channel: "Chat für Thema %{topic_title}"
       inline_to_thread: "%{thread_title} – #%{chat_channel}"
@@ -374,7 +393,6 @@ de:
         chat_channel_and_dm: "[%{site_name}] Neue Nachrichten in %{channel} und von %{name}"
         chat_channel_and_dm_improved: "Neue Nachrichten in %{channel} und von %{name}"
       unsubscribe: "Diese Chat-Zusammenfassung wird dir von %{site_link} gesendet, wenn du abwesend bist. Ändere deine %{email_preferences_link} oder %{unsubscribe_link}, um dich abzumelden."
-      unsubscribe_no_link: "Diese Chat-Zusammenfassung wird dir von %{site_link} gesendet, wenn du abwesend bist. Ändere deine %{email_preferences_link}."
       view_messages:
         one: "Nachricht anzeigen"
         other: "%{count} Nachrichten anzeigen"
@@ -383,10 +401,8 @@ de:
         other: "%{count} weitere Nachrichten anzeigen"
       your_chat_settings: "Chat-E-Mail-Einstellung"
   unsubscribe:
-    chat_summary:
-      select_title: "Häufigkeit von Chat-Zusammenfassungs-E-Mails festlegen auf:"
-      never: Niemals
-      when_away: Nur bei Abwesenheit
+    types:
+      chat_summary: "Keine E-Mail-Zusammenfassungen zum Chat an mich senden"
   category:
     cannot_delete:
       has_chat_channels: "Diese Kategorie kann nicht gelöscht werden, da sie Chat-Kanäle hat."

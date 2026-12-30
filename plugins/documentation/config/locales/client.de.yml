@@ -18,6 +18,9 @@ de:
         categories:
           documentation: "Dokumentation"
   js:
+    category_types:
+      documentation:
+        permission_hint: "Standardmäßig können nur Mitglieder des Teams neue Dokumentationsthemen erstellen. Verwende %{settings}, um dies zu ändern."
     documentation:
       placement:
         section_unavailable: "Der ausgewählte Abschnitt ist voll oder nicht mehr verfügbar. Dein Thema wird veröffentlicht, ohne es der Seitenleiste hinzuzufügen."
@@ -47,6 +50,7 @@ de:
         add_all: "Alle Themen hinzufügen"
         later: "Später organisieren"
       simple_mode:
+        label: "Vereinfache die Themenliste, verwende kleinere Avatare in Beiträgen und klappe Kommentare standardmäßig zu."
         show_comments:
           one: "%{count} Kommentar anzeigen"
           other: "%{count} Kommentare anzeigen"
@@ -83,7 +87,7 @@ de:
             link: "Link"
           remove_section: "Bereich entfernen"
           optional_section_title: "Titel des Bereichs (optional)"
-          section_title_placeholder: "Titel des Abschnitts"
+          section_title_placeholder: "Abschnittstitel"
           first_section_no_title: "Nicht zuklappbar (kein Titel)"
           select_topic: "Wähle ein Thema …"
           link_title_placeholder: "Linktitel"

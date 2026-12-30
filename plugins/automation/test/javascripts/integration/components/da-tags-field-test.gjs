@@ -1,8 +1,9 @@
 import { getOwner } from "@ember/owner";
-import { render } from "@ember/test-helpers";
+import { find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import AutomationField from "discourse/plugins/automation/admin/components/automation-field";
 import AutomationFabricators from "discourse/plugins/automation/admin/lib/fabricators";
 
@@ -54,5 +55,53 @@ module("Integration | Component | DaTagsField", function (hooks) {
     await selectKit().deselectItemByName("monkey");
 
     assert.strictEqual(this.field.metadata.value, undefined);
+  });
+
+  module("with the new select controls", function (nestedHooks) {
+    nestedHooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+      this.field = new AutomationFabricators(getOwner(this)).field({
+        component: "tags",
+      });
+    });
+
+    test("empty tags with the new select controls", async function (assert) {
+      await render(
+        <template>
+          <AutomationField
+            @automation={{this.automation}}
+            @field={{this.field}}
+          />
+        </template>
+      );
+
+      const tagChooser = dSelect(".tags-field .d-select-tag");
+      await tagChooser.search("mon");
+      await tagChooser.selectByName("monkey");
+
+      assert.deepEqual(this.field.metadata.value, ["monkey"]);
+
+      await tagChooser.close();
+      await tagChooser.removeByName("monkey");
+
+      assert.strictEqual(this.field.metadata.value, undefined);
+    });
+
+    test("the picker is named by the field's label", async function (assert) {
+      await render(
+        <template>
+          <AutomationField
+            @automation={{this.automation}}
+            @field={{this.field}}
+          />
+        </template>
+      );
+
+      assert
+        .dSelect(".tags-field .d-select-tag")
+        .hasAccessibleName(
+          find(".tags-field .control-label span").textContent.trim()
+        );
+    });
   });
 });

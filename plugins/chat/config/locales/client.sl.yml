@@ -243,6 +243,8 @@ sl:
       draft_channel_screen:
         header: "Novo zasebno sporočilo"
         cancel: "Prekliči"
+      command_center:
+        group: "Klepet"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
     discourse_automation:

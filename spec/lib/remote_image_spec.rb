@@ -45,16 +45,11 @@ RSpec.describe RemoteImage do
       expect(described_class.size_and_animated(url)).to eq([[2, 1], false])
     end
 
-    it "stops reading past the maximum image size or duration" do
+    it "stops reading past the maximum image size" do
       url = stream_in_chunks("animated.gif", 256)
 
       SiteSetting.max_image_size_kb = 1
       expect(described_class.size_and_animated(url)).to eq([[320, 320], nil])
-
-      SiteSetting.max_image_size_kb = 10_240
-      stub_const(FinalDestination, "MAX_REQUEST_TIME_SECONDS", -1) do
-        expect(described_class.size_and_animated(url)).to eq([[320, 320], nil])
-      end
     end
 
     it "keeps what was read before the connection dropped" do

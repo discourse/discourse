@@ -97,3 +97,8 @@ bs_BA:
           title: "Odbij"
     ai_staff_action_logger:
       updated: "ažurirano"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Pregledi"
+          posts: "Objave"

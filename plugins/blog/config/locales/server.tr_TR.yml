@@ -14,8 +14,10 @@ tr_TR:
     about: Hakkında
     community: Topluluk
     preview: Ön izle
+    tags: etiketler
     author: Yazar
     search: Ara
+    search_placeholder: "Ara…"
     replies:
       one: "%{count} yanıt"
       other: "%{count} yanıt"

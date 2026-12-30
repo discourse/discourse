@@ -105,7 +105,6 @@ export default class FastEdit extends Component {
         />
 
         <PluginOutlet
-          @defaultGlimmer={{true}}
           @name="fast-edit-footer-after"
           @outletArgs={{lazyHash
             initialValue=@initialValue

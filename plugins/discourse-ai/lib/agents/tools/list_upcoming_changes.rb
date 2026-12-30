@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ListUpcomingChanges < Tool
+        prepend PrivateConversationOnly
+
         def self.name
           "list_upcoming_changes"
         end

@@ -529,9 +529,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Mcp do
     before do
       context.store_mcp_session(ai_mcp_server.id, nil, protocol_version: "2026-07-28")
       ai_mcp_server.update!(auth_type: "oauth", ai_secret_id: nil, oauth_status: "connected")
-      ai_mcp_server.oauth_token_store.write!(access_token: "stale", refresh_token: "refresh")
-      AiMcpServer.stubs(:validate_hostname_public!).returns(true)
-      DiscourseAi::Mcp::OAuthDiscovery.stubs(:discover!).returns(
+      ai_mcp_server.store_oauth_discovery!(
         DiscourseAi::Mcp::OAuthDiscovery::Result.new(
           resource: ai_mcp_server.url,
           resource_metadata_url: "#{ai_mcp_server.url}/.well-known/oauth-protected-resource",
@@ -541,6 +539,8 @@ RSpec.describe DiscourseAi::Agents::Tools::Mcp do
           revocation_endpoint: nil,
         ),
       )
+      ai_mcp_server.oauth_token_store.write!(access_token: "stale", refresh_token: "refresh")
+      AiMcpServer.stubs(:validate_hostname_public!).returns(true)
       stub_request(:post, token_endpoint).to_raise(Errno::ECONNREFUSED)
     end
 

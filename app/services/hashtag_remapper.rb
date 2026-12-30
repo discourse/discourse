@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class HashtagRemapper
-  DEFAULT_CONTEXT = "topic-composer"
-
   def self.stores
     [
       PostStore,
@@ -12,43 +10,39 @@ class HashtagRemapper
       TagDescriptionStore,
       TagLocalizationStore,
       SiteSettingLocalizationStore,
-      CategoryLocalizationStore,
     ] | DiscoursePluginRegistry.hashtag_content_stores.to_a
   end
 
   def self.enqueue(remaps)
-    usable =
-      remaps.reject do |remap|
-        current = HashtagAutocompleteService.ref_for(remap[:type], remap[:id])
-        current.present? && remap[:old_ref].casecmp?(current)
-      end
+    usable = Array(remaps).reject { |remap| remap[:old_ref].blank? }
     return if usable.blank?
 
     DB.after_commit { Jobs.enqueue(:remap_hashtag, remaps: usable) }
   end
 
-  def self.remap!(type:, id:, old_ref:, rewritten: Set.new)
-    return if type.blank? || id.blank? || !HashtagRewriter.usable_ref?(old_ref)
-
-    new_ref = HashtagAutocompleteService.ref_for(type, id)
-    return if new_ref.blank? || old_ref.casecmp?(new_ref)
-    return if !HashtagRewriter.usable_ref?(new_ref)
-
-    new(type:, record_id: id, old_ref:, new_ref:, rewritten:).remap!
+  def self.remap!(remaps)
+    new(remaps).remap!
   end
 
-  def initialize(type:, record_id:, old_ref:, new_ref:, rewritten: Set.new)
-    @type = type
-    @record_id = record_id.to_s
-    @old_ref = old_ref
-    @new_ref = new_ref
-    @old_suffixed = "#{old_ref}::#{type}"
-    @new_suffixed = "#{new_ref}::#{type}"
-    @rewritten = rewritten
-    @bare_new_refs = {}
+  def initialize(remaps)
+    @old_refs =
+      Array(remaps)
+        .filter_map do |entry|
+          next if !entry.is_a?(Hash)
+
+          entry = entry.symbolize_keys
+          id = Integer(entry[:id].to_s, 10, exception: false)
+          next if entry[:type].blank? || id.nil? || !HashtagRewriter.usable_ref?(entry[:old_ref])
+
+          [[entry[:type].to_s, id], entry[:old_ref].to_s]
+        end
+        .to_h
+    @new_refs = {}
   end
 
   def remap!
+    return {} if old_refs.empty? || (old_refs.one? && new_ref_for(old_refs.keys.first).nil?)
+
     self
       .class
       .stores
@@ -58,13 +52,21 @@ class HashtagRemapper
 
   private
 
-  attr_reader :type, :record_id, :old_ref, :new_ref, :old_suffixed, :new_suffixed, :rewritten
+  attr_reader :old_refs
+
+  def candidate_refs
+    @candidate_refs ||=
+      old_refs
+        .values
+        .group_by { |ref| ref.partition(":").first.downcase }
+        .map { |prefix, refs| refs.one? ? refs.first : prefix }
+  end
 
   def remap_store(store)
     counts = Hash.new(0)
 
     store
-      .candidates(old_ref)
+      .candidates(candidate_refs)
       .find_each do |record|
         counts[:scanned] += 1
         counts[:rewritten] += 1 if rewrite_record(store, record)
@@ -72,8 +74,7 @@ class HashtagRemapper
         counts[:failed] += 1
         Discourse.warn_exception(
           error,
-          message:
-            "Failed to remap #{type} hashtag ##{old_ref} to ##{new_ref} in #{store.key} #{record.id}",
+          message: "Failed to remap hashtags in #{store.key} #{record.id}",
         )
       end
 
@@ -84,51 +85,103 @@ class HashtagRemapper
     raw = store.raw(record)
     return false if raw.blank?
 
-    rewrite_bare = bare_ref_belongs_to_record?(store, record)
+    cooked = store.cooked(record)
+    owners = proven_owners(cooked)
+    return false if owners.empty?
+
+    options = store.cook_options(record)
+    cooked_cache = {}
 
     new_raw =
       HashtagRewriter
-        .new(raw, store.cook_options(record))
+        .new(raw, options)
         .rewrite do |ref|
-          next new_suffixed if ref.casecmp?(old_suffixed)
-          next bare_new_ref(store) if rewrite_bare && ref.casecmp?(old_ref)
+          owner = owners[normalize_ref(ref)]
+          replacement_for(ref:, owner:, options:, cooked_cache:) if owner
         end
 
     return false if new_raw == raw
-    return false if store.raw(record.reload) != raw
+
+    record.reload
+    return false if store.raw(record) != raw || store.cooked(record) != cooked
 
     store.write!(record, new_raw)
-    rewritten << [store, record.id]
     true
   end
 
-  def bare_ref_belongs_to_record?(store, record)
-    claims =
-      PrettyText
-        .extract_hashtags(store.cooked(record))
-        .select { |anchor| anchor[:ref]&.casecmp?(old_ref) }
+  def proven_owners(cooked)
+    return {} if cooked.blank?
 
-    return rewritten.include?([store, record.id]) if claims.empty?
+    claims = Hash.new { |hash, ref| hash[ref] = Set.new }
 
-    claims.all? { |anchor| points_at_record?(anchor) }
-  end
+    PrettyText
+      .extract_hashtags(cooked, include_raw: true)
+      .each do |hashtag|
+        ref = normalize_ref(hashtag[:ref])
+        next if ref.nil?
 
-  def bare_new_ref(store)
-    context = store.hashtag_context || DEFAULT_CONTEXT
+        type = hashtag[:type]
+        id = Integer(hashtag[:id], 10, exception: false)
+        owner = type.present? && id ? [type, id] : nil
 
-    @bare_new_refs[context] ||= begin
-      found =
-        PrettyText::Helpers.hashtag_lookup(
-          new_ref,
-          Discourse.system_user.id,
-          HashtagAutocompleteService.ordered_types_for_context(context),
-        )
+        claims[ref] << owner
+        claims["#{ref.delete_suffix("::#{type}")}::#{type}"] << owner if owner
+      end
 
-      found && points_at_record?(found) ? new_ref : new_suffixed
+    claims.each_with_object({}) do |(ref, ref_owners), proven|
+      next if ref_owners.size != 1
+
+      owner = ref_owners.first
+      next if owner.nil?
+
+      old_ref = normalize_ref(old_refs[owner])
+      next if old_ref.nil?
+
+      proven[ref] = owner if ref == old_ref || ref == "#{old_ref}::#{owner.first}"
     end
   end
 
-  def points_at_record?(anchor)
-    anchor[:type] == type && anchor[:id].to_s == record_id
+  def replacement_for(ref:, owner:, options:, cooked_cache:)
+    new_ref = new_ref_for(owner)
+    return if new_ref.nil?
+
+    type = owner.first
+    suffixed_ref = "#{new_ref}::#{type}"
+
+    if !ref.end_with?("::#{type}")
+      found = cooked_owner(ref: new_ref, options:, cooked_cache:)
+      return new_ref if found == owner
+      return if found.nil?
+    end
+
+    suffixed_ref if cooked_owner(ref: suffixed_ref, options:, cooked_cache:) == owner
+  end
+
+  def cooked_owner(ref:, options:, cooked_cache:)
+    cooked_cache.fetch(ref) do
+      anchor = PrettyText.extract_hashtags(PrettyText.cook("##{ref}", options)).first
+      cooked_cache[ref] = if anchor && anchor[:type].present? && anchor[:id].present?
+        [anchor[:type], anchor[:id].to_i]
+      end
+    end
+  end
+
+  def new_ref_for(owner)
+    @new_refs.fetch(owner) do
+      type, id = owner
+      candidate = HashtagAutocompleteService.ref_for(type, id)
+      valid =
+        candidate.present? && normalize_ref(candidate) != normalize_ref(old_refs[owner]) &&
+          HashtagRewriter.usable_ref?(candidate)
+
+      @new_refs[owner] = valid ? candidate : nil
+    end
+  end
+
+  def normalize_ref(ref)
+    return if ref.blank? || !ref.valid_encoding?
+
+    base, sep, suffix = ref.partition("::")
+    "#{base.downcase}#{sep}#{suffix}"
   end
 end

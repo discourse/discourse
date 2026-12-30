@@ -1,6 +1,10 @@
 inherit_gem:
   rubocop-discourse: stree-compat.yml
 
+# Core's own cops, until they move into rubocop-discourse.
+require:
+  - ./spec/rubocop/cop/discourse/ui_kit/no_d_select_markup_in_specs.rb
+
 inherit_mode:
   merge:
     - Exclude
@@ -17,6 +21,32 @@ Discourse/NoResetColumnInformationInMigrations:
 
 Discourse/NoIterationOverRSpecDefinitions:
   Enabled: true
+
+Discourse/UseSafeHttpClient:
+  Exclude:
+    - "docs/**/*"
+
+Discourse/UseSafeZipReader:
+  Exclude:
+    - "lib/compression/safe_zip_reader.rb"
+    - "lib/tasks/site.rake"
+    - "lib/tasks/themes.rake"
+    - "plugins/discourse-ai/script/document_extractors/zip_reader.rb"
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
+
+Discourse/NoUnsandboxedPdfReader:
+  Exclude:
+    - "plugins/discourse-ai/script/extract_document_text"
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
+
+Discourse/NoDynamicGsubReplacement:
+  Exclude:
+    - "docs/**/*"
+    - "script/import_scripts/**/*"
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
 
 Discourse/Plugins/CallRequiresPlugin:
   Include:
@@ -84,3 +114,14 @@ Rails/FilePath:
 
 Style/RedundantSelf:
   Enabled: true
+
+Discourse/UiKit/NoDSelectMarkupInSpecs:
+  Enabled: true
+  Include:
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
+    - "themes/*/spec/**/*"
+  Exclude:
+    # The page object maps the markup.
+    - "spec/system/page_objects/components/ui_kit/d_select.rb"
+    - "spec/rubocop/**/*"

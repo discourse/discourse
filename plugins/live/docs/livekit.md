@@ -252,10 +252,6 @@ LIVE_LIVEKIT_TEST_URL=ws://localhost:7880 \
   bin/rspec plugins/live/spec/system/live_livekit_spec.rb
 ```
 
-(When running on a dev machine add `CI=1`: outside CI, core pins every test
-browser to one fixed remote-debugging port, which breaks any system spec —
-this one included — that opens a second browser session.)
-
 It drives a two-browser camera call through the SFU using the same fake-media
 harness as the mesh specs — which also proves the fakes satisfy the LiveKit
 SDK (the plugin acquires media itself and hands the SDK finished tracks; the
@@ -346,6 +342,41 @@ CI=1 bin/qunit --standalone --target live --filter '/LiveInviteAgentButton|LiveP
 
 The real-SFU system spec above tests human media. A real dashboard-agent
 conversation still requires the manual checks in this section.
+
+## OBS / external streaming (LiveKit Ingress)
+
+Users in LiveKit-backed rooms can stream hardware-encoded screen video and audio
+from OBS Studio (or another WHIP/RTMP encoder) via LiveKit Ingress while staying
+connected to the room in their browser on their microphone.
+
+- **Identity isolation:** The external encoder joins under the companion
+  identity `obs:<user_id>`, never the user's bare numeric ID, preventing
+  `DUPLICATE_IDENTITY` disconnects in the browser.
+- **Ephemeral credentials:** Each stream session creates a room-scoped Ingress
+  via `livekit.Ingress/CreateIngress` and deletes it on stop, leave, kick, stage
+  demotion, room close, `video_enabled: false`, or when disabling the feature.
+  Stream keys are returned once with `Cache-Control: no-store` and are never
+  stored in Redis or written to logs.
+- **LiveKit Cloud:** Works out of the box once `live_livekit_ingress_enabled` is
+  enabled and `live_livekit_ingress_allowed_groups` is populated (users also
+  need `live_screen_share_allowed_groups`).
+- **Self-hosted setup:** Deploy `livekit/ingress` with Redis and configure the
+  `ingress:` block in `livekit.yaml`. Expose **UDP 7885** for WHIP and
+  **TCP 1935** for RTMP.
+- **Modes (`live_livekit_ingress_mode`):**
+  - `whip_passthrough` (default): minimal CPU usage; proxies media directly to
+    LiveKit. Note that passthrough tags tracks as camera/microphone, so the
+    client routes all `obs:<user_id>` tracks as screen video and screen audio.
+  - `whip_transcoded`: transcodes via GStreamer for 3-layer H.264 simulcast and
+    stereo Opus (`OPUS_STEREO_96KBPS`). Budget roughly 2–6 vCPU per active
+    1080p stream.
+  - `rtmp`: standard RTMP ingest (always transcoded with simulcast and stereo
+    Opus). Budget roughly 2–6 vCPU per active 1080p stream.
+
+Webhooks (`ingress_started`, `ingress_ended`) are optional. When webhooks are
+not configured, browser SDK events keep screen-sharing state in sync and the
+scheduled `Jobs::Live::ReconcileIngresses` sweep (every 2 minutes) cleans up
+orphaned or idle ingresses.
 
 ## Manual browser checklist
 

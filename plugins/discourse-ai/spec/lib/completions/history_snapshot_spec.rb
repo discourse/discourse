@@ -12,10 +12,11 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     described_class.post(post, guardian: reader.guardian, bot_usernames: [bot_user.username])
   end
 
-  def checkpoint(snapshot)
+  def checkpoint(snapshot, retained: [])
     entries = [
       ["<compressed_context>Cached original evidence</compressed_context>", nil, "user"],
       [DiscourseAi::Completions::PromptMessagesBuilder::COMPRESSED_CONTEXT_ACK, nil, "model"],
+      *retained,
       ["Visible answer", bot_user.username],
     ]
     snapshot.stamp!(entries)
@@ -456,6 +457,101 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     expect(rebuilt).to include(entries[1][0], source.raw)
   end
 
+  def saved_tag_history(topic, tag)
+    Fabricate(:post, topic:)
+    saved_tool_history(DiscourseAi::Agents::Tools::Read, { topic_id: topic.id }, tag.name)
+  end
+
+  def saved_tool_history(tool, args, expected)
+    snapshot = post_snapshot(source)
+    context = DiscourseAi::Agents::BotContext.new(user:)
+    context.history_snapshot = snapshot
+    reader =
+      tool.new(
+        args,
+        context:,
+        bot_user:,
+        llm: DiscourseAi::Completions::Llm.proxy(Fabricate(:llm_model)),
+        agent_options: {
+          "read_private" => true,
+        },
+      )
+    entries = [
+      [args.to_json, "call", "tool_call", tool.name],
+      [reader.invoke.to_json, "call", "tool", tool.name],
+      ["Visible answer", bot_user.username],
+    ]
+    snapshot.stamp!(entries)
+    reply = Fabricate(:post, topic: source.topic, user: bot_user, raw: "Visible answer")
+    PostCustomPrompt.create!(post_id: reply.id, custom_prompt: entries)
+    latest = Fabricate(:post, topic: source.topic, user:)
+    expect(post_messages(latest).to_s).to include(expected)
+
+    next_turn = post_snapshot(latest)
+    expect(next_turn.authorized_evidence?(entries)).to be(true)
+    # compression can copy a previous tool exchange verbatim without its storage metadata
+    retained = entries.first(2).map { |entry| entry.first(4) }
+    compressed = checkpoint(next_turn, retained:)
+    saved = compressed.first[6]
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(true)
+
+    [latest, saved, DiscourseAi::Completions::PromptMessagesBuilder.without_checkpoint(compressed)]
+  end
+
+  it "drops saved tags and the checkpoint that used them when only the tag grant changes" do
+    SiteSetting.tagging_enabled = true
+    group = Fabricate(:group)
+    group.add(user)
+    tag = Fabricate(:tag)
+    grants = { group.name => 1, "staff" => 1 }
+    tag_group = Fabricate(:tag_group, tag_names: [tag.name], permissions: grants)
+    topic = Fabricate(:topic, tags: [tag])
+    latest, saved, retained = saved_tag_history(topic, tag)
+    expect(post_snapshot(latest).filter_evidence(retained).to_s).to include(tag.name)
+
+    tag_group.update!(permissions: { "staff" => 1 })
+    expect(post_messages(latest).to_s).not_to include(tag.name)
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(false)
+    expect(post_snapshot(latest).filter_evidence(retained).to_s).not_to include(tag.name)
+  end
+
+  it "drops PM tag evidence and its checkpoint when PM tagging access changes" do
+    SiteSetting.tagging_enabled = true
+    SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:everyone]
+    tag = Fabricate(:tag)
+    topic = Fabricate(:private_message_topic, user:, recipient: bot_user, tags: [tag])
+    latest, saved = saved_tag_history(topic, tag)
+
+    SiteSetting.pm_tags_allowed_for_groups = ""
+    expect(post_messages(latest).to_s).not_to include(tag.name)
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(false)
+  end
+
+  it "drops PM tags when the reader loses access to the source PM only" do
+    SiteSetting.tagging_enabled = true
+    SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:everyone]
+    tag = Fabricate(:tag)
+    topic = Fabricate(:private_message_topic, user: other_user, recipient: user, tags: [tag])
+    latest, saved = saved_tag_history(topic, tag)
+
+    topic.topic_allowed_users.find_by!(user:).destroy!
+    expect(user.guardian.can_see?(topic)).to be(false)
+    expect(post_messages(latest).to_s).not_to include(tag.name)
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(false)
+  end
+
+  it "drops a category listing when the logged-in group loses access" do
+    category = Fabricate(:category, permissions: { logged_in_users: :readonly })
+    latest, saved =
+      saved_tool_history(DiscourseAi::Agents::Tools::ListCategories, {}, category.name)
+
+    category.update!(permissions: { Fabricate(:group).name => :full })
+    user.reload
+    expect(user.guardian.can_see?(category)).to be(false)
+    expect(post_messages(latest).to_s).not_to include(category.name)
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(false)
+  end
+
   it "invalidates reader-owned tool evidence after category access is revoked" do
     group = Fabricate(:group)
     group.add(user)
@@ -481,6 +577,28 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     rebuilt = post_messages(latest).to_s
     expect(rebuilt).to include(reply.raw)
     expect(rebuilt).not_to include(private_post.raw)
+  end
+
+  it "invalidates tool evidence after a logged-in users category is restricted" do
+    category = Fabricate(:category, permissions: { logged_in_users: :readonly })
+    private_post =
+      Fabricate(:post, topic: Fabricate(:topic, category:), raw: "Read while open to members")
+    entries = [
+      %w[{"arguments":{}} member-read tool_call read],
+      [private_post.raw, "member-read", "tool", "read"],
+      ["Visible answer", bot_user.username],
+    ]
+    post_snapshot(source).stamp!(entries)
+    reply = Fabricate(:post, topic: source.topic, user: bot_user, raw: "Visible answer")
+    PostCustomPrompt.create!(post_id: reply.id, custom_prompt: entries)
+    latest = Fabricate(:post, topic: source.topic, user:)
+    expect(post_messages(latest).to_s).to include(private_post.raw)
+
+    category.update!(permissions: { Fabricate(:group).name => :full })
+    expect(post_messages(latest).to_s).not_to include(private_post.raw)
+
+    category.update!(permissions: { everyone: :full })
+    expect(post_messages(latest).to_s).to include(private_post.raw)
   end
 
   it "does not reforce the first-turn tool on a later unthreaded DM request" do

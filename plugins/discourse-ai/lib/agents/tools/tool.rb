@@ -49,6 +49,19 @@ module DiscourseAi
             nil
           end
 
+          # custom tools build their message from the reply's context
+          def system_message_for(_context)
+            custom_system_message
+          end
+
+          # Discovery loads the signature and system message on demand unless this is true.
+          # Return true when its system message says when to use the tool. An agent that calls a
+          # tool on many replies lists it in Agent#upfront_tools instead.
+          # inject_prompt always runs upfront, so put context the model needs to pick a tool there.
+          def upfront?
+            false
+          end
+
           def allow_partial_tool_calls?
             false
           end
@@ -61,12 +74,27 @@ module DiscourseAi
             false
           end
 
+          # Approvals carry the tool's parameters, so admin-only tools keep them from moderators.
+          def reviewable_by_moderator?
+            true
+          end
+
+          # Parameter names redacted in approval views and scrubbed once the approval resolves.
+          def redacted_approval_parameters
+            []
+          end
+
           # Tools that can take minutes, so conversations can tell the user it is still working.
           def long_running?
             false
           end
 
           def available_for_context?(_context)
+            true
+          end
+
+          # false when a site-wide switch turns the tool off for every conversation
+          def available_on_site?
             true
           end
 
@@ -127,6 +155,9 @@ module DiscourseAi
           I18n.t("discourse_ai.ai_bot.tool_description.#{translation_key}", description_args)
         end
 
+        def dispose
+        end
+
         def approval_title
           summary
         end
@@ -170,6 +201,15 @@ module DiscourseAi
 
         def parameters_for_approval
           parameters
+        end
+
+        def redacted_parameters
+          redacted = self.class.redacted_approval_parameters.map(&:to_s)
+          return parameters if redacted.blank? || !parameters.is_a?(Hash)
+
+          parameters.each_with_object({}) do |(key, value), result|
+            result[key] = redacted.include?(key.to_s) && value.present? ? "[FILTERED]" : value
+          end
         end
 
         def approval_parameters
@@ -288,7 +328,9 @@ module DiscourseAi
           headers: {},
           follow_redirects: false,
           method: :get,
-          body: nil
+          body: nil,
+          max_body_bytes: nil,
+          timeout: nil
         )
           raise "Expecting caller to use a block" if !block_given?
 
@@ -344,6 +386,9 @@ module DiscourseAi
             uri.hostname,
             uri.port,
             use_ssl: uri.scheme == "https",
+            max_body_bytes: max_body_bytes,
+            read_timeout: timeout,
+            total_timeout: timeout,
           ) { |http| http.request(request) { |response| yield response, uri } }
         end
 

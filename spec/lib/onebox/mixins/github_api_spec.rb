@@ -17,7 +17,7 @@ RSpec.describe Onebox::Mixins::GithubApi do
 
   def render_pr
     Onebox::Engine::GithubPullRequestOnebox.new(pr_link).to_html
-  rescue OpenURI::HTTPError
+  rescue FinalDestination::HTTPError
     nil
   end
 

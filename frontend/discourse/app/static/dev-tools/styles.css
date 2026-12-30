@@ -541,7 +541,7 @@ pre.outlet-info__error-message {
   gap: 6px;
   padding: 6px 8px;
   background: var(--danger-low);
-  border: 1px solid var(--danger-medium);
+  border: 1px solid var(--danger-low-mid);
   border-radius: 4px;
   color: var(--danger);
   font-size: 12px;

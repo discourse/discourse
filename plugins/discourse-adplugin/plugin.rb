@@ -80,6 +80,10 @@ after_initialize do
     AdPlugin::DfpCategorySetting.site_settings_for(scope)
   end
 
+  MessageBus.register_client_message_filter("/site/house-creatives/logged-in") do |message|
+    message.data.is_a?(Hash) && message.data.empty?
+  end
+
   add_to_serializer :site, :house_creatives do
     AdPlugin::HouseAdSetting.settings_and_ads(for_anons: scope.anonymous?, scope: scope)
   end

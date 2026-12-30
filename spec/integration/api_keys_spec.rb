@@ -15,6 +15,40 @@ RSpec.describe "api keys" do
     expect(response.status).to eq(404)
   end
 
+  describe "source IP allowlists" do
+    fab!(:restricted_key, refind: false) do
+      Fabricate(:api_key, user: Fabricate(:user), allowed_ips: %w[192.0.2.1])
+    end
+
+    def get_session(peer, forwarded_for: nil)
+      headers = { HTTP_API_KEY: restricted_key.key }
+      headers[:HTTP_X_FORWARDED_FOR] = forwarded_for if forwarded_for
+      get "/session/current.json", headers:, env: { "REMOTE_ADDR" => peer }
+    end
+
+    it "authenticates only clients on the key's allowlist" do
+      get_session("203.0.113.9")
+      expect(response.status).to eq(403)
+      expect(response.parsed_body["error_type"]).to eq("invalid_access")
+
+      get_session("192.0.2.1")
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["current_user"]["id"]).to eq(restricted_key.user_id)
+    end
+
+    it "ignores X-Forwarded-For from an untrusted peer" do
+      get_session("203.0.113.9", forwarded_for: "192.0.2.1")
+
+      expect(response.status).to eq(403)
+    end
+
+    it "uses the client address forwarded by a trusted proxy" do
+      get_session("10.0.0.5", forwarded_for: "198.51.100.7, 192.0.2.1")
+
+      expect(response.status).to eq(200)
+    end
+  end
+
   it "does not allow overloaded requests to bypass granular API key scopes" do
     global_setting :reject_anonymous_min_queue_seconds, 1.0
 

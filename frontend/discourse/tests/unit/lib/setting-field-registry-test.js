@@ -1,6 +1,7 @@
 import "discourse/admin/lib/setting-field-types";
 import { module, test } from "qunit";
 import ColorListControl from "discourse/admin/components/setting-field/color-list";
+import IpAddressListControl from "discourse/admin/components/setting-field/ip-address-list";
 import CategoryControl from "discourse/components/setting-field/category";
 import CategoryListControl from "discourse/components/setting-field/category-list";
 import CompactListControl from "discourse/components/setting-field/compact-list";
@@ -70,6 +71,11 @@ module("Unit | Lib | setting-field-registry", function () {
         resolveSettingFieldType({ type: "list", list_type: "compact" })
           .renderer,
         CompactListControl
+      );
+      assert.strictEqual(
+        resolveSettingFieldType({ type: "list", list_type: "ip_address" })
+          .renderer,
+        IpAddressListControl
       );
     });
 

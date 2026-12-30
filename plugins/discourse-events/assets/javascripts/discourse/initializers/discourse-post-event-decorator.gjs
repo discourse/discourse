@@ -112,7 +112,11 @@ function initializeDiscoursePostEventDecorator(api) {
   const currentUser = api.container.lookup("service:current-user");
   const timezone = currentUser?.user_option?.timezone || moment.tz.guess();
 
-  api.addTrackedPostProperties("event_oneboxes", "event_onebox_occurrences");
+  api.addTrackedPostProperties(
+    "event",
+    "event_oneboxes",
+    "event_onebox_occurrences"
+  );
 
   api.decorateCookedElement(
     (cooked, helper) => {

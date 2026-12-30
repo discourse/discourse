@@ -114,6 +114,7 @@ pl_PL:
       moderation_operation_failed: "Nie udało się zweryfikować działania moderacji. Przed ponowieniem próby odczytaj aktualny stan użytkownika."
       moderation_user_not_found: "Użytkownik nie został znaleziony. Użyj dokładnej, istniejącej nazwy użytkownika."
       post_not_found: "Nie znaleziono wpisu"
+      secure_upload_not_supported: "Bezpiecznych przesłań nie można odczytać za pomocą protokołu MCP"
       post_not_created: "Nie udało się utworzyć wpisu"
       user_directory_disabled: "Katalog użytkowników jest wyłączony"
       filter_only_for_filtered_view: "Filtr jest obsługiwany tylko przez widok filtrowany"
@@ -325,6 +326,7 @@ pl_PL:
       date_only: "%-d %B %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -963,7 +965,9 @@ pl_PL:
   removed_direct_reply_full_quotes: "Automatycznie usunięto cytowanie całości poprzedzającego wpisu."
   watched_words_auto_tag: "Automatycznie otagowany wątek"
   create_pm_on_existing_topic: "Przepraszamy, nie możesz utworzyć PM na istniejący temat."
-  slow_mode_enabled: "Ten temat jest w trybie zwolnionym."
+  slow_mode:
+    restricted_groups: "Tylko członkowie %{groups} mogą odpowiadać, gdy włączony jest tryb powolny."
+    restricted_certain_groups: "Tylko niektóre grupy mogą odpowiadać, gdy włączony jest tryb powolny."
   just_posted_that: "jest zbyt podobne do tego co umieściłeś/łaś niedawno"
   invalid_characters: "zawiera niepoprawne znaki"
   is_invalid: "wygląda niejasno, czy to cała wypowiedź?"
@@ -1146,6 +1150,8 @@ pl_PL:
         password: "Hasło"
       user_password:
         password: "Hasło"
+      api_key:
+        allowed_ips: "Dozwolone adresy IP"
     errors:
       models:
         topic:
@@ -1164,6 +1170,7 @@ pl_PL:
               unable_to_unlist: "Przepraszamy, nie możesz utworzyć zastrzeżonego tematu."
             featured_link:
               invalid: "Link jest nieprawidłowy, powinien zawierać http:// lub https://."
+              not_allowed: "nie jest dozwolony w tej kategorii."
         user:
           attributes:
             password:
@@ -1244,6 +1251,11 @@ pl_PL:
             base:
               too_many_sidebar_urls: "Dozwolona jest maksymalna liczba rekordów: %{limit} . Zamiast tego otrzymano %{count} rekordów."
         api_key:
+          attributes:
+            allowed_ips:
+              too_many: "może zawierać maksymalnie %{count} wpisów."
+            expires_at:
+              in_the_past: "musi być w przyszłości"
           base:
             at_least_one_granular_scope: "co najmniej jeden musi być wybrany"
             read_only_scope: "musi to być globalny zakres odczytu"
@@ -1277,8 +1289,8 @@ pl_PL:
     invalid_date: "Data jest w nieprawidłowym formacie, użyj RRRR-MM-DD"
   category:
     topic_prefix: "O kategorii %{category}"
-    replace_paragraph: "(W miejsce tego paragrafu wstaw krótki opis nowej kategorii. Będzie on wyświetlany na karcie wyboru kategorii, więc postaraj się go utrzymać poniżej 200 znaków.)"
-    post_template: "%{replace_paragraph}\n\nW kolejnych paragrafach możesz umieścić dłuższy opis, oraz opisać zasady i zwyczaje jakie będą obowiązywać w tej kategorii:\n\n- Czemu ma służyć ta kategoria? Dlaczego ludzie powinni wybierać tę kategorię?\n\n- Czym się różni od innych kategorii, które już mamy?\n\n- Co powinny zawierać tematy znajdujące się w tej kategorii?\n\n- Czy potrzebujemy tej kategorii? Czy możemy ją połączyć z jakąś inną kategorią, lub podkategorią?\n"
+    replace_paragraph: "Zastąp ten tekst krótkim opisem kategorii i wskazówkami dotyczącymi jej wykorzystania. Opis pojawi się w obszarze wyboru kategorii."
+    post_template: "%{replace_paragraph}"
     errors:
       not_found: "Nie odnaleziono kategorii!"
       self_lockout: "Zamierzasz zmienić uprawnienia kategorii w sposób, który spowoduje utratę Twojego dostępu. Czy na pewno chcesz kontynuować?"
@@ -1638,6 +1650,13 @@ pl_PL:
     unhandled_error: "Nieobsługiwany błąd podczas testowania ustawień poczty e-mail. %{message}"
     invalid_host: "Podany host wskazuje na niedozwolony adres IP."
     host_resolve_failed: "Nie można rozwiązać podanego hosta."
+    preview_sends_disabled: "Nie można wysłać podglądu wiadomości e-mail, jeśli dla odbiorcy wyłączona jest funkcja dostarczania wiadomości e-mail."
+    preview_empty: "Brak treści wiadomości e-mail do wysłania."
+    invalid_preview_locale: "Ten język jest niedostępny. Wybierz inny język i odśwież podgląd."
+    invalid_preview_type: "Ta wiadomość jest niedostępna. Wybierz inny typ wiadomości i odśwież podgląd."
+    invalid_preview_theme: "Ten motyw jest niedostępny. Wybierz inny motyw wizerunkowy i odśwież podgląd."
+    invalid_preview_user: "Ten użytkownik jest niedostępny. Wybierz innego użytkownika i odśwież podgląd."
+    test_email_restricted: "Wiadomości testowe można wysyłać wyłącznie na adres e-mail powiązany z Twoim kontem."
   webauthn:
     validation:
       invalid_type_error: "Podany typ webauthn był nieprawidłowy. Prawidłowe typy to webauthn.get i webauthn.create."
@@ -1696,33 +1715,31 @@ pl_PL:
     title: "Zaktualizowano preferencje e-mail!"
     description: "Preferencje wiadomości e-mail dla <b>%{email}</b> zostały zaktualizowane. Aby zmienić ustawienia poczty e-mail <a href='%{url}'>odwiedź preferencje użytkownika</a>."
     topic_description: "Aby ponownie zasubskrybować %{link}, użyj kontrolki powiadomienia na dole lub po prawej stronie tematu."
-    private_topic_description: "Aby ponownie zasubskrybować, użyj opcji powiadomienia na dole lub po prawej stronie tematu."
+    private_topic_description: "Aby ponownie się zapisać, skorzystaj z przycisku powiadomień, który znajduje się na dole lub po prawej stronie tematu lub wiadomości."
   uploads:
     marked_insecure_from_theme_component_reason: "przesyłanie użyte w komponencie motywu"
   unsubscribe:
     title: "Anuluj subskrypcję %{email}"
     unsubscribe: "Anuluj subskrypcję"
-    stop_watching_topic: "Przestań obserwować ten temat, %{link}"
-    mute_topic: "Wycisz wszystkie powiadomienia dla tego tematu, %{link}"
+    stop_watching_topic: "Przestań obserwować ten temat: %{link}"
+    mute_topic: "Wycisz ten temat: %{link}"
+    stop_watching_message: "Przestań oglądać tę wiadomość: %{link}"
+    mute_message: "Wycisz tę wiadomość: %{link}"
     unwatch_category: "Przestań obserwować wszystkie tematy w %{category}"
-    mailing_list_mode: "Wyłącz tryb listy mailingowej"
+    unwatch_tags:
+      one: "Przestań obserwować ten tag: %{tags}"
+      few: "Przestań obserwować te tagi: %{tags}"
+      many: "Przestań obserwować te tagi: %{tags}"
+      other: "Przestań obserwować te tagi: %{tags}"
+    mailing_list_mode: "Nie wysyłaj mi e-maila z każdym nowym wpisem (tryb listy mailingowej)"
     all: "Nie wysyłaj mi żadnych wiadomości z %{sitename}"
+    fewer_emails: "Chcesz po prostu otrzymywać mniej e-maili? Zmień swoje <a href='%{url}'>preferencje e-mailowe</a>."
     different_user_description: "Jesteś zalogowany jako inny użytkownik niż ten do którego wysłano wysłaliśmy emaila. proszę wyloguj się, lub przejść do trybu incognito i spróbuj ponownie."
     not_found_description: "Przepraszamy: nie mogliśmy Cię wypisać. Możliwe, że link wysłany w wiadomości email wygasł."
     user_not_found_description: "Przepraszamy, nie mogliśmy znaleźć użytkownika dla tej subskrypcji. Prawdopodobnie próbujesz zrezygnować z subskrypcji z konta, które już nie istnieje."
     log_out: "Wyloguj"
-    submit: "Zapisz ustawienia"
-    digest_frequency:
-      title: "Częstotliwość otrzymywania e-maili z podsumowaniem: %{frequency}"
-      never_title: "Nie otrzymujesz e-maili z podsumowaniem"
-      select_title: "Ustaw częstotliwość podsumowań mailowych:"
-      never: "nigdy"
-      every_30_minutes: "co 30 minut"
-      every_hour: "co godzinę"
-      daily: "dziennie"
-      weekly: "co tydzień"
-      every_month: "każdego miesiąca"
-      every_six_months: "co 6 miesięcy"
+    types:
+      digest: "Nie wysyłaj mi e-maili z podsumowaniem"
   calendar_subscriptions:
     application_name: "Subskrypcje kalendarza"
     bookmarks_feed_name: "%{site_title} - Przypomnienia w zakładkach"
@@ -2292,6 +2309,17 @@ pl_PL:
         few: "Wysyłanie wiadomości e-mail nie powiodło się %{count} razy w ciągu ostatnich 24 godzin. Sprawdź <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>dzienniki pominiętych wiadomości e-mail</a> , aby uzyskać szczegóły błędu SMTP."
         many: "Wysyłanie wiadomości e-mail nie powiodło się %{count} razy w ciągu ostatnich 24 godzin. Sprawdź <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>dzienniki pominiętych wiadomości e-mail</a> , aby uzyskać szczegóły błędu SMTP."
         other: "Wysyłanie wiadomości e-mail nie powiodło się %{count} razy w ciągu ostatnich 24 godzin. Sprawdź <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>dzienniki pominiętych wiadomości e-mail</a> , aby uzyskać szczegóły błędu SMTP."
+      api_key_default_allowed_ips_empty:
+        one: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} aktywny klucz API</a> używa domyślnego.'
+        few: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} aktywne klucze API</a> używają domyślnego.'
+        many: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} aktywnych kluczy API</a> używa domyślnego.'
+        other: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} aktywnych kluczy API</a> używa domyślnego.'
+      api_key_default_allowed_ips_empty_hidden:
+        one: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. %{count} ukryty aktywny klucz API używa wartości domyślnej.'
+        few: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. %{count} ukryte aktywne klucze API używają wartości domyślnej.'
+        many: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. %{count} ukrytych aktywnych kluczy API używa wartości domyślnej.'
+        other: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. %{count} ukrytych aktywnych kluczy API używa wartości domyślnej.'
+      api_key_default_allowed_ips_empty_mixed: '{{setting:api_key_default_allowed_ips}} nie zezwala na żadne adresy. Aktywne klucze API %{count} korzystają z domyślnych kluczy, w tym kluczy ukrytych. <a href="%{base_path}/admin/api/keys?uses_default=true">Wyświetl widoczne klucze</a>.'
       email_polling_errored_recently:
         one: "Email polling wygenerował błąd w przeciągu ostatniej doby. Więcej szczegółów w <a href='%{base_path}/logs' target='_blank'>logach</a>."
         few: "Email polling wygenerował %{count} błędy w przeciągu ostatniej doby. Więcej szczegółów w <a href='%{base_path}/logs' target='_blank'>logach</a>."
@@ -2405,7 +2433,7 @@ pl_PL:
     block_onebox_on_redirect: "Unikaj tworzenia oneboxów dla adresów URL prowadzących do przekierowań. Ta konfiguracja uniemożliwia tworzenie karty wizualnej (onebox) dla any adres URL, który przekierowuje do innej strony. Dzięki temu priorytet w wyświetlaniu oneboxów mają bezpośrednie adresy URL, które nie prowadzą do przekierowań."
     allowed_inline_onebox_domains: "Lista domen, które zostaną zamienione na osadzony onebox w zmniejszonej formie, jeśli będą umieszczone w poście bez tytułu"
     enable_inline_onebox_on_all_domains: "Zignoruj ustawienie witryny {{setting:allowed_inline_onebox_domains}} i zezwól na wbudowany onebox we wszystkich domenach."
-    onebox_locale: "Ustawienia regionalne wysyłane do dostawców onebox. Jeśli pozostanie puste, użyte zostaną domyślne ustawienia regionalne"
+    onebox_locale: "Ustawienia regionalne wysyłane do dostawców onebox. Jeśli nie zostaną ustawione, zostanie użyta domyślna lokalizacja."
     force_custom_user_agent_hosts: "Hosty, dla których ma być używany niestandardowy klient użytkownika Onebox przy wszystkich żądaniach. (Szczególnie przydatne dla hostów, które ograniczają dostęp do agenta użytkownika)."
     max_oneboxes_per_post: "Ustaw maksymalną liczbę oneboxów, które można umieścić w jednym poście. Oneboxy zapewniają podgląd powiązanej treści bezpośrednio w poście."
     facebook_app_access_token: "Token wygenerowany z Twojego identyfikatora aplikacji Facebook i sekret. Używany do generowania osadzonych oneboxów z serwisu Instagram."
@@ -2946,6 +2974,8 @@ pl_PL:
     digest_suppress_tags: "Pomiń te tagi w e-mailach z podsumowaniem."
     disable_digest_emails: "Wyłącza wiadomości e-mail z podsumowaniem dla wszystkich użytkowników w witrynie. Wszyscy użytkownicy przestaną otrzymywać wiadomości e-mail zawierające podsumowania popularnych tematów i innych treści z Twojej strony."
     apply_custom_styles_to_digest: "Niestandardowe szablony wiadomości e-mail i css są stosowane do wiadomości e-mail z podsumowaniem."
+    enable_email_theme_header_and_footer: "Włącz nagłówki i stopki dostarczane przez motyw w wychodzących wiadomościach HTML i zwykłym tekście."
+    restrict_admin_email_test_sends_to_self: "Po włączeniu tej opcji administratorzy mogą wysyłać testowe wiadomości e-mail wyłącznie na adresy e-mail powiązane z ich kontem."
     email_accent_bg_color: "Kolor akcentu używany jako tło niektórych elementów w wiadomościach HTML. Wprowadź angielską nazwę koloru ('red') lub wartość szesnastkową ('#FF0000')."
     email_accent_fg_color: "Kolor tekstu wyświetlanego na kolorowym tle w e-mailach wysyłanych w trybie HTML. Wprowadź angielską nazwę koloru HTML (\"white\") lub wartość szesnastkową (\"#ffffff\")."
     email_link_color: "Kolor linków w e-mailach wysyłanych w trybie HTML. Wprowadź angielską nazwę koloru HTML (\"blue\") lub wartość szesnastkową (\"#0000ff\")."
@@ -3133,6 +3163,7 @@ pl_PL:
     retry_web_hook_events: "Automatycznie ponów 4 razy nieudane zdarzenia webhooków. Luki czasowe między ponownymi próbami wynoszą 1, 5, 25 i 125 minut."
     revoke_api_keys_unused_days: "Liczba dni od ostatniego użycia klucza API przed jego automatycznym unieważnieniem (0 oznacza nigdy)"
     revoke_api_keys_maxlife_days: "Liczba dni przed automatycznym unieważnieniem klucza API (0 oznacza nigdy)"
+    api_key_default_allowed_ips: 'Dotyczy kluczy używających domyślnego adresu witryny. Pozostaw puste, aby zezwolić tylko na adresy IP specyficzne dla klucza. Użyj 0.0.0.0/0 i ::/0, aby zezwolić na dowolny adres IP.'
     allow_user_api_key_scopes: "Lista zakresów dozwolona dla kluczy API użytkownika."
     user_api_key_allowed_groups: |
       Członkostwo w grupie wymagane do wygenerowania kluczy API użytkownika.<br>
@@ -3210,7 +3241,6 @@ pl_PL:
     show_preview_for_form_templates: "Włącz podgląd funkcji szablonów formularzy"
     lazy_load_categories_groups: "Leniwie ładuj informacje o kategoriach tylko dla użytkowników z tych grup. Poprawia to wydajność w witrynach z wieloma kategoriami."
     enable_auto_grid_images: "Automatycznie zawija obrazy w tagi [grid], gdy w kompozytorze zostanie przesłane 3 lub więcej obrazów."
-    enable_new_checkbox_style: "Włącz nowy styl pól wyboru dla pól wyboru FormKit."
     enable_composer_redesign: "Włącz przeprojektowany kompozytor."
     enable_new_reordering_controls: "Użyj współdzielonych elementów sterujących kolejnością ustawień listy, list administracyjnych, kolumn katalogu użytkowników i łączy paska bocznego, zapewniając każdemu z nich ten sam uchwyt przeciągania, menu przenoszenia i obsługę klawiatury."
     enable_main_outlet_grid_layout_change: "Umieść kompozytora wewnątrz głównej siatki układu, aby motywy mogły go umieścić w kolumnie siatki, i użyj węższego paska bocznego."
@@ -3240,6 +3270,7 @@ pl_PL:
     content_localization_allow_author_localization: "Zezwól autorom na aktualizowanie lokalizacji własnych tematów i postów poprzez menu wpisów."
     nested_replies_enabled: "Włącz widok zagnieżdżonych odpowiedzi dla tematów."
     nested_replies_default: "Użyj zagnieżdżonych odpowiedzi jako domyślnego widoku dla wszystkich tematów."
+    nested_replies_minimap_enabled: "Pokaż mapę wątków obok zagnieżdżonych odpowiedzi na komputerze i w szufladce na urządzeniu mobilnym. Po wyłączeniu sortowanie i dziennik aktywności będą widoczne nad odpowiedziami."
     nested_replies_hot_sort_enabled: "Zezwól użytkownikom na sortowanie zagnieżdżonych odpowiedzi według wyniku „gorących odpowiedzi” ustalanego na żądanie. Wyniki „gorących odpowiedzi” są obliczane w tle tylko dla tematów, w których wymagane jest sortowanie „gorących odpowiedzi”."
     nested_replies_hot_like_weight: "Waga przypisana każdemu punktowi wyniku polubienia wpisu podczas obliczania stopnia popularności zagnieżdżonych odpowiedzi."
     nested_replies_hot_reply_weight: "Waga przypisana każdej bezpośredniej odpowiedzi podczas obliczania stopnia popularności zagnieżdżonych odpowiedzi."
@@ -3264,13 +3295,9 @@ pl_PL:
     nested_replies_backfill_batch_size: "Maksymalna liczba tematów do sprawdzenia w każdej zagnieżdżonej partii uzupełniania statystyk odpowiedzi. Ustaw na 0, aby wyłączyć automatyczne uzupełnianie. Jawne przygotowywanie statystyk nadal przetwarza co najmniej jeden temat na partię."
     nested_replies_stats_maintenance_enabled: "Zachowaj statystyki zagnieżdżonych odpowiedzi, nawet gdy zagnieżdżone odpowiedzi są wyłączone."
     nested_replies_cap_nesting_depth: "Ogranicz zagnieżdżanie odpowiedzi do maksymalnej głębokości wizualnej. Po włączeniu tej opcji odpowiedzi na najgłębszym poziomie będą ponownie traktowane jako równorzędne, a nie podrzędne."
-    enable_new_defaults_for_trust_level_3_requirements: "Zaktualizowaliśmy domyślne wymagania TL3, aby były bardziej rozsądne dla członków dużych, aktywnych społeczności. Jeśli wcześniej nadpisano te ustawienia, ta nadchodząca zmiana nie będzie miała żadnego wpływu."
-    floating_dismiss_topics_on_mobile: "Wyświetla na urządzeniu mobilnym pływający przycisk „Odrzuć...” dla listy tematów, aby ułatwić dostęp i zwolnić miejsce u góry listy tematów"
     rename_faq_to_guidelines: "Ta zmiana zmienia nazwę strony FAQ na Wytyczne. Strona FAQ będzie nadal dostępna pod adresem /faq. Ustawienie {{setting:faq_url}} działa jak poprzednio."
     enable_category_hashtag_cards: "Wyświetla pływającą kartę kategorii po najechaniu kursorem na hashtag kategorii, jeśli użytkownik ma uprawnienia do wyświetlania tej kategorii."
     enable_composer_picker_and_rich_chat: "Umożliw członkom pisanie wiadomości na czacie w edytorze tekstu sformatowanego, z opcjonalnym paskiem formatowania, oraz połącz selektory emoji i GIF-ów w jednym okienku z zakładkami w edytorze postów i czatów."
-    enable_simplified_category_creation: "Umożliwia uproszczony proces tworzenia kategorii z mniejszą liczbą opcji i bardziej przejrzystym interfejsem."
-    reporting_improvements: "Ulepszenia nawigacji, projektu i użyteczności raportów administracyjnych Discourse."
     modernize_foundation_theme: "Zmiana ta wprowadza modyfikacje projektowe do motywu Foundation w Discourse."
     enable_horizon_high_context_topic_cards: "Wyświetla bogatsze karty tematyczne w motywie Horizon, obejmujące fragmenty tematów, tagi i rozszerzone informacje o wtyczce."
     granular_anonymous_and_logged_in_groups_permissions: "Wprowadza uprawnienia witryn oparte na grupach, które traktują „wszystkich” jako „wszystkich zalogowanych użytkowników” oraz włącza nowe pseudogrupy „anonimowi_użytkownicy” i „zalogowani_użytkownicy”, dzięki czemu administratorzy mogą wyraźnie określać mianem anonimowych odwiedzających i uwierzytelnionych użytkowników."
@@ -3280,10 +3307,10 @@ pl_PL:
     update_pending_users_reminder_default: "Aktualizujemy domyślną wartość ustawienia {{setting:pending_users_reminder_delay_minutes}} na 30 minut, aby personel był szybko powiadamiany o oczekiwaniu na zatwierdzenie nowego członka. Jeśli to ustawienie zostało już wcześniej zmienione, ta zmiana nie będzie miała żadnego efektu."
     enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons: "Aktualizujemy domyślne ustawienia {{setting:hide_suspension_reasons}} i {{setting:hide_silencing_reasons}} , aby ukryć te przyczyny przed publicznym wyświetlaniem. Jeśli którekolwiek z tych ustawień zostało już przez Ciebie zmienione, ta zmiana nie będzie miała na nie wpływu."
     update_whispers_allowed_groups_default: "Aktualizujemy domyślne ustawienie {{setting:whispers_allowed_groups}} , aby umożliwić pracownikom publikowanie szeptów. Jeśli to ustawienie zostało wcześniej zmienione, konfiguracja nie ulegnie zmianie, chyba że je zresetujesz."
-    sidebar_user_navigation: "Przenosi nawigację po stronach użytkownika — profilu, aktywności, powiadomień, wiadomości, zaproszeń i preferencji — z poziomych pasków kart do dedykowanego panelu bocznego, podobnie jak w przypadku panelu administracyjnego. Na urządzeniach mobilnych panel jest dostępny z menu hamburgerowego."
     mobile_footer_navigation: "Zastępuje przycisk menu w nagłówku mobilnym paskiem kart u dołu ekranu. Nawigacja w stopce zawiera karty dla każdego obszaru witryny, przycisk menu globalnego oraz przycisk do tworzenia nowej treści. Wtyczki mogą dodawać własne pozycje menu i menu podrzędne za pomocą nowego interfejsu API."
     user_profile_redesign: "Przeprojektowano profile użytkowników, wprowadzając uproszczony nagłówek, który wyświetla nazwę użytkownika, status i grupy na każdej stronie profilu, a także dodano sekcje O mnie, Statystyka i Odznaki do karty Podsumowanie."
     mobile_footer_navigation_tabs: "Wybierz, które karty i w jakiej kolejności będą się pojawiać, gdy włączona jest opcja {{setting:mobile_footer_navigation}}. Domyślnie są to karty zarejestrowane przez witrynę i jej wtyczki. Użytkownicy widzą tylko karty sekcji, do których mają dostęp."
+    enable_command_center: "Włącz skrót klawiaturowy Centrum dowodzenia (Cmd+K / Ctrl+K), żeby przechodzić do tras, uruchamiać działania kontekstowe i wyszukiwać w serwisie Discourse."
     enable_generated_llms_txt: "Generuje zwięzły plik /llms.txt, gdy nie przesłano pliku niestandardowego. Dokument opisuje publiczne ścieżki odnajdywania, preferowany interfejs Discourse MCP oraz odpowiedzialny dostęp agenta. Aby dostroić automatyczny dostęp, skonfiguruj {{setting:slow_down_crawler_user_agents}} i {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Obsługiwane tematy i listy tematów są obsługiwane w formacie Markdown za pośrednictwem adresów URL .md i żądań z nagłówkiem Accept: text/markdown. Zawsze obowiązują standardowe zasady widoczności i prywatności profilu."
     errors:
@@ -3291,6 +3318,8 @@ pl_PL:
       invalid_date: "Nieprawidłowy format daty. Wpisz poprawną datę."
       invalid_datetime: "Nieprawidłowy format daty i godziny. Upewnij się, że wprowadzono prawidłową datę i godzinę."
       invalid_email: "Nieprawidłowy adres e-mail."
+      invalid_ip_address: "Wprowadź prawidłowe adresy IPv4 lub IPv6 (192.0.2.1 lub 2001:db8::1) lub zakresy CIDR (198.51.100.0/24 lub 2001:db8::/32)."
+      too_many_ip_addresses: "Wprowadź maksymalnie %{max} wpisów (w przypadku większych bloków użyj zakresów CIDR)."
       invalid_username: "Użytkownik o takiej nazwie nie istnieje."
       valid_username: "Istnieje użytkownik o tej nazwie."
       invalid_group: "Nie ma takiej grupy."
@@ -3434,6 +3463,7 @@ pl_PL:
     results_page: "Wyniki wyszukiwania dla '%{term}'"
     audio: "[dźwięk]"
     video: "[wideo]"
+    term_too_long: "Twoje zapytanie jest za długie. Skróć je i spróbuj ponownie."
   posts_filter:
     description:
       category: "Pokaż wpisy w określonej kategorii"
@@ -3797,13 +3827,29 @@ pl_PL:
     challenge_expired: "Upłynęło zbyt wiele czasu od wykonania wyzwania 2FA i nie jest ono już ważne. Spróbuj ponownie."
     challenge_not_completed: "Nie ukończyłeś wyzwania 2FA, aby wykonać tę czynność. Ukończ wyzwanie 2FA i spróbuj ponownie."
     actions:
+      create_api_key:
+        all_users: "Potwierdź uwierzytelnianie dwuskładnikowe, aby utworzyć klucz API dla wszystkich użytkowników."
+        single_user: "Potwierdź uwierzytelnianie dwuskładnikowe, aby utworzyć klucz API dla @%{username}."
+        expires: "Klucz wygasa dnia %{date}."
+        never_expires: "Klucz nigdy nie traci ważności."
+        browser_required: "Utworzenie tego klucza API wymaga uwierzytelniania dwuskładnikowego. Zaloguj się do interfejsu administratora w przeglądarce, aby kontynuować."
+      restore_api_key:
+        description: "Potwierdź uwierzytelnianie dwuskładnikowe, aby przywrócić klucz API zaczynający się od %{key}."
+        browser_required: "Przywrócenie tego klucza API wymaga uwierzytelniania dwuskładnikowego. Zaloguj się do interfejsu administratora w przeglądarce, aby kontynuować."
       grant_admin:
         description: "Aby zapewnić dodatkowe środki bezpieczeństwa, musisz potwierdzić swój kod 2FA, zanim %{username} uzyska dostęp administratora."
+      grant_bot_admin:
+        description: "Aby zapewnić dodatkowe środki bezpieczeństwa, musisz potwierdzić uwierzytelnianie dwuskładnikowe, zanim @%{username} otrzyma dostęp administratora dla %{timeframe}."
       discourse_connect_provider:
         description: "%{hostname} poprosił Cię o potwierdzenie Twojego 2FA. Zostaniesz przekierowany z powrotem na stronę, gdy potwierdzisz swoją weryfikację dwuetapową."
       confirm_session:
         description: "Potwierdź uwierzytelnianie dwuskładnikowe, aby zweryfikować swoją tożsamość i kontynuować."
   admin:
+    api:
+      errors:
+        invalid_allowed_ip: "'%{entry}' nie jest prawidłowym adresem IP ani zakresem CIDR."
+        invalid_allowed_ips: 'Dozwolone adresy IP muszą być prawidłowymi adresami IP, zakresami CIDR lub adresami „domyślnymi”.'
+        blank_allowed_ip: "Dozwolone adresy IP nie mogą zawierać pustych wpisów."
     email:
       sent_test: "wysłany!"
     user:
@@ -4014,6 +4060,60 @@ pl_PL:
       (Jeśli nie prosiłeś/łaś o ten link, powinieneś być poważnie zaniepokojony - ktoś ma dostęp admina do twojej strony).
     no_token: |
       Przepraszamy, ten link do pobrania backupu został wcześniej użyty lub wygasł.
+  bot_roles:
+    browser_required: "Zaloguj się jako administrator w przeglądarce, aby zarządzać rolami botów. Klucze API nie umożliwiają nadawania, zmieniania ani odwoływania ról botów."
+    stale_grant: "Rola bota uległa zmianie. Odśwież stronę i spróbuj ponownie."
+    invalid_deadline: "Wybierz datę i godzinę zakończenia w przyszłości."
+    timeframes:
+      day: "dzień"
+      week: "tydzień"
+      month: "miesiąc"
+      custom: "niestandardowy przedział czasowy"
+      custom_until: "niestandardowy przedział czasowy kończący się dnia %{date}"
+      forever: "zawsze"
+    confirm:
+      title: "Potwierdź dostęp administratora"
+      description: "Czy na pewno chcesz, aby bot %{username} był administratorem %{timeframe}?"
+      ends: "Dostęp zakończy się około %{date}."
+      grant: "Przyznaj uprawnienia administratora"
+      cancel: "Anuluj"
+      complete: "%{username} ma teraz dostęp administratora."
+      return: "Wróć do miejsca, w którym zacząłeś"
+      expired: "Ten link potwierdzający wygasł lub został zastąpiony. Poproś ponownie o dostęp administratora."
+      default_timing: "Okres ważności rozpoczyna się od momentu potwierdzenia. Ten link wygasa za 3 godziny, a zastępuje go nowsze żądanie."
+      custom_timing: "Ten link wygasa o żądanej godzinie zakończenia lub za 3 godziny, w zależności od tego, co nastąpi wcześniej. Zastępuje go nowsze żądanie."
+    audit:
+      timeframe: "Okres czasu: %{timeframe}"
+      ends: "Kończy się: %{date}"
+      granted_by: "Przyznano przez: %{username}"
+      changed: "Zmieniono ramy czasowe"
+      confirmation:
+        email: "Potwierdzono: e-mail"
+        two_factor: "Potwierdzono: uwierzytelnianie dwuskładnikowe"
+      reason:
+        expired: "Powód: wygasło"
+        revoked: "Powód: cofnięto"
+        orphaned: "Powód: bot nie pełni już tej roli"
+      no_keys: "Ten bot nie utworzył żadnych kluczy API, gdy był administratorem."
+      keys:
+        one: "Ten bot utworzył %{count} klucz API, gdy był administratorem:"
+        few: "Ten bot utworzył %{count} klucze API, gdy był administratorem:"
+        many: "Ten bot utworzył %{count} kluczy API, gdy był administratorem:"
+        other: "Ten bot utworzył %{count} kluczy API, gdy był administratorem:"
+      key: "#%{id} %{description} (%{status})"
+      active: "aktywny"
+      revoked: "unieważniono"
+      expired: "wygasło"
+  bot_admin_confirmation_mailer:
+    title: "Potwierdź dostęp administratora bota"
+    subject_template: "[%{email_prefix}] Potwierdź dostęp administratora dla bota"
+    subject_template_improved: "%{email_prefix}: Potwierdź dostęp administratora dla bota"
+    text_body_template: |
+      Potwierdź, że chcesz przyznać botowi **%{username}** dostęp administratora dla **%{timeframe}**.
+
+      %{timing}
+
+      [Potwierdź dostęp administratora](%{confirm_url})
   admin_confirmation_mailer:
     title: "Potwierdzenie admina"
     subject_template: "[%{email_prefix}] Potwierdź nowe konto admina"
@@ -4082,6 +4182,17 @@ pl_PL:
     spam: "Twój wpis został oflagowany jako **spam**: społeczność czuje, że jest to reklama, czyli coś nadmiernie promującego, a nie użytecznego czy odnoszącego się do tematu."
     notify_moderators: "Twój wpis został oflagowany jako **do uwagi moderatora**: społeczność czuje, że wpis wymaga ręcznej interwencji członka personelu."
     needs_approval: "Twój wpis został oflagowany **do zatwierdzenia**: został automatycznie umieszczony w kolejce do sprawdzenia przez członka zespołu w celu sprawdzenia, czy spełnia [nasze wytyczne społeczności](%{base_path}/guidelines)."
+    removal:
+      chat_message: "wiadomość na czacie"
+      comment: "komentarz"
+      flagged_as: "Powód oflagowania: %{flag_type}"
+      unspecified: "Twój %{content} został oflagowany do sprawdzenia."
+      reasons:
+        off_topic: "Twój wpis %{content} został oflagowany jako **nie na temat**: społeczność uważa, że nie pasuje on do tematu, tak jak jest on obecnie zdefiniowany w tytule i pierwszym wpisie."
+        inappropriate: "Twój %{content} został oflagowany jako **niewłaściwy**: społeczność uważa, że jest on obraźliwy, obelżywy, szerzy nienawiść lub narusza [nasze wytyczne społeczności](%{base_path}/guidelines)."
+        illegal: "Twój %{content} został oflagowany jako **nielegalny**: społeczność uważa, że może łamać prawo."
+        spam: "Twój %{content} został oflagowany jako **spam**: społeczność uważa, że jest to reklama, coś, co ma charakter nadmiernie promocyjny, a nie jest przydatne lub istotne w kontekście tematu, jak można by się spodziewać."
+        notify_moderators: "Twój %{content} został oflagowany **do uwagi moderatora**: społeczność uważa, że coś w %{content} wymaga ręcznej interwencji członka personelu."
     responder:
       off_topic: "Wpis został oflagowany jako **nie na temat**: społeczność uważa, że nie pasuje on do tematu, który obecnie określa tytuł i pierwszy wpis."
       inappropriate: "Wpis został oflagowany jako **nieodpowiedni**: społeczność uważa, że jest on obraźliwy, stanowi przejaw nienawiści lub narusza [nasze wytyczne dla społeczności](%{base_path}/guidelines)."
@@ -4880,6 +4991,9 @@ pl_PL:
       many: "Uwaga: Wysyłamy maksymalnie %{count} dziennych wiadomości e-mail. Sprawdź witrynę, aby zobaczyć te, które mogą być aktualnie wstrzymane."
       other: "Uwaga: Wysyłamy maksymalnie %{count} dziennych wiadomości e-mail. Sprawdź witrynę, aby zobaczyć te, które mogą być aktualnie wstrzymane."
     in_reply_to: "W odpowiedzi do"
+    header_instructions_read_only: "Ten wątek jest dla Ciebie tylko do odczytu."
+    header_instructions_closed: "Ten temat jest zamknięty."
+    respond_instructions_read_only: "[Odwiedź temat](%{base_url}%{url})"
     reply_by_email: "[Zobacz Temat](%{base_url}%{url}) lub odpowiedz na ten email aby odpowiedzieć"
     reply_by_email_pm: "[Wyświetl wiadomość](%{base_url}%{url}) lub odpowiedz na tego e-maila, aby odpowiedzieć na %{participants}."
     reply_by_email_button_only: "[Odwiedź temat](%{base_url}%{url})"
@@ -6139,13 +6253,6 @@ pl_PL:
                 label: "Przez rejestracje"
               invite_only:
                 label: "Tylko zaproszenie"
-          must_approve_users:
-            description: "Czy chcesz zatwierdzać konta użytkowników?"
-            choices:
-              "no":
-                label: "Nie, nowi członkowie mogą dołączyć natychmiast"
-              "yes":
-                label: "Tak, nowi członkowie muszą zostać zatwierdzeni przez moderatorów"
   search_logs:
     graph_title: "Liczba wyszukiwań"
   onebox:
@@ -6529,7 +6636,7 @@ pl_PL:
         complete: "Temat zaakceptowany i przywrócony."
       approve_and_unhide:
         title: "Tak"
-        action_title: "Zatwierdź i pokaż wpis"
+        action_title: "Zatwierdź i pokaż"
         complete: "Post zatwierdzony i nieukryty"
       silence_user:
         title: "Wycisz użytkownika"
@@ -6607,6 +6714,23 @@ pl_PL:
       reserved_id: "ma zastrzeżone słowo kluczowe jako id: %{id}"
       unsafe_description: "zawiera niebezpieczny opis HTML"
       invalid_tag_group: "ma nieprawidłową grupę tagów: %{tag_group_name}"
+      invalid_translations: "musi zawierać wyłącznie przetłumaczony tekst dla szablonu formularza"
+      translations_too_long:
+        one: "musi łącznie mieć maksymalnie %{count} znak"
+        few: "musi łącznie mieć maksymalnie %{count} znaki"
+        many: "musi łącznie mieć maksymalnie %{count} znaków"
+        other: "musi łącznie mieć maksymalnie %{count} znaków"
+      source_locale_required: "wymaga oryginalnego języka w szablonie formularza"
+      source_locale_has_translation: "Wybrany język oryginału ma już tłumaczenie. Najpierw usuń to tłumaczenie."
+      locale_same_as_source: "jest już oryginalnym językiem tego szablonu formularza"
+      invalid_translation: "Tłumaczenie zawiera niedozwolone znaki."
+      translations_outdated: "Szablon formularza zmienił się po otwarciu tłumaczeń. Odśwież stronę i spróbuj jeszcze raz."
+      translation_too_long:
+        one: "Tłumaczenie „%{source}” musi mieć maksymalnie %{count} znaki."
+        few: "Tłumaczenie „%{source}” musi mieć maksymalnie %{count} znaki."
+        many: "Tłumaczenie „%{source}” musi mieć maksymalnie %{count} znaków."
+        other: "Tłumaczenie „%{source}” musi mieć maksymalnie %{count} znaków."
+      unsafe_translation: "Tłumaczenie „%{source}” może zawierać wyłącznie linki w formacie HTML."
   emoji:
     export:
       no_selection: "Wybierz co najmniej jedną emoji do wyeksportowania."

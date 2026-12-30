@@ -26,7 +26,6 @@ interface DConditionalLoadingSpinnerSignature {
 const DConditionalLoadingSpinner: TemplateOnlyComponent<DConditionalLoadingSpinnerSignature> =
   <template>
     <PluginOutlet
-      @defaultGlimmer={{true}}
       @name="conditional-loading-spinner"
       @outletArgs={{lazyHash condition=@condition size=@size delayed=@delayed}}
     >

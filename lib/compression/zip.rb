@@ -34,9 +34,10 @@ module Compression
     end
 
     def get_compressed_file_stream(compressed_file_path)
-      zip_file = ::Zip::File.open(compressed_file_path)
-      Compression::SafeZipReader.new(zip_file, max_entries: MAX_ZIP_ENTRIES).validate!
-      yield(zip_file)
+      Compression::SafeZipReader.open(
+        compressed_file_path,
+        max_entries: MAX_ZIP_ENTRIES,
+      ) { |reader| yield(reader.zip_file) }
     end
 
     def build_entry_path(dest_path, entry, _)

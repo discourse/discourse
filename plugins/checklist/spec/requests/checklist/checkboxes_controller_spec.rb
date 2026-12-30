@@ -43,7 +43,7 @@ RSpec.describe Checklist::CheckboxesController do
       group = Fabricate(:group)
       editor = Fabricate(:user, groups: [group])
       SiteSetting.edit_all_post_groups = group.id.to_s
-      post.update!(post_type: Post.types[:whisper])
+      post.update_column(:post_type, Post.types[:whisper])
       sign_in(editor)
 
       put "/checklist/toggle.json", params: params.merge(expected_raw: "unknown")

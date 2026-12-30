@@ -140,3 +140,8 @@ ro:
     translation:
       errors:
         all_posts_translated: "Toate postările din acest subiect sunt deja traduse."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Afișări"
+          posts: "Articole"

@@ -200,6 +200,32 @@ RSpec.describe RandomAssignUtils do
       end
     end
 
+    context "when prioritize_full_name_in_ux is enabled and full names contain punctuation" do
+      let(:fields) do
+        {
+          "assignees_group" => {
+            "value" => group_1.id,
+          },
+          "assigned_topic" => {
+            "value" => topic_1.id,
+          },
+        }
+      end
+
+      before do
+        SiteSetting.prioritize_full_name_in_ux = true
+        group_1.add(user_2)
+        user_1.update!(name: "O'Brien, {test}")
+        user_2.update!(name: user_1.username)
+        Assigner.new(topic_1, Discourse.system_user).assign(user_1)
+      end
+
+      it "rotates to the other user" do
+        expect { auto_assign }.to change { topic_1.reload.assignment.id }
+        expect(topic_1.assignment.assigned_to).to eq(user_2)
+      end
+    end
+
     context "when assignees_group is not provided" do
       let(:fields) { { "assigned_topic" => { "value" => topic_1.id } } }
 
@@ -360,6 +386,23 @@ RSpec.describe RandomAssignUtils do
       end
 
       it "returns the recently assigned user ids" do
+        expect(assignees).to eq([user_2, user_1, user_4].map(&:id))
+      end
+
+      it "resolves assignees by id when prioritize_full_name_in_ux is enabled" do
+        SiteSetting.prioritize_full_name_in_ux = true
+        other_user = Fabricate(:user, name: "O'Brien, {test}", groups: [assign_allowed_group])
+        Assigner.new(post.topic, admin).assign(other_user)
+
+        expect(assignees).to eq([other_user, user_2, user_1, user_4].map(&:id))
+      end
+
+      it "ignores legacy non-username action_code_who values containing SQL metacharacters" do
+        SiteSetting.prioritize_full_name_in_ux = true
+        other_user = Fabricate(:user, name: "O'Brien, {test}", groups: [assign_allowed_group])
+        Assigner.new(post.topic, admin).assign(other_user)
+        PostCustomField.where(name: "action_code_who_id").delete_all
+
         expect(assignees).to eq([user_2, user_1, user_4].map(&:id))
       end
     end

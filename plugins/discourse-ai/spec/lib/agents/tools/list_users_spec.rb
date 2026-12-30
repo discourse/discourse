@@ -117,6 +117,12 @@ RSpec.describe DiscourseAi::Agents::Tools::ListUsers do
           { query: "group_seed", groups: ["seeders"], limit: 20 },
           bot_user: bot_user,
           llm: llm,
+          context:
+            DiscourseAi::Agents::BotContext.new(
+              messages: [],
+              user: included_user,
+              guardian: included_user.guardian,
+            ),
         ).invoke
 
       expect(usernames_from(result)).to contain_exactly(included_user.username)

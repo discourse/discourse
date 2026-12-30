@@ -225,7 +225,7 @@ module DiscourseAi
 
           headers.merge!(extra_request_headers)
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
       end
     end

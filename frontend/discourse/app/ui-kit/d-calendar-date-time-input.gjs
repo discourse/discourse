@@ -6,8 +6,8 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { waitForPromise } from "@ember/test-waiters";
 import { isEmpty } from "@ember/utils";
+import { basePikadayOptions } from "discourse/lib/pikaday";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { i18n } from "discourse-i18n";
 
 export default class DCalendarDateTimeInput extends Component {
   /** @type {{ setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, setMinDate: (date: Date | null) => void, destroy: () => void } | null} */
@@ -90,6 +90,7 @@ export default class DCalendarDateTimeInput extends Component {
 
   #createPicker(Pikaday, element) {
     const options = {
+      ...basePikadayOptions(),
       field: element.querySelector(".fake-input"),
       container: element.querySelector(
         `#picker-container-${this.args.datePickerId}`
@@ -97,16 +98,7 @@ export default class DCalendarDateTimeInput extends Component {
       bound: false,
       format: "YYYY-MM-DD",
       reposition: false,
-      firstDay: 1,
       setDefaultDate: true,
-      keyboardInput: false,
-      i18n: {
-        previousMonth: i18n("dates.previous_month"),
-        nextMonth: i18n("dates.next_month"),
-        months: moment.months(),
-        weekdays: moment.weekdays(),
-        weekdaysShort: moment.weekdaysMin(),
-      },
       onSelect: (date) => {
         const formattedDate = moment(date).format("YYYY-MM-DD");
         this.args.onChangeDate(formattedDate);

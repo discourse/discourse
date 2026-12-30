@@ -130,12 +130,20 @@ module(
       const element = find(postSelector(post, { cloaked: true }));
       const cloakedHeight = element.style.height;
 
-      // The size is kept for a single frame, which polling could miss. The
-      // timeline's time is the same for everything that runs within a frame.
+      // The size is kept for a single frame, which polling could miss. Frames
+      // are counted because the timeline's time can repeat across frames.
+      let frame = 0;
+      let frameRequest;
+      const countFrames = () => {
+        frame++;
+        frameRequest = requestAnimationFrame(countFrames);
+      };
+      countFrames();
+
       const renders = [];
       const observer = new MutationObserver(() =>
         renders.push({
-          frame: document.timeline.currentTime,
+          frame,
           hasContents: element.childElementCount > 0,
           height: element.style.height,
         })
@@ -145,6 +153,7 @@ module(
       this.moveInsideCloakingArea(post, true);
       await waitFor(postSelector(post, { cloaked: false }));
       observer.disconnect();
+      cancelAnimationFrame(frameRequest);
 
       assert.deepEqual(
         renders.map(({ hasContents, height }) => ({ hasContents, height })),

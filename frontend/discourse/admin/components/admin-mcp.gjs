@@ -21,6 +21,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import { clipboardCopy } from "discourse/lib/utilities";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
@@ -33,6 +34,9 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 const CLIENT_PRESETS = {
@@ -65,6 +69,16 @@ const CLIENT_PRESETS = {
   custom: { name: "", client_id: "", redirect_uris: "" },
 };
 
+/**
+ * Reads the ids of the held scope records, which the select holds by id.
+ *
+ * @param {Array<{id: string}>|null} records - The scope records the field holds.
+ * @returns {string[]} Their ids.
+ */
+function recordIds(records) {
+  return (records || []).map((record) => record.id);
+}
+
 function listValue(value) {
   return Array.isArray(value) ? value.join(", ") : value || "";
 }
@@ -90,6 +104,7 @@ export default class AdminMcp extends Component {
   @service router;
   @service site;
   @service toasts;
+  @service siteSettings;
 
   @tracked primitiveFilter = "";
   @tracked primitiveGroupBy = "scope";
@@ -202,6 +217,7 @@ export default class AdminMcp extends Component {
       .map((group) => ({
         id: group.id.toString(),
         name: group.name,
+        full_name: group.full_name,
       }));
   }
 
@@ -324,21 +340,26 @@ export default class AdminMcp extends Component {
     ];
   }
 
-  get primitiveRisks() {
+  get primitiveRiskOptions() {
     return [
       "all",
       ...new Set(
         this.primitives.map((primitive) => primitive.risk).filter(Boolean)
       ),
-    ];
+    ].map((id) => ({ id, name: mcpValue("primitive_risk", id) }));
   }
 
-  get primitiveStates() {
-    return ["all", "enabled", "disabled", "unavailable", "blocked"];
+  get primitiveStateOptions() {
+    return ["all", "enabled", "disabled", "unavailable", "blocked"].map(
+      (id) => ({ id, name: mcpValue("primitive_state", id) })
+    );
   }
 
   get primitiveGroupByOptions() {
-    return ["scope", "provider", "kind"];
+    return ["scope", "provider", "kind"].map((id) => ({
+      id,
+      name: i18n(`admin.config.mcp.primitives.group_by_options.${id}`),
+    }));
   }
 
   get primitiveGroupIds() {
@@ -402,6 +423,30 @@ export default class AdminMcp extends Component {
     }));
   }
 
+  /**
+   * The scopes the select offers, each described by how many primitives it grants.
+   *
+   * @returns {Array<object>} One option per scope.
+   */
+  get scopeChoices() {
+    return this.scopeOptions.map((scope) =>
+      selectOption(scope, {
+        description: i18n("admin.config.mcp.access.scope_primitives", {
+          count: scope.primitiveCount,
+        }),
+      })
+    );
+  }
+
+  /**
+   * The scope every connection needs, which can't be removed from a group's list.
+   *
+   * @returns {string[]} The initial scope's id, or nothing when the server sends none.
+   */
+  get lockedScopes() {
+    return this.model.initial_scope ? [this.model.initial_scope] : [];
+  }
+
   get groupChooserOptions() {
     return { maximum: 1 };
   }
@@ -449,8 +494,11 @@ export default class AdminMcp extends Component {
     return Boolean(this.authorizationNextCursor);
   }
 
-  get activityOutcomes() {
-    return ["all", "success", "error", "rate_limited"];
+  get activityOutcomeOptions() {
+    return ["all", "success", "error", "rate_limited"].map((id) => ({
+      id,
+      name: mcpValue("activity_outcome", id),
+    }));
   }
 
   get canLoadMoreActivity() {
@@ -508,6 +556,19 @@ export default class AdminMcp extends Component {
       }),
       "polite"
     );
+  }
+
+  /**
+   * Stores the picked scopes. The field holds scope records, so the ids the select also hands
+   * over are not needed.
+   *
+   * @param {Function} set - The form field's setter.
+   * @param {string[]} _ids - The picked scope ids.
+   * @param {Array<object>} scopes - The picked scope records.
+   */
+  @action
+  setScopes(set, _ids, scopes) {
+    set(scopes);
   }
 
   @action
@@ -1301,12 +1362,27 @@ export default class AdminMcp extends Component {
                 as |field|
               >
                 <field.Control>
-                  <GroupChooser
-                    @content={{this.availableAccessGroups}}
-                    @onChange={{field.set}}
-                    @options={{this.groupChooserOptions}}
-                    @value={{field.value}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectGroup
+                      @describedBy={{field.describedBy}}
+                      @disabled={{field.disabled}}
+                      @id={{field.id}}
+                      @invalid={{if field.error true false}}
+                      @onChange={{legacyPickOne field.set}}
+                      @options={{this.availableAccessGroups}}
+                      @texts={{hash ariaLabel=field.title}}
+                      @value={{field.value}}
+                    />
+                  {{else}}
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    <GroupChooser
+                      @content={{this.availableAccessGroups}}
+                      @onChange={{field.set}}
+                      @options={{this.groupChooserOptions}}
+                      @value={{field.value}}
+                    />
+                  {{/if}}
                 </field.Control>
               </form.Field>
             {{/if}}
@@ -1320,26 +1396,50 @@ export default class AdminMcp extends Component {
               as |field|
             >
               <field.Control>
-                <DMultiSelect
-                  class="admin-mcp__scope-select"
-                  id={{field.id}}
-                  @contentClass="admin-mcp__scope-select-content"
-                  @label={{i18n "admin.config.mcp.access.scopes_placeholder"}}
-                  @loadFn={{this.loadScopeOptions}}
-                  @onChange={{field.set}}
-                  @selection={{field.value}}
-                >
-                  <:selection as |scope|>{{scope.name}}</:selection>
-                  <:result as |scope|>
-                    <span class="admin-mcp__scope-option">
-                      <span>{{scope.name}}</span>
-                      <small>{{i18n
-                          "admin.config.mcp.access.scope_primitives"
-                          count=scope.primitiveCount
-                        }}</small>
-                    </span>
-                  </:result>
-                </DMultiSelect>
+                {{! TODO (select-kit-replacement-cleanup) }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    class="admin-mcp__scope-select"
+                    @contentClass="admin-mcp__scope-select-content"
+                    @describedBy={{field.describedBy}}
+                    @id={{field.id}}
+                    @invalid={{if field.error true false}}
+                    @lockedValues={{this.lockedScopes}}
+                    @multiple={{true}}
+                    @onChange={{fn this.setScopes field.set}}
+                    @options={{this.scopeChoices}}
+                    @texts={{hash
+                      ariaLabel=field.title
+                      placeholder=(i18n
+                        "admin.config.mcp.access.scopes_placeholder"
+                      )
+                    }}
+                    @value={{recordIds field.value}}
+                    @valueRecords={{field.value}}
+                  />
+                {{else}}
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  <DMultiSelect
+                    class="admin-mcp__scope-select"
+                    id={{field.id}}
+                    @contentClass="admin-mcp__scope-select-content"
+                    @label={{i18n "admin.config.mcp.access.scopes_placeholder"}}
+                    @loadFn={{this.loadScopeOptions}}
+                    @onChange={{field.set}}
+                    @selection={{field.value}}
+                  >
+                    <:selection as |scope|>{{scope.name}}</:selection>
+                    <:result as |scope|>
+                      <span class="admin-mcp__scope-option">
+                        <span>{{scope.name}}</span>
+                        <small>{{i18n
+                            "admin.config.mcp.access.scope_primitives"
+                            count=scope.primitiveCount
+                          }}</small>
+                      </span>
+                    </:result>
+                  </DMultiSelect>
+                {{/if}}
               </field.Control>
             </form.Field>
             <div class="admin-mcp__access-form-actions">
@@ -1395,16 +1495,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.group_by"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveGroupByOptions as |groupBy|}}
-                <select.Option @value={{groupBy}}>{{i18n
-                    (concat
-                      "admin.config.mcp.primitives.group_by_options." groupBy
-                    )
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveGroupByOptions}}
+              @variant="static"
+            />
           </form.Field>
           <form.Field
             class="admin-mcp__filter-impact"
@@ -1419,15 +1512,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.risk"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveRisks as |risk|}}
-                <select.Option @value={{risk}}>{{mcpValue
-                    "primitive_risk"
-                    risk
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveRiskOptions}}
+              @variant="static"
+            />
           </form.Field>
           <form.Field
             @format="full"
@@ -1441,15 +1528,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.state"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveStates as |state|}}
-                <select.Option @value={{state}}>{{mcpValue
-                    "primitive_state"
-                    state
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveStateOptions}}
+              @variant="static"
+            />
           </form.Field>
         </Form>
         <Form
@@ -2098,14 +2179,9 @@ export default class AdminMcp extends Component {
           <field.Control
             aria-label={{i18n "admin.config.mcp.activity.outcome"}}
             @includeNone={{false}}
-            as |select|
-          >
-            {{#each this.activityOutcomes as |outcome|}}
-              <select.Option @value={{outcome}}>
-                {{mcpValue "activity_outcome" outcome}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+            @options={{this.activityOutcomeOptions}}
+            @variant="static"
+          />
         </form.Field>
       </Form>
       {{#if this.hasActivity}}

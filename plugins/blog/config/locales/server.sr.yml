@@ -12,7 +12,9 @@ sr:
     archive: Arhiviraj
     about: O nama
     community: Zajednica
+    tags: Tagovi
     search: Pretraži
+    search_placeholder: "Pretraži"
     replies:
       one: "%{count} odgovor"
       few: "%{count} odgovora"

@@ -152,10 +152,7 @@
     position: relative;
     align-self: center;
     flex-shrink: 0;
-
-    .d-icon {
-      color: var(--primary-medium);
-    }
+    font-size: var(--font-down-1-rem);
   }
 
   &__see-all {

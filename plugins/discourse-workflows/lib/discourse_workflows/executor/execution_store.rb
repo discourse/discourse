@@ -265,7 +265,10 @@ module DiscourseWorkflows
       end
 
       def bounded_execution_data(entries, run_data)
-        truncated_context = { "__truncated" => true }
+        truncated_context = {
+          "__truncated" => true,
+          **stored_context.slice(*DiscourseWorkflows::SandboxBudget::CONTEXT_KEYS),
+        }
         payload =
           execution_data_payload(
             entries,

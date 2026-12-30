@@ -337,16 +337,23 @@ export default class AdminSearchDataSource extends Service {
         ? MAX_TYPE_RESULT_COUNT_LOW
         : MAX_TYPE_RESULT_COUNT_HIGH;
 
-    const labelStartRegex = new RegExp(`^${escapedFilterRegExp}`, "i");
-    const labelPartialRegex = new RegExp(`\\b${escapedFilterRegExp}`, "i");
+    // `\b` only knows ASCII letters, which misses words in other scripts.
+    const wordStart = "(?<![\\p{L}\\p{M}\\p{N}_])";
+    const wordEnd = "(?![\\p{L}\\p{M}\\p{N}_])";
+
+    const labelStartRegex = new RegExp(`^${escapedFilterRegExp}`, "iu");
+    const labelPartialRegex = new RegExp(
+      `${wordStart}${escapedFilterRegExp}`,
+      "iu"
+    );
     const exactKeywordRegexes = escapedFilterRegExp
       .split(" ")
       .filter((keyword) => keyword.length >= 3)
-      .map((keyword) => new RegExp(`(${keyword})\\b`, "i"));
+      .map((keyword) => new RegExp(`${wordStart}${keyword}${wordEnd}`, "iu"));
     const partialKeywordRegexes = escapedFilterRegExp
       .split(" ")
       .filter((keyword) => keyword.length >= 3)
-      .map((keyword) => new RegExp(`\\b${keyword}`, "i"));
+      .map((keyword) => new RegExp(`${wordStart}${keyword}`, "iu"));
     const fallbackRegex = new RegExp(`${escapedFilterRegExp}`, "i");
 
     ADMIN_SEARCH_RESULT_TYPES.forEach((type) => {

@@ -3,6 +3,7 @@
 module Boards
   class UpdateColumn
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :board_id, :integer
@@ -25,9 +26,11 @@ module Boards
 
     model :board
     policy :can_manage
-    model :column
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_manage
+      model :column
       step :update_column
       step :create_histories
     end

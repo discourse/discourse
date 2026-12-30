@@ -5,10 +5,12 @@ class McpOauthAuthorizationsController < ApplicationController
   requires_login except: [:show]
   skip_before_action :check_xhr, :preload_json
   skip_after_action :conditionally_allow_site_embedding
+  skip_after_action :set_cross_origin_opener_policy_header
   before_action :redirect_to_login, only: [:show], unless: :current_user
   before_action :validate_request
   before_action :ensure_mcp_access
   after_action :prevent_framing
+  after_action :allow_popup_opener
 
   def show
     raise Discourse::InvalidAccess if current_user.is_impersonating
@@ -59,6 +61,13 @@ class McpOauthAuthorizationsController < ApplicationController
 
   def prevent_framing
     response.headers["X-Frame-Options"] = "DENY"
+  end
+
+  # Apps can open this page in a popup and get the result back through
+  # window.opener, which a stricter policy removes. An after_action, so
+  # rejected requests and the login redirect keep the site policy.
+  def allow_popup_opener
+    response.headers["Cross-Origin-Opener-Policy"] = "unsafe-none"
   end
 
   def ensure_mcp_access

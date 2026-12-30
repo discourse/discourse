@@ -169,6 +169,13 @@ class TopicList
       Topic.preload_custom_fields(@topics, preloaded_custom_fields)
     end
 
+    if Site.preloaded_category_custom_fields.present?
+      Category.preload_custom_fields(
+        @topics.filter_map(&:category).uniq,
+        Site.preloaded_category_custom_fields,
+      )
+    end
+
     TopicList.preload(@topics, self)
 
     @topics

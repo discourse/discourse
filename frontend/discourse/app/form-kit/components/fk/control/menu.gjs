@@ -10,8 +10,6 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 
 export default class FKControlMenu extends FKBaseControl {
-  static controlType = "menu";
-
   @service site;
 
   @tracked menuApi;

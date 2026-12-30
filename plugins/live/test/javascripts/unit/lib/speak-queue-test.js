@@ -50,6 +50,18 @@ module("Live | Unit | Lib | speak-queue", function () {
     );
   });
 
+  test("leaves out reconnecting participants until they return", function (assert) {
+    const room = stageRoom([
+      { id: 1, hand_raised_at: 100, reconnecting: true },
+      { id: 2, hand_raised_at: 200 },
+    ]);
+
+    assert.deepEqual(
+      speakQueue(room).map((participant) => participant.id),
+      [2]
+    );
+  });
+
   test("returns an empty queue for non-stage rooms", function (assert) {
     const room = {
       room_type: "open",

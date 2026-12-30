@@ -47,6 +47,7 @@ da:
       date_only: "%-d. %B, %Y"
       long: "%-d. %B %Y, %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d. %H:%M:%S, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -364,7 +365,6 @@ da:
   removed_direct_reply_full_quotes: "Automatisk fjernet citat af hele forrige indlæg."
   watched_words_auto_tag: "Automatisk mærket emne"
   create_pm_on_existing_topic: "Beklager, du kan ikke oprette en PM på et eksisterende emne."
-  slow_mode_enabled: "Dette emne er i langsom tilstand."
   just_posted_that: "ligner et andet indlæg for meget, som du har skrevet for nyligt"
   invalid_characters: "indeholder ugyldige tegn"
   is_invalid: "lader til at være uklart - er det en komplet sætning?"
@@ -562,6 +562,10 @@ da:
           attributes:
             linkable_type:
               invalid: "er ikke gyldig"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "skal være i fremtiden."
       <<: *errors
   uncategorized_category_name: "Ukategoriseret"
   general_category_name: "Overordnet"
@@ -571,8 +575,6 @@ da:
   staff_category_description: "Privat kategori for personale diskussioner. Emner er kun synlige for administratorer og moderatorer."
   category:
     topic_prefix: "Kategoridefinition for %{category}"
-    replace_paragraph: "(Erstat dette første afsnit med en kort beskrivelse af din nye kategori. Denne vejledning vises i kategoriudvælgelsesområdet, så prøv at holde det under 200 tegn)."
-    post_template: "%{replace_paragraph}\n\nBrug de følgende afsnit for en længere beskrivelse, eller introducere kategorien:\n\n- Hvorfor skal man anvende denne kategori? Hvad er formålet?\n\n- Hvordan er kategorien anderledes end de eksisterende kategorier?\n\n- Hvad skal emner i denne kategori indeholde?\n\n- Behøver vi denne kategori? Kan vi ikke flette indholdet ind i en eksisterende kategori, eller subkategori?\n"
     errors:
       not_found: "Denne kategori blev ikke fundet!"
       uncategorized_parent: "Ukategoriserede kan ikke have en overordnede kategori"
@@ -864,30 +866,14 @@ da:
   unsubscribed:
     title: "E-mail-præferencer opdateret!"
     topic_description: "For at følge %{link}, brug notifikationsindstillinger i bunden, eller til højre for emnet."
-    private_topic_description: "For at genabonnere skal du bruge notifikationskontrollen nederst eller til højre for emnet."
   uploads:
     marked_insecure_from_theme_component_reason: "overførsel anvendt i temakomponenten"
   unsubscribe:
     unsubscribe: "Frameld"
-    stop_watching_topic: "Følg ikke længere dette emne, %{link}"
-    mute_topic: "Tavshed fra alle notifikationer for dette emne/indlæg, %{link}"
     unwatch_category: "Følg ikke længere disse emner i %{category}"
-    mailing_list_mode: "Sluk mailing list modus"
     all: "Send mig ikke nogen mail fra %{sitename}"
     different_user_description: "Du er i øjeblikket logget ind som en anden bruger, end den vi har emailet. Venligst log ud, eller gå i anonym modus, og prøv igen"
     log_out: "Log ud"
-    submit: "Gem indstillinger"
-    digest_frequency:
-      title: "Du modtager oversigtsmails %{frequency}"
-      never_title: "Du modtager ikke oversigtsmails"
-      select_title: "Angiv hyppighed af oversigtsmails til"
-      never: "aldrig"
-      every_30_minutes: "hvert 30. minut"
-      every_hour: "hver time"
-      daily: "dagligt"
-      weekly: "ugenligt"
-      every_month: "hver måned"
-      every_six_months: "hver sjette måned"
   user_api_key:
     authorize: "Autoriser"
     deny: "Annuller"
@@ -1888,6 +1874,18 @@ da:
       (Hvis du *ikke* har bedt om denne download, bør du være alvorligt bekymret -- så er der nogen, der har admin-adgang til dit site.)
     no_token: |
       Beklager, dette link til download af backup er allerede blevet brugt eller er udløbet.
+  bot_roles:
+    timeframes:
+      day: "1 dag"
+      week: "1 uge"
+      forever: "forevigt"
+    confirm:
+      grant: "Tildel Admin Adgang"
+      cancel: "Annuller"
+    audit:
+      active: "aktiv"
+      revoked: "tilbagekaldt"
+      expired: "udløbet"
   admin_confirmation_mailer:
     title: "Bekræftelse af admin"
     subject_template: "[%{email_prefix}] Bekræft ny admin-konto"
@@ -1905,6 +1903,8 @@ da:
     off_topic: "Dit indlæg blev anmeldt som **undenfor-emnet**: Fællesskabet synes ikke, at det passer godt ind i emnet, som er blevet defineret af titlen og det første indlæg."
     spam: "Dit indlæg blev anmeldt som **spam**: Fællesskabet synes, at det er en reklame, noget der er overdrevent salgsfremmende i stedet for at være brugbart eller relevant for emnet."
     notify_moderators: "Dit indlæg var anmeldt **til moderation**: Fællesskabet synes, at noget ved indlægget kræver ingriben af et medlem af hjælperteamet."
+    removal:
+      chat_message: "chatbesked"
   flags_dispositions:
     agreed: "Tak for din henvendelse. Vi er enige i, at der er et problem, og vi kigger på det."
     agreed_and_deleted: "Tak for din henvendelse. Vi er enige i, at der er et problem, og vi har fjernet indlægget."

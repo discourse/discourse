@@ -5,6 +5,7 @@ import EducationComposerMessage from "./composer-messages/education.gjs";
 import GetARoomComposerMessage from "./composer-messages/get-a-room.gjs";
 import GroupMentionedComposerMessage from "./composer-messages/group-mentioned.gjs";
 import SimilarTopicsComposerMessage from "./composer-messages/similar-topics.gjs";
+import SlowModeComposerMessage from "./composer-messages/slow-mode.gjs";
 
 const COMPOSER_MESSAGES = {
   "dominating-topic": DominatingTopicComposerMessage,
@@ -12,6 +13,7 @@ const COMPOSER_MESSAGES = {
   "get-a-room": GetARoomComposerMessage,
   "group-mentioned": GroupMentionedComposerMessage,
   "similar-topics": SimilarTopicsComposerMessage,
+  "slow-mode": SlowModeComposerMessage,
 };
 
 function getComposerMessageComponent(templateName) {

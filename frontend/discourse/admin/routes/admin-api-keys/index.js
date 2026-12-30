@@ -10,6 +10,7 @@ export default class AdminApiKeysIndexRoute extends DiscourseRoute {
     created_by_id: { refreshModel: true },
     created_from: { refreshModel: true },
     created_through: { refreshModel: true },
+    uses_default: { refreshModel: true },
   };
 
   titleToken() {
@@ -39,6 +40,7 @@ export default class AdminApiKeysIndexRoute extends DiscourseRoute {
         created_by_id: null,
         created_from: null,
         created_through: null,
+        uses_default: null,
       });
     }
   }

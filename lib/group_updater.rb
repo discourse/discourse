@@ -29,6 +29,15 @@ class GroupUpdater
     new(guardian, group, attributes, update_existing_users:).update
   end
 
+  def self.check_existing_users_confirmation!(
+    guardian,
+    group,
+    attributes,
+    update_existing_users: nil
+  )
+    new(guardian, group, attributes, update_existing_users:).check_existing_users_confirmation!
+  end
+
   def initialize(guardian, group, attributes, update_existing_users: nil)
     @guardian = guardian
     @group = group
@@ -97,6 +106,20 @@ class GroupUpdater
     attributes
   end
 
+  def check_existing_users_confirmation!
+    return if !update_existing_users.nil?
+    return if group.automatic && !guardian.is_admin?
+
+    @attributes = ActionController::Parameters.new(attributes).permit(*permitted_params).to_h
+    group_attributes = attributes_without_disabled_email_settings
+    changes = notification_default_changes(group_attributes)
+    return if !changes
+
+    notification_level, categories, tags = changes
+    user_count = apply_to_existing_users(notification_level, categories, tags, mutate: false)
+    raise ExistingUsersConfirmationRequired, user_count if user_count > 0
+  end
+
   def update
     guardian.ensure_can_edit!(group) if !can_admin_group?
 
@@ -116,7 +139,12 @@ class GroupUpdater
       end
     end
 
-    return false if !group.update(group_attributes)
+    group.notification_default_tags = visible_tags
+    begin
+      return false if !group.update(group_attributes)
+    ensure
+      group.notification_default_tags = nil
+    end
 
     GroupActionLogger.new(guardian.user, group).log_change_group_settings
     group.record_email_setting_changes!(guardian.user)
@@ -162,11 +190,19 @@ class GroupUpdater
     )
   end
 
+  def visible_tags
+    @visible_tags ||= DiscourseTagging.visible_tags(guardian)
+  end
+
   def notification_default_changes(group_attributes)
     category_notifications =
       group.group_category_notification_defaults.pluck(:category_id, :notification_level).to_h
     tag_notifications =
-      group.group_tag_notification_defaults.pluck(:tag_id, :notification_level).to_h
+      group
+        .group_tag_notification_defaults
+        .where(tag_id: visible_tags.select(:id))
+        .pluck(:tag_id, :notification_level)
+        .to_h
     categories = {}
     tags = {}
     selected_categories = Set.new
@@ -178,7 +214,7 @@ class GroupUpdater
           :id,
         )
       tag_names = Array(group_attributes[:"#{key}_tags"]) - BLANK_SELECTION
-      tag_ids = GroupTagNotificationDefault.resolve_tag_ids(tag_names)
+      tag_ids = GroupTagNotificationDefault.resolve_tag_ids(tag_names, tags: visible_tags)
 
       if selected_categories.intersect?(category_ids) || selected_tags.intersect?(tag_ids)
         group.errors.add(:base, I18n.t("groups.errors.conflicting_notification_defaults"))

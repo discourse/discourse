@@ -149,6 +149,7 @@ class PostRevisionSerializer < ApplicationSerializer
 
     {
       inline: cooked_diff.inline_html,
+      inline_markdown: raw_diff.inline_markdown,
       side_by_side: cooked_diff.side_by_side_html,
       side_by_side_markdown: raw_diff.side_by_side_markdown,
     }

@@ -43,6 +43,10 @@ module DiscourseAi
             "search_uploaded_documents"
           end
 
+          def upfront?
+            true
+          end
+
           def custom_system_message
             <<~TEXT
               Use the `search_uploaded_documents` tool when the answer may depend on documents uploaded to this agent.

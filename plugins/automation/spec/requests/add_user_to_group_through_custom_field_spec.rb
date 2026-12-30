@@ -39,7 +39,7 @@ describe "Add user to group through custom field", type: :request do
     post "/session/login-code/verify.json",
          params: {
            email: "attacker@example.com",
-           code: login_code.code,
+           login_code: login_code.code,
            username: "attacker",
            user_fields: {
              dropdown_field.id.to_s => value,

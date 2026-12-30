@@ -390,9 +390,9 @@ class SearchIndexer
     urls.each do |url|
       case File.extname(URI(url).path || "")
       when Oneboxer::VIDEO_REGEX
-        raw_data.gsub!(url, I18n.t("search.video"))
+        raw_data.gsub!(url) { I18n.t("search.video") }
       when Oneboxer::AUDIO_REGEX
-        raw_data.gsub!(url, I18n.t("search.audio"))
+        raw_data.gsub!(url) { I18n.t("search.audio") }
       end
     rescue URI::InvalidURIError
     end

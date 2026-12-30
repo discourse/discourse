@@ -13,7 +13,7 @@ module DiscourseDataExplorer
         {
           name:,
           description:
-            "Generate and test a Data Explorer query draft without saving it. Use create_data_explorer_query with the returned draft token to request approval to save the exact draft. For revisions, describe the complete revised request.",
+            "Generate and test a Data Explorer query without saving it. Returns its name, description and SQL. To save it, pass them unchanged to discourse_create_query. For revisions, describe the complete revised request.",
           parameters: [
             {
               name: "description",
@@ -31,7 +31,7 @@ module DiscourseDataExplorer
 
       def self.custom_system_message
         <<~TEXT
-          When an administrator asks to create a Data Explorer query, first call generate_data_explorer_query with the complete request. If generation succeeds, call create_data_explorer_query with the exact returned draft token. Saving always requires explicit human approval.
+          When an administrator asks to create a Data Explorer query, first call generate_data_explorer_query with the complete request. If generation succeeds, call discourse_create_query with the exact returned name, description and SQL. Saving always requires explicit human approval.
         TEXT
       end
 
@@ -65,7 +65,7 @@ module DiscourseDataExplorer
             user: context.user,
             ai_description: description,
           )
-        query.merge(status: "success", draft_token: QueryDraft.sign(query, user: context.user))
+        query.merge(status: "success")
       rescue DiscourseDataExplorer::QueryGeneration::Error, Discourse::InvalidParameters
         error_response(I18n.t("discourse_data_explorer.admin_assistant.generation_failed"))
       end

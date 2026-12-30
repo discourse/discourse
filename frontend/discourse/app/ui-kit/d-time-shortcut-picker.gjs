@@ -193,6 +193,17 @@ export default class DTimeShortcutPicker extends Component {
   }
 
   @action
+  onCustomDateSelected(date) {
+    this.set("customDate", date);
+
+    // A cleared date leaves no custom time, so the previous one must not stand.
+    if (!date) {
+      this.set("selectedDatetime", null);
+      this.onTimeSelected?.(TIME_SHORTCUT_TYPES.CUSTOM, null);
+    }
+  }
+
+  @action
   relativeTimeChanged(relativeTimeMins) {
     const dateTime = now(this.userTimezone).add(relativeTimeMins, "minutes");
 
@@ -324,7 +335,7 @@ export default class DTimeShortcutPicker extends Component {
                 <DatePickerFuture
                   @defaultDate={{this.defaultCustomDate}}
                   @id="custom-date"
-                  @onSelect={{fn (mut this.customDate)}}
+                  @onSelect={{this.onCustomDateSelected}}
                   @value={{this.customDate}}
                 />
               </div>

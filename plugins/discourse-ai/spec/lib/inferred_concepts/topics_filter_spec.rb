@@ -104,6 +104,23 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
       expect(filter('concept:"WebRTC rooms",helm+docker')).to be_empty
     end
 
+    it "treats a quoted concept name as one condition at the filter limit" do
+      kubernetes.update!(name: "C++")
+      query = Array.new(19, "status:open").join(" ")
+
+      expect(filter("#{query} concept:\"C++\"")).to contain_exactly(k8s_topic.id, both_topic.id)
+    end
+
+    it "counts unquoted concept names containing apostrophes separately" do
+      kubernetes.update!(name: "Kubernetes's")
+      helm.update!(name: "Helm's")
+      query = Array.new(19, "status:open").join(" ")
+
+      expect { filter("#{query} concept:Kubernetes's+Helm's") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
     it "matches any concept when comma-separated" do
       expect(filter("concept:kubernetes,helm")).to contain_exactly(
         k8s_topic.id,
@@ -151,6 +168,21 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
       expect(filter("concept:legacy-vm")).to be_empty
     end
 
+    it "includes topics of non-retired descendant concepts" do
+      helm.update!(parent: kubernetes)
+      legacy_vm.update!(parent: helm)
+
+      expect(filter("concept:kubernetes")).to contain_exactly(
+        k8s_topic.id,
+        both_topic.id,
+        helm_topic.id,
+        webrtc_helm_topic.id,
+        auth_helm_topic.id,
+      )
+      expect(filter("concept:helm")).not_to include(k8s_topic.id, retired_only_topic.id)
+      expect(filter("-concept:kubernetes")).not_to include(helm_topic.id)
+    end
+
     it "treats concept: as a no-op when inferred concepts are disabled" do
       SiteSetting.inferred_concepts_enabled = false
 
@@ -171,6 +203,10 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
         alias: "concepts:",
         priority: 1,
         type: "concept",
+        chip_merge: {
+          mode: "all",
+          quoted: true,
+        },
       )
       expect(concept_option[:delimiters].map { |d| d[:name] }).to eq(%w[, +])
       expect(concept_option[:prefixes].map { |p| p[:name] }).to eq(%w[-])

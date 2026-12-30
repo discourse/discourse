@@ -113,3 +113,8 @@ nb_NO:
     ai_staff_action_logger:
       updated: "oppdatert"
       removed: "fjernet"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Visninger"
+          posts: "Innlegg"

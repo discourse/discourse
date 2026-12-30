@@ -83,6 +83,67 @@ RSpec.describe DiscourseDataExplorer::Query do
     end
   end
 
+  describe "#definition_previously_changed?" do
+    fab!(:query)
+
+    it "is true after a save that changes the SQL" do
+      query.update!(sql: "SELECT 2")
+
+      expect(query.definition_previously_changed?).to eq(true)
+    end
+
+    it "is false after a save that only hides the query" do
+      query.update!(hidden: true)
+
+      expect(query.definition_previously_changed?).to eq(false)
+    end
+  end
+
+  describe "#record_version!" do
+    fab!(:admin)
+
+    def recorded_versions(query)
+      query.versions.order(:version_number).pluck(:version_number, :sql, :user_id)
+    end
+
+    it "records the definition of a new query as its first version" do
+      query = Fabricate(:query, sql: "SELECT 1")
+
+      query.record_version!(user: admin)
+
+      expect(query.versions.sole).to have_attributes(
+        version_number: 1,
+        name: query.name,
+        description: query.description,
+        sql: "SELECT 1",
+        user: admin,
+      )
+    end
+
+    it "first records the earlier definition of a query that has no versions" do
+      query = Fabricate(:query, sql: "SELECT 1")
+      query.update!(sql: "SELECT 2")
+
+      query.record_version!(user: admin)
+
+      expect(recorded_versions(query)).to eq([[1, "SELECT 1", nil], [2, "SELECT 2", admin.id]])
+    end
+
+    it "keeps only the latest versions" do
+      query = Fabricate(:query, sql: "SELECT 1")
+      query.record_version!(user: admin)
+
+      stub_const(DiscourseDataExplorer::QueryVersion, :MAX_PER_QUERY, 2) do
+        [2, 3].each do |number|
+          query.update!(sql: "SELECT #{number}")
+          query.record_version!(user: admin)
+        end
+      end
+
+      expect(recorded_versions(query)).to eq([[2, "SELECT 2", admin.id], [3, "SELECT 3", admin.id]])
+    end
+  end
+
   describe ".unpersisted_defaults" do
     it "assigns and filters by the default tag" do
       defaults = DiscourseDataExplorer::Query.unpersisted_defaults(tag: "default")

@@ -38,6 +38,7 @@ module DiscourseAi
         # The alternative is to have per LLM timeouts but that would make it extra confusing for people
         # configuring. Let's try this simple solution first.
         TIMEOUT = 360
+        STREAM_DEADLINE = 30.minutes
 
         class << self
           def endpoint_for(llm_model)
@@ -182,6 +183,10 @@ module DiscourseAi
           )
         end
 
+        def incomplete_reason
+          nil
+        end
+
         def final_log_update(log)
           # for people that need to override
         end
@@ -285,12 +290,16 @@ module DiscourseAi
             return
           end
 
-          log.stop_reason = output_stop_reason&.to_s&.slice(0, 50).presence
           # Cancellation is a user action, not an incomplete completion.
-          return if cancelled || call_status != :success
+          return if cancelled
+
+          log.stop_reason = output_stop_reason&.to_s&.slice(0, 50).presence
+          return if call_status != :success
 
           log.completion_state =
-            if !@visible_output
+            if incomplete_reason && !output_limit_reached?
+              AiApiAuditLog::CompletionState::FAILED
+            elsif !@visible_output
               AiApiAuditLog::CompletionState::EMPTY
             elsif output_limit_reached?
               AiApiAuditLog::CompletionState::TRUNCATED
@@ -439,6 +448,10 @@ module DiscourseAi
           DiscourseAi::Completions::StructuredOutput.new(properties)
         end
 
+        def max_response_bytes
+          nil
+        end
+
         def perform_completion_request_with_retries(
           prompt:,
           dialect:,
@@ -514,8 +527,9 @@ module DiscourseAi
                 model_uri.port,
                 use_ssl: use_ssl?,
                 read_timeout: transport_timeout,
-                open_timeout: transport_timeout,
-                write_timeout: transport_timeout,
+                max_body_bytes: max_response_bytes,
+                total_timeout:
+                  cancel_manager ? cancel_manager.bound_timeout(STREAM_DEADLINE) : STREAM_DEADLINE,
               ) do |http|
                 if cancel_manager
                   cancel_manager_callback =

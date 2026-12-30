@@ -14,8 +14,10 @@ ug:
     about: ھەققىدە
     community: جامائەت
     preview: ئالدىن كۆزەت
+    tags: بەلگە
     author: يازغۇچى
     search: ئىزدە
+    search_placeholder: "ئىزدە…"
     replies:
       one: "%{count} جاۋاب"
       other: "%{count} جاۋاب"

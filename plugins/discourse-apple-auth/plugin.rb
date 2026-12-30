@@ -34,14 +34,14 @@ class AppleAuthenticator < ::Auth::ManagedAuthenticator
     Discourse
       .cache
       .fetch("sign-in-with-apple-jwks", expires_in: 1.day) do
-        connection = Faraday.new { |c| c.use Faraday::Response::RaiseError }
-        JSON.parse(
-          connection.get("https://appleid.apple.com/auth/keys").body,
-          symbolize_names: true,
-        )
+        response = FinalDestination::HTTP.get_response(URI("https://appleid.apple.com/auth/keys"))
+        unless (200..399).cover?(response.code.to_i)
+          raise FinalDestination::HTTPError.new("HTTP #{response.code}", status: response.code.to_i)
+        end
+        JSON.parse(response.body, symbolize_names: true)
       end
-  rescue Faraday::Error, JSON::ParserError => e
-    Rails.logger.error("Unable to fetch sign-in-with-apple-jwks #{e.class} #{e.message}")
+  rescue FinalDestination::HTTPError, JSON::ParserError, FinalDestination::RequestError => e
+    Rails.logger.error("Unable to fetch sign-in-with-apple-jwks #{e.class}")
     nil
   end
 

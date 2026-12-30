@@ -14,14 +14,24 @@ pt_BR:
     openid_connect_rp_initiated_logout: "Redireciona usuário(a) para end_session_endpoint após sair. Deve ser compatível com o provedor de identidade e incluso no documento de descoberta."
     openid_connect_rp_initiated_logout_redirect: "(opcional) a post_logout_redirect_uri que será passada para o ponto de extremidade de saída. Se informado, deve estar registrada com o provedor de identidade."
     openid_connect_rp_initiated_logout_include_client_id: "(Opcional) Anexe o client_id (parâmetro openid_connect_client_id) como um parâmetro de consulta ao endpoint de logout."
+    openid_connect_rp_initiated_logout_include_state: "(opcional) Anexar um parâmetro state gerado aleatoriamente ao endpoint de saída. Alguns provedores de identidade exigem a presença desse parâmetro, embora o Discourse não o valide no retorno."
     openid_connect_token_scope: "Os escopos enviados ao solicitar o ponto de extremidade de token. A especificação oficial não requer isso."
     openid_connect_error_redirects: "Se callback_error_reason contiver o primeiro parâmetro, o(a) usuário(a) será redirecionado(a) à URL no segundo parâmetro"
     openid_connect_allow_association_change: "Permite que usuários(as) desconectem e reconectem suas contas do Discourse no fornecedor do OpenID Connect"
     openid_connect_verbose_logging: "Registre informações detalhadas de autenticação do openid-connect em `/logs`. Mantenha desativado ao usar normalmente."
     openid_connect_authorize_parameters: "Parâmetros da URL que serão inclusos no redirecionamento a partir de /auth/oidc para o ponto de extremidade de autorização do IDP"
+    openid_connect_overrides_email: "Ao entrar, sempre substituir o e-mail do usuário pelo valor de openid-connect. Funciona igual à configuração {{setting:auth_overrides_email}}, mas é específico para entradas com OpenID Connect."
     openid_connect_claims: "Defina explicitamente as reivindicações de uso com provedores que não retornam dados de acordo com o escopo. (JSON)"
+    openid_connect_groups_claim: "O nome da claim na resposta userinfo ou no token de ID que contém os grupos do usuário como uma matriz de strings ou uma string separada por vírgulas. Para valores de string, espaços em branco ao redor e entradas vazias são ignorados. Use uma matriz se os nomes dos grupos contiverem vírgulas. Deixe em branco para desativar a sincronização de grupos."
+    openid_connect_user_field_mappings: "Mapear claims OIDC para campos de usuário do Discourse. Cada entrada associa o nome de uma claim OIDC ao ID numérico de um campo de usuário do Discourse."
     openid_connect_match_by_email: "Use o endereço de e-mail para corresponder as autenticações do OpenID Connect às contas de usuário(a) existentes no Discourse"
+    openid_connect_email_verified_claim_fallback: "Valor a ser usado para email_verified quando o provedor omitir a claim."
+    openid_connect_email_claim: "A claim que contém o endereço de e-mail do usuário. O padrão é email. Selecione apenas uma claim que contenha um endereço de e-mail verificado pelo seu provedor de identidade, pois ela pode vincular usuários a contas existentes."
     openid_connect_use_pkce: "Ative Proof Key for Code Exchange (PKCE) para a autenticação do OpenID Connect."
+    openid_connect_mtls_client_cert: "Certificado de cliente X.509 para autenticação de cliente mTLS com o provedor OIDC. Para ativar o mTLS, {{setting:openid_connect_mtls_client_key}} também precisa ser definido."
+    openid_connect_mtls_client_key: "Chave privada X.509 para o certificado de cliente mTLS. Para ativar o mTLS, {{setting:openid_connect_mtls_client_cert}} também precisa ser definido."
+    openid_connect_mtls_client_key_passcode: "Senha da chave privada mTLS (opcional)"
   login:
     omniauth_error:
       openid_connect_discovery_error: Não foi possível buscar configuração no provedor de identidade. Tente novamente.
+      openid_connect_mtls_error: Há um problema com a configuração do certificado de cliente mTLS. Entre em contato com um administrador.

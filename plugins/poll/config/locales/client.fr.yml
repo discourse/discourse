@@ -57,10 +57,19 @@ fr:
             one: "Choisissez <strong>%{count} option</strong>."
             other: "Choisissez <strong>%{count} options</strong>."
           between_min_and_max_options: "Choisissez entre <strong>%{min} et %{max} options</strong>."
+      vote_recorded: "Votre vote a été enregistré."
+      voted_choices:
+        title: "Vous avez voté pour :"
       cast-votes:
         title: "Distribuez vos votes"
         label: "Votez maintenant !"
+        update_title: "Mettre à jour votre vote"
+        update_label: "Mettre à jour le vote"
+      amend-vote:
+        title: "Modifier votre vote"
+        label: "Modifier le vote"
       keep-vote:
+        title: "Revenir sans modifier votre vote"
         label: "Retour"
       show-results:
         title: "Afficher les résultats du sondage"
@@ -126,6 +135,7 @@ fr:
       error_while_fetching_voters: "Nous sommes désolés, une erreur s'est produite lors de l'affichage des votants."
       error_while_exporting_results: "Nous sommes désolés, une erreur s'est produite lors de l'exportation des résultats du sondage."
       ui_builder:
+        edit: Modifier le sondage
         title: Créer un sondage
         insert: Insérer le sondage
         help:
@@ -163,6 +173,7 @@ fr:
           label: Autoriser l'ajout ou la suppression d'options après la publication du sondage.
         poll_title:
           label: Titre (facultatif)
+          placeholder: Titre du sondage
         poll_options:
           label: Réponses possibles (une réponse par ligne)
           add: Ajouter une option

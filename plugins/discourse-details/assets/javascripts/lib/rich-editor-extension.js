@@ -1,5 +1,24 @@
 import { i18n } from "discourse-i18n";
 
+function createDetailsNodeView({ pmModel: { DOMSerializer } }) {
+  return (node) => {
+    const { dom, contentDOM } = DOMSerializer.renderSpec(
+      document,
+      node.type.spec.toDOM(node)
+    );
+
+    return {
+      dom,
+      contentDOM,
+
+      // Toggling is local to the editor. Rebuilding the summary interrupts its transition.
+      ignoreMutation(mutation) {
+        return mutation.target === dom && mutation.attributeName === "open";
+      },
+    };
+  };
+}
+
 function createSummaryNodeView() {
   return (_node, view, getPos) => {
     const pos = getPos();
@@ -22,11 +41,11 @@ function createSummaryNodeView() {
 /** @type {RichEditorExtension} */
 const extension = {
   markdownFeatures: ["details"],
-  nodeViews: { summary: createSummaryNodeView },
+  nodeViews: { details: createDetailsNodeView, summary: createSummaryNodeView },
 
   nodeSpec: {
     details: {
-      attrs: { open: { default: true }, ai: { default: false } },
+      attrs: { ai: { default: false } },
       content: "summary block+",
       group: "block",
       selectable: true,
@@ -41,7 +60,7 @@ const extension = {
       toDOM: (node) => [
         "details",
         {
-          open: node.attrs.open || undefined,
+          open: true,
           class: node.attrs.ai ? "ai-quote" : undefined,
         },
         0,
@@ -106,25 +125,6 @@ const extension = {
         state.write(" ai");
       }
       state.write("]\n");
-    },
-  },
-  plugins: {
-    props: {
-      handleClickOn(view, pos, node, nodePos) {
-        // if the click position in the document is not the first within the summary node
-        if (pos > nodePos + 1 || node.type.name !== "summary") {
-          return false;
-        }
-
-        const details = view.state.doc.nodeAt(nodePos - 1);
-        view.dispatch(
-          view.state.tr.setNodeMarkup(nodePos - 1, null, {
-            ...details.attrs,
-            open: !details.attrs.open,
-          })
-        );
-        return true;
-      },
     },
   },
 };

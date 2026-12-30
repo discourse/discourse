@@ -181,6 +181,18 @@ RSpec.describe EmailLog do
     it "returns nothing if no emails match" do
       expect(EmailLog.addressed_to_user(user).count).to eq(0)
     end
+
+    it "matches cc addresses regardless of case" do
+      cc_user = Fabricate(:user, email: "case@example.org")
+      Fabricate(:email_log, cc_addresses: "Case@Example.ORG")
+      expect(EmailLog.addressed_to_user(cc_user).count).to eq(1)
+    end
+
+    it "does not treat a cc address that only contains the user's address as a substring as involved" do
+      Fabricate(:email_log, cc_addresses: "alice@jones.com")
+      user.user_emails.first.update!(email: "ice@jones.com")
+      expect(EmailLog.addressed_to_user(user).count).to eq(0)
+    end
   end
 
   describe "bounce_error_code fix before update" do

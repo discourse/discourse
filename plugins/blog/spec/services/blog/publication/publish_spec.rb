@@ -199,7 +199,7 @@ RSpec.describe Blog::Publication::Publish do
       context "when the discussion cannot be created" do
         before do
           approve_blog_revision(publication, revision, acting_user)
-          SiteSetting.min_first_post_length = 100
+          SiteSetting.max_post_length = 10
         end
 
         it "rolls the release back" do

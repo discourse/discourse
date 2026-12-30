@@ -31,3 +31,9 @@ fr:
       recalculate_scores_remaining: "Vous avez atteint le nombre maximal de recalculs de scores. Veuillez patienter %{time_left} avant de réessayer."
   errors:
     leaderboard_positions_not_ready: "Nous générons votre classement. Réessayez dans quelques minutes."
+  discourse_gamification:
+    discourse_workflows:
+      gamification_score:
+        invalid_points: "Les points doivent être un nombre entier non nul, valeur reçue : %{points}"
+        invalid_date: "Date non valide : %{date}"
+        invalid_category: "Catégorie introuvable : %{category_id}"

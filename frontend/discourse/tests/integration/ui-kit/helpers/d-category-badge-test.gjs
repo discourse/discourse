@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
+import { i18n } from "discourse-i18n";
 
 module("Integration | ui-kit | Helper | dCategoryBadge", function (hooks) {
   setupRenderingTest(hooks);
@@ -25,6 +26,47 @@ module("Integration | ui-kit | Helper | dCategoryBadge", function (hooks) {
         `a.badge-category__wrapper[href="/c/${category.slug}/${category.id}"]`
       )
       .exists();
+  });
+
+  // The renderer has always supported these; the helper simply did not pass them through, so a
+  // ui-kit consumer could not build the badge core's own category row builds.
+  test("options.topicCount", async function (assert) {
+    const category = Category.findById(1);
+
+    await render(
+      <template>{{dCategoryBadge category topicCount=128}}</template>
+    );
+
+    assert
+      .dom(".topic-count")
+      .hasText("× 128")
+      .hasAttribute(
+        "aria-label",
+        i18n("category_row.topic_count", { count: 128 }),
+        "the count names itself rather than reading as a bare number"
+      );
+  });
+
+  test("options.hasSubcategories", async function (assert) {
+    const category = Category.findById(1);
+
+    await render(
+      <template>{{dCategoryBadge category hasSubcategories=true}}</template>
+    );
+
+    assert
+      .dom(".plus-subcategories")
+      .hasText(i18n("category_row.subcategories"));
+  });
+
+  test("options.readOnly", async function (assert) {
+    const category = Category.findById(1);
+
+    await render(
+      <template>{{dCategoryBadge category readOnly=true}}</template>
+    );
+
+    assert.dom(".read-only").hasText(i18n("category_row.read_only"));
   });
 
   test("options.ancestors", async function (assert) {

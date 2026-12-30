@@ -189,7 +189,6 @@ it:
       notification_title_channel: "messaggio in %{channel_name}"
     personal_chat: "chat personale"
     onebox:
-      inline_to_message: "Messaggio n.%{message_id} per %{username} – n.%{chat_channel}"
       inline_to_channel: "Chat n. %{chat_channel}"
       inline_to_topic_channel: "Chat per l'argomento %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"
@@ -261,17 +260,12 @@ it:
         chat_channel_2: "[%{site_name}] Nuovi messaggi in %{channel_1} e %{channel_2}"
         chat_channel_and_dm: "[%{site_name}] Nuovi messaggi in %{channel} e da %{name}"
       unsubscribe: "Questo riepilogo della chat viene inviato da %{site_link} quando non ci sei. Modifica %{email_preferences_link} o %{unsubscribe_link} per annullare l'iscrizione."
-      unsubscribe_no_link: "Questo riepilogo della chat viene inviato da %{site_link} quando non ci sei. Modifica %{email_preferences_link}."
       view_messages:
         one: "Visualizza messaggio"
         other: "Visualizza %{count} messaggi"
       view_more:
         one: "Visualizza %{count} altro messaggio"
         other: "Visualizza altri %{count} messaggi"
-  unsubscribe:
-    chat_summary:
-      never: Mai
-      when_away: Solo quando non sono collegato
   category:
     cannot_delete:
       has_chat_channels: "Impossibile eliminare questa categoria perché ha canali di chat."

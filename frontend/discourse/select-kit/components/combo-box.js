@@ -16,6 +16,7 @@ import {
   autoFilterable: "autoFilterable",
   clearable: false,
   headerComponent: ComboBoxHeader,
+  headerAriaLabel: null,
   shouldDisplayIcon: false,
 })
 export default class ComboBox extends SingleSelectComponent {

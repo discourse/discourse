@@ -27,9 +27,11 @@ module DiscourseAi
 
         # define_method must be used (instead of add_to_class) to make sure
         # that method still works when plugin is disabled too
-        TopicView.alias_method(:categories_old, :categories)
-        TopicView.define_method(:categories) do
-          @categories ||= [*categories_old, *related_topics&.categories].flatten.uniq.compact
+        plugin.reloadable_patch do
+          TopicView.alias_method(:categories_old, :categories)
+          TopicView.define_method(:categories) do
+            @categories ||= [*categories_old, *related_topics&.categories].flatten.uniq.compact
+          end
         end
 
         %i[topic_view TopicViewPosts].each do |serializer|

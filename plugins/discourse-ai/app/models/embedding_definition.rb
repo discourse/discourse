@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class EmbeddingDefinition < ActiveRecord::Base
+  SEEDED_API_KEY_MODIFIER = :ai_seeded_embedding_api_key
   CLOUDFLARE = "cloudflare"
   HUGGING_FACE = "hugging_face"
   OPEN_AI = "open_ai"
@@ -245,8 +246,8 @@ class EmbeddingDefinition < ActiveRecord::Base
 
   def api_key
     if seeded?
-      env_key = "DISCOURSE_AI_SEEDED_EMBEDDING_API_KEY"
-      ENV[env_key] || self[:api_key]
+      ENV["DISCOURSE_AI_SEEDED_EMBEDDING_API_KEY"] ||
+        DiscoursePluginRegistry.apply_modifier(SEEDED_API_KEY_MODIFIER, self[:api_key], self)
     elsif ai_secret.present?
       ai_secret.secret
     else

@@ -80,7 +80,3 @@ ro:
   user_notifications:
     chat_summary:
       your_chat_settings: "preferințe discuții email"
-  unsubscribe:
-    chat_summary:
-      select_title: "Setează ca rezumatul discuțiilor să se trimită prin email către:"
-      never: Niciodată

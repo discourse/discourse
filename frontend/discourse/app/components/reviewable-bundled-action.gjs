@@ -16,7 +16,9 @@ export default class ReviewableBundledAction extends Component {
   }
 
   get bundleActions() {
-    return this.args.bundle.actions.map((bundledAction) => {
+    // Presentation can differ, but selection must resolve to the original action.
+    const { actions, dropdownActions } = this.args.bundle;
+    return (dropdownActions ?? actions).map((bundledAction) => {
       const effect = penaltyEffectDescription(
         bundledAction,
         this.args.authorPenalties

@@ -6,24 +6,38 @@ import { action, get } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminFormRow from "discourse/admin/components/admin-form-row";
+import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
+import ApiKeyIpSummary from "discourse/admin/components/api-key-ip-summary";
 import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
+import {
+  allowedIpsFor,
+  ipAccess,
+  ipFormData,
+} from "discourse/admin/lib/api-key-ips";
 import {
   formatApiKeyExpiry,
   handleApiKeyError,
 } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
+import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { deepEqual } from "discourse/lib/object";
 import DButton from "discourse/ui-kit/d-button";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasApiKeysShow extends Component {
+  @service dialog;
   @service modal;
   @service router;
+  @service toasts;
 
   @tracked editingDescription = false;
+  @tracked ipForm = null;
+  @tracked savingIpAccess = false;
+
   newDescription = "";
 
   @action
@@ -80,6 +94,69 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   @action
   setNewDescription(event) {
     this.newDescription = event.currentTarget.value;
+  }
+
+  @action
+  editIpAccess() {
+    const key = this.args.apiKey;
+    this.ipForm = ipFormData(key.allowed_ips, key.allowed_ips_invalid);
+  }
+
+  @action
+  cancelIpEdit() {
+    this.ipForm = null;
+  }
+
+  @action
+  isIpAccessUnchanged(data) {
+    return (
+      data.ipMode === this.ipForm.ipMode &&
+      deepEqual(allowedIpsFor(data), allowedIpsFor(this.ipForm))
+    );
+  }
+
+  @action
+  async saveIpAccess(data) {
+    if (this.savingIpAccess || this.isIpAccessUnchanged(data)) {
+      return;
+    }
+
+    const key = this.args.apiKey;
+    const allowedIps = [...allowedIpsFor(data)];
+    const access = ipAccess(data, key.default_allowed_ips);
+    const previous = key.allowed_ips_invalid
+      ? "blocked"
+      : ipAccess(this.ipForm, key.default_allowed_ips);
+    let confirmation;
+    if (access === "blocked" || (access === "any" && previous !== "any")) {
+      confirmation = access;
+    } else if (data.ipMode === "site" && this.ipForm.ipAddresses.length) {
+      confirmation = "site";
+    }
+    this.savingIpAccess = true;
+    try {
+      if (confirmation) {
+        const confirmed = await this.dialog.confirm({
+          message: i18n(`admin.api.ip.confirm_${confirmation}`),
+          confirmButtonLabel: `admin.api.ip.save_${confirmation}`,
+          confirmButtonClass: "btn-danger",
+        });
+        if (!confirmed) {
+          return;
+        }
+      }
+
+      await key.save({ allowed_ips: allowedIps });
+      this.cancelIpEdit();
+      this.toasts.success({
+        duration: "short",
+        data: { message: i18n("admin.api.ip.saved") },
+      });
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.savingIpAccess = false;
+    }
   }
 
   <template>
@@ -162,6 +239,57 @@ export default class AdminConfigAreasApiKeysShow extends Component {
         {{formatApiKeyExpiry @apiKey.expires_at}}
         {{#if @apiKey.expired}}
           ({{i18n "admin.api.expired"}})
+        {{/if}}
+      </AdminFormRow>
+
+      <AdminFormRow
+        class="api-key-show__allowed-ips-row"
+        @label="admin.api.ip.title"
+      >
+        {{#if this.ipForm}}
+          <Form
+            class="api-key-show__ip-form"
+            @commitOnSubmit={{false}}
+            @data={{this.ipForm}}
+            @onSubmit={{this.saveIpAccess}}
+            as |form data|
+          >
+            <ApiKeyIpFields
+              @data={{data}}
+              @defaultInvalid={{@apiKey.default_allowed_ips_invalid}}
+              @defaults={{@apiKey.default_allowed_ips}}
+              @disabled={{this.savingIpAccess}}
+              @editing={{true}}
+              @form={{form}}
+              @invalid={{@apiKey.allowed_ips_invalid}}
+            />
+            <form.Actions>
+              <form.Submit
+                @disabled={{this.isIpAccessUnchanged data}}
+                @label="admin.api_keys.save"
+              />
+              <form.Button
+                class="btn-default"
+                @action={{this.cancelIpEdit}}
+                @disabled={{this.savingIpAccess}}
+                @label="admin.api_keys.cancel"
+              />
+            </form.Actions>
+          </Form>
+        {{else}}
+          <div class="api-key-show__ip-access">
+            <ApiKeyIpSummary
+              @defaultInvalid={{@apiKey.default_allowed_ips_invalid}}
+              @defaults={{@apiKey.default_allowed_ips}}
+              @entries={{@apiKey.allowed_ips}}
+              @invalid={{@apiKey.allowed_ips_invalid}}
+            />
+            <DButton
+              class="btn-default"
+              @action={{this.editIpAccess}}
+              @label="admin.api_keys.edit"
+            />
+          </div>
         {{/if}}
       </AdminFormRow>
 

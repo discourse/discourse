@@ -4,7 +4,7 @@ module LocalizationAttributesReplacer
   def self.localize_category(category, locale)
     if loc = get_localization(category, locale)
       category.name = loc.name if loc.name.present?
-      localized_description = loc.description_first_paragraph
+      localized_description = loc.description_html(full: category.description_mode_simple?)
       category.description = localized_description if localized_description.present?
     end
   end

@@ -31,3 +31,9 @@ ru:
       recalculate_scores_remaining: "Вы пересчитали баллы максимальное количество раз. Повторить попытку можно будет через %{time_left}."
   errors:
     leaderboard_positions_not_ready: "Мы создаем вашу таблицу лидеров. Повторите попытку через несколько минут."
+  discourse_gamification:
+    discourse_workflows:
+      gamification_score:
+        invalid_points: "Количество очков должно быть ненулевым целым числом, получено: %{points}"
+        invalid_date: "Недопустимая дата: %{date}"
+        invalid_category: "Категория не найдена: %{category_id}"

@@ -656,6 +656,10 @@ ug:
         options:
           frequent: "دائىم ئىشلىتىلىدىغان پاراڭلىشىش ئىنكاسى"
           custom: "ئىختىيارى ئىنكاس"
+      command_center:
+        group: "سۆھبەت"
+        new_message: "يېڭى سۆھبەت ئۇچۇرى"
+        chat_with_group: "%{group} بىلەن سۆھبەت"
     notifications:
       chat_invitation: "سۆھبەت قانىلىغا تەكلىپ قىلىندىڭىز"
       chat_invitation_html: "<span>%{username}</span> <span>سىزنى سۆھبەت قانىلىغا تەكلىپ قىلدى</span>"

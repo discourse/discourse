@@ -23,7 +23,7 @@ RSpec.describe DiscourseAi::Mcp::OAuthClientRegistration do
   end
 
   describe ".register!" do
-    it "sends client metadata and stores the returned client_id" do
+    it "sends client metadata and returns the registered client_id without mutating the server" do
       stub_request(:post, registration_endpoint).to_return(
         status: 201,
         body: { client_id: "dynamic-client-id-123" }.to_json,
@@ -35,7 +35,7 @@ RSpec.describe DiscourseAi::Mcp::OAuthClientRegistration do
       result = described_class.register!(server: ai_mcp_server, discovery: discovery)
 
       expect(result["client_id"]).to eq("dynamic-client-id-123")
-      expect(ai_mcp_server.reload.oauth_client_id).to eq("dynamic-client-id-123")
+      expect(ai_mcp_server.reload.oauth_client_id).to be_nil
 
       expect(
         a_request(:post, registration_endpoint).with do |request|
@@ -47,7 +47,7 @@ RSpec.describe DiscourseAi::Mcp::OAuthClientRegistration do
       ).to have_been_made.once
     end
 
-    it "stores a dynamically issued client_secret" do
+    it "returns a dynamically issued client_secret without mutating the server" do
       stub_request(:post, registration_endpoint).to_return(
         status: 201,
         body: { client_id: "dynamic-client-id", client_secret: "dynamic-secret-value" }.to_json,
@@ -56,11 +56,13 @@ RSpec.describe DiscourseAi::Mcp::OAuthClientRegistration do
         },
       )
 
-      described_class.register!(server: ai_mcp_server, discovery: discovery)
+      result = described_class.register!(server: ai_mcp_server, discovery: discovery)
 
+      expect(result["client_id"]).to eq("dynamic-client-id")
+      expect(result["client_secret"]).to eq("dynamic-secret-value")
       ai_mcp_server.reload
-      expect(ai_mcp_server.oauth_client_id).to eq("dynamic-client-id")
-      expect(ai_mcp_server.oauth_client_secret_value).to eq("dynamic-secret-value")
+      expect(ai_mcp_server.oauth_client_id).to be_nil
+      expect(ai_mcp_server.oauth_client_secret_value).to be_nil
     end
 
     it "includes scope when configured on the server" do

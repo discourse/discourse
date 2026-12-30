@@ -11,6 +11,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
 import DMenus from "discourse/float-kit/components/d-menus";
+import getURL, { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -59,7 +60,7 @@ function allLinks(editor) {
 
 function stubUnindexedTopics(count = 0, topics = []) {
   const requests = [];
-  pretender.post("/documentation/indexes/1/unindexed_topics", (request) => {
+  pretender.post(getURL("/documentation/indexes/1/unindexed_topics"), (request) => {
     requests.push(JSON.parse(request.requestBody));
     return response({
       topics,
@@ -155,6 +156,40 @@ module(
       assert.dom(button).hasAttribute("aria-label", "Expand Setup");
       assert.dom(button).hasAttribute("aria-expanded", "false");
       assert.dom(body).hasAttribute("aria-hidden", "true");
+    });
+
+    test("names a subsection destination with its parent when moving a selection", async function (assert) {
+      const editor = await renderEditor([
+        {
+          text: "Guides",
+          items: [
+            {
+              type: "section",
+              text: "Setup",
+              links: [
+                { text: "Install", href: "/install" },
+                { text: "Configure", href: "/configure" },
+              ],
+            },
+          ],
+        },
+        { text: "Spare", links: [] },
+      ]);
+      const show = sinon.stub(this.owner.lookup("service:modal"), "show");
+      editor.toggleBatchMode();
+      await settled();
+      await click('input[type=checkbox][aria-label="Select link Install"]');
+      editor.moveSelection();
+
+      const labels = show.lastCall.args[1].model.destinations.map(
+        (destination) => destination.label
+      );
+      assert.true(
+        labels.includes("Guides / Setup"),
+        `the subsection is named with its parent (got ${labels.join(", ")})`
+      );
+      assert.false(labels.includes("Setup"), "not by its own name alone");
+      assert.true(labels.includes("Spare"), "a top-level section keeps its name");
     });
 
     test("keeps automatic sections at the root and still accepts link moves into them", async function (assert) {
@@ -552,6 +587,40 @@ module(
         0,
         "two unfinished rows are not duplicates of each other"
       );
+    });
+
+    test("the forum prefix only affects duplicate detection for topic URLs", async function (assert) {
+      setPrefix("/forum");
+      pretender.get("/forum/session/csrf", () =>
+        response({ csrf: "test-csrf-token" })
+      );
+      stubUnindexedTopics();
+
+      const editor = await renderEditor([
+        {
+          text: "One",
+          links: [
+            { text: "A", href: "/t/same/1" },
+            { text: "External dashboard", href: "/t/tools/dashboard" },
+          ],
+        },
+        {
+          text: "Two",
+          links: [
+            { text: "B", href: "/forum/t/same/1" },
+            { text: "Forum dashboard", href: "/forum/t/tools/dashboard" },
+          ],
+        },
+      ]);
+
+      assert.deepEqual(
+        [...editor.duplicateHrefs],
+        ["/forum/t/same/1"],
+        "only the topic links share a destination"
+      );
+      assert
+        .dom(".doc-category-index-editor__duplicate-icon")
+        .exists({ count: 2 }, "both topic links display a warning");
     });
 
     test("duplicate section titles are matched case insensitively", async function (assert) {

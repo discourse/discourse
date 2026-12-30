@@ -19,17 +19,13 @@ module Jobs
       #   make us think they are already up to date and we would skip sending the
       #   new-features notification.
       new_features_from_feed = DiscourseUpdates.new_features
-      new_features_with_permanent_uc = find_new_features
-      prev_most_recent =
-        if new_features_from_feed.present?
-          new_features_with_permanent_uc&.first&.symbolize_keys || nil
-        else
-          nil
-        end
-      if prev_most_recent
-        admin_ids.each do |admin_id|
-          if DiscourseUpdates.get_last_viewed_feature_date(admin_id).blank?
-            DiscourseUpdates.bump_last_viewed_feature_date(admin_id, prev_most_recent[:created_at])
+      if new_features_from_feed.present?
+        prev_most_recent_at = latest_notify_at(notifiable_feature_dates)
+        if prev_most_recent_at
+          admin_ids.each do |admin_id|
+            if DiscourseUpdates.get_last_viewed_feature_date(admin_id).blank?
+              DiscourseUpdates.bump_last_viewed_feature_date(admin_id, prev_most_recent_at)
+            end
           end
         end
       end
@@ -45,56 +41,52 @@ module Jobs
 
       # After the download is saved:
       #
-      # - If an admin has no stored "last looked" time, or it is older than the
-      #   newest item (Meta list plus permanent upcoming changes), send the
-      #   new-features notification and update their stored time to that newest
-      #   item. Compare using whole seconds so Redis round-trip (.to_s then parse)
-      #   does not look older than in-memory DB timestamps within the same second.
-      new_features_with_permanent_uc = find_new_features
-      new_most_recent = new_features_with_permanent_uc&.first&.symbolize_keys
-      if new_most_recent
-        most_recent_created_at = new_most_recent[:created_at]
-        most_recent_feature_date =
-          (
-            if most_recent_created_at.is_a?(String)
-              Time.zone.parse(most_recent_created_at)
-            else
-              most_recent_created_at
-            end
-          )
+      # - Notify an admin when an entry is newer than their stored "last
+      #   notified" time and they haven't already seen it on the What's New page,
+      #   for example as a Beta change that has since become Permanent.
+      # - Then move their stored time up to the newest entry.
+      dates = notifiable_feature_dates
+      most_recent_at = latest_notify_at(dates)
+      return if most_recent_at.nil?
 
-        # On brand new sites (< 1h old), seed every admin's last viewed date to
-        # the newest item so they don't get a back-catalog notification covering
-        # features that pre-date the site. Genuinely new features arriving later
-        # will still notify normally.
-        if Migration::Helpers.new_site? && !Rails.env.development?
-          admin_ids.each do |admin_id|
-            DiscourseUpdates.bump_last_viewed_feature_date(admin_id, most_recent_created_at)
-          end
-          return
+      # On brand new sites (< 1h old), seed every admin's last viewed date to
+      # the newest item so they don't get a back-catalog notification covering
+      # features that pre-date the site. Genuinely new features arriving later
+      # will still notify normally.
+      if Migration::Helpers.new_site? && !Rails.env.development?
+        admin_ids.each do |admin_id|
+          DiscourseUpdates.bump_last_viewed_feature_date(admin_id, most_recent_at)
+        end
+        return
+      end
+
+      admin_ids.each do |admin_id|
+        if DiscourseUpdates.unseen_notifiable_feature?(admin_id, dates)
+          Notification.consolidate_or_create!(
+            user_id: admin_id,
+            notification_type: Notification.types[:new_features],
+            data: {
+            },
+          )
         end
 
-        admin_ids.each do |admin_id|
-          admin_last_viewed_feature_date = DiscourseUpdates.get_last_viewed_feature_date(admin_id)
-          if admin_last_viewed_feature_date.blank? ||
-               admin_last_viewed_feature_date.to_i < most_recent_feature_date.to_i
-            Notification.consolidate_or_create!(
-              user_id: admin_id,
-              notification_type: Notification.types[:new_features],
-              data: {
-              },
-            )
-            DiscourseUpdates.bump_last_viewed_feature_date(admin_id, most_recent_created_at)
-          end
+        last_viewed = DiscourseUpdates.get_last_viewed_feature_date(admin_id)
+        if last_viewed.nil? || last_viewed.to_i < most_recent_at.to_i
+          DiscourseUpdates.bump_last_viewed_feature_date(admin_id, most_recent_at)
         end
       end
     end
 
-    def find_new_features
-      new_features = DiscourseUpdates.new_features
-      DiscourseUpdates.merge_new_features_with_upcoming_changes(
-        new_features&.map { |item| item.symbolize_keys } || [],
+    private
+
+    def notifiable_feature_dates
+      DiscourseUpdates.notifiable_feature_dates(
+        DiscourseUpdates.new_features&.map { |item| item.symbolize_keys } || [],
       )
+    end
+
+    def latest_notify_at(dates)
+      dates.map { |date| date[:notify_at] }.max
     end
   end
 end

@@ -23,7 +23,6 @@ export default class GoogleSearch extends Component {
       ...attributes
     >
       <PluginOutlet
-        @defaultGlimmer={{true}}
         @name="google-search"
         @outletArgs={{lazyHash searchTerm=@searchTerm siteUrl=this.siteUrl}}
       >

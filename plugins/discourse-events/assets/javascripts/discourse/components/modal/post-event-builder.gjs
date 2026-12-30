@@ -18,6 +18,9 @@ import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-s
 import DDateInput from "discourse/ui-kit/d-date-input";
 import DDateTimeInput from "discourse/ui-kit/d-date-time-input";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import { MAX_HOSTS, MAX_REMINDERS } from "../../lib/constants.js";
 import { recurrenceContext } from "../../lib/event-recurrence.js";
@@ -73,10 +76,7 @@ export default class PostEventBuilder extends Component {
   }
 
   get recurrenceUntil() {
-    return (
-      this.event.recurrenceUntil &&
-      moment(this.event.recurrenceUntil).tz(this.event.timezone || "UTC")
-    );
+    return eventDateInTimezone(this.event.recurrenceUntil, this.event.timezone);
   }
 
   get event() {
@@ -147,6 +147,7 @@ export default class PostEventBuilder extends Component {
       endsAt: this.endsAt,
       recurrence: this.event.recurrence,
       recurrenceUntil: this.event.recurrenceUntil,
+      timezone: this.event.timezone,
     });
   }
 
@@ -354,7 +355,7 @@ export default class PostEventBuilder extends Component {
   @action
   handleTimezoneChange(value, { set }) {
     set("timezone", value);
-    // setNewTimezone re-anchors startsAt/endsAt in the new zone.
+    // setNewTimezone re-anchors the dates in the new zone.
     this.setNewTimezone(value);
   }
 
@@ -572,24 +573,32 @@ export default class PostEventBuilder extends Component {
     if (!until) {
       this.event.recurrenceUntil = null;
     } else {
-      this.event.recurrenceUntil = moment(until).endOf("day").toDate();
+      // The picked day is read back in the event's timezone.
+      this.event.recurrenceUntil = eventDateInTimezone(
+        until.format("YYYY-MM-DD"),
+        this.event.timezone
+      )
+        .endOf("day")
+        .toDate();
     }
   }
 
   @action
   setNewTimezone(newTz) {
+    const until = this.recurrenceUntil;
+    // Without a timezone the event is read as UTC.
+    const tz = newTz || "UTC";
     this.event.timezone = newTz;
     this.event.startsAt = moment.tz(
       this.startsAt.format("YYYY-MM-DDTHH:mm"),
-      newTz
+      tz
     );
     this.event.endsAt = this.endsAt
-      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), newTz)
+      ? moment.tz(this.endsAt.format("YYYY-MM-DDTHH:mm"), tz)
       : null;
-    this.startsAt = moment(this.event.startsAt).tz(newTz);
-    this.endsAt = this.event.endsAt
-      ? moment(this.event.endsAt).tz(newTz)
-      : null;
+    this.startsAt = moment(this.event.startsAt).tz(tz);
+    this.endsAt = this.event.endsAt ? moment(this.event.endsAt).tz(tz) : null;
+    this.setRecurrenceUntil(until);
   }
 
   @action
@@ -602,7 +611,7 @@ export default class PostEventBuilder extends Component {
       });
 
       if (confirmResult) {
-        const result = await this.args.model.onDelete();
+        const result = await this.args.model.onDelete(this.event);
         if (result) {
           this.args.closeModal();
         }
@@ -780,7 +789,6 @@ export default class PostEventBuilder extends Component {
               as |form|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="post-event-builder-form"
                 @outletArgs={{lazyHash event=@model.event form=form}}
               >
@@ -1082,12 +1090,32 @@ export default class PostEventBuilder extends Component {
                       as |field|
                     >
                       <field.Control>
-                        <GroupSelector
-                          @groupFinder={{this.groupFinder}}
-                          @groupNames={{field.value}}
-                          @onChangeCallback={{this.handleInviteesChange}}
-                          @placeholderKey="topic.invite_private.group_name"
-                        />
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        {{#if this.siteSettings.enable_new_select_controls}}
+                          <DSelectGroup
+                            @automatic={{false}}
+                            @describedBy={{field.describedBy}}
+                            @emit="names"
+                            @id={{field.id}}
+                            @multiple={{true}}
+                            @onChange={{fn this.handleInviteesChange null}}
+                            @texts={{hash
+                              ariaLabel=field.title
+                              placeholder=(i18n
+                                "topic.invite_private.group_name"
+                              )
+                            }}
+                            @value={{field.value}}
+                          />
+                        {{else}}
+                          {{! TODO (select-kit-replacement-cleanup) }}
+                          <GroupSelector
+                            @groupFinder={{this.groupFinder}}
+                            @groupNames={{field.value}}
+                            @onChangeCallback={{this.handleInviteesChange}}
+                            @placeholderKey="topic.invite_private.group_name"
+                          />
+                        {{/if}}
                       </field.Control>
                     </form.Field>
                   {{/if}}
@@ -1107,11 +1135,27 @@ export default class PostEventBuilder extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <UserChooser
-                      @onChange={{field.set}}
-                      @options={{hash maximum=MAX_HOSTS}}
-                      @value={{field.value}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectUser
+                        @describedBy={{field.describedBy}}
+                        @disabled={{field.disabled}}
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @maximum={{MAX_HOSTS}}
+                        @multiple={{true}}
+                        @onChange={{field.set}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      <UserChooser
+                        @onChange={{field.set}}
+                        @options={{hash maximum=MAX_HOSTS}}
+                        @value={{field.value}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 
@@ -1127,11 +1171,25 @@ export default class PostEventBuilder extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <TimezoneInput
-                      @none="discourse_post_event.builder_modal.timezone.remove_timezone"
-                      @onChange={{field.set}}
-                      @value={{field.value}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectTimezone
+                        @clearMode="button"
+                        @describedBy={{field.describedBy}}
+                        @id={{field.id}}
+                        @identifier="post-event-timezone"
+                        @invalid={{if field.error true false}}
+                        @onChange={{field.set}}
+                        @showCurrentTime={{false}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      <TimezoneInput
+                        @none="discourse_post_event.builder_modal.timezone.remove_timezone"
+                        @onChange={{field.set}}
+                        @value={{field.value}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
 
@@ -1183,13 +1241,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderTypes as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderTypes}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <collection.Field
@@ -1226,13 +1282,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderUnits as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderUnits}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <div class="reminder-period">
@@ -1275,13 +1329,16 @@ export default class PostEventBuilder extends Component {
                   @type="select"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.availableRecurrences as |rec|}}
-                      <select.Option
-                        @value={{rec.id}}
-                      >{{rec.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @nonePlaceholder={{if
+                      this.siteSettings.enable_new_select_controls
+                      (i18n
+                        "discourse_post_event.builder_modal.recurrence.none"
+                      )
+                    }}
+                    @options={{this.availableRecurrences}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if @model.event.recurrence}}
@@ -1295,7 +1352,6 @@ export default class PostEventBuilder extends Component {
                     <DDateInput
                       @date={{this.recurrenceUntil}}
                       @onChange={{this.setRecurrenceUntil}}
-                      @timezone={{@model.event.timezone}}
                     />
                   </form.Container>
                 {{/if}}
@@ -1321,7 +1377,6 @@ export default class PostEventBuilder extends Component {
 
                 {{#if this.allowedCustomFields.length}}
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="discourse-post-event-builder-custom-fields"
                     @outletArgs={{lazyHash event=@model.event form=form}}
                   >

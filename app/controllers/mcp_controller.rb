@@ -39,7 +39,7 @@ class McpController < ApplicationController
 
     payload = JSON.parse(raw_payload)
     if deferred_tool_call?(payload, request_context)
-      hijack { render_mcp_response(payload) }
+      hijack(user_id: request_context.user_id) { render_mcp_response(payload) }
     else
       render_mcp_response(payload, request_context:)
     end

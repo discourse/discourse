@@ -20,7 +20,7 @@ acceptance("Solved Bulk Removal Confirmation", function (needs) {
         name: "Solved",
         slug: "solved",
         permission: 1,
-        custom_fields: { enable_accepted_answers: "true" },
+        enable_accepted_answers: true,
       },
       { id: 200, name: "Unsolved", slug: "unsolved", permission: 1 },
       {
@@ -28,7 +28,7 @@ acceptance("Solved Bulk Removal Confirmation", function (needs) {
         name: "Also solved",
         slug: "also-solved",
         permission: 1,
-        custom_fields: { enable_accepted_answers: "true" },
+        enable_accepted_answers: true,
       },
     ],
   });

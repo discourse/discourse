@@ -62,19 +62,8 @@ describe "Admin Dashboard Configure menu" do
       )
     end
 
-    it "reorders sections via the arrow buttons on mobile", mobile: true do
-      SiteSetting.enable_new_reordering_controls = false
-      dashboard.visit
-
-      dashboard.open_configure_menu.move_section_up("reports")
-
-      # reorder applies immediately, without closing the menu
-      expect(dashboard).to have_first_section("reports")
-      expect(dashboard.section_ids_in_order.first(2)).to eq(%w[reports highlights])
-    end
-
-    # TODO (ui-kit-reorderable-list-cleanup) fold these over the examples above
-    # once the change ships and the arrow buttons are gone.
+    # TODO (ui-kit-reorderable-list-cleanup) drop the context once the setting
+    # is removed.
     context "when enable_new_reordering_controls is enabled" do
       before { SiteSetting.enable_new_reordering_controls = true }
 

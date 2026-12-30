@@ -9,8 +9,13 @@ es:
     user_notes:
       title: "Notas de usuario"
       attach: "Añadir nota de usuario"
+      attach_note_description: "añadir una nota sobre este usuario que solo el personal puede ver"
       remove: "Eliminar nota de usuario"
       show: "Notas de usuario (%{count})"
+      title_for_user: "Notas de usuario de %{username}"
+      show_for_user:
+        one: "%{count} nota de usuario de %{username}"
+        other: "%{count} notas de usuario de %{username}"
       delete_confirm: "¿Seguro que quieres eliminar este nota del usuario?"
       show_post: "Mostrar publicación"
       show_flag: "Mostrar denuncia"

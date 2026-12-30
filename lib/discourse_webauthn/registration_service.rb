@@ -5,6 +5,8 @@ require "stringio"
 
 module DiscourseWebauthn
   class RegistrationService < BaseValidationService
+    MAX_ATTESTATION_SIZE = 4.kilobytes
+
     ##
     # See https://w3c.github.io/webauthn/#sctn-registering-a-new-credential for
     # the registration steps followed here. Memoized methods are called in their
@@ -122,13 +124,18 @@ module DiscourseWebauthn
            CBOR::TypeError,
            CBOR::MalformedFormatError,
            CBOR::StackError,
-           COSE::MalformedKeyError
+           COSE::MalformedKeyError,
+           COSE::UnknownKeyType
       raise MalformedAttestationError, I18n.t("webauthn.validation.malformed_attestation_error")
     end
 
     private
 
     def attestation
+      if @params[:attestation].bytesize > MAX_ATTESTATION_SIZE
+        raise MalformedAttestationError, I18n.t("webauthn.validation.malformed_attestation_error")
+      end
+
       @attestation ||= CBOR.decode(Base64.decode64(@params[:attestation]))
     end
 

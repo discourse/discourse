@@ -261,4 +261,49 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
       "uses lowest token tier when second token only matches keywords"
     );
   });
+
+  test("folds diacritics and accents while preserving highlight ranges on the original text", function (assert) {
+    const settingsMatch = fuzzyMatch("parametres", "Paramètres généraux");
+    assert.notStrictEqual(
+      settingsMatch,
+      null,
+      "matches unaccented query against Paramètres"
+    );
+    assert.deepEqual(
+      highlightSegments("Paramètres généraux", settingsMatch.ranges),
+      [
+        { text: "Paramètres", match: true },
+        { text: " généraux", match: false },
+      ],
+      "preserves UTF-16 highlight offsets across accented characters"
+    );
+
+    const combining = "Cafe\u0301";
+    const combiningMatch = fuzzyMatch("cafe", combining);
+    assert.notStrictEqual(
+      combiningMatch,
+      null,
+      "matches unaccented query against decomposed NFD string"
+    );
+    assert.deepEqual(
+      highlightSegments(combining, combiningMatch.ranges),
+      [{ text: combining, match: true }],
+      "keeps trailing combining accent attached in highlighted segment"
+    );
+
+    assert.strictEqual(
+      fuzzyMatch("café", "Cafe\u0301").score,
+      fuzzyMatch("café", "Café").score,
+      "does not apply fold penalty between NFC and NFD equivalents"
+    );
+    assert.true(
+      fuzzyMatch("cafe", "Café").score < fuzzyMatch("café", "Café").score,
+      "still penalizes folded ASCII query relative to exact accented match"
+    );
+    assert.strictEqual(
+      fuzzyMatch("\u0301", "Settings"),
+      null,
+      "returns null for combining-marks-only query"
+    );
+  });
 });

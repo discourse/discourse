@@ -25,7 +25,7 @@ import {
   paste,
   silenceConsoleErrorsMatching,
 } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 let uploadNumber = 1;
 
@@ -524,7 +524,10 @@ acceptance("Uppy Composer Attachment - Auto Image Grid", function (needs) {
     uploadNumber = 1;
   });
 
-  test("auto-grids previewable images immediately", async function (assert) {
+  test("auto-grids previewable images with localized placeholders", async function (assert) {
+    sinon
+      .stub(I18n.translations[I18n.locale].js, "uploading_filename")
+      .value("正在上传：%{filename}…");
     await visit("/new-topic");
 
     const appEvents = getOwner(this).lookup("service:app-events");

@@ -7,6 +7,7 @@ import { trustHTML } from "@ember/template";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import renderTags from "discourse/lib/render-tags";
 import { emojiUnescape } from "discourse/lib/text";
 import { isImage } from "discourse/lib/uploads";
@@ -22,6 +23,7 @@ import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
 import DUploadOverlay from "discourse/ui-kit/d-upload-overlay";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import BoardsCardAttachments from "../boards-card-attachments.gjs";
 import BoardsEditableTitle from "../boards-editable-title.gjs";
@@ -391,11 +393,28 @@ export default class BoardsCardDetail extends Component {
                     as |field|
                   >
                     <field.Control>
-                      <EmailGroupUserChooser
-                        @onChange={{fn this.onAssignedChanged field}}
-                        @options={{hash maximum=1 excludeCurrentUser=false}}
-                        @value={{data.assigned_to}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectUser
+                          @clearMode="button"
+                          @describedBy={{field.describedBy}}
+                          @disabled={{field.disabled}}
+                          @id={{field.id}}
+                          @invalid={{if field.error true false}}
+                          @onChange={{legacyPickOne
+                            (fn this.onAssignedChanged field)
+                          }}
+                          @texts={{hash ariaLabel=field.title}}
+                          @value={{data.assigned_to}}
+                        />
+                      {{else}}
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        <EmailGroupUserChooser
+                          @onChange={{fn this.onAssignedChanged field}}
+                          @options={{hash maximum=1 excludeCurrentUser=false}}
+                          @value={{data.assigned_to}}
+                        />
+                      {{/if}}
                     </field.Control>
                   </form.Field>
                 {{/if}}

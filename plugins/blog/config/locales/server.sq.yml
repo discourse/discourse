@@ -14,7 +14,9 @@ sq:
     about: Rreth
     community: Komuniteti
     preview: Parashikimi
+    tags: etiketat
     search: Kërko
+    search_placeholder: "Kërkoni…"
     replies:
       one: "%{count} përgjigje"
       other: "%{count} përgjigje"

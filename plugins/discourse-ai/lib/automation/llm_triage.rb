@@ -77,6 +77,7 @@ module DiscourseAi
         tags: nil,
         canned_reply: nil,
         canned_reply_user: nil,
+        canned_reply_user_id: nil,
         hide_topic: nil,
         flag_post: nil,
         flag_type: nil,
@@ -89,6 +90,7 @@ module DiscourseAi
         action: nil,
         notify_author_pm: nil,
         notify_author_pm_user: nil,
+        notify_author_pm_user_id: nil,
         notify_author_pm_message: nil
       )
         if category_id.blank? && tags.blank? && canned_reply.blank? && hide_topic.blank? &&
@@ -177,35 +179,48 @@ module DiscourseAi
         matched ||= flagged_by_tool
 
         if matched
-          user = User.find_by_username(canned_reply_user) if canned_reply_user.present?
-          original_user = user
-          user = user || Discourse.system_user
-          if reply_agent_id.present? && action != :edit
-            begin
-              DiscourseAi::AiBot::Playground.reply_to_post(
-                post: post,
-                agent_id: reply_agent_id,
-                whisper: whisper,
-                user: original_user,
-                attributed_user: Discourse.system_user,
-              )
-            rescue StandardError => e
-              Discourse.warn_exception(
-                e,
-                message: "Error responding to: #{post&.url} in LlmTriage.handle",
-              )
-              raise e if Rails.env.test?
+          configured_reply_user = canned_reply_user_id.present? || canned_reply_user.present?
+          user =
+            if canned_reply_user_id.present?
+              User.find_by(id: canned_reply_user_id)
+            elsif canned_reply_user.present?
+              User.find_by_username(canned_reply_user)
             end
-          elsif canned_reply.present? && action != :edit
-            post_type = whisper ? Post.types[:whisper] : Post.types[:regular]
-            PostCreator.create!(
-              user,
-              topic_id: post.topic_id,
-              raw: canned_reply,
-              reply_to_post_number: post.post_number,
-              skip_validations: true,
-              post_type: post_type,
-            )
+          if configured_reply_user && user.nil?
+            # The configured account no longer exists; do not fall back to the
+            # system account and author a reply as someone else.
+            user = nil
+          else
+            original_user = user
+            user ||= Discourse.system_user
+
+            if reply_agent_id.present? && action != :edit
+              begin
+                DiscourseAi::AiBot::Playground.reply_to_post(
+                  post: post,
+                  agent_id: reply_agent_id,
+                  whisper: whisper,
+                  user: original_user,
+                  attributed_user: Discourse.system_user,
+                )
+              rescue StandardError => e
+                Discourse.warn_exception(
+                  e,
+                  message: "Error responding to: #{post&.url} in LlmTriage.handle",
+                )
+                raise e if Rails.env.test?
+              end
+            elsif canned_reply.present? && action != :edit
+              post_type = whisper ? Post.types[:whisper] : Post.types[:regular]
+              PostCreator.create!(
+                user,
+                topic_id: post.topic_id,
+                raw: canned_reply,
+                reply_to_post_number: post.post_number,
+                skip_validations: true,
+                post_type: post_type,
+              )
+            end
           end
 
           changes = {}
@@ -317,36 +332,41 @@ module DiscourseAi
 
           if notify_author_pm && action != :edit && !already_flagged
             begin
+              configured_pm_user =
+                notify_author_pm_user_id.present? || notify_author_pm_user.present?
               pm_sender =
-                if notify_author_pm_user.present?
+                if notify_author_pm_user_id.present?
+                  User.find_by(id: notify_author_pm_user_id)
+                elsif notify_author_pm_user.present?
                   User.find_by_username(notify_author_pm_user)
-                else
-                  nil
                 end
-              pm_sender ||= Discourse.system_user
 
-              subject =
-                I18n.t("discourse_automation.scriptables.llm_triage.notify_author_pm.subject")
+              if !(configured_pm_user && pm_sender.nil?)
+                pm_sender ||= Discourse.system_user
 
-              default_body =
-                I18n.t(
-                  "discourse_automation.scriptables.llm_triage.notify_author_pm.body",
-                  username: post.user.username,
-                  topic_title: post.topic.title,
-                  base_url: Discourse.base_url,
-                  post_url: post.url,
+                subject =
+                  I18n.t("discourse_automation.scriptables.llm_triage.notify_author_pm.subject")
+
+                default_body =
+                  I18n.t(
+                    "discourse_automation.scriptables.llm_triage.notify_author_pm.body",
+                    username: post.user.username,
+                    topic_title: post.topic.title,
+                    base_url: Discourse.base_url,
+                    post_url: post.url,
+                  )
+
+                body = notify_author_pm_message.presence || default_body
+
+                PostCreator.create!(
+                  pm_sender,
+                  title: subject,
+                  raw: body,
+                  archetype: Archetype.private_message,
+                  target_user_ids: [post.user_id],
+                  skip_validations: true,
                 )
-
-              body = notify_author_pm_message.presence || default_body
-
-              PostCreator.create!(
-                pm_sender,
-                title: subject,
-                raw: body,
-                archetype: Archetype.private_message,
-                target_usernames: post.user.username,
-                skip_validations: true,
-              )
+              end
             rescue StandardError => e
               Discourse.warn_exception(
                 e,

@@ -61,7 +61,7 @@ api.renderInOutlet(
 );
 ```
 
-To access contextual arguments passed to Ember Components, you can use the syntax `{{@someArgument}}`. In the case of outlets, all the contextual "outlet arguments" are made available via the `@outletArgs` object.
+To access contextual arguments passed to Ember Components, you can use the syntax `{{@someArgument}}`. In the case of outlets, the contextual "outlet arguments" are passed as named arguments (e.g. `@category`), and `@outletArgs` holds the full set.
 
 If you use the developer tools to find the `discovery-list-container-top` outlet, you'll see there are two contextual `outletArgs` available: `category` and `tag`. Let's use the category information to add the category name to our welcome banner:
 
@@ -76,8 +76,8 @@ api.renderInOutlet(
         Welcome to our community.
       {{/if}}
       You're viewing
-      {{#if @outletArgs.category}}
-        "{{@outletArgs.category.name}}" topics.
+      {{#if @category}}
+        "{{@category.name}}" topics.
       {{else}}
         all topics.
       {{/if}}

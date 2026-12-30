@@ -122,9 +122,10 @@ module DiscourseAutomation
       automation
         .fields
         .where(target: "trigger", name: required)
-        .pluck(:name, :metadata)
-        .each do |name, metadata|
-          required.delete(name) if metadata.present? && metadata["value"].present?
+        .each do |field|
+          field.association(:automation).target = automation
+          metadata = field.resolved_metadata
+          required.delete(field.name) if metadata.present? && metadata["value"].present?
         end
 
       required.to_a

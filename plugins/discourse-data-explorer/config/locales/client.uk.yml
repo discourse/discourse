@@ -7,6 +7,12 @@
 uk:
   admin_js:
     admin:
+      logs:
+        staff_actions:
+          actions:
+            data_explorer_query_created: "Створити запит у Data Explorer"
+            data_explorer_query_updated: "Оновити запит у Data Explorer"
+            data_explorer_query_deleted: "Видалити запит Data Explorer"
       site_settings:
         categories:
           discourse_data_explorer: "Discourse Data Explorer"

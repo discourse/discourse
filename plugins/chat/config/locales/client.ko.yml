@@ -353,6 +353,10 @@ ko:
       draft_channel_screen:
         header: "새로운 메시지"
         cancel: "취소"
+      command_center:
+        group: "채팅"
+        new_message: "새 채팅 메시지"
+        chat_with_group: "%{group}과 채팅"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description} "
       popup:

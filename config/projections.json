@@ -17,12 +17,6 @@
   "frontend/discourse/helpers/*.js": {
     "command": "dhelper"
   },
-  "frontend/discourse/templates/*.hbs": {
-    "command": "dtemplate"
-  },
-  "frontend/discourse/templates/*.hbr": {
-    "command": "dtemplate"
-  },
   "frontend/discourse/views/*.js": {
     "command": "dview"
   },

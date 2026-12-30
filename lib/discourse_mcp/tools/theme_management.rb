@@ -79,16 +79,26 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
-        limit = arguments.fetch("limit", 30)
-        offset = arguments.fetch("offset", 0)
+        ToolHelpers.text_and_structured(
+          list!(
+            guardian: request_context.guardian,
+            limit: arguments["limit"],
+            offset: arguments["offset"],
+          ),
+        )
+      end
+
+      def self.list!(guardian:, limit: nil, offset: nil)
+        guardian.ensure_is_admin!
+        limit ||= 30
+        offset ||= 0
         themes = ::Theme.order(:name, :id).limit(limit + 1).offset(offset).to_a
         has_more = themes.size > limit
-        ToolHelpers.text_and_structured(
+        {
           themes: themes.first(limit).map { |theme| ThemeManagementSupport.summary(theme) },
           has_more:,
           next_offset: has_more ? offset + limit : nil,
-        )
+        }
       end
     end
 

@@ -25,7 +25,7 @@ module PageObjects
         end
 
         def select_scope(value)
-          PageObjects::Components::DNativeSelect.new("#{MODAL} .d-native-select").select(value)
+          PageObjects::Components::UiKit::DSelect.at("#{MODAL} .d-select").select(value)
           self
         end
 

@@ -134,7 +134,7 @@ module("Integration | Component | Post | PostSmallAction", function (hooks) {
     assert
       .dom(".small-action .custom-component .test-created-at")
       .hasText(
-        "Sep 23, 2025",
+        shortDate(this.post.created_at),
         "the custom component received the correct created_at"
       );
     assert

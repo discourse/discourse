@@ -681,6 +681,36 @@ RSpec.describe InlineUploads do
 
         InlineUploads.process(md, on_missing: lambda { |link| expect(link).to eq(url) })
       end
+
+      it "preserves backslash replacement sequences literally in markdown and HTML" do
+        md = <<~MD
+        before
+
+        ![alt\\'\\`\\&\\1](#{upload.url} "title\\'")
+
+        <img src="#{upload2.url}" alt="img\\'\\&">
+
+        <a class="attachment" href="#{upload3.url}">file\\'\\&</a>
+
+        [ref\\'\\&]: #{Discourse.base_url}#{upload.url}
+
+        after
+        MD
+
+        expect(InlineUploads.process(md)).to eq(<<~MD)
+        before
+
+        ![alt\\'\\`\\&\\1](#{upload.short_url} "title\\'")
+
+        <img src="#{upload2.short_url}" alt="img\\'\\&amp;">
+
+        [file\\'\\&|attachment](#{upload3.short_url})
+
+        [ref\\'\\&]: #{Discourse.base_url}#{upload.short_path}
+
+        after
+        MD
+      end
     end
 
     context "with s3 uploads" do
@@ -775,6 +805,32 @@ RSpec.describe InlineUploads do
           end
 
         expect(raw).to eq("look at this:\n![image1](#{image_upload.short_url})")
+      end
+    end
+
+    context "when image markup contains regex replacement sequences" do
+      fab!(:image_upload)
+
+      it "replaces markdown and HTML image URLs literally without expanding backreferences" do
+        origin = "http://foo.bar/test.png"
+        input = <<~MD
+          prefix
+          ![a\\'\\`\\&\\1](#{origin} "t\\'")
+          <img src="#{origin}" alt="h\\'\\&">
+          suffix
+        MD
+
+        raw =
+          InlineUploads.replace_hotlinked_image_urls(raw: input) do |match_src|
+            image_upload if match_src == origin
+          end
+
+        expect(raw).to eq(<<~MD)
+          prefix
+          ![a\\'\\`\\&\\1](#{image_upload.short_url} "t\\'")
+          <img src="#{image_upload.short_url}" alt="h\\'\\&amp;">
+          suffix
+        MD
       end
     end
   end

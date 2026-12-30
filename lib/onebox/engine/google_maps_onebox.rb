@@ -166,31 +166,19 @@ module Onebox
 
       def rewrite_custom_url(url, target)
         uri = URI(url)
-        uri.path = uri.path.sub(%r{(?<=^/maps/d/)\w+$}, target)
+        uri.path = uri.path.sub(%r{(?<=^/maps/d/)\w+$}) { target }
         uri.to_s
       end
 
       def follow_redirect!
-        http =
-          FinalDestination::HTTP.start(
-            uri.host,
-            uri.port,
-            use_ssl: uri.scheme == "https",
-            open_timeout: timeout,
-            read_timeout: timeout,
-          )
-
-        response = http.head(uri.path)
+        response =
+          FinalDestination::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") do |http|
+            http.head(uri.path)
+          end
         raise "unexpected response code #{response.code}" if %w[200 301 302].exclude?(response.code)
 
         @url = response.code == "200" ? uri.to_s : response["Location"]
         @uri = URI(@url)
-      ensure
-        begin
-          http.finish
-        rescue StandardError
-          nil
-        end
       end
     end
   end

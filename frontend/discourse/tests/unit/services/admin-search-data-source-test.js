@@ -277,6 +277,21 @@ module("Unit | Service | AdminSearchDataSource", function (hooks) {
     assert.strictEqual(results[0].label, "Plugins > Tools");
   });
 
+  test("search - matches whole words in non-Latin scripts", function (assert) {
+    this.subject.settingDataSourceItems = [
+      { label: "Теги", keywords: "стиль теги" },
+      { label: "Хештеги", keywords: "стиль хештеги" },
+    ];
+
+    const results = this.subject.search("теги стиль");
+
+    assert.deepEqual(
+      results.map((result) => result.label),
+      ["Теги"],
+      "теги matches a separate word but not the suffix of хештеги"
+    );
+  });
+
   test("search - prioritize pages", async function (assert) {
     this.subject.componentDataSourceItems = [];
     this.subject.reportDataSourceItems = [];

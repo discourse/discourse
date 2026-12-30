@@ -14,12 +14,12 @@ const second = { id: 2, original_filename: "second.md" };
 module("Integration | Component | RagUploader", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("accepts images when @allowImages is set", async function (assert) {
+  test("accepts documents and images when @allowImages is set", async function (assert) {
     await render(<template><RagUploader @allowImages={{true}} /></template>);
 
     assert
       .dom(".hidden-upload-field")
-      .hasAttribute("accept", ".txt,.md,.png,.jpg,.jpeg");
+      .hasAttribute("accept", ".txt,.md,.pdf,.png,.jpg,.jpeg");
   });
 
   test("lists the uploads of @target", async function (assert) {

@@ -49,6 +49,7 @@ class DiscourseGamification::AdminGamificationLeaderboardController < Admin::Adm
 
     previous_score_overrides = leaderboard.score_overrides
     previous_scorable_category_ids = leaderboard.scorable_category_ids
+    previous_from_date = leaderboard.from_date
 
     leaderboard.update(
       name: params[:name],
@@ -64,9 +65,12 @@ class DiscourseGamification::AdminGamificationLeaderboardController < Admin::Adm
     )
 
     if leaderboard.save
+      from_date_expanded =
+        previous_from_date.present? &&
+          (leaderboard.from_date.nil? || leaderboard.from_date < previous_from_date)
       scoring_changed =
         leaderboard.score_overrides != previous_score_overrides ||
-          leaderboard.scorable_category_ids != previous_scorable_category_ids
+          leaderboard.scorable_category_ids != previous_scorable_category_ids || from_date_expanded
 
       if scoring_changed
         Jobs.enqueue(Jobs::RecalculateLeaderboardScores, leaderboard_id: leaderboard.id)

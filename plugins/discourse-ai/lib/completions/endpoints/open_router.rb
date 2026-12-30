@@ -53,7 +53,7 @@ module DiscourseAi
           headers["X-Title"] = "Discourse AI"
           headers["HTTP-Referer"] = "https://www.discourse.org/ai"
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def prepare_payload(prompt, model_params, dialect)

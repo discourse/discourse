@@ -71,7 +71,6 @@ export default class ReviewableQueuedPost extends Component {
 
         <span>
           <PluginOutlet
-            @connectorTagName="div"
             @name="after-reviewable-queued-post-body"
             @outletArgs={{lazyHash model=@reviewable}}
           />

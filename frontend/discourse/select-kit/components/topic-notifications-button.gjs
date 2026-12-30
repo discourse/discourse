@@ -17,12 +17,26 @@ const EmptyWrapper = <template>
 </template>;
 
 export default class TopicNotificationsButton extends Component {
+  @service capabilities;
   @service currentUser;
+  @service siteSettings;
 
   @tracked isLoading = false;
 
   get notificationLevel() {
     return this.args.topic.get("details.notification_level");
+  }
+
+  get showFullTitle() {
+    // The old trigger hides its label on small screens with CSS.
+    if (
+      this.siteSettings.enable_new_select_controls &&
+      !this.capabilities.viewport.sm
+    ) {
+      return false;
+    }
+
+    return this.args.expanded;
   }
 
   get reasonText() {
@@ -124,7 +138,7 @@ export default class TopicNotificationsButton extends Component {
           @levelId={{this.notificationLevel}}
           @onChange={{this.changeTopicNotificationLevel}}
           @showCaret={{@expanded}}
-          @showFullTitle={{@expanded}}
+          @showFullTitle={{this.showFullTitle}}
           @topic={{@topic}}
         />
 

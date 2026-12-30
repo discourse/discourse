@@ -197,7 +197,7 @@ de:
       email_frequency:
         description: "Wir schicken dir nur dann eine E-Mail, wenn wir dich in den letzten 15 Minuten nicht gesehen haben."
         never: "Niemals"
-        title: "Mich per E-Mail benachrichtigen, wenn ich eine Chat-Direktnachricht oder eine Nachricht in einem Gruppenchat erhalte"
+        title: "Sende mir eine Zusammenfassung der verpassten Chat-Nachrichten per E-Mail"
         when_away: "Nur bei Abwesenheit"
       header_indicator_preference:
         title: "Aktivitätsindikator in der Kopfzeile anzeigen"
@@ -829,6 +829,16 @@ de:
         options:
           frequent: "Häufigste Chat-Reaktionen"
           custom: "Benutzerdefinierte Reaktionen"
+      command_center:
+        group: "Chat"
+        channel_subtitle: "Chat-Kanal"
+        dm_subtitle: "Direktnachricht"
+        new_message: "Neue Chat-Nachricht"
+        toggle_drawer: "Chat-Bereich öffnen/schließen"
+        chat_with_user: "Chatte mit @%{username}"
+        chat_with_group: "Chatte mit %{group}"
+        user_cannot_chat: "Der Chat ist für @%{username} nicht verfügbar."
+        group_cannot_chat: "Der Chat ist für die Gruppe %{group} nicht verfügbar."
     notifications:
       chat_invitation: "hat dich eingeladen, einem Chat-Kanal beizutreten"
       chat_invitation_html: "<span>%{username}</span> <span>hat dich eingeladen, einem Chat-Kanal beizutreten</span>"

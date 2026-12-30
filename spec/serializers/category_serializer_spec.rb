@@ -290,6 +290,26 @@ RSpec.describe CategorySerializer do
       end
     end
 
+    it "keeps formatted translations of simple descriptions even without a paragraph" do
+      SiteSetting.content_localization_enabled = true
+      category_with_localization.update!(
+        description_mode: :simple,
+        simple_description: "- First item\n- Second item",
+      )
+      category_with_localization
+        .category_localizations
+        .find_by!(locale: "ja")
+        .update!(description: "- **一つ**\n- 二つ")
+
+      I18n.with_locale("ja") do
+        json = SiteCategorySerializer.new(category_with_localization, root: false).as_json
+
+        expect(json[:description]).to include("<ul>", "<strong>一つ</strong>", "<li>二つ</li>")
+        expect(json[:description_text]).to include("一つ", "二つ")
+        expect(json[:description_excerpt]).to include("一つ", "二つ")
+      end
+    end
+
     it "falls back to the untranslated description when the translated description has no paragraph" do
       SiteSetting.content_localization_enabled = true
       category_with_localization

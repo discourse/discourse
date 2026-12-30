@@ -20,12 +20,7 @@ zh_TW:
     patreon_verbose_log: '啟用 Patreon 酬載的詳細記錄'
     patreon_donation_prompt_enabled: "啟用捐款提示？"
     patreon_donation_prompt_show_after_topics: "檢視 n 個主題後顯示捐款提示"
-    patreon_api_version: "Patreon API 版本。版本 1 已淘汰 — 請在 Patreon 建立新的 OAuth 用戶端並切換至版本 2。"
     patreon_donation_prompt_campaign_url: "捐款提示活動 URL"
-  dashboard:
-    problem:
-      access_token_invalid: "Patreon 創作者的存取權杖與更新權杖值不正確。您必須從<a href='https://www.patreon.com/platform/documentation/clients'>Patreon 網站</a>複製並貼上新的權杖至<a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon'>網站設定</a>。"
-      patreon_api_v1_deprecated: "您正在使用已淘汰的 Patreon API v1。請<a href='https://www.patreon.com/portal/registration/register-clients'>在 Patreon 建立新的 v2 OAuth 用戶端</a>、更新憑證，然後在<a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon_api_version'>網站設定</a>中切換至 API v2。"
   patreon:
     error:
       invalid_response: "Patreon API 的回應無效"

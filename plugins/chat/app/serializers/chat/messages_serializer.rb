@@ -31,11 +31,16 @@ module Chat
     end
 
     def meta
-      {
-        target_message_id: metadata[:target_message]&.id,
-        can_load_more_future: metadata[:can_load_more_future],
-        can_load_more_past: metadata[:can_load_more_past],
-      }
+      DiscoursePluginRegistry.apply_modifier(
+        :chat_messages_serializer_meta,
+        {
+          target_message_id: metadata[:target_message]&.id,
+          can_load_more_future: metadata[:can_load_more_future],
+          can_load_more_past: metadata[:can_load_more_past],
+        },
+        object,
+        scope,
+      )
     end
   end
 end

@@ -190,6 +190,67 @@ module(
       assert.dom(".d-modal").doesNotExist();
     });
 
+    test("offers only actions a reconnecting member can still receive", async function (assert) {
+      this.menuData.room = { id: 1, room_type: "stage" };
+      this.menuData.canManageRoom = true;
+      this.menuData.participant = {
+        id: 2,
+        username: "bob",
+        role: "participant",
+        reconnecting: true,
+      };
+      await render(
+        <template>
+          <LiveParticipantSidebarContextMenu
+            @close={{this.closeMenu}}
+            @data={{this.menuData}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".live-participant-sidebar-context-menu__invite-speak-btn")
+        .doesNotExist("can't invite someone the server has lost");
+      assert.dom(".live-participant-sidebar-context-menu__kick-btn").exists();
+    });
+
+    test("hides mute for everyone for a reconnecting speaker", async function (assert) {
+      this.menuData.room = { id: 1, room_type: "stage" };
+      this.menuData.canManageRoom = true;
+      this.menuData.participant = {
+        id: 2,
+        username: "bob",
+        role: "speaker",
+        reconnecting: true,
+      };
+      await render(
+        <template>
+          <LiveParticipantSidebarContextMenu
+            @close={{this.closeMenu}}
+            @data={{this.menuData}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".live-participant-sidebar-context-menu__force-mute-btn")
+        .doesNotExist();
+
+      delete this.menuData.participant.reconnecting;
+      await render(
+        <template>
+          <LiveParticipantSidebarContextMenu
+            @close={{this.closeMenu}}
+            @data={{this.menuData}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".live-participant-sidebar-context-menu__force-mute-btn")
+        .exists("a present speaker can still be muted");
+    });
+
     test("spotlights the participant for the viewer", async function (assert) {
       await render(
         <template>

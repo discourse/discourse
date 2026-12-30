@@ -29,7 +29,6 @@ pt:
         edit: Editar
         activate: Ativar
         preview: Pré-visualização
-        customize: Personalizar
         import: Importar
         export: Exportar
         active: Ativo
@@ -43,7 +42,7 @@ pt:
           title: título
           body: corpo
           tags: etiquetas
-        settings_button: Configurações
+        settings: Configurações
       review:
         create: Criar ligação
         copy: Copiar
@@ -64,5 +63,10 @@ pt:
       all: Todos
       drafts: Rascunhos
       preview: Pré-visualização
+      article_settings:
+        kind: Tipo
+        tab_general: Geral
+        tab_seo: SEO
+      path: URL
       unpublish: Anular a publicação
       appearance_link: Aparência

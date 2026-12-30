@@ -12,7 +12,7 @@ describe "Discourse Livestream - Topic Livestream - Mobile - Authenticated", mob
     SiteSetting.discourse_events_enabled = true
     SiteSetting.chat_enabled = true
     SiteSetting.discourse_post_event_enabled = true
-    topic_livestream.cache_livestream_onebox
+    topic_livestream.stub_livestream_onebox
     sign_in(admin)
   end
 

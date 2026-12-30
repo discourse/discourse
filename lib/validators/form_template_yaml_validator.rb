@@ -15,6 +15,11 @@ class FormTemplateYamlValidator < ActiveModel::Validator
     },
   }
 
+  def self.safe_html?(description)
+    Sanitize.fragment(description, HTML_SANITIZATION_OPTIONS) ==
+      Loofah.html5_fragment(description).to_s
+  end
+
   def validate(record)
     yaml = Psych.safe_load(record.template)
 
@@ -72,11 +77,7 @@ class FormTemplateYamlValidator < ActiveModel::Validator
 
     return if description.blank?
 
-    sanitized_html = Sanitize.fragment(description, HTML_SANITIZATION_OPTIONS)
-
-    is_safe_html = sanitized_html == Loofah.html5_fragment(description).to_s
-
-    unless is_safe_html
+    unless self.class.safe_html?(description)
       record.errors.add(:template, I18n.t("form_templates.errors.unsafe_description"))
     end
   end

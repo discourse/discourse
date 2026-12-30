@@ -415,7 +415,7 @@ acceptance("User Preferences - Security", function (needs) {
     );
     pretender.post("/u/confirm-session.json", (request) => {
       assert.strictEqual(
-        new URLSearchParams(request.requestBody).get("email_code"),
+        new URLSearchParams(request.requestBody).get("login_code"),
         "654321",
         "submits the email confirmation code"
       );

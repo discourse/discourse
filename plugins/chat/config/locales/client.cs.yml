@@ -163,7 +163,6 @@ cs:
       email_frequency:
         description: "E-mail vám zašleme pouze v případě, že jsme vás v posledních 15 minutách neviděli."
         never: "Nikdy"
-        title: "Pošlete mi e-mail, když mi bude odeslána přímá zpráva chatu nebo skupinový chat"
         when_away: "Jen v nepřítomnosti"
       header_indicator_preference:
         title: "Zobrazit indikátor aktivity v záhlaví"
@@ -749,6 +748,10 @@ cs:
         options:
           frequent: "Nejčastěji používané reakce v chatu"
           custom: "Vlastní reakce"
+      command_center:
+        group: "Konverzace"
+        new_message: "Nová zpráva chatu"
+        chat_with_group: "Pište si s %{group}"
     notifications:
       chat_invitation: "vás pozval/a, abyste se připojili ke kanálu chatu"
       chat_invitation_html: "<span>%{username}</span> <span>vás pozval/a, abyste se připojili ke kanálu chatu</span>"

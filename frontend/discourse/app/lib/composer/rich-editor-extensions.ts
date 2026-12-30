@@ -22,6 +22,7 @@ import type MenuService from "discourse/float-kit/services/menu";
 import type ToastsService from "discourse/float-kit/services/toasts";
 import type Session from "discourse/models/session";
 import type Site from "discourse/models/site";
+import type User from "discourse/models/user";
 import type A11yService from "discourse/services/a11y";
 import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
@@ -47,6 +48,8 @@ export interface MarkdownOptions {
 }
 
 export interface PluginContext {
+  /** The signed-in user, or null for an anonymous visitor. */
+  currentUser: User | null;
   /** Placeholder shown when the document is empty. */
   placeholder?: string;
   /** ID of the topic being edited. */
@@ -315,6 +318,8 @@ export interface RichEditorExtension {
   serializeMark?:
     | Record<string, MarkSerializerSpec>
     | ((params: PluginParams) => Record<string, MarkSerializerSpec>);
+  /** Adjusts the markdown the editor publishes after each edit. */
+  transformMarkdown?: (params: PluginParams) => (markdown: string) => string;
   /** Markdown token parsers keyed by token name. */
   parse?: Record<string, RichParseSpec>;
   /** ProseMirror plugins contributed by the extension. */

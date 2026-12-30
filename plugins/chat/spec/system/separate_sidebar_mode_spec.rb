@@ -19,13 +19,64 @@ RSpec.describe "Separate sidebar mode" do
     sign_in(current_user)
   end
 
-  describe "when separate sidebar mode is not set" do
+  describe "when separate sidebar mode is never" do
     before do
-      SiteSetting.chat_separate_sidebar_mode = "always"
-      chat_page.prefers_full_page
+      current_user.user_option.update!(
+        chat_separate_sidebar_mode: UserOption.chat_separate_sidebar_modes[:never],
+      )
     end
 
-    it "uses the site setting" do
+    it "has the expected behavior with drawer and full page" do
+      chat_page.prefers_drawer
+      visit("/")
+
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+
+      sidebar_page.open_channel(channel_1)
+
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+
+      chat_drawer_page.close
+
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+
+      chat_page.prefers_full_page
+      visit("/")
+
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+
+      sidebar_page.open_channel(channel_1)
+
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+
+      click_logo
+
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+    end
+  end
+
+  describe "when separate sidebar mode is always" do
+    it "uses the site setting when unset and behaves as expected with full page and drawer" do
+      SiteSetting.chat_separate_sidebar_mode = "always"
+      chat_page.prefers_full_page
       visit("/")
 
       expect(sidebar_component).to have_switch_button("chat")
@@ -46,170 +97,96 @@ RSpec.describe "Separate sidebar mode" do
       expect(header_component).to have_open_chat_button
       expect(sidebar_component).to have_no_section("chat-channels")
       expect(sidebar_component).to have_section("Categories")
-    end
-  end
 
-  describe "when separate sidebar mode is never" do
-    before do
+      SiteSetting.chat_separate_sidebar_mode = "never"
       current_user.user_option.update!(
-        chat_separate_sidebar_mode: UserOption.chat_separate_sidebar_modes[:never],
-      )
-    end
-
-    context "with drawer" do
-      before { chat_page.prefers_drawer }
-
-      it "has the expected behavior" do
-        visit("/")
-
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
-
-        sidebar_page.open_channel(channel_1)
-
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
-
-        chat_drawer_page.close
-
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
-      end
-    end
-
-    context "with full page" do
-      before { chat_page.prefers_full_page }
-
-      it "has the expected behavior" do
-        visit("/")
-
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
-
-        sidebar_page.open_channel(channel_1)
-
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
-
-        click_logo
-
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
-      end
-    end
-  end
-
-  describe "when separate sidebar mode is always" do
-    before do
-      current_user.user_option.update(
         chat_separate_sidebar_mode: UserOption.chat_separate_sidebar_modes[:always],
       )
-    end
+      visit("/")
 
-    context "with drawer" do
-      before { chat_page.prefers_drawer }
+      expect(sidebar_component).to have_switch_button("chat")
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_no_section("chat-channels")
+      expect(sidebar_component).to have_section("Categories")
 
-      it "has the expected behavior" do
-        visit("/")
+      chat_page.open_from_header
 
-        expect(sidebar_component).to have_switch_button("chat")
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_no_section("chat-channels")
+      expect(sidebar_component).to have_switch_button("main")
+      expect(header_component).to have_open_forum_button
+      expect(sidebar_component).to have_section("chat-channels")
+      expect(sidebar_component).to have_no_section("Categories")
 
-        chat_page.open_from_header
+      click_logo
 
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_no_section("chat-channels")
+      expect(sidebar_component).to have_switch_button("chat")
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_no_section("chat-channels")
+      expect(sidebar_component).to have_section("Categories")
 
-        chat_drawer_page.close
+      sidebar_component.switch_to_chat
 
-        expect(sidebar_component).to have_switch_button("chat")
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_no_section("chat-channels")
+      expect(sidebar_component).to have_section("chat-channels")
+      expect(sidebar_component).to have_no_section("Categories")
 
-        sidebar_component.switch_to_chat
+      sidebar_component.switch_to_main
 
-        expect(sidebar_component).to have_no_section("chat-channels")
-        expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_no_section("chat-channels")
+      expect(sidebar_component).to have_section("Categories")
 
-        chat_drawer_page.open_channel(channel_2)
+      sidebar_component.switch_to_chat
+      sidebar_page.open_channel(channel_2)
 
-        expect(chat_drawer_page).to have_open_channel(channel_2)
+      expect(sidebar_component).to have_section_link(channel_2.name, active: true)
 
-        chat_drawer_page.close
-        sidebar_component.switch_to_chat
+      chat_page.close_from_header
+      sidebar_component.switch_to_chat
 
-        expect(chat_drawer_page).to have_open_channel(channel_2)
-      end
-    end
+      expect(sidebar_component).to have_section_link(channel_2.name, active: true)
 
-    context "with full page" do
-      before { chat_page.prefers_full_page }
+      chat_page.prefers_drawer
+      visit("/")
 
-      it "has the expected behavior" do
-        visit("/")
+      expect(sidebar_component).to have_switch_button("chat")
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_no_section("chat-channels")
 
-        expect(sidebar_component).to have_switch_button("chat")
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_no_section("chat-channels")
-        expect(sidebar_component).to have_section("Categories")
+      chat_page.open_from_header
 
-        chat_page.open_from_header
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_no_section("chat-channels")
 
-        expect(sidebar_component).to have_switch_button("main")
-        expect(header_component).to have_open_forum_button
-        expect(sidebar_component).to have_section("chat-channels")
-        expect(sidebar_component).to have_no_section("Categories")
+      chat_drawer_page.close
 
-        click_logo
+      expect(sidebar_component).to have_switch_button("chat")
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_no_section("chat-channels")
 
-        expect(sidebar_component).to have_switch_button("chat")
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_no_section("chat-channels")
-        expect(sidebar_component).to have_section("Categories")
+      sidebar_component.switch_to_chat
 
-        sidebar_component.switch_to_chat
+      expect(sidebar_component).to have_no_section("chat-channels")
+      expect(sidebar_component).to have_section("Categories")
 
-        expect(sidebar_component).to have_section("chat-channels")
-        expect(sidebar_component).to have_no_section("Categories")
+      chat_drawer_page.open_channel(channel_2)
 
-        sidebar_component.switch_to_main
+      expect(chat_drawer_page).to have_open_channel(channel_2)
 
-        expect(sidebar_component).to have_no_section("chat-channels")
-        expect(sidebar_component).to have_section("Categories")
+      chat_drawer_page.close
+      sidebar_component.switch_to_chat
 
-        sidebar_component.switch_to_chat
-        sidebar_page.open_channel(channel_2)
-
-        expect(sidebar_component).to have_section_link(channel_2.name, active: true)
-
-        chat_page.close_from_header
-        sidebar_component.switch_to_chat
-
-        expect(sidebar_component).to have_section_link(channel_2.name, active: true)
-      end
+      expect(chat_drawer_page).to have_open_channel(channel_2)
     end
 
     context "with subfolder" do
       let!(:channel_browse_page) { PageObjects::Pages::ChatBrowse.new }
 
       before do
+        current_user.user_option.update!(
+          chat_separate_sidebar_mode: UserOption.chat_separate_sidebar_modes[:always],
+        )
         set_subfolder "/discuss"
         chat_page.prefers_full_page
       end
@@ -233,92 +210,84 @@ RSpec.describe "Separate sidebar mode" do
       )
     end
 
-    context "with drawer" do
-      before { chat_page.prefers_drawer }
+    it "has the expected behavior with drawer and full page" do
+      chat_page.prefers_drawer
+      visit("/")
 
-      it "has the expected behavior" do
-        visit("/")
+      expect(sidebar_component).to have_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
 
-        expect(sidebar_component).to have_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
+      sidebar_page.open_channel(channel_1)
 
-        sidebar_page.open_channel(channel_1)
+      expect(sidebar_component).to have_no_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
 
-        expect(sidebar_component).to have_no_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
+      chat_drawer_page.close
 
-        chat_drawer_page.close
+      expect(sidebar_component).to have_switch_button
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
 
-        expect(sidebar_component).to have_switch_button
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
+      sidebar_component.switch_to_chat
 
-        sidebar_component.switch_to_chat
+      expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
 
-        expect(sidebar_component).to have_section("Categories")
-        expect(sidebar_component).to have_section("chat-channels")
+      sidebar_page.open_channel(channel_2)
 
-        sidebar_page.open_channel(channel_2)
+      expect(sidebar_component).to have_section_link(channel_2.name, active: true)
 
-        expect(sidebar_component).to have_section_link(channel_2.name, active: true)
+      chat_drawer_page.close
+      sidebar_component.switch_to_chat
 
-        chat_drawer_page.close
-        sidebar_component.switch_to_chat
+      expect(sidebar_component).to have_section_link(channel_2.name, active: true)
 
-        expect(sidebar_component).to have_section_link(channel_2.name, active: true)
-      end
-    end
+      chat_page.prefers_full_page
+      visit("/")
 
-    context "with full page" do
-      before { chat_page.prefers_full_page }
+      expect(sidebar_component).to have_switch_button("chat")
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("chat-channels")
+      expect(sidebar_component).to have_section("Categories")
 
-      it "has the expected behavior" do
-        visit("/")
+      sidebar_page.open_channel(channel_1)
 
-        expect(sidebar_component).to have_switch_button("chat")
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("chat-channels")
-        expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_switch_button("main")
+      expect(header_component).to have_open_forum_button
+      expect(sidebar_component).to have_section("chat-channels")
+      expect(sidebar_component).to have_no_section("Categories")
 
-        sidebar_page.open_channel(channel_1)
+      click_logo
 
-        expect(sidebar_component).to have_switch_button("main")
-        expect(header_component).to have_open_forum_button
-        expect(sidebar_component).to have_section("chat-channels")
-        expect(sidebar_component).to have_no_section("Categories")
+      expect(sidebar_component).to have_switch_button("chat")
+      expect(header_component).to have_open_chat_button
+      expect(sidebar_component).to have_section("chat-channels")
+      expect(sidebar_component).to have_section("Categories")
 
-        click_logo
+      sidebar_component.switch_to_chat
 
-        expect(sidebar_component).to have_switch_button("chat")
-        expect(header_component).to have_open_chat_button
-        expect(sidebar_component).to have_section("chat-channels")
-        expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+      expect(sidebar_component).to have_no_section("Categories")
 
-        sidebar_component.switch_to_chat
+      sidebar_component.switch_to_main
 
-        expect(sidebar_component).to have_section("chat-channels")
-        expect(sidebar_component).to have_no_section("Categories")
+      expect(sidebar_component).to have_section("chat-channels")
+      expect(sidebar_component).to have_section("Categories")
 
-        sidebar_component.switch_to_main
+      sidebar_component.switch_to_chat
+      sidebar_page.open_channel(channel_2)
 
-        expect(sidebar_component).to have_section("chat-channels")
-        expect(sidebar_component).to have_section("Categories")
+      expect(sidebar_component).to have_section_link(channel_2.name, active: true)
 
-        sidebar_component.switch_to_chat
-        sidebar_page.open_channel(channel_2)
+      chat_page.close_from_header
+      sidebar_component.switch_to_chat
 
-        expect(sidebar_component).to have_section_link(channel_2.name, active: true)
-
-        chat_page.close_from_header
-        sidebar_component.switch_to_chat
-
-        expect(sidebar_component).to have_section_link(channel_2.name, active: true)
-      end
+      expect(sidebar_component).to have_section_link(channel_2.name, active: true)
     end
   end
 end

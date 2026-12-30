@@ -21,6 +21,7 @@ ru:
     github_gold_badge_min_commits: "Минимальное количество коммитов для получения золотого значка"
     errors:
       invalid_badge_repo: "Вы должны предоставить URL GitHub или имя репозитория в формате 'github_пользователь/название_репозитория'"
+      invalid_badge_repo_value: "'%{repo}' не является допустимым URL-адресом GitHub или именем репозитория. Используйте формат github_user/repository_name."
   github_linkback:
     commit_template: |
       Этот коммит был упомянут в **%{title}**. Там могут быть соответствующие подробности:
@@ -34,3 +35,8 @@ ru:
       Эта проблема была упомянута в **%{title}**. Там могут быть соответствующие подробности:
 
       %{post_url}
+  dashboard:
+    problem:
+      github_linkback_access_token_invalid: "GitHub отклонил токен из настройки {{setting:github_linkback_access_token}}. Создайте новый токен и обновите настройку."
+      github_badges_repo_not_found: "Репозиторий GitHub <code>%{repo}</code> из настройки {{setting:github_badges_repos}} не существует или токен из настройки {{setting:github_linkback_access_token}} не имеет к нему доступа, поэтому вклад в этот репозиторий не учитывается при выдаче наград."
+      github_badges_repo_moved: "Репозиторий GitHub <code>%{repo}</code> перемещён в <code>%{new_name}</code>. Обновите настройку {{setting:github_badges_repos}}, указав новое имя."

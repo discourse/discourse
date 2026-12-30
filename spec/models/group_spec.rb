@@ -605,10 +605,13 @@ RSpec.describe Group do
 
       expect(moderator_group.name).to eq("Moderatoren")
       expect(staff_group.name).to eq("Team")
+      expect(moderator_group).to be_staff
+      expect(staff_group).to be_staff
 
       I18n.locale = SiteSetting.default_locale = "en"
 
-      Fabricate(:group, name: I18n.t("groups.default_names.staff").upcase)
+      custom_group = Fabricate(:group, name: I18n.t("groups.default_names.staff").upcase)
+      expect(custom_group).not_to be_staff
       Group.refresh_automatic_group!(:staff)
 
       expect(staff_group.reload.name).to eq("Team")

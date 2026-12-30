@@ -28,6 +28,72 @@ RSpec.describe Onebox::Preview do
     it "returns an empty string if the url is not valid" do
       expect(described_class.new("not a url").to_s).to eq("")
     end
+
+    it "returns an empty string if a file is larger than the onebox download limit" do
+      url = "https://gitlab.com/discourse/onebox/blob/master/README.md"
+      stub_request(:get, "https://gitlab.com/discourse/onebox/raw/master/README.md").to_return(
+        status: 200,
+        body: "a" * (Onebox.options.max_download_kb.kilobytes + 1),
+      )
+
+      expect(described_class.new(url).to_s).to eq("")
+    end
+
+    it "returns an empty string for a redirect to a malformed location" do
+      stub_request(
+        :get,
+        "http://www.ncbi.nlm.nih.gov/pubmed/7288891?format=text&report=xml",
+      ).to_return(status: 302, headers: { location: "http://[::1" })
+
+      expect(described_class.new("http://www.ncbi.nlm.nih.gov/pubmed/7288891").to_s).to eq("")
+    end
+
+    it "returns an empty string for a redirect to an overly long location" do
+      stub_request(
+        :get,
+        "http://www.ncbi.nlm.nih.gov/pubmed/7288891?format=text&report=xml",
+      ).to_return(status: 302, headers: { location: "/#{"a" * UrlHelper::MAX_URL_LENGTH}" })
+
+      expect(described_class.new("http://www.ncbi.nlm.nih.gov/pubmed/7288891").to_s).to eq("")
+    end
+
+    it "returns an empty string if the response is not modified" do
+      stub_request(
+        :get,
+        "http://www.ncbi.nlm.nih.gov/pubmed/7288891?format=text&report=xml",
+      ).to_return(status: 304)
+
+      expect(described_class.new("http://www.ncbi.nlm.nih.gov/pubmed/7288891").to_s).to eq("")
+    end
+
+    it "returns an empty string if the response ends early" do
+      engine = mock
+      engine.stubs(:to_html).raises(EOFError)
+      engine.stubs(:placeholder_html).raises(EOFError)
+      preview.stubs(:engine).returns(engine)
+
+      expect(preview.to_s).to eq("")
+      expect(preview.placeholder_html).to eq("")
+    end
+
+    it "returns an empty string on a blocked address or a bad compressed body" do
+      [FinalDestination::SSRFError, Zlib::DataError].each do |error|
+        engine = mock
+        engine.stubs(:to_html).raises(error)
+        preview = described_class.new(preview_url)
+        preview.stubs(:engine).returns(engine)
+
+        expect(preview.to_s).to eq("")
+      end
+    end
+
+    it "returns an empty string if the response is too large" do
+      engine = mock
+      engine.stubs(:to_html).raises(FinalDestination::ResponseTooLarge)
+      preview.stubs(:engine).returns(engine)
+
+      expect(preview.to_s).to eq("")
+    end
   end
 
   describe "max_width" do

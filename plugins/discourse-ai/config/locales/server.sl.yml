@@ -69,3 +69,8 @@ sl:
           title: "Odobri"
         reject:
           title: "Zavrni"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Ogledov"
+          posts: "Prispevki"

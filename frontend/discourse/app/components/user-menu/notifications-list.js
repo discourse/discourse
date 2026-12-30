@@ -5,6 +5,7 @@ import DismissNotificationConfirmationModal from "discourse/components/modal/dis
 import UserMenuItemsList from "discourse/components/user-menu/items-list";
 import UserMenuNotificationsListEmptyState from "discourse/components/user-menu/notifications-list-empty-state";
 import { ajax } from "discourse/lib/ajax";
+import { cappedCountText } from "discourse/lib/capped-count";
 import { MAX_NOTIFICATIONS_LIMIT_PARAMS } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import UserMenuNotificationItem from "discourse/lib/user-menu/notification-item";
@@ -110,9 +111,10 @@ export default class UserMenuNotificationsList extends UserMenuItemsList {
   }
 
   get dismissConfirmationText() {
-    return i18n("notifications.dismiss_confirmation.body.default", {
-      count: this.currentUser.unread_high_priority_notifications,
-    });
+    return cappedCountText(
+      "notifications.dismiss_confirmation.body.default",
+      this.currentUser.unread_high_priority_notifications
+    );
   }
 
   get alwaysRenderDismissConfirmation() {

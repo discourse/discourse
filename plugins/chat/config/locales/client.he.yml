@@ -160,7 +160,6 @@ he:
       email_frequency:
         description: "נשלח לך דוא״ל אם לא ראינו אותך ב־15 הדקות האחרונות."
         never: "לעולם לא"
-        title: "לשלוח לי הודעה בדוא״ל כשנשלחת אליי הודעה ישירה בצ׳אט או בצ׳אט הקבוצתי"
         when_away: "רק כשלא במערכת"
       header_indicator_preference:
         title: "הצגת מחוון פעילות בכותרת"
@@ -694,6 +693,9 @@ he:
         options:
           frequent: "תגובות הרגש הנפוצות ביותר בשיחה"
           custom: "תגובות רגש מותאמות אישית"
+      command_center:
+        group: "צ׳אט"
+        chat_with_group: "צ׳אט עם %{group}"
     notifications:
       chat_invitation: "נשלחה אליך הזמנה להצטרף לערוץ צ׳אט"
       chat_invitation_html: "<span>הוזמנת להצטרף לערוץ צ׳אט על ידי</span> <span>%{username}</span>"

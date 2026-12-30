@@ -92,13 +92,13 @@ export default class UserSeenTriggerOptions extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.unitOptions as |option|}}
-              <select.Option @value={{option.value}}>
-                {{option.label}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @labelField="label"
+            @options={{this.unitOptions}}
+            @valueField="value"
+            @variant="static"
+          />
         </@form.Field>
       </@form.Container>
     {{/if}}

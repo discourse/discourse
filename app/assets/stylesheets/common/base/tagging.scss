@@ -178,9 +178,18 @@
   font-size: var(--font-down-1);
 }
 
-.tag-chooser {
+// The button variant stands in for select-kit's tag dropdown, which keeps its own width.
+.tag-chooser,
+.d-select-tag:where(:not(.--control)),
+.d-select-tag-group {
   width: 100%;
   max-width: 100%;
+}
+
+// Middle alignment would make a chip's line taller than the field's text, so the first tag
+// picked would grow the field.
+.d-select__chip-label .discourse-tag {
+  vertical-align: top;
 }
 
 #topic-title {
@@ -317,7 +326,8 @@
   }
 
   @include viewport.until(md) {
-    .select-kit.multi-select {
+    .select-kit.multi-select,
+    .d-select.d-select-tag {
       width: 100%;
     }
 
@@ -332,6 +342,10 @@
     }
   }
 
+  .d-select__trigger.--multiple {
+    max-width: var(--form-kit-max-input);
+  }
+
   .tag-group-controls {
     display: flex;
     justify-content: space-between;
@@ -342,7 +356,8 @@
   }
 
   .parent-tag-section {
-    .tag-chooser {
+    .tag-chooser,
+    .d-select-tag {
       width: 210px;
     }
 
@@ -399,7 +414,8 @@ section.tag-info {
 }
 
 .tag-navigation {
-  .mini-tag-chooser.tags-intersection-chooser {
+  .mini-tag-chooser.tags-intersection-chooser,
+  .d-select-tag-filter.--multiple {
     margin: 0 0.5em 0 0;
   }
 }

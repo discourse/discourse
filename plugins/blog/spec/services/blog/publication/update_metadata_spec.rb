@@ -219,6 +219,114 @@ RSpec.describe Blog::Publication::UpdateMetadata do
       end
     end
 
+    context "with a chosen author" do
+      fab!(:ada) { Fabricate(:user, username: "ada", name: "Ada Lovelace") }
+      fab!(:team) { Fabricate(:group, name: "team", full_name: "Discourse Team") }
+
+      let(:metadata) { { author: "Ada" } }
+
+      it { is_expected.to run_successfully }
+
+      it "credits the person on a published article at the next publish" do
+        publish_blog_draft(publication, acting_user)
+
+        result
+        expect(publication.reload.author_user_id).to be_nil
+        expect(publication.pending_changes).to include("author")
+
+        publish_blog_draft(publication, acting_user)
+        expect(publication.author_user_id).to eq(ada.id)
+        expect(publication.article.authors(topic.user)).to eq([[ada, "Ada Lovelace"]])
+      end
+
+      it "still publishes after the staged author is deleted, crediting the topic's owner" do
+        publish_blog_draft(publication, acting_user)
+        result
+        ada.destroy!
+
+        publish_blog_draft(publication, acting_user)
+
+        expect(publication.article.authors(topic.user).map(&:first)).to eq([topic.user])
+      end
+
+      context "when the author is a group" do
+        let(:metadata) { { author: "team" } }
+
+        before { publication.update!(author_user_id: ada.id) }
+
+        it "credits the group in place of the person" do
+          result
+          expect(publication.reload).to have_attributes(
+            author_user_id: nil,
+            author_group_id: team.id,
+          )
+        end
+
+        it "still publishes after the staged group is deleted, crediting the topic's owner" do
+          publish_blog_draft(publication, acting_user)
+          result
+          team.destroy!
+
+          publish_blog_draft(publication, acting_user)
+
+          expect(publication.article.authors(topic.user).map(&:first)).to eq([topic.user])
+        end
+      end
+
+      context "when the author is the topic's owner" do
+        let(:metadata) { { author: acting_user.username } }
+
+        before { publication.update!(author_group_id: team.id) }
+
+        it "stores no author, so the byline follows the topic" do
+          result
+          expect(publication.reload).to have_attributes(author_user_id: nil, author_group_id: nil)
+        end
+      end
+
+      context "when the author is cleared" do
+        let(:metadata) { { author: "" } }
+
+        before { publication.update!(author_user_id: ada.id) }
+
+        it "goes back to the topic's owner" do
+          result
+          expect(publication.reload.author_user_id).to be_nil
+        end
+      end
+
+      context "when the author is also a co-author" do
+        before { publication.update!(co_author_ids: [ada.id]) }
+
+        it { is_expected.to fail_with_an_invalid_model(:publication) }
+      end
+
+      context "when nobody has that name" do
+        let(:metadata) { { author: "nobody-here" } }
+
+        it { is_expected.to fail_a_policy(:can_credit_author) }
+      end
+
+      context "when the editor can't see the group" do
+        fab!(:acting_user) { writer }
+
+        let(:metadata) { { author: "team" } }
+
+        before do
+          topic.update!(user: writer)
+          team.update!(visibility_level: Group.visibility_levels[:staff])
+        end
+
+        it { is_expected.to fail_a_policy(:can_credit_author) }
+      end
+
+      context "when the group is an automatic one" do
+        let(:metadata) { { author: "trust_level_1" } }
+
+        it { is_expected.to fail_a_policy(:can_credit_author) }
+      end
+    end
+
     context "with co-authors" do
       fab!(:ada) { Fabricate(:user, username: "ada", name: "Ada Lovelace") }
       fab!(:bob) { Fabricate(:user, username: "bob", name: "") }

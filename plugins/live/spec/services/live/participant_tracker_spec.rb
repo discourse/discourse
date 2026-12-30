@@ -211,6 +211,82 @@ RSpec.describe Live::ParticipantTracker do
     end
   end
 
+  describe ".roster" do
+    def lapse_presence(user_id)
+      key = "#{described_class::KEY_NAMESPACE}:#{room.id}:participants"
+      Discourse.redis.zadd(key, 1.hour.ago.to_f, user_id)
+    end
+
+    def lapse_with_resumable_session(user)
+      described_class.add(room.id, user.id)
+      described_class.update_metadata(room.id, user.id, { role: "participant" })
+      described_class.create_participant_session!(room.id, user.id)
+      lapse_presence(user.id)
+    end
+
+    it "keeps a resumable member of a mesh call on the roster, apart from present members" do
+      described_class.pin_transport!(room.id, "mesh")
+      described_class.add(room.id, user1.id)
+      lapse_with_resumable_session(user2)
+
+      roster = described_class.roster(room.id)
+
+      expect(roster.users.map(&:id)).to contain_exactly(user1.id, user2.id)
+      expect(roster.reconnecting_ids).to contain_exactly(user2.id)
+      expect(roster.resuming_ids).to contain_exactly(user2.id)
+    end
+
+    it "leaves out members whose session expired with their presence" do
+      described_class.pin_transport!(room.id, "mesh")
+      described_class.add(room.id, user1.id)
+      described_class.update_metadata(room.id, user2.id, { role: "participant" })
+      lapse_presence(user2.id)
+
+      roster = described_class.roster(room.id)
+
+      expect(roster.users.map(&:id)).to contain_exactly(user1.id)
+      expect(roster.reconnecting_ids).to be_empty
+      expect(roster.resuming_ids).to be_empty
+    end
+
+    it "lists only present members in a LiveKit room but still reports who is resuming" do
+      described_class.pin_transport!(room.id, "livekit")
+      described_class.add(room.id, user1.id)
+      lapse_with_resumable_session(user2)
+
+      roster = described_class.roster(room.id)
+
+      expect(roster.users.map(&:id)).to contain_exactly(user1.id)
+      expect(roster.reconnecting_ids).to be_empty
+      expect(roster.resuming_ids).to contain_exactly(user2.id)
+    end
+
+    it "lists only present members once the transport pin is gone" do
+      described_class.pin_transport!(room.id, "livekit")
+      lapse_with_resumable_session(user2)
+      described_class.clear_transport_pin(room.id)
+
+      roster = described_class.roster(room.id)
+
+      expect(roster.users).to be_empty
+      expect(roster.reconnecting_ids).to be_empty
+    end
+
+    it "drops a resumable session whose user record is gone" do
+      deleted_user_id = 999_999
+      described_class.pin_transport!(room.id, "mesh")
+      described_class.add(room.id, user1.id)
+      described_class.update_metadata(room.id, deleted_user_id, { role: "participant" })
+      described_class.create_participant_session!(room.id, deleted_user_id)
+      lapse_presence(deleted_user_id)
+
+      roster = described_class.roster(room.id)
+
+      expect(roster.users.map(&:id)).to contain_exactly(user1.id)
+      expect(roster.reconnecting_ids).to be_empty
+    end
+  end
+
   describe ".raise_hand" do
     it "sets the raise timestamp and returns true on the first raise" do
       freeze_time do

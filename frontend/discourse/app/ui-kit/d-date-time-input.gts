@@ -39,7 +39,7 @@ interface DDateTimeInputSignature {
     /** The selected date and time. */
     date?: DDateTimeInputDate | null;
 
-    /** The date that the pickers start from when no date is selected. */
+    /** The earliest date that can be picked. */
     relativeDate?: DDateTimeInputDate | null;
 
     /** Whether to show the time input. Defaults to `true`. */
@@ -175,6 +175,7 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
     <div class="d-date-time-input" ...attributes>
       {{#unless @timeFirst}}
         <DDateInput
+          @ariaLabel={{@placeholder}}
           @date={{this.date}}
           @onChange={{this.onChangeDate}}
           @placeholder={{@placeholder}}
@@ -194,6 +195,7 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
 
       {{#if @timeFirst}}
         <DDateInput
+          @ariaLabel={{@placeholder}}
           @date={{this.date}}
           @onChange={{this.onChangeDate}}
           @placeholder={{@placeholder}}

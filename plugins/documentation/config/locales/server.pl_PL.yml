@@ -8,7 +8,7 @@ pl_PL:
   category_types:
     documentation:
       name: "Dokumentacja"
-      description: "Uporządkuj tematy dokumentacji za pomocą edytora bocznego."
+      description: "Zorganizuj dokumentację, używając niestandardowego indeksu na pasku bocznym."
   reports:
     doc_categories_missing_topics:
       title: "Dokumenty – Tematy nieindeksowane"

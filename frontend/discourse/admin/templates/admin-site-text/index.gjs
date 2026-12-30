@@ -1,3 +1,4 @@
+import { concat } from "@ember/helper";
 import SiteTextSummary from "discourse/admin/components/site-text-summary";
 import SiteTextThemeSelector from "discourse/admin/components/site-text-theme-selector";
 import ComboBox from "discourse/select-kit/components/combo-box";
@@ -8,6 +9,8 @@ import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageHeader from "discourse/ui-kit/d-page-header";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -61,17 +64,28 @@ export default <template>
           <label id="site-text-language-label">{{i18n
               "admin.site_text.locale"
             }}</label>
-          <ComboBox
-            class="locale-search"
-            @content={{@controller.availableLocales}}
-            @onChange={{@controller.updateLocale}}
-            @options={{hash
-              filterable=true
-              headerAriaLabel=(i18n "admin.site_text.locale")
-            }}
-            @value={{@controller.resolvedLocale}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelectLocale
+              class="locale-search"
+              @ariaLabelledBy="site-text-language-label"
+              @clearMode="never"
+              @onChange={{@controller.updateLocale}}
+              @value={{@controller.resolvedLocale}}
+            />
+          {{else}}
+            <ComboBox
+              class="locale-search"
+              @content={{@controller.availableLocales}}
+              @onChange={{@controller.updateLocale}}
+              @options={{hash
+                filterable=true
+                headerAriaLabel=(i18n "admin.site_text.locale")
+              }}
+              @value={{@controller.resolvedLocale}}
+              @valueProperty="value"
+            />
+          {{/if}}
         </div>
       </:inlineFilters>
       <:additionalFilters>
@@ -125,20 +139,56 @@ export default <template>
           @label="filter_controls.reset"
         />
         <div class="site-texts__theme">
-          <label>{{i18n "admin.site_text.theme"}}</label>
-          <SiteTextThemeSelector
-            class="theme-search"
-            @content={{@controller.availableThemes}}
-            @onChange={{@controller.updateTheme}}
-            @options={{hash
-              filterable=true
-              castInteger=true
-              clearable=true
-              none="admin.site_text.all_themes"
-              headerAriaLabel=(i18n "admin.site_text.theme")
-            }}
-            @value={{@controller.themeId}}
-          />
+          <label id="site-text-theme-label">
+            {{~i18n "admin.site_text.theme"~}}
+          </label>
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="theme-search"
+              @ariaLabelledBy="site-text-theme-label"
+              @noneOption={{true}}
+              @onChange={{@controller.updateTheme}}
+              @options={{@controller.themeOptions}}
+              @texts={{hash noneLabel=(i18n "admin.site_text.all_themes")}}
+              @value={{@controller.themeId}}
+            >
+              <:option as |option|>
+                <span class="site-text-theme-option">
+                  <span class="site-text-theme-option__name">
+                    {{~option.record.name~}}
+                  </span>
+                  {{#if option.value}}
+                    {{#if (eq option.record.enabled false)}}
+                      <span class="site-text-theme-option__disabled">
+                        {{i18n "admin.site_text.theme_disabled"}}
+                      </span>
+                    {{/if}}
+                    <span aria-hidden="true" class="site-text-theme-option__id">
+                      {{~concat "#" option.value~}}
+                    </span>
+                    <span class="sr-only">
+                      {{i18n "admin.site_text.theme_id" id=option.value}}
+                    </span>
+                  {{/if}}
+                </span>
+              </:option>
+            </DSelect>
+          {{else}}
+            <SiteTextThemeSelector
+              class="theme-search"
+              @content={{@controller.availableThemes}}
+              @onChange={{@controller.updateTheme}}
+              @options={{hash
+                filterable=true
+                castInteger=true
+                clearable=true
+                none="admin.site_text.all_themes"
+                headerAriaLabel=(i18n "admin.site_text.theme")
+              }}
+              @value={{@controller.themeId}}
+            />
+          {{/if}}
         </div>
       </:additionalFilters>
     </DFilterControls>

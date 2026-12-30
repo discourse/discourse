@@ -3,8 +3,7 @@
     align-items: center;
   }
 
-  .d-combo-button.--has-menu .topic-dismiss-buttons__menu {
-    margin-left: -1px;
-    border-left-color: var(--primary-300);
+  .d-combo-button-menu.btn-default {
+    --d-combo-button-divider-color: var(--primary-300);
   }
 }

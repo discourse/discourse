@@ -30,7 +30,7 @@ bg:
     mute: "Заглушаване"
     privacy: "Поверителност"
   channel_header:
-    more: "Повече"
+    more: "Още"
   member_list:
     title: "Членове"
     online: "На линия"

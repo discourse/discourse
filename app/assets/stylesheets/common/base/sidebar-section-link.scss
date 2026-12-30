@@ -34,6 +34,11 @@
     font-size: var(--font-down-1-rem);
   }
 
+  &.has-long-press-menu .sidebar-section-link {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
   &.--hovering .sidebar-section-link {
     @include sidebar-section-link-highlight;
   }
@@ -124,6 +129,10 @@
       }
     }
 
+    .sidebar-section-link-shortcut {
+      margin-inline-start: auto;
+    }
+
     .sidebar-section-link-content-text {
       @include sidebar-section-label;
       min-width: 0;
@@ -153,7 +162,7 @@
   }
 
   &.dropdown-menu__item .sidebar-section-link,
-  .dropdown-menu__item .sidebar-section-link {
+  .dropdown-menu__item & .sidebar-section-link {
     height: var(--d-sidebar-row-height);
     padding-inline: var(--d-sidebar-row-horizontal-padding);
     border-radius: var(--token-radius-normal);
@@ -315,7 +324,7 @@
 
   // devices without hover can't reveal the button, so it stays visible
   @media (hover: none) {
-    .sidebar-section-hover-button {
+    .sidebar-section-link-hover .sidebar-section-hover-button {
       opacity: 1;
     }
   }

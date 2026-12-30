@@ -7,6 +7,11 @@
 fr:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            assign:
+              assign: "Attribuer des sujets ou des publications, ou annuler leur attribution."
       site_settings:
         categories:
           discourse_assign: "Attribution Discourse"
@@ -91,7 +96,7 @@ fr:
         help: "Attribuer le sujet à vous-même"
       assign_mailer:
         never: "Jamais"
-        different_users: "Uniquement si l'utilisateur qui effectue l'attribution et l'utilisateur qui reçoit l'attribution sont différents"
+        different_users: "Uniquement lorsque l'assignation est faite par quelqu'un d'autre"
         always: "Toujours"
       reminders_frequency:
         description: "Fréquence à laquelle recevoir des rappels de sujets attribués"
@@ -108,6 +113,8 @@ fr:
               assignable_levels:
                 title: "Qui peut attribuer ce groupe"
     user:
+      email_level_when_assigned:
+        label: "M'envoyer un e-mail lorsqu'on m'assigne un sujet ou une publication"
       notification_level_when_assigned:
         label: "En cas d'attribution"
         watch_topic: "Surveiller le sujet"
@@ -206,10 +213,15 @@ fr:
       node_unavailable:
         requires_assign: "Nécessite l'activation de l'extension Assign"
       nodes:
+        "action:assign_topic": "Attribuer un sujet ou une publication"
+        "action:check_assignment": "Vérifier l'attribution"
         "trigger:assigned": "Attribué(e)"
         "trigger:unassigned": "Non attribué"
       node_descriptions:
+        "action:assign_topic": "Attribuer un sujet ou une publication, ou annuler son attribution"
+        "action:check_assignment": "Vérifier si un utilisateur ou un groupe est attribué à un sujet ou à une publication"
         "trigger:assigned": "Se déclenche lors de l'attribution d'un sujet ou d'une publication"
+        "trigger:unassigned": "Se déclenche lors de l'annulation de l'attribution d'un sujet ou d'une publication"
       assign_topic:
         resource: "Ressource"
         resources:
@@ -224,6 +236,7 @@ fr:
         assignee: "Attributaire"
         replace_existing: "Remplacer l'attribution existante"
       check_assignment:
+        target_type: "Type de cible"
         target_types:
           topic: "Sujet"
           post: "Publication"

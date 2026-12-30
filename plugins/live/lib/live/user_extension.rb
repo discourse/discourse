@@ -11,5 +11,3 @@ module Live
     end
   end
 end
-
-::User.include Live::UserExtension

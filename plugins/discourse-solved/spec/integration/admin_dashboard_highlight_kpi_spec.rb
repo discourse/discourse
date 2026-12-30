@@ -30,13 +30,9 @@ describe "discourse-solved admin dashboard highlight KPI" do
       expect(accepted_solutions_kpi[:enabled].call).to eq(true)
     end
 
-    it "returns true when at least one category opts in via custom field" do
+    it "returns true when at least one category opts in via category setting" do
       category = Fabricate(:category)
-      CategoryCustomField.create!(
-        category_id: category.id,
-        name: DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD,
-        value: "true",
-      )
+      DiscourseSolved::CategorySetting.create!(category:, enable_accepted_answers: true)
 
       expect(accepted_solutions_kpi[:enabled].call).to eq(true)
     end

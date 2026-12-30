@@ -66,7 +66,7 @@ module Jobs
 
       decision = {
         tool: tool_action.tool_class&.name || tool_action.tool_name,
-        parameters: tool_action.tool_parameters,
+        parameters: tool_action.redacted_tool_parameters,
         decision: reviewable.status,
         result: continuation["tool_result"],
       }
@@ -94,7 +94,6 @@ module Jobs
       else
         playground.reply_to(
           post,
-          attributed_user: user,
           authorization_user_id: user.id,
           visibility_user: visibility_user,
           feature_name: "bot",

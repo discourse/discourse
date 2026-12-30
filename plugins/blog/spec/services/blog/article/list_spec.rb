@@ -166,6 +166,74 @@ RSpec.describe Blog::Article::List do
       end
     end
 
+    context "when a group is requested" do
+      fab!(:team) { Fabricate(:group, name: "team") }
+
+      let(:params) { { author_username: "Team" } }
+
+      before { newer_publication.update_columns(author_group_id: team.id) }
+
+      it "lists only the articles credited to the group" do
+        expect(result.author).to eq(team)
+        expect(result.listing[:publications]).to eq([newer_publication])
+      end
+    end
+
+    context "when a group whose name Ruby and the database lowercase differently is requested" do
+      fab!(:group) do
+        SiteSetting.unicode_usernames = true
+        Fabricate(:group, name: "İstanbul")
+      end
+
+      let(:params) { { author_username: group.name } }
+
+      before { newer_publication.update_columns(author_group_id: group.id) }
+
+      it "finds the group by the name its byline links to" do
+        expect(result.author).to eq(group)
+      end
+    end
+
+    context "when the owner of an article credited to a group is requested" do
+      let(:owner) { newer_publication.discussion_topic.user }
+      let(:params) { { author_username: owner.username } }
+
+      before do
+        newer_publication.update_columns(author_group_id: Fabricate(:group).id)
+        featured_publication.discussion_topic.update!(user: owner)
+      end
+
+      it "leaves that article off their page" do
+        expect(result.listing[:publications]).to eq([featured_publication])
+      end
+    end
+
+    context "when the chosen author of someone else's article is requested" do
+      fab!(:ada, :user)
+
+      let(:params) { { author_username: ada.username } }
+
+      before { newer_publication.update_columns(author_user_id: ada.id) }
+
+      it "lists the article on their page" do
+        expect(result.listing[:publications]).to eq([newer_publication])
+      end
+    end
+
+    context "when the owner of an article credited to someone else is requested" do
+      let(:owner) { newer_publication.discussion_topic.user }
+      let(:params) { { author_username: owner.username } }
+
+      before do
+        newer_publication.update_columns(author_user_id: Fabricate(:user).id)
+        featured_publication.discussion_topic.update!(user: owner)
+      end
+
+      it "leaves that article off their page" do
+        expect(result.listing[:publications]).to eq([featured_publication])
+      end
+    end
+
     context "when searching" do
       let(:params) { { query: "NEEDLE" } }
 

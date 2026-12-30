@@ -315,6 +315,54 @@ describe "MCP report tools" do
     )
   end
 
+  it "requires the private message scope for reports that include private message data" do
+    message =
+      Fabricate(:private_message_topic, user:, title: "Severance terms for the Berlin office")
+    Fabricate(
+      :topic_view_stat,
+      topic: message,
+      viewed_at: Date.current,
+      anonymous_views: 0,
+      logged_in_views: 1,
+    )
+    authorize
+
+    %w[
+      topic_view_stats
+      top_entry_urls
+      top_uploads
+      top_referrers_by_browser_pageviews
+    ].each do |report_type|
+      call_tool("discourse_get_report", report_type:)
+      expect(response.status).to eq(403), report_type
+      expect(response.parsed_body.dig("error", "data", "required_scopes")).to eq(
+        ["mcp:private-messages:read"],
+      ),
+      report_type
+      expect(response.body).not_to include(message.title), report_type
+    end
+  end
+
+  it "returns private message report rows when the private message scope is granted" do
+    message =
+      Fabricate(:private_message_topic, user:, title: "Severance terms for the Berlin office")
+    Fabricate(
+      :topic_view_stat,
+      topic: message,
+      viewed_at: Date.current,
+      anonymous_views: 0,
+      logged_in_views: 1,
+    )
+    authorize(scopes: %w[mcp:reports:read mcp:private-messages:read])
+
+    call_tool("discourse_get_report", report_type: "topic_view_stats")
+    expect(response.status).to eq(200)
+    rows = response.parsed_body.dig("result", "structuredContent", "report", "data")
+    expect(rows).to include(
+      a_hash_including("topic_id" => message.id, "topic_title" => message.title),
+    )
+  end
+
   it "keeps admin-only related items out of moderator reports" do
     recent_user = Fabricate(:user, created_at: 1.day.ago)
     group = Fabricate(:group)

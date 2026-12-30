@@ -12,9 +12,10 @@ module DiscourseWorkflows
       class Query
         include ActiveModel::Validations
 
-        attr_reader :normalized_filter, :limit, :offset, :sort_by, :sort_direction
+        attr_reader :column_names, :normalized_filter, :limit, :offset, :sort_by, :sort_direction
 
         validate :check_filter_errors
+        validate :check_sort_errors
 
         def initialize(
           data_table:,
@@ -32,12 +33,17 @@ module DiscourseWorkflows
               optional: optional_filter,
             )
 
+          @column_names = normalized_filter.column_names
           @invalid_filter = normalized_filter if normalized_filter.invalid?
           @normalized_filter = normalized_filter.value
           @limit = limit
           @offset = offset
-          @sort_by = sort_by
-          @sort_direction = sort_direction
+          @sort_by = sort_by.to_s.presence
+          @sort_direction = sort_direction.to_s.downcase.presence
+        end
+
+        def valid_sort_column?
+          !sort_by || column_names.include?(sort_by)
         end
 
         def has_changes_to_save?
@@ -48,6 +54,13 @@ module DiscourseWorkflows
 
         def check_filter_errors
           @invalid_filter&.errors&.full_messages&.each { |message| errors.add(:base, message) }
+        end
+
+        def check_sort_errors
+          errors.add(:base, "Invalid sort column: #{sort_by.inspect}") unless valid_sort_column?
+          if sort_direction && !SORT_DIRECTIONS.key?(sort_direction)
+            errors.add(:base, "Invalid sort direction: #{sort_direction.inspect}")
+          end
         end
       end
 
@@ -130,6 +143,7 @@ module DiscourseWorkflows
 
       SORT_DIRECTIONS = { "asc" => "ASC", "desc" => "DESC" }.freeze
       MAX_LIMIT = DiscourseWorkflows::Pagination::MAX_LIMIT
+      BATCH_SIZE = 500
       TOTAL_COUNT_COLUMN = "total-count"
 
       attr_reader :data_table
@@ -152,6 +166,27 @@ module DiscourseWorkflows
 
       def query(query)
         with_statement_timeout { query_rows(query) }
+      end
+
+      def each_batch(data_query)
+        cursor = nil
+
+        loop do
+          rows =
+            with_statement_timeout do
+              query = apply_filters(@table.project(Arel.star), data_query.normalized_filter)
+              query = apply_ordering(query, data_query)
+              query = after_cursor(query, cursor, data_query) if cursor
+              connection.exec_query(query.take(BATCH_SIZE).to_sql).to_a
+            end
+
+          break if rows.empty?
+          yield rows.map { |row| serialize_row(row) }
+          break if rows.size < BATCH_SIZE
+
+          # Use the raw timestamp for comparisons; serialization drops fractional seconds.
+          cursor = rows.last
+        end
       end
 
       def find_row(row_id)
@@ -251,7 +286,7 @@ module DiscourseWorkflows
       def query_rows(data_query)
         query = @table.project(Arel.star, Arel.sql("COUNT(*) OVER() AS \"#{TOTAL_COUNT_COLUMN}\""))
         query = apply_filters(query, data_query.normalized_filter)
-        query = apply_ordering(query, data_query.sort_by, data_query.sort_direction)
+        query = apply_ordering(query, data_query)
         query = apply_pagination(query, data_query.limit, data_query.offset)
 
         rows_with_count(query.to_sql)
@@ -312,22 +347,37 @@ module DiscourseWorkflows
         query.where(conditions.reduce(combiner))
       end
 
-      def apply_ordering(query, sort_by, sort_direction)
-        return query.order(@table[:id].asc) if sort_by.blank?
-
-        if valid_sort_columns.exclude?(sort_by.to_s)
+      def apply_ordering(query, data_query)
+        sort_by = data_query.sort_by
+        return query.order(@table[:id].asc) unless sort_by
+        unless data_query.valid_sort_column?
           raise InvalidInput, "Invalid sort column: #{sort_by.inspect}"
         end
 
-        direction = SORT_DIRECTIONS[sort_direction.to_s.downcase] || "ASC"
+        direction = SORT_DIRECTIONS.fetch(data_query.sort_direction, "ASC")
+        if sort_by == "id"
+          return query.order(direction == "DESC" ? @table[:id].desc : @table[:id].asc)
+        end
+
         query.order(
           Arel.sql("#{Storage.quoted_column(sort_by)} #{direction} NULLS LAST"),
           @table[:id].asc,
         )
       end
 
-      def valid_sort_columns
-        @valid_sort_columns ||= @data_table.columns.map { |c| c["name"] }.to_set
+      def after_cursor(query, cursor, data_query)
+        higher_id = @table[:id].gt(cursor.fetch("id"))
+        return query.where(higher_id) unless data_query.sort_by
+
+        column = @table[data_query.sort_by]
+        value = cursor.fetch(data_query.sort_by)
+        # Nulls sort last in both directions, and ties always use ascending IDs.
+        return query.where(column.eq(nil)).where(higher_id) if value.nil?
+
+        following = data_query.sort_direction == "desc" ? column.lt(value) : column.gt(value)
+        return query.where(following) if data_query.sort_by == "id"
+
+        query.where(following.or(column.eq(value).and(higher_id)).or(column.eq(nil)))
       end
 
       def apply_pagination(query, limit, offset)

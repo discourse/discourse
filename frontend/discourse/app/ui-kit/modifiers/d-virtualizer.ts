@@ -234,6 +234,12 @@ export default class DVirtualizer<T> extends Modifier<
   #getItemKeyItems: readonly T[] | null = null;
   #lastSignature: StateSignature | null = null;
   #lastEmittedRange: VisibleRange | null = null;
+
+  /**
+   * A copy of the named args from the last `modify()`. The args object is live, so deferred
+   * work that read it would run the caller's expressions again, even during teardown. The
+   * copy consumes every arg, so any change runs `modify()` again and refreshes it.
+   */
   #named: DVirtualizerSignature<T>["Args"]["Named"] | null = null;
   #padding = 0;
 
@@ -322,7 +328,7 @@ export default class DVirtualizer<T> extends Modifier<
     named: DVirtualizerSignature<T>["Args"]["Named"]
   ) {
     this.#element = element;
-    this.#named = named;
+    this.#named = { ...named };
 
     // When virtualization is globally disabled (the test render-all fallback), the
     // modifier is fully inert: the component renders every row in normal flow, so there
@@ -704,6 +710,10 @@ export default class DVirtualizer<T> extends Modifier<
       measureElement: (element) => {
         if (element instanceof HTMLElement) {
           this.#pendingMeasure.add(element);
+          // Rows sit at estimated offsets until they are measured, so taller ones stick out
+          // below a list sized from the estimates. Clipped, they can't make it show a
+          // scrollbar that narrows them while they are measured. Off again before paint.
+          this.#sizer()?.classList.add("--measuring");
           this.#scheduleFlush();
         }
       },
@@ -895,6 +905,7 @@ export default class DVirtualizer<T> extends Modifier<
     // resync forces the browser to apply the height clamp, and pushes that
     // position into the engine before anything can be published.
     const grew = this.#applySizerHeight();
+    this.#sizer()?.classList.remove("--measuring");
     this.#resyncScrollOffset();
 
     const returnToEnd = this.#returnToEnd;

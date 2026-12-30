@@ -914,7 +914,8 @@ class PostsController < ApplicationController
 
     post_revision.post = post
     guardian.ensure_can_see!(post_revision)
-    guardian.ensure_can_view_post_version!(post, revision)
+    # revision + 1 holds this revision's text as the previous side of its diff
+    guardian.ensure_can_view_post_version!(post, revision + 1)
 
     post_revision
   end

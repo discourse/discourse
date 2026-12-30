@@ -11,7 +11,6 @@ const LoginPageCta = <template>
             class="btn-large btn-primary login-page-cta__login"
             form="login-form"
             id="login-button"
-            tabindex={{unless @showSecondFactor "2"}}
             @disabled={{@loginDisabled}}
             @isLoading={{@loggingIn}}
             @label={{@loginButtonLabel}}
@@ -26,7 +25,6 @@ const LoginPageCta = <template>
           <DButton
             class="btn-large btn-flat login-page-cta__signup"
             id="new-account-link"
-            tabindex="3"
             @action={{@createAccount}}
             @disabled={{@loggingIn}}
             @label="create_account.title"
@@ -34,7 +32,7 @@ const LoginPageCta = <template>
         {{/if}}
       {{/if}}
     </div>
-    <PluginOutlet @connectorTagName="div" @name="login-after-modal-footer" />
+    <PluginOutlet @name="login-after-modal-footer" />
   </div>
 </template>;
 

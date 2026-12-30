@@ -22,14 +22,11 @@ module DiscourseSolved
         if !SiteSetting.allow_solved_on_all_topics
           tag_ids = Tag.where(name: SiteSetting.enable_solved_tags.split("|")).pluck(:id)
 
-          scope = scope.where <<~SQL, tag_ids
-            topics.id IN (
-              SELECT t.id
-                FROM topics t
-                JOIN category_custom_fields cc
-                  ON t.category_id = cc.category_id
-                 AND cc.name = '#{DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD}'
-                 AND cc.value = 'true'
+          scope = scope.where(<<~SQL, tag_ids)
+            topics.category_id IN (
+              SELECT category_id
+                FROM discourse_solved_category_settings
+               WHERE enable_accepted_answers = TRUE
             )
             OR
             topics.id IN (
@@ -63,13 +60,15 @@ module DiscourseSolved
       plugin.register_search_advanced_filter(/status:solved/, &solved_callback)
       plugin.register_search_advanced_filter(/status:unsolved/, &unsolved_callback)
 
-      TopicQuery.add_custom_filter(:solved) do |results, topic_query|
-        if topic_query.options[:solved] == "yes"
-          solved_callback.call(results)
-        elsif topic_query.options[:solved] == "no"
-          unsolved_callback.call(results)
-        else
-          results
+      plugin.reloadable_patch do
+        TopicQuery.add_custom_filter(:solved) do |results, topic_query|
+          if topic_query.options[:solved] == "yes"
+            solved_callback.call(results)
+          elsif topic_query.options[:solved] == "no"
+            unsolved_callback.call(results)
+          else
+            results
+          end
         end
       end
     end

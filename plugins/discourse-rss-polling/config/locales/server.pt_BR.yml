@@ -5,3 +5,15 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  site_settings:
+    rss_polling_enabled: "Ativar a importação de postagens incorporadas de vários feeds RSS"
+    rss_polling_frequency: "Frequência de consulta dos feeds, em minutos"
+    rss_polling_feed_request_timeout: "Tempo máximo, em segundos, de espera pela resposta de um feed ao buscá-lo."
+    rss_polling_verbose_logging: "Registrar informações detalhadas de cada tentativa de consulta, incluindo quais itens foram importados ou pulados e por quê."
+    rss_polling_use_pubdate: "Definir a data de criação do tópico como a pubDate encontrada no feed RSS"
+    rss_polling_update_tags: "Atualizar as tags do tópico quando um tópico for atualizado. Desativar esta opção mantém as tags iniciais, mas desativa as alterações posteriores de tags."
+  rss_polling:
+    errors:
+      feed_url_must_be_http: "A URL do feed deve começar com http:// ou https://."
+      unknown_author_username: "Nenhum usuário encontrado com o nome de usuário \"%{username}\"."
+      required_tag_group: "Os tópicos em \"%{category}\" exigem pelo menos %{count} tag(s) do grupo \"%{tag_group}\" (%{tags}). Adicione uma dessas tags para que os itens importados não sejam rejeitados."

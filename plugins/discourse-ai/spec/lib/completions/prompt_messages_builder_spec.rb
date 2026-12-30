@@ -1512,7 +1512,7 @@ describe DiscourseAi::Completions::PromptMessagesBuilder do
     end
 
     it "only include regular posts" do
-      first_post.update!(post_type: Post.types[:whisper])
+      first_post.update_column(:post_type, Post.types[:whisper])
 
       context =
         described_class.messages_from_post(

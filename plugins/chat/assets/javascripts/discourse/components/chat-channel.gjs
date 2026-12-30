@@ -15,6 +15,7 @@ import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import discourseLater from "discourse/lib/later";
 import DiscourseURL from "discourse/lib/url";
+import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import ChatChannelStatus from "discourse/plugins/chat/discourse/components/chat-channel-status";
@@ -41,7 +42,6 @@ import ChatComposerChannel from "./chat/composer/channel.js";
 import ChatPinnedMessageBar from "./chat/pinned-message-bar.gjs";
 import ChatScrollToBottomArrow from "./chat/scroll-to-bottom-arrow.gjs";
 import ChatSelectionManager from "./chat/selection-manager.gjs";
-import ChatChannelFilter from "./chat-channel-filter.gjs";
 import ChatChannelPreviewCard from "./chat-channel-preview-card.gjs";
 import ChatMentionWarnings from "./chat-mention-warnings.gjs";
 import Message from "./chat-message.gjs";
@@ -273,7 +273,15 @@ export default class ChatChannel extends Component {
   }
 
   @action
-  onLoadTargetMessageId(targetMessageId) {
+  onLoadTargetMessageId(_element, [targetMessageId]) {
+    if (!targetMessageId) {
+      return;
+    }
+
+    if (this.capabilities.isIOS) {
+      document.activeElement.blur(); // prevents a bug on iOS where the body would scroll unexpectedly
+    }
+
     this.loadMessages(null, targetMessageId);
   }
 
@@ -351,6 +359,7 @@ export default class ChatChannel extends Component {
       return;
     }
 
+    this.args.channel.messageListMeta = result.meta;
     this.messagesManager.messages = this.processMessages(
       this.args.channel,
       result
@@ -980,13 +989,6 @@ export default class ChatChannel extends Component {
     >
       <ChatChannelStatus @channel={{@channel}} />
       <ChatMentionWarnings />
-      <ChatChannelFilter
-        @channel={{@channel}}
-        @isFiltering={{@isFiltering}}
-        @onLoadTargetMessageId={{this.onLoadTargetMessageId}}
-        @onToggleFilter={{@onToggleFilter}}
-      />
-
       <ChatPinnedMessageBar
         @channel={{@channel}}
         @hiddenMessageIds={{this.hiddenMessageIds}}
@@ -1009,11 +1011,12 @@ export default class ChatChannel extends Component {
         @onScrollEnd={{this.onScrollEnd}}
       >
         <ChatMessagesContainer @didResizePane={{this.didResizePane}}>
-          {{#each this.messagesManager.messages key="id" as |message|}}
+          {{#each this.messagesManager.messages as |message|}}
             <Message
               @context="channel"
               @disableMouseEvents={{this.isScrolling}}
               @fetchMessagesByDate={{this.fetchMessagesByDate}}
+              @highlightTerm={{if @filter (@filter.highlightTermFor message)}}
               @message={{message}}
               @resendStagedMessage={{this.resendStagedMessage}}
             />
@@ -1038,11 +1041,50 @@ export default class ChatChannel extends Component {
         {{/if}}
       </ChatMessagesScroller>
 
-      <ChatScrollToBottomArrow
-        @channel={{@channel}}
-        @isVisible={{this.paneState.hasPendingContentBelow}}
-        @onScrollToBottom={{this.scrollToLatestMessage}}
-      />
+      {{#if @filter}}
+        <div
+          class="chat-channel__filter-stepper"
+          {{didUpdate this.onLoadTargetMessageId @filter.currentResult.id}}
+        >
+          {{#if @filter.results.length}}
+            <div class="chat-channel__filter-results --results">
+              <span class="chat-channel__filter-position">
+                <span
+                  class="chat-channel__filter-position-index"
+                >{{@filter.position}}</span>
+                <span class="chat-channel__filter-position-separator">/</span>
+                <span
+                  class="chat-channel__filter-position-total"
+                >{{@filter.results.length}}</span>
+              </span>
+              {{#if (gt @filter.results.length 1)}}
+                <DButton
+                  class="btn-small btn-transparent chat-channel__prev-result"
+                  @action={{@filter.previous}}
+                  @icon="chevron-up"
+                />
+                <DButton
+                  class="btn-small btn-transparent chat-channel__next-result"
+                  @action={{@filter.next}}
+                  @icon="chevron-down"
+                />
+              {{/if}}
+            </div>
+          {{else if @filter.hasNoResults}}
+            <div class="chat-channel__filter-results --no-results">
+              <span class="chat-channel__filter-no-results">
+                {{i18n "chat.search.no_results"}}
+              </span>
+            </div>
+          {{/if}}
+        </div>
+      {{else}}
+        <ChatScrollToBottomArrow
+          @channel={{@channel}}
+          @isVisible={{this.paneState.hasPendingContentBelow}}
+          @onScrollToBottom={{this.scrollToLatestMessage}}
+        />
+      {{/if}}
 
       {{#if this.pane.selectingMessages}}
         <ChatSelectionManager

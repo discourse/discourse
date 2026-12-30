@@ -64,7 +64,6 @@ RSpec.describe "AI Bot - Mobile tab bar", mobile: true do
     pm.save_custom_fields
     toggle_enabled_bots(bots: [claude_2])
     SiteSetting.mobile_footer_navigation = true
-    SiteSetting.sidebar_user_navigation = true
     SiteSetting.ai_bot_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_0]}"
     sign_in(user)
   end

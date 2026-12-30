@@ -16,14 +16,19 @@ module DiscourseAi
         end
 
         def max_prompt_tokens
-          buffer = (opts[:reserved_output_tokens] || opts[:max_tokens] || 2500) + 50
+          output_tokens = opts[:reserved_output_tokens] || opts[:max_tokens] || 2500
+          input_limit = llm_model.max_prompt_tokens - output_tokens
+          # Short responses do not increase these models' independent input ceiling.
+          if llm_model.name.match?(/\Agpt-6(?:\.2-sol|\.3-astra|-luna)(?:-\d{4}-\d{2}-\d{2})?\z/)
+            input_limit = [input_limit, 922_000].min
+          end
 
           if tools.present?
             @function_size ||= llm_model.tokenizer_class.size(tools.to_json.to_s)
-            buffer += @function_size
+            input_limit -= @function_size
           end
 
-          llm_model.max_prompt_tokens - buffer
+          input_limit - 50
         end
 
         def translate
@@ -77,7 +82,11 @@ module DiscourseAi
           if disable_native_tools?
             super
           else
-            [thinking_signature_node(message: msg), tools_dialect.from_raw_tool_call(msg)].compact
+            preceding =
+              msg[:provider_data]&.deep_symbolize_keys&.dig(:open_ai_responses, :preceding_items)
+            # Older stored calls only have the merged thinking signature.
+            preceding ||= [thinking_signature_node(message: msg)].compact
+            [*preceding, tools_dialect.from_raw_tool_call(msg)]
           end
         end
 
@@ -118,8 +127,11 @@ module DiscourseAi
               upload_filter: ->(encoded) { document_allowed?(encoded) },
             )
 
-          if role == "assistant" && reasoning_data&.dig(:next_message_id)
-            user_message[:id] = reasoning_data[:next_message_id]
+          if role == "assistant" && reasoning_data
+            user_message[:id] = reasoning_data[:next_message_id] if reasoning_data[:next_message_id]
+            if reasoning_data[:next_message_phase]
+              user_message[:phase] = reasoning_data[:next_message_phase]
+            end
           end
 
           user_message[:content] = no_array_if_only_text(content_array)
@@ -138,6 +150,9 @@ module DiscourseAi
           message = hash[:message]
           reasoning_data = open_ai_reasoning_data(message)
           return if reasoning_data.blank?
+          if reasoning_data[:reasoning_id].blank? && reasoning_data[:encrypted_content].blank?
+            return
+          end
 
           {
             type: "reasoning",

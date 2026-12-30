@@ -70,6 +70,7 @@ class ProblemCheck
   # Note: This list must come after the `class_attribute` declarations.
   #
   CORE_PROBLEM_CHECKS = [
+    ProblemCheck::ApiKeyDefaultAllowedIpsEmpty,
     ProblemCheck::BadFaviconUrl,
     ProblemCheck::ContentSecurityPolicyDisabled,
     ProblemCheck::EmailSendingFailures,

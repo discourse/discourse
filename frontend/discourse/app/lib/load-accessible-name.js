@@ -24,7 +24,18 @@ export default async function loadAccessibleName() {
   const { computeAccessibleName } = await waitForPromise(
     import("dom-accessibility-api")
   );
+  return correctedAccessibleName(computeAccessibleName);
+}
 
+/**
+ * Applies our corrections to the library's `computeAccessibleName`. For code that already has
+ * the library loaded, such as tests; everything else uses `loadAccessibleName`.
+ *
+ * @param {typeof import("dom-accessibility-api").computeAccessibleName} computeAccessibleName -
+ * The library's function.
+ * @returns {(element: Element) => string} Computes the accessible name of an element.
+ */
+export function correctedAccessibleName(computeAccessibleName) {
   return function accessibleName(element) {
     // `inert` is not implemented by the library, and it exposes no hook to supply one, so the
     // guard lives here: an inert subtree is out of the accessibility tree, so nothing in it has

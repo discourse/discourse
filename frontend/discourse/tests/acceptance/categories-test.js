@@ -55,8 +55,8 @@ acceptance(
         .dom(".more-topics a")
         .hasAttribute(
           "href",
-          "/latest?order=created",
-          "the load more button includes the order=created param"
+          "/latest",
+          "the load more button doesn't include the order=created param"
         );
     });
   }

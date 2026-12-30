@@ -7,7 +7,7 @@ class Middleware::OmniauthBypassMiddleware
     def callback_url
       result = super
       if script_name.present? && result.include?("#{script_name}#{script_name}")
-        result = result.gsub("#{script_name}#{script_name}", script_name)
+        result = result.gsub("#{script_name}#{script_name}") { script_name }
         Discourse.deprecate <<~MESSAGE
           OmniAuth strategy '#{name}' included duplicate script_name in callback url. It's likely the callback_url method is concatenating `script_name` with `callback_path`.
           OmniAuth v2 includes the `script_name` in the `callback_path` automatically, so the manual `script_name` call can be removed.

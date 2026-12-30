@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import WorkflowsForm from "discourse/plugins/discourse-workflows/discourse/components/workflows-form";
 
@@ -120,6 +121,29 @@ module("Integration | Component | WorkflowsForm", function (hooks) {
     assert.dom('input[name="name"]').isFocused();
   });
 
+  test("autofocuses a first field that is a select", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.model = {
+      data: { plan: "basic", name: "" },
+      fields: [
+        {
+          name: "plan",
+          title: "Plan",
+          type: "select",
+          options: [
+            { value: "basic", label: "Basic" },
+            { value: "pro", label: "Pro" },
+          ],
+        },
+        { name: "name", title: "Name", type: "input" },
+      ],
+    };
+
+    await render(<template><WorkflowsForm @model={{this.model}} /></template>);
+
+    assert.dom(dSelect("[data-name='plan'] .d-select").combobox()).isFocused();
+  });
+
   test("renders the test mode banner", async function (assert) {
     this.model = {
       form_mode: "test",
@@ -164,7 +188,7 @@ module("Integration | Component | WorkflowsForm", function (hooks) {
       .doesNotIncludeText("<strong>");
   });
 
-  test("renders workflow errors returned by submit", async function (assert) {
+  test("keeps the answers when submit returns an error", async function (assert) {
     pretender.post(
       "/workflows/form/a1b2c3d4-e5f6-7890-abcd-ef0123456789.json",
       () =>
@@ -178,14 +202,16 @@ module("Integration | Component | WorkflowsForm", function (hooks) {
       form_title: "Intake",
       form_submit_url:
         "/workflows/form/a1b2c3d4-e5f6-7890-abcd-ef0123456789.json",
-      data: {},
-      fields: [],
+      data: { name: "" },
+      fields: [{ name: "name", title: "Name", type: "input" }],
     };
 
     await render(<template><WorkflowsForm @model={{this.model}} /></template>);
+    await formKit().field("name").fillIn("Alice");
     await formKit().submit();
 
     assert.dom(".workflows-form__error").hasText("Error in workflow");
+    assert.form().field("name").hasValue("Alice");
   });
 
   test("renders structured validation errors returned by submit", async function (assert) {

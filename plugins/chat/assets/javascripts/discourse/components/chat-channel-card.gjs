@@ -50,7 +50,6 @@ export default <template>
 
       <div class="chat-channel-card__cta">
         <PluginOutlet
-          @defaultGlimmer={{true}}
           @name="chat-channel-card-cta"
           @outletArgs={{lazyHash channel=@channel}}
         >

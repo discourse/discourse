@@ -14,8 +14,10 @@ ur:
     about: فورم کے متعلق
     community: کمیونٹی
     preview: جھلک دیکھیں
+    tags: ٹیگز
     author: مصنف
     search: تلاش
+    search_placeholder: "تلاش۔۔۔"
     replies:
       one: "%{count} جواب"
       other: "%{count} جوابات"

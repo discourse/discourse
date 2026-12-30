@@ -6,6 +6,7 @@ const BOOKMARK_PRIORITY = 900;
 const ARCHIVE_PRIORITY = 800;
 const FLAG_PRIORITY = 700;
 const DEFER_PRIORITY = 500;
+const ACTIVITY_LOG_PRIORITY = 400;
 
 export default {
   initialize(owner) {
@@ -117,6 +118,24 @@ export default {
       classNames: ["defer-topic"],
       dropdown() {
         return this.site.mobileView;
+      },
+    });
+
+    registerTopicFooterButton({
+      id: "activity-log",
+      icon: "clock-rotate-left",
+      priority: ACTIVITY_LOG_PRIORITY,
+      label: "nested_replies.activity_log.link",
+      title: "nested_replies.activity_log.title",
+      action: "showActivityLog",
+      classNames: ["activity-log"],
+      dependentKeys: ["topic.has_activity_log"],
+      dropdown() {
+        return this.site.mobileView;
+      },
+      // Only hosts that can open the log pass `showActivityLog`.
+      displayed() {
+        return Boolean(this.showActivityLog && this.topic?.has_activity_log);
       },
     });
   },

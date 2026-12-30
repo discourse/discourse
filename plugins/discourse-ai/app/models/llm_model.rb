@@ -5,9 +5,11 @@ class LlmModel < ActiveRecord::Base
   # has been promoted to pre-deploy
   self.ignored_columns = %w[enabled_chat_bot]
 
+  SEEDED_API_KEY_MODIFIER = :ai_seeded_llm_api_key
   BEDROCK_PROVIDER_NAME = "aws_bedrock"
   BEDROCK_CONVERSE_PROVIDER_NAME = "aws_bedrock_converse"
   GOOGLE_VERTEX_AI_PROVIDER_NAME = "google_vertex_ai"
+  GEMINI_THINKING_LEVELS = %w[minimal low medium high xhigh].freeze
   OPEN_AI_PROVIDER_NAME = "open_ai"
   OPEN_AI_REASONING_MODES = %w[standard pro].freeze
   # Interpolated into the Vertex AI hostname/path — must stay strict to avoid
@@ -308,7 +310,7 @@ class LlmModel < ActiveRecord::Base
         disable_native_tools: :checkbox,
         thinking_level: {
           type: :enum,
-          values: %w[default minimal low medium high],
+          values: ["default", *GEMINI_THINKING_LEVELS],
           default: "default",
           label: "discourse_ai.llms.provider_fields.gemini_interactions_thinking_level",
         },
@@ -328,7 +330,7 @@ class LlmModel < ActiveRecord::Base
         enable_thinking: :checkbox,
         thinking_level: {
           type: :enum,
-          values: %w[default minimal low medium high],
+          values: ["default", *GEMINI_THINKING_LEVELS],
           default: "default",
           depends_on: :enable_thinking,
         },
@@ -355,7 +357,7 @@ class LlmModel < ActiveRecord::Base
         enable_thinking: :checkbox,
         thinking_level: {
           type: :enum,
-          values: %w[default minimal low medium high],
+          values: ["default", *GEMINI_THINKING_LEVELS],
           default: "default",
           depends_on: :enable_thinking,
         },
@@ -568,8 +570,8 @@ class LlmModel < ActiveRecord::Base
 
   def api_key
     if seeded?
-      env_key = "DISCOURSE_AI_SEEDED_LLM_API_KEY_#{id.abs}"
-      ENV[env_key] || self[:api_key]
+      ENV["DISCOURSE_AI_SEEDED_LLM_API_KEY_#{id.abs}"] ||
+        DiscoursePluginRegistry.apply_modifier(SEEDED_API_KEY_MODIFIER, self[:api_key], self)
     elsif ai_secret.present?
       ai_secret.secret
     else

@@ -570,6 +570,10 @@ el:
       quick_reaction_type:
         options:
           custom: "Προσαρμοσμένες αντιδράσεις"
+      command_center:
+        group: "Συνομιλία"
+        new_message: "Νέο μήνυμα συνομιλίας"
+        chat_with_group: "Συνομιλία με %{group}"
     notifications:
       chat_invitation: "σας προσκάλεσε να συμμετάσχετε σε ένα κανάλι συνομιλίας"
       chat_invitation_html: "Ο/Η <span>%{username}</span> <span>σας προσκάλεσε να συμμετάσχετε σε ένα κανάλι συνομιλίας</span>"

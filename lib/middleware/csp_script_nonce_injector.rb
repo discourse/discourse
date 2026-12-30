@@ -17,11 +17,11 @@ module Middleware
         parts = response
         if !env[NONCE_ENV]
           parts = []
-          response.each { |part| parts << part.to_s.gsub(nonce_placeholder, nonce) }
+          response.each { |part| parts << part.to_s.gsub(nonce_placeholder) { nonce } }
         end
         %w[Content-Security-Policy Content-Security-Policy-Report-Only].each do |name|
           next if headers[name].blank?
-          headers[name] = headers[name].sub("script-src ", "script-src 'nonce-#{nonce}' ")
+          headers[name] = headers[name].sub("script-src ") { "script-src 'nonce-#{nonce}' " }
         end
         [status, headers, parts]
       else

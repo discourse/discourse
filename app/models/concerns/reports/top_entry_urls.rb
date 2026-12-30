@@ -31,8 +31,8 @@ module Reports::TopEntryUrls
                 FROM browser_pageview_entry_url_daily_rollups
                 WHERE date >= :start_date
                   AND date <= :end_date
+                  AND #{count_sql} > 0
                 GROUP BY entry_url
-                HAVING SUM(#{count_sql}) > 0
               )
               SELECT
                 entry_url,

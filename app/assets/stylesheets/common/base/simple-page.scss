@@ -12,11 +12,6 @@
     line-height: var(--line-height-small);
   }
 
-  h2 {
-    margin: var(--space-6) 0 var(--space-2);
-    font-size: var(--font-up-1);
-  }
-
   p {
     margin: 0 0 var(--space-4);
   }
@@ -46,6 +41,10 @@
     gap: var(--space-2);
     align-items: baseline;
     margin: 0;
+
+    + p {
+      margin-top: var(--space-6);
+    }
   }
 
   &__actions {

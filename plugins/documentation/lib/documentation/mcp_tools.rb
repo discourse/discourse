@@ -5,8 +5,9 @@ module Documentation
     class IndexResult
       PAGE_SIZE = 50
 
-      def initialize(category, request_context:)
-        @request_context = request_context
+      # fits says whether a formatted result is small enough for the caller
+      def initialize(category, fits:)
+        @fits = fits
         @category = category
         @sections =
           Documentation::IndexSerializer
@@ -18,7 +19,7 @@ module Documentation
       def read(offset:)
         if offset.nil?
           result = full_result
-          return result if @request_context.result_fits?(result)
+          return result if @fits.call(result)
         end
 
         page(offset || 0)
@@ -26,7 +27,7 @@ module Documentation
 
       def patch
         result = full_result
-        return result if @request_context.result_fits?(result)
+        return result if @fits.call(result)
 
         DiscourseMcp::ToolHelpers.text_and_structured(
           applied: true,
@@ -51,11 +52,11 @@ module Documentation
             next_offset: next_offset < entries.size ? next_offset : nil,
           }
           result = DiscourseMcp::ToolHelpers.text_and_structured(value)
-          return result if @request_context.result_fits?(result)
+          return result if @fits.call(result)
 
           if page_entries.size <= 1
             result[:content] = [{ type: "text", text: I18n.t("mcp_tools.index_page_structured") }]
-            return result if @request_context.result_fits?(result)
+            return result if @fits.call(result)
 
             raise DiscourseMcp::ToolError, I18n.t("mcp_tools.errors.index_entry_too_large")
           end
@@ -161,13 +162,22 @@ module Documentation
       }.freeze
 
       def self.call(arguments:, request_context:)
+        read!(
+          arguments,
+          guardian: request_context.guardian,
+          fits: request_context.method(:result_fits?),
+        )
+      end
+
+      # returns the formatted result, because its size decides between the full index and a page
+      def self.read!(arguments, guardian:, fits:)
         category = ::Category.find_by(id: arguments.fetch("category_id"))
 
-        if !request_context.guardian.can_see_category?(category)
+        if !guardian.can_see_category?(category)
           raise DiscourseMcp::ToolError, I18n.t("mcp_tools.errors.category_not_found")
         end
 
-        IndexResult.new(category, request_context:).read(offset: arguments["offset"]&.to_i)
+        IndexResult.new(category, fits:).read(offset: arguments["offset"]&.to_i)
       end
     end
 
@@ -189,15 +199,21 @@ module Documentation
         )
 
       def self.call(arguments:, request_context:)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian),
+        )
+      end
+
+      def self.list!(arguments, guardian:)
         Documentation::UnindexedTopicsList.call(
           params: arguments,
           options: {
             exclude_saved_index: true,
           },
-          guardian: request_context.guardian,
+          guardian:,
         ) do
           on_success do |topics:, total_count:, params:|
-            DiscourseMcp::ToolHelpers.text_and_structured(
+            {
               topics:
                 ActiveModel::ArraySerializer.new(
                   topics,
@@ -207,7 +223,7 @@ module Documentation
               total_count:,
               page: params.page.to_i,
               per_page: Documentation::UnindexedTopicsList::PAGE_SIZE,
-            )
+            }
           end
           on_failed_contract do |contract|
             raise DiscourseMcp::ToolError, contract.errors.full_messages.join(", ")
@@ -244,7 +260,9 @@ module Documentation
 
       def self.call(arguments:, request_context:)
         Documentation::IndexPatcher.call(params: arguments, guardian: request_context.guardian) do
-          on_success { |category:| IndexResult.new(category, request_context:).patch }
+          on_success do |category:|
+            IndexResult.new(category, fits: request_context.method(:result_fits?)).patch
+          end
           on_failed_contract do |contract|
             raise DiscourseMcp::ToolError, contract.errors.full_messages.join(", ")
           end

@@ -72,6 +72,7 @@ export default class ChatChannel {
   @tracked tracking;
   @tracked threadingEnabled;
   @tracked draft;
+  @tracked messageListMeta;
   @tracked newestMessage;
   // snapshot of currentUserMembership.lastReadMessageId on channel entry when
   // unread messages exist, preserved after auto-read advances lastReadMessageId

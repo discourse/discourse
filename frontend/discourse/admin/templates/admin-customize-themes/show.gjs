@@ -32,7 +32,6 @@ export default <template>
 
     <span>
       <PluginOutlet
-        @connectorTagName="div"
         @name="admin-customize-themes-show-top"
         @outletArgs={{lazyHash theme=@controller.model}}
       />

@@ -77,5 +77,16 @@ RSpec.describe Live::RoomSerializer do
       expect(payload[:screen_share_allowed]).to eq(true)
       expect(payload[:video_enabled]).to eq(false)
     end
+
+    it "serializes ingress_allowed for users and omits it for anonymous scope" do
+      SiteSetting.live_livekit_ingress_enabled = true
+      SiteSetting.live_livekit_ingress_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+
+      expect(serialize(user.guardian)[:ingress_allowed]).to eq(true)
+      expect(serialize(Guardian.new(nil))).not_to have_key(:ingress_allowed)
+
+      SiteSetting.live_livekit_ingress_enabled = false
+      expect(serialize(user.guardian)[:ingress_allowed]).to eq(false)
+    end
   end
 end

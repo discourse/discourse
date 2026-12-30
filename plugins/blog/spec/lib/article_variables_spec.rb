@@ -20,6 +20,7 @@ RSpec.describe Blog::ArticleVariables do
   describe "#summary" do
     it "describes an article for listings" do
       topic.update_columns(posts_count: 3)
+      avatar_url = UrlHelper.absolute(topic.user.avatar_template.gsub("{size}", "96"))
 
       expect(described_class.new(publication).summary(index: 2)).to eq(
         "title" => topic.title,
@@ -28,10 +29,12 @@ RSpec.describe Blog::ArticleVariables do
         "standfirst" => "A standfirst",
         "author" => topic.user.name,
         "author_url" => "https://blog.example.com/author/#{topic.user.username_lower}",
+        "author_avatar_url" => avatar_url,
         "authors" => [
           {
             "name" => topic.user.name,
             "url" => "https://blog.example.com/author/#{topic.user.username_lower}",
+            "avatar_url" => avatar_url,
             "separator" => "",
           },
         ],
@@ -63,6 +66,7 @@ RSpec.describe Blog::ArticleVariables do
       expect(described_class.new(publication).summary).to include(
         "author" => nil,
         "author_url" => nil,
+        "author_avatar_url" => nil,
         "authors" => [],
       )
     end
@@ -84,6 +88,39 @@ RSpec.describe Blog::ArticleVariables do
       )
       expect(summary["authors"].second["url"]).to eq(
         "https://blog.example.com/author/#{ada.username_lower}",
+      )
+    end
+
+    it "credits a group in place of the owner, ahead of co-authors, by its current name" do
+      team = Fabricate(:group, name: "team")
+      ada = Fabricate(:user, name: "Ada")
+      data =
+        publication.article.data.merge(
+          "author_group_id" => team.id,
+          "co_authors" => Blog::Revision.co_author_credits([ada.id]),
+        )
+      team.update!(full_name: "Discourse Team")
+
+      summary = described_class.new(publication, revision: Blog::Revision.new(data:)).summary
+
+      expect(summary).to include(
+        "author" => "Discourse Team and Ada",
+        "author_url" => "https://blog.example.com/author/team",
+        "author_avatar_url" =>
+          UrlHelper.absolute(User.default_template("team").gsub("{size}", "96")),
+      )
+    end
+
+    it "credits a chosen author in place of the owner, under the name they were published with" do
+      ada = Fabricate(:user, username: "ada", name: "Ada")
+      data = publication.article.data.merge("author_user_id" => ada.id, "author_name" => "Ada")
+      ada.update!(name: "Ada Lovelace")
+
+      summary = described_class.new(publication, revision: Blog::Revision.new(data:)).summary
+
+      expect(summary).to include(
+        "author" => "Ada",
+        "author_url" => "https://blog.example.com/author/ada",
       )
     end
 

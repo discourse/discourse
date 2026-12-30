@@ -137,6 +137,7 @@ module DiscourseAi
             format_dates: @context.format_dates,
             bypass_response_format: false,
             guardian: @context.guardian,
+            forum_read_guardian: @context.forum_read_guardian,
             server_owned_tools: @context.server_owned_tools,
             execution_context: child_execution,
             subagent_execution_state: @context.subagent_execution_state,
@@ -145,6 +146,8 @@ module DiscourseAi
             current_agent_id: child_record.id,
             turn_token_budget: effective_budget,
           )
+        child_context.parent_history_snapshot =
+          @context.history_snapshot || @context.parent_history_snapshot
         child_context.topic_id = @context.topic_id
         child_context.post_id = @context.post_id
         child_context.private_message = @context.private_message?

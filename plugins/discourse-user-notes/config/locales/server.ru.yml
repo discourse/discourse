@@ -11,6 +11,7 @@ ru:
     user_notes_moderators_delete: "Разрешить модераторам удалять заметки пользователей"
   user_notes:
     official_warning: "Получено официальное предупреждение от @%{username} -- %{warning_link}"
+    note_too_long: "Заметка о пользователе не должна превышать %{max} символов."
     user_suspended: "@%{username} приостановил этот аккаунт до %{suspended_till}. Причина: %{reason}"
     user_silenced: "@%{username} заблокировал этот аккаунт до %{silenced_till}. Причина: %{reason}"
   reports:

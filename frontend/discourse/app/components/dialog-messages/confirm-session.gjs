@@ -219,7 +219,7 @@ export default class ConfirmSession extends Component {
       const result = await ajax("/u/confirm-session.json", {
         type: "POST",
         data: {
-          email_code: this.#emailCode,
+          login_code: this.#emailCode,
           origin: this.#currentOrigin(),
         },
       });

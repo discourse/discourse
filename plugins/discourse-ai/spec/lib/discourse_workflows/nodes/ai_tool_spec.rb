@@ -34,13 +34,13 @@ RSpec.describe DiscourseWorkflows::Nodes::AiTool::V1 do
 
     expect(options("tools").pluck(:id)).to contain_exactly(
       "builtin:time",
-      "builtin:categories",
+      "builtin:discourse_category_list",
       "builtin:users",
       "builtin:random_picker",
       "builtin:tags",
-      "builtin:search",
+      "builtin:discourse_search",
       "builtin:read",
-      "builtin:read_post",
+      "builtin:discourse_read_post",
       reference,
     )
     expect(options("tool_arguments", parameters: { tool_ref: reference })).to eq(

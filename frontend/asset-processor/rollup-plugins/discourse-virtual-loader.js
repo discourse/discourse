@@ -32,6 +32,8 @@ export default function discourseVirtualLoader({
     : {
         "virtual:entrypoint": rollupVirtualImports["virtual:entrypoint"],
         "virtual:route": rollupVirtualImports["virtual:route"],
+        "virtual:loader-globals":
+          rollupVirtualImports["virtual:loader-globals"],
       };
 
   return {

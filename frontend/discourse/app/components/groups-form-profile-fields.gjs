@@ -160,7 +160,6 @@ export default class GroupsFormProfileFields extends Component {
 
         <span>
           <PluginOutlet
-            @connectorTagName="div"
             @name="group-edit"
             @outletArgs={{lazyHash group=@model}}
           />

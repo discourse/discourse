@@ -33,25 +33,48 @@ fr:
               label: ID du sujet
     discourse_events:
       title: "Événements"
+      recurring_topic_mode:
+        reuse_topic: "Réutiliser le même sujet"
+        create_next_topic: "Créer un nouveau sujet pour chaque occurrence"
       livestream:
         zoom:
           join: "Rejoindre dans Zoom"
+          frame_title: "Webinaire Zoom"
           open_in_zoom: "Ouvrir dans Zoom"
+          pause_notifications:
+            paused: "Les notifications sont suspendues jusqu'à ce que vous quittiez le webinaire."
+            resume: "Réactiver les notifications"
           load_error: "Vous avez quitté le webinaire ou nous ne parvenons pas à charger Zoom sur cette page."
           too_early: "Vous pourrez rejoindre le webinaire à l'approche de l'heure de début de l'événement."
           view_topic: "Afficher le sujet de l'événement"
           guest_prompt:
+            title: "Rejoindre le webinaire"
+            message: "Vous devez vous inscrire sur ce site pour participer au chat de la diffusion en direct. Voulez-vous vous inscrire ou passer ?"
             register: "Créer"
+            skip: "Passer"
         chat:
+          sign_up_to_chat: "S'inscrire pour rejoindre le chat"
           rsvp_to_event: "Confirmez votre participation à l'événement pour commencer à discuter"
           rsvp_to_event_with_link: "Confirmez votre participation à <a href='%{url}'>l'événement</a> pour commencer à discuter"
           rsvp_body: "Échangez avec les autres participants avant, pendant et après l'événement."
+      calendar_prompt:
+        title: "Ajouter cet événement à votre calendrier ?"
+        subscribed: 'Cet événement sera ajouté à votre <a href="%{calendarUrl}">calendrier abonné</a>.'
+        dismiss: "Rejeter la proposition d'ajout au calendrier"
+        subscribe: "S'abonner à vos événements"
+        subscribe_with_preferences: "S'abonner aux événements ou modifier les préférences de notification"
       preferences:
         reminders:
+          title: "Rappels d'événements"
+          description: "Pour les événements auxquels vous avez répondu « Je participe » ou « Intéressé ». L'organisateur choisit quand les rappels sont envoyés."
+          preference: "Mode d'envoi des rappels d'événements"
           preferences:
+            personal_message: "Envoyer un message personnel"
             notification: "Notification"
             none: "Jamais"
+        all_events: "Événements Discourse - Tous les événements"
         all_events_description: "Tous les événements du forum"
+        my_events: "Événements Discourse - Mes événements"
         my_events_description: "Événements auxquels vous participez ou qui vous intéressent"
       on_holiday: "En vacances"
       disable_holiday: "Désactiver"
@@ -349,12 +372,22 @@ fr:
       search: "Recherche…"
       group_availability: "disponibilité de %{group}"
     discourse_workflows:
+      node_unavailable:
+        requires_post_event: "Nécessite l'activation des événements"
+      nodes:
+        "trigger:event_ended": "Événement terminé"
+        "trigger:event_participation_changed": "Participation à l'événement modifiée"
+      node_descriptions:
+        "trigger:event_ended": "Se déclenche lorsqu'une occurrence d'événement atteint son heure de fin"
+        "trigger:event_participation_changed": "Se déclenche lorsqu'un utilisateur ajoute, modifie ou retire sa réponse de participation"
       post_event:
         topic_id: "ID du sujet"
+        topic_id_description: "Déclencher uniquement pour les événements de ce sujet. Laissez ce champ vide pour inclure tous les événements."
     discourse_post_event:
       new_event: "Nouvel événement"
       onebox:
         all_day: "Toute la journée"
+        all_day_range: "Toute la journée · %{start} → %{end}"
       notifications:
         before_event_reminder: "Un événement est sur le point de commencer"
         after_event_reminder: "Un événement est terminé"
@@ -384,9 +417,15 @@ fr:
       edit_event: "Modifier l'événement"
       export_event: "Exporter l'événement"
       created_by: "Créé par "
+      created_and_hosted_by: "Créé et organisé par"
+      hosted_by: "Organisé par"
+      co_hosted_by: "Co-organisé par"
       other_hosts:
         one: "et %{count} autre utilisateur"
         other: "et %{count} autres utilisateurs"
+      all_hosts:
+        one: "%{count} hôte"
+        other: "%{count} hôtes"
       bulk_invite: "Invitation groupée"
       close_event: "Fermer l'événement"
       open_event: "Ouvrir l'événement"
@@ -398,6 +437,7 @@ fr:
         remove_invitee: "Supprimer l'invité de la liste"
         add_invitee: "Ajouter l'invité à la liste"
         this_event: "Cet événement"
+        first_event_only: "Premier événement uniquement"
       bulk_invite_modal:
         confirm: "confirmer"
         text: "Téléverser un fichier CSV"
@@ -409,12 +449,25 @@ fr:
         description_private: "Les événements privés n'acceptent que les noms de groupes pour les invitations groupées."
         download_sample_csv: "Télécharger un exemple de fichier CSV"
         send_bulk_invites: "Envoyer des invitations"
+        add_attendee: "Ajouter un participant"
         group_selector_placeholder: "Choisir un groupe…"
         user_selector_placeholder: "Choisir un utilisateur…"
         attendance_label: "Participation"
+        recurring: "Appliquer la participation à cet événement et à tous les événements suivants"
         inline_title: "Invitation groupée en ligne"
         csv_title: "Invitation groupée au format CSV"
       upcoming_events:
+        agenda:
+          show_earlier: "Afficher les événements précédents"
+          show_later: "Afficher les événements suivants"
+          loaded_earlier:
+            one: "%{count} événement précédent chargé."
+            other: "%{count} événements précédents chargés."
+          loaded_later:
+            one: "%{count} événement suivant chargé."
+            other: "%{count} événements suivants chargés."
+          no_more_earlier: "Il n'y a plus d'événements précédents."
+          no_more_later: "Il n'y a plus d'événements suivants."
         title: "Événements à venir"
         creator: "Créateur"
         status: "Statut"
@@ -458,6 +511,7 @@ fr:
               one: "%{count} utilisateur est invité"
               other: "%{count} utilisateurs sont invités"
         event:
+          expired: "Terminé"
           closed: "Fermé"
           full: "Complet"
           status:
@@ -470,13 +524,25 @@ fr:
             private:
               title: "Privé"
               description: "Un événement privé ne peut être rejoint que par les utilisateurs invités."
+      allow_anonymous_livestream: "Permettre aux visiteurs anonymes de regarder cette diffusion en direct"
+      recording:
+        watch: "Regarder l'enregistrement"
+        add: "Ajouter un lien vers l'enregistrement"
       recording_modal:
+        add_title: "Ajouter un enregistrement"
+        edit_title: "Modifier l'enregistrement"
+        label: "Lien de l'enregistrement"
         save: "Enregistrer"
+        remove: "Supprimer l'enregistrement"
+        edit_reason: "Lien de l'enregistrement mis à jour"
+        no_event: "L'événement est introuvable dans sa publication."
       composer:
         name_placeholder: "Nom de l'événement"
         end_date_placeholder: "Date de fin"
         location_or_url_placeholder: "Ajouter un lieu ou une URL"
+        location_placeholder: "Ajouter un lieu"
         url_placeholder: "Ajouter une URL"
+        recording_placeholder: "Ajoutez un lien vers l'enregistrement"
         max_attendees_placeholder: "Nombre illimité de participants"
         max_attendees_display:
           one: "%{count} participant maximum"
@@ -587,6 +653,9 @@ fr:
         livestream:
           label: "Diffusion en direct"
           checkbox_label: "Intégrez l'URL sous forme de vidéo et ouvrez le chat de diffusion en direct pour les participants."
+        recording:
+          label: "Enregistrement"
+          placeholder: "Ajoutez un lien vers l'enregistrement"
         location:
           label: "Emplacement"
           label_or_url: "Emplacement ou URL"
@@ -605,6 +674,7 @@ fr:
           label: "Groupes invités"
         hosts:
           label: "Hôtes"
+          description: "Les hôtes sont affichés sur l'événement à côté de son créateur."
         event_type:
           label: "Type de participation"
           public:

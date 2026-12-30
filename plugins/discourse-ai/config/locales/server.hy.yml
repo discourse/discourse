@@ -118,3 +118,8 @@ hy:
     ai_staff_action_logger:
       updated: "թարմացված"
       removed: "հեռացվել է"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Դիտում"
+          posts: "Գրառումներ"

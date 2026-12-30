@@ -12,8 +12,15 @@ describe "Discourse Livestream - Topic Livestream - Desktop - Authenticated" do
     SiteSetting.chat_enabled = true
     SiteSetting.discourse_post_event_enabled = true
     SiteSetting.discourse_post_event_allowed_on_groups = Group::AUTO_GROUPS[:everyone].to_s
-    topic_livestream.cache_livestream_onebox
+    topic_livestream.stub_livestream_onebox
     sign_in(current_user)
+  end
+
+  def livestream_event_raw(location)
+    <<~MD
+      [event start="#{1.day.from_now.strftime("%Y-%m-%d")} 13:37" status="public" livestream="true" location="#{location}"]
+      [/event]
+    MD
   end
 
   context "when in a topic view" do
@@ -32,6 +39,28 @@ describe "Discourse Livestream - Topic Livestream - Desktop - Authenticated" do
       expect(topic_page).not_to have_text(
         I18n.t("js.discourse_events.livestream.chat.rsvp_to_event"),
       )
+    end
+
+    it "restores a missing livestream embed in an open topic without a reload" do
+      Jobs.run_later!
+      post =
+        PostCreator.create!(
+          current_user,
+          title: "Creating a livestream event topic",
+          raw: livestream_event_raw(PageObjects::Pages::TopicLivestream::LIVESTREAM_URL),
+          category: category.id,
+        )
+      topic_page.visit_topic(post.topic)
+
+      expect(topic_page).to have_css(".event-livestream")
+      expect(topic_page).to have_no_css(".event-livestream .livestream-player")
+
+      Jobs::WarmLivestreamOnebox.new.execute(
+        event_id: post.id,
+        url: PageObjects::Pages::TopicLivestream::LIVESTREAM_URL,
+      )
+
+      expect(topic_page).to have_css(".event-livestream .livestream-player")
     end
   end
 end

@@ -71,6 +71,9 @@ interface DFloatingControlBarSignature {
     /** The discard button's text, already translated. */
     discardLabel: string;
 
+    /** Whether the consumer is temporarily preventing discard. */
+    discardDisabled?: boolean;
+
     /**
      * Save was pressed. Awaited: while it is pending the save button shows a
      * loading state and discard is disabled, so returning a promise keeps the
@@ -146,7 +149,7 @@ export default class DFloatingControlBar extends Component<DFloatingControlBarSi
         <DButton
           class="btn-default btn-small"
           @action={{@onDiscard}}
-          @disabled={{this.isSaving}}
+          @disabled={{or this.isSaving @discardDisabled}}
           @translatedLabel={{@discardLabel}}
         />
         <DButton

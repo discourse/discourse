@@ -11,6 +11,9 @@ te:
     emotion_neutral:
       title: "😐 తటస్థ"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "ఆహ్వానం మాత్రమే"
     tools:
       presets:
         image_generation_custom:
@@ -83,3 +86,8 @@ te:
     ai_staff_action_logger:
       updated: "నవీకరించబడింది"
       removed: "తీసివేయబడింది"
+    concepts:
+      activity_report:
+        metrics:
+          views: "వీక్షణలు"
+          posts: "పోస్ట్‌లు"

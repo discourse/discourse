@@ -26,26 +26,20 @@ sv:
         find_queries: "Hittade exempelfrågor för %{search}"
         run_sql: "Körde en SQL-fråga"
         submit_query: "Skickade den genererade frågan %{name}"
+    tools:
+      catalog_names:
+        create_query: "Skapa fråga i Data Explorer"
+        update_query: "Uppdatera fråga i Data Explorer"
+        delete_query: "Ta bort fråga i Data Explorer"
   discourse_data_explorer:
     admin_assistant:
-      generating: "Skapar och testar ett frågeutkast"
-      create_summary: "Spara den här frågan i Data Explorer?"
-      not_allowed: "Endast administratörer får skapa frågor i Data Explorer."
       invalid_request: "Frågebeskrivningen är tom eller för lång. Skriv en kortare beskrivning."
-      invalid_draft: "Utkastets referens är ogiltig, otillgänglig eller har gått ut. Skapa ett nytt utkast."
-      incomplete_draft: "Det genererade frågeutkastet saknar namn eller SQL. Skapa ett nytt utkast."
-      requester_not_admin: "Administratören som begärde frågan har inte längre administratörsbehörighet. Be en administratör skapa ett nytt utkast."
-      approval_required: "En människa måste godkänna att frågan sparas."
-      draft_used: "Frågeutkastet har redan använts eller håller på att sparas. Skapa ett nytt utkast."
       generation_failed: "Frågan kunde inte genereras. Försök igen eller omformulera din begäran."
-      creation_failed: "Frågan kunde inte sparas. Ingen fråga skapades."
-      unavailable_prompt: "Det går inte att skapa Data Explorer-frågor i den här konversationen. Orsak: %{reason} När en administratör ber dig skapa en Data Explorer-fråga ska du berätta den här orsaken. Säg inte bara att du saknar ett verktyg och hänvisa inte till Data Explorer utan att förklara varför."
       availability:
-        available: "Det går att skapa frågor i Data Explorer. De måste godkännas innan de sparas."
-        restricted: "Det går inte att skapa frågor i Data Explorer på den här webbplatsen."
-        disabled: "Data Explorer eller Discourse AI är inaktiverat. En administratör måste aktivera de insticksmoduler som krävs innan frågor kan skapas."
-        generation_disabled: "AI-generering av frågor är inaktiverad. En administratör måste aktivera den innan frågor kan skapas i chatten."
         unconfigured: "AI-modellen för frågegenerering i Data Explorer är inte konfigurerad eller kan inte användas."
+    agent_tools:
+      discourse_create_query:
+        summary: "Spara den här frågan i Data Explorer?"
     mcp:
       query_failed: "Frågan kunde inte köras: %{message}"
       query_not_found: "Frågan hittades inte"
