@@ -179,4 +179,143 @@ module("Integration | Component | LiveObsStreamModal", function (hooks) {
       "preserves active obsIngress"
     );
   });
+
+  test("shows WHIP passthrough encoding instructions on the Encoding instructions tab", async function (assert) {
+    const model = this.model;
+
+    await render(
+      <template>
+        <LiveObsStreamModal @inline={{true}} @model={{model}} />
+      </template>
+    );
+
+    assert
+      .dom('[role="tab"][data-d-tab="connection"]')
+      .hasAttribute("aria-selected", "true", "Connection tab starts selected");
+    assert
+      .dom('[role="tab"][data-d-tab="encoding"]')
+      .hasAttribute("aria-selected", "false", "Encoding tab starts unselected");
+
+    await click('[role="tab"][data-d-tab="encoding"]');
+
+    assert
+      .dom('[role="tab"][data-d-tab="encoding"]')
+      .hasAttribute("aria-selected", "true", "Encoding tab becomes selected");
+    assert
+      .dom(".live-obs-stream-modal__status-row")
+      .exists("keeps status row visible above tabs");
+    assert
+      .dom("#live-obs-server-url")
+      .doesNotExist("hides credentials on encoding tab");
+    assert
+      .dom(".live-obs-stream-modal__encoding-intro")
+      .hasText(i18n("live.obs.encoding.intro_whip_passthrough"));
+    assert
+      .dom(
+        '[data-setting="resolution_fps"] .live-obs-stream-modal__setting-value'
+      )
+      .hasText(i18n("live.obs.encoding.resolution_fps_passthrough"));
+    assert
+      .dom('[data-setting="bitrate"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.bitrate_passthrough"));
+    assert
+      .dom('[data-setting="b_frames"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.b_frames_whip_passthrough"));
+    assert
+      .dom(
+        '[data-setting="profile_tune"] .live-obs-stream-modal__setting-value'
+      )
+      .hasText(i18n("live.obs.encoding.profile_tune_whip_passthrough"));
+    assert
+      .dom('[data-setting="audio"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.audio_whip_passthrough"));
+    assert
+      .dom(".live-obs-stream-modal__encoding-note")
+      .hasText(i18n("live.obs.encoding.mic_note"));
+
+    await click('[role="tab"][data-d-tab="connection"]');
+    assert
+      .dom("#live-obs-server-url")
+      .hasValue(
+        "https://whip.example.com/w",
+        "restores credentials when switching back"
+      );
+  });
+
+  test("shows WHIP transcoded encoding instructions when transcoding is enabled", async function (assert) {
+    const model = this.model;
+    this.liveWebrtc.nextIngress = {
+      ...this.liveWebrtc.nextIngress,
+      protocol: "whip",
+      transcoding: true,
+    };
+
+    await render(
+      <template>
+        <LiveObsStreamModal @inline={{true}} @model={{model}} />
+      </template>
+    );
+
+    await click('[role="tab"][data-d-tab="encoding"]');
+
+    assert
+      .dom(".live-obs-stream-modal__encoding-intro")
+      .hasText(i18n("live.obs.encoding.intro_whip_transcoded"));
+    assert
+      .dom(
+        '[data-setting="resolution_fps"] .live-obs-stream-modal__setting-value'
+      )
+      .hasText(i18n("live.obs.encoding.resolution_fps_transcoded"));
+    assert
+      .dom('[data-setting="bitrate"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.bitrate_transcoded"));
+    assert
+      .dom('[data-setting="b_frames"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.b_frames_whip_transcoded"));
+    assert
+      .dom(
+        '[data-setting="profile_tune"] .live-obs-stream-modal__setting-value'
+      )
+      .hasText(i18n("live.obs.encoding.profile_tune_whip_transcoded"));
+    assert
+      .dom('[data-setting="audio"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.audio_whip_transcoded"));
+  });
+
+  test("shows RTMP encoding instructions when protocol is rtmp", async function (assert) {
+    const model = this.model;
+    this.liveWebrtc.nextIngress = {
+      ...this.liveWebrtc.nextIngress,
+      protocol: "rtmp",
+      url: "rtmp://ingress.example.com/live",
+      streamKey: "rtmp_key_123",
+      transcoding: true,
+    };
+
+    await render(
+      <template>
+        <LiveObsStreamModal @inline={{true}} @model={{model}} />
+      </template>
+    );
+
+    await click('[role="tab"][data-d-tab="encoding"]');
+
+    assert
+      .dom(".live-obs-stream-modal__encoding-intro")
+      .hasText(i18n("live.obs.encoding.intro_rtmp"));
+    assert
+      .dom('[data-setting="bitrate"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.bitrate_transcoded"));
+    assert
+      .dom('[data-setting="b_frames"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.b_frames_rtmp"));
+    assert
+      .dom(
+        '[data-setting="profile_tune"] .live-obs-stream-modal__setting-value'
+      )
+      .hasText(i18n("live.obs.encoding.profile_tune_rtmp"));
+    assert
+      .dom('[data-setting="audio"] .live-obs-stream-modal__setting-value')
+      .hasText(i18n("live.obs.encoding.audio_rtmp"));
+  });
 });
