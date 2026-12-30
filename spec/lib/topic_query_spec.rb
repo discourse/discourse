@@ -1399,6 +1399,19 @@ RSpec.describe TopicQuery do
   end
 
   describe "#list_new" do
+    it "keeps both unified New branches eligible for the partial topic indexes" do
+      SiteSetting.enable_unified_new = true
+
+      queries = track_sql_queries { topic_query.list_new }
+      sql = queries.grep(/AS eligible_topics/).sole
+      branches = sql.partition(") AS eligible_topics").first.split("UNION ALL")
+
+      expect(branches.size).to eq(2)
+      expect(branches).to all(
+        include(%("topics"."deleted_at" IS NULL), %("topics"."archetype" != 'private_message')),
+      )
+    end
+
     context "without a new topic" do
       it "has no new topics" do
         expect(topic_query.list_new.topics).to be_blank
@@ -2358,6 +2371,47 @@ RSpec.describe TopicQuery do
       Topic
         .from(Topic.where.not(id: new_topic.id), :topics)
         .scoping { expect(TopicQuery.new(user).new_and_unread_results.to_a).to eq([unread_topic]) }
+    end
+
+    it "respects a custom filter selecting only deleted topics" do
+      user.grant_admin!
+      unread_topic.trash!
+      TopicQuery.add_custom_filter(:trashed) do |topics, query|
+        query.options[:trashed] ? topics.only_deleted : topics
+      end
+
+      expect(TopicQuery.new(user, trashed: true).new_and_unread_results.to_a).to eq([unread_topic])
+    ensure
+      TopicQuery.remove_custom_filter(:trashed)
+    end
+
+    it "respects a custom filter selecting private messages for an admin" do
+      user.grant_admin!
+      message = Fabricate(:private_message_topic)
+      TopicQuery.add_custom_filter(:messages_only) do |topics, query|
+        next topics unless query.options[:messages_only] && query.guardian.is_admin?
+        topics.unscope(where: :archetype).private_messages
+      end
+
+      expect(TopicQuery.new(user, messages_only: true).new_and_unread_results.to_a).to eq([message])
+    ensure
+      TopicQuery.remove_custom_filter(:messages_only)
+    end
+
+    it "respects a list modifier that includes deleted topics" do
+      SiteSetting.enable_unified_new = true
+      user.grant_admin!
+      new_topic.trash!
+      modifier = proc { |topics| topics.with_deleted }
+      @plugin_instance.register_modifier(:topic_query_create_list_topics, &modifier)
+
+      expect(topic_query.list_new.topics).to contain_exactly(new_topic, unread_topic)
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(
+        @plugin_instance,
+        :topic_query_create_list_topics,
+        &modifier
+      )
     end
 
     it "keeps only new and unread topics when a list modifier replaces the source and order" do

@@ -358,9 +358,12 @@ class TopicQuery
     elsif @options[:subset] == "replies"
       topics = unread_results
     else
-      topics, use_union = build_new_and_unread_query
-      # Eager loading a collection would run the candidate query twice for pagination.
-      options[:preload_collections] = true if use_union
+      topics, optimize = build_new_and_unread_query
+      if optimize
+        options[:optimize_query] = optimize
+        # Eager loading a collection would run the candidate query twice for pagination.
+        options[:preload_collections] = true
+      end
     end
 
     create_list(:new, options, topics)
@@ -566,11 +569,13 @@ class TopicQuery
   end
 
   def create_list(filter, options = {}, topics = nil)
+    optimize = options.delete(:optimize_query)
     options[:filter] ||= filter
     topics ||= default_results(options)
     topics = yield(topics) if block_given?
     topics =
       DiscoursePluginRegistry.apply_modifier(:topic_query_create_list_topics, topics, options, self)
+    topics = optimize.call(topics) if optimize
 
     options = options.merge(@options)
 
@@ -682,7 +687,8 @@ class TopicQuery
   end
 
   def new_and_unread_results(options = {})
-    build_new_and_unread_query(options).first
+    topics, optimize = build_new_and_unread_query(options)
+    optimize ? optimize.call(topics) : topics
   end
 
   def unseen_filter(list, user_first_seen_at, whisperer)
@@ -1297,39 +1303,57 @@ class TopicQuery
 
   def build_new_and_unread_query(options = {})
     base = default_results(options.reverse_merge(unordered: true))
-    use_union = use_new_and_unread_union?(base, options)
-    scope = Topic.unscoped
-    # Repeat the listable topic predicates in each branch so partial indexes are usable.
-    scope = scope.where(deleted_at: nil).listable_topics if use_union
-
     new_topics =
       TopicQuery.new_filter(
-        scope,
+        Topic.unscoped,
         treat_as_new_topic_start_date: @user.user_option.treat_as_new_topic_start_date,
       )
     new_topics = remove_muted(new_topics, @user, options)
     new_topics = remove_dismissed(new_topics, @user)
 
-    unread_topics = TopicQuery.unread_filter(scope, whisperer: @user.whisperer?)
+    unread_topics = TopicQuery.unread_filter(Topic.unscoped, whisperer: @user.whisperer?)
     unread_topics = apply_max_age_limit(unread_topics, options)
 
-    results =
-      if use_union
-        # New and unread are disjoint (last_read_post_number is NULL vs non-NULL).
-        # Join only IDs so modifiers can replace FROM or group by the real topics primary key.
-        base.joins(<<~SQL).references(:categories)
-          INNER JOIN (
-            #{joined_topic_user(new_topics).select(:id).to_sql}
-            UNION ALL
-            #{joined_topic_user(unread_topics).select(:id).to_sql}
-          ) AS eligible_topics ON eligible_topics.id = topics.id
-        SQL
-      else
-        base.merge(new_topics.or(unread_topics))
-      end
+    if use_new_and_unread_union?(base, options)
+      new_ids = joined_topic_user(new_topics).select(:id)
+      unread_ids = joined_topic_user(unread_topics).select(:id)
+      join = new_and_unread_join(new_ids, unread_ids)
+      results = base.joins(join).references(:categories)
+      optimize = ->(topics) { optimize_new_and_unread_join(topics, join, new_ids, unread_ids) }
+    else
+      results = base.merge(new_topics.or(unread_topics))
+    end
 
     results = results.order("CASE WHEN topics.user_id = tu.user_id THEN 1 ELSE 2 END")
-    [suggested_ordering(results, options), use_union]
+    [suggested_ordering(results, options), optimize]
+  end
+
+  def new_and_unread_join(new_ids, unread_ids)
+    # New and unread are disjoint (last_read_post_number is NULL vs non-NULL).
+    <<~SQL
+      INNER JOIN (
+        #{new_ids.to_sql}
+        UNION ALL
+        #{unread_ids.to_sql}
+      ) AS eligible_topics ON eligible_topics.id = topics.id
+    SQL
+  end
+
+  def optimize_new_and_unread_join(topics, join, new_ids, unread_ids)
+    return topics unless topics.is_a?(ActiveRecord::Relation) && !topics.loaded?
+    return topics unless topics.from_clause.empty?
+
+    # Only repeat predicates that survived custom filters and list modifiers. They let
+    # PostgreSQL use the partial indexes on created_at and updated_at in both branches.
+    listable = Topic.unscoped.where(deleted_at: nil).listable_topics
+    return topics unless (listable.where_clause - topics.where_clause).empty?
+
+    index = topics.joins_values.index(join)
+    return topics unless index
+
+    joins = topics.joins_values.dup
+    joins[index] = new_and_unread_join(listable.merge(new_ids), listable.merge(unread_ids))
+    topics.except(:joins).joins(*joins)
   end
 
   def use_new_and_unread_union?(base, options)
