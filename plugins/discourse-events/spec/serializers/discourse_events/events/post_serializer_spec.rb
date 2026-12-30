@@ -18,6 +18,14 @@ describe PostSerializer do
       expect(json[:post][:event]).to be_present
     end
 
+    it "excludes the event of a hidden post the viewer cannot see" do
+      post_1.hide!(PostActionType.types[:spam])
+
+      json = PostSerializer.new(post_1, scope: Guardian.new).as_json
+
+      expect(json[:post]).not_to have_key(:event)
+    end
+
     context "when the post has been destroyed" do
       before { PostDestroyer.new(Discourse.system_user, post_1, context: "spec").destroy }
 
