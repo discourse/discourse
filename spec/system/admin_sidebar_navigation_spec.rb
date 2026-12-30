@@ -21,6 +21,12 @@ describe "Admin | Sidebar Navigation" do
       .map { |link| link["data-link-name"] }
   end
 
+  def group_link(id) = "[data-link-name='admin_ia_section_#{id}']"
+
+  def toggle_group(id)
+    find("[data-section-name$='/admin-#{id}'] .sidebar-section-header-toggle").click
+  end
+
   def active_link(name) = ".sidebar-section-link[data-link-name='#{name}'].active"
 
   before do
@@ -39,11 +45,11 @@ describe "Admin | Sidebar Navigation" do
     }.each do |page_name, path|
       visit("/admin/config/customize/#{page_name}")
       expect(page).to have_current_path("/admin/features/#{path}")
-      expect(page).to have_css(active_link("admin_ia_feature_#{path[%r{[^/]+}]}"))
+      expect(page).to have_css("#{group_link("appearance")}.active")
     end
 
     visit("/admin/all-settings")
-    expect(page).to have_css(active_link("admin_ia_feature_all-settings"))
+    expect(page).to have_css("#{group_link("advanced")}.active")
 
     visit("/")
     expect(sidebar).to have_add_section_button
@@ -97,15 +103,20 @@ describe "Admin | Sidebar Navigation" do
     )
     expect(page).to have_no_css(".sidebar-toggle-all-sections")
 
-    site = "[data-link-name='admin_ia_section_site']"
-    expect(page).to have_css("#{site}[aria-expanded='false']")
-    find(site).click
-    expect(page).to have_current_path("/admin/features/site")
-    expect(page).to have_css(active_link("admin_ia_overview_site"))
+    toggle_group("site")
+    toggle_group("appearance")
+    expect(page).to have_current_path("/admin")
+    find(".sidebar-section-link[data-link-name='admin_ia_feature_localization']").click
+    expect(page).to have_css(active_link("admin_ia_feature_localization"))
+    expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_feature_logo']")
 
-    find(site).click
-    expect(page).to have_css("#{site}.active[aria-expanded='false']")
-    expect(page).to have_current_path("/admin/features/site")
+    find(group_link("community")).click
+    expect(page).to have_current_path("/admin/features/community")
+    expect(page).to have_css("#{group_link("community")}.active")
+    expect(sidebar).to have_section_collapsed("admin-customize/admin-community")
+
+    page.refresh
+    expect(sidebar).to have_section_expanded("admin-customize/admin-site")
   end
 
   context "with subfolder" do
@@ -123,7 +134,7 @@ describe "Admin | Sidebar Navigation" do
     it "opens a group's links without leaving the menu", mobile: true do
       visit("/admin")
       sidebar_dropdown.click
-      find("[data-link-name='admin_ia_section_appearance']").click
+      toggle_group("appearance")
       find(".sidebar-section-link[data-link-name='admin_ia_feature_logo']").click
       expect(page).to have_current_path(%r{\A/admin/features/logo})
       expect(page).to have_no_css(".sidebar-section-link")

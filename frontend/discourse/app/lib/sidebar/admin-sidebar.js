@@ -251,6 +251,15 @@ function defineAdminSection(
       return Boolean(this.adminNavSectionData.href);
     }
 
+    get collapsedByDefault() {
+      return this.collapsable;
+    }
+
+    // The groups open and close only by their arrow (PM 420271 post 426).
+    get expandWhenActive() {
+      return this.collapsable ? false : undefined;
+    }
+
     get headerHref() {
       const { href } = this.adminNavSectionData;
       return href && getURL(href);

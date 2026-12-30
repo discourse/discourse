@@ -47,7 +47,10 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
       [...document.querySelectorAll(".admin-all-settings__section-title")].map(
         (h) => h.textContent.trim()
       ),
-      ["Branding", i18n("admin.new_navigation.all_settings.outside_features")],
+      [
+        "Appearance",
+        i18n("admin.new_navigation.all_settings.outside_features"),
+      ],
       "groups outside the features sit under Other"
     );
     assert.dom(".admin-all-settings__group").exists({ count: 2 });

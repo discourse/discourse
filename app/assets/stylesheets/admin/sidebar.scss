@@ -44,27 +44,73 @@
 
   .sidebar-section-header-link {
     height: 100%;
-    flex-direction: row-reverse;
-    justify-content: space-between;
-    padding-inline: var(--d-sidebar-row-horizontal-padding);
-    border-radius: var(--token-radius-normal);
+    padding-inline-start: var(--d-sidebar-row-horizontal-padding);
     font-size: var(--font-0);
     color: var(--d-sidebar-link-color);
 
     &:focus-visible {
-      background: var(--d-sidebar-highlight-background);
       outline: none;
+    }
+
+    &.active {
+      color: var(--d-sidebar-active-color);
+    }
+
+    &[aria-current="page"] {
+      font-weight: var(--d-sidebar-active-font-weight);
+    }
+  }
+
+  // The row is highlighted under both the link and its arrow.
+  .sidebar-section-header-wrapper:has(> .sidebar-section-header-link) {
+    gap: 0;
+    border-radius: var(--token-radius-normal);
+
+    &:focus-within {
+      background: transparent;
+    }
+
+    @media (hover: hover) {
+      &:has(> .sidebar-section-header-link:hover) {
+        background: var(--d-sidebar-highlight-background);
+      }
+    }
+
+    &:has(> .sidebar-section-header-link:focus-visible) {
+      background: var(--d-sidebar-highlight-background);
+    }
+
+    &:has(> .sidebar-section-header-link.active) {
+      background: var(--d-sidebar-active-background);
+    }
+  }
+
+  .sidebar-section-header-toggle {
+    align-self: stretch;
+    padding: 0 var(--space-2);
+    border-radius: var(--token-radius-normal);
+
+    @media (hover: none) {
+      padding-inline-start: var(--space-4);
+    }
+
+    .d-icon {
+      margin: 0;
+      color: var(--d-sidebar-header-icon-color);
+    }
+
+    &:focus-visible {
+      background: var(--d-sidebar-highlight-background);
     }
 
     @media (hover: hover) {
       &:hover {
         background: var(--d-sidebar-highlight-background);
-      }
-    }
 
-    &.active {
-      background: var(--d-sidebar-active-background);
-      color: var(--d-sidebar-active-color);
+        .d-icon {
+          color: var(--d-sidebar-link-color);
+        }
+      }
     }
   }
 }

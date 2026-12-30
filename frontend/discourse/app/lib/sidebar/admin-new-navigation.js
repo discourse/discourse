@@ -1,9 +1,6 @@
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
-import {
-  adminIaGroupParts,
-  adminIaGroups,
-} from "discourse/lib/admin-ia-groups";
+import { adminIaGroupOf, adminIaOutline } from "discourse/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
 import {
   MODERATION_SECTION,
@@ -14,9 +11,7 @@ import { tabRouteLoaded } from "discourse/lib/admin-ia-routes";
 import {
   adminIaCoreSections,
   adminIaHiddenItems,
-  adminIaNavSidebar,
   findFeatureIn,
-  isOffSectionPage,
   openingTabId,
   tabAvailable,
 } from "discourse/lib/admin-ia-sections";
@@ -190,58 +185,42 @@ function cardLink(item, sections, router) {
   };
 }
 
-// A group under its heading: Overview (its page of cards), then a link per
-// card, in the page's order. It's current on the pages of its sections and
-// their features (but not on ones without a card there, e.g. Support).
-function groupSection(router, sections, groupId) {
-  const group = adminIaGroups().find((g) => g.id === groupId);
-  const section = sections.find((s) => s.id === groupId);
-  const cards = group
-    ? adminIaGroupParts(group, sections)
-        .flatMap((part) => part.items)
-        .filter(hasCard)
-    : [];
-  if (!section || !cards.some((item) => !item.shortcut)) {
+// A group under its heading: a link to its page of cards that opens to a link
+// per card, in the page's order.
+function groupSection(router, sections, { id, items }) {
+  const cards = items.filter(hasCard);
+  if (!cards.some((item) => !item.shortcut)) {
     return;
   }
-  const ids = group.entries.map((entry) => entry.section);
-  const href = `/admin/features/${groupId}`;
-  const onPage = () => ids.includes(activeSectionId(router.currentRoute));
   return {
-    name: groupId,
-    linkName: `admin_ia_section_${groupId}`,
-    text: section.name,
-    href,
-    current: () =>
-      onPage() && !isOffSectionPage(activeItemId(router.currentRoute)),
-    links: [
-      // A group's only feature opens instead of a page of one card.
-      ...(cards.length > 1
-        ? [
-            {
-              name: `admin_ia_overview_${groupId}`,
-              text: i18n("admin.new_navigation.sidebar.overview"),
-              href,
-              currentWhen: () => onPage() && !activeItemId(router.currentRoute),
-            },
-          ]
-        : []),
-      ...cards.map((item) => cardLink(item, sections, router)),
-    ],
+    name: id,
+    linkName: `admin_ia_section_${id}`,
+    text: sections.find((section) => section.id === id).name,
+    href: `/admin/features/${id}`,
+    // On its page of cards, or that of one of its parts (Branding)
+    current: () => {
+      const { currentRoute } = router;
+      const sectionId = activeSectionId(currentRoute);
+      return (
+        !activeItemId(currentRoute) &&
+        Boolean(sectionId) &&
+        (adminIaGroupOf(sectionId)?.id ?? sectionId) === id
+      );
+    },
+    links: cards.map((item) => cardLink(item, sections, router)),
   };
 }
 
-// The headings below Favorites (Customize, Manage), from
-// the `sidebar` of config/admin_features.yml. Empty headings are dropped.
+// The headings below Favorites (Customize, Manage). Empty ones are dropped.
 function headingSections(router) {
   const sections = adminIaNavSections();
-  return adminIaNavSidebar()
+  return adminIaOutline(sections)
     .map((heading) => ({
       name: heading.id,
       text: i18n(`admin.new_navigation.sidebar.headings.${heading.id}`),
       links: [],
-      groups: heading.links
-        .map((link) => groupSection(router, sections, link.group))
+      groups: heading.pages
+        .map((page) => groupSection(router, sections, page))
         .filter(Boolean),
     }))
     .filter((section) => section.groups.length);
@@ -340,6 +319,9 @@ export function newNavigationSections({
       .map((link) =>
         section.name === "favorites" ? link : unlessFavorite(link, activeUrl)
       ),
+    ...(section.current && {
+      current: () => !activeUrl() && section.current(),
+    }),
     groups: section.groups?.map(prepare),
   });
   return sidebarSections({ router, moderator, favorites, activeUrl }).map(

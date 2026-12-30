@@ -5,10 +5,14 @@ import {
   settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import { setAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import PreloadStore from "discourse/lib/preload-store";
+import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
 import {
   addAdminFeature,
+  addAdminSection,
+  chatFeature,
   setupTabSettings,
 } from "discourse/tests/helpers/admin-ia-helpers";
 import { i18n } from "discourse-i18n";
@@ -54,9 +58,78 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     ]);
     assert.deepEqual(
       groups.map((g) => g.section),
-      ["Branding", null, null]
+      ["Appearance", null, null]
     );
     assert.strictEqual(groups.at(-1).nameKey, "legacy");
+  });
+
+  test("mirrors the sidebar's sections and features, and the features' tabs", function (assert) {
+    addAdminFeature(chatFeature());
+    // "Community › Discussions › Settings" for every tab, each with a setting
+    const places = [];
+    const names = [];
+    const tabSettings = {};
+    const groups = newNavigationSections({ router: {} }).flatMap(
+      (heading) => heading.groups ?? []
+    );
+    for (const group of groups) {
+      for (const link of group.links) {
+        const { item } =
+          findAdminIaFeature(link.name.replace("admin_ia_feature_", "")) ?? {};
+        for (const tab of item?.tabs ?? []) {
+          const name = tab.settings?.[0] ?? `${item.id}/${tab.id}`;
+          names.push(name);
+          if (tab.advanced) {
+            // It lists the other tabs' advanced settings.
+            tabSettings[`${item.id}/${item.tabs[0].id}`].advanced = [name];
+          } else {
+            tabSettings[`${item.id}/${tab.id}`] = { common: [name] };
+          }
+          places.push(
+            [group.text, item.name, item.tabs.length > 1 && tab.name]
+              .filter(Boolean)
+              .join(" › ")
+          );
+        }
+      }
+    }
+    PreloadStore.store("adminTabSettings", tabSettings);
+
+    assert.true(places.length > 100);
+    assert.deepEqual(
+      groupAllSettings(names.map((name) => setting(name))).flatMap((group) =>
+        subheadings(group.siteSettings).map(([tab]) =>
+          [group.section, group.name, tab].filter(Boolean).join(" › ")
+        )
+      ),
+      places
+    );
+  });
+
+  test("a hidden feature's settings end its section; a plugin's own section comes last", function (assert) {
+    addAdminSection({ id: "extras", icon: "plug" });
+    addAdminFeature({
+      section: "extras",
+      item: { id: "extra", name: "Extra" },
+      tabs: [{ id: "settings", settings: ["extra_enabled"] }],
+    });
+    PreloadStore.store("adminTabSettings", {
+      "updates/what-s-new": { common: ["new_version_emails"] },
+      "localization/languages": { common: ["default_locale"] },
+      "themes/themes": { common: ["default_theme_id"] },
+    });
+
+    assert.deepEqual(
+      groupAllSettings(
+        [
+          "extra_enabled",
+          "default_theme_id",
+          "new_version_emails",
+          "default_locale",
+        ].map((name) => setting(name))
+      ).map((group) => group.nameKey),
+      ["localization", "updates", "themes", "extra"]
+    );
   });
 
   test("settings keep their feature while its tab's page isn't loaded", function (assert) {
@@ -173,7 +246,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
   test("filters to one tab's settings, or a whole feature's", function (assert) {
     const tab = tabFilter("logo/logo");
 
-    assert.strictEqual(tab.name, "Branding › Logo › Logo");
+    assert.strictEqual(tab.name, "Appearance › Logo › Logo");
     assert.strictEqual(tab.url, "/admin/features/logo/logo");
     assert.deepEqual(titles(groupAllSettings(settings, { names: tab.names })), [
       ["Logo", ["logo_small", "logo"]],
@@ -186,7 +259,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     assert.strictEqual(tabFilter("logo/nope"), undefined);
 
     const feature = tabFilter("logo");
-    assert.strictEqual(feature.name, "Branding › Logo");
+    assert.strictEqual(feature.name, "Appearance › Logo");
     assert.strictEqual(feature.tab.id, "logo", "back to its first tab");
     assert.strictEqual(tabFilter("about-your-site").tab.id, "community");
     assert.deepEqual([...feature.names], ["logo_small", "logo", "digest_logo"]);

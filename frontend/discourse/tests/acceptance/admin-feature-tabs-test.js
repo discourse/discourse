@@ -226,7 +226,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       "today's URL redirects"
     );
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_users']")
+      .dom("[data-link-name='admin_ia_section_members']")
       .hasClass("active");
     assert
       .dom(".d-breadcrumbs__item")

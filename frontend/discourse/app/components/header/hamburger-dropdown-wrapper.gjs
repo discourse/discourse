@@ -40,10 +40,7 @@ export default class HamburgerDropdownWrapper extends Component {
 
   @action
   click(e) {
-    if (
-      e.target.closest(CLOSE_ON_CLICK_SELECTORS) &&
-      !e.target.closest("[data-sidebar-keep-open]")
-    ) {
+    if (e.target.closest(CLOSE_ON_CLICK_SELECTORS)) {
       this.toggleNavigation();
     }
   }

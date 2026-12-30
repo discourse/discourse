@@ -12,12 +12,11 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
   let(:favorite) do
     ".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/plugins/discourse-workflows/workflows']"
   end
-  let(:community) { "[data-link-name='admin_ia_section_community'][aria-expanded='true']" }
-  let(:overview) { ".sidebar-section-link[data-link-name='admin_ia_overview_community']" }
+  let(:community) { "[data-link-name='admin_ia_section_community']" }
 
   it "is a Favorite that opens the list, with its card in Community's features" do
     visit("/admin/features/community")
-    expect(page).to have_css("#{overview}.active")
+    expect(page).to have_css("#{community}.active")
     expect(page).to have_css(".admin-feature-card[data-feature-id='workflows']")
 
     find(favorite, text: "Workflows").click

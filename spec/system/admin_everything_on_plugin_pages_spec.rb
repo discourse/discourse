@@ -230,4 +230,35 @@ RSpec.describe "Plugin admin pages with everything on" do
     )
     expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: "Footnotes")
   end
+
+  it "shows the sidebar's sections and features in the same order in All settings" do
+    visit("/admin/all-settings")
+    expect(page).to have_css(".admin-all-settings__group")
+    page.all(".sidebar-section-header-toggle").each(&:click)
+    sidebar =
+      page
+        .all(".sidebar-section-nested")
+        .to_h do |group|
+          [
+            group.find(".sidebar-section-header-link").text,
+            group.all(".sidebar-section-link").map { _1["data-link-name"][/feature_(.+)/, 1] },
+          ]
+        end
+    all_settings =
+      page
+        .all(".admin-all-settings__section")
+        .to_h do |section|
+          [
+            section.find(".admin-all-settings__section-title").text,
+            section.all(".admin-all-settings__group").map { _1["data-group"] },
+          ]
+        end
+    all_settings.delete(I18n.t("admin_js.admin.new_navigation.all_settings.outside_features"))
+
+    expect(all_settings.keys).to eq(sidebar.keys & all_settings.keys)
+    all_settings.each do |section, features|
+      listed = features - AdminFeatures.core[:hidden]
+      expect(listed).to eq(sidebar[section] & listed), section
+    end
+  end
 end

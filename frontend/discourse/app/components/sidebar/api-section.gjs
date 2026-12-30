@@ -25,6 +25,11 @@ export default class SidebarApiSection extends Component {
     return this.args.section.collapsable ?? this.args.collapsable;
   }
 
+  // Or stay as the reader left it, whichever page is open.
+  get expandWhenActive() {
+    return this.args.section.expandWhenActive ?? this.args.expandWhenActive;
+  }
+
   get moreLinks() {
     return this.args.section.filteredMoreLinks ?? [];
   }
@@ -40,7 +45,7 @@ export default class SidebarApiSection extends Component {
         @collapsable={{this.collapsable}}
         @collapsedByDefault={{@section.collapsedByDefault}}
         @displaySection={{@section.displaySection}}
-        @expandWhenActive={{@expandWhenActive}}
+        @expandWhenActive={{this.expandWhenActive}}
         @headerActions={{@section.actions}}
         @headerActionsIcon={{@section.actionsIcon}}
         @headerActionsInline={{@section.actionsInline}}

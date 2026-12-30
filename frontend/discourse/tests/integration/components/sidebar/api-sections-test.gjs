@@ -147,32 +147,39 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
     assert.dom(".sidebar-section-link").hasText("Pages");
   });
 
-  test("a section whose heading is a link", async function (assert) {
+  test("a section whose heading is a link opens only by its arrow", async function (assert) {
     const Guides = section({
       name: "guides",
       text: "Guides",
       links: [link("pages", "Pages", true)],
+      collapsedByDefault: true,
     });
     configurePanel(this.owner, [
       class extends Guides {
         headerHref = "#guides";
-        headerCurrent = true;
+        expandWhenActive = false;
       },
     ]);
     const heading = ".sidebar-section-header-link";
+    const toggle = ".sidebar-section-header-toggle";
 
-    await render(<template><ApiSections @collapsable={{true}} /></template>);
+    await render(
+      <template>
+        <ApiSections @collapsable={{true}} @expandActiveSection={{true}} />
+      </template>
+    );
     assert.dom(heading).hasAttribute("href", "#guides");
-    assert.dom(heading).hasAria("expanded", "true", "open while you are in it");
+    assert.dom(".sidebar-section-link").doesNotExist("though it's active");
+    assert.dom(heading).hasClass("active", "stands in for the hidden link");
+    assert.dom(toggle).hasAria("label", "Toggle Guides");
+
+    await click(toggle);
+    assert.dom(".sidebar-section-link").exists();
+    assert.dom(toggle).hasAria("expanded", "true");
     assert.dom(heading).doesNotHaveClass("active");
 
-    await click(heading);
+    await click(toggle);
     assert.dom(".sidebar-section-link").doesNotExist();
-    assert.dom(heading).hasAria("expanded", "false");
-    assert.dom(heading).hasClass("active", "stands in for the hidden link");
-
-    await click(heading);
-    assert.dom(".sidebar-section-link").exists();
   });
 
   test("items take precedence over links", async function (assert) {

@@ -4,18 +4,50 @@ import {
   featurePath,
   tabSettings,
 } from "discourse/admin/lib/admin-ia-registry";
-import { findFeatureIn } from "discourse/lib/admin-ia-sections";
+import { adminIaGroupOf, adminIaOutline } from "discourse/lib/admin-ia-groups";
+import {
+  adminIaHiddenItems,
+  findFeatureIn,
+} from "discourse/lib/admin-ia-sections";
 import { i18n } from "discourse-i18n";
 
-// Spike: All settings, grouped by the feature each setting lives in, with
-// the feature page's tabs as subheadings. Legacy settings sit in one final
-// Legacy group, under the features they belong to.
+// Spike: All settings mirrors the navigation: the sidebar's sections as
+// headings, their features as groups and the feature page's tabs as
+// subheadings, all in the same order (PM 420271 post 426). Legacy settings sit
+// in one final Legacy group, under the features they belong to.
 
 export const LEGACY_GROUP = "legacy";
 
 // Settings without a feature come after the features, Legacy last.
 const NO_HOME_ORDER = Number.MAX_SAFE_INTEGER - 1;
 const LEGACY_ORDER = Number.MAX_SAFE_INTEGER;
+
+// The sidebar's sections with their features. Ones it doesn't list still have
+// settings: a section's hidden features (Updates) come last in it, a plugin's
+// own section after the rest.
+function settingSections() {
+  const sections = adminIaSections({ everyTab: true });
+  const pages = adminIaOutline(sections).flatMap((heading) => heading.pages);
+  const listed = new Set(pages.map((page) => page.id));
+  const hidden = adminIaHiddenItems();
+  const pageOf = (section) => {
+    const id = adminIaGroupOf(section.id)?.id;
+    return listed.has(id) ? id : undefined;
+  };
+  return [
+    ...pages.map(({ id, items }) => ({
+      name: sections.find((section) => section.id === id).name,
+      items: [
+        ...items,
+        ...sections
+          .filter((section) => pageOf(section) === id)
+          .flatMap((section) => section.items)
+          .filter((item) => hidden.includes(item.id)),
+      ],
+    })),
+    ...sections.filter((section) => !pageOf(section)),
+  ];
+}
 
 // Settings keep their place while their tab is left out (their plugin is off),
 // without a `url` to it.
@@ -26,7 +58,7 @@ export function settingHomes() {
       .flatMap((section) => section.items)
       .flatMap((item) => (item.tabs ?? []).map((tab) => `${item.id}/${tab.id}`))
   );
-  for (const section of adminIaSections({ everyTab: true })) {
+  for (const section of settingSections()) {
     for (const item of section.items) {
       const tabs = item.tabs ?? [];
       tabs.forEach((tab, tabIndex) => {
@@ -66,9 +98,13 @@ export function settingHomes() {
 // an `item` key is the whole feature (from its Advanced tab).
 export function tabFilter(key) {
   const [itemId, tabId] = (key ?? "").split("/");
-  const { section, item } = findFeatureIn(adminIaSections(), itemId) ?? {};
+  const sections = adminIaSections();
+  const { section, item } = findFeatureIn(sections, itemId) ?? {};
+  // Named by the sidebar's section: Appearance for Branding
+  const pageId = section && adminIaGroupOf(section.id)?.id;
+  const pageName = (sections.find((s) => s.id === pageId) ?? section)?.name;
   if (item && tabId === undefined && item.tabs?.length) {
-    const name = featurePath(section.name, item);
+    const name = featurePath(pageName, item);
     const names = new Set(
       item.tabs.flatMap((t) => Object.values(tabSettings(item, t)).flat())
     );
@@ -79,7 +115,7 @@ export function tabFilter(key) {
   }
   const tab = item?.tabs?.find((t) => t.id === tabId);
   if (tab) {
-    const name = [section.name, item.name, tab.name].join(" › ");
+    const name = [pageName, item.name, tab.name].join(" › ");
     const names = new Set(Object.values(tabSettings(item, tab)).flat());
     const url = `/admin/features/${item.id}/${tab.id}`;
     return { name, names, section, item, tab, url };

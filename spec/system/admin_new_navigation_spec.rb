@@ -20,7 +20,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_no_css(".d-floating-control-bar")
     expect(page).to have_current_path("/admin/features/about-your-site/legal")
-    expect(page).to have_css("#{feature_link("about-your-site")}.active")
+    expect(page).to have_css("#{section_link("site")}.active")
     expect(SiteSetting.tos_url).to eq("https://example.com/tos")
   end
 
@@ -50,7 +50,7 @@ describe "Admin new navigation" do
       "[data-group='about-your-site'] [data-subheading='advanced'] ~ [data-setting='svg_icon_subset']",
     )
     expect(page).to have_css("[data-setting='tos_url']")
-    expect(page).to have_css("#{feature_link("about-your-site")}.active")
+    expect(page).to have_css("#{section_link("site")}.active")
 
     find(".admin-all-settings__back").click
     expect(page).to have_current_path("/admin/features/about-your-site/community")
@@ -86,7 +86,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_current_path("/admin/features/users/all-users/#{user.id}/#{user.username}")
     expect(page).to have_css(".display-row.username")
-    expect(page).to have_css("#{feature_link("users")}.active")
+    expect(page).to have_css("#{section_link("members")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/members']")
 
     page.go_back
@@ -105,7 +105,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_css(".edit-site-text__key")
     expect(page).to have_current_path(%r{\A/admin/features/localization/site-texts/.+})
-    expect(page).to have_css("#{feature_link("localization")}.active")
+    expect(page).to have_css("#{section_link("site")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/localization']")
   end
 
@@ -250,7 +250,7 @@ describe "Admin new navigation" do
   it "lists every setting by its new home in All settings" do
     visit "/admin/all-settings"
 
-    expect(page).to have_css(".admin-all-settings__section-title", text: "Branding")
+    expect(page).to have_css(".admin-all-settings__section-title", text: "Appearance")
     expect(page).to have_css(".admin-all-settings__group:last-child[data-group='legacy']")
     expect(page).to have_no_css(".admin-all-settings [data-setting='logo']")
 

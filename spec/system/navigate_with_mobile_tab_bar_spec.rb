@@ -120,7 +120,6 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     tab_bar.click_tab("admin")
     expect(page).to have_current_path("/admin/menu")
     find("#{admin_page} [data-link-name='admin_ia_section_appearance']").click
-    find("#{admin_page} [data-link-name='admin_ia_overview_appearance']").click
     expect(page).to have_current_path("/admin/features/appearance")
 
     tab_bar.click_tab("main")

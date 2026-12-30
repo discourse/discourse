@@ -5,6 +5,7 @@
 import {
   adminIaHiddenItems,
   adminIaNavGroups,
+  adminIaNavSidebar,
 } from "discourse/lib/admin-ia-sections";
 import { i18n } from "discourse-i18n";
 
@@ -51,4 +52,25 @@ export function adminIaGroupParts(group, sections) {
       };
     });
   });
+}
+
+/**
+ * The admin's hierarchy: the sidebar's headings, each with its pages of cards
+ * and their features, in order. The sidebar and All settings are both built
+ * from this, so a feature's place is changed in admin_features.yml only.
+ *
+ * @param {Array<Object>} sections - as the viewer sees them
+ * @returns {Array<{id: string, pages: Array<{id: string, items: Array<Object>}>}>}
+ */
+export function adminIaOutline(sections) {
+  return adminIaNavSidebar().map(({ id, links }) => ({
+    id,
+    pages: links.map(({ group: groupId }) => ({
+      id: groupId,
+      items: adminIaGroupParts(
+        adminIaNavGroups().find((group) => group.id === groupId),
+        sections
+      ).flatMap((part) => part.items),
+    })),
+  }));
 }

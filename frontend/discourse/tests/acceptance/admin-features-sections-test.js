@@ -12,6 +12,8 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const groupHeading = (id) =>
   `.sidebar-section-header-link[data-link-name='admin_ia_section_${id}']`;
+const groupToggle = (id) =>
+  `[data-section-name$='admin-${id}'] .sidebar-section-header-toggle`;
 
 acceptance("Admin - features: sections and cards", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
@@ -54,10 +56,9 @@ acceptance("Admin - features: sections and cards", function (needs) {
     await click(groupHeading("moderation"));
     assert.strictEqual(currentURL(), adminFeatureUrl("moderation"));
     assert
-      .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_overview_moderation']"
-      )
-      .hasClass("active");
+      .dom(groupHeading("moderation"))
+      .hasClass("active")
+      .hasAria("current", "page");
 
     await click(
       ".admin-feature-card[data-feature-id='watched-words'] .admin-feature-card__link"
@@ -70,7 +71,7 @@ acceptance("Admin - features: sections and cards", function (needs) {
       );
   });
 
-  test("a group opens to a link per card, one group at a time", async function (assert) {
+  test("a group opens only by its arrow, to a link per card", async function (assert) {
     const openLinks = () =>
       [
         ...document.querySelectorAll(
@@ -83,13 +84,21 @@ acceptance("Admin - features: sections and cards", function (needs) {
       );
 
     await visit(adminFeatureUrl("moderation"));
-    assert.deepEqual(openLinks(), ["Overview", ...cards()]);
-    assert.dom(groupHeading("moderation")).hasAria("expanded", "true");
+    const moderation = cards();
+    assert.deepEqual(openLinks(), [], "closed on its own page");
+    assert.dom(groupToggle("moderation")).hasAria("expanded", "false");
+
+    await click(groupToggle("moderation"));
+    assert.deepEqual(openLinks(), moderation);
+    assert.dom(groupHeading("moderation")).hasClass("active");
 
     await click(groupHeading("appearance"));
     assert.strictEqual(currentURL(), adminFeatureUrl("appearance"));
-    assert.deepEqual(openLinks(), ["Overview", ...cards()], "the other closed");
-    assert.dom(groupHeading("moderation")).hasAria("expanded", "false");
+    assert.deepEqual(openLinks(), moderation, "going to a page opens nothing");
+
+    await click(groupToggle("appearance"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("appearance"));
+    assert.deepEqual(openLinks(), [...cards(), ...moderation], "both are open");
 
     await visit(adminFeatureUrl("logo", "mobile"));
     assert
@@ -97,34 +106,11 @@ acceptance("Admin - features: sections and cards", function (needs) {
       .hasClass("active", "a feature's link is highlighted on its tabs");
     assert.dom(groupHeading("appearance")).doesNotHaveClass("active");
 
-    await click(groupHeading("appearance"));
-    assert.strictEqual(
-      currentURL(),
-      adminFeatureUrl("logo", "mobile"),
-      "closing a group stays on the page"
-    );
-    assert.deepEqual(openLinks(), []);
+    await click(groupToggle("appearance"));
     assert
       .dom(groupHeading("appearance"))
       .hasClass("active", "the closed group shows where you are");
-
-    await visit(adminFeatureUrl("logo", "logo"));
-    assert.deepEqual(openLinks(), [], "stays closed on the group's pages");
-
-    await click(groupHeading("appearance"));
-    assert.strictEqual(currentURL(), adminFeatureUrl("logo", "logo"));
-    assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_logo']")
-      .hasClass("active", "opens again in place");
-
-    await click(groupHeading("appearance"));
-    await visit("/admin");
-    await click(groupHeading("appearance"));
-    assert
-      .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_overview_appearance']"
-      )
-      .hasClass("active", "open again after leaving it");
+    assert.dom(groupHeading("appearance")).doesNotHaveAria("current", "page");
   });
 
   test("pinned links sit above the sections, outside any section header", async function (assert) {
