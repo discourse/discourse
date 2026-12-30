@@ -456,6 +456,27 @@ RSpec.describe Chat::ChatController do
       expect(response.status).to eq(403)
     end
 
+    it "returns a 400 when too many messages are quoted" do
+      sign_in(user)
+
+      stub_const(described_class, :MAX_QUOTED_MESSAGES, 1) do
+        post "/chat/#{channel.id}/quote.json", params: { message_ids: [message1.id, message2.id] }
+      end
+
+      expect(response.status).to eq(400)
+    end
+
+    it "includes the thread's replies when only its first message is quoted" do
+      channel.update!(threading_enabled: true)
+      thread = Fabricate(:chat_thread, channel:, with_replies: 1)
+      sign_in(user)
+
+      post "/chat/#{channel.id}/quote.json", params: { message_ids: [thread.original_message_id] }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["markdown"]).to include(thread.replies.first.message)
+    end
+
     it "returns a 404 for a not found channel" do
       channel.destroy
       sign_in(user)
