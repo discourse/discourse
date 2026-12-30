@@ -2221,11 +2221,20 @@ RSpec.describe TopicQuery do
       )
     end
 
-    it "doesn't include deleted topics" do
+    it "only includes deleted topics when explicitly requested by staff" do
+      user.grant_admin!
       unread_topic.trash!
-      expect(TopicQuery.new(user).new_and_unread_results.pluck(:id)).to contain_exactly(
-        new_topic.id,
-      )
+      expect(topic_query.new_and_unread_results.to_a).to eq([new_topic])
+      expect(topic_query.new_and_unread_results(status: "deleted").to_a).to eq([unread_topic])
+    end
+
+    it "includes accessible messages when requested" do
+      own_pm = Fabricate(:private_message_topic, user: user)
+      Fabricate(:private_message_topic)
+
+      expect(
+        TopicQuery.new(user, include_pms: true).new_and_unread_results.to_a,
+      ).to contain_exactly(new_topic, unread_topic, own_pm)
     end
 
     it "doesn't include muted topics with unread posts" do
@@ -2349,6 +2358,36 @@ RSpec.describe TopicQuery do
       Topic
         .from(Topic.where.not(id: new_topic.id), :topics)
         .scoping { expect(TopicQuery.new(user).new_and_unread_results.to_a).to eq([unread_topic]) }
+    end
+
+    it "keeps only new and unread topics when a list modifier replaces the source and order" do
+      SiteSetting.enable_unified_new = true
+      modifier =
+        proc do |topics|
+          topics.from(Topic.where.not(id: new_topic.id), :topics).reorder("topics.bumped_at DESC")
+        end
+      @plugin_instance.register_modifier(:topic_query_create_list_topics, &modifier)
+
+      expect(topic_query.list_new.topics).to eq([unread_topic])
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(
+        @plugin_instance,
+        :topic_query_create_list_topics,
+        &modifier
+      )
+    end
+
+    it "allows custom filters to group by the topic primary key" do
+      TopicQuery.add_custom_filter(:with_replies) do |topics, _query|
+        topics
+          .joins(:posts)
+          .group("topics.id, categories.id, tu.user_id")
+          .having("COUNT(posts.id) > 1")
+      end
+
+      expect(topic_query.new_and_unread_results.to_a).to eq([unread_topic])
+    ensure
+      TopicQuery.remove_custom_filter(:with_replies)
     end
 
     it "returns each matching new or unread topic once when filtering by multiple tags" do

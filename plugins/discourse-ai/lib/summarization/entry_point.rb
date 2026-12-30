@@ -117,8 +117,11 @@ module DiscourseAi
           end
 
           if topics.respond_to?(:includes)
-            # For ActiveRecord relations, use includes to preload gists
-            topics.includes(:ai_gist_summaries)
+            if options[:preload_collections]
+              topics.preload(:ai_gist_summaries)
+            else
+              topics.includes(:ai_gist_summaries)
+            end
           elsif topics.is_a?(Array) && topics.present?
             # For Arrays (like suggested topics), preload associations manually
             ActiveRecord::Associations::Preloader.new(

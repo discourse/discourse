@@ -352,20 +352,18 @@ class TopicQuery
   end
 
   def list_new
-    if @user&.unified_new_enabled?
-      list =
-        case @options[:subset]
-        when "topics"
-          new_results
-        when "replies"
-          unread_results
-        else
-          new_and_unread_results
-        end
-      create_list(:new, { unordered: true }, list)
+    options = { unordered: true }
+    if !@user&.unified_new_enabled? || @options[:subset] == "topics"
+      topics = new_results
+    elsif @options[:subset] == "replies"
+      topics = unread_results
     else
-      create_list(:new, { unordered: true }, new_results)
+      topics, use_union = build_new_and_unread_query
+      # Eager loading a collection would run the candidate query twice for pagination.
+      options[:preload_collections] = true if use_union
     end
+
+    create_list(:new, options, topics)
   end
 
   def list_unread
@@ -684,39 +682,7 @@ class TopicQuery
   end
 
   def new_and_unread_results(options = {})
-    base = default_results(options.reverse_merge(unordered: true))
-
-    new_topics =
-      TopicQuery.new_filter(
-        Topic.unscoped,
-        treat_as_new_topic_start_date: @user.user_option.treat_as_new_topic_start_date,
-      )
-    new_topics = remove_muted(new_topics, @user, options)
-    new_topics = remove_dismissed(new_topics, @user)
-
-    unread_topics = TopicQuery.unread_filter(Topic.unscoped, whisperer: @user.whisperer?)
-    unread_topics = apply_max_age_limit(unread_topics, options)
-
-    priority = "CASE WHEN topics.user_id = tu.user_id THEN 1 ELSE 2 END"
-    results =
-      if use_new_and_unread_union?(base, options)
-        # New and unread are disjoint (last_read_post_number is NULL vs non-NULL).
-        # Plan them independently, keeping permissions, ordering and pagination on the outer query.
-        projection = "topics.*, #{priority} AS own_topic_priority"
-        candidates = <<~SQL
-          (
-            #{joined_topic_user(new_topics).select(projection).to_sql}
-            UNION ALL
-            #{joined_topic_user(unread_topics).select(projection).to_sql}
-          ) AS topics
-        SQL
-        # Keep the category join for admins, whose permission scope doesn't reference it.
-        base.from(candidates).references(:categories).order("topics.own_topic_priority")
-      else
-        base.merge(new_topics.or(unread_topics)).order(priority)
-      end
-
-    suggested_ordering(results, options)
+    build_new_and_unread_query(options).first
   end
 
   def unseen_filter(list, user_first_seen_at, whisperer)
@@ -1329,13 +1295,53 @@ class TopicQuery
 
   private
 
+  def build_new_and_unread_query(options = {})
+    base = default_results(options.reverse_merge(unordered: true))
+    use_union = use_new_and_unread_union?(base, options)
+    scope = Topic.unscoped
+    # Repeat the listable topic predicates in each branch so partial indexes are usable.
+    scope = scope.where(deleted_at: nil).listable_topics if use_union
+
+    new_topics =
+      TopicQuery.new_filter(
+        scope,
+        treat_as_new_topic_start_date: @user.user_option.treat_as_new_topic_start_date,
+      )
+    new_topics = remove_muted(new_topics, @user, options)
+    new_topics = remove_dismissed(new_topics, @user)
+
+    unread_topics = TopicQuery.unread_filter(scope, whisperer: @user.whisperer?)
+    unread_topics = apply_max_age_limit(unread_topics, options)
+
+    results =
+      if use_union
+        # New and unread are disjoint (last_read_post_number is NULL vs non-NULL).
+        # Join only IDs so modifiers can replace FROM or group by the real topics primary key.
+        base.joins(<<~SQL).references(:categories)
+          INNER JOIN (
+            #{joined_topic_user(new_topics).select(:id).to_sql}
+            UNION ALL
+            #{joined_topic_user(unread_topics).select(:id).to_sql}
+          ) AS eligible_topics ON eligible_topics.id = topics.id
+        SQL
+      else
+        base.merge(new_topics.or(unread_topics))
+      end
+
+    results = results.order("CASE WHEN topics.user_id = tu.user_id THEN 1 ELSE 2 END")
+    [suggested_ordering(results, options), use_union]
+  end
+
   def use_new_and_unread_union?(base, options)
-    # Don't replace a custom source. Bulk dismissals add their filters after building the scope.
+    # Bulk dismissals add their filters after building the scope.
     return false if !base.from_clause.empty? || base.limit_value.nil?
 
     # Selective filters and explicit sorts can use their own indexes before testing eligibility.
     return false if base.order_values.any?
-    @options.merge(options).values_at(:category, :tags, :search, :state, :filter, :f).all?(&:blank?)
+    options = @options.merge(options)
+    return false if options[:include_pms] || options[:include_all_pms] || options[:status].present?
+
+    options.values_at(:category, :tags, :search, :state, :filter, :f).all?(&:blank?)
   end
 
   def with_keyword_search_timeout(scope, &block)

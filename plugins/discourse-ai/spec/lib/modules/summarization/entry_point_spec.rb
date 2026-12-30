@@ -11,6 +11,19 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
   fab!(:user)
 
   describe "#inject_into" do
+    it "loads gists without running the unified New query twice" do
+      SiteSetting.enable_unified_new = true
+      gist = Fabricate(:topic_ai_gist)
+      topics = nil
+
+      queries = track_sql_queries { topics = TopicQuery.new(user).list_new.topics }
+
+      expect(queries.grep(/UNION ALL/i).size).to eq(1)
+      expect(topics).to eq([gist.target])
+      expect(topics.first.association(:ai_gist_summaries)).to be_loaded
+      expect(topics.first.ai_gist_summaries).to eq([gist])
+    end
+
     describe "hot topics gist summarization" do
       fab!(:topic_ai_gist) { Fabricate(:topic_ai_gist, locale: SiteSetting.default_locale) }
 
