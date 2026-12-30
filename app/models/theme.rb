@@ -241,13 +241,25 @@ class Theme < ActiveRecord::Base
       url = ThemeStore::GitImporter.new(url.strip).url
       next if linked_urls.include?(url)
 
-      theme = RemoteTheme.find_by(remote_url: url)&.theme
-      imported = theme.nil?
-      theme ||= RemoteTheme.import_theme(url, user)
-      child_themes << theme
-      linked = true
+      if skip_failures && ActiveRecord::Base.connection.transaction_open?
+        Theme.transaction(requires_new: true) do
+          child = RemoteTheme.find_by(remote_url: url)&.theme
+          child ||= RemoteTheme.import_theme(url, user)
+          child_themes << child
+          linked = true
+        end
+      else
+        child = RemoteTheme.find_by(remote_url: url)&.theme
+        imported = child.nil?
+        child ||= RemoteTheme.import_theme(url, user)
+        child_themes << child
+        linked = true
+      end
     rescue StandardError => e
-      theme.destroy if imported && theme&.persisted?
+      if !(skip_failures && ActiveRecord::Base.connection.transaction_open?) && imported &&
+           child&.persisted?
+        child.destroy
+      end
       raise if !skip_failures
       skipped << { url:, error: e.message }
     end

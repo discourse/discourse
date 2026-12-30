@@ -192,7 +192,12 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
       ),
     ).to eq("https://FILTERED@github.com/discourse/example-theme.git")
 
-    allow(RemoteTheme).to receive(:import_theme).and_return(theme)
+    allow(RemoteTheme).to receive(:import_theme).with(
+      "https://github.com/discourse/example-theme.git",
+      approver,
+      branch: "main",
+      guardian: an_instance_of(Guardian),
+    ).and_return(theme)
     install_review = approval(install_tool.name, install_preview.parameters_for_approval)
     serialized_install =
       ReviewableAiToolActionSerializer.new(
@@ -258,6 +263,55 @@ describe DiscourseAi::Agents::Tools::ThemeWriteTool do
     expect(remote).to have_received(:update_from_remote).with(
       raise_on_import_error: true,
       guardian: an_instance_of(Guardian),
+      sync_child_components: true,
     )
+
+    child_url = "https://github.com/discourse/broken-child.git"
+    placeholder_remote =
+      RemoteTheme.create!(remote_url: "https://github.com/discourse/placeholder-theme.git")
+    placeholder_theme =
+      Fabricate(:theme, name: "Placeholder Theme", remote_theme: placeholder_remote)
+    importer =
+      instance_double(
+        ThemeStore::GitImporter,
+        import!: nil,
+        cleanup!: nil,
+        url: placeholder_remote.remote_url,
+        version: "1111111111111111111111111111111111111111",
+        commits_since: [nil, 0],
+        all_files: ["about.json"],
+        file_size: 100,
+        compatibility_resolved_ref: nil,
+      )
+    allow(importer).to receive(:[]).and_return(nil)
+    allow(importer).to receive(:[]).with("about.json").and_return(
+      { name: "Placeholder Theme", components: [child_url] }.to_json,
+    )
+    allow(ThemeStore::GitImporter).to receive(:new).and_call_original
+    allow(ThemeStore::GitImporter).to receive(:new).with(
+      placeholder_remote.remote_url,
+      private_key: nil,
+      branch: nil,
+    ).and_return(importer)
+    allow(RemoteTheme).to receive(:import_theme).with(child_url, placeholder_theme.user).and_raise(
+      RemoteTheme::ImportError,
+      "invalid about.json",
+    )
+    allow(DiscourseMcp::Tools::ThemeManagementSupport).to receive(:find!).and_call_original
+
+    placeholder_preview =
+      tool(sync_tool, admin, { theme_id: placeholder_theme.id, action: "update" })
+    placeholder_review = approval(sync_tool.name, placeholder_preview.parameters_for_approval)
+    approval_post =
+      Fabricate(
+        :post,
+        user: Discourse.system_user,
+        raw: "<div data-ai-tool-approval-reviewable-id='#{placeholder_review.id}'></div>",
+      )
+    placeholder_review.update!(topic_id: approval_post.topic_id, payload: {})
+    placeholder_review.perform(approver, :approve, post_id: approval_post.id)
+    expect(
+      placeholder_review.reload.payload.dig("continuation", "tool_result", "skipped_components"),
+    ).to eq([{ "url" => child_url, "error" => "invalid about.json" }])
   end
 end

@@ -277,7 +277,11 @@ module DiscourseMcp
             ThemeManagementSupport.confirm!(arguments["confirm_run_migrations"])
           end
           original = ThemeSerializer.new(theme, root: false).to_json
-          remote.update_from_remote(raise_on_import_error: true, guardian:)
+          remote.update_from_remote(
+            raise_on_import_error: true,
+            guardian:,
+            sync_child_components: true,
+          )
           StaffActionLogger.new(guardian.user).log_theme_change(original, theme.reload)
         else
           remote.update_remote_version
