@@ -10,11 +10,7 @@ module EmailLoginCode::DeferredPrivateTopicGrants
   def complete_private_topic_grants_for_verified_email(existing_user:, params:, except_invite: nil)
     existing_user.with_lock do
       if verified_primary_email_for_active_user?(existing_user:, params:)
-        Invite.complete_private_topic_grants_for(
-          existing_user,
-          email_verified: true,
-          except_invite:,
-        )
+        Invite.complete_deferred_grants_for_verified_email(existing_user, except_invite:)
       end
     end
   end

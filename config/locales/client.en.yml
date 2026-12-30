@@ -2847,6 +2847,9 @@ en:
           arrive_at_topic_help: "Send people to a specific topic after they accept."
           create_and_send: "Send"
           create_and_copy: "Copy link"
+          create_admin_link: "Create invite link"
+          admin_confirmation_fine_print: "The person who redeems this invite will get full admin access after verifying their identity."
+          admin_confirmation_unavailable: "This session cannot confirm your identity. Sign in with a supported authentication method to create an admin invite."
           update: "Update"
           summary:
             sent_to: "An invitation was emailed to %{email}. You can also share this link directly:"

@@ -144,7 +144,7 @@ class DiscourseConnect < DiscourseConnectBase
     end
 
     if !require_activation && user.active? && email.present? && user.email == Email.downcase(email)
-      Invite.complete_private_topic_grants_for(user, email_verified: true)
+      Invite.complete_deferred_grants_for_verified_email(user)
     end
 
     custom_fields.each { |k, v| user.custom_fields[k] = v }

@@ -143,12 +143,20 @@ class InvitesController < ApplicationController
     is_admin_invite = params[:is_admin].to_s == "true"
     is_moderator_invite = params[:is_moderator].to_s == "true"
     is_staff_invite = is_admin_invite || is_moderator_invite
+    requires_admin_confirmation = is_admin_invite && admin_invite_improvements_enabled?
 
     if is_staff_invite
       guardian.ensure_can_create_admin_invite!
 
       if params[:topic_id].present? || params[:group_ids].present? || params[:group_names].present?
         raise Discourse::InvalidParameters.new(is_admin_invite ? :is_admin : :is_moderator)
+      end
+
+      if requires_admin_confirmation
+        if params[:email].present? && !params[:skip_email] && !SiteSetting.allow_email_invites
+          return render_json_error(I18n.t("invite.email_invites_disabled"))
+        end
+        return unless confirm_admin_invite
       end
 
       RateLimiter.new(
@@ -192,6 +200,7 @@ class InvitesController < ApplicationController
         custom_message: params[:custom_message],
         max_redemptions_allowed: is_staff_invite ? nil : params[:max_redemptions_allowed],
         admin: is_admin_invite,
+        admin_confirmed_at: requires_admin_confirmation ? Time.current : nil,
         moderator: is_moderator_invite,
         topic_id: topic&.id,
         group_ids: groups&.map(&:id),
@@ -260,6 +269,24 @@ class InvitesController < ApplicationController
     guardian.ensure_can_invite_to_forum!(groups)
 
     Invite.transaction do
+      if invite.admin?
+        invite.lock!
+        if admin_invite_access_changed?(invite)
+          if admin_invite_improvements_enabled?
+            guardian.ensure_can_create_admin_invite!
+            if invite.admin_invite_needs_reissue? || invite.redeemed?
+              return render_json_error(I18n.t("invite.admin_invite_needs_reissue"))
+            end
+            return unless confirm_admin_invite
+
+            invite.admin_confirmed_at = Time.current
+            invite.invite_key = SecureRandom.base58(10) if admin_invite_recipient_changed?(invite)
+          else
+            invite.admin_confirmed_at = nil
+          end
+        end
+      end
+
       if params.has_key?(:topic_id)
         invite.topic_invites.destroy_all
         invite.topic_invites.create!(topic_id: topic.id) if topic.present?
@@ -509,7 +536,9 @@ class InvitesController < ApplicationController
 
     invite = Invite.find_by(invited_by_id: current_user.id, email: params[:email])
     raise Discourse::InvalidParameters.new(:email) if invite.blank?
-    invite.resend_invite
+    if invite.resend_invite == false
+      return render_json_error(I18n.t("invite.admin_invite_needs_reissue"))
+    end
     render json: success_json
   rescue RateLimiter::LimitExceeded
     render_json_error(I18n.t("rate_limiter.slow_down"))
@@ -609,6 +638,59 @@ class InvitesController < ApplicationController
 
   private
 
+  def admin_invite_improvements_enabled?
+    current_user.upcoming_change_enabled?(:admin_confirm_admin_invite_improvements)
+  end
+
+  def admin_invite_recipient_changed?(invite)
+    (params.key?(:email) && invite.email != params[:email].to_s.downcase.presence) ||
+      (params.key?(:domain) && invite.domain != params[:domain].to_s.downcase.presence)
+  end
+
+  def admin_invite_access_changed?(invite)
+    admin_invite_recipient_changed?(invite) || params[:send_email].present? ||
+      (
+        params.key?(:expires_at) &&
+          invite.expires_at != Invite.type_for_attribute("expires_at").cast(params[:expires_at])
+      )
+  end
+
+  def confirm_admin_invite
+    token = Auth::SessionConfirmation.browser_token(request, current_user)
+    if !token || SiteSetting.enable_discourse_connect
+      render_json_error(I18n.t("invite.admin_confirmation_unavailable"), status: :forbidden)
+      return false
+    end
+
+    # Bind the confirmation to this operation and its submitted fields, including the recipient.
+    operation =
+      Digest::SHA256.hexdigest(
+        params.to_unsafe_h.except("admin_invite_confirmation").sort.to_h.to_json,
+      )
+    if Auth::AdminInviteConfirmation.authorize!(
+         request,
+         token,
+         operation,
+         challenge_id: params[:admin_invite_confirmation],
+       )
+      return true
+    end
+
+    if params[:admin_invite_confirmation].present?
+      render_json_error(I18n.t("invite.admin_confirmation_required"), status: :forbidden)
+    else
+      methods = Auth::SessionConfirmation.methods_for(current_user)
+      render json: {
+               errors: [I18n.t("invite.admin_confirmation_required")],
+               admin_invite_confirmation:
+                 Auth::AdminInviteConfirmation.start!(request, token, operation),
+               methods:,
+             },
+             status: :forbidden
+    end
+    false
+  end
+
   def skip_email_param
     !SiteSetting.allow_email_invites || params[:skip_email]
   end
@@ -678,6 +760,8 @@ class InvitesController < ApplicationController
   def show_irredeemable_invite(invite)
     flash.now[:error] = if invite.blank?
       I18n.t("invite.not_found", base_url: Discourse.base_url)
+    elsif invite.admin_invite_needs_reissue?
+      I18n.t("invite.admin_invite_needs_reissue")
     elsif invite.redeemed?
       if invite.is_invite_link?
         I18n.t(

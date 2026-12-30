@@ -1320,6 +1320,70 @@ RSpec.describe InviteRedeemer do
       end
     end
 
+    context "with admin invite improvements enabled" do
+      fab!(:confirmed_invite) do
+        Fabricate(
+          :invite,
+          admin: true,
+          invited_by: admin,
+          admin_confirmed_at: Time.current,
+          email: nil,
+        )
+      end
+
+      before { SiteSetting.admin_confirm_admin_invite_improvements = true }
+
+      it "grants admin to a verified recipient and records the grant" do
+        recipient = Fabricate(:user)
+
+        confirmed_invite.redeem(redeeming_user: recipient)
+
+        expect(recipient.reload).to be_admin
+        expect(recipient).not_to be_moderator
+        expect(AdminConfirmation.exists_for?(recipient.id)).to eq(false)
+        expect(
+          UserHistory.where(
+            action: UserHistory.actions[:grant_admin],
+            acting_user_id: admin.id,
+            target_user_id: recipient.id,
+          ),
+        ).to exist
+      end
+
+      it "grants admin only after a link recipient verifies the email used to redeem" do
+        recipient =
+          confirmed_invite.redeem(
+            email: "Future-Admin@Example.com",
+            username: "futureadmin",
+            password: "invite-recipient-password",
+          )
+
+        expect(recipient).not_to be_staff
+        expect(AdminConfirmation.exists_for?(recipient.id)).to eq(false)
+
+        recipient.activate(keep_password: true)
+
+        expect(recipient.reload).to be_admin
+        expect(AdminConfirmation.exists_for?(recipient.id)).to eq(false)
+      end
+
+      it "requires an admin invite sent before the change to be reissued" do
+        previous_invite = Fabricate(:invite, admin: true, invited_by: admin)
+        recipient = Fabricate(:user)
+
+        expect(previous_invite.redeem(redeeming_user: recipient)).to be_nil
+        expect(recipient.reload).not_to be_staff
+      end
+
+      it "redeems without granting admin after the inviter loses admin access" do
+        admin.revoke_admin!
+        recipient = Fabricate(:user)
+
+        expect(confirmed_invite.redeem(redeeming_user: recipient)).to eq(recipient)
+        expect(recipient.reload).not_to be_staff
+      end
+    end
+
     context "with an invite that grants admin and moderator" do
       fab!(:invite) do
         Fabricate(

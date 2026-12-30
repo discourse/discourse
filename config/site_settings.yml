@@ -5106,6 +5106,14 @@ experimental:
       status: "permanent"
       impact: "feature,admins"
       learn_more_url: "https://meta.discourse.org/t/-/407727"
+  admin_confirm_admin_invite_improvements:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "alpha"
+      impact: "feature,admins"
+      learn_more_url: "https://meta.discourse.org/t/-/421263"
   update_pending_users_reminder_default:
     default: false
     hidden: true

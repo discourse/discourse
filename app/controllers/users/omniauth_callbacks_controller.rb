@@ -195,7 +195,12 @@ class Users::OmniauthCallbacksController < ApplicationController
       return render_json_error(message, status: :forbidden)
     end
 
-    unless Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: false)
+    unless Auth::SessionConfirmation.mark_confirmed!(
+             request,
+             current_user,
+             local: false,
+             origin: payload[:origin],
+           )
       raise Discourse::InvalidAccess
     end
 
@@ -360,7 +365,7 @@ class Users::OmniauthCallbacksController < ApplicationController
       return
     end
 
-    Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: false)
+    Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: false, origin: @origin)
     redirect_to @origin
   end
 
@@ -494,9 +499,7 @@ class Users::OmniauthCallbacksController < ApplicationController
     begin
       user.save! if @auth_result.apply_user_attributes!
       @auth_result.apply_associated_attributes!
-      if provider_verified_email?(user)
-        Invite.complete_private_topic_grants_for(user, email_verified: true)
-      end
+      Invite.complete_deferred_grants_for_verified_email(user) if provider_verified_email?(user)
     rescue ActiveRecord::RecordInvalid => e
       @auth_result.failed = true
       @auth_result.failed_reason = e.record.errors.full_messages.join(", ")

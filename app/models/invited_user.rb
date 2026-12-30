@@ -27,6 +27,7 @@ end
 # Table name: invited_users
 #
 #  id                           :bigint           not null, primary key
+#  admin_grant_pending_email    :string
 #  private_topic_grants_pending :boolean          default(FALSE), not null
 #  redeemed_at                  :datetime
 #  created_at                   :datetime         not null

@@ -41,12 +41,31 @@ module Auth
       user_id == user.id && token_id == token.id && expires_at.to_i > Time.now.to_i
     end
 
-    def self.mark_confirmed!(request, user, local: true)
+    def self.mark_confirmed!(request, user, local: true, origin: nil)
       token = browser_token(request, user)
       return false if !token
 
       request.server_session[CONFIRMED_SESSION_KEY] = [user.id, token.id, !!local]
+      Auth::AdminInviteConfirmation.mark_confirmed!(request, user, token, local: !!local, origin:)
       true
+    end
+
+    def self.methods_for(user, webauthn_supported: true)
+      local_logins_available =
+        SiteSetting.enable_local_logins && !SiteSetting.enable_discourse_connect
+      {
+        password: local_logins_available && user.has_password?,
+        passkey:
+          local_logins_available && webauthn_supported && SiteSetting.enable_passkeys &&
+            user.passkey_credential_ids.any?,
+        email_code: email_code_allowed?(user),
+        external_providers: connected_external_providers(user),
+      }
+    end
+
+    def self.email_code_allowed?(user)
+      !SiteSetting.enable_discourse_connect && SiteSetting.enable_local_logins &&
+        SiteSetting.enable_local_logins_via_email && user&.active? && user.email_confirmed?
     end
 
     def self.confirmed?(request, user, local_logins_available:)

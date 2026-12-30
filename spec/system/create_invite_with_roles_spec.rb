@@ -25,6 +25,61 @@ describe "Creating invites with roles" do
     find(".user-invite-buttons .btn", match: :first).click
   end
 
+  it "confirms access before showing the manual copy button on a new admin invite" do
+    SiteSetting.admin_confirm_admin_invite_improvements = true
+    Discourse.stubs(:site_creation_date).returns(15.days.ago)
+    admin.update!(password: "secure-inviter-password")
+    Fabricate(:invite, invited_by: admin)
+    sign_in(admin)
+    cdp.allow_clipboard
+
+    open_invite_modal_for(admin)
+    modal.select_role("admin")
+    expect(modal.save_button).to have_text(I18n.t("js.user.invited.invite_roles.create_admin_link"))
+    modal.save_button.click
+
+    expect(page).to have_text(I18n.t("js.user.confirm_access.title"))
+    expect(page).to have_no_css(".create-invite-with-roles-modal__summary")
+    PageObjects::Modals::ConfirmSession.new.submit_password("secure-inviter-password")
+
+    expect(modal).to have_summary
+    expect(page).to have_no_css(".copy-button.ok")
+    click_button I18n.t("js.user.invited.invite.copy_link")
+    cdp.clipboard_has_text?(modal.invite_link_input.value)
+  end
+
+  it "resumes an onboarding email invite after email code and two-factor confirmation" do
+    Jobs.run_immediately!
+    SiteSetting.admin_confirm_admin_invite_improvements = true
+    SiteSetting.enable_site_owner_onboarding = true
+    SiteSetting.enable_local_logins_via_email = true
+    SiteSetting.allow_email_invites = true
+    Discourse.stubs(:site_creation_date).returns(15.days.ago)
+    admin.activate
+    second_factor = Fabricate(:user_second_factor_totp, user: admin)
+    sign_in(admin)
+
+    visit("/")
+    PageObjects::Components::AdminOnboardingBanner.new.click_step_action("invite_collaborators")
+    modal.select_delivery("email")
+    modal.form.field("email").fill_in("collaborator@example.com")
+    modal.save_button.click
+
+    confirm_session_modal = PageObjects::Modals::ConfirmSession.new
+    confirm_session_modal.click_email_code
+    expect(page).to have_css(".confirm-session .d-otp-input")
+    mail = ActionMailer::Base.deliveries.last
+    expect(mail.to).to contain_exactly(admin.email)
+    code = mail.subject[/(\d{6})/, 1]
+    confirm_session_modal.submit_email_code(code)
+    expect(page).to have_current_path("/session/2fa", ignore_query: true)
+
+    find(".second-factor-token-input").fill_in(with: second_factor.totp_object.now)
+    find("button[type=submit]").click
+
+    expect(modal).to have_sent_to_message("collaborator@example.com")
+  end
+
   context "when signed in as an admin" do
     fab!(:placeholder_invite) do
       Fabricate(:invite, invited_by: admin, email: "placeholder@example.com")
