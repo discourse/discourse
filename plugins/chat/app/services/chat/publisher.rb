@@ -42,26 +42,19 @@ module Chat
 
     def self.publish_new!(chat_channel, chat_message, staged_id)
       serialized_message = serialize_new_message(chat_message)
-      tracked_message = message_for_unread_tracking(chat_message, serialized_message)
 
-      publish_message_update!(
-        chat_channel,
-        chat_message,
-        :sent,
-        serialized_message:,
-        staged_id: staged_id,
-      )
+      publish_message_update!(chat_channel, chat_message, :sent, serialized_message:, staged_id:)
 
       if !thread_visible_to_channel?(chat_message)
         if chat_message.broadcasted?
-          publish_new_message_indicator(chat_channel, chat_message, tracked_message:)
+          publish_new_message_indicator(chat_channel, chat_message, serialized_message:)
         end
         return
       end
 
       if !chat_message.thread_reply? || chat_message.broadcasted? ||
            !allow_publish_to_thread?(chat_channel, chat_message)
-        publish_new_message_indicator(chat_channel, chat_message, tracked_message:)
+        publish_new_message_indicator(chat_channel, chat_message, serialized_message:)
       end
 
       if chat_message.thread_reply? && allow_publish_to_thread?(chat_channel, chat_message)
@@ -72,7 +65,7 @@ module Chat
             channel_id: chat_channel.id,
             thread_id: chat_message.thread_id,
             force_thread: chat_message.thread&.force,
-            message: tracked_message,
+            message: message_for_unread_tracking(chat_message, serialized_message),
           },
           permissions(chat_channel),
         )
@@ -85,7 +78,7 @@ module Chat
     def self.publish_new_message_indicator(
       chat_channel,
       chat_message,
-      tracked_message: message_for_unread_tracking(chat_message)
+      serialized_message: serialize_message(chat_message)
     )
       MessageBus.publish(
         new_messages_message_bus_channel(chat_channel.id),
@@ -93,7 +86,7 @@ module Chat
           type: "channel",
           channel_id: chat_channel.id,
           thread_id: chat_message.thread_id,
-          message: tracked_message,
+          message: message_for_unread_tracking(chat_message, serialized_message),
         },
         permissions(chat_channel),
       )
@@ -180,7 +173,7 @@ module Chat
       serialized_message: serialize_message(message),
       **attributes
     )
-      payload = { chat_message: serialized_message, type: type }.merge(attributes)
+      payload = { chat_message: serialized_message, type:, **attributes }
       if thread_visible_to_channel?(message)
         publish_to_targets!(targets, channel, payload)
         return
@@ -616,10 +609,7 @@ module Chat
     end
     private_class_method :serialize_new_message
 
-    def self.message_for_unread_tracking(
-      chat_message,
-      serialized_message = serialize_message(chat_message)
-    )
+    def self.message_for_unread_tracking(chat_message, serialized_message)
       serialized_message.merge(created_at: chat_message.created_at.iso8601(3))
     end
     private_class_method :message_for_unread_tracking
