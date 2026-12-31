@@ -93,15 +93,10 @@ class EndpointMock
     }
   end
 
-  def with_chunk_array_support
-    mock = mocked_http
-    @original_net_http = ::FinalDestination.__send__(:remove_const, :HTTP)
-    ::FinalDestination.const_set(:HTTP, mock)
+  include ActiveSupport::Testing::ConstantStubbing
 
-    yield
-  ensure
-    ::FinalDestination.__send__(:remove_const, :HTTP)
-    ::FinalDestination.const_set(:HTTP, @original_net_http)
+  def with_chunk_array_support(&block)
+    stub_const(::FinalDestination, :HTTP, mocked_http, &block)
   end
 
   def self.with_chunk_array_support(&blk)

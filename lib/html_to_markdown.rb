@@ -26,14 +26,7 @@ class HtmlToMarkdown
   end
 
   def remove_not_allowed!(doc)
-    allowed = Set.new(@opts[:additional_allowed_tags] || [])
-
-    HtmlToMarkdown.private_instance_methods.each do |m|
-      if tag = m.to_s[/^visit_(.+)/, 1]
-        allowed << tag
-      end
-    end
-
+    allowed = SUPPORTED_TAGS | Array(@opts[:additional_allowed_tags])
     @doc.traverse { |node| node.remove if !allowed.include?(node.name) }
   end
 
@@ -162,11 +155,6 @@ class HtmlToMarkdown
     text
   end
 
-  def visit(node)
-    visitor = "visit_#{node.name}"
-    __send__(visitor, node) if respond_to?(visitor, true)
-  end
-
   ALLOWED_IMG_SRCS = %w[http:// https:// www.]
 
   def allowed_hrefs
@@ -206,10 +194,8 @@ class HtmlToMarkdown
   end
 
   ALLOWED = %w[kbd del ins small big sub sup dl dd dt mark]
-  ALLOWED.each do |tag|
-    define_method("visit_#{tag}") do |node|
-      "<#{tag}>#{traverse(node, within_html_block: true)}</#{tag}>"
-    end
+  def visit_html(node)
+    "<#{node.name}>#{traverse(node, within_html_block: true)}</#{node.name}>"
   end
 
   def visit_blockquote(node)
@@ -220,12 +206,9 @@ class HtmlToMarkdown
     "\n\n#{text}\n\n"
   end
 
-  BLOCKS = %w[div tr]
-  BLOCKS.each do |tag|
-    define_method("visit_#{tag}") do |node|
-      prefix = block?(node.previous_element) ? "" : "\n"
-      "#{prefix}#{traverse(node)}\n"
-    end
+  def visit_div(node)
+    prefix = block?(node.previous_element) ? "" : "\n"
+    "#{prefix}#{traverse(node)}\n"
   end
 
   def visit_p(node)
@@ -233,7 +216,6 @@ class HtmlToMarkdown
   end
 
   TRAVERSABLES = %w[aside font span thead tbody tfoot u center]
-  TRAVERSABLES.each { |tag| define_method("visit_#{tag}") { |node| traverse(node) } }
 
   def visit_tt(node)
     "`#{traverse(node)}`"
@@ -270,8 +252,6 @@ class HtmlToMarkdown
     visit_abbr(node)
   end
 
-  (1..6).each { |n| define_method("visit_h#{n}") { |node| "#{"#" * n} #{traverse(node)}" } }
-
   def visit_table(node)
     if (rows = extract_rows(node))
       headers = rows[0].css("td, th")
@@ -301,29 +281,25 @@ class HtmlToMarkdown
   end
 
   TABLE_CELLS = %w[th td]
-  TABLE_CELLS.each do |tag|
-    define_method("visit_#{tag}") do |node|
-      text = traverse(node)
-      if @within_html_block
-        element = create_element(tag, "\n\n#{text}\n\n")
-        node.attribute_nodes.each do |a|
-          element[a.name] = a.value if %w[rowspan colspan].include?(a.name)
-        end
-        "#{element.to_html}\n"
-      else
-        text
+  def visit_table_cell(node)
+    text = traverse(node)
+    if @within_html_block
+      element = create_element(node.name, "\n\n#{text}\n\n")
+      node.attribute_nodes.each do |a|
+        element[a.name] = a.value if %w[rowspan colspan].include?(a.name)
       end
+      "#{element.to_html}\n"
+    else
+      text
     end
   end
 
   LISTS = %w[ul ol]
-  LISTS.each do |tag|
-    define_method("visit_#{tag}") do |node|
-      prefix = block?(node.previous_element) ? "" : "\n"
-      nested = node.ancestors("ul, ol, li").present?
-      suffix = nested && node.next_element.nil? ? "" : "\n"
-      "#{prefix}#{traverse(node)}#{suffix}"
-    end
+  def visit_list(node)
+    prefix = block?(node.previous_element) ? "" : "\n"
+    nested = node.ancestors("ul, ol, li").present?
+    suffix = nested && node.next_element.nil? ? "" : "\n"
+    "#{prefix}#{traverse(node)}#{suffix}"
   end
 
   def visit_li(node)
@@ -342,53 +318,47 @@ class HtmlToMarkdown
   end
 
   EMPHASES = %w[i em]
-  EMPHASES.each do |tag|
-    define_method("visit_#{tag}") do |node|
-      text = traverse(node)
+  def visit_emphasis(node)
+    text = traverse(node)
 
-      return "" if text.empty?
-      return " " if text.blank?
-      return "<#{tag}>#{text}</#{tag}>" if text["\n"] || (text["*"] && text["_"])
+    return "" if text.empty?
+    return " " if text.blank?
+    return "<#{node.name}>#{text}</#{node.name}>" if text["\n"] || (text["*"] && text["_"])
 
-      prefix = text[0][" "]
-      suffix = text[-1][" "] if text.size > 1
-      wrap = text["*"] ? "_" : "*"
+    prefix = text[0][" "]
+    suffix = text[-1][" "] if text.size > 1
+    wrap = text["*"] ? "_" : "*"
 
-      "#{prefix}#{wrap}#{text.strip}#{wrap}#{suffix}"
-    end
+    "#{prefix}#{wrap}#{text.strip}#{wrap}#{suffix}"
   end
 
   STRONGS = %w[b strong]
-  STRONGS.each do |tag|
-    define_method("visit_#{tag}") do |node|
-      text = traverse(node)
+  def visit_strong(node)
+    text = traverse(node)
 
-      return "" if text.empty?
-      return " " if text.blank?
-      return "<#{tag}>#{text}</#{tag}>" if text["\n"] || (text["*"] && text["_"])
+    return "" if text.empty?
+    return " " if text.blank?
+    return "<#{node.name}>#{text}</#{node.name}>" if text["\n"] || (text["*"] && text["_"])
 
-      prefix = text[0][" "]
-      suffix = text[-1][" "] if text.size > 1
-      wrap = text["*"] ? "__" : "**"
+    prefix = text[0][" "]
+    suffix = text[-1][" "] if text.size > 1
+    wrap = text["*"] ? "__" : "**"
 
-      "#{prefix}#{wrap}#{text.strip}#{wrap}#{suffix}"
-    end
+    "#{prefix}#{wrap}#{text.strip}#{wrap}#{suffix}"
   end
 
   STRIKES = %w[s strike]
-  STRIKES.each do |tag|
-    define_method("visit_#{tag}") do |node|
-      text = traverse(node)
+  def visit_strike(node)
+    text = traverse(node)
 
-      return "" if text.empty?
-      return " " if text.blank?
-      return "<#{tag}>#{text}</#{tag}>" if text["\n"] || text["~~"]
+    return "" if text.empty?
+    return " " if text.blank?
+    return "<#{node.name}>#{text}</#{node.name}>" if text["\n"] || text["~~"]
 
-      prefix = text[0][" "]
-      suffix = text[-1][" "] if text.size > 1
+    prefix = text[0][" "]
+    suffix = text[-1][" "] if text.size > 1
 
-      "#{prefix}~~#{text.strip}~~#{suffix}"
-    end
+    "#{prefix}~~#{text.strip}~~#{suffix}"
   end
 
   def visit_text(node)
@@ -412,6 +382,66 @@ class HtmlToMarkdown
     nav
     section
   ]
+  HEADINGS = %w[h1 h2 h3 h4 h5 h6]
+  SUPPORTED_TAGS =
+    Set.new(
+      %w[a img blockquote p tt code pre br hr abbr acronym table tr li text div] + ALLOWED +
+        TRAVERSABLES + TABLE_CELLS + LISTS + EMPHASES + STRONGS + STRIKES + HEADINGS,
+    ).freeze
+
+  def visit(node)
+    case node.name
+    when "a"
+      visit_a(node)
+    when "img"
+      visit_img(node)
+    when "blockquote"
+      visit_blockquote(node)
+    when "p"
+      visit_p(node)
+    when "tt"
+      visit_tt(node)
+    when "code"
+      visit_code(node)
+    when "pre"
+      visit_pre(node)
+    when "br"
+      visit_br(node)
+    when "hr"
+      visit_hr(node)
+    when "abbr"
+      visit_abbr(node)
+    when "acronym"
+      visit_acronym(node)
+    when "table"
+      visit_table(node)
+    when "tr"
+      visit_tr(node)
+    when "li"
+      visit_li(node)
+    when "text"
+      visit_text(node)
+    when "div"
+      visit_div(node)
+    when *ALLOWED
+      visit_html(node)
+    when *TABLE_CELLS
+      visit_table_cell(node)
+    when *LISTS
+      visit_list(node)
+    when *EMPHASES
+      visit_emphasis(node)
+    when *STRONGS
+      visit_strong(node)
+    when *STRIKES
+      visit_strike(node)
+    when *TRAVERSABLES
+      traverse(node)
+    when *HEADINGS
+      "#{"#" * node.name.last.to_i} #{traverse(node)}"
+    end
+  end
+
   def block?(node)
     return false if !node
     node.description&.block? || HTML5_BLOCK_ELEMENTS.include?(node.name)

@@ -272,7 +272,7 @@ RSpec.describe TopicQuery do
         .each { |i| topics[i] = freeze_time(i.seconds.ago) { Fabricate(:topic) } }
 
       topic_query = TopicQuery.new(user)
-      results = topic_query.__send__(:default_results)
+      results = topic_query.latest_results
 
       expect(topic_query.prioritize_pinned_topics(results, per_page: per_page, page: 0)).to eq(
         topics[0...per_page],
@@ -304,7 +304,7 @@ RSpec.describe TopicQuery do
       unpinned2 = Fabricate(:topic, bumped_at: 3.hours.ago)
 
       topic_query = TopicQuery.new(user)
-      results = topic_query.__send__(:default_results)
+      results = topic_query.latest_results
 
       expected_order = [pinned1, pinned2, unpinned1, unpinned2].map(&:id)
       expect(topic_query.prioritize_pinned_topics(results, per_page: 10, page: 0).pluck(:id)).to eq(
@@ -334,7 +334,7 @@ RSpec.describe TopicQuery do
       unpinned2 = Fabricate(:topic, category: cat, bumped_at: 3.hours.ago)
 
       topic_query = TopicQuery.new(user)
-      results = topic_query.__send__(:default_results)
+      results = topic_query.latest_results
 
       expected_order = [pinned1, pinned2, unpinned1, unpinned2].map(&:id)
       expect(

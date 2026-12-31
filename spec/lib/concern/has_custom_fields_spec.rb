@@ -2,6 +2,14 @@
 
 RSpec.describe HasCustomFields do
   describe "custom_fields" do
+    around do |example|
+      stub_const(Object, :CustomFieldsTestItem, Class.new(ActiveRecord::Base), &example)
+    end
+
+    around do |example|
+      stub_const(Object, :CustomFieldsTestItemCustomField, Class.new(ActiveRecord::Base), &example)
+    end
+
     before do
       DB.exec("create temporary table custom_fields_test_items(id SERIAL primary key)")
       DB.exec(
@@ -26,11 +34,6 @@ RSpec.describe HasCustomFields do
     after do
       DB.exec("drop table custom_fields_test_items")
       DB.exec("drop table custom_fields_test_item_custom_fields")
-
-      # this weakref in the descendant tracker should clean up the two tests
-      # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.__send__(:remove_const, :CustomFieldsTestItem)
-      Object.__send__(:remove_const, :CustomFieldsTestItemCustomField)
     end
 
     it "allows preloading of custom fields" do

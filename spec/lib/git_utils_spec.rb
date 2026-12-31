@@ -189,9 +189,12 @@ RSpec.describe GitUtils do
   end
 
   it "calculates rails root correctly" do
-    expected = Rails.root
+    File
+      .expects(:read)
+      .with(Rails.root.join("config/git-utils-overrides.json").to_s)
+      .returns({ git_version: "override" }.to_json)
     Rails.stubs(:root).raises "Rails.root might not be available during GitUtils initialization"
-    expect(GitUtils.__send__(:rails_root)).to eq(expected)
+    expect(GitUtils.git_version).to eq("override")
   ensure
     # This will get unstubbed automatically by rails_helper, but we gotta do it
     # even earlier, since some other test cleanup code calls Rails.root

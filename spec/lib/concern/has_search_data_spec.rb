@@ -2,6 +2,12 @@
 
 RSpec.describe HasSearchData do
   describe "belongs to its model" do
+    around { |example| stub_const(Object, :ModelItem, Class.new(ActiveRecord::Base), &example) }
+
+    around do |example|
+      stub_const(Object, :ModelItemSearchData, Class.new(ActiveRecord::Base), &example)
+    end
+
     before do
       DB.exec("create temporary table model_items(id SERIAL primary key)")
       DB.exec(
@@ -20,11 +26,6 @@ RSpec.describe HasSearchData do
     after do
       DB.exec("drop table model_items")
       DB.exec("drop table model_item_search_data")
-
-      # this weakref in the descendant tracker should clean up the two tests
-      # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.__send__(:remove_const, :ModelItem)
-      Object.__send__(:remove_const, :ModelItemSearchData)
     end
 
     let(:item) do

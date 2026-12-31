@@ -1647,6 +1647,8 @@ RSpec.describe TopicView do
   end
 
   describe "#find_topic" do
+    let(:test_class) { Class.new(described_class) { public :find_topic } }
+
     it "loads the topic and its singular associations in one query" do
       SiteSetting.tagging_enabled = false
       SiteSetting.content_localization_enabled = false
@@ -1655,10 +1657,10 @@ RSpec.describe TopicView do
       nested = Fabricate(:nested_topic, topic: nested_record)
       shared_draft = Fabricate(:shared_draft, topic: nested_record)
 
-      tv = TopicView.allocate
+      tv = test_class.allocate
       queries =
         track_sql_queries do
-          found = tv.__send__(:find_topic, nested_record.id.to_s)
+          found = tv.find_topic(nested_record.id.to_s)
           expect(found).to eq(nested_record)
           expect(found.category).to eq(nested_record.category)
           expect(found.shared_draft).to eq(shared_draft)
@@ -1671,13 +1673,13 @@ RSpec.describe TopicView do
     end
 
     it "casts topic IDs like find_by and handles invalid ones without database errors" do
-      tv = TopicView.allocate
-      expect(tv.__send__(:find_topic, "#{topic.id}-some-slug")).to eq(topic)
-      expect(tv.__send__(:find_topic, nil)).to be_nil
-      expect(tv.__send__(:find_topic, "")).to be_nil
-      expect(tv.__send__(:find_topic, "not-an-id")).to be_nil
+      tv = test_class.allocate
+      expect(tv.find_topic("#{topic.id}-some-slug")).to eq(topic)
+      expect(tv.find_topic(nil)).to be_nil
+      expect(tv.find_topic("")).to be_nil
+      expect(tv.find_topic("not-an-id")).to be_nil
       expect(
-        track_sql_queries { expect(tv.__send__(:find_topic, "999999999999999999999")).to be_nil },
+        track_sql_queries { expect(tv.find_topic("999999999999999999999")).to be_nil },
       ).to be_empty
     end
   end

@@ -1267,22 +1267,26 @@ RSpec.describe DiscourseAi::Completions::Llm do
     end
 
     context "when sleeping before retries" do
+      let(:endpoint_class) do
+        Class.new(DiscourseAi::Completions::Endpoints::Base) { public :sleep_before_retry }
+      end
+
       it "sleeps normally without a cancel manager" do
-        endpoint = DiscourseAi::Completions::Endpoints::Base.new(model)
+        endpoint = endpoint_class.new(model)
         endpoint.expects(:sleep).with(3).once
 
-        endpoint.__send__(:sleep_before_retry, 3, nil)
+        endpoint.sleep_before_retry(3, nil)
       end
 
       it "stops when cancelled" do
         cancel_manager = DiscourseAi::Completions::CancelManager.new
-        endpoint = DiscourseAi::Completions::Endpoints::Base.new(model)
+        endpoint = endpoint_class.new(model)
         waiting = Queue.new
 
         sleep_thread =
           Thread.new do
             waiting << true
-            endpoint.__send__(:sleep_before_retry, 60, cancel_manager)
+            endpoint.sleep_before_retry(60, cancel_manager)
           end
 
         waiting.pop

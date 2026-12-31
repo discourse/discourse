@@ -56,8 +56,8 @@ RSpec.describe VideoConversion::BaseAdapter do
       # This simulates the initial cooked state before optimization
       allow(Chat::Message).to receive(:cook).and_return(original_cooked)
 
-      adapter = described_class.new(upload)
-      adapter.__send__(:update_posts_with_optimized_video, optimized_video)
+      adapter = Class.new(described_class) { public :update_posts_with_optimized_video }.new(upload)
+      adapter.update_posts_with_optimized_video(optimized_video)
 
       chat_message.reload
       expect(chat_message.cooked).not_to eq(original_cooked)

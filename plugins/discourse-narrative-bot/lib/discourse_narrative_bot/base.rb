@@ -63,19 +63,19 @@ module DiscourseNarrativeBot
             if @skip && @state != :end
               skip_tutorial(next_state)
             else
-              __send__(action)
+              instance_exec(&action)
             end
 
           if new_post
             old_state = old_data[:state]
             state_changed = (old_state.to_s != next_state.to_s)
-            clean_up_state(old_state) if state_changed
+            run_state_hook(old_state, :on_exit) if state_changed
 
             @state = @data[:state] = next_state
             @data[:last_post_id] = new_post.id
             set_data(@user, @data)
 
-            init_state(next_state) if state_changed
+            run_state_hook(next_state, :on_enter) if state_changed
 
             if next_state == :end
               end_reply
@@ -196,14 +196,9 @@ module DiscourseNarrativeBot
 
     private
 
-    def clean_up_state(state)
-      clean_up_method = "clean_up_#{state}"
-      __send__(clean_up_method) if self.class.private_method_defined?(clean_up_method)
-    end
-
-    def init_state(state)
-      init_method = "init_#{state}"
-      __send__(init_method) if self.class.private_method_defined?(init_method)
+    def run_state_hook(state, hook)
+      callback = self.class::TRANSITION_TABLE.dig(state&.to_sym, hook)
+      instance_exec(&callback) if callback
     end
   end
 end

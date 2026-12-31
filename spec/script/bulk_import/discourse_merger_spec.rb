@@ -185,7 +185,7 @@ if merger_dependencies_available
     end
 
     describe "#remap_upload_reference_target" do
-      let(:merger) { build_merger }
+      let(:merger) { Class.new(described_class) { public :remap_upload_reference_target }.allocate }
 
       before do
         allow(merger).to receive(:user_id_from_imported_id).with("1").and_return(101)
@@ -195,8 +195,7 @@ if merger_dependencies_available
       end
 
       def remap(target_type, target_id = "1")
-        merger.__send__(
-          :remap_upload_reference_target,
+        merger.remap_upload_reference_target(
           { "target_type" => target_type, "target_id" => target_id },
         )
       end

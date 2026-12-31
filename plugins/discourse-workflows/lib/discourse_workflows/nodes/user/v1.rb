@@ -23,12 +23,7 @@ module DiscourseWorkflows
           "remove_card_background" => :card_background_upload_url,
         }.freeze
 
-        EXTENSIONS = {
-          "stats" => :stats_extension,
-          "external_ids" => :external_ids_extension,
-          "emails" => :emails_extension,
-          "ips" => :ips_extension,
-        }.freeze
+        EXTENSIONS = %w[stats external_ids emails ips].freeze
         STAT_FIELDS = %i[
           topics_entered
           posts_read_count
@@ -105,7 +100,7 @@ module DiscourseWorkflows
             include_extensions: {
               type: :multi_options,
               required: false,
-              options: EXTENSIONS.keys,
+              options: EXTENSIONS,
               default: [],
             },
             custom_field_names: {
@@ -179,7 +174,7 @@ module DiscourseWorkflows
           requested = exec_ctx.get_node_parameter("include_extensions", item_index, default: [])
           requested = [requested] unless requested.is_a?(Array)
           requested = requested.compact.map(&:to_s)
-          unknown = requested - EXTENSIONS.keys
+          unknown = requested - EXTENSIONS
 
           if unknown.any?
             raise_node_error!(
@@ -341,7 +336,18 @@ module DiscourseWorkflows
 
         def extensions_data(user, guardian, extensions)
           extensions.reduce({}) do |data, extension|
-            data.merge(__send__(EXTENSIONS.fetch(extension), user, guardian))
+            values =
+              case extension
+              when "stats"
+                stats_extension(user, guardian)
+              when "external_ids"
+                external_ids_extension(user, guardian)
+              when "emails"
+                emails_extension(user, guardian)
+              when "ips"
+                ips_extension(user, guardian)
+              end
+            data.merge(values)
           end
         end
 

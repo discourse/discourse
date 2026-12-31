@@ -1,6 +1,19 @@
 # frozen_string_literal: true
 
 describe BackupRestore::Creator do
+  let(:creator_class) do
+    Class.new(described_class) do
+      public :pg_dump_command,
+             :add_remote_uploads_to_archive,
+             :create_archive,
+             :add_path_to_archive,
+             :download_upload_groups,
+             :get_parameterized_title,
+             :notify_user,
+             :log
+    end
+  end
+
   describe "backup filenames" do
     it "includes the Discourse version and migration version for both backup types" do
       freeze_time(Time.utc(2026, 9, 25, 12))
@@ -23,7 +36,7 @@ describe BackupRestore::Creator do
 
   describe "#pg_dump_command" do
     it "excludes disposable nested hot score data" do
-      command = described_class.new(Discourse.system_user.id).__send__(:pg_dump_command)
+      command = creator_class.new(Discourse.system_user.id).pg_dump_command
 
       expect(command).to include(
         "--exclude-table-data=public.nested_hot_post_scores",
@@ -35,7 +48,7 @@ describe BackupRestore::Creator do
   describe "#add_remote_uploads_to_archive" do
     fab!(:user)
 
-    let(:creator) { described_class.new(user.id) }
+    let(:creator) { creator_class.new(user.id) }
 
     before do
       SiteSetting.enable_s3_uploads = true
@@ -57,7 +70,7 @@ describe BackupRestore::Creator do
       creator.instance_variable_set(:@archive_mutex, Mutex.new)
       BackupRestore::ArchiveWriter.open(filename) do |archive|
         creator.instance_variable_set(:@archive, archive)
-        silence_stdout { creator.__send__(:add_remote_uploads_to_archive) }
+        silence_stdout { creator.add_remote_uploads_to_archive }
       end
       expect(Dir.glob(File.join(directory, "backup-upload-*"))).to be_empty
       extracted = File.join(directory, "extracted")
@@ -350,7 +363,7 @@ describe BackupRestore::Creator do
   end
 
   describe "#create_archive" do
-    let(:creator) { described_class.new(nil) }
+    let(:creator) { creator_class.new(nil) }
 
     around do |example|
       Dir.mktmpdir do |directory|
@@ -378,7 +391,7 @@ describe BackupRestore::Creator do
         File.symlink("file.txt", File.join(@local_uploads, "link.txt"))
         File.link(File.join(@local_uploads, "file.txt"), File.join(@local_uploads, "hardlink.txt"))
 
-        creator.__send__(:create_archive)
+        creator.create_archive
 
         archive = File.join(@directory, "backup.tar.gz")
         Discourse::Utils.execute_command("gzip", "-t", archive)
@@ -387,13 +400,22 @@ describe BackupRestore::Creator do
         expect(File.exist?(@staging)).to eq(false)
 
         # Exercise the same decompression and dump discovery used by restore.
-        handler = BackupRestore::BackupFileHandler.new(stub(log: nil), "backup.tar.gz", "default")
-        extracted = File.join(@directory, "extracted")
-        FileUtils.mkdir_p(extracted)
-        handler.instance_variable_set(:@archive_path, archive)
-        handler.instance_variable_set(:@tmp_directory, extracted)
-        handler.__send__(:decompress_archive)
-        dump = handler.__send__(:extract_db_dump)
+        handler =
+          BackupRestore::BackupFileHandler.new(
+            stub(log: nil),
+            "backup.tar.gz",
+            "default",
+            root_tmp_directory: @directory,
+          )
+        store = stub(remote?: false)
+        BackupRestore::BackupStore.stubs(:create).returns(store)
+        store
+          .stubs(:download_file)
+          .with do |_name, destination, _message|
+            FileUtils.cp(archive, destination)
+            true
+          end
+        _, extracted, dump = handler.decompress
         expect(File.read(dump)).to eq("SELECT 1;\n")
         uploads = File.join(extracted, Discourse.store.upload_path)
         expect(File.read(File.join(uploads, "file.txt"))).to eq("local upload")
@@ -419,7 +441,7 @@ describe BackupRestore::Creator do
       File.symlink("missing", File.join(@local_uploads, "dangling"))
       File.write(File.join(@local_uploads, "present.txt"), "contents")
 
-      creator.__send__(:create_archive)
+      creator.create_archive
 
       extracted = File.join(@directory, "extracted")
       FileUtils.mkdir_p(extracted)
@@ -450,7 +472,7 @@ describe BackupRestore::Creator do
       end
       creator.instance_variable_set(:@archive, archive)
 
-      creator.__send__(:add_path_to_archive, source, "removed.txt")
+      creator.add_path_to_archive(source, "removed.txt")
 
       expect(io.string).to be_empty
       expect(creator.instance_variable_get(:@logs).join).to include(
@@ -476,7 +498,7 @@ describe BackupRestore::Creator do
       client.stub_responses(:get_object, body: "remote file", content_length: 11)
       S3Helper.any_instance.stubs(:s3_client).returns(client)
 
-      creator.__send__(:create_archive)
+      creator.create_archive
 
       extracted = File.join(@directory, "extracted")
       FileUtils.mkdir_p(extracted)
@@ -501,7 +523,7 @@ describe BackupRestore::Creator do
     shared_examples "cleaning up an interrupted backup archive" do |error_class:|
       it "removes the partial archive and waits for gzip" do
         creator.stubs(:add_local_uploads_to_archive).raises(error_class)
-        expect { creator.__send__(:create_archive) }.to raise_error(error_class)
+        expect { creator.create_archive }.to raise_error(error_class)
         expect(Dir.glob(File.join(@directory, "backup*"))).to be_empty
         expect(creator.instance_variable_get(:@archive)).to be_nil
         expect($?.success?).to eq(true)
@@ -518,7 +540,7 @@ describe BackupRestore::Creator do
 
     it "does not publish an archive when gzip fails" do
       SiteSetting.stubs(:backup_gzip_compression_level_for_uploads).returns("invalid")
-      expect { creator.__send__(:create_archive) }.to raise_error(
+      expect { creator.create_archive }.to raise_error(
         StandardError,
         /Failed to gzip archive.*gzip: invalid option/m,
       )
@@ -537,14 +559,14 @@ describe BackupRestore::Creator do
         File.chmod(0o755, gzip)
         dump = File.join(directory, "dump.sql.gz")
         File.write(dump, "x" * 1.megabyte)
-        creator = described_class.new(nil)
+        creator = creator_class.new(nil)
         creator.instance_variable_set(:@tmp_directory, directory)
         creator.instance_variable_set(:@dump_filename, dump)
         creator.instance_variable_set(:@archive_basename, File.join(directory, "backup"))
         original_path = ENV["PATH"]
         begin
           ENV["PATH"] = "#{directory}:#{original_path}"
-          expect { creator.__send__(:create_archive) }.to raise_error(
+          expect { creator.create_archive }.to raise_error(
             /Failed to gzip archive \(exit status 1\).*No space left on device/m,
           )
         ensure
@@ -556,7 +578,7 @@ describe BackupRestore::Creator do
   end
 
   describe "#download_upload_groups" do
-    let(:creator) { described_class.new(nil) }
+    let(:creator) { creator_class.new(nil) }
 
     before do
       store = stub(s3_helper: stub(object: nil))
@@ -568,7 +590,7 @@ describe BackupRestore::Creator do
       threads = []
       creator.define_singleton_method(:process_upload_group) { |_| threads << Thread.current }
 
-      creator.__send__(:download_upload_groups, [1, 2])
+      creator.download_upload_groups([1, 2])
 
       expect(threads).to eq([Thread.current, Thread.current])
     end
@@ -593,7 +615,7 @@ describe BackupRestore::Creator do
           backup_thread =
             Thread.new do
               Thread.current.report_on_exception = false
-              instance.__send__(:download_upload_groups, [1, 2, 3])
+              instance.download_upload_groups([1, 2, 3])
             end
           active_workers = 2.times.map { arrivals.pop.last }
           # Observe the cancellation join, after the ensure block clears the queue.
@@ -637,9 +659,10 @@ describe BackupRestore::Creator do
         raise "Download group failed" if group == 1
       end
 
-      expect do
-        Timeout.timeout(10) { creator.__send__(:download_upload_groups, [1, 2]) }
-      end.to raise_error(RuntimeError, "Download group failed")
+      expect do Timeout.timeout(10) { creator.download_upload_groups([1, 2]) } end.to raise_error(
+        RuntimeError,
+        "Download group failed",
+      )
       expect(2.times.map { workers.pop }.none?(&:alive?)).to eq(true)
     end
   end
@@ -647,23 +670,23 @@ describe BackupRestore::Creator do
   describe "#get_parameterized_title" do
     it "returns a non-empty parameterized title when site title contains unicode" do
       SiteSetting.title = "Ɣ"
-      creator = BackupRestore::Creator.new(Discourse.system_user.id)
+      creator = creator_class.new(Discourse.system_user.id)
 
-      expect(creator.__send__(:get_parameterized_title)).to eq("discourse")
+      expect(creator.get_parameterized_title).to eq("discourse")
     end
 
     it "truncates the title to 64 chars" do
       SiteSetting.title = "This is th title of a very long site that is going to be truncated"
-      creator = BackupRestore::Creator.new(Discourse.system_user.id)
+      creator = creator_class.new(Discourse.system_user.id)
 
-      expect(creator.__send__(:get_parameterized_title).length).to eq(64)
+      expect(creator.get_parameterized_title.length).to eq(64)
     end
 
     it "returns a valid parameterized site title" do
       SiteSetting.title = "Coding Horror"
-      creator = BackupRestore::Creator.new(Discourse.system_user.id)
+      creator = creator_class.new(Discourse.system_user.id)
 
-      expect(creator.__send__(:get_parameterized_title)).to eq("coding-horror")
+      expect(creator.get_parameterized_title).to eq("coding-horror")
     end
   end
 
@@ -675,9 +698,9 @@ describe BackupRestore::Creator do
       SiteSetting.export_authorized_extensions = "tar.gz"
 
       silence_stdout do
-        creator = BackupRestore::Creator.new(Discourse.system_user.id)
+        creator = creator_class.new(Discourse.system_user.id)
 
-        expect { creator.__send__(:notify_user) }.to change { Topic.private_messages.count }.by(
+        expect { creator.notify_user }.to change { Topic.private_messages.count }.by(
           1,
         ).and not_change { Upload.count }
       end
@@ -691,11 +714,11 @@ describe BackupRestore::Creator do
       SiteSetting.max_post_length = 250
 
       silence_stdout do
-        creator = BackupRestore::Creator.new(Discourse.system_user.id)
+        creator = creator_class.new(Discourse.system_user.id)
 
-        expect { creator.__send__(:notify_user) }.to change { Topic.private_messages.count }.by(
-          1,
-        ).and change { Upload.where(original_filename: "log.txt.zip").count }.by(1)
+        expect { creator.notify_user }.to change { Topic.private_messages.count }.by(1).and change {
+                Upload.where(original_filename: "log.txt.zip").count
+              }.by(1)
       end
 
       expect(Topic.last.first_post.raw).to include("[log.txt.zip|attachment]")
@@ -707,11 +730,11 @@ describe BackupRestore::Creator do
       SiteSetting.export_authorized_extensions = "tar.gz"
 
       silence_stdout do
-        creator = BackupRestore::Creator.new(Discourse.system_user.id)
+        creator = creator_class.new(Discourse.system_user.id)
 
-        1.upto(10).each { |i| creator.__send__(:log, "Line #{i}") }
+        1.upto(10).each { |i| creator.log("Line #{i}") }
 
-        expect { creator.__send__(:notify_user) }.to change { Topic.private_messages.count }.by(
+        expect { creator.notify_user }.to change { Topic.private_messages.count }.by(
           1,
         ).and not_change { Upload.count }
       end

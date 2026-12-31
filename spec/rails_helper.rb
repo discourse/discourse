@@ -315,7 +315,7 @@ RSpec.configure do |config|
     begin
       BlockRequestsMiddleware.block_requests!
       if TestTelemetry.enabled?
-        sessions = Capybara.__send__(:session_pool).values
+        sessions = Capybara.send(:session_pool).values # rubocop:disable Style/Send
         TestTelemetry.value(:sessions, sessions.size)
         TestTelemetry.value(
           :touched_sessions,

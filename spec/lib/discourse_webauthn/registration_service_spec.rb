@@ -191,10 +191,9 @@ RSpec.describe DiscourseWebauthn::RegistrationService do
     it "raises a UserPresenceError" do
       # simulate missing user presence by flipping first bit to 0
       flags = "00000010"
-      overriddenAuthData = service.__send__(:auth_data)
-      overriddenAuthData[32] = [flags].pack("b*")
-
-      service.instance_variable_set(:@auth_data, overriddenAuthData)
+      payload = CBOR.decode(Base64.decode64(params[:attestation]))
+      payload["authData"][32] = [flags].pack("b*")
+      params[:attestation] = Base64.strict_encode64(CBOR.encode(payload))
 
       expect { service.register_security_key }.to raise_error(
         DiscourseWebauthn::UserPresenceError,
@@ -259,10 +258,9 @@ RSpec.describe DiscourseWebauthn::RegistrationService do
       it "raises a UserVerificationError" do
         # simulate missing user verification by flipping third bit to 0
         flags = "10000010" # correct flag sequence is "10100010"
-        overridden_auth_data = service.__send__(:auth_data)
-        overridden_auth_data[32] = [flags].pack("b*")
-
-        service.instance_variable_set(:@auth_data, overridden_auth_data)
+        payload = CBOR.decode(Base64.decode64(params[:attestation]))
+        payload["authData"][32] = [flags].pack("b*")
+        params[:attestation] = Base64.strict_encode64(CBOR.encode(payload))
 
         expect { service.register_security_key }.to raise_error(
           DiscourseWebauthn::UserVerificationError,

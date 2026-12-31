@@ -82,6 +82,21 @@ module DiscourseAi
         state.present? && %w[queued running].include?(state["status"])
       end
 
+      def self.mark_missing_model!
+        now = Time.zone.now.iso8601
+        Discourse.redis.del(QUEUE_KEY)
+        write_state(
+          "status" => "failed",
+          "error" => I18n.t("discourse_ai.errors.no_default_llm"),
+          "started_at" => now,
+          "finished_at" => now,
+          "updated_at" => now,
+          "processed" => 0,
+          "total" => 0,
+          "concepts_created" => 0,
+        )
+      end
+
       def self.mark_queued!
         now = Time.zone.now.iso8601
         Discourse.redis.del(QUEUE_KEY)
@@ -269,23 +284,7 @@ module DiscourseAi
 
         agent_class = Classifier.resolve_agent(allow_new: true)&.class
         llm = agent_class ? Classifier.resolve_llm(allow_new: true, agent: agent_class.new) : nil
-        if agent_class.nil? || llm.nil?
-          now = Time.zone.now.iso8601
-          Discourse.redis.del(QUEUE_KEY)
-          return(
-            self.class.__send__(
-              :write_state,
-              "status" => "failed",
-              "error" => I18n.t("discourse_ai.errors.no_default_llm"),
-              "started_at" => now,
-              "finished_at" => now,
-              "updated_at" => now,
-              "processed" => 0,
-              "total" => 0,
-              "concepts_created" => 0,
-            )
-          )
-        end
+        return self.class.mark_missing_model! if agent_class.nil? || llm.nil?
 
         result_state = { "status" => "skipped" }
         should_enqueue_next = false

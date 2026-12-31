@@ -198,7 +198,8 @@ describe DiscourseAi::Agents::Tools do
         allowed_group_ids: [Group::AUTO_GROUPS[:staff]],
       )
     agent.ensure_user!
-    bot = DiscourseAi::Agents::Bot.as(agent.user, agent: agent.class_instance.new, model: llm_model)
+    bot_class = Class.new(DiscourseAi::Agents::Bot) { public :invoke_tool }
+    bot = bot_class.as(agent.user, agent: agent.class_instance.new, model: llm_model)
 
     other_topic = Fabricate(:topic, user:, category:)
     Fabricate(:post, topic: other_topic, user:)
@@ -212,7 +213,7 @@ describe DiscourseAi::Agents::Tools do
         llm: nil,
         context: ctx,
       )
-    update_result = bot.__send__(:invoke_tool, update_tool, ctx) { |*_| }
+    update_result = bot.invoke_tool(update_tool, ctx) { |*_| }
     expect(update_result[:status]).to eq("pending_approval")
     expect(other_topic.reload.category_id).to eq(category.id)
     expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success
@@ -228,7 +229,7 @@ describe DiscourseAi::Agents::Tools do
         llm: nil,
         context: ctx,
       )
-    delete_result = bot.__send__(:invoke_tool, delete_tool, ctx) { |*_| }
+    delete_result = bot.invoke_tool(delete_tool, ctx) { |*_| }
     expect(delete_result[:status]).to eq("pending_approval")
     expect(admin_topic.reload.deleted_at).to be_nil
     expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success

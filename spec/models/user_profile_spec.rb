@@ -236,7 +236,7 @@ RSpec.describe UserProfile do
       end
 
       it "includes the link as nofollow if the user is not new" do
-        user.user_profile.__send__(:cook)
+        user.user_profile.recook_bio
         expect(user_profile.bio_excerpt).to match_html(
           "I love <a href='http://discourse.org' rel='noopener nofollow ugc'>http://discourse.org</a>",
         )
@@ -247,14 +247,14 @@ RSpec.describe UserProfile do
 
       it "removes the link if the user is new" do
         user.trust_level = TrustLevel[0]
-        user_profile.__send__(:cook)
+        user_profile.recook_bio
         expect(user_profile.bio_excerpt).to match_html("I love http://discourse.org")
         expect(user_profile.bio_processed).to eq("<p>I love http://discourse.org</p>")
       end
 
       it "removes the link if the user is suspended" do
         user.suspended_till = 1.month.from_now
-        user_profile.__send__(:cook)
+        user_profile.recook_bio
         expect(user_profile.bio_excerpt).to match_html("I love http://discourse.org")
         expect(user_profile.bio_processed).to eq("<p>I love http://discourse.org</p>")
       end
@@ -264,7 +264,7 @@ RSpec.describe UserProfile do
 
         it "includes the link without nofollow if the user is trust level 3 or higher" do
           user.trust_level = TrustLevel[3]
-          user_profile.__send__(:cook)
+          user_profile.recook_bio
           expect(user_profile.bio_excerpt).to match_html(
             "I love <a href='http://discourse.org'>http://discourse.org</a>",
           )
@@ -302,7 +302,7 @@ RSpec.describe UserProfile do
 
         it "includes the link with nofollow if the user is trust level 3 or higher" do
           user.trust_level = TrustLevel[3]
-          user_profile.__send__(:cook)
+          user_profile.recook_bio
           expect(user_profile.bio_excerpt).to match_html(
             "I love <a href='http://discourse.org' rel='noopener nofollow ugc'>http://discourse.org</a>",
           )

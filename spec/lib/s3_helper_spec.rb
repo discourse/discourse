@@ -106,20 +106,17 @@ RSpec.describe "S3Helper" do
       "#{FileStore::BaseStore::TEMPORARY_UPLOAD_PREFIX}uploads/default/blah/source.jpg"
     end
     let(:destination_key) { "original/1X/destination.jpg" }
-    let(:s3_helper) { S3Helper.new("test-bucket", "", client: client) }
+    let(:bucket) { Aws::S3::Bucket.new(name: "test-bucket", client: client) }
+    let(:s3_helper) { S3Helper.new("test-bucket", "", client: client, bucket: bucket) }
 
     it "can copy a small object from the source to the destination" do
       source_stub = Aws::S3::Object.new(bucket_name: "test-bucket", key: source_key, client: client)
       source_stub.stubs(:size).returns(5 * 1024 * 1024)
-      s3_helper.__send__(:s3_bucket).expects(:object).with(source_key).returns(source_stub)
+      bucket.expects(:object).with(source_key).returns(source_stub)
 
       destination_stub =
         Aws::S3::Object.new(bucket_name: "test-bucket", key: destination_key, client: client)
-      s3_helper
-        .__send__(:s3_bucket)
-        .expects(:object)
-        .with(destination_key)
-        .returns(destination_stub)
+      bucket.expects(:object).with(destination_key).returns(destination_stub)
 
       destination_stub
         .expects(:copy_from)
@@ -134,15 +131,11 @@ RSpec.describe "S3Helper" do
     it "can copy a large object from the source to the destination" do
       source_stub = Aws::S3::Object.new(bucket_name: "test-bucket", key: source_key, client: client)
       source_stub.stubs(:size).returns(20 * 1024 * 1024)
-      s3_helper.__send__(:s3_bucket).expects(:object).with(source_key).returns(source_stub)
+      bucket.expects(:object).with(source_key).returns(source_stub)
 
       destination_stub =
         Aws::S3::Object.new(bucket_name: "test-bucket", key: destination_key, client: client)
-      s3_helper
-        .__send__(:s3_bucket)
-        .expects(:object)
-        .with(destination_key)
-        .returns(destination_stub)
+      bucket.expects(:object).with(destination_key).returns(destination_stub)
 
       options = { multipart_copy: true, content_length: source_stub.size }
       destination_stub.expects(:copy_from).with(source_stub, options).returns(nil)
@@ -157,15 +150,11 @@ RSpec.describe "S3Helper" do
     it "puts the metadata from options onto the destination if apply_metadata_to_destination" do
       source_stub = Aws::S3::Object.new(bucket_name: "test-bucket", key: source_key, client: client)
       source_stub.stubs(:size).returns(5 * 1024 * 1024)
-      s3_helper.__send__(:s3_bucket).expects(:object).with(source_key).returns(source_stub)
+      bucket.expects(:object).with(source_key).returns(source_stub)
 
       destination_stub =
         Aws::S3::Object.new(bucket_name: "test-bucket", key: destination_key, client: client)
-      s3_helper
-        .__send__(:s3_bucket)
-        .expects(:object)
-        .with(destination_key)
-        .returns(destination_stub)
+      bucket.expects(:object).with(destination_key).returns(destination_stub)
 
       content_disposition = "attachment; filename=\"source.jpg\"; filename*=UTF-8''source.jpg"
       options = { content_disposition: content_disposition, metadata_directive: "REPLACE" }

@@ -5,14 +5,56 @@ class PendingAssignsReminder
   REMINDERS_FREQUENCY = "remind_assigns_frequency"
   CUSTOM_FIELD_NAME = "assigns_reminder"
 
+  class Assignments
+    def initialize(user)
+      @user = user
+    end
+
+    def count
+      assignments =
+        Assignment
+          .joins_with_topics
+          .where(assigned_to_id: user.id, assigned_to_type: "User", active: true)
+          .merge(visible_topics)
+      assignments =
+        DiscoursePluginRegistry.apply_modifier(:assigned_count_for_user_query, assignments, user)
+      assignments.count
+    end
+
+    def topics(order:)
+      secure = visible_topics
+
+      topics =
+        Topic
+          .joins(:assignment)
+          .select(:slug, :id, :title, :fancy_title, "assignments.created_at AS assigned_at")
+          .where(
+            "assignments.assigned_to_id = ? AND assignments.assigned_to_type = 'User' AND assignments.active",
+            user.id,
+          )
+      topics =
+        DiscoursePluginRegistry.apply_modifier(:assigns_reminder_assigned_topics_query, topics)
+      topics.merge(secure).order("assignments.created_at #{order}").limit(3)
+    end
+
+    private
+
+    attr_reader :user
+
+    def visible_topics
+      Topic.listable_topics.secured(Guardian.new(user)).or(Topic.private_messages_for_user(user))
+    end
+  end
+
   def remind(user)
-    newest_topics = assigned_topics(user, order: :desc)
+    assignments = Assignments.new(user)
+    newest_topics = assignments.topics(order: :desc)
     return if newest_topics.size < SiteSetting.pending_assign_reminder_threshold
 
     delete_previous_reminders(user)
 
-    oldest_topics = assigned_topics(user, order: :asc).where.not(id: newest_topics.map(&:id))
-    assigned_topics_count = assigned_count_for(user)
+    oldest_topics = assignments.topics(order: :asc).where.not(id: newest_topics.map(&:id))
+    assigned_topics_count = assignments.count
     title = I18n.t("pending_assigns_reminder.title", pending_assignments: assigned_topics_count)
 
     PostCreator.create!(
@@ -59,36 +101,6 @@ class PendingAssignsReminder
         context: "cleaning up pending assigns reminder",
       ).destroy
     end
-  end
-
-  def visible_topics(user)
-    Topic.listable_topics.secured(Guardian.new(user)).or(Topic.private_messages_for_user(user))
-  end
-
-  def assigned_count_for(user)
-    assignments =
-      Assignment
-        .joins_with_topics
-        .where(assigned_to_id: user.id, assigned_to_type: "User", active: true)
-        .merge(visible_topics(user))
-    assignments =
-      DiscoursePluginRegistry.apply_modifier(:assigned_count_for_user_query, assignments, user)
-    assignments.count
-  end
-
-  def assigned_topics(user, order:)
-    secure = visible_topics(user)
-
-    topics =
-      Topic
-        .joins(:assignment)
-        .select(:slug, :id, :title, :fancy_title, "assignments.created_at AS assigned_at")
-        .where(
-          "assignments.assigned_to_id = ? AND assignments.assigned_to_type = 'User' AND assignments.active",
-          user.id,
-        )
-    topics = DiscoursePluginRegistry.apply_modifier(:assigns_reminder_assigned_topics_query, topics)
-    topics.merge(secure).order("assignments.created_at #{order}").limit(3)
   end
 
   def reminder_body(user, assigned_topics_count, first_three_topics, last_three_topics)

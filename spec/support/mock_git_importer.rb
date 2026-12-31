@@ -4,17 +4,10 @@ class MockGitImporter < ThemeStore::GitImporter
   attr_reader :s3_client
 
   class << self
-    def with_mock
-      git_importer = ThemeStore::GitImporter
-      ThemeStore.__send__(:remove_const, :GitImporter)
-      ThemeStore.const_set(:GitImporter, MockGitImporter)
+    include ActiveSupport::Testing::ConstantStubbing
 
-      begin
-        yield
-      ensure
-        ThemeStore.__send__(:remove_const, :GitImporter)
-        ThemeStore.const_set(:GitImporter, git_importer)
-      end
+    def with_mock(&block)
+      stub_const(ThemeStore, :GitImporter, MockGitImporter, &block)
     end
 
     def register(url, path)

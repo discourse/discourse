@@ -83,9 +83,8 @@ RSpec.describe Stat do
         Stat.new("cards", stat_type: :kanban) { { count: 2 } },
       ]
 
-      expect(Stat.__send__(:calculate, stats)).to eq(
-        { kanban: { boards_count: 1, cards_count: 2 } },
-      )
+      Stat.stubs(:_all_stats).returns(stats)
+      expect(Stat.all_stats).to eq({ kanban: { boards_count: 1, cards_count: 2 } })
     end
   end
 end

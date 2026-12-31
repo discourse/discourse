@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe BackupRestore::Creator, type: :multisite do
+  let(:test_class) { Class.new(described_class) { public :download_upload_groups } }
+
   it "downloads concurrently with the originating database context and waits for completion" do
-    creator = described_class.new(nil)
+    creator = test_class.new(nil)
     creator.instance_variable_set(:@s3_store, stub(s3_helper: stub(object: nil)))
     GlobalSetting.stubs(:backup_s3_download_concurrency).returns(2)
     barrier = Concurrent::CyclicBarrier.new(2)
@@ -16,7 +18,7 @@ RSpec.describe BackupRestore::Creator, type: :multisite do
 
     # Workers opening a new site connection at once deadlock the test transaction setup.
     RailsMultisite::ConnectionManagement.with_connection(database) do
-      Timeout.timeout(10) { creator.__send__(:download_upload_groups, [1, 2]) }
+      Timeout.timeout(10) { creator.download_upload_groups([1, 2]) }
     end
 
     results = 2.times.map { observations.pop }

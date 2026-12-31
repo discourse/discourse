@@ -53,19 +53,66 @@ module ImportScripts::PhpBB3::BBCode
         parent.children.first == xml_node
     end
 
-    def visit(xml_node, md_parent)
-      visitor = "visit_#{xml_node.name}"
-      visitor_exists = respond_to?(visitor, include_all: true)
+    VISITED_ELEMENTS = %w[
+      text
+      B
+      I
+      U
+      CODE
+      LIST
+      LI
+      IMG
+      URL
+      EMAIL
+      br
+      E
+      YOUTUBE
+      QUOTE
+      ATTACHMENT
+      SIZE
+    ].freeze
 
-      if visitor_exists && md_parent.children
+    def visit(xml_node, md_parent)
+      if md_parent.children && VISITED_ELEMENTS.include?(xml_node.name)
         md_node = create_node(xml_node, md_parent)
-        __send__(visitor, xml_node, md_node)
+        case xml_node.name
+        when "text"
+          visit_text(xml_node, md_node)
+        when "B"
+          visit_B(xml_node, md_node)
+        when "I"
+          visit_I(xml_node, md_node)
+        when "U"
+          visit_U(xml_node, md_node)
+        when "CODE"
+          visit_CODE(xml_node, md_node)
+        when "LIST"
+          visit_LIST(xml_node, md_node)
+        when "LI"
+          visit_LI(xml_node, md_node)
+        when "IMG"
+          visit_IMG(xml_node, md_node)
+        when "URL"
+          visit_URL(xml_node, md_node)
+        when "EMAIL"
+          visit_EMAIL(xml_node, md_node)
+        when "br"
+          visit_br(xml_node, md_node)
+        when "E"
+          visit_E(xml_node, md_node)
+        when "YOUTUBE"
+          visit_YOUTUBE(xml_node, md_node)
+        when "QUOTE"
+          visit_QUOTE(xml_node, md_node)
+        when "ATTACHMENT"
+          visit_ATTACHMENT(xml_node, md_node)
+        when "SIZE"
+          visit_SIZE(xml_node, md_node)
+        end
       end
 
       xml_node.children.each { |xml_child| visit(xml_child, md_node || md_parent) }
-
-      after_hook = "after_#{xml_node.name}"
-      __send__(after_hook, xml_node, md_node) if respond_to?(after_hook, include_all: true)
+      after_LIST(xml_node, md_node) if xml_node.name == "LIST"
     end
 
     def create_node(xml_node, md_parent)

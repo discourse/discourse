@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseAi::Agents::Bot do
-  subject(:bot) { described_class.allocate }
+  subject(:bot) { Class.new(described_class) { public :register_tool_image_references }.allocate }
 
   fab!(:invoking_user, :user)
   fab!(:upload_owner, :user)
@@ -28,12 +28,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
     context = DiscourseAi::Agents::BotContext.new(user: invoking_user)
 
     available_images =
-      bot.__send__(
-        :register_tool_image_references,
-        [secure_upload.short_url],
-        context,
-        invoking_user.guardian,
-      )
+      bot.register_tool_image_references([secure_upload.short_url], context, invoking_user.guardian)
 
     expect(available_images).to be_empty
     expect(context.image_upload_authorized?(secure_upload.id)).to eq(false)
@@ -43,8 +38,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
     context = DiscourseAi::Agents::BotContext.new(user: Discourse.system_user)
 
     available_images =
-      bot.__send__(
-        :register_tool_image_references,
+      bot.register_tool_image_references(
         [secure_upload.short_url],
         context,
         Discourse.system_user.guardian,
@@ -58,8 +52,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
     context = DiscourseAi::Agents::BotContext.new(user: Discourse.system_user, topic: private_topic)
 
     available_images =
-      bot.__send__(
-        :register_tool_image_references,
+      bot.register_tool_image_references(
         [secure_upload.short_url],
         context,
         Discourse.system_user.guardian,

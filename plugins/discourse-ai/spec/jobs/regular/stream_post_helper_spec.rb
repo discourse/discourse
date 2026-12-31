@@ -206,6 +206,8 @@ RSpec.describe Jobs::StreamPostHelper do
   end
 
   describe "#publish_error" do
+    subject(:job) { Class.new(described_class) { public :publish_error }.new }
+
     fab!(:seeded_model)
     fab!(:allocation) { Fabricate(:llm_credit_allocation, llm_model: seeded_model) }
     fab!(:user)
@@ -214,8 +216,7 @@ RSpec.describe Jobs::StreamPostHelper do
       exception = LlmCreditAllocation::CreditLimitExceeded.new("Test error", allocation: allocation)
       channel = "/test/channel"
 
-      messages =
-        MessageBus.track_publish(channel) { job.__send__(:publish_error, channel, user, exception) }
+      messages = MessageBus.track_publish(channel) { job.publish_error(channel, user, exception) }
 
       expect(messages.count).to eq(1)
       message_data = messages.first.data
@@ -232,8 +233,7 @@ RSpec.describe Jobs::StreamPostHelper do
       exception = LlmCreditAllocation::CreditLimitExceeded.new("Test error")
       channel = "/test/channel"
 
-      messages =
-        MessageBus.track_publish(channel) { job.__send__(:publish_error, channel, user, exception) }
+      messages = MessageBus.track_publish(channel) { job.publish_error(channel, user, exception) }
 
       expect(messages.count).to eq(1)
       message_data = messages.first.data

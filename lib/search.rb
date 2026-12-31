@@ -1134,11 +1134,24 @@ class Search
   def find_grouped_results
     Topic::KeywordSearch.with_statement_timeout do
       if @results.type_filter.present?
-        if Search.facets.exclude?(@results.type_filter)
+        case @results.type_filter
+        when "topic"
+          topic_search
+        when "category"
+          category_search
+        when "user"
+          user_search
+        when "private_messages"
+          private_messages_search
+        when "tags"
+          tags_search
+        when "all_topics"
+          all_topics_search
+        when "exclude_topics"
+          exclude_topics_search
+        else
           raise Discourse::InvalidAccess.new("invalid type filter")
         end
-        # calling protected methods
-        __send__("#{@results.type_filter}_search")
       else
         if @term.present? && !@search_context
           user_search
@@ -1582,7 +1595,7 @@ class Search
     return @term if @term.blank?
 
     @unaccented_term_cache ||= {}
-    @unaccented_term_cache[@term] ||= Search.__send__(:normalize_tsquery_term!, @term)
+    @unaccented_term_cache[@term] ||= Search.normalize_tsquery_term!(@term)
   end
 
   def categories_ignored(posts)
@@ -1684,7 +1697,6 @@ class Search
   def self.normalize_tsquery_term!(term)
     unaccent(ensure_bounded_tsquery!(term)).to_s.gsub("?", " ")
   end
-  private_class_method :normalize_tsquery_term!
 
   def self.format_weighted_tsquery_term(normalized, weight_filter, prefix_match: true)
     "'#{escape_string(normalized)}':#{prefix_match ? "*" : ""}#{weight_filter}"
@@ -1733,7 +1745,6 @@ class Search
 
     tsquery
   end
-  private_class_method :build_validated_tsquery
 
   def self.validate_tsquery_operands!(tsquery, normalized)
     upper_bound = max_ascii_tsquery_operands(normalized)
@@ -1838,8 +1849,7 @@ class Search
       "#{ts_config || default_ts_config} #{@term} #{weight_filter} #{prefix_match}"
     ] ||= begin
       sql =
-        Search.__send__(
-          :build_validated_tsquery,
+        Search.build_validated_tsquery(
           unaccented_term.to_s,
           ts_config: ts_config,
           weight_filter: weight_filter,

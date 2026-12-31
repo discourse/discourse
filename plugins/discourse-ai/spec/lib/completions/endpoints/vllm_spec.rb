@@ -1148,6 +1148,8 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Vllm do
   end
 
   describe "#prompt_has_images?" do
+    subject(:endpoint) { Class.new(described_class) { public :prompt_has_images? }.new(llm_model) }
+
     it "is true when a message carries an image_url content part" do
       prompt = [
         { role: "user", content: [{ type: "text", text: "hi" }] },
@@ -1157,12 +1159,12 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Vllm do
         },
       ]
 
-      expect(endpoint.__send__(:prompt_has_images?, prompt)).to eq(true)
+      expect(endpoint.prompt_has_images?(prompt)).to eq(true)
     end
 
     it "is false for text-only or non-array prompts" do
-      expect(endpoint.__send__(:prompt_has_images?, [{ role: "user", content: "hi" }])).to eq(false)
-      expect(endpoint.__send__(:prompt_has_images?, nil)).to eq(false)
+      expect(endpoint.prompt_has_images?([{ role: "user", content: "hi" }])).to eq(false)
+      expect(endpoint.prompt_has_images?(nil)).to eq(false)
     end
   end
 end

@@ -18,10 +18,14 @@ RSpec.describe Onebox::Engine::JSON do
         @url = link
         @options = {}
       end
+
+      def parse
+        raw
+      end
     end
 
     it "returns a hash" do
-      object = OneboxEngineJSON.new(@link).__send__(:raw)
+      object = OneboxEngineJSON.new(@link).parse
       expect(object).to be_a(Hash)
     end
   end

@@ -141,7 +141,8 @@ RSpec.describe DiscourseWorkflows::Executor do
       end
 
       it "preloads dependencies from the active workflow snapshot" do
-        executor = described_class.new(workflow, "trigger-1", trigger_data)
+        executor_class = Class.new(described_class) { public :preloaded_workflow_dependencies }
+        executor = executor_class.new(workflow, "trigger-1", trigger_data)
         snapshot =
           DiscourseWorkflows::WorkflowSnapshot.new(
             "nodes" => [
@@ -163,9 +164,7 @@ RSpec.describe DiscourseWorkflows::Executor do
           )
         executor.instance_variable_set(:@snapshot, snapshot)
 
-        expect(executor.__send__(:preloaded_workflow_dependencies)["http-1"]).to include(
-          "credential_id:123",
-        )
+        expect(executor.preloaded_workflow_dependencies["http-1"]).to include("credential_id:123")
       end
     end
 

@@ -1,9 +1,23 @@
 # frozen_string_literal: true
 
+RSpec.shared_context "with engine data" do
+  let(:engine_class) do
+    Class.new(described_class) do
+      def self.name = superclass.name
+      def self.always_https? = superclass.always_https?
+
+      def symbolized_data
+        data.deep_symbolize_keys
+      end
+    end
+  end
+  let(:onebox) { engine_class.new(link) }
+  let(:data) { onebox.symbolized_data }
+end
+
 RSpec.shared_context "with engines" do
-  let(:onebox) { described_class.new(link) }
+  include_context "with engine data"
   let(:html) { onebox.to_html }
-  let(:data) { onebox.__send__(:data).deep_symbolize_keys }
   let(:link) { @link }
   let(:uri) { defined?(@uri) ? @uri : link }
 

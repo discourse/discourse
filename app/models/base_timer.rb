@@ -20,7 +20,6 @@ class BaseTimer < ActiveRecord::Base
 
   def enqueue_typed_job(time: nil)
     type = status_type_name
-    # Reminders are handled by bookmarks; legacy topic timers have no action.
     return if type == :reminder
 
     args = { topic_timer_id: id }

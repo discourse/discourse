@@ -3745,6 +3745,8 @@ RSpec.describe PostMover do
     end
 
     describe "#enqueue_jobs" do
+      let(:mover_class) { Class.new(PostMover) { public :enqueue_jobs } }
+
       fab!(:admin)
       fab!(:original_topic, :topic)
       fab!(:post_1) { Fabricate(:post, topic: original_topic) }
@@ -3752,12 +3754,12 @@ RSpec.describe PostMover do
       fab!(:destination_topic, :topic)
 
       it "calls enqueue jobs for PostCreator when @post_creator is present" do
-        post_mover = PostMover.new(original_topic, admin, [post_1, post_2].map(&:id))
+        post_mover = mover_class.new(original_topic, admin, [post_1, post_2].map(&:id))
 
         PostCreator.any_instance.expects(:enqueue_jobs).once
 
         post_mover.instance_variable_set(:@post_creator, PostCreator.new(admin, {}))
-        post_mover.__send__(:enqueue_jobs, destination_topic)
+        post_mover.enqueue_jobs(destination_topic)
       end
 
       context "with post_mover_enqueue_post_creator_jobs modifier" do
@@ -3767,12 +3769,12 @@ RSpec.describe PostMover do
           plugin_instance = Plugin::Instance.new
           plugin_instance.register_modifier(:post_mover_enqueue_post_creator_jobs, &modifier_block)
 
-          post_mover = PostMover.new(original_topic, admin, [post_1, post_2].map(&:id))
+          post_mover = mover_class.new(original_topic, admin, [post_1, post_2].map(&:id))
 
           PostCreator.any_instance.expects(:enqueue_jobs).never
 
           post_mover.instance_variable_set(:@post_creator, PostCreator.new(admin, {}))
-          post_mover.__send__(:enqueue_jobs, destination_topic)
+          post_mover.enqueue_jobs(destination_topic)
         ensure
           DiscoursePluginRegistry.unregister_modifier(
             plugin_instance,

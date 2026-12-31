@@ -129,16 +129,22 @@ RSpec.describe Onebox::Preview do
     end
   end
 
-  describe "#engine" do
+  describe "engine selection" do
     let(:preview_image_url) { "http://www.example.com/image/without/file_extension" }
     let(:preview_image) { described_class.new(preview_image_url, content_type: "image/png") }
 
-    it "returns an engine" do
-      expect(preview.__send__(:engine)).to be_an(Onebox::Engine)
+    it "uses the Amazon engine for product links" do
+      Onebox::Engine::AmazonOnebox
+        .expects(:new)
+        .with(preview_url)
+        .returns(stub(:options => nil, "options=" => nil, :to_html => "product"))
+      expect(preview.to_s).to eq("product")
     end
 
     it "can match based on content_type" do
-      expect(preview_image.__send__(:engine)).to be_an(Onebox::Engine::ImageOnebox)
+      expect(Nokogiri::HTML5.fragment(preview_image.to_s).at_css("img")["src"]).to eq(
+        preview_image_url,
+      )
     end
   end
 

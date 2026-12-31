@@ -81,11 +81,33 @@ class UploadSecurity
   end
 
   def should_be_secure_with_reason
-    insecure_context_checks.each { |check, reason| return false, reason if perform_check(check) }
-    secure_context_checks.each do |check, reason|
-      return perform_check(check), reason if priority_check?(check)
-      return true, reason if perform_check(check)
+    return false, "secure uploads is disabled" if secure_uploads_disabled_check
+    if insecure_creation_for_modifiers_check
+      return false, "one or more creation for_modifiers was satisfied"
     end
+    return false, "upload is public type" if public_type_check
+    return false, "upload is used for regular emoji" if regular_emoji_check
+    if publicly_referenced_first_check
+      return false, "upload was publicly referenced when it was first created"
+    end
+    return true, "login is required" if login_required_check
+
+    # The access control check is important because that is the truest indicator
+    # of whether an upload should be secure or not, and thus should be returned
+    # immediately if there is an access control post.
+    if access_control_post
+      return [
+        access_control_post_should_secure_uploads_check,
+        "access control post dictates security"
+      ]
+    end
+
+    if secure_creation_for_modifiers_check
+      return true, "one or more creation for_modifiers was satisfied"
+    end
+    return true, "uploading via the composer" if uploading_in_composer_check
+    return true, "upload type requires secure storage at creation" if secure_creation_for_type_check
+    return true, "upload is already secure" if already_secure_check
 
     [false, "no checks satisfied"]
   end
@@ -95,38 +117,6 @@ class UploadSecurity
   def access_control_post
     @access_control_post ||=
       @upload.access_control_post_id.present? ? @upload.access_control_post : nil
-  end
-
-  def insecure_context_checks
-    {
-      secure_uploads_disabled: "secure uploads is disabled",
-      insecure_creation_for_modifiers: "one or more creation for_modifiers was satisfied",
-      public_type: "upload is public type",
-      regular_emoji: "upload is used for regular emoji",
-      publicly_referenced_first: "upload was publicly referenced when it was first created",
-    }
-  end
-
-  def secure_context_checks
-    {
-      login_required: "login is required",
-      access_control_post_should_secure_uploads: "access control post dictates security",
-      secure_creation_for_modifiers: "one or more creation for_modifiers was satisfied",
-      uploading_in_composer: "uploading via the composer",
-      secure_creation_for_type: "upload type requires secure storage at creation",
-      already_secure: "upload is already secure",
-    }
-  end
-
-  # The access control check is important because that is the truest indicator
-  # of whether an upload should be secure or not, and thus should be returned
-  # immediately if there is an access control post.
-  def priority_check?(check)
-    check == :access_control_post_should_secure_uploads && access_control_post
-  end
-
-  def perform_check(check)
-    __send__("#{check}_check")
   end
 
   #### START PUBLIC CHECKS ####

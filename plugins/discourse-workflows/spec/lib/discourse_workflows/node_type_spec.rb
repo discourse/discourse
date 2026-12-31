@@ -442,10 +442,10 @@ RSpec.describe DiscourseWorkflows::NodeType do
 
   describe "#with_paired_item" do
     it "adds normalized paired item metadata to an item" do
-      node = described_class.new
+      node = Class.new(described_class) { public :with_paired_item }.new
       item = { "json" => { "name" => "Ada" } }
 
-      expect(node.__send__(:with_paired_item, item, { item: 1 })).to eq(
+      expect(node.with_paired_item(item, { item: 1 })).to eq(
         "json" => {
           "name" => "Ada",
         },

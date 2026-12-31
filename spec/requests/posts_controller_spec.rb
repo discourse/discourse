@@ -6160,6 +6160,21 @@ RSpec.describe PostsController do
     describe "#add_permitted_post_create_param" do
       fab!(:user)
       let(:instance) { Plugin::Instance.new }
+      let(:capture_params) do
+        lambda do |user, params|
+          @create_params = params
+          user
+        end
+      end
+
+      after do
+        DiscoursePluginRegistry.unregister_modifier(
+          instance,
+          :posts_controller_create_user,
+          &capture_params
+        )
+      end
+
       let(:request) do
         Proc.new do
           post "/posts.json",
@@ -6179,37 +6194,42 @@ RSpec.describe PostsController do
       end
 
       before do
+        DiscoursePluginRegistry.register_modifier(
+          instance,
+          :posts_controller_create_user,
+          &capture_params
+        )
         sign_in(user)
         SiteSetting.fast_typing_threshold = "disabled"
       end
 
       it "allows strings to be added" do
         request.call
-        expect(@controller.__send__(:create_params)).not_to include(string_arg: "123")
+        expect(@create_params).not_to include(string_arg: "123")
 
         instance.add_permitted_post_create_param(:string_arg)
         request.call
-        expect(@controller.__send__(:create_params)).to include(string_arg: "123")
+        expect(@create_params).to include(string_arg: "123")
       end
 
       it "allows hashes to be added" do
         instance.add_permitted_post_create_param(:hash_arg)
         request.call
-        expect(@controller.__send__(:create_params)).not_to include(hash_arg: { key1: "val" })
+        expect(@create_params).not_to include(hash_arg: { key1: "val" })
 
         instance.add_permitted_post_create_param(:hash_arg, :hash)
         request.call
-        expect(@controller.__send__(:create_params)).to include(hash_arg: { key1: "val" })
+        expect(@create_params).to include(hash_arg: { key1: "val" })
       end
 
       it "allows arrays to be added" do
         instance.add_permitted_post_create_param(:array_arg)
         request.call
-        expect(@controller.__send__(:create_params)).not_to include(array_arg: %w[1 2 3])
+        expect(@create_params).not_to include(array_arg: %w[1 2 3])
 
         instance.add_permitted_post_create_param(:array_arg, :array)
         request.call
-        expect(@controller.__send__(:create_params)).to include(array_arg: %w[1 2 3])
+        expect(@create_params).to include(array_arg: %w[1 2 3])
       end
     end
   end

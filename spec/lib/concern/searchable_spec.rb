@@ -2,6 +2,14 @@
 
 RSpec.describe Searchable do
   describe "has search data" do
+    around do |example|
+      stub_const(Object, :SearchableRecord, Class.new(ActiveRecord::Base), &example)
+    end
+
+    around do |example|
+      stub_const(Object, :SearchableRecordSearchData, Class.new(ActiveRecord::Base), &example)
+    end
+
     before do
       DB.exec("create temporary table searchable_records(id SERIAL primary key)")
       DB.exec(
@@ -21,11 +29,6 @@ RSpec.describe Searchable do
     after do
       DB.exec("drop table searchable_records")
       DB.exec("drop table searchable_record_search_data")
-
-      # this weakref in the descendant tracker should clean up the two tests
-      # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.__send__(:remove_const, :SearchableRecord)
-      Object.__send__(:remove_const, :SearchableRecordSearchData)
     end
 
     let(:item) { SearchableRecord.create! }

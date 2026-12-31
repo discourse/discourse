@@ -9,10 +9,12 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
 
   before { enable_current_plugin }
 
+  let(:formatter_class) { Class.new(described_class) { public :truncate_if_needed, :format_post } }
+
   describe "#truncate_if_needed" do
     it "returns original content when under token limit" do
       formatter =
-        described_class.new(
+        formatter_class.new(
           filter,
           max_tokens_per_batch: 1000,
           tokenizer: tokenizer,
@@ -20,7 +22,7 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
         )
 
       short_text = "This is a short post"
-      expect(formatter.__send__(:truncate_if_needed, short_text)).to eq(short_text)
+      expect(formatter.truncate_if_needed(short_text)).to eq(short_text)
     end
 
     it "truncates content when over token limit" do
@@ -28,14 +30,14 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
       long_text = ("word " * 200).strip
 
       formatter =
-        described_class.new(
+        formatter_class.new(
           filter,
           max_tokens_per_batch: 1000,
           tokenizer: tokenizer,
           max_tokens_per_post: 50,
         )
 
-      truncated = formatter.__send__(:truncate_if_needed, long_text)
+      truncated = formatter.truncate_if_needed(long_text)
 
       expect(truncated).to include("... elided 150 tokens ...")
       expect(truncated).to_not eq(long_text)
@@ -56,14 +58,14 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
       long_post = Fabricate(:post, raw: long_content, topic: topic, user: user)
 
       formatter =
-        described_class.new(
+        formatter_class.new(
           filter,
           max_tokens_per_batch: 1000,
           tokenizer: tokenizer,
           max_tokens_per_post: 50,
         )
 
-      formatted = formatter.__send__(:format_post, long_post)
+      formatted = formatter.format_post(long_post)
 
       # Should have standard formatting elements
       expect(formatted).to include("## Post by #{user.username}")

@@ -55,18 +55,14 @@ RSpec.describe VideoConversion::BaseAdapter do
     context "with adapter that defines ADAPTER_NAME" do
       let(:adapter_name) { "test_adapter_#{SecureRandom.hex(4)}" }
       let(:test_adapter_class) do
-        adapter_name_const = adapter_name
-        Class.new(VideoConversion::BaseAdapter) do
-          const_set(:ADAPTER_NAME, adapter_name_const)
-          def self.name
-            "TestAdapter"
-          end
-        end
+        klass = Class.new(VideoConversion::BaseAdapter) { public :create_optimized_video_record }
+        klass.const_set(:ADAPTER_NAME, adapter_name)
+        klass
       end
       let(:adapter) { test_adapter_class.new(upload) }
 
       it "creates an optimized video record with correct attributes" do
-        adapter.__send__(:create_optimized_video_record, output_path, new_sha1, filesize, url)
+        adapter.create_optimized_video_record(output_path, new_sha1, filesize, url)
 
         expect(OptimizedVideo).to have_received(:create_for).with(
           upload,
@@ -83,7 +79,7 @@ RSpec.describe VideoConversion::BaseAdapter do
       it "handles filenames with multiple extensions" do
         upload.update!(original_filename: "video.original.mp4")
 
-        adapter.__send__(:create_optimized_video_record, output_path, new_sha1, filesize, url)
+        adapter.create_optimized_video_record(output_path, new_sha1, filesize, url)
 
         expect(OptimizedVideo).to have_received(:create_for).with(
           upload,

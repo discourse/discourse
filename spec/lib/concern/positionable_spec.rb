@@ -6,6 +6,8 @@ RSpec.describe Positionable do
   end
 
   describe "move_to" do
+    around { |example| stub_const(Object, :TestItem, Class.new(ActiveRecord::Base), &example) }
+
     before do
       class TestItem < ActiveRecord::Base
         include Positionable
@@ -14,13 +16,7 @@ RSpec.describe Positionable do
       DB.exec("create temporary table test_items(id int primary key, position int)")
     end
 
-    after do
-      DB.exec("drop table test_items")
-
-      # this weakref in the descendant tracker should clean up the two tests
-      # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.__send__(:remove_const, :TestItem)
-    end
+    after { DB.exec("drop table test_items") }
 
     it "can position stuff correctly" do
       5.times { |i| DB.exec("insert into test_items(id,position) values(#{i}, #{i})") }

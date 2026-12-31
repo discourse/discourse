@@ -162,12 +162,12 @@ describe EmbeddingDefinition do
     end
   end
 
-  describe "#gemini_client (private method)" do
+  describe "#inference_client with Gemini" do
     context "when matryoshka_dimensions is false" do
       before { gemini_embedding_definition.update!(matryoshka_dimensions: false) }
 
       it "creates GeminiEmbeddings client without dimensions" do
-        client = gemini_embedding_definition.__send__(:gemini_client)
+        client = gemini_embedding_definition.inference_client
 
         expect(client).to be_a(DiscourseAi::Inference::GeminiEmbeddings)
         expect(client.instance_variable_get(:@dimensions)).to be_nil
@@ -178,7 +178,7 @@ describe EmbeddingDefinition do
       before { gemini_embedding_definition.update!(matryoshka_dimensions: true) }
 
       it "creates GeminiEmbeddings client with dimensions" do
-        client = gemini_embedding_definition.__send__(:gemini_client)
+        client = gemini_embedding_definition.inference_client
 
         expect(client).to be_a(DiscourseAi::Inference::GeminiEmbeddings)
         expect(client.instance_variable_get(:@dimensions)).to eq(
@@ -190,7 +190,7 @@ describe EmbeddingDefinition do
     it "passes correct parameters to GeminiEmbeddings constructor" do
       allow(DiscourseAi::Inference::GeminiEmbeddings).to receive(:new).and_call_original
 
-      gemini_embedding_definition.__send__(:gemini_client)
+      gemini_embedding_definition.inference_client
 
       expect(DiscourseAi::Inference::GeminiEmbeddings).to have_received(:new).with(
         gemini_embedding_definition.endpoint_url,

@@ -166,8 +166,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
       search = described_class.new({ order: "latest" }, bot_user: bot_user, llm: llm)
       search.invoke(&progress_blk)
 
-      description_args = search.__send__(:description_args)
-      expect(description_args[:url]).to eq("/search?q=order%3Alatest")
+      expect(search.details).to include("/search?q=order%3Alatest")
     end
 
     it "uses /search URL for queries with search terms" do
@@ -181,8 +180,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
         )
       search.invoke(&progress_blk)
 
-      description_args = search.__send__(:description_args)
-      expect(description_args[:url]).to eq("/search?q=Hello+world+order%3Alatest")
+      expect(search.details).to include("/search?q=Hello+world+order%3Alatest")
     end
 
     describe "semantic search" do

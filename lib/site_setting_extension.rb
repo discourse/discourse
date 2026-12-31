@@ -14,8 +14,28 @@ module SiteSettingExtension
   # for site locale
   def self.extended(klass)
     if GlobalSetting.respond_to?(:default_locale) && GlobalSetting.default_locale.present?
-      # protected
-      klass.__send__ :setup_shadowed_methods, :default_locale, GlobalSetting.default_locale
+      setup_shadowed_methods(klass, :default_locale, GlobalSetting.default_locale)
+    end
+  end
+
+  def self.setup_shadowed_methods(klass, name, value)
+    clean_name = name.to_s.sub("?", "").to_sym
+
+    klass.define_singleton_method clean_name do |scoped_to = nil|
+      value
+    end
+
+    klass.define_singleton_method "#{clean_name}?" do |scoped_to = nil|
+      value
+    end
+
+    klass.define_singleton_method "#{clean_name}=" do |val|
+      if value != val
+        Rails.logger.warn(
+          "An attempt was to change #{clean_name} SiteSetting to #{val} however it is shadowed so this will be ignored!",
+        )
+      end
+      nil
     end
   end
 
@@ -1092,27 +1112,6 @@ module SiteSettingExtension
     [changes, deletions]
   end
 
-  def setup_shadowed_methods(name, value)
-    clean_name = name.to_s.sub("?", "").to_sym
-
-    define_singleton_method clean_name do |scoped_to = nil|
-      value
-    end
-
-    define_singleton_method "#{clean_name}?" do |scoped_to = nil|
-      value
-    end
-
-    define_singleton_method "#{clean_name}=" do |val|
-      if value != val
-        Rails.logger.warn(
-          "An attempt was to change #{clean_name} SiteSetting to #{val} however it is shadowed so this will be ignored!",
-        )
-      end
-      nil
-    end
-  end
-
   def setup_methods(name)
     clean_name = name.to_s.sub("?", "").to_sym
 
@@ -1376,6 +1375,53 @@ module SiteSettingExtension
     end
   end
 
+  def default_uploads
+    @default_uploads ||= {}
+
+    @default_uploads[provider.current_site] ||= Upload
+      .where("id < ?", Upload::SEEDED_ID_THRESHOLD)
+      .pluck(:id, :url)
+      .to_h
+  end
+
+  def uploads
+    @uploads ||= {}
+    @uploads[provider.current_site] ||= {}
+  end
+
+  def client_settings_hashes
+    @client_settings_hashes ||= {}
+  end
+
+  def client_settings_jsons
+    @client_settings_jsons ||= {}
+  end
+
+  def clear_uploads_cache(name)
+    if (
+         type_supervisor.get_type(name) == :upload ||
+           type_supervisor.get_type(name) == :uploaded_image_list
+       ) && uploads.has_key?(name)
+      uploads.delete(name)
+    end
+  end
+
+  def logger
+    Rails.logger
+  end
+
+  private
+
+  def hydrate_objects_setting_value(name, value, type_hash: nil)
+    type_hash ||= type_supervisor.type_hash(name)
+    return value if !type_hash[:schema] || value.blank?
+
+    objects = value.is_a?(String) ? JSON.parse(value) : value
+    SchemaSettingsObjectValidator.hydrate_uploads(objects:, schema: type_hash[:schema])
+  end
+
+  public
+
   def setting(name_arg, default = nil, opts = {})
     name = name_arg.to_sym
 
@@ -1519,55 +1565,10 @@ module SiteSettingExtension
       type_supervisor.load_setting(name, choices_opts)
 
       if !shadowed_val.nil?
-        setup_shadowed_methods(name, shadowed_val)
+        SiteSettingExtension.setup_shadowed_methods(self, name, shadowed_val)
       else
         setup_methods(name)
       end
     end
-  end
-
-  def default_uploads
-    @default_uploads ||= {}
-
-    @default_uploads[provider.current_site] ||= Upload
-      .where("id < ?", Upload::SEEDED_ID_THRESHOLD)
-      .pluck(:id, :url)
-      .to_h
-  end
-
-  def uploads
-    @uploads ||= {}
-    @uploads[provider.current_site] ||= {}
-  end
-
-  def client_settings_hashes
-    @client_settings_hashes ||= {}
-  end
-
-  def client_settings_jsons
-    @client_settings_jsons ||= {}
-  end
-
-  def clear_uploads_cache(name)
-    if (
-         type_supervisor.get_type(name) == :upload ||
-           type_supervisor.get_type(name) == :uploaded_image_list
-       ) && uploads.has_key?(name)
-      uploads.delete(name)
-    end
-  end
-
-  def logger
-    Rails.logger
-  end
-
-  private
-
-  def hydrate_objects_setting_value(name, value, type_hash: nil)
-    type_hash ||= type_supervisor.type_hash(name)
-    return value if !type_hash[:schema] || value.blank?
-
-    objects = value.is_a?(String) ? JSON.parse(value) : value
-    SchemaSettingsObjectValidator.hydrate_uploads(objects:, schema: type_hash[:schema])
   end
 end

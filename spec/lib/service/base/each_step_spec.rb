@@ -267,6 +267,7 @@ RSpec.describe Service::Base::EachStep do
 
         it "initializes by calling the method" do
           expect(result[:results]).to eq(processed: %i[alice bob], count: 2)
+          expect(result.to_h).not_to have_key(:"result.step.initial_results")
         end
       end
     end

@@ -434,7 +434,7 @@ RSpec.describe StaticController do
 
       it "adds new topic-backed pages" do
         routes = Proc.new { get "contact" => "static#show", :id => "contact" }
-        Discourse::Application.routes.__send__(:eval_block, routes)
+        Discourse::Application.routes.send(:eval_block, routes) # rubocop:disable Style/Send
 
         topic_id = Fabricate(:post, cooked: "contact info").topic_id
         SiteSetting.test_some_topic_id = topic_id

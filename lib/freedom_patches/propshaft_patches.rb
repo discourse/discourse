@@ -12,7 +12,7 @@ Propshaft::Helper.prepend(
           "/assets/#{path}"
         elsif Rails.env.development?
           # Ember-cli might've replaced the assets
-          Rails.application.assets.load_path.__send__(:clear_cache)
+          Rails.application.assets.load_path.send(:clear_cache) # rubocop:disable Style/Send
           attempts += 1
           retry if attempts < 3
           raise e

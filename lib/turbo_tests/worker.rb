@@ -58,8 +58,8 @@ module TurboTests
       @configuration.reporter.report(nil) { |reporter| run_files(reporter) }
       return 1 if @disconnected
 
-      @world.__send__(:fail_if_config_and_cli_options_invalid)
-      @rspec_runner.__send__(:persist_example_statuses)
+      @world.send(:fail_if_config_and_cli_options_invalid) # rubocop:disable Style/Send
+      @rspec_runner.send(:persist_example_statuses) # rubocop:disable Style/Send
       finish(success: !stopped?)
     ensure
       @telemetry_output&.close
@@ -120,7 +120,7 @@ module TurboTests
       offset = @world.example_groups.length
       files.each do |file|
         path = File.expand_path(file)
-        @configuration.__send__(:load_file_handling_errors, :load, path)
+        @configuration.send(:load_file_handling_errors, :load, path) # rubocop:disable Style/Send
         @configuration.loaded_spec_files << path
         break if stopped?
       end
@@ -154,7 +154,7 @@ module TurboTests
       return false unless current_example?(example)
       if example.execution_result.status == :failed &&
            @configuration.example_status_persistence_file_path
-        @rspec_runner.__send__(:persist_example_statuses)
+        @rspec_runner.send(:persist_example_statuses) # rubocop:disable Style/Send
       end
 
       true
@@ -171,7 +171,7 @@ module TurboTests
       begin
         RSpec.current_scope = :before_suite_hook
         (before_suite_hooks - started_hooks).each do |hook|
-          @configuration.__send__(:run_suite_hooks, "a `before(:suite)` hook", [hook])
+          @configuration.send(:run_suite_hooks, "a `before(:suite)` hook", [hook]) # rubocop:disable Style/Send
           started_hooks << hook
           break if stopped?
         end

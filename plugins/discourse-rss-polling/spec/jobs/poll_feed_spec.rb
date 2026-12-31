@@ -457,6 +457,8 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
   end
 
   describe "#set_image_as_thumbnail" do
+    subject(:job) { Class.new(described_class) { public :set_image_as_thumbnail }.new }
+
     fab!(:post)
 
     it "skips an image that stops before the end" do
@@ -466,9 +468,9 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
         .yields(Net::HTTPOK.new("1.1", "200", "OK"), "partial", URI("https://example.com/a.png"))
         .returns(nil)
 
-      expect {
-        job.__send__(:set_image_as_thumbnail, post, "https://example.com/a.png")
-      }.not_to change { Upload.count }
+      expect { job.set_image_as_thumbnail(post, "https://example.com/a.png") }.not_to change {
+        Upload.count
+      }
       expect(post.reload.raw).not_to include("<img")
     end
   end

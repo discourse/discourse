@@ -430,18 +430,15 @@ RSpec.describe DiscourseAi::Utils::AiStaffActionLogger do
           display_name: llm_model.display_name,
         }
 
-        log_details = entity_details.dup
-        log_details.merge!(logger.__send__(:extract_entity_attributes, llm_model, field_config))
-
         # Add quota information as a special case
-        log_details[:quotas] = llm_model
+        entity_details[:quotas] = llm_model
           .llm_quotas
           .map do |quota|
             "Group #{quota.group_id}: #{quota.max_tokens} tokens, #{quota.max_usages} usages, #{quota.duration_seconds}s"
           end
           .join("; ")
 
-        logger.log_custom("create_ai_llm_model", log_details)
+        logger.log_creation(:llm_model, llm_model, field_config, entity_details)
 
         # Verify with have_received
         expect(staff_logger).to have_received(:log_custom).with(

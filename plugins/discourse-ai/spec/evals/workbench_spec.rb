@@ -309,7 +309,11 @@ RSpec.describe DiscourseAi::Evals::Workbench do
       end
   end
 
+  let(:judge_workbench_class) { Class.new(described_class) { public :judge_result, :judge_input } }
+
   describe "#judge_result" do
+    subject(:workbench) { judge_workbench_class.new(output: output) }
+
     let(:judge_eval_case) do
       OpenStruct.new(
         id: "judge-eval",
@@ -324,7 +328,7 @@ RSpec.describe DiscourseAi::Evals::Workbench do
     end
 
     it "raises a helpful error when no judge llm is configured" do
-      expect { workbench.__send__(:judge_result, judge_eval_case, "answer") }.to raise_error(
+      expect { workbench.judge_result(judge_eval_case, "answer") }.to raise_error(
         DiscourseAi::Evals::Eval::EvalError,
         /requires the --judge option/,
       )
@@ -332,13 +336,13 @@ RSpec.describe DiscourseAi::Evals::Workbench do
 
     it "returns a passing result when the rating meets the threshold" do
       judge_llm = Fabricate(:fake_model)
-      workbench_with_judge = described_class.new(output: output, judge_llm: judge_llm)
+      workbench_with_judge = judge_workbench_class.new(output: output, judge_llm: judge_llm)
 
       response = { "rating" => 8, "explanation" => "good" }.to_json
 
       result =
         DiscourseAi::Completions::Llm.with_prepared_responses([response], llm: judge_llm) do
-          workbench_with_judge.__send__(:judge_result, judge_eval_case, "answer")
+          workbench_with_judge.judge_result(judge_eval_case, "answer")
         end
 
       expect(result[:result]).to eq(:pass)
@@ -346,13 +350,13 @@ RSpec.describe DiscourseAi::Evals::Workbench do
 
     it "returns a failure when the rating is below the threshold" do
       judge_llm = Fabricate(:fake_model)
-      workbench_with_judge = described_class.new(output: output, judge_llm: judge_llm)
+      workbench_with_judge = judge_workbench_class.new(output: output, judge_llm: judge_llm)
 
       response = { "rating" => 5, "explanation" => "needs work" }.to_json
 
       result =
         DiscourseAi::Completions::Llm.with_prepared_responses([response], llm: judge_llm) do
-          workbench_with_judge.__send__(:judge_result, judge_eval_case, "answer")
+          workbench_with_judge.judge_result(judge_eval_case, "answer")
         end
 
       expect(result[:result]).to eq(:fail)
@@ -361,20 +365,17 @@ RSpec.describe DiscourseAi::Evals::Workbench do
   end
 
   describe "#judge_input" do
+    subject(:workbench) { judge_workbench_class.new(output: output) }
+
     it "forwards `name` and `description` from metadata so the judge sees them" do
-      input =
-        workbench.__send__(
-          :judge_input,
-          "SELECT 1",
-          { name: "My Query", description: "Counts users" },
-        )
+      input = workbench.judge_input("SELECT 1", { name: "My Query", description: "Counts users" })
 
       expect(input).to eq(result: "SELECT 1", name: "My Query", description: "Counts users")
     end
 
     it "returns the raw result when there is no metadata" do
-      expect(workbench.__send__(:judge_input, "SELECT 1", nil)).to eq("SELECT 1")
-      expect(workbench.__send__(:judge_input, "SELECT 1", {})).to eq("SELECT 1")
+      expect(workbench.judge_input("SELECT 1", nil)).to eq("SELECT 1")
+      expect(workbench.judge_input("SELECT 1", {})).to eq("SELECT 1")
     end
   end
 end
