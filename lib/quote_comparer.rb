@@ -5,11 +5,11 @@ class QuoteComparer
     " \t\r\n"
   end
 
-  def initialize(topic_id, post_number, text, user: nil)
+  def initialize(topic_id, post_number, text, quoting_post: nil)
     @topic_id = topic_id
     @post_number = post_number
     @text = text
-    @user = user
+    @quoting_post = quoting_post
     @parent_post = visible_parent_post
   end
 
@@ -21,28 +21,36 @@ class QuoteComparer
   end
 
   def modified?
+    return false if @parent_post.blank?
     return true if @text.blank?
 
-    if @parent_post
-      parent_text =
-        Nokogiri::HTML5.fragment(@parent_post.cooked).text.delete(QuoteComparer.whitespace)
-      text = @text.delete(QuoteComparer.whitespace)
+    parent_text =
+      Nokogiri::HTML5.fragment(@parent_post.cooked).text.delete(QuoteComparer.whitespace)
+    text = @text.delete(QuoteComparer.whitespace)
 
-      !parent_text.include?(text)
-    end
+    !parent_text.include?(text)
   end
 
   private
 
-  # Posts the quoting user cannot see (private messages, restricted
+  # Posts the quoting post's audience cannot see (private messages, restricted
   # categories, deleted posts) are treated as missing. Otherwise the
   # quote-modified and quote-post-not-found markers baked into the cooked
   # HTML would let a user probe the existence and contents of posts they
   # do not have access to.
   def visible_parent_post
-    parent_post = Post.where(topic_id: @topic_id, post_number: @post_number).first
-    return if parent_post.blank? || @user.blank?
-    return if !Guardian.new(@user).can_see?(parent_post)
-    parent_post
+    return if @quoting_post.blank? || @topic_id.blank? || @post_number.blank?
+
+    parent_post = Post.find_by(topic_id: @topic_id, post_number: @post_number)
+    return if parent_post.blank? || parent_post.hidden?
+    return parent_post if Guardian.new.can_see_post?(parent_post)
+
+    return if parent_post.topic.blank? || @quoting_post.topic.blank? || @quoting_post.topic.trashed?
+    return if parent_post.topic_id != @quoting_post.topic_id
+
+    same_topic_visible =
+      Topic.visible_post_types.include?(parent_post.post_type) ||
+        (@quoting_post.whisper? && parent_post.whisper?)
+    parent_post if same_topic_visible
   end
 end
