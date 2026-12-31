@@ -7,7 +7,8 @@ class Users::DiscourseIdController < ApplicationController
                      only: [:revoke]
 
   def revoke
-    RateLimiter.new(nil, "discourse_id_revoke_#{params[:identifier]}", 5, 1.minute).performed!
+    identifier_digest = Digest::SHA256.hexdigest(params[:identifier].to_s)
+    RateLimiter.new(nil, "discourse_id_revoke_#{identifier_digest}", 5, 1.minute).performed!
 
     DiscourseId::Revoke.call(service_params) do |result|
       on_success { render json: { success: true } }

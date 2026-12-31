@@ -1557,6 +1557,42 @@ RSpec.describe ApplicationController do
         expect(response.status).to eq(429)
         expect(response.parsed_body["errors"].first).to eq(override.value)
       end
+
+      it "serves a typed LimitExceeded error when the by_type namespace is overridden" do
+        SiteSetting.max_likes_per_day = 1
+        post1 = Fabricate(:post)
+        post2 = Fabricate(:post)
+        TranslationOverride.create!(
+          locale: "en",
+          translation_key: "rate_limiter.by_type",
+          value: "English namespace override",
+        )
+        I18n.reload!
+
+        post "/post_actions.json",
+             params: {
+               id: post1.id,
+               post_action_type_id: PostActionType.types[:like],
+             }
+        expect(response.status).to eq(200)
+
+        post "/post_actions.json",
+             params: {
+               id: post2.id,
+               post_action_type_id: PostActionType.types[:like],
+             }
+        expect(response.status).to eq(429)
+
+        expect(response.parsed_body["errors"].first).to eq(
+          I18n.overrides_disabled do
+            I18n.t(
+              "rate_limiter.by_type.create_like",
+              locale: :fr,
+              time_left: response.parsed_body["extras"]["time_left"],
+            )
+          end,
+        )
+      end
     end
 
     it "serves an InvalidParameters error with the default locale" do

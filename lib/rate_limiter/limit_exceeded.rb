@@ -28,13 +28,26 @@ class RateLimiter
     end
 
     def description
-      if @type.present?
-        type_key = @type.tr("-", "_")
-        msg = I18n.t("rate_limiter.by_type.#{type_key}", time_left: time_left, default: "")
-        return msg if msg.present?
-      end
+      by_type_description || I18n.t("rate_limiter.too_many_requests", time_left: time_left)
+    end
 
-      I18n.t("rate_limiter.too_many_requests", time_left: time_left)
+    private
+
+    def by_type_description
+      return if @type.blank?
+
+      type_key = @type.to_s.tr("-", "_")
+      return if !known_type?(type_key)
+
+      I18n.t("rate_limiter.by_type.#{type_key}", time_left: time_left, default: "").presence
+    end
+
+    def known_type?(type_key)
+      return false if !I18n.exists?("rate_limiter.by_type", :en)
+
+      by_type = I18n.translate_no_override("rate_limiter.by_type", nil, :en)
+      by_type.is_a?(Hash) &&
+        by_type.any? { |key, value| key.to_s == type_key && value.is_a?(String) }
     end
   end
 end
