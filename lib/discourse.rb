@@ -1066,6 +1066,7 @@ module Discourse
   # be in a bad state
   def self.before_fork
     DiscourseVips.before_fork
+    CommonPasswords.preload!
 
     if GlobalSetting.mini_racer_single_threaded
       ObjectSpace.each_object(MiniRacer::Context) { |c| c.low_memory_notification }
