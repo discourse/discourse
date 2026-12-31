@@ -1134,15 +1134,19 @@ RSpec.describe TopicTrackingState do
       expect(TopicTrackingState.report_count_by_type(user, type: "unread")).to eq(0)
     end
 
-    it "uses account creation for last-visit tracking until the first previous visit" do
+    it "uses account creation until a separate last-seen update advances the visit boundary" do
       user.update_columns(created_at: 1.week.ago, previous_visit_at: nil)
       user.user_option.update!(new_topic_duration_minutes: User::NewTopicDuration::LAST_VISIT)
       user.user_stat.update!(new_since: 1.hour.ago)
       old_topic = Fabricate(:topic, created_at: 2.days.ago)
 
       expect(TopicTrackingState.report(user).map(&:topic_id)).to eq([old_topic.id])
-      user.update_column(:previous_visit_at, 1.day.ago)
+
+      user.update_columns(previous_visit_at: 5.days.ago, last_seen_at: 1.day.ago)
+      User.find(user.id).update_last_seen!(force: true)
+
       expect(TopicTrackingState.report(user)).to be_empty
+      expect(TopicTrackingState.report_count_by_type(user, type: "new")).to eq(0)
     end
 
     it "rechecks whisper access for historical candidates" do

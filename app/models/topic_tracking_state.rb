@@ -286,6 +286,7 @@ class TopicTrackingState
         {
           user_id: user.id,
           topic_id: topic_id,
+          new_topic_start_date: user.user_option.treat_as_new_topic_start_date(for_tracking: true),
           min_new_topic_date: Time.at(SiteSetting.min_new_topics_time).to_datetime,
           max_topics: TopicTrackingState::MAX_TOPICS,
           logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
@@ -381,19 +382,10 @@ class TopicTrackingState
         ""
       end
 
-    # A per-row date expression makes PostgreSQL overestimate the New branch
-    # and scan years of topics even for a short reporting window.
-    start_date_sql =
-      DB.sql_fragment(
-        "?::timestamp",
-        user.user_option.treat_as_new_topic_start_date(first_visit_fallback: user.created_at),
-      )
-    new =
-      if skip_new
-        "1=0"
-      else
-        new_filter_sql(start_date_sql)
-      end
+    # Bind one timestamp for both branches. A per-row expression makes PostgreSQL
+    # overestimate the New branch and scan years of topics.
+    start_date_sql = ":new_topic_start_date::timestamp"
+    new = skip_new ? "1=0" : new_filter_sql(start_date_sql)
 
     category_topic_id_column_select =
       if SiteSetting.show_category_definitions_in_topic_lists
@@ -593,6 +585,8 @@ class TopicTrackingState
     return 0 unless user.user_option
 
     tag_ids = muted_tag_ids(user)
+    new_topic_start_date =
+      user.user_option.treat_as_new_topic_start_date(for_tracking: true) if type == "new"
     sql =
       report_raw_sql(
         topic_id: nil,
@@ -613,6 +607,7 @@ class TopicTrackingState
       {
         user_id: user.id,
         topic_id: nil,
+        new_topic_start_date:,
         min_new_topic_date: Time.at(SiteSetting.min_new_topics_time).to_datetime,
         max_topics: TopicTrackingState::MAX_TOPICS,
         logged_in_users: Group::AUTO_GROUPS[:logged_in_users],

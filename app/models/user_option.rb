@@ -196,7 +196,7 @@ class UserOption < ActiveRecord::Base
     nil
   end
 
-  def treat_as_new_topic_start_date(first_visit_fallback: nil)
+  def treat_as_new_topic_start_date(for_tracking: false)
     duration =
       new_topic_duration_minutes || SiteSetting.default_other_new_topic_duration_minutes.to_i
     times = [
@@ -204,7 +204,12 @@ class UserOption < ActiveRecord::Base
       when User::NewTopicDuration::ALWAYS
         user.created_at
       when User::NewTopicDuration::LAST_VISIT
-        user.previous_visit_at || first_visit_fallback || user.user_stat.new_since
+        if for_tracking
+          # The deferred last-seen update runs on a different User instance.
+          User.uncached { User.where(id: user_id).pick(:previous_visit_at) } || user.created_at
+        else
+          user.previous_visit_at || user.user_stat.new_since
+        end
       else
         duration.minutes.ago
       end,
