@@ -11,7 +11,7 @@ RSpec.describe "Browse queries" do
     sign_in(admin)
   end
 
-  it "lets the admin browse every query, its author, groups and last run" do
+  it "lets the admin turn it on and browse every query, its author, groups and last run" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     recent = Fabricate(:query, user: alice, last_run_at: 1.hour.ago)
     widely_shared = Fabricate(:query, user: alice, last_run_at: 2.hours.ago)
@@ -19,8 +19,13 @@ RSpec.describe "Browse queries" do
     shared_groups.each { |group| Fabricate(:query_group, query: widely_shared, group:) }
     never_run = Fabricate(:query, user: alice, last_run_at: nil)
     default_query = DiscourseDataExplorer::Query.where("id < 0").first
+    SiteSetting.data_explorer_enabled = false
 
-    queries_page.visit
+    visit("/admin/features/data-explorer")
+    PageObjects::Components::DToggleSwitch.new(
+      ".d-page-header .admin-feature-toggle .d-toggle-switch__checkbox",
+    ).toggle
+    find(".admin-feature-item__tab", text: "Queries").click
 
     expect(queries_page).to have_author(recent, alice)
     expect(queries_page).to have_last_run(recent)

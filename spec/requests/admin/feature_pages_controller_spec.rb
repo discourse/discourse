@@ -25,6 +25,7 @@ RSpec.describe Admin::FeaturePagesController do
         tabs: [{ section: "community", item: "composer", tab: { id: "sample-tab" } }],
         redirects: [{ from: "/admin/plugins/sample/old", to: "/admin/features/ai/sample" }],
       )
+      plugin.stubs(:enabled_site_setting).returns(:sample_enabled)
       Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
     end
 
@@ -58,6 +59,9 @@ RSpec.describe Admin::FeaturePagesController do
           },
         ],
         "moderatorOverviews" => ["problem-checks"],
+        "pluginSwitches" => {
+          "sample-plugin" => "sample_enabled",
+        },
       )
       expect(
         response.parsed_body.dig("adminTabSettings", "about-your-site/community", "common"),

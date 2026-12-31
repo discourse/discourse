@@ -1,11 +1,13 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
+import { bringsPluginPages } from "discourse/admin/lib/admin-ia-registry";
 import {
   isChangeOn,
   switchableChanges,
   switchChange,
 } from "discourse/admin/lib/upcoming-change-switch";
 import SiteSetting from "discourse/admin/models/site-setting";
+import { reload } from "discourse/helpers/page-reloader";
 import {
   allToggleChanges,
   allToggleSettings,
@@ -24,8 +26,10 @@ export default class AdminFeatureToggles extends Service {
   @service adminSiteSettingStore;
   @service appEvents;
   @service dialog;
+  @service router;
   @service session;
   @service site;
+  @service siteSettingChangeTracker;
   @service siteSettings;
   @service toasts;
 
@@ -102,6 +106,9 @@ export default class AdminFeatureToggles extends Service {
   // Settings that were saved elsewhere, by name: in a form, or by a page's own
   // switch. One can be a switch, or what a switch was missing.
   saved(settings) {
+    if (bringsPluginPages(settings)) {
+      this.session.requiresRefresh = true;
+    }
     const switched = Object.entries(settings).filter(([name]) =>
       this.has(name)
     );
@@ -114,6 +121,31 @@ export default class AdminFeatureToggles extends Service {
       };
     }
     return this.recheckSetup();
+  }
+
+  // Turning a plugin on loads the page again to bring its tabs, unless that
+  // would lose unsaved changes. Saved on the way out, it's the next page that
+  // loads again.
+  loadPluginPages(saved, { leaving = false } = {}) {
+    if (
+      !bringsPluginPages(saved) ||
+      this.siteSettingChangeTracker.hasUnsavedChanges
+    ) {
+      return;
+    }
+    if (!leaving) {
+      reload();
+      return;
+    }
+    // Asking what to do with the changes aborted the way out, which counts as a
+    // route change too.
+    const arrived = ({ isAborted }) => {
+      if (!isAborted) {
+        this.router.off("routeDidChange", arrived);
+        reload();
+      }
+    };
+    this.router.on("routeDidChange", arrived);
   }
 
   // The reason a switch that's off can't be turned on yet, or undefined.
@@ -223,6 +255,7 @@ export default class AdminFeatureToggles extends Service {
       // It may be what another feature needs, or be unable to come back on
       // (e.g. a dependency that was removed while it ran).
       await this.#loadNeedsSetup();
+      this.loadPluginPages({ [setting]: value });
     } catch (error) {
       this.values = { ...this.values, [setting]: previous };
       popupAjaxError(error);

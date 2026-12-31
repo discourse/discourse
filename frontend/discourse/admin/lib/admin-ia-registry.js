@@ -114,6 +114,21 @@ function withoutUnloadedTabs(item) {
     : item;
 }
 
+// Whether saving these settings turned on a plugin whose pages aren't here: its
+// code only comes with a page load while it's on.
+export function bringsPluginPages(saved) {
+  const switches = PreloadStore.get("adminFeatures")?.pluginSwitches ?? {};
+  const turnedOn = Object.keys(switches).filter(
+    (plugin) => String(saved[switches[plugin]]) === "true"
+  );
+  return (
+    turnedOn.length > 0 &&
+    (PreloadStore.get("adminIa")?.features ?? []).some(({ tabs = [] }) =>
+      tabs.some((tab) => turnedOn.includes(tab.plugin) && !tabRouteLoaded(tab))
+    )
+  );
+}
+
 // The Advanced list comes last, wherever a plugin places it (post 104).
 function inTabOrder(item) {
   if (!item.tabs) {
