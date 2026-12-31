@@ -164,6 +164,10 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
         writes++;
         return response({ success: "OK" });
       });
+      const loadPluginPages = sinon.spy(
+        this.tracker.adminFeatureToggles,
+        "loadPluginPages"
+      );
       const title = stubHandle();
       this.tracker.add(title);
 
@@ -180,6 +184,11 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
 
       assert.strictEqual(await leaving, leaves);
       assert.strictEqual(writes, choice === "save" ? 1 : 0);
+      assert.strictEqual(
+        loadPluginPages.calledOnceWith({ title: "new" }, { leaving: true }),
+        choice === "save",
+        "a plugin's pages load where the click leads"
+      );
       assert.strictEqual(title.rolledBack, choice === "discard");
       assert.strictEqual(this.tracker.count, choice === "dismiss" ? 1 : 0);
     });

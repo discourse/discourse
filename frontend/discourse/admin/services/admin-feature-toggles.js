@@ -18,6 +18,7 @@ import { i18n } from "discourse-i18n";
 export default class AdminFeatureToggles extends Service {
   @service appEvents;
   @service dialog;
+  @service router;
   @service session;
   @service siteSettingChangeTracker;
   @service toasts;
@@ -30,6 +31,7 @@ export default class AdminFeatureToggles extends Service {
 
   #loading;
   #failed = false;
+  #loadsNextPage = false;
 
   // The page's own content may fail for the same reason and say so in place,
   // so a failure here doesn't cover it with a dialog.
@@ -82,6 +84,7 @@ export default class AdminFeatureToggles extends Service {
   saved(settings) {
     if (bringsPluginPages(settings)) {
       this.session.requiresRefresh = true;
+      this.#loadNextPage();
     }
     const switched = Object.entries(settings).filter(([name]) =>
       this.has(name)
@@ -98,12 +101,15 @@ export default class AdminFeatureToggles extends Service {
   }
 
   // Turning a plugin on loads the page again to bring its tabs, unless that
-  // would lose unsaved changes.
-  loadPluginPages(saved) {
-    if (
-      bringsPluginPages(saved) &&
-      !this.siteSettingChangeTracker.hasUnsavedChanges
-    ) {
+  // would lose unsaved changes. Then, or on the way out, it's the next page that
+  // loads again.
+  loadPluginPages(saved, { leaving = false } = {}) {
+    if (!bringsPluginPages(saved)) {
+      return;
+    }
+    if (leaving || this.siteSettingChangeTracker.hasUnsavedChanges) {
+      this.#loadNextPage();
+    } else {
       reload();
     }
   }
@@ -145,6 +151,21 @@ export default class AdminFeatureToggles extends Service {
         count: dependents.length,
         dependentLinks: humanizeList(dependents.map((d) => d.humanized_name)),
       }),
+    });
+  }
+
+  // The sidebar's links don't look at `requiresRefresh`. A filter in the address
+  // or a click that was called off is a route change too, on the same page.
+  #loadNextPage() {
+    if (this.#loadsNextPage) {
+      return;
+    }
+    this.#loadsNextPage = true;
+    const { pathname } = window.location;
+    this.router.on("routeDidChange", () => {
+      if (window.location.pathname !== pathname) {
+        reload();
+      }
     });
   }
 

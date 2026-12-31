@@ -72,7 +72,7 @@ export default class SiteSettingChangeTracker extends Service {
     return valid;
   }
 
-  async save() {
+  async save({ leaving = false } = {}) {
     const settings = [...this.dirtySiteSettings];
     if (
       settings.length === 0 ||
@@ -134,7 +134,7 @@ export default class SiteSettingChangeTracker extends Service {
 
       // Lets a page react to what was saved, e.g. leave a feature switched off.
       this.appEvents.trigger("site-settings:saved", saved);
-      this.adminFeatureToggles.loadPluginPages(saved);
+      this.adminFeatureToggles.loadPluginPages(saved, { leaving });
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -278,7 +278,7 @@ export default class SiteSettingChangeTracker extends Service {
     });
 
     if (choice === "save") {
-      await this.save();
+      await this.save({ leaving: true });
       return !this.hasUnsavedChanges;
     }
     if (choice === "discard") {

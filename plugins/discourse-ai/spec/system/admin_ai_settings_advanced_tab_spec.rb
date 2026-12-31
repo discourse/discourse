@@ -9,7 +9,12 @@ describe "AI settings on admin Advanced tabs" do
     sign_in(admin)
   end
 
-  it "keeps the settings an AI editor shows off the feature's Advanced tab" do
+  it "comes with AI's pages once it's turned on, keeping the settings an AI editor shows off the feature's Advanced tab" do
+    SiteSetting.discourse_ai_enabled = false
+    PageObjects::Pages::AdminPluginsList.new.visit.toggle_plugin("discourse-ai")
+    find(".sidebar-section-link", exact_text: "AI").click
+    expect(page).to have_css(".admin-feature-item__tab", text: "Models")
+
     visit("/admin/features/site/search/advanced")
 
     expect(page).to have_css(".row.setting[data-setting='ai_ask_ai_external_sources']")
