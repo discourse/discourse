@@ -79,7 +79,7 @@ class CookedPostProcessor
               topic_id.to_i,
               post_number.to_i,
               q.css("blockquote").text,
-              user: @post.user,
+              quoting_post: @post,
             )
 
           q["class"] = ((q["class"] || "") + " quote-post-not-found").strip if comparer.missing?
