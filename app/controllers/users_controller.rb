@@ -2126,7 +2126,9 @@ class UsersController < ApplicationController
     authentication = UserAuthenticator.new(user, server_session)
     authentication.unstage!(signup_email:) if signup_email
 
-    user.attributes = new_user_params
+    custom_fields = new_user_params[:custom_fields]
+    user.attributes = new_user_params.except(:custom_fields)
+    user.custom_fields.merge!(custom_fields) if custom_fields.respond_to?(:to_hash)
 
     # Handle API approval and
     # auto approve users based on auto_approve_email_domains setting
