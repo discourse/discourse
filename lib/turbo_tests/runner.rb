@@ -19,6 +19,13 @@ module TurboTests
       )
     private_constant :WorkerConnection
 
+    SHARED_EXAMPLE_WRAPPER_MAX_BYTES = 2048
+    SHARED_EXAMPLE_WRAPPER_WEIGHT_KIB = 8
+    SHARED_EXAMPLE_PATTERN = /\b(?:it_behaves_like|include_examples)\b/
+    private_constant :SHARED_EXAMPLE_WRAPPER_MAX_BYTES,
+                     :SHARED_EXAMPLE_WRAPPER_WEIGHT_KIB,
+                     :SHARED_EXAMPLE_PATTERN
+
     def initialize(
       reporter:,
       files:,
@@ -297,10 +304,30 @@ module TurboTests
     end
 
     def prepare_queues(files:, ids:)
-      @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
+      @regular_queue =
+        if @ordered
+          files.dup
+        else
+          queue = files.shuffle(random: Random.new(@seed.to_i))
+          tail =
+            queue
+              .pop(queue.size / 2)
+              .sort_by
+              .with_index { |file, index| [-file_weight_kib(file), index] }
+          queue.concat(tail)
+        end
 
       # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
       @multisite_queue = ids.include?("multisite") ? files.dup : []
+    end
+
+    def file_weight_kib(file)
+      size = File.size?(file).to_i
+      if size.positive? && size < SHARED_EXAMPLE_WRAPPER_MAX_BYTES && File.file?(file) &&
+           SHARED_EXAMPLE_PATTERN.match?(File.binread(file))
+        return SHARED_EXAMPLE_WRAPPER_WEIGHT_KIB
+      end
+      size / 1024
     end
 
     def dispatch(worker)

@@ -409,7 +409,7 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t all_files < <(git ls-files -z 'spec/system/*_spec.rb')
+          mapfile -t all_files < <(git ls-files --format='%(objectsize) %(path)' 'spec/system/*_spec.rb' | LC_ALL=C sort -k1,1nr -k2 | cut -d' ' -f2-)
           files=()
           for i in "${!all_files[@]}"; do
             if (( i % 3 == ${{ matrix.core_shard }} - 1 )); then
@@ -424,7 +424,7 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          mapfile -d '' -t all_files < <(git ls-files -z 'plugins/*/spec/system/*_spec.rb')
+          mapfile -t all_files < <(git ls-files --format='%(objectsize) %(path)' 'plugins/*/spec/system/*_spec.rb' | LC_ALL=C sort -k1,1nr -k2 | cut -d' ' -f2-)
           files=()
           for i in "${!all_files[@]}"; do
             if (( i % 2 == ${{ matrix.bundled_shard }} - 1 )); then
