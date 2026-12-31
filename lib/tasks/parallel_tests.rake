@@ -10,12 +10,16 @@ if Rails.env.local?
       number_of_processes = ParallelTests.determine_number_of_processes(args[:count])
       database = ActiveRecord::Base.connection_db_config.database
 
-      ActiveRecord::Base.remove_connection
+      ActiveRecord::Base.connection_handler.clear_all_connections!
 
-      Parallel.each(1..number_of_processes, in_processes: 4) do |process_number|
+      Parallel.each(
+        1..number_of_processes,
+        in_threads: [number_of_processes, 4].min,
+      ) do |process_number|
         system(
           "createdb",
           "--maintenance-db=postgres",
+          "--strategy=file_copy",
           "--template=#{database}",
           "#{database}_#{process_number}",
           exception: true,
