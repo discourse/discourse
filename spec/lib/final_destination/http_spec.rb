@@ -314,7 +314,7 @@ describe OriginalHTTP do
 
       with_http_server(respond:) do |port|
         url = "http://test.invalid:#{port}/"
-        fd = FinalDestination.new(url, validate_uri: false, max_body_bytes: 4)
+        fd = FinalDestination.new(url, allowed_origins: [url], max_body_bytes: 4)
         body = +""
         result =
           fd.get do |_, chunk|
@@ -332,12 +332,8 @@ describe OriginalHTTP do
       received = 0
 
       with_http_server(respond: ->(_req, res) { res.body = "0" * 200.kilobytes }) do |port|
-        fd =
-          FinalDestination.new(
-            "http://test.invalid:#{port}/",
-            validate_uri: false,
-            max_body_bytes: 100.kilobytes,
-          )
+        url = "http://test.invalid:#{port}/"
+        fd = FinalDestination.new(url, allowed_origins: [url], max_body_bytes: 100.kilobytes)
 
         expect(fd.get { |_response, chunk, _uri| received += chunk.to_s.bytesize }).to be_nil
       end
@@ -354,7 +350,8 @@ describe OriginalHTTP do
           client.write("HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\nhello")
           client.close
         end
-      fd = FinalDestination.new("http://test.invalid:#{server.addr[1]}/", validate_uri: false)
+      url = "http://test.invalid:#{server.addr[1]}/"
+      fd = FinalDestination.new(url, allowed_origins: [url])
 
       expect(fd.get {}).to be_nil
     ensure
