@@ -197,12 +197,7 @@ module DiscourseAi
           return if !uri
 
           if follow_redirects
-            fd =
-              FinalDestination.new(
-                url,
-                max_redirects: 5,
-                follow_canonical: true,
-              )
+            fd = FinalDestination.new(url, max_redirects: 5, follow_canonical: true)
 
             uri = fd.resolve
           elsif !FinalDestination.new(url).validate_uri
