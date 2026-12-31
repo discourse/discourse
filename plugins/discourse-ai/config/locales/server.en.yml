@@ -861,6 +861,10 @@ en:
           deleted: "Deleted"
           listed: "Listed"
           unlisted: "Unlisted"
+        pin_states:
+          unpinned: "Unpinned"
+          pinned: "Pinned"
+          pinned_globally: "Pinned globally"
         no_solution: "No solution"
         solution_post: "Post #%{number}"
         mark_solution_question: "Do you want to mark %{post} as a solution?"
@@ -1271,6 +1275,11 @@ en:
         users: "List users"
         flag_post: "Flag post"
         close_topic: "Close topic"
+        discourse_set_topic_pin: "Set topic pin"
+        discourse_create_topic: "Create topic"
+        discourse_create_post: "Create post"
+        discourse_update_topic: "Update topic"
+        discourse_post_set_deleted: "Delete or recover own post"
         suspend_user: "Suspend user"
         silence_user: "Silence user"
         unlist_topic: "Unlist topic"
@@ -1425,6 +1434,11 @@ en:
         users: "List users on the forum"
         flag_post: "Flag the current post for staff review"
         close_topic: "Close or open a topic"
+        discourse_set_topic_pin: "Pin or unpin a topic (not a personal message)"
+        discourse_create_topic: "Create a new topic (not a personal message) as the requester"
+        discourse_create_post: "Reply to a topic (not a personal message) as the requester"
+        discourse_update_topic: "Update a topic's title, category, tags, or featured link (not a personal message)"
+        discourse_post_set_deleted: "Delete or recover one of the requester's own posts"
         suspend_user: "Suspend (ban) a user, blocking them from logging in or posting"
         silence_user: "Silence a user, blocking them from posting while they can still read"
         unlist_topic: "List or unlist a topic"
@@ -1561,6 +1575,11 @@ en:
         random_picker: "Picking from %{options}, picked: %{result}"
         flag_post: "Flagging post %{post_id} (flag_post: %{flag_post})"
         close_topic: "Closing topic %{topic_id} (closed: %{closed})"
+        discourse_set_topic_pin: "Updating pin on topic %{topic_id} (mode: %{mode})"
+        discourse_create_topic: "Creating topic '%{title}'"
+        discourse_create_post: "Replying to topic %{topic_id}"
+        discourse_update_topic: "Updating topic %{topic_id}"
+        discourse_post_set_deleted: "Updating deleted state for post %{post_id} (deleted: %{deleted})"
         suspend_user: "Suspending %{username} for %{duration_days} day(s)"
         silence_user: "Silencing %{username} for %{duration_days} day(s)"
         unlist_topic: "Unlisting topic %{topic_id} (unlisted: %{unlisted})"
@@ -1750,6 +1769,10 @@ en:
           no_reason: "A reason is required to close or open a topic."
           invalid_closed: "Closed must be true or false."
         success: "Topic updated successfully."
+
+      topic_writes:
+        errors:
+          not_allowed: "You are not allowed to perform this action."
 
       suspend_user:
         errors:
