@@ -116,9 +116,17 @@ RSpec.describe QuoteComparer do
       restricted_topic = Fabricate(:topic, category:)
       hidden = Fabricate(:post, raw: "hidden text", user: member, topic: restricted_topic)
       same_topic_reply = Fabricate(:post, user: member, topic: restricted_topic)
+      same_topic_non_member_reply =
+        Fabricate(:post, user: Fabricate(:user), topic: restricted_topic)
       other_category_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
+      admin_public_post = Fabricate(:post, user: admin)
 
-      [quoting_post, other_category_post].each do |source_post|
+      [
+        quoting_post,
+        admin_public_post,
+        other_category_post,
+        same_topic_non_member_reply,
+      ].each do |source_post|
         comparer =
           QuoteComparer.new(hidden.topic_id, hidden.post_number, "wrong", quoting_post: source_post)
         expect(comparer).to be_missing
@@ -179,6 +187,24 @@ RSpec.describe QuoteComparer do
         )
       expect(whisper_to_whisper).not_to be_missing
       expect(whisper_to_whisper).to be_modified
+
+      plugin_restricted_post = Fabricate(:post, topic:, raw: "private plugin entry")
+      allow(Guardian).to receive(:new).and_wrap_original do |original, *args|
+        guardian = original.call(*args)
+        allow(guardian).to receive(:can_see_post?).and_call_original
+        allow(guardian).to receive(:can_see_post?).with(plugin_restricted_post).and_return(false)
+        guardian
+      end
+
+      from_same_topic =
+        QuoteComparer.new(
+          plugin_restricted_post.topic_id,
+          plugin_restricted_post.post_number,
+          "private",
+          quoting_post: regular_reply,
+        )
+      expect(from_same_topic).to be_missing
+      expect(from_same_topic).not_to be_modified
     end
   end
 end
