@@ -4098,7 +4098,7 @@ RSpec.describe Search do
     after { SearchIndexer.disable }
 
     def latest_post_ids(candidate_posts:)
-      stub_const(Search::LatestRanking, :CANDIDATE_POSTS, candidate_posts) do
+      stub_const(Search, :LATEST_CANDIDATE_POSTS, candidate_posts) do
         Search.execute("zebra order:latest").posts.map(&:id)
       end
     end
@@ -4111,7 +4111,7 @@ RSpec.describe Search do
     end
 
     it "ranks only the topics of the latest posts when they fill the results" do
-      stub_const(Search::LatestRanking, :CANDIDATE_POSTS, Search.per_facet + 1) do
+      stub_const(Search, :LATEST_CANDIDATE_POSTS, Search.per_facet + 1) do
         queries = track_sql_queries { Search.execute("zebra order:latest") }
 
         expect(queries.grep(/outranks_others/).size).to eq(1)
@@ -4122,7 +4122,7 @@ RSpec.describe Search do
     it "orders title searches by the topic bump date" do
       posts.last.topic.update!(bumped_at: 1.day.from_now, closed: true)
 
-      stub_const(Search::LatestRanking, :CANDIDATE_POSTS, Search.per_facet + 1) do
+      stub_const(Search, :LATEST_CANDIDATE_POSTS, Search.per_facet + 1) do
         expect(Search.execute("sighting in:title order:latest").posts.first).to eq(posts.last)
       end
     end
