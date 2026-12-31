@@ -2,7 +2,7 @@ import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
-  bringsPluginPages,
+  changesPluginPages,
   loadAdminFeatureData,
   moderatorOverview,
   resetAdminFeatures,
@@ -65,7 +65,7 @@ module("Unit | Lib | admin-ia-plugin-features", function (hooks) {
     assert.true(moderatorOverview("dashboard"));
   });
 
-  test("bringsPluginPages asks for a page load only when a plugin with pages was turned on", function (assert) {
+  test("changesPluginPages asks for a page load only when a plugin with pages was turned on or off", function (assert) {
     const adminIa = PreloadStore.get("adminIa");
     PreloadStore.store("adminIa", {
       sections: [],
@@ -83,17 +83,19 @@ module("Unit | Lib | admin-ia-plugin-features", function (hooks) {
       },
     });
 
-    assert.true(bringsPluginPages({ title: "x", a_enabled: "true" }));
+    assert.true(changesPluginPages({ title: "x", a_enabled: "true" }));
     const toggles = getOwner(this).lookup("service:admin-feature-toggles");
     toggles.saved({ a_enabled: true });
     assert.true(toggles.session.requiresRefresh, "the next page loads fully");
     toggles.session.requiresRefresh = false;
 
-    assert.false(bringsPluginPages({ a_enabled: false }), "turned off");
-    assert.false(bringsPluginPages({ b_enabled: true }), "has no pages");
+    assert.false(changesPluginPages({ a_enabled: false }), "already gone");
+    assert.false(changesPluginPages({ b_enabled: true }), "has no pages");
 
     resetAdminIaRouter();
-    assert.false(bringsPluginPages({ a_enabled: true }), "already loaded");
+    assert.false(changesPluginPages({ a_enabled: true }), "already loaded");
+    assert.true(changesPluginPages({ a_enabled: false }), "its pages go");
+    assert.false(changesPluginPages({ b_enabled: false }), "had no pages");
 
     PreloadStore.store("adminIa", adminIa);
   });

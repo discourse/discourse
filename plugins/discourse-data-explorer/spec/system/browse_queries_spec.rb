@@ -36,18 +36,26 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_view_only(default_query)
   end
 
-  it "opens its queries once turned on, fitting a long word in their description, in the new admin navigation" do
+  it "opens its queries while turned on, fitting a long word in their description, in the new admin navigation" do
     SiteSetting.admin_new_navigation = true
     SiteSetting.data_explorer_enabled = false
     Fabricate(:query, description: "Telecommunicationsinfrastructuremaintenance" * 4)
 
     visit("/admin/features/analytics/data-explorer")
-    PageObjects::Components::DToggleSwitch.new(
-      ".d-page-header .admin-feature-toggle .d-toggle-switch__checkbox",
-    ).toggle
+    toggle =
+      PageObjects::Components::DToggleSwitch.new(
+        ".d-page-header .admin-feature-toggle .d-toggle-switch__checkbox",
+      )
+    toggle.toggle
     find(".admin-feature-item__tab", text: "Queries").click
     expect(page).to have_css(".query-desc")
 
+    toggle.toggle
+    PageObjects::Components::Dialog.new.click_danger
+    expect(page).to have_no_css(".admin-feature-item__tab", text: "Queries")
+    expect(page).to have_css(".d-page-header .admin-feature-toggle")
+
+    SiteSetting.data_explorer_enabled = true
     resize_window(width: 390, height: 844) do
       visit("/admin/features/analytics/data-explorer/queries")
       expect(page).to have_css(".admin-feature-item .query-desc")

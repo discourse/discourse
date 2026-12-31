@@ -1,14 +1,20 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import {
+  featurePath,
+  featureTabForRoute,
+} from "discourse/admin/lib/admin-ia-feature-route";
+import {
   allToggleSettings,
-  bringsPluginPages,
+  changesPluginPages,
+  pluginTurned,
 } from "discourse/admin/lib/admin-ia-plugin-features";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { reload } from "discourse/helpers/page-reloader";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import { humanizeList } from "discourse/lib/text";
+import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 
 // Current values of the settings that switch features on and off, loaded
@@ -31,7 +37,8 @@ export default class AdminFeatureToggles extends Service {
 
   #loading;
   #failed = false;
-  #loadsNextPage = false;
+  // Saved while a page load has to wait for the next page.
+  #switched;
 
   // The page's own content may fail for the same reason and say so in place,
   // so a failure here doesn't cover it with a dialog.
@@ -82,9 +89,9 @@ export default class AdminFeatureToggles extends Service {
   // Settings that were saved elsewhere, by name: in a form, or by a page's own
   // switch. One can be a switch, or what a switch was missing.
   saved(settings) {
-    if (bringsPluginPages(settings)) {
+    if (this.#switched || changesPluginPages(settings)) {
       this.session.requiresRefresh = true;
-      this.#loadNextPage();
+      this.#loadNextPage(settings);
     }
     const switched = Object.entries(settings).filter(([name]) =>
       this.has(name)
@@ -100,17 +107,17 @@ export default class AdminFeatureToggles extends Service {
     return this.recheckSetup();
   }
 
-  // Turning a plugin on loads the page again to bring its tabs, unless that
-  // would lose unsaved changes. Then, or on the way out, it's the next page that
-  // loads again.
+  // Turning a plugin on or off loads the page again, as its tabs come or go,
+  // unless that would lose unsaved changes. Then, or on the way out, it's the
+  // next page that loads again.
   loadPluginPages(saved, { leaving = false } = {}) {
-    if (!bringsPluginPages(saved)) {
+    if (!changesPluginPages(saved)) {
       return;
     }
     if (leaving || this.siteSettingChangeTracker.hasUnsavedChanges) {
-      this.#loadNextPage();
+      this.#loadNextPage(saved);
     } else {
-      reload();
+      this.#loadPage(saved);
     }
   }
 
@@ -154,17 +161,29 @@ export default class AdminFeatureToggles extends Service {
     });
   }
 
+  // The server has no pages for a plugin that's off, so from one of them it's
+  // the feature's.
+  #loadPage(saved) {
+    const found = featureTabForRoute(this.router.currentRoute);
+    if (found?.tab.route && pluginTurned(false, found.tab, saved)) {
+      DiscourseURL.redirectTo(featurePath(found.item.id));
+    } else {
+      reload();
+    }
+  }
+
   // The sidebar's links don't look at `requiresRefresh`. A filter in the address
   // or a click that was called off is a route change too, on the same page.
-  #loadNextPage() {
-    if (this.#loadsNextPage) {
+  #loadNextPage(saved) {
+    const waiting = this.#switched;
+    this.#switched = { ...waiting, ...saved };
+    if (waiting) {
       return;
     }
-    this.#loadsNextPage = true;
     const { pathname } = window.location;
     this.router.on("routeDidChange", () => {
       if (window.location.pathname !== pathname) {
-        reload();
+        this.#loadPage(this.#switched);
       }
     });
   }
