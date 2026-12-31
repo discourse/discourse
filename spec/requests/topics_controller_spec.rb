@@ -7262,6 +7262,130 @@ RSpec.describe TopicsController do
       expect(post_timing.user).to eq(user)
       expect(post_timing.msecs).to eq(2**31 - 1)
     end
+
+    it "ignores a trailing timing entry below post number 1" do
+      sign_in(user)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => 100,
+               0 => 100,
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(200)
+      expect(PostTiming.where(topic: topic, user: user).pluck(:post_number)).to eq(
+        [post_1.post_number],
+      )
+    end
+
+    it "records a single timing per post number when client keys collide" do
+      sign_in(user)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               "#{post_1.post_number}first" => 100,
+               "#{post_1.post_number}second" => 100,
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(200)
+      expect(PostTiming.where(topic: topic, user: user).pluck(:post_number)).to eq(
+        [post_1.post_number],
+      )
+      expect(user.user_visits.order(:id).last.posts_read).to eq(1)
+    end
+
+    it "rejects timing batches above the per-request bound on both routes" do
+      topic.update_column(:highest_post_number, TopicsController::MAX_TIMINGS + 1)
+      sign_in(user)
+
+      timings =
+        (1..(TopicsController::MAX_TIMINGS + 1)).to_h { |post_number| [post_number.to_s, 100] }
+
+      post "/t/#{topic.id}/timings.json", params: { topic_time: 5, timings: }, as: :json
+      expect(response.status).to eq(413)
+      expect(response.parsed_body["errors"]).to be_present
+
+      post "/topics/timings.json",
+           params: {
+             topic_id: topic.id,
+             topic_time: 5,
+             timings:,
+           },
+           as: :json
+      expect(response.status).to eq(413)
+
+      expect(PostTiming.where(topic: topic, user: user)).to be_empty
+      expect(user.user_stat.reload.posts_read_count).to eq(0)
+    end
+
+    it "accepts a timing batch at the per-request bound" do
+      topic.update_column(:highest_post_number, TopicsController::MAX_TIMINGS)
+      sign_in(user)
+
+      timings =
+        (1..TopicsController::MAX_TIMINGS).to_h { |post_number| ["#{post_number}aaaa", 100] }
+
+      post "/t/#{topic.id}/timings.json", params: { topic_time: 5, timings: }, as: :json
+
+      expect(response.status).to eq(200)
+      expect(PostTiming.where(topic: topic, user: user).count).to eq(TopicsController::MAX_TIMINGS)
+    end
+
+    it "rejects non-scalar timing values and topic_time with bad request" do
+      sign_in(user)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => {
+                 nested: 1,
+               },
+             },
+           },
+           as: :json
+      expect(response.status).to eq(400)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => [1, 2],
+             },
+           },
+           as: :json
+      expect(response.status).to eq(400)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => true,
+             },
+           },
+           as: :json
+      expect(response.status).to eq(400)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: true,
+             timings: {
+               post_1.post_number => 100,
+             },
+           },
+           as: :json
+      expect(response.status).to eq(400)
+
+      expect(PostTiming.where(topic: topic, user: user)).to be_empty
+    end
   end
 
   describe "#timer" do
