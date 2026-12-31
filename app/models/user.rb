@@ -2178,7 +2178,7 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
-    return if association(:user_option).loaded? && user_option
+    return if association(:user_option).loaded? && user_option&.persisted?
 
     option = UserOption.new(user_id: id, skip_tracked_topics_update: true)
     option.association(:user).target = self
@@ -2189,7 +2189,7 @@ class User < ActiveRecord::Base
     email_tokens.create!(
       email: email,
       scope: EmailToken.scopes[:signup],
-      skip_expire_tokens: !association(:email_tokens).loaded? || email_tokens.empty?,
+      skip_expire_tokens: association(:email_tokens).target.empty?,
     )
   end
 
