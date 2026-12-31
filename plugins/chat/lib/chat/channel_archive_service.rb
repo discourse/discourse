@@ -235,10 +235,10 @@ module Chat
       published_ids = nil
 
       create_post do
-        lock_batch_messages(chat_messages)
+        locked_channel = lock_batch_messages(chat_messages)
 
         visible_ids =
-          chat_channel.chat_messages.where(id: chat_messages.map(&:id)).pluck(:id).to_set
+          locked_channel.chat_messages.where(id: chat_messages.map(&:id)).pluck(:id).to_set
         publishable_messages = chat_messages.select { |message| visible_ids.include?(message.id) }
         next if publishable_messages.empty?
 
@@ -257,7 +257,7 @@ module Chat
 
         raw =
           Chat::TranscriptService.new(
-            chat_channel,
+            locked_channel,
             chat_channel_archive.archived_by,
             messages_or_ids: renderable_messages,
             thread_ranges: batch_thread_ranges,
@@ -413,13 +413,15 @@ module Chat
     end
 
     def lock_batch_messages(chat_messages)
+      locked_channel = Chat::Channel.lock("FOR UPDATE").find(chat_channel.id)
       thread_ids = chat_messages.filter_map(&:thread_id).uniq
       original_ids =
         thread_ids.empty? ? [] : Chat::Thread.where(id: thread_ids).pluck(:original_message_id)
       lock_ids = (chat_messages.map(&:id) + original_ids).compact.uniq.sort
-      return if lock_ids.empty?
-
-      Chat::Message.with_deleted.where(id: lock_ids).order(:id).lock("FOR UPDATE").pluck(:id)
+      if lock_ids.any?
+        Chat::Message.with_deleted.where(id: lock_ids).order(:id).lock("FOR UPDATE").pluck(:id)
+      end
+      locked_channel
     end
 
     def delete_message_batch(publishable_messages)

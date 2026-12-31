@@ -907,6 +907,52 @@ RSpec.describe Chat::UpdateMessage do
         expect(thread_events.flat_map(&:user_ids)).to include(admin1.id)
         expect(thread_events.flat_map(&:user_ids)).not_to include(user1.id)
       end
+
+      it "restricts publication to moderators if channel threading is enabled before publishing" do
+        public_chat_channel.update!(threading_enabled: false)
+        message.thread.original_message.trash!(admin1)
+
+        enabled = false
+        callback =
+          lambda do |*, payload|
+            if !enabled && payload[:sql]&.include?('UPDATE "chat_messages"') &&
+                 payload[:sql].include?("edited before threading")
+              enabled = true
+              Chat::UpdateChannel.call(
+                guardian: admin1.guardian,
+                params: {
+                  channel_id: public_chat_channel.id,
+                  threading_enabled: true,
+                },
+              )
+            end
+          end
+
+        events =
+          MessageBus.track_publish do
+            ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+              described_class.call(
+                guardian: guardian,
+                params: {
+                  message_id: message.id,
+                  channel_id: message.chat_channel_id,
+                  message: "edited before threading",
+                },
+              )
+            end
+          end
+
+        expect(enabled).to eq(true)
+        expect(events.map(&:channel)).not_to include("/chat/#{public_chat_channel.id}")
+        thread_events =
+          events.select do |e|
+            e.channel == "/chat/#{public_chat_channel.id}/thread/#{message.thread_id}"
+          end
+        expect(thread_events).not_to be_empty
+        expect(thread_events).to all(have_attributes(group_ids: nil))
+        expect(thread_events.flat_map(&:user_ids)).to include(admin1.id)
+        expect(thread_events.flat_map(&:user_ids)).not_to include(user1.id)
+      end
     end
 
     describe "watched words" do
