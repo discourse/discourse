@@ -23,12 +23,12 @@ module DiscourseEvents::Events
         let(:post_1) { Fabricate(:post, user: user, topic: topic_1) }
         let(:post_event_1) { Fabricate(:event, post: post_1) }
 
-        it "forbids non group user from seeing the list of invitees" do
+        it "returns 404 to a user who cannot see the post" do
           sign_in(outside_user)
 
           get "/discourse-post-event/events/#{post_event_1.id}/invitees.json"
 
-          expect(response.status).to eq(403)
+          expect(response.status).to eq(404)
         end
 
         it "allows group user to see the list of invitees" do

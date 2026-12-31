@@ -10,5 +10,11 @@ module DiscourseEvents
     def ensure_discourse_post_event_enabled
       raise Discourse::NotFound if !SiteSetting.discourse_post_event_enabled
     end
+
+    def find_visible_event!(id)
+      event = Events::Event.find_by(id:)
+      raise Discourse::NotFound if event.blank? || !guardian.can_see?(event.post)
+      event
+    end
   end
 end

@@ -14,6 +14,7 @@ module DiscourseEvents
 
       model :post
       model :raw_event, :parse_event, optional: true
+      policy :can_sync_event
 
       only_if :event_removed do
         step :remove_event
@@ -32,6 +33,16 @@ module DiscourseEvents
 
       def parse_event(post:)
         Parser.extract_events(post).first
+      end
+
+      def can_sync_event(guardian:, post:, raw_event:)
+        if post.event.present?
+          guardian.can_act_on_discourse_post_event?(post.event)
+        elsif raw_event.present?
+          guardian.can_create_discourse_post_event?
+        else
+          true
+        end
       end
 
       def event_removed(raw_event:, post:)

@@ -490,8 +490,14 @@ after_initialize do
       DiscourseEvents::Events::OneboxOccurrence.for_cooked(object.cooked)
   end
 
-  sync_event_from_post = ->(post) do
-    DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id }) do |result|
+  sync_event_from_post = ->(post, user:) do
+    DiscourseEvents::Events::Event::SyncFromPost.call(
+      params: {
+        post_id: post.id,
+      },
+      guardian: Guardian.new(user),
+    ) do |result|
+      on_failed_policy(:can_sync_event) { nil }
       on_failure do
         Rails.logger.error("Failed to sync event from post #{post.id}: #{result.inspect_steps}")
       end
@@ -500,7 +506,7 @@ after_initialize do
   end
 
   on(:post_created) do |post|
-    sync_event_from_post.call(post)
+    sync_event_from_post.call(post, user: post.acting_user)
     if SiteSetting.discourse_post_event_enabled
       DiscourseEvents::Events::Event.handle_post_event_webhooks(post, nil)
     end
@@ -509,7 +515,7 @@ after_initialize do
   on(:post_edited) do |post|
     event_before = post.event
     had_image_before = event_before&.image_upload_id.present?
-    sync_event_from_post.call(post)
+    sync_event_from_post.call(post, user: post.event_editor)
 
     if SiteSetting.discourse_post_event_enabled
       if post.event&.image_upload_id

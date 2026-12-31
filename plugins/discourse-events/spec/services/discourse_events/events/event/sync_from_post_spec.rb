@@ -13,7 +13,7 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
     fab!(:post) { Fabricate(:post, topic:, user: author) }
 
     let(:params) { { post_id: } }
-    let(:dependencies) { {} }
+    let(:dependencies) { { guardian: author.guardian } }
     let(:post_id) { post.id }
     let(:raw_event) do
       { name: "My event", start: "2030-04-24 14:15", timezone: "UTC", status: "public" }
@@ -37,6 +37,20 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
       let(:post_id) { 0 }
 
       it { is_expected.to fail_to_find_a_model(:post) }
+    end
+
+    context "when the user is not allowed to manage events" do
+      let(:dependencies) { { guardian: Fabricate(:user).guardian } }
+
+      it { is_expected.to fail_a_policy(:can_sync_event) }
+
+      context "when the raw has no event but the post has one" do
+        fab!(:event) { Fabricate(:event, post:) }
+
+        before { DiscourseEvents::Events::Parser.stubs(:extract_events).returns([]) }
+
+        it { is_expected.to fail_a_policy(:can_sync_event) }
+      end
     end
 
     context "when the raw has an event and the post has none" do
