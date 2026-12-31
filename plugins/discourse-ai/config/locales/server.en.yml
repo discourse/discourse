@@ -514,6 +514,8 @@ en:
         list_user_accounts: "List user accounts"
         create_user_account: "Create user account"
         manage_user_activation: "Manage user activation"
+        unsuspend_user: "Unsuspend user"
+        unsilence_user: "Unsilence user"
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
@@ -1284,7 +1286,9 @@ en:
         discourse_update_topic: "Update topic"
         discourse_post_set_deleted: "Delete or recover own post"
         suspend_user: "Suspend user"
+        discourse_unsuspend_user: "Unsuspend user"
         silence_user: "Silence user"
+        discourse_unsilence_user: "Unsilence user"
         unlist_topic: "Unlist topic"
         lock_post: "Lock post"
         delete_topic: "Delete topic"
@@ -1446,7 +1450,9 @@ en:
         discourse_update_topic: "Update a topic's title, category, tags, or featured link (not a personal message)"
         discourse_post_set_deleted: "Delete or recover one of the requester's own posts"
         suspend_user: "Suspend (ban) a user, blocking them from logging in or posting"
+        discourse_unsuspend_user: "Lift a user's suspension so they can log in and post again"
         silence_user: "Silence a user, blocking them from posting while they can still read"
+        discourse_unsilence_user: "Lift a user's silence so they can post again"
         unlist_topic: "List or unlist a topic"
         lock_post: "Lock or unlock a post"
         delete_topic: "Delete a topic"
@@ -1590,7 +1596,9 @@ en:
         discourse_update_topic: "Updating topic %{topic_id}"
         discourse_post_set_deleted: "Updating deleted state for post %{post_id} (deleted: %{deleted})"
         suspend_user: "Suspending %{username} for %{duration_days} day(s)"
+        discourse_unsuspend_user: "Unsuspending %{username}"
         silence_user: "Silencing %{username} for %{duration_days} day(s)"
+        discourse_unsilence_user: "Unsilencing %{username}"
         unlist_topic: "Unlisting topic %{topic_id} (unlisted: %{unlisted})"
         lock_post: "Locking post %{post_id} (locked: %{locked})"
         delete_topic: "Deleting topic %{topic_id} (deleted: %{deleted})"
@@ -1803,6 +1811,16 @@ en:
           invalid_duration: "Duration must be a positive whole number of days, up to %{max}."
           failed: "Failed to silence user."
         success: "User %{username} has been silenced."
+
+      unsuspend_user:
+        errors:
+          not_allowed: "You are not allowed to unsuspend this user."
+          not_suspended: "This user is not currently suspended."
+
+      unsilence_user:
+        errors:
+          not_allowed: "You are not allowed to unsilence this user."
+          not_silenced: "This user is not currently silenced."
 
       unlist_topic:
         errors:
