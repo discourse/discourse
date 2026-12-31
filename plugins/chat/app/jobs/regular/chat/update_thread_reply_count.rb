@@ -13,7 +13,7 @@ module Jobs
           5.minutes.from_now.to_i,
           Time.zone.now.to_i,
         )
-        thread.set_replies_count_cache(thread.replies.count, update_db: true)
+        thread.set_replies_count_cache(thread.replies.with_deleted_threads.count, update_db: true)
       end
     end
   end

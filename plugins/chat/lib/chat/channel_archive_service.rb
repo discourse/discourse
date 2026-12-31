@@ -85,7 +85,6 @@ module Chat
       @chat_channel_archive = chat_channel_archive
       @chat_channel = chat_channel_archive.chat_channel
       @chat_channel_title = chat_channel.title(chat_channel_archive.archived_by)
-      @archived_messages_ids = []
     end
 
     def execute
@@ -141,7 +140,7 @@ module Chat
               full_batch
                 .group_by { |msg| msg.thread_id ? [:thread, msg.thread_id] : [:message, msg.id] }
                 .values
-                .flatten
+                .flat_map { |group| group.sort_by { |msg| [msg.created_at, msg.id] } }
 
             buffer.clear
 
@@ -199,6 +198,7 @@ module Chat
 
         create_post_from_batch(buffer, batch_thread_ranges) unless buffer.empty?
 
+        delete_hidden_messages
         kick_all_users
         complete_archive
       rescue => err
@@ -212,18 +212,28 @@ module Chat
     # It's used to call the TranscriptService, which will
     # generate the markdown for a given set of messages.
     def create_post_from_batch(chat_messages, batch_thread_ranges)
-      create_post(
-        Chat::TranscriptService.new(
-          chat_channel,
-          chat_channel_archive.archived_by,
-          messages_or_ids: chat_messages,
-          thread_ranges: batch_thread_ranges,
-          opts: {
-            no_link: true,
-            include_reactions: true,
-          },
-        ).generate_markdown,
-      ) { delete_message_batch(chat_messages.map(&:id)) }
+      create_post do
+        lock_batch_messages(chat_messages)
+
+        visible_ids =
+          chat_channel.chat_messages.where(id: chat_messages.map(&:id)).pluck(:id).to_set
+        publishable_messages = chat_messages.select { |message| visible_ids.include?(message.id) }
+        next if publishable_messages.empty?
+
+        raw =
+          Chat::TranscriptService.new(
+            chat_channel,
+            chat_channel_archive.archived_by,
+            messages_or_ids: publishable_messages,
+            thread_ranges: batch_thread_ranges,
+            opts: {
+              no_link: true,
+              include_reactions: true,
+            },
+          ).generate_markdown
+
+        [raw, -> { delete_message_batch(publishable_messages) }]
+      end
     end
 
     # Message batches can be greater than the maximum number of messages
@@ -266,9 +276,14 @@ module Chat
       ranges
     end
 
-    def create_post(raw)
+    def create_post(raw = nil)
       pc = nil
       Post.transaction do
+        if raw.nil? && block_given?
+          raw, on_created = yield
+          return if raw.nil?
+        end
+
         pc =
           PostCreator.new(
             Discourse.system_user,
@@ -287,9 +302,13 @@ module Chat
         pc.create
 
         # so we can also delete chat messages in the same transaction
-        yield if block_given?
+        if on_created
+          on_created.call
+        elsif block_given?
+          yield
+        end
       end
-      pc.enqueue_jobs
+      pc&.enqueue_jobs
     end
 
     def ensure_destination_topic_exists!
@@ -354,16 +373,38 @@ module Chat
       end
     end
 
-    def delete_message_batch(message_ids)
-      Chat::Message.transaction do
-        Chat::Message.where(id: message_ids).update_all(
-          deleted_at: DateTime.now,
-          deleted_by_id: chat_channel_archive.archived_by.id,
-        )
-        Chat::Action::DestroyWatchedThreadNotifications.call(message_ids)
+    def lock_batch_messages(chat_messages)
+      thread_ids = chat_messages.filter_map(&:thread_id).uniq
+      original_ids =
+        thread_ids.empty? ? [] : Chat::Thread.where(id: thread_ids).pluck(:original_message_id)
+      lock_ids = (chat_messages.map(&:id) + original_ids).compact.uniq.sort
+      return if lock_ids.empty?
 
-        @archived_messages_ids = (@archived_messages_ids + message_ids).uniq
-        chat_channel_archive.update!(archived_messages: @archived_messages_ids.length)
+      Chat::Message.with_deleted.where(id: lock_ids).order(:id).lock("FOR UPDATE").pluck(:id)
+    end
+
+    def delete_message_batch(publishable_messages)
+      publishable_ids = publishable_messages.map(&:id)
+      deletable_ids = deletable_message_ids(publishable_messages, publishable_ids)
+
+      deleted_count =
+        if deletable_ids.empty?
+          0
+        else
+          Chat::Message
+            .with_deleted_threads
+            .where(id: deletable_ids, deleted_at: nil)
+            .update_all(
+              deleted_at: Time.zone.now,
+              deleted_by_id: chat_channel_archive.archived_by.id,
+            )
+        end
+      Chat::Action::DestroyWatchedThreadNotifications.call(deletable_ids) if deletable_ids.any?
+
+      if deleted_count > 0
+        chat_channel_archive.update!(
+          archived_messages: chat_channel_archive.archived_messages + deleted_count,
+        )
       end
 
       Rails.logger.info(
@@ -371,8 +412,59 @@ module Chat
       )
     end
 
+    def deletable_message_ids(publishable_messages, publishable_ids)
+      thread_ids = publishable_messages.filter_map(&:thread_id).uniq
+      return publishable_ids if thread_ids.empty?
+
+      threads_by_id = Chat::Thread.where(id: thread_ids).index_by(&:id)
+      original_ids = threads_by_id.values.map(&:original_message_id)
+      threads_with_remaining_replies =
+        chat_channel
+          .chat_messages
+          .where(thread_id: thread_ids)
+          .where.not(id: publishable_ids + original_ids)
+          .distinct
+          .pluck(:thread_id)
+          .to_set
+
+      deferred_original_ids =
+        threads_with_remaining_replies.filter_map do |thread_id|
+          threads_by_id[thread_id]&.original_message_id
+        end
+      completed_original_ids =
+        (thread_ids - threads_with_remaining_replies.to_a).filter_map do |thread_id|
+          threads_by_id[thread_id]&.original_message_id
+        end
+
+      ((publishable_ids + completed_original_ids) - deferred_original_ids).uniq
+    end
+
+    def delete_hidden_messages
+      chat_channel
+        .chat_messages
+        .with_deleted_threads
+        .in_batches(of: ARCHIVED_MESSAGES_PER_POST) do |relation|
+          message_ids = relation.pluck(:id)
+          next if message_ids.empty?
+
+          Chat::Message.transaction do
+            Chat::Message
+              .with_deleted_threads
+              .where(id: message_ids, deleted_at: nil)
+              .update_all(
+                deleted_at: Time.zone.now,
+                deleted_by_id: chat_channel_archive.archived_by.id,
+              )
+            Chat::Action::DestroyWatchedThreadNotifications.call(message_ids)
+          end
+        end
+    end
+
     def complete_archive
       Rails.logger.info("Creating posts completed for #{chat_channel_title} archive.")
+      if chat_channel_archive.total_messages != chat_channel_archive.archived_messages
+        chat_channel_archive.update!(total_messages: chat_channel_archive.archived_messages)
+      end
       chat_channel.archived!(chat_channel_archive.archived_by)
       notify_archiver(:success)
     end

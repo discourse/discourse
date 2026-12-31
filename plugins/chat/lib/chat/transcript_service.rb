@@ -352,9 +352,11 @@ module Chat
     end
 
     def filter_deleted_threads(relation)
-      return relation if @acting_user&.guardian&.can_moderate_chat?(@channel.chatable)
+      if @acting_user&.guardian&.can_moderate_chat?(@channel.chatable)
+        return relation.with_deleted_threads
+      end
 
-      relation.excluding_deleted_threads
+      relation
     end
 
     ##

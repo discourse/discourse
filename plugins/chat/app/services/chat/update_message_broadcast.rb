@@ -37,6 +37,7 @@ module Chat
 
     def fetch_message(params:, channel:)
       Chat::Message
+        .with_deleted_threads
         .includes(thread: :channel, chat_channel: :chatable)
         .where(deleted_at: nil)
         .find_by(id: params.message_id, chat_channel_id: channel.id)

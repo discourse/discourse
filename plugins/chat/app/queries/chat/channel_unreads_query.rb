@@ -67,7 +67,17 @@ module Chat
           LEFT JOIN chat_threads ct ON ct.id = cm.thread_id
           LEFT JOIN user_chat_thread_memberships uctm
                  ON uctm.thread_id = cm.thread_id AND uctm.user_id = :user_id
-          WHERE (
+          WHERE cm.deleted_at IS NULL
+            AND (
+              cm.thread_id IS NULL
+              OR cm.id = ct.original_message_id
+              OR (NOT lc.threading_enabled AND NOT ct.force)
+              OR EXISTS (
+                SELECT 1 FROM chat_messages om
+                WHERE om.id = ct.original_message_id AND om.deleted_at IS NULL
+              )
+            )
+            AND (
             -- Mentions on a message in the channel stream, including replies
             -- that render inline, are read via the channel's marker. Piece
             -- (3) of unread_count below draws the same line.

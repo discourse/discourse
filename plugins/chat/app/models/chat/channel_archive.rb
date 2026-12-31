@@ -12,7 +12,7 @@ module Chat
     self.table_name = "chat_channel_archives"
 
     def complete?
-      archived_messages >= total_messages && chat_channel.chat_messages.count.zero?
+      archived_messages >= total_messages && chat_channel.chat_messages.with_deleted_threads.none?
     end
 
     def failed?

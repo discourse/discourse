@@ -288,6 +288,23 @@ describe Chat::ChannelUnreadsQuery do
           },
         )
       end
+
+      it "excludes thread mentions when the thread original message is deleted" do
+        channel_1.update!(threading_enabled: true)
+        thread.add(current_user)
+        reply = Fabricate(:chat_message, chat_channel: channel_1, thread: thread)
+        create_mention(reply, channel_1)
+        thread_om.trash!
+
+        expect(query.first).to eq(
+          {
+            mention_count: 0,
+            unread_count: 0,
+            watched_threads_unread_count: 0,
+            channel_id: channel_1.id,
+          },
+        )
+      end
     end
 
     context "for unread mentions in a thread the user does not participate in" do

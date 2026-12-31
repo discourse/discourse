@@ -81,14 +81,24 @@ describe Chat::MessageBookmarkable do
 
       before { original_message.trash! }
 
-      it "returns the bookmark for staff" do
+      it "returns and preloads the bookmark for staff" do
         admin = Fabricate(:admin)
         threading_channel.add(admin)
         admin_bookmark = Fabricate(:bookmark, user: admin, bookmarkable: reply)
 
+        results = BookmarkQuery.new(user: admin).list_all
+        found = results.find { |bookmark| bookmark.id == admin_bookmark.id }
+        expect(found).to be_present
+        expect(found.bookmarkable).to eq(reply)
+      end
+
+      it "does not return the bookmark for regular users" do
+        threading_channel.add(user)
+        user_bookmark = Fabricate(:bookmark, user: user, bookmarkable: reply)
+
         expect(
-          registered_bookmarkable.perform_list_query(admin, Guardian.new(admin)).map(&:id),
-        ).to include(admin_bookmark.id)
+          registered_bookmarkable.perform_list_query(user, Guardian.new(user)).map(&:id),
+        ).not_to include(user_bookmark.id)
       end
     end
   end

@@ -229,6 +229,14 @@ RSpec.describe Chat::TrashMessage do
             expect(messages).to be_empty
           end
 
+          it "denies non-moderators from trashing a reply in a trashed thread" do
+            message.chat_channel.update!(threading_enabled: true)
+            thread.original_message.trash!
+
+            non_mod_result = described_class.call(params:, guardian: Guardian.new(message.user))
+            expect(non_mod_result).to fail_a_policy(:invalid_access)
+          end
+
           context "when there are no other messages left in the thread except the original message" do
             it "updates the thread last_message_id to the original message" do
               expect(thread.last_message).to eq(message)

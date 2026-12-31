@@ -297,6 +297,39 @@ describe Chat::Message do
     it "keeps messages that are not in a thread" do
       expect(described_class.excluding_deleted_threads).to include(original_message)
     end
+
+    it "fails closed by default and allows explicit opt out without dropping other filters" do
+      individually_trashed_reply =
+        Fabricate(:chat_message, chat_channel: threading_channel, thread: thread)
+      other_thread_message = Fabricate(:chat_message, chat_channel: threading_channel)
+      individually_trashed_reply.trash!
+      original_message.trash!
+
+      expect(described_class.where(thread_id: thread.id)).to be_empty
+      expect(threading_channel.chat_messages).to contain_exactly(other_thread_message)
+      expect(described_class.where(thread_id: thread.id).with_deleted_threads).to contain_exactly(
+        reply,
+      )
+      expect(described_class.where(thread_id: thread.id).with_deleted).to contain_exactly(
+        original_message,
+        reply,
+        individually_trashed_reply,
+      )
+
+      original_message.recover!
+      expect(described_class.where(thread_id: thread.id)).to contain_exactly(
+        original_message,
+        reply,
+      )
+    end
+
+    it "applies deleted thread exclusion to aliased self joins" do
+      channel_message =
+        Fabricate(:chat_message, chat_channel: threading_channel, in_reply_to: reply)
+      original_message.trash!
+
+      expect(described_class.joins(:in_reply_to).where(id: channel_message.id)).to be_empty
+    end
   end
 
   describe "#cook" do

@@ -5,7 +5,7 @@ module Chat
     def chat_message_export(&block)
       # perform 1 db query per month:
       now = Time.now
-      from = Chat::Message.minimum(:created_at)
+      from = Chat::Message.unscoped.minimum(:created_at)
       while from <= now
         export(from, from + 1.month, &block)
         from = from + 1.month

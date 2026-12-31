@@ -137,6 +137,12 @@ RSpec.describe Chat::Api::ChannelMessagesController do
         expect(response.status).to eq(200)
         expect(response.parsed_body["messages"].first.dig("thread", "id")).to eq(thread.id)
       end
+
+      it "returns 404 when a regular user targets a reply of the trashed thread" do
+        get "/chat/api/channels/#{channel.id}/messages?target_message_id=#{reply.id}"
+
+        expect(response.status).to eq(404)
+      end
     end
 
     context "when user can’t see channel" do

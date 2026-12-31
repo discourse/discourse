@@ -29,7 +29,7 @@ module DiscourseAi
         end
 
         def self.summarizable_messages(channel)
-          channel.chat_messages.excluding_deleted_threads.joins(:user).where.not(message: "")
+          channel.chat_messages.joins(:user).where.not(message: "")
         end
 
         def type

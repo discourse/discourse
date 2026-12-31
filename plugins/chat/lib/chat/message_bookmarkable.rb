@@ -14,6 +14,25 @@ module Chat
       [{ chat_channel: :chatable }]
     end
 
+    def self.perform_custom_preload!(bookmarks, guardian)
+      return if !guardian.is_staff?
+
+      missing_bookmarks = bookmarks.select { |bookmark| bookmark.bookmarkable.nil? }
+      return if missing_bookmarks.empty?
+
+      messages_by_id =
+        Chat::Message
+          .with_deleted_threads
+          .where(id: missing_bookmarks.map(&:bookmarkable_id))
+          .includes(*preload_associations)
+          .index_by(&:id)
+
+      missing_bookmarks.each do |bookmark|
+        message = messages_by_id[bookmark.bookmarkable_id]
+        bookmark.association(:bookmarkable).target = message if message
+      end
+    end
+
     def self.list_query(user, guardian)
       accessible_channel_ids = Chat::ChannelFetcher.all_secured_channel_ids(guardian)
       return if accessible_channel_ids.empty?

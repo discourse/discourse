@@ -116,24 +116,56 @@ module Chat
           end
     scope :created_before, ->(date) { where("chat_messages.created_at < ?", date) }
     scope :uncooked, -> { where("cooked_version <> ? or cooked_version IS NULL", BAKED_VERSION) }
+    class DeletedThreadPredicate < Arel::Nodes::Grouping
+      def fetch_attribute
+        yield Arel::Attributes::Attribute.new(Chat::Message.arel_table, :deleted_thread)
+      end
+    end
+    private_constant :DeletedThreadPredicate
+
     # Replies of an effective thread are only reachable through the thread, so they
     # are hidden once the thread's original message is trashed or purged. Replies in
     # channels with threading disabled stay in the channel timeline and are unaffected.
-    scope :excluding_deleted_threads, -> { where(<<~SQL) }
-              NOT EXISTS (
-                SELECT 1
-                FROM chat_threads
-                INNER JOIN chat_channels ON chat_channels.id = chat_threads.channel_id
-                WHERE chat_threads.id = chat_messages.thread_id
-                  AND (chat_threads.force OR chat_channels.threading_enabled)
-                  AND NOT EXISTS (
-                    SELECT 1
-                    FROM chat_messages original_messages
-                    WHERE original_messages.id = chat_threads.original_message_id
-                      AND original_messages.deleted_at IS NULL
-                  )
-              )
-            SQL
+    scope :excluding_deleted_threads,
+          -> do
+            current_table = respond_to?(:table) ? table : arel_table
+            threads = Chat::Thread.arel_table
+            channels = Chat::Channel.arel_table
+            original_messages = Arel::Table.new(:chat_messages, as: "original_messages")
+
+            live_original_exists =
+              original_messages
+                .project(Arel.sql("1"))
+                .where(
+                  original_messages[:id].eq(threads[:original_message_id]).and(
+                    original_messages[:deleted_at].eq(nil),
+                  ),
+                )
+                .exists
+
+            deleted_thread_exists =
+              threads
+                .project(Arel.sql("1"))
+                .join(channels)
+                .on(channels[:id].eq(threads[:channel_id]))
+                .where(
+                  threads[:id]
+                    .eq(current_table[:thread_id])
+                    .and(threads[:original_message_id].not_eq(current_table[:id]))
+                    .and(threads[:force].eq(true).or(channels[:threading_enabled].eq(true)))
+                    .and(live_original_exists.not),
+                )
+                .exists
+
+            where(
+              DeletedThreadPredicate.new(
+                current_table[:thread_id].eq(nil).or(deleted_thread_exists.not),
+              ),
+            )
+          end
+    default_scope { excluding_deleted_threads }
+    scope :with_deleted_threads, -> { unscope(where: :deleted_thread) }
+    scope :with_deleted, -> { unscope(where: %i[deleted_at deleted_thread]) }
 
     # Messages that render in the channel's main stream
     scope :channel_stream, -> { where(<<~SQL) }

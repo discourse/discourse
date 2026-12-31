@@ -27,6 +27,7 @@ module Chat
              class_name: "Chat::Message"
     has_many :user_chat_thread_memberships
     belongs_to :last_message,
+               -> { with_deleted_threads },
                class_name: "Chat::Message",
                foreign_key: :last_message_id,
                optional: true

@@ -268,6 +268,7 @@ module Chat
       return false if @user.silenced?
       return false if !can_modify_channel_message?(message.chat_channel)
       return false if !is_admin? && !can_preview_chat_channel?(message.chat_channel)
+      return false if !can_see_chat_message_thread?(message)
 
       if message.user_id == current_user.id
         can_delete_own_chats?(chatable)

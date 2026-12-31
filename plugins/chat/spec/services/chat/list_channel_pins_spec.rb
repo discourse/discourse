@@ -88,6 +88,34 @@ RSpec.describe Chat::ListChannelPins do
           expect(result[:membership]).to be_nil
         end
       end
+
+      context "when a pinned reply belongs to a trashed thread" do
+        fab!(:original_message) { Fabricate(:chat_message, chat_channel: channel) }
+        fab!(:thread) do
+          Fabricate(:chat_thread, channel: channel, original_message: original_message)
+        end
+        fab!(:reply) { Fabricate(:chat_message, chat_channel: channel, thread: thread) }
+        fab!(:reply_pin) do
+          Fabricate(:chat_pinned_message, chat_channel: channel, chat_message: reply)
+        end
+
+        before do
+          channel.update!(threading_enabled: true)
+          original_message.trash!
+        end
+
+        it "excludes the pinned reply for regular users" do
+          expect(result[:pins]).to contain_exactly(pin_1, pin_2)
+        end
+
+        it "includes the pinned reply with its message loaded for moderators" do
+          admin = Fabricate(:admin)
+          mod_result = described_class.call(params:, guardian: Guardian.new(admin))
+
+          expect(mod_result[:pins]).to contain_exactly(pin_1, pin_2, reply_pin)
+          expect(mod_result[:pins].find { |pin| pin.id == reply_pin.id }.chat_message).to eq(reply)
+        end
+      end
     end
   end
 end

@@ -516,5 +516,168 @@ describe Chat::ChannelArchiveService do
         expect(topic.posts.count).to eq(6)
       end
     end
+
+    context "with deleted threads and split thread retries" do
+      it "excludes replies of trashed threads while publishing visible messages in the same batch" do
+        channel.update!(threading_enabled: true)
+        visible_message = Fabricate(:chat_message, chat_channel: channel, message: "visible msg")
+        original = Fabricate(:chat_message, chat_channel: channel, message: "trashed starter")
+        thread = Fabricate(:chat_thread, channel:, original_message: original)
+        hidden_reply =
+          Fabricate(:chat_message, chat_channel: channel, thread:, message: "hidden reply")
+        original.trash!
+
+        channel_archive
+        described_class.new(channel_archive).execute
+
+        channel_archive.reload
+        posts_raw = channel_archive.destination_topic.posts.where.not(post_number: 1).pluck(:raw)
+        expect(posts_raw.size).to eq(1)
+        expect(posts_raw.first).to include(visible_message.message)
+        expect(posts_raw.first).not_to include(hidden_reply.message)
+        expect(channel_archive.archived_messages).to eq(1)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
+
+      it "excludes replies of purged thread originals" do
+        channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "purged starter")
+        thread = Fabricate(:chat_thread, channel:, original_message: original)
+        hidden_reply =
+          Fabricate(:chat_message, chat_channel: channel, thread:, message: "purged reply")
+        original.destroy!
+
+        channel_archive
+        Jobs::Chat::ChannelArchive.new.execute(chat_channel_archive_id: channel_archive.id)
+
+        channel_archive.reload
+        expect(channel_archive.destination_topic.posts.count).to eq(1)
+        expect(channel_archive.archived_messages).to eq(0)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+        expect(Chat::Message.with_deleted.find(hidden_reply.id)).to be_trashed
+      end
+
+      it "archives inline replies in a threading disabled channel but excludes forced deleted threads" do
+        channel.update!(threading_enabled: false)
+        inline_original = Fabricate(:chat_message, chat_channel: channel)
+        inline_thread = Fabricate(:chat_thread, channel:, original_message: inline_original)
+        inline_reply =
+          Fabricate(
+            :chat_message,
+            chat_channel: channel,
+            thread: inline_thread,
+            message: "inline reply visible",
+          )
+        inline_original.trash!
+
+        forced_original = Fabricate(:chat_message, chat_channel: channel)
+        forced_thread =
+          Fabricate(:chat_thread, channel:, original_message: forced_original, force: true)
+        forced_reply =
+          Fabricate(
+            :chat_message,
+            chat_channel: channel,
+            thread: forced_thread,
+            message: "forced reply hidden",
+          )
+        forced_original.trash!
+
+        channel_archive
+        described_class.new(channel_archive).execute
+
+        channel_archive.reload
+        posts_raw = channel_archive.destination_topic.posts.where.not(post_number: 1).pluck(:raw)
+        expect(posts_raw.join("\n")).to include(inline_reply.message)
+        expect(posts_raw.join("\n")).not_to include(forced_reply.message)
+        expect(channel_archive.archived_messages).to eq(1)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
+
+      it "preserves visible replies across a split thread failure and retry without double counting" do
+        channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "split starter")
+        thread =
+          Fabricate(:chat_thread, channel:, title: "split thread", original_message: original)
+        replies =
+          8.times.map do |i|
+            Fabricate(:chat_message, chat_channel: channel, thread:, message: "split reply #{i}")
+          end
+        thread.update!(replies_count: replies.size)
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        call_count = 0
+        original_create_post = service.method(:create_post)
+        service.define_singleton_method(:create_post) do |*args, &block|
+          call_count += 1
+          raise FakeArchiveError.new("failed mid thread") if call_count == 3
+          original_create_post.call(*args, &block)
+        end
+
+        Discourse.expects(:warn_exception).once
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) do
+          expect { service.execute }.to raise_error(FakeArchiveError)
+        end
+
+        expect(original.reload).not_to be_trashed
+        expect(channel_archive.reload.complete?).to eq(false)
+        expect(channel_archive.archived_messages).to eq(4)
+
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) do
+          described_class.new(channel_archive).execute
+        end
+
+        channel_archive.reload
+        combined_raw =
+          channel_archive.destination_topic.posts.where.not(post_number: 1).pluck(:raw).join("\n")
+        expect(combined_raw).to include(original.message)
+        replies.each { |reply| expect(combined_raw).to include(reply.message) }
+        expect(channel_archive.archived_messages).to eq(9)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
+
+      it "stops publishing remaining split thread replies if moderation trashes the original mid archive" do
+        channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "moderated starter")
+        thread = Fabricate(:chat_thread, channel:, original_message: original)
+        replies =
+          8.times.map do |i|
+            Fabricate(
+              :chat_message,
+              chat_channel: channel,
+              thread:,
+              message: "moderated reply #{i}",
+            )
+          end
+        thread.update!(replies_count: replies.size)
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        actor = user
+        call_count = 0
+        original_create_post = service.method(:create_post)
+        service.define_singleton_method(:create_post) do |*args, &block|
+          call_count += 1
+          original.trash!(actor) if call_count == 3
+          original_create_post.call(*args, &block)
+        end
+
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) { service.execute }
+
+        channel_archive.reload
+        archive_posts = channel_archive.destination_topic.posts.where.not(post_number: 1)
+        expect(archive_posts.count).to eq(1)
+        expect(archive_posts.first.raw).to include("moderated reply 0", "moderated reply 3")
+        expect(archive_posts.first.raw).not_to include("moderated reply 4", "moderated reply 7")
+        expect(channel_archive.archived_messages).to eq(4)
+        expect(channel_archive.total_messages).to eq(4)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
+    end
   end
 end

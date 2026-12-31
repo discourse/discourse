@@ -119,4 +119,16 @@ describe Jobs::Chat::ChannelDelete do
     other_channel = Fabricate(:chat_channel)
     expect { described_class.new.execute(chat_channel_id: other_channel.id) }.not_to raise_error
   end
+
+  it "deletes replies of already trashed threads" do
+    chat_channel.update!(threading_enabled: true)
+    original = Fabricate(:chat_message, chat_channel: chat_channel)
+    thread = Fabricate(:chat_thread, channel: chat_channel, original_message: original)
+    reply = Fabricate(:chat_message, chat_channel: chat_channel, thread: thread)
+    original.trash!
+
+    described_class.new.execute(chat_channel_id: chat_channel.id)
+
+    expect(Chat::Message.with_deleted.find(reply.id)).to be_trashed
+  end
 end

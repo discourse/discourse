@@ -103,6 +103,10 @@ module Chat
             AND cm.id > COALESCE(lm.last_read_message_id, 0)
             AND lm.threading_enabled
             AND NOT lm.channel_muted
+            AND EXISTS (
+              SELECT 1 FROM chat_messages om
+              WHERE om.id = lm.original_message_id AND om.deleted_at IS NULL
+            )
           GROUP BY lm.thread_id
         )
         SELECT
