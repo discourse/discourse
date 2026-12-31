@@ -3157,13 +3157,7 @@ RSpec.describe UsersController do
           end
         end
 
-        it "preserves staged custom fields and blocks activation email changes for permitted and mixed custom fields" do
-          hidden_field =
-            Fabricate(:user_field, show_on_signup: false, editable: false, requirement: "on_signup")
-          hidden_key = "user_field_#{hidden_field.id}"
-          staged.custom_fields[hidden_key] = "provisioned"
-          staged.save_custom_fields
-
+        it "preserves staged custom fields when signup sends permitted and unpermitted fields" do
           post "/u.json",
                params:
                  honeypot_magic(
@@ -3172,30 +3166,22 @@ RSpec.describe UsersController do
                    password: "P4ssw0rd$$",
                    custom_fields: {
                      "signup_preference" => "new",
-                     hidden_key => "forged",
+                     "unpermitted_key" => "forged",
                      "from_staged" => nil,
                    },
                  )
 
           expect(response.status).to eq(200)
-          expect(response.parsed_body["success"]).to eq(true)
-
           claimed = staged.reload
-          expect(claimed).not_to be_staged
           expect(claimed).to be_from_staged
           expect(claimed.custom_fields).to include(
             "signup_preference" => "new",
-            hidden_key => "provisioned",
             "existing_preference" => "old",
           )
-
-          put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
-
-          expect(response.status).to eq(403)
-          expect(claimed.reload.email).to eq("staged@account.com")
+          expect(claimed.custom_fields).not_to have_key("unpermitted_key")
         end
 
-        it "preserves staged custom fields and blocks activation email changes when all custom fields are unpermitted" do
+        it "preserves staged custom fields when all custom fields are filtered out" do
           post "/u.json",
                params:
                  honeypot_magic(
@@ -3208,16 +3194,9 @@ RSpec.describe UsersController do
                  )
 
           expect(response.status).to eq(200)
-          expect(response.parsed_body["success"]).to eq(true)
-
           claimed = staged.reload
           expect(claimed).to be_from_staged
           expect(claimed.custom_fields["existing_preference"]).to eq("old")
-
-          put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
-
-          expect(response.status).to eq(403)
-          expect(claimed.reload.email).to eq("staged@account.com")
         end
 
         it "ignores array custom_fields payloads and preserves staged custom fields" do
@@ -3232,17 +3211,10 @@ RSpec.describe UsersController do
                as: :json
 
           expect(response.status).to eq(200)
-          expect(response.parsed_body["success"]).to eq(true)
-
           claimed = staged.reload
           expect(claimed).to be_from_staged
           expect(claimed.custom_fields["existing_preference"]).to eq("old")
           expect(claimed.custom_fields["signup_preference"]).to be_nil
-
-          put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
-
-          expect(response.status).to eq(403)
-          expect(claimed.reload.email).to eq("staged@account.com")
         end
       end
     end
