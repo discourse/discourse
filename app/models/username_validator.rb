@@ -16,6 +16,8 @@ class UsernameValidator
   end
 
   def self.clashing_with_existing_route?(username)
+    return false if oversized_raw_length?(username)
+
     normalized_username = User.normalize_username(username)
     http_verbs = %w[GET POST PUT DELETE PATCH]
     allowed_actions = %w[show update destroy]
