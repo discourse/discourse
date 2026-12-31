@@ -22,7 +22,7 @@ module Service
       end
 
       def result_key
-        @result_key ||= "result.#{type}.#{name}"
+        "result.#{type}.#{name}"
       end
 
       def instance = @instance.value
