@@ -277,6 +277,7 @@ task "db:migrate" => %w[
           Discourse.cache.reconnect
           Logster.store.redis.reconnect
           Sidekiq.redis_pool.reload(&:close)
+          Rake::Task["db:abort_if_pending_migrations"].clear
           MultisiteTestHelpers.with_multisite_test_connection { execute_db_migration }
         end
     end
