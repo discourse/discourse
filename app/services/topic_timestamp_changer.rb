@@ -32,8 +32,16 @@ class TopicTimestampChanger
 
       @topic.reset_bumped_at
       update_topic(last_posted_at)
+      timestamp_changed = @topic.saved_change_to_updated_at?
 
       yield(@topic) if block_given?
+
+      # Publication can lock topic_users during the block. Take user_stats locks
+      # last, and only for dates outside the live checkpoint window.
+      if timestamp_changed && !@topic.private_message? &&
+           @timestamp < UserStat::UNREAD_CHECKPOINT_LOOKBACK.ago
+        invalidate_unread_checkpoints
+      end
     end
 
     # Burst the cache for stats
@@ -52,5 +60,22 @@ class TopicTimestampChanger
 
   def update_post(post, timestamp)
     post.update(created_at: timestamp, updated_at: timestamp)
+  end
+
+  def invalidate_unread_checkpoints
+    affected_users =
+      TopicUser
+        .joins("INNER JOIN topics ON topics.id = topic_users.topic_id")
+        .where(topic_id: @topic.id)
+        .where("topic_users.notification_level >= ?", TopicUser.notification_levels[:tracking])
+        .select("topic_users.user_id")
+        .where(<<~SQL)
+          topic_users.last_read_post_number < GREATEST(
+            topics.highest_post_number,
+            topics.highest_staff_post_number
+          )
+        SQL
+
+    UserStat.invalidate_unread_checkpoint!(affected_users)
   end
 end

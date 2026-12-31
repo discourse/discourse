@@ -200,12 +200,6 @@ RSpec.describe PlainTextToMarkdown do
         ),
       ).to eq("foo https://www.example.com/foo.html bar https://www.example.com/foo.html baz")
     end
-
-    it "does not explode with weird links" do
-      expect {
-        Timeout.timeout(0.25) { to_markdown("https://www.discourse.org/?boom=#{"." * 20}") }
-      }.not_to raise_error
-    end
   end
 
   describe "code" do

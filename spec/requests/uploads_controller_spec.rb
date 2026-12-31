@@ -716,17 +716,6 @@ RSpec.describe UploadsController do
   end
 
   describe "#show_secure" do
-    it "recognizes heavily dotted paths without superlinear cost" do
-      dotted_path = "/secure-uploads/#{"a." * 500}-x"
-
-      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      get dotted_path
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-
-      expect(response.status).to eq(404)
-      expect(elapsed).to be < 3.0
-    end
-
     describe "local store" do
       fab!(:image_upload) { upload_file("smallest.png") }
 

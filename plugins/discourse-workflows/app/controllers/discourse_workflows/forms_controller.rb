@@ -129,7 +129,8 @@ module DiscourseWorkflows
     end
 
     def check_form_submit_rate_limit
-      type = "workflow_form_submit:#{params[:uuid] || params[:token]}"
+      identifier = request.path_parameters[:uuid] || request.path_parameters[:token]
+      type = "workflow_form_submit:#{identifier}"
 
       if current_user
         RateLimiter.new(current_user, type, 5, 60).performed!

@@ -81,5 +81,32 @@ RSpec.describe RemoteImage do
 
       expect(described_class.size_and_animated(url)).to eq([nil, nil])
     end
+
+    it "does not probe an unapproved port on an exempt host" do
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("storage.internal.test")
+      direct_url = "http://storage.internal.test:9200/hotlinked.png"
+      stub_request(:get, direct_url).to_return(
+        status: 200,
+        body: file_from_fixtures("logo.jpg").read,
+      )
+
+      expect(described_class.size_and_animated(direct_url)).to eq([nil, nil])
+      expect(WebMock).not_to have_requested(:get, direct_url)
+    end
+
+    it "does not follow a redirect to an unapproved port on an exempt host" do
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("::1")
+      redirect_url = "https://example.com/redirect.png"
+      ipv6_target = "http://[::1]:9200/internal.png"
+      stub_request(:get, redirect_url).to_return(status: 302, headers: { location: ipv6_target })
+      stub_request(:get, ipv6_target).to_return(
+        status: 200,
+        body: file_from_fixtures("logo.jpg").read,
+      )
+
+      expect(described_class.size_and_animated(redirect_url)).to eq([nil, nil])
+      expect(WebMock).to have_requested(:get, redirect_url).once
+      expect(WebMock).not_to have_requested(:get, ipv6_target)
+    end
   end
 end

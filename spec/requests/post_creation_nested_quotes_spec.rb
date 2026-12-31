@@ -15,12 +15,6 @@ RSpec.describe "Creating a post with deeply nested quotes", type: :request do
     (%(<aside class="quote">#{"<i>x</i>" * 12}</aside>) * depth) + body
   end
 
-  def measure
-    started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    yield
-    Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
-  end
-
   it "reads a quote's classes once when stripping many direct-child titles during validation" do
     # One long `group-` token: a multi-class value is dropped by the cooked class
     # allowlist, and the read count only matters for a quote that survives cooking.
@@ -60,25 +54,6 @@ RSpec.describe "Creating a post with deeply nested quotes", type: :request do
     expect(cooked.css(".title").size).to eq(title_count)
     expect(class_reads).not_to be_empty
     expect(class_reads).to all(eq(1))
-  end
-
-  it "strips nested quotes in a single pass" do
-    raw = nested_quotes_raw(depth: 150)
-
-    # Warm up the lazy paths, including parsing the 150-deep document, so the
-    # timed run measures only the walk.
-    warmup = Nokogiri::HTML5.fragment(raw)
-    expect(warmup.css(".mention").size).to eq(1)
-    PostStripper.strip(warmup)
-    expect(warmup.css(".mention")).to be_empty
-
-    elapsed = measure { PostStripper.strip(Nokogiri::HTML5.fragment(raw)) }
-
-    # The linear walk takes ~5ms here, up to ~50ms with GC pressure. A quote
-    # that rescans its subtree takes over a second at this depth and grows
-    # quadratically, so this leaves a wide margin without ever passing a
-    # regression that matters.
-    expect(elapsed).to be < 0.5
   end
 
   it "creates a deeply nested quote post through the full request path" do

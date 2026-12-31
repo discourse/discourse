@@ -4114,11 +4114,125 @@ RSpec.describe Topic do
     end
   end
 
+  describe ".next_post_number" do
+    it "advances updated_at without bumping on direct replies and preserves small actions" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      reader = Fabricate(:user)
+      moderator = Fabricate(:moderator)
+      topic = Fabricate(:post).topic
+      topic.update_columns(updated_at: 2.years.ago, bumped_at: 2.years.ago)
+      [reader, moderator].each do |user|
+        Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+        UserStat.refresh_unread_checkpoint(user.id)
+      end
+
+      expect {
+        topic.posts.create!(
+          user: moderator,
+          raw: "A small action",
+          post_type: Post.types[:small_action],
+        )
+      }.not_to change { topic.reload.updated_at }
+
+      expect {
+        topic.posts.create!(
+          user: moderator,
+          raw: "A whispered reply",
+          post_type: Post.types[:whisper],
+        )
+      }.not_to change { topic.reload.bumped_at }
+      expect(TopicQuery.new(moderator).list_unread.topics).to eq([topic])
+      expect(TopicQuery.new(reader).list_unread.topics).to be_empty
+
+      topic.update_columns(updated_at: 2.years.ago)
+      expect { topic.posts.create!(user: moderator, raw: "A public reply") }.not_to change {
+        topic.reload.bumped_at
+      }
+      expect(TopicQuery.new(reader).list_unread.topics).to eq([topic])
+    end
+  end
+
   describe ".reset_highest" do
     fab!(:topic)
     fab!(:first_post) { Fabricate(:post, topic:, post_number: 1) }
     fab!(:second_post) { Fabricate(:post, topic:, post_number: 2) }
     fab!(:third_post) { Fabricate(:post, topic:, post_number: 3) }
+
+    it "makes a restored reply discoverable past the unread checkpoint without bumping the topic" do
+      reader = Fabricate(:user)
+      third_post.update!(deleted_at: 2.years.ago)
+      Topic.reset_highest(topic.id)
+      topic.update_columns(updated_at: 2.years.ago, bumped_at: 2.years.ago)
+      Fabricate(:topic_user_tracking, user: reader, topic:, last_read_post_number: 2)
+      UserStat.refresh_unread_checkpoint(reader.id)
+
+      third_post.update!(deleted_at: nil)
+      expect { Topic.reset_highest(topic.id) }.not_to change { topic.reload.bumped_at }
+
+      expect(TopicQuery.new(reader).list_unread.topics).to eq([topic])
+    end
+
+    it "keeps whisperer read positions on trailing whispers without marking new whispers read" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      admin = Fabricate(:admin)
+      moderator = Fabricate(:moderator)
+      third_post.update!(post_type: Post.types[:whisper])
+      Fabricate(:post, topic:, post_number: 4, post_type: Post.types[:whisper])
+      Topic.reset_highest(topic.id)
+      topic.update_columns(updated_at: 2.years.ago, bumped_at: 2.years.ago)
+
+      read_all = Fabricate(:topic_user_tracking, user: admin, topic:, last_read_post_number: 4)
+      read_first_whisper =
+        Fabricate(:topic_user_tracking, user: moderator, topic:, last_read_post_number: 3)
+      UserStat.refresh_unread_checkpoint(admin.id)
+      UserStat.refresh_unread_checkpoint(moderator.id)
+
+      expect(Topic.reset_highest(topic.id)).to eq(2)
+
+      expect(read_all.reload.last_read_post_number).to eq(4)
+      expect(read_first_whisper.reload.last_read_post_number).to eq(3)
+      expect(TopicQuery.new(admin).list_unread.topics).to be_empty
+      expect(TopicQuery.new(moderator).list_unread.topics).to eq([topic])
+    end
+
+    it "clamps non-whisperers to public highest and whisperers to staff highest on delete" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      moderator = Fabricate(:moderator)
+      reader = Fabricate(:user)
+      third_post.update!(post_type: Post.types[:whisper])
+      fourth_post = Fabricate(:post, topic:, post_number: 4)
+      Topic.reset_highest(topic.id)
+
+      staff_state =
+        Fabricate(:topic_user_tracking, user: moderator, topic:, last_read_post_number: 4)
+      reader_state = Fabricate(:topic_user_tracking, user: reader, topic:, last_read_post_number: 4)
+
+      fourth_post.update!(deleted_at: 1.minute.ago)
+      expect(Topic.reset_highest(topic.id)).to eq(2)
+
+      expect(staff_state.reload.last_read_post_number).to eq(3)
+      expect(reader_state.reload.last_read_post_number).to eq(2)
+    end
+
+    it "keeps clamped trailing whispers discoverable when whisper access is restored" do
+      whisper_group = Fabricate(:group)
+      SiteSetting.whispers_allowed_groups = whisper_group.id.to_s
+      reader = Fabricate(:user)
+      whisper_group.add(reader)
+      third_post.update!(post_type: Post.types[:whisper])
+      Topic.reset_highest(topic.id)
+      topic.update_columns(updated_at: 2.years.ago, bumped_at: 2.years.ago)
+
+      state = Fabricate(:topic_user_tracking, user: reader, topic:, last_read_post_number: 3)
+      UserStat.refresh_unread_checkpoint(reader.id)
+
+      whisper_group.remove(reader)
+      expect { Topic.reset_highest(topic.id) }.not_to change { topic.reload.bumped_at }
+      expect(state.reload.last_read_post_number).to eq(2)
+
+      whisper_group.add(reader)
+      expect(TopicQuery.new(User.find(reader.id)).list_unread.topics).to eq([topic])
+    end
 
     it "returns the highest post number" do
       expect(Topic.reset_highest(topic.id)).to eq(3)

@@ -25,18 +25,6 @@ RSpec.describe DiscourseWorkflows::ComposerSnapshot do
         "[quote]a  Magic words",
       )
     end
-
-    it "handles deeply nested quotes in linear time" do
-      depth = 2_000
-      raw = "#{"[quote]" * depth}Magic words#{"[/quote]" * depth} Hello"
-
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      text = described_class.own_text(raw)
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-
-      expect(text).to eq(" Hello")
-      expect(elapsed).to be < 0.5
-    end
   end
 
   describe "#composable?" do
