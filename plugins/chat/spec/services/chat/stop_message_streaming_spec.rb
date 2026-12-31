@@ -164,6 +164,26 @@ RSpec.describe Chat::StopMessageStreaming do
 
         it { is_expected.to run_successfully }
       end
+
+      context "when current user is a moderator stopping a reply to their own prompt" do
+        fab!(:current_user, :moderator)
+        fab!(:prompt) do
+          Fabricate(:chat_message, chat_channel: channel_with_threads, thread:, user: current_user)
+        end
+        fab!(:bot_reply) do
+          Fabricate(
+            :chat_message,
+            chat_channel: channel_with_threads,
+            thread:,
+            in_reply_to: prompt,
+            streaming: true,
+          )
+        end
+
+        before { params[:message_id] = bot_reply.id }
+
+        it { is_expected.to run_successfully }
+      end
     end
   end
 end

@@ -153,6 +153,30 @@ RSpec.describe Chat::TrashMessages do
           )
         end
 
+        it "does not publish the thread preview when a regular author bulk trashes the thread original" do
+          chat_channel.update!(threading_enabled: true)
+          author = Fabricate(:user)
+          original = Fabricate(:chat_message, chat_channel:, user: author)
+          thread = Fabricate(:chat_thread, channel: chat_channel, original_message: original)
+          own_reply = Fabricate(:chat_message, chat_channel:, thread:, user: author)
+          Fabricate(:chat_message, chat_channel:, thread:, message: "secret reply")
+
+          messages =
+            MessageBus.track_publish("/chat/#{chat_channel.id}") do
+              described_class.call(
+                params: {
+                  channel_id: chat_channel.id,
+                  message_ids: [original.id, own_reply.id],
+                },
+                guardian: Guardian.new(author),
+              )
+            end
+
+          expect(messages.map { |m| m.data["type"] }).not_to include(
+            "update_thread_original_message",
+          )
+        end
+
         it "updates the tracking to the last non-deleted channel message for users whose last_read_message_id was the trashed message" do
           other_message = Fabricate(:chat_message, chat_channel: chat_channel)
           membership_1 =

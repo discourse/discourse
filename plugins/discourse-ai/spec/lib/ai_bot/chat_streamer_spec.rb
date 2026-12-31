@@ -239,4 +239,37 @@ RSpec.describe DiscourseAi::AiBot::ChatStreamer do
     expect(reloaded.streaming).to eq(false)
     expect(reloaded.message).to eq("Hello world")
   end
+
+  it "removes a non-staff bot tool status when the thread original is trashed before completion" do
+    non_staff_bot =
+      User.create!(
+        id: -102,
+        username: "non_staff_bot_2",
+        email: "non_staff_bot_2@example.invalid",
+        trust_level: TrustLevel[4],
+        active: true,
+        approved: true,
+      )
+    member = Fabricate(:user)
+    bot_dm_channel = Fabricate(:direct_message_channel, users: [member, non_staff_bot])
+    prompt = Fabricate(:chat_message, chat_channel: bot_dm_channel, user: member, message: "Hi")
+
+    streamer =
+      described_class.new(
+        message: prompt,
+        channel: bot_dm_channel,
+        guardian: non_staff_bot.guardian,
+        thread_id: nil,
+        in_reply_to_id: prompt.id,
+        force_thread: true,
+        cancel_manager:,
+      )
+
+    streamer.tool_started("Search")
+    status_id = streamer.reply.id
+    prompt.trash!(member)
+
+    expect(streamer.done).to be_nil
+    expect(Chat::Message.with_deleted.find(status_id).trashed?).to eq(true)
+  end
 end
