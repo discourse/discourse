@@ -34,9 +34,10 @@ class RateLimiter
     private
 
     def by_type_description
-      return if @type.blank?
+      type_str = @type.to_s
+      return if !type_str.ascii_only? || type_str.blank?
 
-      type_key = @type.to_s.tr("-", "_")
+      type_key = type_str.tr("-", "_")
       return if !known_type?(type_key)
 
       I18n.t("rate_limiter.by_type.#{type_key}", time_left: time_left, default: "").presence

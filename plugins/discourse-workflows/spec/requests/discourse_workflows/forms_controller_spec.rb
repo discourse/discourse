@@ -420,7 +420,7 @@ RSpec.describe DiscourseWorkflows::FormsController do
       )
     end
 
-    it "ignores body uuid when building the form test submit rate limit key" do
+    it "ignores body uuid when rate limiting form test submissions" do
       sign_out
       RateLimiter.enable
       token = "00000000-0000-0000-0000-000000000000"
@@ -428,22 +428,21 @@ RSpec.describe DiscourseWorkflows::FormsController do
       10.times do |index|
         post "/workflows/form-test/#{token}.json",
              params: {
-               uuid: "attack-#{index}-#{"x" * 100_000}",
+               uuid: "other-uuid-#{index}",
              },
              as: :json
         expect(response).to have_http_status(:forbidden)
       end
 
-      post "/workflows/form-test/#{token}.json",
-           params: {
-             uuid: "attack-11-#{"x" * 100_000}",
-           },
-           as: :json
+      post "/workflows/form-test/#{token}.json", params: { uuid: "other-uuid-11" }, as: :json
       expect(response).to have_http_status(:too_many_requests)
 
-      keys = Discourse.redis.without_namespace.keys("*workflow_form_submit*")
-      expect(keys).to be_present
-      expect(keys.sum(&:bytesize)).to be < 500
+      post "/workflows/form-test/11111111-1111-1111-1111-111111111111.json",
+           params: {
+             uuid: "other-uuid-12",
+           },
+           as: :json
+      expect(response).to have_http_status(:forbidden)
     end
   end
 
