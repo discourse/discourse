@@ -36,32 +36,59 @@ module DiscourseMcp
           actor: SchemaDefinition::OBJECT,
         )
 
+      PERMISSIONS = {
+        "suspend" => :can_suspend?,
+        "unsuspend" => :can_unsuspend?,
+        "silence" => :can_silence_user?,
+        "unsilence" => :can_unsilence_user?,
+      }.freeze
+
       module_function
 
       def call(arguments, request_context, operation)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          execute!(
+            arguments,
+            guardian: request_context.guardian,
+            operation: operation,
+            require_confirmation: true,
+          ),
+        )
+      end
+
+      def check!(arguments, guardian:, operation:, require_confirmation: false)
         guardian.ensure_is_staff!
-        user = User.find_by_username(arguments.fetch("username"))
+        username = arguments["username"]
+        user = username.is_a?(String) ? User.find_by_username(username) : nil
         raise ToolError, I18n.t("mcp.errors.moderation_user_not_found") unless user
-        permission = {
-          "suspend" => :can_suspend?,
-          "unsuspend" => :can_unsuspend?,
-          "silence" => :can_silence_user?,
-          "unsilence" => :can_unsilence_user?,
-        }.fetch(operation)
-        unless arguments["confirm"] == true
+        permission = PERMISSIONS.fetch(operation)
+        if require_confirmation && arguments["confirm"] != true
           raise ToolError, I18n.t("mcp.errors.moderation_confirmation_required")
         end
+        raise Discourse::InvalidAccess unless guardian.public_send(permission, user)
+        user
+      end
 
-        user.with_lock do
+      def execute!(
+        arguments,
+        guardian:,
+        operation:,
+        require_confirmation: false,
+        reviewable_id: nil
+      )
+        user = check!(arguments, guardian:, operation:, require_confirmation:)
+        permission = PERMISSIONS.fetch(operation)
+
+        user.with_lock(requires_new: true) do
           raise Discourse::InvalidAccess unless guardian.public_send(permission, user)
           before = state(user)
           if %w[suspend silence].include?(operation)
             apply_restriction(user, guardian, arguments, operation)
           elsif operation == "unsuspend"
-            UserSuspender.unsuspend(user, by_user: guardian.user)
-          elsif user.silenced_till.present?
-            UserSilencer.unsilence(user, guardian.user)
+            UserSuspender.unsuspend(user, by_user: guardian.user, reviewable_id:) if user.suspended?
+          elsif user.silenced?
+            unsilence_opts = reviewable_id ? { reviewable_id: } : {}
+            UserSilencer.unsilence(user, guardian.user, unsilence_opts)
           end
           user.reload
           verified =
@@ -75,7 +102,7 @@ module DiscourseMcp
           raise ToolError, I18n.t("mcp.errors.moderation_operation_failed") unless verified
 
           after = state(user)
-          ToolHelpers.text_and_structured(
+          {
             operation: operation,
             changed: before != after,
             user: after,
@@ -83,8 +110,12 @@ module DiscourseMcp
               id: guardian.user.id,
               username: guardian.user.username,
             },
-          )
+          }
         end
+      rescue ActiveRecord::RecordInvalid => e
+        raise ToolError,
+              e.record.errors.full_messages.to_sentence.presence ||
+                I18n.t("mcp.errors.moderation_operation_failed")
       end
 
       def state(user)
@@ -154,6 +185,14 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         UserModerationSupport.call(arguments, request_context, "unsuspend")
       end
+
+      def self.check!(arguments, guardian:)
+        UserModerationSupport.check!(arguments, guardian:, operation: "unsuspend")
+      end
+
+      def self.unsuspend!(arguments, guardian:, reviewable_id: nil)
+        UserModerationSupport.execute!(arguments, guardian:, operation: "unsuspend", reviewable_id:)
+      end
     end
 
     class SilenceUser
@@ -173,6 +212,14 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         UserModerationSupport.call(arguments, request_context, "unsilence")
+      end
+
+      def self.check!(arguments, guardian:)
+        UserModerationSupport.check!(arguments, guardian:, operation: "unsilence")
+      end
+
+      def self.unsilence!(arguments, guardian:, reviewable_id: nil)
+        UserModerationSupport.execute!(arguments, guardian:, operation: "unsilence", reviewable_id:)
       end
     end
   end
