@@ -62,9 +62,14 @@ def ci_minify?
   ENV["DISCOURSE_CI_MINIFY"] == "1"
 end
 
+def skip_test_assets?
+  ENV["DISCOURSE_CI_SKIP_TEST_ASSETS"] == "1"
+end
+
 def build_info
   info = { "ember_env" => resolved_ember_env, "core_tree_hash" => core_tree_hash }
   info["ci_minify"] = true if ci_minify?
+  info["skip_test_assets"] = true if skip_test_assets?
   info
 end
 
@@ -138,7 +143,7 @@ build_env = { "CI" => "1", "SKIP_DB_AND_REDIS" => "1" }
 
 core_build_reusable =
   existing_core_build_usable? ||
-    (!ci_minify? && download_prebuild_assets! && existing_core_build_usable?)
+    (!ci_minify? && !skip_test_assets? && download_prebuild_assets! && existing_core_build_usable?)
 
 if core_build_reusable
   log "Reusing existing core ember build. All done."
