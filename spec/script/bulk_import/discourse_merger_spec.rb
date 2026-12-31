@@ -195,7 +195,7 @@ if merger_dependencies_available
       end
 
       def remap(target_type, target_id = "1")
-        merger.send(
+        merger.__send__(
           :remap_upload_reference_target,
           { "target_type" => target_type, "target_id" => target_id },
         )

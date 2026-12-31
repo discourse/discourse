@@ -701,7 +701,7 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
       initial_open_transactions = ActiveRecord::Base.connection.open_transactions
       observed_open_transactions = nil
 
-      facade.send(:with_lock_timeout) do
+      facade.__send__(:with_lock_timeout) do
         observed_open_transactions = ActiveRecord::Base.connection.open_transactions
       end
 

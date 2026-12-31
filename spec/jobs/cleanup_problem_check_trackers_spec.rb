@@ -10,7 +10,7 @@ RSpec.describe Jobs::CleanupProblemCheckTrackers do
 
     stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::MultiTargetCheck], &example)
 
-    ProblemCheck.send(:remove_const, "MultiTargetCheck")
+    ProblemCheck.__send__(:remove_const, "MultiTargetCheck")
   end
 
   context "when a tracker has an outdated target" do

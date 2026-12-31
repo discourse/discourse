@@ -1650,14 +1650,14 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Anthropic do
     )
 
     # Test that should_apply_prompt_caching? returns true when tool results are present
-    expect(test_endpoint.send(:should_apply_prompt_caching?, mock_prompt)).to be(true)
+    expect(test_endpoint.__send__(:should_apply_prompt_caching?, mock_prompt)).to be(true)
 
     # Test that it returns false when no tool results
     mock_prompt_no_tools = instance_double(DiscourseAi::Completions::Prompt)
     allow(mock_prompt_no_tools).to receive(:messages).and_return(
       [{ role: "user", content: "hello" }],
     )
-    expect(test_endpoint.send(:should_apply_prompt_caching?, mock_prompt_no_tools)).to be(false)
+    expect(test_endpoint.__send__(:should_apply_prompt_caching?, mock_prompt_no_tools)).to be(false)
   end
 
   it "can send through thinking tokens via a completion prompt" do

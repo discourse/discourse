@@ -1138,7 +1138,7 @@ class Search
           raise Discourse::InvalidAccess.new("invalid type filter")
         end
         # calling protected methods
-        send("#{@results.type_filter}_search")
+        __send__("#{@results.type_filter}_search")
       else
         if @term.present? && !@search_context
           user_search
@@ -1582,7 +1582,7 @@ class Search
     return @term if @term.blank?
 
     @unaccented_term_cache ||= {}
-    @unaccented_term_cache[@term] ||= Search.send(:normalize_tsquery_term!, @term)
+    @unaccented_term_cache[@term] ||= Search.__send__(:normalize_tsquery_term!, @term)
   end
 
   def categories_ignored(posts)
@@ -1838,7 +1838,7 @@ class Search
       "#{ts_config || default_ts_config} #{@term} #{weight_filter} #{prefix_match}"
     ] ||= begin
       sql =
-        Search.send(
+        Search.__send__(
           :build_validated_tsquery,
           unaccented_term.to_s,
           ts_config: ts_config,

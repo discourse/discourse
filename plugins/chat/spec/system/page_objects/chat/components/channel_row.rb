@@ -19,7 +19,7 @@ module PageObjects
         def exists?(**args)
           selector = build_selector(**args)
           selector_method = args[:does_not_exist] ? :has_no_selector? : :has_selector?
-          page.send(selector_method, selector)
+          page.public_send(selector_method, selector)
         end
 
         def leave

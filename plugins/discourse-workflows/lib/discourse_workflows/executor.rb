@@ -132,7 +132,7 @@ module DiscourseWorkflows
     def run
       return execution if @store.find_job_execution
 
-      execute_flow(:start_execution!) do
+      execute_flow do
         next prepare_step_flow! if step_mode?
 
         trigger_node = @snapshot.find_node(@trigger_node_id)
@@ -143,7 +143,7 @@ module DiscourseWorkflows
     end
 
     def resume_from(execution, response_items)
-      execute_flow(:resume_execution!, execution) do
+      execute_flow(resume: execution) do
         waiting_node_id = execution.waiting_node_id
         waiting_node = @snapshot.find_node(waiting_node_id)
         raise "Waiting node #{waiting_node_id} not found in workflow snapshot" if waiting_node.nil?
@@ -164,7 +164,7 @@ module DiscourseWorkflows
     end
 
     def resume_from_error(execution, error)
-      execute_flow(:resume_execution!, execution) do
+      execute_flow(resume: execution) do
         waiting_node_id = execution.waiting_node_id
         waiting_node = @snapshot.find_node(waiting_node_id)
         raise "Waiting node #{waiting_node_id} not found in workflow snapshot" if waiting_node.nil?
@@ -256,11 +256,12 @@ module DiscourseWorkflows
       stack.last == workflow_id ? stack : stack + [workflow_id]
     end
 
-    def execute_flow(setup_method, *setup_args)
+    def execute_flow(resume: nil)
       @deadline = SiteSetting.discourse_workflows_run_timeout_minutes.minutes.from_now
 
       begin
-        return execution if send(setup_method, *setup_args) == false
+        started = resume ? resume_execution!(resume) : start_execution!
+        return execution if started == false
         yield
         process_queue
         @store.finish!(steps: @steps)

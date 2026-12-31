@@ -1624,7 +1624,7 @@ RSpec.describe UpcomingChanges do
             false,
           )
         ensure
-          UpcomingChanges::ConditionalDisplay.singleton_class.send(
+          UpcomingChanges::ConditionalDisplay.singleton_class.__send__(
             :remove_method,
             :should_display_enable_experimental_sample_plugin_feature?,
           )
@@ -1641,7 +1641,7 @@ RSpec.describe UpcomingChanges do
         end
 
         after do
-          UpcomingChanges::ConditionalDisplay.singleton_class.send(
+          UpcomingChanges::ConditionalDisplay.singleton_class.__send__(
             :remove_method,
             :should_display_enable_upload_debug_mode?,
           )
@@ -1672,7 +1672,7 @@ RSpec.describe UpcomingChanges do
         end
 
         after do
-          UpcomingChanges::ConditionalDisplay.singleton_class.send(
+          UpcomingChanges::ConditionalDisplay.singleton_class.__send__(
             :remove_method,
             :should_display_enable_upload_debug_mode?,
           )

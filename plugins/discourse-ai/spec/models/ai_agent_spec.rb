@@ -557,7 +557,7 @@ RSpec.describe AiAgent do
 
   it "declares an explicit thinking effort for every built-in system agent" do
     DiscourseAi::Agents::Agent
-      .send(:builtin_system_agents)
+      .__send__(:builtin_system_agents)
       .each_key do |klass|
         expect(DiscourseAi::Completions::ThinkingConfig::VALUES).to include(
           klass.new.thinking_effort,

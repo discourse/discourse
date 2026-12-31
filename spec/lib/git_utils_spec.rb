@@ -191,7 +191,7 @@ RSpec.describe GitUtils do
   it "calculates rails root correctly" do
     expected = Rails.root
     Rails.stubs(:root).raises "Rails.root might not be available during GitUtils initialization"
-    expect(GitUtils.send(:rails_root)).to eq(expected)
+    expect(GitUtils.__send__(:rails_root)).to eq(expected)
   ensure
     # This will get unstubbed automatically by rails_helper, but we gotta do it
     # even earlier, since some other test cleanup code calls Rails.root

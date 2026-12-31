@@ -3343,7 +3343,7 @@ RSpec.describe Admin::UsersController do
 
   describe "#delete_posts_decider" do
     shared_examples "delete_posts_decider accessible" do |acting_user_role|
-      let(:acting_user) { send(acting_user_role) }
+      let(:acting_user) { public_send(acting_user_role) }
 
       context "when user exists" do
         fab!(:target_user, :user)

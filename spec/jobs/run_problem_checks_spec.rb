@@ -37,10 +37,10 @@ RSpec.describe Jobs::RunProblemChecks do
       &example
     )
 
-    ProblemCheck.send(:remove_const, "ScheduledCheck")
-    ProblemCheck.send(:remove_const, "NonScheduledCheck")
-    ProblemCheck.send(:remove_const, "DisabledCheck")
-    ProblemCheck.send(:remove_const, "MultiTargetCheck")
+    ProblemCheck.__send__(:remove_const, "ScheduledCheck")
+    ProblemCheck.__send__(:remove_const, "NonScheduledCheck")
+    ProblemCheck.__send__(:remove_const, "DisabledCheck")
+    ProblemCheck.__send__(:remove_const, "MultiTargetCheck")
   end
 
   it "runs the realtime checks in the background" do

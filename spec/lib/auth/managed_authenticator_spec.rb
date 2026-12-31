@@ -40,7 +40,7 @@ RSpec.describe Auth::ManagedAuthenticator do
 
   def create_auth_result(attrs)
     auth_result = Auth::Result.new
-    attrs.each { |k, v| auth_result.send("#{k}=", v) }
+    attrs.each { |k, v| auth_result.public_send("#{k}=", v) }
     auth_result
   end
 

@@ -431,7 +431,7 @@ RSpec.describe DiscourseAi::Utils::AiStaffActionLogger do
         }
 
         log_details = entity_details.dup
-        log_details.merge!(logger.send(:extract_entity_attributes, llm_model, field_config))
+        log_details.merge!(logger.__send__(:extract_entity_attributes, llm_model, field_config))
 
         # Add quota information as a special case
         log_details[:quotas] = llm_model

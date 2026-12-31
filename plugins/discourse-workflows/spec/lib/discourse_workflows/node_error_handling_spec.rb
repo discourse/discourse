@@ -5,7 +5,7 @@ RSpec.describe DiscourseWorkflows::NodeErrorHandling do
 
   it "keeps the location out of the error's summary", :aggregate_failures do
     expect {
-      handler.send(
+      handler.__send__(
         :raise_node_error!,
         "Boom",
         description: "details",
@@ -27,7 +27,13 @@ RSpec.describe DiscourseWorkflows::NodeErrorHandling do
         '<img src="x" onerror="alert(1)"><script>alert(1)</script><style>body { color: red }</style>'
 
     expect {
-      handler.send(:raise_node_error!, "Failure", description: "Try again", item_index: 2, html:)
+      handler.__send__(
+        :raise_node_error!,
+        "Failure",
+        description: "Try again",
+        item_index: 2,
+        html:,
+      )
     }.to raise_error(DiscourseWorkflows::NodeError) { |error|
       expect(error.message).to eq("Failure [item 2]: Try again")
       expect(error.summary).to eq("Failure: Try again")
@@ -44,7 +50,7 @@ RSpec.describe DiscourseWorkflows::NodeErrorHandling do
     body = '<img src="x" onerror="alert(1)">'
 
     expect {
-      handler.send(:raise_node_error!, "HTTP request failed", description: body)
+      handler.__send__(:raise_node_error!, "HTTP request failed", description: body)
     }.to raise_error(DiscourseWorkflows::NodeError) { |error|
       expect(error.message).to eq("HTTP request failed: #{body}")
       expect(error.html).to be_nil
@@ -53,7 +59,7 @@ RSpec.describe DiscourseWorkflows::NodeErrorHandling do
 
   it "falls back to plain text when sanitization removes all HTML content" do
     expect {
-      handler.send(:raise_node_error!, "Failure", html: '<img src="x" onerror="alert(1)">')
+      handler.__send__(:raise_node_error!, "Failure", html: '<img src="x" onerror="alert(1)">')
     }.to raise_error(DiscourseWorkflows::NodeError) { |error|
       expect(error.message).to eq("Failure")
       expect(error.html).to be_nil

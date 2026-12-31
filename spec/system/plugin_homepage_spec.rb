@@ -31,7 +31,7 @@ RSpec.describe "Plugin homepages" do
     end
     Rails.application.reload_routes!
     Site.clear_cache
-    Object.send(:remove_const, :PluginHomepageSystemSpecController)
+    Object.__send__(:remove_const, :PluginHomepageSystemSpecController)
   end
 
   it "serves an anonymous plugin homepage directly at the root" do

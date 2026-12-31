@@ -67,8 +67,8 @@ class TopicsBulkAction
       raise Discourse::InvalidParameters.new(:operation)
     end
 
-    # careful these are private methods, we need send
-    send(@operation[:type])
+    # careful these are private methods, we need __send__
+    __send__(@operation[:type])
 
     if @errors.present?
       error_details = @errors.map { |msg, count| "- #{msg} (#{count} topics)" }.join("\n")

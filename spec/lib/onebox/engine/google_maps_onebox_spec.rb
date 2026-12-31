@@ -55,12 +55,10 @@ RSpec.describe Onebox::Engine::GoogleMapsOnebox do
   # Register URL redirects
   # Prevent sleep from wasting our time when we test with strange redirects
   subject(:onebox) do
-    described_class
-      .send(:allocate)
-      .tap do |obj|
-        obj.stubs(:sleep)
-        obj.send(:initialize, link)
-      end
+    described_class.allocate.tap do |obj|
+      obj.stubs(:sleep)
+      obj.__send__(:initialize, link)
+    end
   end
 
   before do
@@ -72,7 +70,7 @@ RSpec.describe Onebox::Engine::GoogleMapsOnebox do
     end
   end
 
-  let(:data) { onebox.send(:data).deep_symbolize_keys }
+  let(:data) { onebox.__send__(:data).deep_symbolize_keys }
   let(:link) { |example| URLS[example.metadata[:urltype] || :short][:test] }
 
   include_context "an engine", urltype: :short

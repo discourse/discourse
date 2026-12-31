@@ -341,7 +341,7 @@ module DiscourseWorkflows
 
         def extensions_data(user, guardian, extensions)
           extensions.reduce({}) do |data, extension|
-            data.merge(send(EXTENSIONS.fetch(extension), user, guardian))
+            data.merge(__send__(EXTENSIONS.fetch(extension), user, guardian))
           end
         end
 

@@ -22,7 +22,7 @@ module Stylesheet
           stylesheets =
             (
               if type.present?
-                DiscoursePluginRegistry.send("#{type}_stylesheets")
+                DiscoursePluginRegistry.public_send("#{type}_stylesheets")
               else
                 DiscoursePluginRegistry.stylesheets
               end

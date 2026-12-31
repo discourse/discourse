@@ -212,7 +212,7 @@ describe DiscourseAi::Agents::Tools do
         llm: nil,
         context: ctx,
       )
-    update_result = bot.send(:invoke_tool, update_tool, ctx) { |*_| }
+    update_result = bot.__send__(:invoke_tool, update_tool, ctx) { |*_| }
     expect(update_result[:status]).to eq("pending_approval")
     expect(other_topic.reload.category_id).to eq(category.id)
     expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success
@@ -228,7 +228,7 @@ describe DiscourseAi::Agents::Tools do
         llm: nil,
         context: ctx,
       )
-    delete_result = bot.send(:invoke_tool, delete_tool, ctx) { |*_| }
+    delete_result = bot.__send__(:invoke_tool, delete_tool, ctx) { |*_| }
     expect(delete_result[:status]).to eq("pending_approval")
     expect(admin_topic.reload.deleted_at).to be_nil
     expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success

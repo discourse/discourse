@@ -117,7 +117,7 @@ RSpec.describe DiscourseAi::AdminDashboard::HighlightGenerator do
           start_date: start_date,
           end_date: end_date,
         )
-      generator.send(:user_message, facts)
+      generator.__send__(:user_message, facts)
     end
 
     it "includes the metrics and hard grounding rules" do

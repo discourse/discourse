@@ -29,8 +29,8 @@ RSpec.describe HasCustomFields do
 
       # this weakref in the descendant tracker should clean up the two tests
       # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.send(:remove_const, :CustomFieldsTestItem)
-      Object.send(:remove_const, :CustomFieldsTestItemCustomField)
+      Object.__send__(:remove_const, :CustomFieldsTestItem)
+      Object.__send__(:remove_const, :CustomFieldsTestItemCustomField)
     end
 
     it "allows preloading of custom fields" do

@@ -191,7 +191,7 @@ RSpec.describe DiscourseWebauthn::RegistrationService do
     it "raises a UserPresenceError" do
       # simulate missing user presence by flipping first bit to 0
       flags = "00000010"
-      overriddenAuthData = service.send(:auth_data)
+      overriddenAuthData = service.__send__(:auth_data)
       overriddenAuthData[32] = [flags].pack("b*")
 
       service.instance_variable_set(:@auth_data, overriddenAuthData)
@@ -259,7 +259,7 @@ RSpec.describe DiscourseWebauthn::RegistrationService do
       it "raises a UserVerificationError" do
         # simulate missing user verification by flipping third bit to 0
         flags = "10000010" # correct flag sequence is "10100010"
-        overridden_auth_data = service.send(:auth_data)
+        overridden_auth_data = service.__send__(:auth_data)
         overridden_auth_data[32] = [flags].pack("b*")
 
         service.instance_variable_set(:@auth_data, overridden_auth_data)

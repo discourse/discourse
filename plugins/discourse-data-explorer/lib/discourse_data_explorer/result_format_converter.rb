@@ -2,12 +2,25 @@
 module DiscourseDataExplorer
   class ResultFormatConverter
     def self.convert(file_type, result, opts = {})
-      new(result, opts).send("to_#{file_type}")
+      new(result, opts).convert(file_type)
     end
 
     def initialize(result, opts)
       @result = result
       @opts = opts
+    end
+
+    def convert(file_type)
+      case file_type.to_s
+      when "csv"
+        to_csv
+      when "json"
+        to_json
+      when "typed_json"
+        to_typed_json
+      else
+        raise ArgumentError, "Unsupported file type: #{file_type}"
+      end
     end
 
     private

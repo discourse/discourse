@@ -17,7 +17,7 @@ RSpec.describe Jobs::RunProblemCheck do
 
       stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::TestCheck], &example)
 
-      ProblemCheck.send(:remove_const, "TestCheck")
+      ProblemCheck.__send__(:remove_const, "TestCheck")
     end
 
     it "updates the problem check tracker" do
@@ -45,7 +45,7 @@ RSpec.describe Jobs::RunProblemCheck do
 
       stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::TestCheck], &example)
 
-      ProblemCheck.send(:remove_const, "TestCheck")
+      ProblemCheck.__send__(:remove_const, "TestCheck")
     end
 
     it "does not yet update the problem check tracker" do
@@ -86,7 +86,7 @@ RSpec.describe Jobs::RunProblemCheck do
 
       stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::TestCheck], &example)
 
-      ProblemCheck.send(:remove_const, "TestCheck")
+      ProblemCheck.__send__(:remove_const, "TestCheck")
     end
 
     it "updates the problem check tracker" do

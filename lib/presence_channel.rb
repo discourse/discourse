@@ -303,7 +303,7 @@ class PresenceChannel
   # installations, this is the same Redis server as `Discourse.redis`.
   def self.redis
     if MessageBus.backend == :redis
-      MessageBus.backend_instance.send(:pub_redis) # TODO: avoid a private API?
+      MessageBus.backend_instance.__send__(:pub_redis) # TODO: avoid a private API?
     elsif Rails.env.test?
       Discourse.redis.without_namespace
     else
@@ -457,8 +457,8 @@ class PresenceChannel
     return "" if Rails.env.test? && MessageBus.backend == :memory
 
     # TODO: Avoid using private MessageBus methods here
-    encoded_channel_name = MessageBus.send(:encode_channel_name, message_bus_channel_name)
-    MessageBus.backend_instance.send(:backlog_id_key, encoded_channel_name)
+    encoded_channel_name = MessageBus.__send__(:encode_channel_name, message_bus_channel_name)
+    MessageBus.backend_instance.__send__(:backlog_id_key, encoded_channel_name)
   end
 
   def redis_keys

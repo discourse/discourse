@@ -15,7 +15,7 @@ summarization_agents = [
 ]
 external_agent_ids =
   DiscourseAi::Agents::Agent.system_agents.filter_map do |klass, id|
-    id unless DiscourseAi::Agents::Agent.send(:builtin_system_agents).key?(klass)
+    id unless DiscourseAi::Agents::Agent.__send__(:builtin_system_agents).key?(klass)
   end
 
 def from_setting(setting_name)

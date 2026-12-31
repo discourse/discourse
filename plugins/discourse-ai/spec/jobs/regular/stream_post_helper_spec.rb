@@ -215,7 +215,7 @@ RSpec.describe Jobs::StreamPostHelper do
       channel = "/test/channel"
 
       messages =
-        MessageBus.track_publish(channel) { job.send(:publish_error, channel, user, exception) }
+        MessageBus.track_publish(channel) { job.__send__(:publish_error, channel, user, exception) }
 
       expect(messages.count).to eq(1)
       message_data = messages.first.data
@@ -233,7 +233,7 @@ RSpec.describe Jobs::StreamPostHelper do
       channel = "/test/channel"
 
       messages =
-        MessageBus.track_publish(channel) { job.send(:publish_error, channel, user, exception) }
+        MessageBus.track_publish(channel) { job.__send__(:publish_error, channel, user, exception) }
 
       expect(messages.count).to eq(1)
       message_data = messages.first.data

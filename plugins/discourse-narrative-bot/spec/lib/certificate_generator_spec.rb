@@ -16,7 +16,9 @@ RSpec.describe DiscourseNarrativeBot::CertificateGenerator do
       before { SiteSetting.logo_small = "" }
 
       it "does not fetch an image" do
-        expect(described_class.new(user, date, avatar_url).send(:logo_group, 1, 1, 1)).to eq(nil)
+        expect(described_class.new(user, date, avatar_url).__send__(:logo_group, 1, 1, 1)).to eq(
+          nil,
+        )
       end
     end
   end

@@ -63,7 +63,7 @@ module DiscourseNarrativeBot
             if @skip && @state != :end
               skip_tutorial(next_state)
             else
-              send(action)
+              __send__(action)
             end
 
           if new_post
@@ -198,12 +198,12 @@ module DiscourseNarrativeBot
 
     def clean_up_state(state)
       clean_up_method = "clean_up_#{state}"
-      send(clean_up_method) if self.class.private_method_defined?(clean_up_method)
+      __send__(clean_up_method) if self.class.private_method_defined?(clean_up_method)
     end
 
     def init_state(state)
       init_method = "init_#{state}"
-      send(init_method) if self.class.private_method_defined?(init_method)
+      __send__(init_method) if self.class.private_method_defined?(init_method)
     end
   end
 end

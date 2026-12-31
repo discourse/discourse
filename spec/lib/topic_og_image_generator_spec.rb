@@ -147,7 +147,7 @@ RSpec.describe TopicOgImageGenerator do
   describe "#build_svg (via send)" do
     it "includes the topic title limited to two lines" do
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       expect(svg).to include("How to configure your")
       title_line_count = svg.scan(/font-size="62"/).length
@@ -160,7 +160,7 @@ RSpec.describe TopicOgImageGenerator do
       topic.update!(title: long_title)
 
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       title_line_count = svg.scan(/font-size="62"/).length
       expect(title_line_count).to eq(TopicOgImageGenerator::MAX_TITLE_LINES)
@@ -169,7 +169,7 @@ RSpec.describe TopicOgImageGenerator do
 
     it "includes category name" do
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       expect(svg).to include("Feature")
       expect(svg).to include("0088cc")
@@ -177,14 +177,14 @@ RSpec.describe TopicOgImageGenerator do
 
     it "includes stats separated by middle dots" do
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       expect(svg).to include("12 replies  ·  42 likes")
     end
 
     it "includes author avatar and username" do
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       expect(svg).to include(topic.user.username)
       expect(svg).to include("avatar-clip")
@@ -193,7 +193,7 @@ RSpec.describe TopicOgImageGenerator do
 
     it "embeds images as data URIs" do
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       expect(svg).to include("data:image/png;base64,")
       expect(svg).not_to match(%r{href="https?://})
@@ -202,7 +202,7 @@ RSpec.describe TopicOgImageGenerator do
     it "escapes XML entities in title" do
       topic.update!(title: "Using <script> tags & other HTML elements safely")
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       expect(svg).not_to include("<script>")
       expect(svg).to include("&lt;script&gt;")
@@ -212,7 +212,7 @@ RSpec.describe TopicOgImageGenerator do
     it "does not include site name text" do
       SiteSetting.title = "My Test Forum"
       generator = described_class.new(topic)
-      svg = generator.send(:build_svg)
+      svg = generator.__send__(:build_svg)
 
       expect(svg).not_to include("My Test Forum")
     end

@@ -307,7 +307,7 @@ describe Middleware::CrawlerHooks do
       response = html_response
 
       transformed_response =
-        middleware_instance.send(:transform_response, request: request, response: response)
+        middleware_instance.__send__(:transform_response, request: request, response: response)
 
       expect(transformed_response).not_to eq(html_response)
       expect(transformed_response.first).to include("href=\"/test?#{Discourse::LOCALE_PARAM}=fr\"")
@@ -408,7 +408,7 @@ describe Middleware::CrawlerHooks do
         )
 
       transformed_response =
-        middleware_instance.send(:transform_response, request: request, response: html)
+        middleware_instance.__send__(:transform_response, request: request, response: html)
 
       transformed = transformed_response.first
       expect(transformed).to include("href=\"/t/topic-slug/123?#{Discourse::LOCALE_PARAM}=fr\"")
@@ -449,7 +449,7 @@ describe Middleware::CrawlerHooks do
         )
 
       transformed_response =
-        middleware_instance.send(:transform_response, request: request, response: html)
+        middleware_instance.__send__(:transform_response, request: request, response: html)
 
       links =
         Nokogiri::HTML5
@@ -489,7 +489,7 @@ describe Middleware::CrawlerHooks do
         )
 
       transformed_response =
-        middleware_instance.send(
+        middleware_instance.__send__(
           :transform_response,
           request: request,
           response: html_with_base_url,

@@ -6185,31 +6185,31 @@ RSpec.describe PostsController do
 
       it "allows strings to be added" do
         request.call
-        expect(@controller.send(:create_params)).not_to include(string_arg: "123")
+        expect(@controller.__send__(:create_params)).not_to include(string_arg: "123")
 
         instance.add_permitted_post_create_param(:string_arg)
         request.call
-        expect(@controller.send(:create_params)).to include(string_arg: "123")
+        expect(@controller.__send__(:create_params)).to include(string_arg: "123")
       end
 
       it "allows hashes to be added" do
         instance.add_permitted_post_create_param(:hash_arg)
         request.call
-        expect(@controller.send(:create_params)).not_to include(hash_arg: { key1: "val" })
+        expect(@controller.__send__(:create_params)).not_to include(hash_arg: { key1: "val" })
 
         instance.add_permitted_post_create_param(:hash_arg, :hash)
         request.call
-        expect(@controller.send(:create_params)).to include(hash_arg: { key1: "val" })
+        expect(@controller.__send__(:create_params)).to include(hash_arg: { key1: "val" })
       end
 
       it "allows arrays to be added" do
         instance.add_permitted_post_create_param(:array_arg)
         request.call
-        expect(@controller.send(:create_params)).not_to include(array_arg: %w[1 2 3])
+        expect(@controller.__send__(:create_params)).not_to include(array_arg: %w[1 2 3])
 
         instance.add_permitted_post_create_param(:array_arg, :array)
         request.call
-        expect(@controller.send(:create_params)).to include(array_arg: %w[1 2 3])
+        expect(@controller.__send__(:create_params)).to include(array_arg: %w[1 2 3])
       end
     end
   end

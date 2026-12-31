@@ -74,7 +74,7 @@ module DiscourseAi
     setting_name = "#{module_name}_#{feature}_agent"
 
     define_setting = -> do
-      SiteSetting.send(
+      SiteSetting.__send__(
         :setting,
         setting_name.to_sym,
         DiscourseAi::Agents::Agent.external_agent_id(agent_klass).to_s,

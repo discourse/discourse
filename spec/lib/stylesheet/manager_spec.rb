@@ -1153,7 +1153,7 @@ RSpec.describe Stylesheet::Manager do
   describe ".fs_asset_cachebuster" do
     context "when memoizing via the filesystem manifest (production / test)" do
       after do
-        path = Stylesheet::Manager.send(:manifest_full_path)
+        path = Stylesheet::Manager.__send__(:manifest_full_path)
         File.delete(path) if File.exist?(path)
         Stylesheet::Manager.recalculate_fs_asset_cachebuster!
       end
@@ -1176,7 +1176,7 @@ RSpec.describe Stylesheet::Manager do
       before { Stylesheet::Manager.stubs(:use_file_hash_for_cachebuster?).returns(true) }
 
       after do
-        path = Stylesheet::Manager.send(:manifest_full_path)
+        path = Stylesheet::Manager.__send__(:manifest_full_path)
         File.delete(path) if File.exist?(path)
       end
 
@@ -1184,11 +1184,13 @@ RSpec.describe Stylesheet::Manager do
         initial_cachebuster = Stylesheet::Manager.recalculate_fs_asset_cachebuster!
         Stylesheet::Manager.stubs(:list_files).never
         expect(Stylesheet::Manager.fs_asset_cachebuster).to eq(initial_cachebuster)
-        expect(File.read(Stylesheet::Manager.send(:manifest_full_path))).to eq(initial_cachebuster)
+        expect(File.read(Stylesheet::Manager.__send__(:manifest_full_path))).to eq(
+          initial_cachebuster,
+        )
       end
 
       it "updates the hash when a file changes" do
-        original_files = Stylesheet::Manager.send(:list_files)
+        original_files = Stylesheet::Manager.__send__(:list_files)
         initial_cachebuster = Stylesheet::Manager.recalculate_fs_asset_cachebuster!
 
         additional_file_path =
@@ -1201,7 +1203,7 @@ RSpec.describe Stylesheet::Manager do
     end
 
     it "includes the variable rename map in its inputs" do
-      expect(Stylesheet::Manager.send(:list_files)).to include(
+      expect(Stylesheet::Manager.__send__(:list_files)).to include(
         Stylesheet::Manager::VARIABLE_RENAMES_PATH.to_s,
       )
     end

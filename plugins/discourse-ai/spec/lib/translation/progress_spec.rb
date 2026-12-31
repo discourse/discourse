@@ -105,7 +105,7 @@ RSpec.describe DiscourseAi::Translation::Progress do
 
     it "paces in-flight guards by observed cost and hides duration_ms from responses" do
       described_class.refresh
-      cache_key = described_class.send(:cache_key, nil)
+      cache_key = described_class.__send__(:cache_key, nil)
       expect(Discourse.cache.read(cache_key)[:duration_ms]).to be_a(Numeric)
       expect(described_class.fetch[:duration_ms]).to be_nil
 
@@ -151,7 +151,7 @@ RSpec.describe DiscourseAi::Translation::Progress do
       expect(ladder).to eq([120, 480, 1_800])
 
       # a duplicate that arrives during backoff does not re-run the scan
-      key = described_class.send(:cache_key, "post")
+      key = described_class.__send__(:cache_key, "post")
       Discourse.redis.set("#{key}:enqueued", "c", ex: 60)
       described_class.refresh("post")
       expect(calls).to eq(3)

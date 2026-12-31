@@ -24,7 +24,7 @@ module JsonApiKit
 
       def change_in(source)
         constant = File.basename(source, ".rb").sub(DATE_PREFIX, "").camelize
-        Object.send(:remove_const, constant) if Object.const_defined?(constant, false)
+        Object.send(:remove_const, constant) if Object.const_defined?(constant, false) # rubocop:disable Style/Send
         Kernel.load(source)
         constant.constantize.new(source)
       end

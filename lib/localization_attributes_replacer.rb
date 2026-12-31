@@ -24,9 +24,8 @@ module LocalizationAttributesReplacer
       # fancy_title must also be set to prevent the lazy DB write in
       # Topic#fancy_title from persisting a localized value when fancy_title is NULL.
       if loc.title.present?
-        topic.send(:write_attribute, :title, loc.title)
-        topic.send(
-          :write_attribute,
+        topic.write_attribute(:title, loc.title)
+        topic.write_attribute(
           :fancy_title,
           loc.fancy_title.presence || Topic.fancy_title(loc.title),
         )

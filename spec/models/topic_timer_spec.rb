@@ -129,7 +129,7 @@ RSpec.describe TopicTimer, type: :model do
       before { Jobs.run_immediately! }
 
       it "closes the topic" do
-        topic_timer.send(:schedule_auto_open_job)
+        topic_timer.enqueue_typed_job
         expect(topic.reload.closed).to eq(true)
       end
     end
@@ -143,7 +143,7 @@ RSpec.describe TopicTimer, type: :model do
       before { Jobs.run_immediately! }
 
       it "opens the topic" do
-        topic_timer.send(:schedule_auto_close_job)
+        topic_timer.enqueue_typed_job
         expect(topic.reload.closed).to eq(false)
       end
     end
@@ -186,6 +186,18 @@ RSpec.describe TopicTimer, type: :model do
   end
 
   describe "#enqueue_typed_job" do
+    it "marks the close job as silent for silent close timers" do
+      topic_timer.update!(status_type: described_class.types[:silent_close])
+
+      expect_enqueued_with(
+        job: :close_topic,
+        args: {
+          topic_timer_id: topic_timer.id,
+          silent: true,
+        },
+      ) { topic_timer.enqueue_typed_job }
+    end
+
     it "does nothing for obsolete reminder timers" do
       topic_timer.update!(status_type: described_class.types[:reminder])
 

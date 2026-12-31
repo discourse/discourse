@@ -163,7 +163,7 @@ RSpec.describe DiscourseWorkflows::Executor do
           )
         executor.instance_variable_set(:@snapshot, snapshot)
 
-        expect(executor.send(:preloaded_workflow_dependencies)["http-1"]).to include(
+        expect(executor.__send__(:preloaded_workflow_dependencies)["http-1"]).to include(
           "credential_id:123",
         )
       end

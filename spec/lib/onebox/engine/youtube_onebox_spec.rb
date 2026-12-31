@@ -304,7 +304,7 @@ RSpec.describe Onebox::Engine::YoutubeOnebox do
 
     it "uses oEmbed API for metadata" do
       onebox = Onebox::Engine::YoutubeOnebox.new(video_url)
-      result = onebox.send(:parse_embed_response)
+      result = onebox.__send__(:parse_embed_response)
 
       expect(result).to be_present
       expect(result[:title]).to eq("Bob Dylan - Gotta Serve Somebody (Official Audio)")
@@ -327,7 +327,7 @@ RSpec.describe Onebox::Engine::YoutubeOnebox do
       )
 
       onebox = Onebox::Engine::YoutubeOnebox.new(video_url)
-      result = onebox.send(:parse_embed_response)
+      result = onebox.__send__(:parse_embed_response)
 
       # Should fall back but won't get data from the broken embed page
       # The fallback to get_opengraph happens in placeholder_html

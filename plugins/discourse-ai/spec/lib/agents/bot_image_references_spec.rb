@@ -28,7 +28,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
     context = DiscourseAi::Agents::BotContext.new(user: invoking_user)
 
     available_images =
-      bot.send(
+      bot.__send__(
         :register_tool_image_references,
         [secure_upload.short_url],
         context,
@@ -43,7 +43,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
     context = DiscourseAi::Agents::BotContext.new(user: Discourse.system_user)
 
     available_images =
-      bot.send(
+      bot.__send__(
         :register_tool_image_references,
         [secure_upload.short_url],
         context,
@@ -58,7 +58,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
     context = DiscourseAi::Agents::BotContext.new(user: Discourse.system_user, topic: private_topic)
 
     available_images =
-      bot.send(
+      bot.__send__(
         :register_tool_image_references,
         [secure_upload.short_url],
         context,

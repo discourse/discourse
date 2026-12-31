@@ -876,7 +876,7 @@ class BulkImport::DiscourseMerger < BulkImport::Base
       id_mapping_method_name = "#{klass.name.downcase}_id_from_imported_id"
       return unless respond_to?(id_mapping_method_name)
       create_custom_fields(klass.name.downcase, "id", imported_ids) do |imported_id|
-        { record_id: send(id_mapping_method_name, imported_id), value: imported_id }
+        { record_id: public_send(id_mapping_method_name, imported_id), value: imported_id }
       end
     end
   end
@@ -943,7 +943,7 @@ class BulkImport::DiscourseMerger < BulkImport::Base
       id_mapping_method_name = "#{klass.name.downcase}_id_from_imported_id"
       return unless respond_to?(id_mapping_method_name)
       create_custom_fields(klass.name.downcase, "id", imported_ids) do |imported_id|
-        { record_id: send(id_mapping_method_name, imported_id), value: imported_id }
+        { record_id: public_send(id_mapping_method_name, imported_id), value: imported_id }
       end
     end
   end

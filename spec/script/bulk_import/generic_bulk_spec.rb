@@ -297,7 +297,7 @@ if generic_import_dependencies_available
         Object.const_set(:DiscourseUserNotes, Module.new) unless plugin_defined
         example.run
       ensure
-        Object.send(:remove_const, :DiscourseUserNotes) unless plugin_defined
+        Object.__send__(:remove_const, :DiscourseUserNotes) unless plugin_defined
       end
 
       after { source_db.close }

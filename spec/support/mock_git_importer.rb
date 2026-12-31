@@ -6,13 +6,13 @@ class MockGitImporter < ThemeStore::GitImporter
   class << self
     def with_mock
       git_importer = ThemeStore::GitImporter
-      ThemeStore.send(:remove_const, :GitImporter)
+      ThemeStore.__send__(:remove_const, :GitImporter)
       ThemeStore.const_set(:GitImporter, MockGitImporter)
 
       begin
         yield
       ensure
-        ThemeStore.send(:remove_const, :GitImporter)
+        ThemeStore.__send__(:remove_const, :GitImporter)
         ThemeStore.const_set(:GitImporter, git_importer)
       end
     end

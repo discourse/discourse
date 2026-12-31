@@ -281,11 +281,11 @@ module Helpers
   def stub_const(target, const, value)
     previously_defined = target.const_defined?(const, false)
     old = target.const_get(const, false) if previously_defined
-    target.send(:remove_const, const) if previously_defined
+    target.__send__(:remove_const, const) if previously_defined
     target.const_set(const, value)
     yield
   ensure
-    target.send(:remove_const, const)
+    target.__send__(:remove_const, const)
     target.const_set(const, old) if previously_defined
   end
 

@@ -21,7 +21,7 @@ RSpec.describe Onebox::Engine::JSON do
     end
 
     it "returns a hash" do
-      object = OneboxEngineJSON.new(@link).send(:raw)
+      object = OneboxEngineJSON.new(@link).__send__(:raw)
       expect(object).to be_a(Hash)
     end
   end

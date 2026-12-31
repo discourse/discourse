@@ -66,7 +66,7 @@ RSpec.describe VideoConversion::BaseAdapter do
       let(:adapter) { test_adapter_class.new(upload) }
 
       it "creates an optimized video record with correct attributes" do
-        adapter.send(:create_optimized_video_record, output_path, new_sha1, filesize, url)
+        adapter.__send__(:create_optimized_video_record, output_path, new_sha1, filesize, url)
 
         expect(OptimizedVideo).to have_received(:create_for).with(
           upload,
@@ -83,7 +83,7 @@ RSpec.describe VideoConversion::BaseAdapter do
       it "handles filenames with multiple extensions" do
         upload.update!(original_filename: "video.original.mp4")
 
-        adapter.send(:create_optimized_video_record, output_path, new_sha1, filesize, url)
+        adapter.__send__(:create_optimized_video_record, output_path, new_sha1, filesize, url)
 
         expect(OptimizedVideo).to have_received(:create_for).with(
           upload,

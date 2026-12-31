@@ -802,7 +802,7 @@ RSpec.describe "Managing Posts solved status" do
           Assigner.new(post2.topic, user).assign(user)
 
           reminder = PendingAssignsReminder.new
-          topics = reminder.send(:assigned_topics, user, order: :asc)
+          topics = reminder.__send__(:assigned_topics, user, order: :asc)
           expect(topics.to_a.length).to eq(2)
 
           DiscourseSolved::AcceptAnswer.call!(
@@ -811,12 +811,12 @@ RSpec.describe "Managing Posts solved status" do
             },
             guardian: Discourse.system_user.guardian,
           )
-          topics = reminder.send(:assigned_topics, user, order: :asc)
+          topics = reminder.__send__(:assigned_topics, user, order: :asc)
           expect(topics.to_a.length).to eq(2)
           expect(topics).to include(other_topic2)
 
           SiteSetting.ignore_solved_topics_in_assigned_reminder = true
-          topics = reminder.send(:assigned_topics, user, order: :asc)
+          topics = reminder.__send__(:assigned_topics, user, order: :asc)
           expect(topics.to_a.length).to eq(1)
           expect(topics).not_to include(other_topic2)
           expect(topics).to include(other_topic)
@@ -837,7 +837,7 @@ RSpec.describe "Managing Posts solved status" do
           Assigner.new(post2.topic, user).assign(user)
 
           reminder = PendingAssignsReminder.new
-          expect(reminder.send(:assigned_count_for, user)).to eq(2)
+          expect(reminder.__send__(:assigned_count_for, user)).to eq(2)
 
           DiscourseSolved::AcceptAnswer.call!(
             params: {
@@ -845,7 +845,7 @@ RSpec.describe "Managing Posts solved status" do
             },
             guardian: Discourse.system_user.guardian,
           )
-          expect(reminder.send(:assigned_count_for, user)).to eq(1)
+          expect(reminder.__send__(:assigned_count_for, user)).to eq(1)
         end
       end
     end

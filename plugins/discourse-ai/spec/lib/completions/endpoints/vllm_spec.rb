@@ -1157,12 +1157,12 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Vllm do
         },
       ]
 
-      expect(endpoint.send(:prompt_has_images?, prompt)).to eq(true)
+      expect(endpoint.__send__(:prompt_has_images?, prompt)).to eq(true)
     end
 
     it "is false for text-only or non-array prompts" do
-      expect(endpoint.send(:prompt_has_images?, [{ role: "user", content: "hi" }])).to eq(false)
-      expect(endpoint.send(:prompt_has_images?, nil)).to eq(false)
+      expect(endpoint.__send__(:prompt_has_images?, [{ role: "user", content: "hi" }])).to eq(false)
+      expect(endpoint.__send__(:prompt_has_images?, nil)).to eq(false)
     end
   end
 end

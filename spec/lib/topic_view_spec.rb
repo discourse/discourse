@@ -1658,7 +1658,7 @@ RSpec.describe TopicView do
       tv = TopicView.allocate
       queries =
         track_sql_queries do
-          found = tv.send(:find_topic, nested_record.id.to_s)
+          found = tv.__send__(:find_topic, nested_record.id.to_s)
           expect(found).to eq(nested_record)
           expect(found.category).to eq(nested_record.category)
           expect(found.shared_draft).to eq(shared_draft)
@@ -1672,12 +1672,12 @@ RSpec.describe TopicView do
 
     it "casts topic IDs like find_by and handles invalid ones without database errors" do
       tv = TopicView.allocate
-      expect(tv.send(:find_topic, "#{topic.id}-some-slug")).to eq(topic)
-      expect(tv.send(:find_topic, nil)).to be_nil
-      expect(tv.send(:find_topic, "")).to be_nil
-      expect(tv.send(:find_topic, "not-an-id")).to be_nil
+      expect(tv.__send__(:find_topic, "#{topic.id}-some-slug")).to eq(topic)
+      expect(tv.__send__(:find_topic, nil)).to be_nil
+      expect(tv.__send__(:find_topic, "")).to be_nil
+      expect(tv.__send__(:find_topic, "not-an-id")).to be_nil
       expect(
-        track_sql_queries { expect(tv.send(:find_topic, "999999999999999999999")).to be_nil },
+        track_sql_queries { expect(tv.__send__(:find_topic, "999999999999999999999")).to be_nil },
       ).to be_empty
     end
   end

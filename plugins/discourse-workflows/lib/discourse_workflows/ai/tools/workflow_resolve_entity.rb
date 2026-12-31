@@ -41,7 +41,7 @@ module DiscourseWorkflows
           return error_response("Unsupported entity kind") if SUPPORTED_KINDS.exclude?(kind)
           return error_response("Query is required") if query.blank?
 
-          { status: "success", kind: kind, matches: send("resolve_#{kind}", query) }
+          { status: "success", kind: kind, matches: __send__("resolve_#{kind}", query) }
         end
 
         private

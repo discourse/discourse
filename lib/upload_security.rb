@@ -126,7 +126,7 @@ class UploadSecurity
   end
 
   def perform_check(check)
-    send("#{check}_check")
+    __send__("#{check}_check")
   end
 
   #### START PUBLIC CHECKS ####

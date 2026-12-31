@@ -6,13 +6,13 @@ WebMock::HttpLibAdapterRegistry.instance.register(
     OriginalHTTP = FinalDestination::HTTP unless const_defined?(:OriginalHTTP)
 
     def self.enable!
-      FinalDestination.send(:remove_const, :HTTP)
-      FinalDestination.send(:const_set, :HTTP, Net::HTTP)
+      FinalDestination.__send__(:remove_const, :HTTP)
+      FinalDestination.const_set(:HTTP, Net::HTTP)
     end
 
     def self.disable!
-      FinalDestination.send(:remove_const, :HTTP)
-      FinalDestination.send(:const_set, :HTTP, OriginalHTTP)
+      FinalDestination.__send__(:remove_const, :HTTP)
+      FinalDestination.const_set(:HTTP, OriginalHTTP)
     end
   end,
 )

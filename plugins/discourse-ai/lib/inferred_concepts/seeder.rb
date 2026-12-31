@@ -273,7 +273,7 @@ module DiscourseAi
           now = Time.zone.now.iso8601
           Discourse.redis.del(QUEUE_KEY)
           return(
-            self.class.send(
+            self.class.__send__(
               :write_state,
               "status" => "failed",
               "error" => I18n.t("discourse_ai.errors.no_default_llm"),

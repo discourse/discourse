@@ -17,10 +17,10 @@ RSpec.describe Jobs::RebakeGithubPrPosts do
   describe "#execute" do
     def seed_onebox_caches(url)
       Discourse.cache.write(
-        Oneboxer.send(:onebox_cache_key, url),
+        Oneboxer.__send__(:onebox_cache_key, url),
         { onebox: "stale", preview: "stale" },
       )
-      Discourse.cache.write(InlineOneboxer.send(:cache_key, url), { url:, title: "stale" })
+      Discourse.cache.write(InlineOneboxer.__send__(:cache_key, url), { url:, title: "stale" })
     end
 
     it "does nothing for a blank, malformed, or non-PR pr_url" do
@@ -84,7 +84,7 @@ RSpec.describe Jobs::RebakeGithubPrPosts do
       HTML
       TopicLink.create!(topic:, post:, user:, url: raw, domain:)
       Discourse.cache.write(
-        Oneboxer.send(:onebox_cache_key, normalized),
+        Oneboxer.__send__(:onebox_cache_key, normalized),
         { onebox: "stale", preview: "stale" },
       )
       allow_any_instance_of(Post).to receive(:rebake!)

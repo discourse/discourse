@@ -445,7 +445,7 @@ RSpec.describe DiscourseWorkflows::NodeType do
       node = described_class.new
       item = { "json" => { "name" => "Ada" } }
 
-      expect(node.send(:with_paired_item, item, { item: 1 })).to eq(
+      expect(node.__send__(:with_paired_item, item, { item: 1 })).to eq(
         "json" => {
           "name" => "Ada",
         },

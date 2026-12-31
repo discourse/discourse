@@ -7,7 +7,9 @@ RSpec.describe FinalDestination::FaradayAdapter do
   def configure(ssl)
     FinalDestination::HTTP
       .new("example.com", 443)
-      .tap { |http| described_class.new.send(:configure_ssl, http, Faraday::SSLOptions.from(ssl)) }
+      .tap do |http|
+        described_class.new.__send__(:configure_ssl, http, Faraday::SSLOptions.from(ssl))
+      end
   end
 
   it "is the adapter for connections that do not name one" do
@@ -25,7 +27,11 @@ RSpec.describe FinalDestination::FaradayAdapter do
 
   it "uses the request timeout as the total deadline" do
     http = FinalDestination::HTTP.new("example.com", 443)
-    described_class.new.send(:configure_request, http, Faraday::RequestOptions.new(timeout: 300))
+    described_class.new.__send__(
+      :configure_request,
+      http,
+      Faraday::RequestOptions.new(timeout: 300),
+    )
 
     expect(http.total_timeout).to eq(300)
   end

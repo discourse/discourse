@@ -48,7 +48,7 @@ module Service
       def make_lambda(filter)
         case filter
         when Symbol
-          proc { send(filter) }
+          proc { __send__(filter) }
         when Proc
           proc { instance_exec(&filter) }
         else

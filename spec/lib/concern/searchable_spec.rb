@@ -24,8 +24,8 @@ RSpec.describe Searchable do
 
       # this weakref in the descendant tracker should clean up the two tests
       # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.send(:remove_const, :SearchableRecord)
-      Object.send(:remove_const, :SearchableRecordSearchData)
+      Object.__send__(:remove_const, :SearchableRecord)
+      Object.__send__(:remove_const, :SearchableRecordSearchData)
     end
 
     let(:item) { SearchableRecord.create! }

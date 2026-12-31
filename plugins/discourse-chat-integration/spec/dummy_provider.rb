@@ -32,7 +32,7 @@ RSpec.shared_context "with dummy provider" do
     end
   end
 
-  after(:each) { DiscourseChatIntegration::Provider.send(:remove_const, :DummyProvider) }
+  after(:each) { DiscourseChatIntegration::Provider.__send__(:remove_const, :DummyProvider) }
 
   let(:provider) { DiscourseChatIntegration::Provider::DummyProvider }
 end
@@ -66,7 +66,7 @@ RSpec.shared_context "with validated dummy provider" do
     end
   end
 
-  after(:each) { DiscourseChatIntegration::Provider.send(:remove_const, :Dummy2Provider) }
+  after(:each) { DiscourseChatIntegration::Provider.__send__(:remove_const, :Dummy2Provider) }
 
   let(:validated_provider) { DiscourseChatIntegration::Provider::Dummy2Provider }
 end

@@ -1271,7 +1271,7 @@ RSpec.describe DiscourseAi::Completions::Llm do
         endpoint = DiscourseAi::Completions::Endpoints::Base.new(model)
         endpoint.expects(:sleep).with(3).once
 
-        endpoint.send(:sleep_before_retry, 3, nil)
+        endpoint.__send__(:sleep_before_retry, 3, nil)
       end
 
       it "stops when cancelled" do
@@ -1282,7 +1282,7 @@ RSpec.describe DiscourseAi::Completions::Llm do
         sleep_thread =
           Thread.new do
             waiting << true
-            endpoint.send(:sleep_before_retry, 60, cancel_manager)
+            endpoint.__send__(:sleep_before_retry, 60, cancel_manager)
           end
 
         waiting.pop

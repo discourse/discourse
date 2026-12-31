@@ -125,13 +125,13 @@ module PageObjects
           selector_method = args[:does_not_exist] ? :has_no_selector? : :has_selector?
 
           if text
-            page.find(context).send(
+            page.find(context).public_send(
               selector_method,
               selector + " " + ".chat-message-text",
               (args[:exact] ? :exact_text : :text) => text,
             )
           else
-            page.find(context).send(selector_method, selector)
+            page.find(context).public_send(selector_method, selector)
           end
         end
 

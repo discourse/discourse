@@ -44,7 +44,7 @@ RSpec.describe AnonymousShadowCreator do
       shadow2 = AnonymousShadowCreator.get(user)
 
       expect(shadow.id).to eq(shadow2.id)
-      shadow.send(:trigger_user_automatic_group_refresh)
+      shadow.__send__(:trigger_user_automatic_group_refresh)
       create_post(user: shadow)
 
       user.reload

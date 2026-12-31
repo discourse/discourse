@@ -72,16 +72,16 @@ RSpec.describe ProblemCheck do
       &example
     )
 
-    Object.send(:remove_const, ScheduledCheck.name)
-    Object.send(:remove_const, RealtimeCheck.name)
-    Object.send(:remove_const, InlineCheck.name)
-    Object.send(:remove_const, DisabledCheck.name)
-    Object.send(:remove_const, MultiTargetCheck.name)
-    Object.send(:remove_const, TargetedFailingCheck.name)
-    Object.send(:remove_const, PluginCheck.name)
-    Object.send(:remove_const, FailingCheck.name)
-    Object.send(:remove_const, UnsafeDetailsCheck.name)
-    Object.send(:remove_const, PassingCheck.name)
+    Object.__send__(:remove_const, ScheduledCheck.name)
+    Object.__send__(:remove_const, RealtimeCheck.name)
+    Object.__send__(:remove_const, InlineCheck.name)
+    Object.__send__(:remove_const, DisabledCheck.name)
+    Object.__send__(:remove_const, MultiTargetCheck.name)
+    Object.__send__(:remove_const, TargetedFailingCheck.name)
+    Object.__send__(:remove_const, PluginCheck.name)
+    Object.__send__(:remove_const, FailingCheck.name)
+    Object.__send__(:remove_const, UnsafeDetailsCheck.name)
+    Object.__send__(:remove_const, PassingCheck.name)
   end
 
   let(:scheduled_check) { ScheduledCheck }

@@ -65,7 +65,7 @@ class PostActionType < ActiveRecord::Base
       applies_to
       is_flag?
     ].each do |method_name|
-      define_method(method_name) { |*args| PostActionTypeView.new.send(method_name, *args) }
+      define_method(method_name) { |*args| PostActionTypeView.new.public_send(method_name, *args) }
     end
   end
 

@@ -23,7 +23,7 @@ RSpec.describe Onebox::Engine::HTML do
     end
 
     it "returns a Nokogiri object that has a css method" do
-      object = OneboxEngineHTML.new("http://amazon.com").send(:raw)
+      object = OneboxEngineHTML.new("http://amazon.com").__send__(:raw)
       expect(object).to respond_to(:css)
     end
   end

@@ -145,11 +145,8 @@ RSpec.describe DiscourseNarrativeBot::NewUserNarrative do
       before { narrative.set_data(user, state: :tutorial_flag, topic_id: topic.id) }
 
       it "reverts to the previous state" do
-        narrative
-          .expects(:send)
-          .with("init_tutorial_search")
-          .raises(StandardError.new("some error"))
-        narrative.expects(:send).with(:reply_to_flag).returns(post)
+        narrative.expects(:init_tutorial_search).raises(StandardError.new("some error"))
+        narrative.expects(:reply_to_flag).returns(post)
 
         expect { narrative.input(:flag, user, post: post) }.to raise_error(
           StandardError,

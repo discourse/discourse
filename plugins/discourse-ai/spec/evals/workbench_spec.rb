@@ -324,7 +324,7 @@ RSpec.describe DiscourseAi::Evals::Workbench do
     end
 
     it "raises a helpful error when no judge llm is configured" do
-      expect { workbench.send(:judge_result, judge_eval_case, "answer") }.to raise_error(
+      expect { workbench.__send__(:judge_result, judge_eval_case, "answer") }.to raise_error(
         DiscourseAi::Evals::Eval::EvalError,
         /requires the --judge option/,
       )
@@ -338,7 +338,7 @@ RSpec.describe DiscourseAi::Evals::Workbench do
 
       result =
         DiscourseAi::Completions::Llm.with_prepared_responses([response], llm: judge_llm) do
-          workbench_with_judge.send(:judge_result, judge_eval_case, "answer")
+          workbench_with_judge.__send__(:judge_result, judge_eval_case, "answer")
         end
 
       expect(result[:result]).to eq(:pass)
@@ -352,7 +352,7 @@ RSpec.describe DiscourseAi::Evals::Workbench do
 
       result =
         DiscourseAi::Completions::Llm.with_prepared_responses([response], llm: judge_llm) do
-          workbench_with_judge.send(:judge_result, judge_eval_case, "answer")
+          workbench_with_judge.__send__(:judge_result, judge_eval_case, "answer")
         end
 
       expect(result[:result]).to eq(:fail)
@@ -363,14 +363,18 @@ RSpec.describe DiscourseAi::Evals::Workbench do
   describe "#judge_input" do
     it "forwards `name` and `description` from metadata so the judge sees them" do
       input =
-        workbench.send(:judge_input, "SELECT 1", { name: "My Query", description: "Counts users" })
+        workbench.__send__(
+          :judge_input,
+          "SELECT 1",
+          { name: "My Query", description: "Counts users" },
+        )
 
       expect(input).to eq(result: "SELECT 1", name: "My Query", description: "Counts users")
     end
 
     it "returns the raw result when there is no metadata" do
-      expect(workbench.send(:judge_input, "SELECT 1", nil)).to eq("SELECT 1")
-      expect(workbench.send(:judge_input, "SELECT 1", {})).to eq("SELECT 1")
+      expect(workbench.__send__(:judge_input, "SELECT 1", nil)).to eq("SELECT 1")
+      expect(workbench.__send__(:judge_input, "SELECT 1", {})).to eq("SELECT 1")
     end
   end
 end

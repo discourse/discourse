@@ -7,7 +7,7 @@ module EnsureMagic
       can_method = :"#{Regexp.last_match[1]}?"
 
       if respond_to?(can_method)
-        unless send(can_method, *args, &block)
+        unless public_send(can_method, *args, &block)
           raise Discourse::InvalidAccess.new("#{can_method} failed")
         end
         return

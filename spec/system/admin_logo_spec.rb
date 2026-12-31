@@ -57,7 +57,9 @@ describe "Admin Logo Page" do
       logo_page.form.submit
 
       try_until_success do
-        primary_section_logos.each { |image_type| expect(SiteSetting.send(image_type)).to eq(nil) }
+        primary_section_logos.each do |image_type|
+          expect(SiteSetting.public_send(image_type)).to eq(nil)
+        end
       end
     end
   end
@@ -111,7 +113,9 @@ describe "Admin Logo Page" do
       logo_page.form.submit
       expect(logo_page.form).to have_saved_successfully
 
-      secondary_section_logos.each { |image_type| expect(SiteSetting.send(image_type)).to eq(nil) }
+      secondary_section_logos.each do |image_type|
+        expect(SiteSetting.public_send(image_type)).to eq(nil)
+      end
     end
   end
 end

@@ -49,7 +49,7 @@ module RequestTracker
 
       def method_missing(method_name, *args, &block)
         if @rate_limiter_klasses.respond_to?(method_name)
-          @rate_limiter_klasses.send(method_name, *args, &block)
+          @rate_limiter_klasses.public_send(method_name, *args, &block)
         else
           super
         end

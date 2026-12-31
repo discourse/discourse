@@ -2332,7 +2332,7 @@ class BulkImport::Base
         @raw_connection.copy_data(sql, @encoder) do
           rows.each do |row|
             if (mapped = yield(row))
-              processed = send(process_method_name, mapped)
+              processed = public_send(process_method_name, mapped)
               imported_ids << mapped[:imported_id] unless mapped[:imported_id].nil?
               imported_ids |= mapped[:imported_ids] unless mapped[:imported_ids].nil?
               @raw_connection.put_copy_data columns.map { |c| processed[c] } unless processed[:skip]
@@ -2360,7 +2360,7 @@ class BulkImport::Base
     id_mapping_method_name = "#{name}_id_from_imported_id"
     return true unless respond_to?(id_mapping_method_name)
     create_custom_fields(name, "id", imported_ids) do |imported_id|
-      record_id = send(id_mapping_method_name, imported_id)
+      record_id = public_send(id_mapping_method_name, imported_id)
       next if record_id.nil?
 
       value = @import_prefix ? "#{@import_prefix}:#{imported_id}" : imported_id

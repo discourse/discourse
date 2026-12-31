@@ -60,7 +60,7 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
       titles = "The solitary horse\nThe horse etched in gold"
       expected_title = "The solitary horse"
 
-      result = titler.send(:cleanup, titles)
+      result = titler.__send__(:cleanup, titles)
 
       expect(result).to eq(expected_title)
     end
@@ -69,7 +69,7 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
       titles = '"The solitary horse"'
       expected_title = "The solitary horse"
 
-      result = titler.send(:cleanup, titles)
+      result = titler.__send__(:cleanup, titles)
 
       expect(result).to eq(expected_title)
     end
@@ -78,7 +78,7 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
       titles = "'The solitary horse'"
       expected_title = "The solitary horse"
 
-      result = titler.send(:cleanup, titles)
+      result = titler.__send__(:cleanup, titles)
 
       expect(result).to eq(expected_title)
     end
@@ -87,7 +87,7 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
       titles = "The 'solitary' horse"
       expected_title = "The 'solitary' horse"
 
-      result = titler.send(:cleanup, titles)
+      result = titler.__send__(:cleanup, titles)
 
       expect(result).to eq(expected_title)
     end
@@ -95,7 +95,7 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
     it "leaves mismatched quotes intact" do
       titles = %("The solitary horse')
 
-      result = titler.send(:cleanup, titles)
+      result = titler.__send__(:cleanup, titles)
 
       expect(result).to eq(titles)
     end
@@ -103,7 +103,7 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
     it "truncates long titles" do
       titles = "O cavalo trota pelo campo" + " Pocotó" * 100
 
-      result = titler.send(:cleanup, titles)
+      result = titler.__send__(:cleanup, titles)
 
       expect(result.size).to be <= 100
     end
@@ -111,8 +111,8 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
 
   describe "#thread_content" do
     it "returns the chat message and user" do
-      expect(titler.send(:thread_content, thread)).to include(chat_message.message)
-      expect(titler.send(:thread_content, thread)).to include(chat_message.user.username)
+      expect(titler.__send__(:thread_content, thread)).to include(chat_message.message)
+      expect(titler.__send__(:thread_content, thread)).to include(chat_message.user.username)
     end
   end
 end

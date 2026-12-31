@@ -20,7 +20,7 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
         )
 
       short_text = "This is a short post"
-      expect(formatter.send(:truncate_if_needed, short_text)).to eq(short_text)
+      expect(formatter.__send__(:truncate_if_needed, short_text)).to eq(short_text)
     end
 
     it "truncates content when over token limit" do
@@ -35,7 +35,7 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
           max_tokens_per_post: 50,
         )
 
-      truncated = formatter.send(:truncate_if_needed, long_text)
+      truncated = formatter.__send__(:truncate_if_needed, long_text)
 
       expect(truncated).to include("... elided 150 tokens ...")
       expect(truncated).to_not eq(long_text)
@@ -63,7 +63,7 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
           max_tokens_per_post: 50,
         )
 
-      formatted = formatter.send(:format_post, long_post)
+      formatted = formatter.__send__(:format_post, long_post)
 
       # Should have standard formatting elements
       expect(formatted).to include("## Post by #{user.username}")

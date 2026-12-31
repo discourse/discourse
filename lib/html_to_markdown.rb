@@ -164,7 +164,7 @@ class HtmlToMarkdown
 
   def visit(node)
     visitor = "visit_#{node.name}"
-    send(visitor, node) if respond_to?(visitor, true)
+    __send__(visitor, node) if respond_to?(visitor, true)
   end
 
   ALLOWED_IMG_SRCS = %w[http:// https:// www.]

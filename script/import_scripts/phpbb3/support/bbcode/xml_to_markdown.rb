@@ -59,13 +59,13 @@ module ImportScripts::PhpBB3::BBCode
 
       if visitor_exists && md_parent.children
         md_node = create_node(xml_node, md_parent)
-        send(visitor, xml_node, md_node)
+        __send__(visitor, xml_node, md_node)
       end
 
       xml_node.children.each { |xml_child| visit(xml_child, md_node || md_parent) }
 
       after_hook = "after_#{xml_node.name}"
-      send(after_hook, xml_node, md_node) if respond_to?(after_hook, include_all: true)
+      __send__(after_hook, xml_node, md_node) if respond_to?(after_hook, include_all: true)
     end
 
     def create_node(xml_node, md_parent)

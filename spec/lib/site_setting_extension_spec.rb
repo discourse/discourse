@@ -125,12 +125,12 @@ RSpec.describe SiteSettingExtension do
       settings.upload_type = upload
 
       expect(settings.upload_type).to eq(upload)
-      expect(settings.send(:uploads)[:upload_type]).to eq(upload)
+      expect(settings.__send__(:uploads)[:upload_type]).to eq(upload)
 
       upload2 = Fabricate(:upload)
       settings.provider.save(:upload_type, upload2.id, SiteSetting.types[:upload])
 
-      expect do settings.refresh! end.to change { settings.send(:uploads)[:upload_type] }.from(
+      expect do settings.refresh! end.to change { settings.__send__(:uploads)[:upload_type] }.from(
         upload,
       ).to(nil)
 
@@ -1161,9 +1161,9 @@ RSpec.describe SiteSettingExtension do
   describe "get_hostname" do
     it "properly extracts the hostname" do
       # consider testing this through a public interface, this tests implementation details
-      expect(settings.send(:get_hostname, "discourse.org")).to eq("discourse.org")
-      expect(settings.send(:get_hostname, "@discourse.org")).to eq("discourse.org")
-      expect(settings.send(:get_hostname, "https://discourse.org")).to eq("discourse.org")
+      expect(settings.__send__(:get_hostname, "discourse.org")).to eq("discourse.org")
+      expect(settings.__send__(:get_hostname, "@discourse.org")).to eq("discourse.org")
+      expect(settings.__send__(:get_hostname, "https://discourse.org")).to eq("discourse.org")
     end
   end
 
@@ -1621,7 +1621,7 @@ RSpec.describe SiteSettingExtension do
             },
           },
         )
-        SiteSetting.send(:setup_methods, setting_name)
+        SiteSetting.__send__(:setup_methods, setting_name)
         SiteSetting.refresh!
       end
 
@@ -1707,7 +1707,7 @@ RSpec.describe SiteSettingExtension do
             },
           },
         )
-        SiteSetting.send(:setup_methods, :enable_upload_debug_mode)
+        SiteSetting.__send__(:setup_methods, :enable_upload_debug_mode)
         SiteSetting.refresh!
       end
 
@@ -2186,7 +2186,7 @@ RSpec.describe SiteSettingExtension do
       if !Rails.const_defined?(:Console)
         Rails.const_set("Console", Module.new)
         example.run
-        Rails.send(:remove_const, "Console")
+        Rails.__send__(:remove_const, "Console")
       else
         example.run
       end

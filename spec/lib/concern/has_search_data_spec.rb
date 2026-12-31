@@ -23,8 +23,8 @@ RSpec.describe HasSearchData do
 
       # this weakref in the descendant tracker should clean up the two tests
       # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.send(:remove_const, :ModelItem)
-      Object.send(:remove_const, :ModelItemSearchData)
+      Object.__send__(:remove_const, :ModelItem)
+      Object.__send__(:remove_const, :ModelItemSearchData)
     end
 
     let(:item) do

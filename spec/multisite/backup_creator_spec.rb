@@ -16,7 +16,7 @@ RSpec.describe BackupRestore::Creator, type: :multisite do
 
     # Workers opening a new site connection at once deadlock the test transaction setup.
     RailsMultisite::ConnectionManagement.with_connection(database) do
-      Timeout.timeout(10) { creator.send(:download_upload_groups, [1, 2]) }
+      Timeout.timeout(10) { creator.__send__(:download_upload_groups, [1, 2]) }
     end
 
     results = 2.times.map { observations.pop }

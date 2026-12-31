@@ -11,12 +11,14 @@ RSpec.describe DiscourseEvents::Events::Event do
   describe "#each_recurring_occurrence" do
     def occurrences_from_series_start(event, after, before)
       event
-        .send(:recurrence_rule)
+        .__send__(:recurrence_rule)
         .each(floor_date: after)
         .lazy
         .drop_while { |starts_at| starts_at < after }
         .take_while { |starts_at| starts_at < before }
-        .map { |starts_at| { starts_at:, ends_at: event.send(:derive_next_ends_at, starts_at) } }
+        .map do |starts_at|
+          { starts_at:, ends_at: event.__send__(:derive_next_ends_at, starts_at) }
+        end
         .to_a
     end
 

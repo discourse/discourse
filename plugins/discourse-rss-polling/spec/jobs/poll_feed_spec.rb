@@ -467,7 +467,7 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
         .returns(nil)
 
       expect {
-        job.send(:set_image_as_thumbnail, post, "https://example.com/a.png")
+        job.__send__(:set_image_as_thumbnail, post, "https://example.com/a.png")
       }.not_to change { Upload.count }
       expect(post.reload.raw).not_to include("<img")
     end

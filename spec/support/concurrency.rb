@@ -198,9 +198,9 @@ module Concurrency
 
     def method_missing(method, *args, &blk)
       if @in_transaction
-        @redis.send(method, *args, &blk)
+        @redis.public_send(method, *args, &blk)
       else
-        with_possible_failure { @redis.send(method, *args, &blk) }
+        with_possible_failure { @redis.public_send(method, *args, &blk) }
       end
     end
 

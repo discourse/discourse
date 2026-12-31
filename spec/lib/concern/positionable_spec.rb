@@ -19,7 +19,7 @@ RSpec.describe Positionable do
 
       # this weakref in the descendant tracker should clean up the two tests
       # if this becomes an issue we can revisit (watch out for erratic tests)
-      Object.send(:remove_const, :TestItem)
+      Object.__send__(:remove_const, :TestItem)
     end
 
     it "can position stuff correctly" do

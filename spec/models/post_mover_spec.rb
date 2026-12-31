@@ -3757,7 +3757,7 @@ RSpec.describe PostMover do
         PostCreator.any_instance.expects(:enqueue_jobs).once
 
         post_mover.instance_variable_set(:@post_creator, PostCreator.new(admin, {}))
-        post_mover.send(:enqueue_jobs, destination_topic)
+        post_mover.__send__(:enqueue_jobs, destination_topic)
       end
 
       context "with post_mover_enqueue_post_creator_jobs modifier" do
@@ -3772,7 +3772,7 @@ RSpec.describe PostMover do
           PostCreator.any_instance.expects(:enqueue_jobs).never
 
           post_mover.instance_variable_set(:@post_creator, PostCreator.new(admin, {}))
-          post_mover.send(:enqueue_jobs, destination_topic)
+          post_mover.__send__(:enqueue_jobs, destination_topic)
         ensure
           DiscoursePluginRegistry.unregister_modifier(
             plugin_instance,

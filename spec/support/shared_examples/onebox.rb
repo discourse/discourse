@@ -3,7 +3,7 @@
 RSpec.shared_context "with engines" do
   let(:onebox) { described_class.new(link) }
   let(:html) { onebox.to_html }
-  let(:data) { onebox.send(:data).deep_symbolize_keys }
+  let(:data) { onebox.__send__(:data).deep_symbolize_keys }
   let(:link) { @link }
   let(:uri) { defined?(@uri) ? @uri : link }
 
