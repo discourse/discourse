@@ -66,4 +66,22 @@ RSpec.describe UserField do
       it { expect(user_field).to be_required }
     end
   end
+
+  describe "#accepts_value?" do
+    it "validates options and max length by field type" do
+      dropdown = Fabricate(:user_field, field_type: "dropdown")
+      dropdown.user_field_options.create!(value: "Engineering")
+
+      multiselect = Fabricate(:user_field, field_type: "multiselect")
+      multiselect.user_field_options.create!(value: "Research, Europe")
+
+      text_field = Fabricate(:user_field, field_type: "text")
+
+      expect(dropdown.accepts_value?("Engineering")).to eq(true)
+      expect(dropdown.accepts_value?("Staff")).to eq(false)
+      expect(multiselect.accepts_value?("Research, Europe")).to eq(true)
+      expect(multiselect.accepts_value?("Europe")).to eq(false)
+      expect(text_field.accepts_value?("a" * (UserField.max_length + 1))).to eq(false)
+    end
+  end
 end
