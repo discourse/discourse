@@ -454,8 +454,9 @@ export default class Category extends RestModel {
 
     // The site keeps loaded categories current, so only the rest are fetched.
     const loadedCategoryIds = site.loadedCategoryIds || new Set();
+    // `ids` holds the numbers parsed at the top of this method.
     await categoryMultiCache.fetch(
-      ids.filter((id) => !loadedCategoryIds.has(id as number))
+      ids.filter((id) => !loadedCategoryIds.has(id as number)) as number[]
     );
     if (categoryMultiCache.hadTooManyCalls()) {
       warn(
