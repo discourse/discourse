@@ -301,25 +301,6 @@ describe "AddUserToGroupThroughCustomField" do
 
       expect(user_1.reload.in_any_groups?([group_b.id])).to eq(false)
     end
-
-    it "does not grant membership for non-numeric values on a number user field" do
-      number_field = Fabricate(:user_field, field_type: "number")
-      automation.upsert_field!(
-        "custom_field_name",
-        "custom_field",
-        { value: number_field.id },
-        target: "script",
-      )
-      UserCustomField.create!(
-        user_id: user_1.id,
-        name: "user_field_#{number_field.id}",
-        value: target_group.full_name,
-      )
-
-      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
-
-      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
-    end
   end
 
   context "with many users and groups" do

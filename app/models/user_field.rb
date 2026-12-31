@@ -44,8 +44,6 @@ class UserField < ActiveRecord::Base
     case field_type
     when "dropdown", "multiselect"
       user_field_options.any? { |option| option.value == value }
-    when "number"
-      !self.class.cast_number(value).nil?
     else
       true
     end
