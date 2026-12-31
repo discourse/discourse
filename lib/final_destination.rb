@@ -78,7 +78,9 @@ class FinalDestination
     @verbose = @opts[:verbose] || false
     @timeout = @opts[:timeout] || nil
     @preserve_fragment_url = @preserve_fragment_url_hosts.any? { |host| hostname_matches?(host) }
-    raise ArgumentError, "validate_uri is not supported" if @opts.key?(:validate_uri)
+    if @opts.key?(:validate_uri)
+      raise ArgumentError, "validate_uri option has been removed; use allowed_origins instead"
+    end
     @allowed_origins = parse_allowed_origins(@opts[:allowed_origins])
     @user_agent =
       (
@@ -404,23 +406,11 @@ class FinalDestination
   end
 
   def validate_uri
-<<<<<<< refs/backport/target
-    skip_validations? || validate_uri_format
-  end
-
-  def validate_uri_format
-    return false unless @uri && @uri.host
-=======
-    return false if !@uri
-    policy = Thread.current[:final_destination_url_policy]
-    return false if policy && !policy.call(@uri)
-
     validate_uri_format
   end
 
   def validate_uri_format
     return false if @uri&.hostname.blank?
->>>>>>> refs/backport/source
     return false if %w[https http].exclude?(@uri.scheme)
     return true if origin_allowed?
 
@@ -586,8 +576,6 @@ class FinalDestination
 
   private
 
-<<<<<<< refs/backport/target
-=======
   def parse_allowed_origins(origins)
     return [] if origins.nil?
 
@@ -617,13 +605,6 @@ class FinalDestination
       (scheme == "https" && port == 443 && @allowed_origins.include?(["http", hostname, 80]))
   end
 
-  def absolute_location(location)
-    Addressable::URI.join(@uri.to_s, location).to_s
-  rescue Addressable::URI::InvalidURIError
-    location
-  end
-
->>>>>>> refs/backport/source
   def uri(location)
     URI.parse(location)
   rescue URI::Error

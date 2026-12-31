@@ -50,41 +50,6 @@ RSpec.describe FinalDestination do
     FinalDestination.new(url, opts)
   end
 
-<<<<<<< refs/backport/target
-=======
-  describe ".with_url_policy" do
-    it "restores the enclosing policy when a nested block raises" do
-      destination = FinalDestination.new("https://example.com")
-
-      FinalDestination.with_url_policy(->(uri) { uri.hostname != "example.com" }) do
-        expect do
-          FinalDestination.with_url_policy(->(uri) { uri.hostname == "example.com" }) do
-            expect(destination.validate_uri).to eq(true)
-            raise ArgumentError, "failed fetch"
-          end
-        end.to raise_error(ArgumentError, "failed fetch")
-
-        expect(destination.validate_uri).to eq(false)
-      end
-
-      expect(destination.validate_uri).to eq(true)
-    end
-
-    it "blocks a fetch denied by the policy even for allowed_origins" do
-      url = "https://mirror.internal:8443/file.tar.gz"
-      destination = FinalDestination.new(url, allowed_origins: [url])
-      fd_stub_request(:get, url).to_return(status: 200, body: "ok")
-
-      FinalDestination.with_url_policy(->(uri) { uri.hostname != "mirror.internal" }) do
-        expect(destination.validate_uri).to eq(false)
-        expect(destination.get { |_response, _chunk, _uri| }).to be_nil
-      end
-
-      expect(a_request(:get, /file\.tar\.gz/)).not_to have_been_made
-    end
-  end
-
->>>>>>> refs/backport/source
   it "correctly parses ignored hostnames" do
     fd =
       FinalDestination.new(
