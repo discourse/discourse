@@ -101,14 +101,6 @@ class ApiKey < ActiveRecord::Base
     if allowed_ips.present? && allowed_ips.none? { |ip| ip.include?(Rack::Request.new(env).ip) }
       return false
     end
-<<<<<<< refs/backport/target
-
-    scopes_allow?(env)
-  end
-
-  def scopes_allow?(env)
-=======
->>>>>>> refs/backport/source
     if RouteMatcher.new(methods: :get, actions: %w[session#scopes about#index]).match?(env: env)
       return true
     end
@@ -116,15 +108,8 @@ class ApiKey < ActiveRecord::Base
     api_key_scopes.blank? || api_key_scopes.any? { |s| s.permits?(env) }
   end
 
-<<<<<<< refs/backport/target
-=======
   alias_method :allow?, :request_allowed?
 
-  def expired?
-    expires_at.present? && expires_at <= Time.current
-  end
-
->>>>>>> refs/backport/source
   def update_last_used!(now = Time.zone.now)
     return if last_used_at && (last_used_at > 1.minute.ago)
 
