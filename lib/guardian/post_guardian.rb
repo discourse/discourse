@@ -328,6 +328,24 @@ module PostGuardian
     can_see_post?(post)
   end
 
+  def post_visible_to_quoting_post?(post, quoting_post)
+    return false if post.blank? || quoting_post.blank? || post.trashed? || post.hidden?
+    anonymous_guardian = anonymous? ? self : Guardian.new
+    return true if anonymous_guardian.can_see_post?(post)
+
+    same_topic = post.topic_id.present? && post.topic_id == quoting_post.topic_id
+    post_type_visible =
+      Topic.visible_post_types.include?(post.post_type) ||
+        (same_topic && quoting_post.whisper? && post.whisper?)
+    return false if !post_type_visible
+    return false if !topic_visible_to_topic_audience?(post.topic, quoting_post.topic)
+
+    same_topic ||
+      [quoting_post.user, quoting_post.last_editor].uniq.all? do |user|
+        Guardian.new(user).can_see_post?(post)
+      end
+  end
+
   def can_see_post?(post)
     return false if post.blank?
     return true if is_admin?
@@ -340,19 +358,6 @@ module PostGuardian
       return true
     end
     false
-  end
-
-  def can_see_post_for_quoting_post?(post, quoting_post)
-    return false if post.blank? || quoting_post.blank? || post.trashed? || post.hidden?
-    return true if Guardian.new.can_see_post?(post)
-
-    same_topic = quoting_post.topic.present? && post.topic_id == quoting_post.topic_id
-    post_type_visible =
-      Topic.visible_post_types.include?(post.post_type) ||
-        (same_topic && quoting_post.whisper? && post.whisper?)
-    return false if !post_type_visible
-
-    same_topic || topic_visible_to_topic_audience?(post.topic, quoting_post.topic)
   end
 
   # Adds visibility predicates without joining or removing the caller's conditions.

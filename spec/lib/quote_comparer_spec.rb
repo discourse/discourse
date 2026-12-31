@@ -124,13 +124,15 @@ RSpec.describe QuoteComparer do
       hidden =
         Fabricate(:post, raw: "hidden text", user: member, topic: Fabricate(:topic, category:))
       same_category_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
+      same_category_non_member_post =
+        Fabricate(:post, user: Fabricate(:user), topic: Fabricate(:topic, category:))
       other_category_post =
         Fabricate(:post, user: member, topic: Fabricate(:topic, category: other_category))
       stranger_post =
         Fabricate(:post, raw: "ticket text", topic: Fabricate(:topic, category: stranger_category))
       other_stranger_post = Fabricate(:post, topic: Fabricate(:topic, category: stranger_category))
 
-      [quoting_post, other_category_post].each do |source_post|
+      [quoting_post, other_category_post, same_category_non_member_post].each do |source_post|
         comparer =
           QuoteComparer.new(hidden.topic_id, hidden.post_number, "wrong", quoting_post: source_post)
         expect(comparer).to be_missing
@@ -164,19 +166,27 @@ RSpec.describe QuoteComparer do
         Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper], raw: "secret")
       regular_reply = Fabricate(:post, topic:, user: admin)
       whisper_reply = Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper])
+      other_topic = Fabricate(:topic, category: topic.category)
+      Fabricate(:post, topic: other_topic)
+      other_topic_whisper =
+        Fabricate(:post, topic: other_topic, user: admin, post_type: Post.types[:whisper])
       hidden_post = Fabricate(:post, topic:, raw: "hidden text", hidden: true)
       deleted_post = Fabricate(:post, topic:, raw: "deleted text", deleted_at: 1.minute.ago)
-      trashed_topic = Fabricate(:topic, deleted_at: 1.minute.ago)
+      trashed_topic = Fabricate(:post).topic
       trashed_topic_reply = Fabricate(:post, topic: trashed_topic, raw: "trashed topic reply")
+      trashed_topic_quoting_post = Fabricate(:post, topic: trashed_topic)
+      trashed_topic.trash!
       draft_topic = Fabricate(:topic, category: topic.category)
       Fabricate(:shared_draft, topic: draft_topic, category: topic.category)
       draft_post = Fabricate(:post, topic: draft_topic, raw: "draft text")
 
       [
         [whisper, regular_reply],
+        [whisper, other_topic_whisper],
         [hidden_post, regular_reply],
         [deleted_post, regular_reply],
         [trashed_topic_reply, regular_reply],
+        [trashed_topic_reply, trashed_topic_quoting_post],
         [draft_post, regular_reply],
       ].each do |target, source|
         comparer = QuoteComparer.new(target.topic_id, target.post_number, "x", quoting_post: source)
