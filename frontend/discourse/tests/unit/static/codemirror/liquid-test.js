@@ -16,14 +16,18 @@ const SCOPE = {
   inputs: [[{ name: "Alice" }], [], [{ email: "alice@example.com" }]],
 };
 
-function complete(doc, options = {}, { explicit = false } = {}) {
+function liquidState(doc, options) {
   const created = EditorState.create({
     doc,
-    extensions: liquidLanguage({}, { scope: SCOPE, ...options }),
+    extensions: liquidLanguage({}, options),
   });
   ensureSyntaxTree(created, doc.length, 5000);
   // The tree parsed above is what the next state reads.
-  const state = created.update({}).state;
+  return created.update({}).state;
+}
+
+function complete(doc, options = {}, { explicit = false } = {}) {
+  const state = liquidState(doc, { scope: SCOPE, ...options });
   const context = new CompletionContext(state, doc.length, explicit);
 
   return (
@@ -46,10 +50,6 @@ function treeErrors(tree) {
 
 function parseErrors(state) {
   return treeErrors(ensureSyntaxTree(state, state.doc.length, 5000));
-}
-
-function liquidState(doc) {
-  return EditorState.create({ doc, extensions: liquidLanguage({}) });
 }
 
 function editor(doc, extensions) {

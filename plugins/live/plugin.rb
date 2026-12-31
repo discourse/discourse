@@ -210,9 +210,6 @@ after_initialize do
   add_to_serializer(:site, :live_reaction_emojis) { Live::Reactions.emojis }
   add_to_serializer(:site, :live_reactions_allow_any_emoji) { Live::Reactions.allow_any_emoji? }
 
-  Live::DefaultRoomSeeder.ensure! if SiteSetting.live_enabled?
-  Live::AgentBot.ensure! if SiteSetting.live_enabled?
-
   add_to_serializer(:site, :live_livekit_agent_bot_id) do
     Live::AgentBot.user&.id if scope.can_invite_live_agents? && Live::AgentBot.available?
   end

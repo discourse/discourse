@@ -4,6 +4,7 @@
       position: relative;
       padding-inline-start: 1.25em;
       line-height: var(--cooked-line-height);
+      min-block-size: 1lh;
 
       &:focus-visible {
         outline: 2px solid var(--token-color-border-focused);
