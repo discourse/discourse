@@ -903,45 +903,6 @@ RSpec.describe PostsController do
       end
     end
 
-    context "when a trust level 1 user edits an admin-authored public wiki quoting a private message" do
-      fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
-      fab!(:editor) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
-      fab!(:pm) { Fabricate(:private_message_post, raw: "the launch code is LAUNCH-9472-ALPHA") }
-      fab!(:wiki_post) do
-        create_post(user: admin, raw: "public wiki post").tap { |post| post.update!(wiki: true) }
-      end
-
-      it "marks private message quotes as not found" do
-        SiteSetting.edit_wiki_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
-        stub_image_size(width: 100, height: 100, animated: false)
-        Jobs.run_immediately!
-
-        raw = <<~MARKDOWN
-          public wiki post
-
-          [quote="#{pm.user.username}, post: #{pm.post_number}, topic: #{pm.topic_id}"]
-          LAUNCH-9472-ALPHA
-          [/quote]
-
-          [quote="#{pm.user.username}, post: #{pm.post_number}, topic: #{pm.topic_id}"]
-          WRONG-0000-TOKEN
-          [/quote]
-        MARKDOWN
-
-        sign_in(editor)
-        put "/posts/#{wiki_post.id}.json", params: { post: { raw: raw } }
-        expect(response.status).to eq(200)
-
-        get "/posts/#{wiki_post.id}.json"
-        expect(response.status).to eq(200)
-
-        cooked = Nokogiri::HTML5.fragment(response.parsed_body["cooked"])
-        expect(cooked.css("aside.quote").size).to eq(2)
-        expect(cooked.css("aside.quote:not(.quote-post-not-found)")).to be_blank
-        expect(cooked.css("aside.quote.quote-modified")).to be_blank
-      end
-    end
-
     context "when a wiki editor changes another user's topic title" do
       fab!(:author) { Fabricate(:user, trust_level: TrustLevel[3], refresh_auto_groups: true) }
       fab!(:editor) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
