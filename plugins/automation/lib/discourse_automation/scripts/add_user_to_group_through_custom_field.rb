@@ -25,14 +25,18 @@ DiscourseAutomation::Scriptable.add(
     case trigger["kind"]
     when DiscourseAutomation::Triggers::API_CALL, DiscourseAutomation::Triggers::RECURRING
       # mapping of group full_names to ids for quick lookup
-      group_ids_by_name =
+      groups_by_name =
         Group
           .where(automatic: false)
           .where.not(full_name: [nil, ""])
           .pluck(:full_name, :id)
-          .select { |full_name, _| user_field.accepts_value?(full_name) }
           .group_by(&:first)
-          .each_with_object({}) do |(full_name, matches), hash|
+
+      group_ids_by_name =
+        user_field
+          .accepted_values(groups_by_name.keys)
+          .each_with_object({}) do |full_name, hash|
+            matches = groups_by_name[full_name]
             hash[full_name] = matches.first.last if matches.one?
           end
       next if group_ids_by_name.empty?
@@ -43,8 +47,7 @@ DiscourseAutomation::Scriptable.add(
       UserCustomField
         .joins(:user)
         .includes(:user)
-        .where(name: custom_field_name, users: { active: true })
-        .where("user_custom_fields.value IS NOT NULL AND user_custom_fields.value != ''")
+        .where(name: custom_field_name, value: group_ids_by_name.keys, users: { active: true })
         .where(
           "NOT EXISTS ( SELECT 1 FROM group_users gu JOIN groups g ON g.id = gu.group_id WHERE gu.user_id = user_custom_fields.user_id AND g.full_name = user_custom_fields.value)",
         )
@@ -58,12 +61,13 @@ DiscourseAutomation::Scriptable.add(
           )
         end
     when DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN
-      group_names =
+      raw_values =
         UserCustomField
           .where(user_id: trigger["user"].id, name: custom_field_name)
           .pluck(:value)
-          .select { |value| value.present? && user_field.accepts_value?(value) }
+          .compact_blank
           .uniq
+      group_names = user_field.accepted_values(raw_values)
       next if group_names.empty?
 
       user = trigger["user"]
