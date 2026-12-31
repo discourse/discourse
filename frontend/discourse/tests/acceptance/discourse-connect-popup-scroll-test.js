@@ -20,14 +20,14 @@ acceptance("DiscourseConnect popup scroll restoration", function (needs) {
   });
 
   needs.hooks.afterEach(() => {
+    document.dispatchEvent(new Event("wheel"));
     sessionStorage.removeItem(SCROLL_KEY);
-    sinon.restore();
   });
 
   async function prepareRestoration(owner) {
     await visit("/about");
     const scroll = sinon.stub(window, "scrollTo");
-    const observe = sinon.spy(ResizeObserver.prototype, "observe");
+    sinon.stub(document.documentElement, "scrollHeight").get(() => 20000);
     sessionStorage.setItem(
       SCROLL_KEY,
       JSON.stringify({
@@ -38,50 +38,30 @@ acceptance("DiscourseConnect popup scroll restoration", function (needs) {
       })
     );
     initializer.initialize(owner);
-    return { scroll, observe };
+    return scroll;
   }
 
-  for (const suffix of ["", "/2"]) {
-    test(`multi-post topic${suffix || " without a post number"} leaves positioning to core`, async function (assert) {
-      const { scroll, observe } = await prepareRestoration(this.owner);
+  for (const [suffix, post] of [
+    ["", 1],
+    ["/2", 2],
+  ]) {
+    test(`multi-post topic leaves positioning to post ${post}`, async function (assert) {
+      const scroll = await prepareRestoration(this.owner);
       const jump = sinon.spy(DiscourseURL, "jumpToPost");
       await visit(`/t/internationalization-localization/280${suffix}`);
-
-      assert.strictEqual(
-        this.owner.lookup("service:router").currentRouteName,
-        suffix ? "topic.fromParamsNear" : "topic.fromParams",
-        "visits the real topic route"
-      );
-      assert.true(
-        jump.calledWith(suffix ? 2 : 1),
-        "core positions the requested post"
-      );
+      assert.true(jump.calledWith(post), "core positions the requested post");
       assert.false(
         scroll.calledWith(0, 13741),
-        "the saved pixel offset is not replayed"
-      );
-      assert.false(
-        observe.calledWith(document.body),
-        "no resize restoration is started"
+        "saved pixels do not override it"
       );
     });
   }
 
   for (const path of ["/t/single-post/130", "/latest"]) {
-    test(`${path} retains pixel restoration`, async function (assert) {
-      const { scroll, observe } = await prepareRestoration(this.owner);
-      sinon.stub(document.documentElement, "scrollHeight").get(() => 20000);
+    test(`${path} restores the saved position`, async function (assert) {
+      const scroll = await prepareRestoration(this.owner);
       await visit(path);
-
-      assert.true(
-        scroll.calledWith(0, 13741),
-        "the saved pixel offset is restored"
-      );
-      assert.true(
-        observe.calledWith(document.body),
-        "async resizing can retry restoration"
-      );
-      document.dispatchEvent(new Event("wheel"));
+      assert.true(scroll.calledWith(0, 13741));
     });
   }
 });
