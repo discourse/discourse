@@ -543,17 +543,27 @@ after_initialize do
     end
   end
 
+  on(:restore_complete) { Chat::Channel.clear_auto_join_cache! }
+
   on(:user_seen) do |user|
-    if user.last_seen_at == user.first_seen_at
-      Chat::AutoJoinChannels.call(params: { user_id: user.id })
-    end
+    next if user.last_seen_at != user.first_seen_at
+    next if !SiteSetting.chat_enabled || !Chat::Channel.has_auto_join_category_channels?
+
+    Chat::AutoJoinChannels.call(params: { user_id: user.id })
   end
 
   on(:user_confirmed_email) do |user|
-    Chat::AutoJoinChannels.call(params: { user_id: user.id }) if user.active?
+    next if !user.active?
+    next if !SiteSetting.chat_enabled || !Chat::Channel.has_auto_join_category_channels?
+
+    Chat::AutoJoinChannels.call(params: { user_id: user.id })
   end
 
   on(:user_added_to_group) do |user, group|
+    next if !SiteSetting.chat_enabled
+    next if !Chat::AutoJoinChannels.user_eligible?(user)
+    next if !Chat::Channel.has_auto_join_category_channels?
+
     Chat::AutoJoinChannels.call(params: { user_id: user.id }) do |result|
       on_exceptions do |exception|
         Rails.logger.warn(

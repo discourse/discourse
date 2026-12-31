@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 class UserStat < ActiveRecord::Base
-  belongs_to :user
+  belongs_to :user, inverse_of: :user_stat
   after_save :trigger_badges
 
   def self.ensure_consistency!(last_seen = 1.hour.ago)

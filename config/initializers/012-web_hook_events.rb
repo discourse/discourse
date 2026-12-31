@@ -64,6 +64,8 @@ end
 end
 
 DiscourseEvent.on(:user_badge_granted) do |badge_id, user_id|
+  next if !WebHook.active_web_hooks_exist?(:user_badge_granted)
+
   ub = UserBadge.find_by(badge_id: badge_id, user_id: user_id)
   WebHook.enqueue_object_hooks(:user_badge, ub, :user_badge_granted, UserBadgeSerializer)
 end
@@ -79,6 +81,8 @@ end
 
 %i[reviewable_created reviewable_score_updated].each do |event|
   DiscourseEvent.on(event) do |reviewable|
+    next if !WebHook.active_web_hooks_exist?(event)
+
     category_id = reviewable.category_id
     tag_ids = reviewable.topic&.tag_ids
 
@@ -94,6 +98,8 @@ end
 end
 
 DiscourseEvent.on(:reviewable_transitioned_to) do |status, reviewable|
+  next if !WebHook.active_web_hooks_exist?(:reviewable_transitioned_to)
+
   category_id = reviewable.category_id
   tag_ids = reviewable.topic&.tag_ids
 
@@ -117,6 +123,8 @@ DiscourseEvent.on(:notification_created) do |notification|
 end
 
 DiscourseEvent.on(:user_added_to_group) do |user, group, options|
+  next if !WebHook.active_web_hooks_exist?(:user_added_to_group)
+
   group_user = GroupUser.find_by(user: user, group: group)
   WebHook.enqueue_object_hooks(
     :group_user,
@@ -132,12 +140,15 @@ DiscourseEvent.on(:user_promoted) do |payload|
     payload.values_at(:user_id, :new_trust_level, :old_trust_level)
 
   next if new_trust_level < old_trust_level
+  next if !WebHook.active_web_hooks_exist?(:user_promoted)
 
   user = User.find(user_id)
   WebHook.enqueue_object_hooks(:user_promoted, user, :user_promoted, UserSerializer)
 end
 
 DiscourseEvent.on(:like_created) do |post_action|
+  next if !WebHook.active_web_hooks_exist?(:post_liked)
+
   user = post_action.user
   group_ids = user.groups.map(&:id)
   topic = Topic.includes(:tags).joins(:posts).find_by(posts: { id: post_action.post_id })

@@ -4,6 +4,10 @@
 # block. `before_next_spec` queues one-shot cleanups that TestSetup drains here.
 
 module TestSetup
+  def self.on_reset(&block)
+    (@reset_callbacks ||= []) << block
+  end
+
   # This is run before each test and before each before_all block
   def self.test_setup(type = nil)
     # This allows DB.transaction_open? to work in tests. See lib/mini_sql_multisite_connection.rb
@@ -15,9 +19,14 @@ module TestSetup
     UserActionManager.disable
     NotificationEmailer.disable
     SiteIconManager.disable
-    WordWatcher.disable_cache
+    WordWatcher.enable_cache
+    WordWatcher.clear_local_cache!
     UpcomingChanges.clear_caches!
     EmbeddableHost.clear_cache!
+    WebHook.clear_local_active_web_hooks_cache!
+    ScreenedIpAddress.clear_local_cache!
+    ScreenedEmail.clear_local_cache!
+    @reset_callbacks&.each(&:call)
 
     previous_default_theme_id = SiteSetting.default_theme_id
     previous_hostname = SiteSetting.force_hostname

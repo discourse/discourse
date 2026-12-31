@@ -3,6 +3,15 @@
 class WebHookEventTypesHook < ActiveRecord::Base
   belongs_to :web_hook_event_type
   belongs_to :web_hook
+
+  after_destroy :clear_active_web_hooks_cache
+  after_save :clear_active_web_hooks_cache
+
+  private
+
+  def clear_active_web_hooks_cache
+    WebHook.clear_active_web_hooks_cache!
+  end
 end
 
 # == Schema Information

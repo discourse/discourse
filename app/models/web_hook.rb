@@ -1,7 +1,13 @@
 # frozen_string_literal: true
 
 class WebHook < ActiveRecord::Base
-  has_and_belongs_to_many :web_hook_event_types
+  ACTIVE_WEB_HOOKS_CACHE_KEY = "active"
+  ACTIVE_WEB_HOOKS_CACHE_TTL = 60.0
+  private_constant :ACTIVE_WEB_HOOKS_CACHE_KEY, :ACTIVE_WEB_HOOKS_CACHE_TTL
+
+  has_and_belongs_to_many :web_hook_event_types,
+                          after_add: :clear_active_web_hooks_cache_for_association,
+                          after_remove: :clear_active_web_hooks_cache_for_association
   has_and_belongs_to_many :groups
   has_and_belongs_to_many :categories
   has_and_belongs_to_many :tags
@@ -20,6 +26,8 @@ class WebHook < ActiveRecord::Base
   validate :ensure_payload_url_allowed, if: :payload_url_changed?
 
   before_save :strip_url
+  after_destroy :clear_active_web_hooks_cache
+  after_save :clear_active_web_hooks_cache_if_needed
 
   def tag_names=(tag_names_arg)
     DiscourseTagging.add_or_create_tags_by_name(self, tag_names_arg, unlimited: true)
@@ -78,6 +86,8 @@ class WebHook < ActiveRecord::Base
   end
 
   def self.active_web_hooks(event)
+    return none if !active_web_hooks_exist?(event)
+
     event_type = translate_event_name_to_type(event)
 
     WebHook
@@ -86,6 +96,50 @@ class WebHook < ActiveRecord::Base
       .where("web_hooks.wildcard_web_hook = ? OR web_hook_event_types.name = ?", true, event_type)
       .distinct
   end
+
+  def self.active_web_hooks_exist?(event)
+    summary = active_web_hooks_summary
+    return true if summary[:wildcard]
+    return false if summary[:event_types].empty?
+
+    summary[:event_types].include?(translate_event_name_to_type(event))
+  end
+
+  def self.clear_active_web_hooks_cache!
+    active_web_hooks_cache.clear
+  end
+
+  def self.clear_local_active_web_hooks_cache!
+    active_web_hooks_cache.clear_local!
+  end
+
+  def self.active_web_hooks_cache
+    @active_web_hooks_cache ||= DistributedCache.new("active_web_hooks")
+  end
+  private_class_method :active_web_hooks_cache
+
+  def self.active_web_hooks_summary
+    active_web_hooks_cache.fetch_local(
+      ACTIVE_WEB_HOOKS_CACHE_KEY,
+      ttl: ACTIVE_WEB_HOOKS_CACHE_TTL,
+    ) do
+      rows =
+        WebHook
+          .unscope(:order)
+          .where(active: true)
+          .left_joins(:web_hook_event_types)
+          .pluck(:wildcard_web_hook, "web_hook_event_types.name")
+
+      wildcard = false
+      event_types = Set.new
+      rows.each do |is_wildcard, event_type_name|
+        wildcard = true if is_wildcard
+        event_types.add(event_type_name) if event_type_name
+      end
+      { wildcard:, event_types: event_types.freeze }.freeze
+    end
+  end
+  private_class_method :active_web_hooks_summary
 
   def self.enqueue_hooks(type, event, opts = {})
     active_web_hooks(event).each do |web_hook|
@@ -152,6 +206,22 @@ class WebHook < ActiveRecord::Base
 
   def self.guardian
     Guardian.new(Discourse.system_user)
+  end
+
+  def clear_active_web_hooks_cache_if_needed
+    if previously_new_record?
+      clear_active_web_hooks_cache if active?
+    elsif saved_change_to_active? || saved_change_to_wildcard_web_hook?
+      clear_active_web_hooks_cache
+    end
+  end
+
+  def clear_active_web_hooks_cache
+    self.class.clear_active_web_hooks_cache!
+  end
+
+  def clear_active_web_hooks_cache_for_association(_record)
+    self.class.clear_active_web_hooks_cache!
   end
 
   # This check is to improve UX

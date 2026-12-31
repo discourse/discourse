@@ -130,4 +130,46 @@ RSpec.describe ScreenedEmail do
       expect(ScreenedEmail.levenshtein("test🚀!", "test🔥!")).to eq(1)
     end
   end
+
+  describe "empty table cache" do
+    it "caches empty state and invalidates on create and destroy" do
+      expect(ScreenedEmail.should_block?(email)).to eq(false)
+
+      cached_queries = track_sql_queries { expect(ScreenedEmail.should_block?(email)).to eq(false) }
+      expect(cached_queries.grep(/screened_emails/)).to be_empty
+
+      record = ScreenedEmail.create!(email: email)
+      expect(ScreenedEmail.should_block?(email)).to eq(true)
+
+      record.destroy!
+      expect(ScreenedEmail.should_block?(email)).to eq(false)
+
+      post_destroy_queries =
+        track_sql_queries { expect(ScreenedEmail.should_block?(email)).to eq(false) }
+      expect(post_destroy_queries.grep(/screened_emails/)).to be_empty
+    end
+
+    it "does not clear the cache on record_match!" do
+      record = ScreenedEmail.create!(email: email)
+      expect(ScreenedEmail.should_block?(email)).to eq(true)
+
+      messages =
+        MessageBus.track_publish(DistributedCache::Manager::CHANNEL_NAME) { record.record_match! }
+      expect(messages).to be_empty
+    end
+
+    it "clears the cache on restore_complete" do
+      expect(ScreenedEmail.should_block?(email)).to eq(false)
+
+      DB.exec(
+        "INSERT INTO screened_emails (email, action_type, created_at, updated_at) VALUES (:email, :action, NOW(), NOW())",
+        email: email,
+        action: ScreenedEmail.actions[:block],
+      )
+      expect(ScreenedEmail.should_block?(email)).to eq(false)
+
+      DiscourseEvent.trigger(:restore_complete)
+      expect(ScreenedEmail.should_block?(email)).to eq(true)
+    end
+  end
 end

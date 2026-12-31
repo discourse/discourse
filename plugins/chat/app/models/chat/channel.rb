@@ -9,6 +9,9 @@ module Chat
     self.table_name = "chat_channels"
 
     SLUG_MAX_LENGTH = 100
+    AUTO_JOIN_CACHE_KEY = "has_auto_join_category_channels"
+    AUTO_JOIN_CACHE_TTL = 60.0
+    private_constant :AUTO_JOIN_CACHE_KEY, :AUTO_JOIN_CACHE_TTL
 
     belongs_to :chatable, polymorphic: true
     belongs_to :direct_message,
@@ -49,6 +52,8 @@ module Chat
     validate :ensure_slug_ok, if: :slug_changed?
     before_validation :generate_auto_slug
     after_update :enqueue_channel_hashtag_remap, if: :saved_change_to_slug?
+    after_destroy :clear_auto_join_cache, if: -> { auto_join_users? || auto_join_users_in_database }
+    after_save :clear_auto_join_cache_if_needed
     after_commit :clear_homepage_anon_cache,
                  on: :update,
                  if: -> { saved_change_to_slug? || saved_change_to_status? }
@@ -100,6 +105,34 @@ module Chat
           slug: id.to_s.downcase,
         )
       end
+
+      def has_auto_join_category_channels?
+        auto_join_cache.fetch_local(AUTO_JOIN_CACHE_KEY, ttl: AUTO_JOIN_CACHE_TTL) do
+          DB.query_single(<<~SQL).present?
+            SELECT 1
+            FROM chat_channels
+            WHERE deleted_at IS NULL
+              AND chatable_type = 'Category'
+              AND auto_join_users = TRUE
+            LIMIT 1
+          SQL
+        end
+      end
+
+      def clear_auto_join_cache!
+        auto_join_cache.clear
+      end
+
+      def clear_local_auto_join_cache!
+        auto_join_cache.clear_local!
+      end
+
+      private
+
+      def auto_join_cache
+        return Chat::Channel.send(:auto_join_cache) if self != Chat::Channel
+        @auto_join_cache ||= DistributedCache.new("chat_auto_join_category_channels")
+      end
     end
 
     statuses.keys.each do |status|
@@ -116,6 +149,15 @@ module Chat
     ].each { |name| define_method(name) { false } }
 
     %i[allowed_user_ids allowed_group_ids chatable_url].each { |name| define_method(name) { nil } }
+
+    def trash!(trashed_by = nil)
+      should_clear = auto_join_users? || auto_join_users_in_database
+      super.tap { clear_auto_join_cache if should_clear }
+    end
+
+    def recover!
+      super.tap { clear_auto_join_cache }
+    end
 
     def enqueue_channel_hashtag_remap
       return if !public_channel? || trashed?
@@ -302,6 +344,17 @@ module Chat
       )
 
       Chat::Publisher.publish_channel_status(self)
+    end
+
+    def clear_auto_join_cache_if_needed
+      if saved_change_to_auto_join_users? || saved_change_to_chatable_type? ||
+           saved_change_to_deleted_at? || (previously_new_record? && auto_join_users?)
+        clear_auto_join_cache
+      end
+    end
+
+    def clear_auto_join_cache
+      Chat::Channel.clear_auto_join_cache!
     end
 
     def duplicate_slug?

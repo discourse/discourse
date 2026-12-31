@@ -204,6 +204,77 @@ describe Chat do
 
         assert_user_following_state(user, channel, following: false)
       end
+
+      it "skips auto-join queries for ineligible users" do
+        unseen_user = Fabricate(:user, last_seen_at: nil, trust_level: 1)
+        inactive_user = Fabricate(:user, active: false, last_seen_at: 5.minutes.ago, trust_level: 1)
+        staged_user = Fabricate(:staged, last_seen_at: 5.minutes.ago, trust_level: 1)
+        stale_user = Fabricate(:user, last_seen_at: 31.days.ago, trust_level: 1)
+        suspended_user =
+          Fabricate(:user, last_seen_at: 5.minutes.ago, suspended_till: 1.day.from_now)
+        silenced_user = Fabricate(:user, last_seen_at: 5.minutes.ago, silenced_till: 1.day.from_now)
+
+        [
+          unseen_user,
+          inactive_user,
+          staged_user,
+          stale_user,
+          suspended_user,
+          silenced_user,
+        ].each do |ineligible_user|
+          queries = track_sql_queries { chatters_group.add(ineligible_user) }
+          expect(queries.grep(/user_chat_channel_memberships/)).to be_empty
+          assert_user_following_state(ineligible_user, channel, following: false)
+        end
+      end
+
+      it "caches and invalidates auto-join category channel existence across save, trash, recover, and destroy" do
+        channel.update!(auto_join_users: false)
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(false)
+
+        repeat_queries =
+          track_sql_queries { expect(Chat::Channel.has_auto_join_category_channels?).to eq(false) }
+        expect(repeat_queries.grep(/chat_channels/)).to be_empty
+
+        channel.update!(auto_join_users: true)
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(true)
+
+        channel.trash!
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(false)
+
+        channel.recover!
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(true)
+
+        channel.destroy!
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(false)
+      end
+
+      it "does not poison the auto-join cache on transaction rollback and clears on restore_complete" do
+        channel.update!(auto_join_users: false)
+        Chat::Channel.clear_local_auto_join_cache!
+
+        ActiveRecord::Base.transaction(requires_new: true) do
+          Fabricate(:category_channel, auto_join_users: true, chatable: Fabricate(:category))
+          expect(Chat::Channel.has_auto_join_category_channels?).to eq(true)
+          raise ActiveRecord::Rollback
+        end
+
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(false)
+
+        DB.exec("UPDATE chat_channels SET auto_join_users = TRUE WHERE id = :id", id: channel.id)
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(false)
+
+        DiscourseEvent.trigger(:restore_complete)
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(true)
+
+        channel.reload
+        channel.auto_join_users = false
+        channel.trash!
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(false)
+
+        channel.recover!
+        expect(Chat::Channel.has_auto_join_category_channels?).to eq(true)
+      end
     end
 
     describe "when a user is created" do

@@ -2,48 +2,58 @@
 
 # CommonPasswords will check a given password against a list of the most commonly used passwords.
 # The list comes from https://github.com/danielmiessler/SecLists/tree/master/Passwords
-# specifically the list of 10 million passwords, top 100k, filtered by length
-#
-# The list is stored in Redis at a key that is shared by all sites in a multisite config.
-#
-# If the password file is changed, you need to add a migration that deletes the list from redis
-# so it gets re-populated:
-#
-#   Discourse.redis.without_namespace.del CommonPasswords::LIST_KEY
+# specifically the list of 10 million passwords, top 100k, filtered by length.
 
 class CommonPasswords
   PASSWORD_FILE = Rails.root.join("lib/common_passwords/10-char-common-passwords.txt").to_s
   LIST_KEY = "discourse-common-passwords"
+  EMPTY_SET = Set.new.freeze
+  MISSING_FILE_RETRY_INTERVAL = 60.0
+  private_constant :EMPTY_SET, :MISSING_FILE_RETRY_INTERVAL
 
   @mutex = Mutex.new
+  @missing_file_logged_at = nil
 
   def self.common_password?(password)
     return false if password.blank?
     password_list.include?(password)
   end
 
-  private
+  def self.password_list
+    return @password_list if @password_list
 
-  class RedisPasswordList
-    def include?(password)
-      CommonPasswords.redis.sismember CommonPasswords::LIST_KEY, password
+    @mutex.synchronize do
+      return @password_list if @password_list
+
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      if @missing_file_logged_at && (now - @missing_file_logged_at) < MISSING_FILE_RETRY_INTERVAL
+        return EMPTY_SET
+      end
+
+      loaded = load_passwords
+      if loaded
+        @missing_file_logged_at = nil
+        @password_list = loaded
+      else
+        @missing_file_logged_at = now
+        EMPTY_SET
+      end
     end
   end
 
-  def self.password_list
-    @mutex.synchronize { load_passwords if redis.scard(LIST_KEY) <= 0 }
-    RedisPasswordList.new
-  end
-
-  def self.redis
-    Discourse.redis.without_namespace
+  def self.reset_password_list!
+    @mutex.synchronize do
+      @password_list = nil
+      @missing_file_logged_at = nil
+    end
   end
 
   def self.load_passwords
-    passwords = File.readlines(PASSWORD_FILE)
-    redis.sadd?(LIST_KEY, passwords.map!(&:chomp))
+    File.readlines(PASSWORD_FILE, chomp: true).to_set.freeze
   rescue Errno::ENOENT
     # tolerate this so we don't block signups
     Rails.logger.error "Common passwords file #{PASSWORD_FILE} is not found! Common password checking is skipped."
+    nil
   end
+  private_class_method :load_passwords
 end

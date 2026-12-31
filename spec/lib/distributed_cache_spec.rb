@@ -26,4 +26,74 @@ RSpec.describe DistributedCache do
     expect(messages.size).to eq(1)
     expect(cache["key"]).to eq(nil)
   end
+
+  it "expires fetch_local entries after the monotonic TTL" do
+    now = 100.0
+    Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(now)
+
+    calls = 0
+    expect(cache.fetch_local("k", ttl: 60.0) { calls += 1 }).to eq(1)
+    expect(cache.fetch_local("k", ttl: 60.0) { calls += 1 }).to eq(1)
+
+    Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(now + 61.0)
+    expect(cache.fetch_local("k", ttl: 60.0) { calls += 1 }).to eq(2)
+  end
+
+  it "bypasses reading and writing fetch_local while dirty in a rolled back savepoint" do
+    cache.fetch_local("k", ttl: 60.0) { "committed" }
+
+    ActiveRecord::Base.transaction(requires_new: true) do
+      cache.clear
+      expect(cache.transaction_dirty?).to eq(true)
+      expect(cache.fetch_local("k", ttl: 60.0) { "uncommitted" }).to eq("uncommitted")
+      raise ActiveRecord::Rollback
+    end
+
+    expect(cache.transaction_dirty?).to eq(false)
+    expect(cache.fetch_local("k", ttl: 60.0) { "rebuilt" }).to eq("committed")
+  end
+
+  it "handles a concurrent clear during fetch_local without raising or returning nil" do
+    [60.0, nil].each do |ttl|
+      cache.clear_local!
+      cache.fetch_local("k", ttl:) { "cached" }
+      store = cache.hash
+      original_fetch = store.method(:fetch)
+      cleared = false
+
+      allow(store).to receive(:fetch) do |*args, **kwargs, &blk|
+        if !cleared
+          cleared = true
+          store.clear
+        end
+        original_fetch.call(*args, **kwargs, &blk)
+      end
+
+      expect(cache.fetch_local("k", ttl:) { "rebuilt" }).to eq("rebuilt")
+    end
+  end
+
+  it "bypasses ActiveRecord query cache when filling fetch_local" do
+    email = "cached@example.com"
+
+    ActiveRecord::Base.cache do
+      expect(ScreenedEmail.exists?(email:)).to eq(false)
+      DB.exec(
+        "INSERT INTO screened_emails (email, action_type, created_at, updated_at) VALUES (:email, :action, NOW(), NOW())",
+        email:,
+        action: ScreenedEmail.actions[:block],
+      )
+
+      expect(cache.fetch_local("exists", ttl: 60.0) { ScreenedEmail.exists?(email:) }).to eq(true)
+    end
+  end
+
+  it "returns plain values when mixing ttl and non-ttl fetch_local reads on the same key" do
+    expect(cache.fetch_local("mixed", ttl: 60.0) { "cached" }).to eq("cached")
+    expect(cache.fetch_local("mixed") { "rebuilt" }).to eq("cached")
+
+    cache.clear_local!
+    expect(cache.fetch_local("mixed") { "permanent" }).to eq("permanent")
+    expect(cache.fetch_local("mixed", ttl: 60.0) { "rebuilt" }).to eq("permanent")
+  end
 end

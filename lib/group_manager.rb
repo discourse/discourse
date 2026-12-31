@@ -42,12 +42,16 @@ class GroupManager
   end
 
   def sync_add_side_effects(added_user_ids)
-    update_title(added_user_ids)
-    set_primary_group_and_update_flair(added_user_ids)
-    grant_trust_level(added_user_ids)
+    sync_user_attribute_side_effects(added_user_ids)
     GroupUser.bulk_set_category_notifications(@group, added_user_ids)
     GroupUser.bulk_set_tag_notifications(@group, added_user_ids)
     increase_group_user_count(added_user_ids)
+  end
+
+  def sync_user_attribute_side_effects(added_user_ids)
+    update_title(added_user_ids)
+    set_primary_group_and_update_flair(added_user_ids)
+    grant_trust_level(added_user_ids)
   end
 
   def sync_removal_side_effects(removed_user_ids)
@@ -226,8 +230,9 @@ class GroupManager
     return if @group.grant_trust_level.nil? || @group.grant_trust_level.zero?
 
     if added_user_ids.size == 1
-      user = User.find(added_user_ids.first)
-      TrustLevelGranter.grant(@group.grant_trust_level, user)
+      if (user = User.find_by(id: added_user_ids.first))
+        TrustLevelGranter.grant(@group.grant_trust_level, user)
+      end
     else
       Jobs.enqueue(
         :bulk_grant_trust_level,

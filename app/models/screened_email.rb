@@ -9,9 +9,15 @@ class ScreenedEmail < ActiveRecord::Base
 
   default_action :block
 
+  ENTRIES_CACHE_KEY = "any_entries"
+  ENTRIES_CACHE_TTL = 60.0
+  private_constant :ENTRIES_CACHE_KEY, :ENTRIES_CACHE_TTL
+
   validates :email, presence: true, uniqueness: true
 
   before_save :downcase_email
+  after_create :clear_cache
+  after_destroy :clear_cache
 
   def downcase_email
     self.email = email.downcase
@@ -29,7 +35,26 @@ class ScreenedEmail < ActiveRecord::Base
     find_by_email(email) || create!(opts.slice(:action_type, :ip_address).merge(email: email))
   end
 
+  def self.entries_cache
+    @entries_cache ||= DistributedCache.new("screened_emails")
+  end
+  private_class_method :entries_cache
+
+  def self.any_entries?
+    entries_cache.fetch_local(ENTRIES_CACHE_KEY, ttl: ENTRIES_CACHE_TTL) { exists? }
+  end
+
+  def self.clear_cache!
+    entries_cache.clear
+  end
+
+  def self.clear_local_cache!
+    entries_cache.clear_local!
+  end
+
   def self.should_block?(email)
+    return false if !any_entries?
+
     email = canonical(email)
 
     screened_emails = ScreenedEmail.order(created_at: :desc).limit(100)
@@ -160,6 +185,12 @@ class ScreenedEmail < ActiveRecord::Base
     row[m]
   end
   private_class_method :codepoint_levenshtein
+
+  private
+
+  def clear_cache
+    self.class.clear_cache!
+  end
 end
 
 # == Schema Information

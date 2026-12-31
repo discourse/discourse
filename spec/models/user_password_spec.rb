@@ -116,8 +116,17 @@ RSpec.describe UserPassword do
     it "requires user_id" do
       user_password = Fabricate.build(:user_password, user: nil)
 
-      expect(user_password).not_to be_valid
+      queries = track_sql_queries { expect(user_password).not_to be_valid }
+      expect(queries.grep(/user_passwords/)).to be_empty
       expect(user_password.errors[:user]).to include("must exist")
+    end
+
+    it "rejects duplicate user_id" do
+      existing = Fabricate(:user_password)
+      duplicate = Fabricate.build(:user_password, user: existing.user)
+
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors[:user_id]).to be_present
     end
   end
 end

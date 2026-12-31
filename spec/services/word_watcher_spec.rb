@@ -252,24 +252,24 @@ RSpec.describe WordWatcher do
         ).to eq(true)
       end
 
-      it "builds from the database even when the Redis word list is stale" do
-        Fabricate(:watched_word, word: "newword", action: WatchedWord.actions[:block])
-        Discourse.cache.write(
-          described_class.cache_key(:block),
-          { "oldword" => { word: "oldword" } },
-          expires_in: 1.day,
-        )
-        described_class.clear_cache!
-        Discourse.cache.write(
-          described_class.cache_key(:block),
-          { "oldword" => { word: "oldword" } },
-          expires_in: 1.day,
-        )
+      it "refreshes cached action regexps after TTL expires following a direct SQL insert" do
+        now = 100.0
+        Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(now)
 
-        regexps = described_class.compiled_regexps_for_action(:block)
+        Fabricate(:watched_word, word: "initialword", action: WatchedWord.actions[:block])
+        initial = described_class.compiled_regexps_for_action(:block)
+        expect(initial.any? { |regexp| regexp.match?("initialword") }).to eq(true)
 
-        expect(regexps.any? { |r| r.match?("newword") }).to eq(true)
-        expect(regexps.any? { |r| r.match?("oldword") }).to eq(false)
+        DB.exec(
+          "INSERT INTO watched_words (word, action, created_at, updated_at) VALUES ('bulkinserted', :action, NOW(), NOW())",
+          action: WatchedWord.actions[:block],
+        )
+        cached = described_class.compiled_regexps_for_action(:block)
+        expect(cached.any? { |regexp| regexp.match?("bulkinserted") }).to eq(false)
+
+        Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(now + 61.0)
+        refreshed = described_class.compiled_regexps_for_action(:block)
+        expect(refreshed.any? { |regexp| regexp.match?("bulkinserted") }).to eq(true)
       end
 
       it "queries the database once per action until invalidated" do
@@ -594,6 +594,73 @@ RSpec.describe WordWatcher do
       watcher = described_class.new("blocked and replaced")
 
       expect(watcher.word_matches_across_actions(%i[block flag])).to contain_exactly("blocked")
+    end
+
+    it "returns without querying watched_words for blank text" do
+      queries =
+        track_sql_queries do
+          expect(described_class.new(nil).word_matches_for_action?(:block)).to be_nil
+          expect(described_class.new("   ").word_matches_for_action?(:block)).to be_nil
+          expect(described_class.new("").word_matches_across_actions(%i[block flag])).to eq([])
+        end
+
+      expect(queries.grep(/watched_words/)).to be_empty
+    end
+
+    it "caches empty watched_words state and invalidates when a watched word is created or destroyed" do
+      expect(described_class.new("anything").word_matches_across_actions(%i[block flag])).to eq([])
+
+      cached_queries =
+        track_sql_queries do
+          expect(described_class.new("anything").word_matches_across_actions(%i[block flag])).to eq(
+            [],
+          )
+        end
+      expect(cached_queries.grep(/watched_words/)).to be_empty
+
+      word = Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "blocked")
+      expect(
+        described_class.new("blocked").word_matches_across_actions(%i[block flag]),
+      ).to contain_exactly("blocked")
+
+      word.destroy!
+      expect(described_class.new("blocked").word_matches_across_actions(%i[block flag])).to eq([])
+    end
+
+    it "does not poison the cache when a watched word rolls back after a cold read" do
+      described_class.clear_local_cache!
+
+      ActiveRecord::Base.transaction(requires_new: true) do
+        Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "rolledback")
+        expect(
+          described_class.new("rolledback").word_matches_across_actions(%i[block]),
+        ).to contain_exactly("rolledback")
+        raise ActiveRecord::Rollback
+      end
+
+      expect(described_class.new("rolledback").word_matches_across_actions(%i[block])).to eq([])
+    end
+
+    it "matches whitespace regexes on blank strings when regular expressions are enabled" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:block], word: '^\s+$')
+
+      expect(described_class.new("   ").word_matches_for_action?(:block)).to be_present
+    end
+
+    it "clears the cache on restore_complete" do
+      expect(described_class.new("restoredword").word_matches_across_actions(%i[block])).to eq([])
+
+      DB.exec(
+        "INSERT INTO watched_words (word, action, created_at, updated_at) VALUES ('restoredword', :action, NOW(), NOW())",
+        action: WatchedWord.actions[:block],
+      )
+      expect(described_class.new("restoredword").word_matches_across_actions(%i[block])).to eq([])
+
+      DiscourseEvent.trigger(:restore_complete)
+      expect(
+        described_class.new("restoredword").word_matches_across_actions(%i[block]),
+      ).to contain_exactly("restoredword")
     end
   end
 

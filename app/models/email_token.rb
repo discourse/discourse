@@ -6,6 +6,8 @@ class EmailToken < ActiveRecord::Base
 
   belongs_to :user
 
+  attr_accessor :skip_expire_tokens
+
   validates :user_id, :email, :token_hash, presence: true
 
   scope :unconfirmed, -> { where(confirmed: false) }
@@ -24,13 +26,7 @@ class EmailToken < ActiveRecord::Base
     end
   end
 
-  after_create do
-    EmailToken
-      .where(user_id: user_id)
-      .where(scope: [nil, scope])
-      .where.not(id: id)
-      .update_all(expired: true)
-  end
+  after_create :expire_previous_tokens, unless: :skip_expire_tokens
 
   before_validation { self.email = email.downcase if email }
 
@@ -125,6 +121,16 @@ class EmailToken < ActiveRecord::Base
 
   def self.hash_token(token)
     Digest::SHA256.hexdigest(token)
+  end
+
+  private
+
+  def expire_previous_tokens
+    EmailToken
+      .where(user_id: user_id)
+      .where(scope: [nil, scope])
+      .where.not(id: id)
+      .update_all(expired: true)
   end
 end
 

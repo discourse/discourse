@@ -81,6 +81,62 @@ RSpec.describe UserOption do
       expect(user.user_option.composition_mode).to eq(UserOption.composition_mode_types[:markdown])
     end
 
+    it "preserves explicitly assigned composition_mode and timezone when built before create" do
+      SiteSetting.default_composition_mode = UserOption.composition_mode_types[:rich]
+      markdown_user =
+        Fabricate(
+          :user,
+          composition_mode: UserOption.composition_mode_types[:markdown],
+          timezone: "Europe/Paris",
+        )
+      expect(markdown_user.user_option.reload.composition_mode).to eq(
+        UserOption.composition_mode_types[:markdown],
+      )
+      expect(markdown_user.user_option.timezone).to eq("Europe/Paris")
+
+      SiteSetting.default_composition_mode = UserOption.composition_mode_types[:markdown]
+      rich_user = Fabricate(:user, composition_mode: UserOption.composition_mode_types[:rich])
+      expect(rich_user.user_option.reload.composition_mode).to eq(
+        UserOption.composition_mode_types[:rich],
+      )
+    end
+
+    it "skips updating topic_users on create and updates them when auto_track_topics_after_msecs changes" do
+      create_queries = track_sql_queries { Fabricate(:user) }
+      expect(create_queries.grep(/topic_users/)).to be_empty
+
+      topic_user =
+        Fabricate(
+          :topic_user,
+          user: user,
+          notification_level: TopicUser.notification_levels[:regular],
+          notifications_reason_id: nil,
+          total_msecs_viewed: 5000,
+        )
+
+      user.user_option.update!(auto_track_topics_after_msecs: 1000)
+
+      expect(topic_user.reload.notification_level).to eq(TopicUser.notification_levels[:tracking])
+    end
+
+    it "updates tracked topics when recreating a missing user_option for an existing user" do
+      SiteSetting.default_other_auto_track_topics_after_msecs = 60_000
+      existing_user = Fabricate(:user)
+      existing_user.user_option.destroy!
+      topic_user =
+        Fabricate(
+          :topic_user,
+          user: existing_user,
+          notification_level: TopicUser.notification_levels[:regular],
+          notifications_reason_id: nil,
+          total_msecs_viewed: 120_000,
+        )
+
+      UserOption.ensure_consistency!
+
+      expect(topic_user.reload.notification_level).to eq(TopicUser.notification_levels[:tracking])
+    end
+
     it "stores each supported default calendar" do
       %w[ics google outlook apple].each do |calendar|
         user.user_option.update!(default_calendar: calendar)

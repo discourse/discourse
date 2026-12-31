@@ -528,4 +528,75 @@ RSpec.describe ScreenedIpAddress do
       expect { ScreenedIpAddress.roll_up }.not_to change { ScreenedIpAddress.count }
     end
   end
+
+  describe "empty table cache" do
+    it "caches empty state and invalidates on create and destroy" do
+      expect(ScreenedIpAddress.should_block?(ip_address)).to eq(false)
+
+      cached_queries =
+        track_sql_queries { expect(ScreenedIpAddress.should_block?(ip_address)).to eq(false) }
+      expect(cached_queries.grep(/screened_ip_addresses/)).to be_empty
+
+      record = ScreenedIpAddress.create!(ip_address: ip_address)
+      expect(ScreenedIpAddress.should_block?(ip_address)).to eq(true)
+
+      record.destroy!
+      expect(ScreenedIpAddress.should_block?(ip_address)).to eq(false)
+
+      post_destroy_queries =
+        track_sql_queries { expect(ScreenedIpAddress.should_block?(ip_address)).to eq(false) }
+      expect(post_destroy_queries.grep(/screened_ip_addresses/)).to be_empty
+    end
+
+    it "does not poison the cache when an allow_admin record rolls back after a cold read" do
+      SiteSetting.use_admin_ip_allowlist = true
+      admin = Fabricate(:admin)
+      ScreenedIpAddress.clear_local_cache!
+
+      ActiveRecord::Base.transaction(requires_new: true) do
+        ScreenedIpAddress.create!(
+          ip_address: "10.1.2.3",
+          action_type: ScreenedIpAddress.actions[:allow_admin],
+        )
+        expect(ScreenedIpAddress.block_admin_login?(admin, "5.6.7.8")).to eq(true)
+        raise ActiveRecord::Rollback
+      end
+
+      expect(ScreenedIpAddress.block_admin_login?(admin, "5.6.7.8")).to eq(false)
+    end
+
+    it "validates duplicate IP addresses created inside the same transaction" do
+      ActiveRecord::Base.transaction(requires_new: true) do
+        ScreenedIpAddress.create!(ip_address: "1.2.3.4")
+
+        expect { ScreenedIpAddress.create!(ip_address: "1.2.3.4") }.to raise_error(
+          ActiveRecord::RecordInvalid,
+        )
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    it "does not clear the cache on record_match!" do
+      record = ScreenedIpAddress.create!(ip_address: ip_address)
+      expect(ScreenedIpAddress.should_block?(ip_address)).to eq(true)
+
+      messages =
+        MessageBus.track_publish(DistributedCache::Manager::CHANNEL_NAME) { record.record_match! }
+      expect(messages).to be_empty
+    end
+
+    it "clears the cache on restore_complete" do
+      expect(ScreenedIpAddress.should_block?(ip_address)).to eq(false)
+
+      DB.exec(
+        "INSERT INTO screened_ip_addresses (ip_address, action_type, created_at, updated_at) VALUES (:ip, :action, NOW(), NOW())",
+        ip: ip_address,
+        action: ScreenedIpAddress.actions[:block],
+      )
+      expect(ScreenedIpAddress.should_block?(ip_address)).to eq(false)
+
+      DiscourseEvent.trigger(:restore_complete)
+      expect(ScreenedIpAddress.should_block?(ip_address)).to eq(true)
+    end
+  end
 end

@@ -21,6 +21,14 @@ module Chat
       try(PG::UniqueViolation) { step :create_memberships }
     end
 
+    def self.user_eligible?(user)
+      return false if user.nil? || user.bot? || !user.active? || user.staged?
+      return false if user.last_seen_at.nil? || user.last_seen_at <= 30.days.ago
+      return false if user.suspended? || user.silenced?
+
+      true
+    end
+
     private
 
     def chat_enabled?

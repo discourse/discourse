@@ -855,4 +855,117 @@ RSpec.describe WebHook do
       post_hook.save!
     end
   end
+
+  describe "active webhook cache" do
+    it "caches active event types and invalidates on webhook and event type mutations" do
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      cached_queries =
+        track_sql_queries do
+          expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+        end
+      expect(cached_queries.grep(/web_hooks/)).to be_empty
+
+      web_hook = Fabricate(:web_hook, active: true)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      group_user_event_type = WebHookEventType.find_by!(name: "user_added_to_group")
+      web_hook.web_hook_event_types << group_user_event_type
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(true)
+
+      web_hook.web_hook_event_types.delete(group_user_event_type)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      web_hook.update!(wildcard_web_hook: true)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(true)
+
+      web_hook.update!(active: false)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      web_hook.update!(active: true)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(true)
+
+      web_hook.destroy!
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+    end
+
+    it "skips querying group_users on user_added_to_group when no active webhook matches" do
+      user = Fabricate(:user)
+      group = Fabricate(:group)
+
+      WebHook.active_web_hooks(:user_added_to_group).exists?
+
+      queries = track_sql_queries { DiscourseEvent.trigger(:user_added_to_group, user, group) }
+      expect(queries.grep(/group_users|web_hooks/)).to be_empty
+    end
+
+    it "does not poison the cache when a created webhook rolls back after a cold read" do
+      WebHook.clear_local_active_web_hooks_cache!
+
+      ActiveRecord::Base.transaction(requires_new: true) do
+        Fabricate(:group_user_web_hook, active: true)
+        expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(true)
+        raise ActiveRecord::Rollback
+      end
+
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+    end
+
+    it "does not clear the cache when creating an inactive webhook without events" do
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      inactive_hook = nil
+      messages =
+        MessageBus.track_publish(DistributedCache::Manager::CHANNEL_NAME) do
+          inactive_hook =
+            WebHook.create!(
+              payload_url: "https://meta.discourse.org/webhook_listener",
+              content_type: WebHook.content_types["application/json"],
+              active: false,
+              wildcard_web_hook: true,
+            )
+        end
+      expect(messages).to be_empty
+
+      update_messages =
+        MessageBus.track_publish(DistributedCache::Manager::CHANNEL_NAME) do
+          inactive_hook.update!(payload_url: "https://meta.discourse.org/other")
+        end
+      expect(update_messages).to be_empty
+    end
+
+    it "invalidates the cache when toggling wildcard via a stale inactive webhook handle" do
+      stale_hook = Fabricate(:inactive_web_hook)
+      WebHook.find(stale_hook.id).update!(active: true)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      stale_hook.update!(wildcard_web_hook: true)
+
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(true)
+    end
+
+    it "invalidates the cache when adding an event type via a stale inactive webhook handle" do
+      stale_hook = Fabricate(:inactive_web_hook)
+      WebHook.find(stale_hook.id).update!(active: true)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      group_user_event_type = WebHookEventType.find_by!(name: "user_added_to_group")
+      stale_hook.web_hook_event_types << group_user_event_type
+
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(true)
+    end
+
+    it "clears the cache on restore_complete" do
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      DB.exec(<<~SQL)
+        INSERT INTO web_hooks (payload_url, content_type, last_delivery_status, status, active, wildcard_web_hook, verify_certificate, created_at, updated_at)
+        VALUES ('https://example.com/hook', 1, 1, 1, TRUE, TRUE, TRUE, NOW(), NOW())
+      SQL
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(false)
+
+      DiscourseEvent.trigger(:restore_complete)
+      expect(WebHook.active_web_hooks(:user_added_to_group).exists?).to eq(true)
+    end
+  end
 end

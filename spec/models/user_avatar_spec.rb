@@ -297,4 +297,15 @@ RSpec.describe UserAvatar do
       expect(UserAvatar.exists?(user_avatar_without_user.id)).to eq false
     end
   end
+
+  describe ".refresh_for_user" do
+    it "does not create duplicate user_avatars after reloading a newly created user" do
+      fresh_user = Fabricate(:user)
+      fresh_user.reload
+
+      UserAvatar.refresh_for_user(fresh_user)
+
+      expect(UserAvatar.where(user_id: fresh_user.id).count).to eq(1)
+    end
+  end
 end

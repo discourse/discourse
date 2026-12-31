@@ -1030,6 +1030,192 @@ RSpec.describe Group do
         ),
       )
     end
+
+    it "updates group user_count, fires events, applies notification defaults, and batches group lookups" do
+      category = Fabricate(:category)
+      tag = Fabricate(:tag)
+      staff_group = Group[:staff]
+      GroupCategoryNotificationDefault.create!(
+        group: staff_group,
+        category: category,
+        notification_level: CategoryUser.notification_levels[:watching],
+      )
+      GroupTagNotificationDefault.create!(
+        group: staff_group,
+        tag: tag,
+        notification_level: TagUser.notification_levels[:tracking],
+      )
+
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      user.update_columns(admin: true, trust_level: TrustLevel[3])
+      initial_staff_count = staff_group.reload.user_count
+
+      queries = nil
+      events =
+        DiscourseEvent.track_events(:user_added_to_group) do
+          queries = track_sql_queries { described_class.refresh_automatic_groups_for_user!(user) }
+        end
+
+      added_group_ids = events.map { |event| event[:params][1].id }
+      expect(added_group_ids).to eq(
+        Group::AUTO_GROUPS.values_at(:trust_level_2, :trust_level_3, :admins, :staff),
+      )
+      expect(staff_group.reload.user_count).to eq(initial_staff_count + 1)
+      expect(CategoryUser.find_by(user: user, category: category)&.notification_level).to eq(
+        CategoryUser.notification_levels[:watching],
+      )
+      expect(TagUser.find_by(user: user, tag: tag)&.notification_level).to eq(
+        TagUser.notification_levels[:tracking],
+      )
+      expect(queries.grep(/SELECT "groups"\..*FROM "groups"/).size).to eq(1)
+    end
+
+    it "does not increment automatic group user_count for bot users" do
+      tl0 = Group[:trust_level_0]
+      initial_count = tl0.reload.user_count
+
+      bot = Fabricate(:bot, trust_level: TrustLevel[0])
+      expect(GroupUser.exists?(user_id: bot.id, group_id: tl0.id)).to eq(true)
+      expect(tl0.reload.user_count).to eq(initial_count)
+    end
+
+    it "preserves custom fields and upload references when creating a moderator whose group has a title" do
+      moderators_group = Group[:moderators]
+      moderators_group.update!(title: "Mod Team")
+      upload = Fabricate(:upload)
+
+      user =
+        User.new(
+          name: "Mod User",
+          username: "mod_custom_user",
+          email: "mod_custom@example.com",
+          password: "myawesomepassword",
+          moderator: true,
+          uploaded_avatar_id: upload.id,
+        )
+      user.custom_fields["profile_note"] = "keep me"
+      user.save!
+
+      expect(user.title).to eq("Mod Team")
+      expect(user.reload.custom_fields["profile_note"]).to eq("keep me")
+      expect(UploadReference.exists?(upload_id: upload.id, target: user)).to eq(true)
+    end
+
+    it "reloads primary_group_id, flair_group_id, and whisperer state when removing an automatic group" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:moderators].to_s
+      moderators_group = Group[:moderators]
+      user = Fabricate(:moderator)
+      user.update_columns(
+        primary_group_id: moderators_group.id,
+        flair_group_id: moderators_group.id,
+      )
+      expect(user.whisperer?).to eq(true)
+
+      user.update_column(:moderator, false)
+      described_class.refresh_automatic_groups_for_user!(user)
+
+      expect(user.primary_group_id).to be_nil
+      expect(user.flair_group_id).to be_nil
+      expect(user.whisperer?).to eq(false)
+    end
+
+    it "clears cached group state even when automatic memberships already match" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:moderators].to_s
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      expect(user.whisperer?).to eq(false)
+      expect(user.belonging_to_group_ids).to contain_exactly(
+        *Group::AUTO_GROUPS.values_at(:trust_level_0, :trust_level_1),
+      )
+
+      GroupUser.create!(user: user, group: Group[:moderators])
+      user.update_column(:moderator, true)
+      GroupUser.create!(user: user, group: Group[:staff])
+
+      described_class.refresh_automatic_groups_for_user!(user)
+
+      expect(user.whisperer?).to eq(true)
+      expect(user.belonging_to_group_ids).to include(
+        Group::AUTO_GROUPS[:moderators],
+        Group::AUTO_GROUPS[:staff],
+      )
+    end
+
+    it "does not raise or leave orphan rows when a moderator is destroyed in the same transaction" do
+      moderators_group = Group[:moderators]
+      moderators_group.update!(title: "Mod Team", grant_trust_level: TrustLevel[3])
+      category = Fabricate(:category)
+      GroupCategoryNotificationDefault.create!(
+        group: moderators_group,
+        category: category,
+        notification_level: CategoryUser.notification_levels[:watching],
+      )
+      initial_count = moderators_group.reload.user_count
+
+      deleted_user_ids = []
+      expect {
+        ActiveRecord::Base.transaction(requires_new: true) do
+          user =
+            User.create!(
+              name: "Transient Mod",
+              username: "transient_mod",
+              email: "transient_mod@example.com",
+              password: "myawesomepassword",
+              moderator: true,
+            )
+          deleted_user_ids << user.id
+          user.destroy!
+        end
+
+        ActiveRecord::Base.transaction(requires_new: true) do
+          user =
+            User.create!(
+              name: "Transient Mod 2",
+              username: "transient_mod2",
+              email: "transient_mod2@example.com",
+              password: "myawesomepassword",
+              moderator: true,
+            )
+          deleted_user_ids << user.id
+          User.find(user.id).destroy!
+        end
+      }.not_to raise_error
+
+      expect(CategoryUser.where(user_id: deleted_user_ids)).to be_empty
+      expect(moderators_group.reload.user_count).to eq(initial_count)
+    end
+
+    it "clears ActiveRecord query cache when adding automatic groups" do
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+
+      ActiveRecord::Base.cache do
+        expect(user.belonging_to_group_ids).to contain_exactly(
+          *Group::AUTO_GROUPS.values_at(:trust_level_0, :trust_level_1),
+        )
+
+        user.update_column(:trust_level, TrustLevel[4])
+        described_class.refresh_automatic_groups_for_user!(user)
+
+        expect(user.belonging_to_group_ids).to contain_exactly(
+          *Group::AUTO_GROUPS.values_at(
+            :trust_level_0,
+            :trust_level_1,
+            :trust_level_2,
+            :trust_level_3,
+            :trust_level_4,
+          ),
+        )
+      end
+    end
+
+    it "does not advance group_users_id_seq on repeated trust level syncs" do
+      user = Fabricate(:user, trust_level: TrustLevel[4])
+      before_seq = DB.query_single("SELECT last_value FROM group_users_id_seq").first
+
+      3.times { Group.user_trust_level_change!(user, TrustLevel[4]) }
+
+      after_seq = DB.query_single("SELECT last_value FROM group_users_id_seq").first
+      expect(after_seq).to eq(before_seq)
+    end
   end
 
   it "correctly handles trust level changes" do

@@ -88,14 +88,22 @@ class GroupUser < ActiveRecord::Base
   end
 
   def self.bulk_set_category_notifications(group, user_ids)
-    defaults = group.group_category_notification_defaults.to_a
+    bulk_set_category_notifications_for_groups([group.id], user_ids)
+  end
+
+  def self.bulk_set_category_notifications_for_groups(group_ids, user_ids)
+    return if group_ids.blank? || user_ids.blank?
+
+    defaults = GroupCategoryNotificationDefault.where(group_id: group_ids).to_a
     return if defaults.empty?
 
     defaults.each do |default|
       DB.exec(
         <<~SQL,
           INSERT INTO category_users (user_id, category_id, notification_level)
-          SELECT unnest(ARRAY[:user_ids]::int[]), :category_id, :notification_level
+          SELECT u.id, :category_id, :notification_level
+          FROM users u
+          WHERE u.id = ANY(ARRAY[:user_ids]::int[])
           ON CONFLICT (user_id, category_id) DO UPDATE
             SET notification_level = #{semantically_higher_notification_level_sql("EXCLUDED.notification_level", "category_users.notification_level")}
         SQL
@@ -110,14 +118,22 @@ class GroupUser < ActiveRecord::Base
   end
 
   def self.bulk_set_tag_notifications(group, user_ids)
-    defaults = group.group_tag_notification_defaults.to_a
+    bulk_set_tag_notifications_for_groups([group.id], user_ids)
+  end
+
+  def self.bulk_set_tag_notifications_for_groups(group_ids, user_ids)
+    return if group_ids.blank? || user_ids.blank?
+
+    defaults = GroupTagNotificationDefault.where(group_id: group_ids).to_a
     return if defaults.empty?
 
     defaults.each do |default|
       DB.exec(
         <<~SQL,
           INSERT INTO tag_users (user_id, tag_id, notification_level, created_at, updated_at)
-          SELECT unnest(ARRAY[:user_ids]::int[]), :tag_id, :notification_level, NOW(), NOW()
+          SELECT u.id, :tag_id, :notification_level, NOW(), NOW()
+          FROM users u
+          WHERE u.id = ANY(ARRAY[:user_ids]::int[])
           ON CONFLICT (user_id, tag_id) DO UPDATE
             SET notification_level = #{semantically_higher_notification_level_sql("EXCLUDED.notification_level", "tag_users.notification_level")},
                 updated_at = NOW()

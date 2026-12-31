@@ -95,7 +95,12 @@ class WebHookEventType < ActiveRecord::Base
     calendar_event_destroyed: 1903,
   }
 
-  has_and_belongs_to_many :web_hooks
+  has_and_belongs_to_many :web_hooks,
+                          after_add: :clear_active_web_hooks_cache_for_association,
+                          after_remove: :clear_active_web_hooks_cache_for_association
+
+  after_destroy :clear_active_web_hooks_cache
+  after_save :clear_active_web_hooks_cache
 
   default_scope { order("id ASC") }
 
@@ -135,6 +140,16 @@ class WebHookEventType < ActiveRecord::Base
       )
     end
     where.not(id: ids_to_exclude)
+  end
+
+  private
+
+  def clear_active_web_hooks_cache
+    WebHook.clear_active_web_hooks_cache!
+  end
+
+  def clear_active_web_hooks_cache_for_association(_record)
+    WebHook.clear_active_web_hooks_cache!
   end
 end
 

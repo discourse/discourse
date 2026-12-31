@@ -2,13 +2,17 @@
 
 class WordWatcher
   REPLACEMENT_LETTER = CGI.unescape_html("&#9632;")
-  CACHE_VERSION = 5
-  GENERATION_KEY = "generation"
+  ANY_WORDS_KEY = "any_words"
+  CACHE_TTL = 60.0
+  EMPTY_ARRAY = [].freeze
   JS_ACTIONS = %i[replace link censor].freeze
   MAX_INNER_WILDCARD_LENGTH = 20
   MAX_INNER_WILDCARDS = 2
   MAX_WILDCARD_COMBINATIONS = (MAX_INNER_WILDCARD_LENGTH + 1)**MAX_INNER_WILDCARDS
-  private_constant :JS_ACTIONS,
+  private_constant :ANY_WORDS_KEY,
+                   :CACHE_TTL,
+                   :EMPTY_ARRAY,
+                   :JS_ACTIONS,
                    :MAX_INNER_WILDCARD_LENGTH,
                    :MAX_INNER_WILDCARDS,
                    :MAX_WILDCARD_COMBINATIONS
@@ -25,7 +29,17 @@ class WordWatcher
 
   def self.disable_cache
     @cache_enabled = false
-    @compiled_regexps_cache&.hash&.clear
+    clear_local_cache!
+  end
+
+  def self.clear_local_cache!
+    @compiled_regexps_cache&.clear_local!
+  end
+
+  def self.any_watched_words?
+    return WatchedWord.uncached { WatchedWord.exists? } if !cache_enabled?
+
+    fetch_from_compiled_cache(ANY_WORDS_KEY) { WatchedWord.exists? }
   end
 
   def self.cache_enabled?
@@ -37,17 +51,10 @@ class WordWatcher
   end
   private_class_method :compiled_regexps_cache
 
-  def self.cache_key(action)
-    "watched-words-list:v#{CACHE_VERSION}:#{action}"
-  end
-
   # Runs after commit so other workers cannot rebuild from pre-update rows
   # once the cache has been invalidated.
   def self.clear_cache!
-    DB.after_commit do
-      WatchedWord.actions.each { |action, _| Discourse.cache.delete(cache_key(action)) }
-      compiled_regexps_cache.clear(after_commit: false)
-    end
+    compiled_regexps_cache.clear
   end
 
   def self.js_action?(action)
@@ -87,16 +94,6 @@ class WordWatcher
     WatchedWord.where(action: WatchedWord.actions[action.to_sym]).exists?
   end
 
-  def self.cached_words_for_action(action)
-    if cache_enabled?
-      Discourse
-        .cache
-        .fetch(cache_key(action), expires_in: 1.day) { words_for_action(action).presence }
-    else
-      words_for_action(action).presence
-    end
-  end
-
   def self.regexps_for_action(action)
     return cached_regexps_for_action(action) if cache_enabled?
 
@@ -104,6 +101,8 @@ class WordWatcher
   end
 
   def self.cached_regexps_for_action(action)
+    return nil if !any_watched_words?
+
     key = "regexps:#{action}:#{SiteSetting.watched_words_regular_expressions?}"
     fetch_from_compiled_cache(key) do
       build_regexps_for_action(action, words: words_for_action(action).presence)
@@ -111,7 +110,7 @@ class WordWatcher
   end
   private_class_method :cached_regexps_for_action
 
-  def self.build_regexps_for_action(action, words: cached_words_for_action(action))
+  def self.build_regexps_for_action(action, words: words_for_action(action).presence)
     return if words.blank?
 
     bounded_wildcards = js_action?(action)
@@ -137,29 +136,21 @@ class WordWatcher
   def self.compiled_regexps_for_action(action, raise_errors: false)
     return cached_compiled_regexps_for_action(action) if cache_enabled? && !raise_errors
 
-    build_compiled_regexps_for_action(action, raise_errors: raise_errors)
+    build_compiled_regexps_for_action(
+      action,
+      raise_errors: raise_errors,
+      words: words_for_action(action).presence,
+    )
   end
 
-  # Values are built straight from the database, never from the Redis word
-  # list, which a concurrent miss can repopulate with pre-commit rows right
-  # after a clear. They are stored in this process only; invalidation is what
-  # gets distributed. The generation token is wiped
-  # by any clear, so a build that started before a clear never outlives it.
-  def self.fetch_from_compiled_cache(key)
-    store = compiled_regexps_cache.hash
-    return store[key] if store.key?(key)
-
-    token = (store[GENERATION_KEY] ||= Object.new)
-    value = yield
-    if store[GENERATION_KEY].equal?(token)
-      store[key] = value
-      store.delete(key) if !store[GENERATION_KEY].equal?(token)
-    end
-    value
+  def self.fetch_from_compiled_cache(key, ttl: CACHE_TTL, &block)
+    compiled_regexps_cache.fetch_local(key, ttl:, &block)
   end
   private_class_method :fetch_from_compiled_cache
 
   def self.cached_compiled_regexps_for_action(action)
+    return EMPTY_ARRAY if !any_watched_words?
+
     key = "#{action}:#{SiteSetting.watched_words_regular_expressions?}"
     fetch_from_compiled_cache(key) do
       build_compiled_regexps_for_action(
@@ -174,7 +165,7 @@ class WordWatcher
   def self.build_compiled_regexps_for_action(
     action,
     raise_errors: false,
-    words: cached_words_for_action(action)
+    words: words_for_action(action).presence
   )
     return [] if words.blank?
 
@@ -355,6 +346,8 @@ class WordWatcher
   end
 
   def word_matches_for_action?(action, all_matches: false)
+    return if @raw.nil? || (@raw.blank? && !SiteSetting.watched_words_regular_expressions)
+
     regexps = self.class.compiled_regexps_for_action(action)
     return if regexps.blank?
 
@@ -399,7 +392,8 @@ class WordWatcher
   end
 
   def word_matches_across_actions(actions)
-    if @raw.nil? || (!self.class.cache_enabled? && !WatchedWord.uncached { WatchedWord.exists? })
+    if @raw.nil? || (@raw.blank? && !SiteSetting.watched_words_regular_expressions) ||
+         !self.class.any_watched_words?
       return []
     end
 
@@ -491,6 +485,8 @@ class WordWatcher
   private_class_method :replace
 
   def self.cached_replace_regexps_for_action(action)
+    return EMPTY_ARRAY if !any_watched_words?
+
     key = "replace_pairs:#{action}:#{SiteSetting.watched_words_regular_expressions?}"
     fetch_from_compiled_cache(key) do
       regexps = build_regexps_for_action(action, words: words_for_action(action).presence)

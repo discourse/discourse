@@ -200,3 +200,5 @@ RSpec.configure do |config|
     c.max_formatted_output_length = nil
   end
 end
+
+TestSetup.on_reset { Chat::Channel.clear_local_auto_join_cache! }
