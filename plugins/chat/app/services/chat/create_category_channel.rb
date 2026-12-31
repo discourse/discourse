@@ -81,8 +81,7 @@ module Chat
     end
 
     def can_create_channel_in_category(guardian:, category:)
-      guardian.can_manage_category_private_space?(category) ||
-        guardian.can_post_in_category?(category)
+      guardian.chat_channel_access.create_in?(category)
     end
 
     # Auto-join and threading have bulk or site-wide effects, so they stay with staff.

@@ -2,6 +2,10 @@
 
 module Chat
   module GuardianExtensions
+    def can_moderate_chat_channel?(channel)
+      chat_channel_access.moderate?(channel)
+    end
+
     def can_moderate_chat?(chatable)
       case chatable.class.name
       when "Category"
@@ -74,8 +78,12 @@ module Chat
 
     # Staff keep global authority. A scoped manager of a private space may
     # also create and delete the channels of that category, but never DMs.
+    def chat_channel_access
+      @chat_channel_access ||= ChannelAccess.new(self)
+    end
+
     def can_create_chat_channel?(category = nil)
-      is_staff? || can_manage_category_private_space?(category)
+      chat_channel_access.create?(category)
     end
 
     # UI hint for the channel list menu. It mirrors the controller and service
@@ -86,10 +94,7 @@ module Chat
     end
 
     def delegated_chat_channel_category_ids
-      return [] if is_staff? || !SiteSetting.chat_enabled || !SiteSetting.enable_public_channels
-      return [] if !can_chat?
-
-      category_private_space_manage_ids
+      chat_channel_access.creation_location_ids
     end
 
     def can_delete_chat_channel?(channel = nil)
@@ -97,7 +102,7 @@ module Chat
     end
 
     def can_manage_category_channel?(channel)
-      !!channel&.category_channel? && can_manage_category_private_space?(channel.chatable)
+      !!chat_channel_access.manage?(channel)
     end
 
     # Channel status intentionally has no bearing on whether the channel
@@ -114,14 +119,14 @@ module Chat
     # so this isn't too dangerous, if we end up wanting to change
     # more things in future we may want to re-evaluate to be staff-only here.
     def can_edit_thread?(thread)
-      return false if !can_post_in_chatable?(thread.channel.chatable)
+      return false if !chat_channel_access.participate?(thread.channel)
       return false if !can_modify_channel_message?(thread.channel)
 
       is_staff? || thread.original_message_user_id == @user.id
     end
 
     def can_move_chat_messages?(channel)
-      can_moderate_chat?(channel.chatable)
+      can_moderate_chat_channel?(channel)
     end
 
     def can_create_channel_message?(chat_channel)
@@ -178,9 +183,7 @@ module Chat
     end
 
     def can_preview_chat_channel?(chat_channel)
-      return false if !chat_channel&.chatable
-
-      can_see_chatable?(chat_channel.chatable)
+      chat_channel_access.preview?(chat_channel)
     end
 
     def can_preview_anonymous_public_chat_channel?(chat_channel)
@@ -204,27 +207,15 @@ module Chat
       return false if thread.original_message.blank?
       return true if !thread.original_message.trashed?
 
-      can_moderate_chat?(thread.channel.chatable)
+      can_moderate_chat_channel?(thread.channel)
     end
 
-    def can_join_chat_channel?(chat_channel, post_allowed_category_ids: nil)
-      return false if anonymous?
-      return false unless can_chat?
-      can_preview_chat_channel?(chat_channel) &&
-        can_post_in_chatable?(
-          chat_channel.chatable,
-          post_allowed_category_ids: post_allowed_category_ids,
-        )
+    def can_join_chat_channel?(chat_channel, joinable_channel_ids: nil)
+      chat_channel_access.join?(chat_channel, joinable_channel_ids:)
     end
 
-    # Joining without the participation scoped managers get from managing the
-    # category. Guards actions that cross the channel boundary, like inviting.
     def can_natively_join_chat_channel?(chat_channel)
-      return false if anonymous? || !can_chat?
-      return can_join_chat_channel?(chat_channel) if !chat_channel.category_channel?
-
-      can_preview_chat_channel?(chat_channel) &&
-        can_natively_post_in_category?(chat_channel.chatable)
+      chat_channel_access.join?(chat_channel, ordinary: true)
     end
 
     def can_post_in_chatable?(chatable, post_allowed_category_ids: nil)
@@ -261,10 +252,10 @@ module Chat
       SiteSetting.allow_all_users_to_flag_illegal_content && !can_flag_chat_messages?
     end
 
-    def can_flag_in_chat_channel?(chat_channel, post_allowed_category_ids: nil)
+    def can_flag_in_chat_channel?(chat_channel, joinable_channel_ids: nil)
       return false if !can_modify_channel_message?(chat_channel)
 
-      can_join_chat_channel?(chat_channel, post_allowed_category_ids: post_allowed_category_ids)
+      can_join_chat_channel?(chat_channel, joinable_channel_ids:)
     end
 
     def can_flag_chat_message?(chat_message)
@@ -300,46 +291,33 @@ module Chat
       true
     end
 
-    def can_delete_chat?(message, chatable)
+    def can_delete_chat?(message, _chatable = nil)
       return false if @user.silenced?
       return false if !can_modify_channel_message?(message.chat_channel)
       return false if !is_admin? && !can_preview_chat_channel?(message.chat_channel)
 
       if message.user_id == current_user.id
-        can_delete_own_chats?(chatable)
+        can_delete_own_chats?
       else
-        can_delete_other_chats?(chatable)
+        can_moderate_chat_channel?(message.chat_channel)
       end
     end
 
-    def can_delete_own_chats?(chatable)
-      return false if (SiteSetting.max_post_deletions_per_day < 1)
-      return true if can_moderate_chat?(chatable)
-
-      true
+    def can_delete_own_chats?(_chatable = nil)
+      SiteSetting.max_post_deletions_per_day >= 1
     end
 
     def can_delete_other_chats?(chatable)
-      return true if can_moderate_chat?(chatable)
-
-      false
+      can_moderate_chat?(chatable)
     end
 
-    def can_restore_chat?(message, chatable)
+    def can_restore_chat?(message, _chatable = nil)
       return false if @user.silenced?
       return false if !can_modify_channel_message?(message.chat_channel)
       return false if !is_admin? && !can_preview_chat_channel?(message.chat_channel)
 
-      if message.user_id == current_user.id
-        case chatable
-        when Category
-          return message.deleted_by_id == current_user.id || can_moderate_chat?(chatable)
-        when Chat::DirectMessage
-          return message.deleted_by_id == current_user.id || is_staff?
-        end
-      end
-
-      can_delete_other_chats?(chatable)
+      (message.user_id == current_user.id && message.deleted_by_id == current_user.id) ||
+        can_moderate_chat_channel?(message.chat_channel)
     end
 
     def can_restore_other_chats?(chatable)
@@ -357,8 +335,8 @@ module Chat
       return false if !can_preview_chat_channel?(message.chat_channel)
       return false if !can_see_chat_message_thread?(message)
 
-      can_post_in_chatable?(message.chat_channel.chatable) &&
-        (can_edit_chat?(message) || can_moderate_chat?(message.chat_channel.chatable))
+      chat_channel_access.participate?(message.chat_channel) &&
+        (can_edit_chat?(message) || can_moderate_chat_channel?(message.chat_channel))
     end
 
     def can_react?
@@ -373,9 +351,9 @@ module Chat
       is_admin? && (channel.category_channel? || channel.direct_message_group?)
     end
 
-    def can_manage_chat_channel_pins?(channel, post_allowed_category_ids: nil)
+    def can_manage_chat_channel_pins?(channel, joinable_channel_ids: nil)
       return false unless can_chat?
-      return false unless can_join_chat_channel?(channel, post_allowed_category_ids:)
+      return false unless can_join_chat_channel?(channel, joinable_channel_ids:)
 
       if channel.direct_message_channel?
         true
@@ -394,7 +372,7 @@ module Chat
     # so pinning or unpinning one must follow the same visibility.
     def can_see_chat_message_thread?(message)
       return true if message.thread.blank?
-      return true if can_moderate_chat?(message.chat_channel.chatable)
+      return true if can_moderate_chat_channel?(message.chat_channel)
 
       can_see_chat_thread?(message.thread)
     end

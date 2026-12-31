@@ -5,15 +5,16 @@ module DiscourseAi
     extend ActiveSupport::Concern
 
     class_methods do
-      def viewable_by(user, ...)
-        result = super
+      def viewable_by(user, guardian: nil, **options)
+        guardian ||= user&.guardian
+        result = super(user, guardian:, **options)
         return result if user.blank? || user.admin?
 
         result =
           result.where.not(type: ReviewableAiToolAction.sti_name, reviewable_by_moderator: false)
 
         visible_posts =
-          user.guardian.reviewable_post_scope.where("posts.id = ai_tool_actions.post_id").select(1)
+          guardian.reviewable_post_scope.where("posts.id = ai_tool_actions.post_id").select(1)
 
         result = result.where(<<~SQL, ai_tool_action: ReviewableAiToolAction.sti_name)
             NOT EXISTS (
@@ -26,7 +27,7 @@ module DiscourseAi
             )
           SQL
 
-        return result if user.guardian.can_see_whispers?
+        return result if guardian.can_see_whispers?
 
         result.where(<<~SQL, ai_tool_action: ReviewableAiToolAction.sti_name)
           NOT (

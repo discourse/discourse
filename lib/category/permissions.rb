@@ -6,6 +6,25 @@ class Category::Permissions
   EMPTY_IDS = Set.new.freeze
   private_constant :EMPTY_IDS
 
+  # Candidate users for background notifications. Inheritance and reach are checked per recipient.
+  def self.moderation_candidates(category_id)
+    grants =
+      AccessControlList.where(
+        target_type: "Category",
+        target_id: Category.with_ancestors(category_id).select(:id),
+        permission: Acl::CategoryReach::GRANTED_PERMISSIONS,
+      )
+    user_ids, group_ids = grants.pluck(:allowed_user_ids, :allowed_group_ids).transpose
+    User
+      .real
+      .where(id: user_ids.to_a.flatten.uniq)
+      .or(
+        User.real.where(
+          id: GroupUser.where(group_id: group_ids.to_a.flatten.uniq).select(:user_id),
+        ),
+      )
+  end
+
   def initialize(guardian)
     @guardian = guardian
   end

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Chat::StructuredChannelSerializer do
-  fab!(:user1, :user)
+  fab!(:user1) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:user2, :user)
   fab!(:user3, :user)
   fab!(:channel1, :category_channel)
@@ -183,7 +183,7 @@ RSpec.describe Chat::StructuredChannelSerializer do
               kick_message_bus_last_id: 0,
               channel_message_bus_last_id: 0,
               can_join_chat_channel: true,
-              post_allowed_category_ids: nil,
+              joinable_channel_ids: nil,
             ),
           )
           .once

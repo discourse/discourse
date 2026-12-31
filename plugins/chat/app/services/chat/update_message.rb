@@ -105,7 +105,7 @@ module Chat
     end
 
     def can_edit_message(guardian:, message:)
-      guardian.can_post_in_chatable?(message.chat_channel.chatable) &&
+      guardian.chat_channel_access.participate?(message.chat_channel) &&
         guardian.can_edit_chat?(message)
     end
 

@@ -46,7 +46,7 @@ module Live
     def original_message_visible?(thread)
       return false if thread.original_message.blank?
       thread.original_message.deleted_at.blank? ||
-        guardian.can_moderate_chat?(thread.channel.chatable)
+        guardian.can_moderate_chat_channel?(thread.channel)
     end
   end
 end

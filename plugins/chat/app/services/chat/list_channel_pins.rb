@@ -39,7 +39,7 @@ module Chat
         end
 
       pins = Chat::PinnedMessage.for_channel(channel)
-      pins = pins.excluding_deleted_threads if !guardian.can_moderate_chat?(channel.chatable)
+      pins = pins.excluding_deleted_threads if !guardian.can_moderate_chat_channel?(channel)
 
       # timeline order (oldest message first), so the list reads like the channel
       pins.reorder(chat_message_id: :asc).includes(

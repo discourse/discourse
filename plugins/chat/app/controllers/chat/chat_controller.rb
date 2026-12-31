@@ -137,7 +137,7 @@ module Chat
         # Retention can purge the original message while its replies survive.
         original_message = thread.original_message
         if !original_message ||
-             (original_message.trashed? && !guardian.can_moderate_chat?(channel.chatable))
+             (original_message.trashed? && !guardian.can_moderate_chat_channel?(channel))
           raise Discourse::NotFound
         end
       elsif params[:message_id].present?

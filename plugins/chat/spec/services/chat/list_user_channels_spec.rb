@@ -3,7 +3,7 @@
 RSpec.describe Chat::ListUserChannels do
   subject(:result) { described_class.call(params:, **dependencies) }
 
-  fab!(:current_user, :user)
+  fab!(:current_user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:channel_1, :chat_channel)
 
   let(:guardian) { Guardian.new(current_user) }
@@ -15,7 +15,7 @@ RSpec.describe Chat::ListUserChannels do
   it { is_expected.to run_successfully }
 
   it "returns the structured data" do
-    expect(result.structured[:post_allowed_category_ids]).to eq(nil)
+    expect(result.joinable_channel_ids).to contain_exactly(channel_1.id)
     expect(result.structured[:unread_thread_overview]).to eq({})
     expect(result.structured[:memberships].to_a).to eq([channel_1.membership_for(current_user)])
     expect(result.structured[:public_channels]).to eq([channel_1])

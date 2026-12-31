@@ -155,6 +155,38 @@ RSpec.describe ReviewableClaimedTopicsController do
         expect(message.group_ids).to contain_exactly(Group::AUTO_GROUPS[:staff], group.id)
       end
 
+      it "delivers claims and refreshes counts for an ACL reviewer who can see the item" do
+        SiteSetting.enable_category_moderation_acl = true
+        reviewer = Fabricate(:user)
+        AccessControlList.bulk_insert_flattened_acl!(
+          [AccessControlList.flat_acl_for(reviewer, "moderate")],
+          topic.category,
+          "core",
+        )
+        reviewable.update!(category: topic.category)
+        client = MessageBus.client_for(reviewer)
+        message =
+          MessageBus
+            .track_publish("/reviewable_claimed") do
+              post "/reviewable_claimed_topics.json", params: params
+            end
+            .sole
+
+        expect(response.status).to eq(200)
+        expect(client.allowed?(message)).to eq(true)
+        args = Jobs::RefreshUsersReviewableCounts.jobs.last.fetch("args").first.symbolize_keys
+        counts =
+          MessageBus.track_publish("/reviewable_counts/#{reviewer.id}") do
+            Jobs::RefreshUsersReviewableCounts.new.execute(args)
+          end
+        expect(counts.sole.data.keys).to contain_exactly(
+          :reviewable_count,
+          :unseen_reviewable_count,
+        )
+        reviewable.update!(target: Fabricate(:post, topic:, post_type: Post.types[:whisper]))
+        expect(client.allowed?(message)).to eq(false)
+      end
+
       it "works with deleted topics" do
         first_post = topic.first_post || Fabricate(:post, topic: topic)
         PostDestroyer.new(Discourse.system_user, first_post, context: "Automated testing").destroy

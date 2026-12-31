@@ -526,7 +526,14 @@ class Reviewable < ActiveRecord::Base
         :notify_reviewable,
         reviewable_id: id,
         performing_username: performed_by.username,
-        updated_reviewable_ids: result.remove_reviewable_ids,
+        updated_reviewable_ids:
+          (
+            if SiteSetting.enable_category_moderation_acl
+              result.remove_reviewable_ids | result.affected_reviewable_ids
+            else
+              result.remove_reviewable_ids
+            end
+          ),
       )
     end
 
@@ -936,6 +943,11 @@ class Reviewable < ActiveRecord::Base
   end
 
   def notify_users(result, guardian)
+    if SiteSetting.enable_category_moderation_acl
+      Reviewable::Audience.publish_action(result)
+      return
+    end
+
     group_ids = Set.new([Group::AUTO_GROUPS[:staff]])
 
     if SiteSetting.enable_category_group_moderation? && category

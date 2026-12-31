@@ -111,10 +111,8 @@ module Chat
     end
 
     def include_last_message?
-      scope.can_join_chat_channel?(
-        object,
-        post_allowed_category_ids: @opts[:post_allowed_category_ids],
-      ) || scope.can_preview_anonymous_public_chat_channel?(object)
+      scope.can_join_chat_channel?(object, joinable_channel_ids: @opts[:joinable_channel_ids]) ||
+        scope.can_preview_anonymous_public_chat_channel?(object)
     end
 
     def current_user_membership
@@ -146,17 +144,17 @@ module Chat
 
       data[:can_flag] = scope.can_flag_in_chat_channel?(
         object,
-        post_allowed_category_ids: @opts[:post_allowed_category_ids],
+        joinable_channel_ids: @opts[:joinable_channel_ids],
       )
       data[:user_silenced] = !scope.can_create_chat_message?
-      data[:can_moderate] = scope.can_moderate_chat?(object.chatable)
-      data[:can_delete_self] = scope.can_delete_own_chats?(object.chatable)
-      data[:can_delete_others] = scope.can_delete_other_chats?(object.chatable)
+      data[:can_moderate] = scope.can_moderate_chat_channel?(object)
+      data[:can_delete_self] = scope.can_delete_own_chats?
+      data[:can_delete_others] = scope.can_moderate_chat_channel?(object)
       data[:can_manage_category_channel] = scope.can_manage_category_channel?(object)
       data[:can_remove_members] = scope.can_remove_members?(object)
       data[:can_manage_pins] = scope.can_manage_chat_channel_pins?(
         object,
-        post_allowed_category_ids: @opts[:post_allowed_category_ids],
+        joinable_channel_ids: @opts[:joinable_channel_ids],
       )
 
       data

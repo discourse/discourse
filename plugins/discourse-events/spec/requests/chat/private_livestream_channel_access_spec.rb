@@ -224,6 +224,29 @@ RSpec.describe "Private livestream event chat authorization" do
     )
   end
 
+  it "requires the event invitation as well as delegated access for live chat" do
+    SiteSetting.enable_category_moderation_acl = true
+    restricted = Fabricate(:private_category, group: Fabricate(:group))
+    channel = create_livestream(in_category: restricted).topic_chat_channel.chat_channel
+    AccessControlList.bulk_insert_flattened_acl!(
+      [AccessControlList.flat_acl_for(mallory, "manage_private_spaces")],
+      restricted,
+      "core",
+    )
+    message = Fabricate(:chat_message, chat_channel: channel, user: admin)
+    published =
+      MessageBus
+        .track_publish("/chat/#{channel.id}") { Chat::Publisher.publish_edit!(channel, message) }
+        .first
+
+    expect(MessageBus.client_for(mallory).allowed?(published)).to eq(false)
+    board.add(mallory)
+    invited = MessageBus.client_for(mallory)
+    expect(invited.allowed?(published)).to eq(true)
+    board.remove(mallory)
+    expect(invited.allowed?(published)).to eq(false)
+  end
+
   it "keeps public livestream chats readable by anonymous visitors" do
     _, channel = livestream_with_invitee_message(status: :public)
 

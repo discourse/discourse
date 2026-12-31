@@ -13,6 +13,17 @@ module MessageBus::DiagnosticsHelper
     id
   end
 
+  def client_for(user)
+    env = Rack::MockRequest.env_for(Discourse.base_url)
+    env[Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY] = user
+    MessageBus::Client.new(
+      client_id: SecureRandom.hex,
+      site_id: site_id_lookup.call(env),
+      user_id: user_id_lookup.call(env),
+      group_ids: group_ids_lookup.call(env),
+    )
+  end
+
   def track_publish(channel = nil)
     @channel = channel
     @tracking = tracking = []

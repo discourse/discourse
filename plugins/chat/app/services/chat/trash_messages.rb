@@ -51,7 +51,7 @@ module Chat
     end
 
     def can_delete_all_chat_messages(guardian:, messages:)
-      messages.all? { |message| guardian.can_delete_chat?(message, message.chat_channel.chatable) }
+      messages.all? { |message| guardian.can_delete_chat?(message) }
     end
 
     def trash_messages(guardian:, messages:)

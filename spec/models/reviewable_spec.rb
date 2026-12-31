@@ -880,6 +880,58 @@ RSpec.describe Reviewable, type: :model do
       )
     end
 
+    it "addresses a resolved item to its current reviewers independently of the actor's counts" do
+      SiteSetting.enable_category_moderation_acl = true
+      category = Fabricate(:category)
+      reviewer = Fabricate(:user)
+      AccessControlList.bulk_insert_flattened_acl!(
+        [AccessControlList.flat_acl_for(reviewer, "moderate")],
+        category,
+        "core",
+      )
+      reviewable =
+        Fabricate(:reviewable_queued_post, category:, topic: Fabricate(:topic, category:))
+      client = MessageBus.client_for(reviewer)
+      message =
+        MessageBus
+          .track_publish("/reviewable_action") { reviewable.perform(moderator, :approve_post) }
+          .sole
+      expect(message.data.keys).to contain_exactly(
+        :reviewable_id,
+        :remove_reviewable_ids,
+        :reviewable_updates,
+      )
+      expect(client.allowed?(message)).to eq(true)
+      expect(MessageBus.client_for(Fabricate(:user)).allowed?(message)).to eq(false)
+
+      AccessControlList.where(target: category).delete_all
+      expect(client.allowed?(message)).to eq(false)
+    end
+
+    it "addresses each item resolved by an action according to its own visibility" do
+      SiteSetting.enable_category_moderation_acl = true
+      reviewer = Fabricate(:user)
+      visible = Fabricate(:reviewable)
+      hidden = Fabricate(:reviewable)
+      AccessControlList.bulk_insert_flattened_acl!(
+        [AccessControlList.flat_acl_for(reviewer, "moderate")],
+        visible.category,
+        "core",
+      )
+      result = Reviewable::PerformResult.new(hidden, :success)
+      result.affected_reviewable_ids = [visible.id]
+      events =
+        MessageBus.track_publish("/reviewable_action") do
+          hidden.notify_users(result, moderator.guardian)
+        end
+      client = MessageBus.client_for(reviewer)
+
+      delivered = events.select { |message| client.allowed?(message) }.sole
+      expect(delivered.data[:reviewable_id]).to eq(visible.id)
+      expect(delivered.data[:remove_reviewable_ids]).to eq([visible.id])
+      expect(delivered.data[:reviewable_updates].keys).to eq([visible.id])
+    end
+
     it "triggers a notification on pending -> reject" do
       reviewable = Fabricate(:reviewable_queued_post)
 

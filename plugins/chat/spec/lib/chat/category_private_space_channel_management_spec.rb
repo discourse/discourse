@@ -209,6 +209,91 @@ RSpec.describe Chat::Channel do
       category.save!
     end
 
+    it "checks typing presence and its live audience against the channel and thread" do
+      grant(category, manage)
+      channel.update!(threading_enabled: true)
+      thread = Fabricate(:chat_thread, channel:)
+      name = "/chat-reply/#{channel.id}/thread/#{thread.id}"
+      presence = PresenceChannel.new(name)
+      client = MessageBus.client_for(user)
+
+      expect(presence.can_view?(user_id: user.id)).to eq(true)
+      event =
+        MessageBus
+          .track_publish("/presence#{name}") do
+            presence.present(user_id: user.id, client_id: SecureRandom.hex)
+          end
+          .sole
+      expect(client.allowed?(event)).to eq(true)
+
+      private_group.add(user)
+      AccessControlList.where(target: category, permission: manage).delete_all
+      thread.original_message.trash!
+      expect(user.guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(PresenceChannel.new(name).can_enter?(user_id: user.id)).to eq(false)
+      expect(client.allowed?(event)).to eq(false)
+    end
+
+    it "delivers restricted messages to a local manager and stops an open poll after revocation" do
+      grant(category, manage, cascade: false)
+      client = MessageBus.client_for(user)
+      stream = Chat::Publisher.root_message_bus_channel(channel.id)
+      client.subscribe(stream, MessageBus.last_id(stream))
+      message = Fabricate(:chat_message, chat_channel: channel)
+      published =
+        MessageBus
+          .track_publish(stream) { Chat::Publisher.publish_new!(channel, message, nil) }
+          .first
+
+      expect(Chat::ChannelFetcher.allowed_channels(user.guardian)).to include(channel)
+      expect(client.allowed?(published)).to eq(true)
+      expect(client.backlog.map(&:channel)).to include(stream)
+      expect(MessageBus.client_for(Fabricate(:user)).allowed?(published)).to eq(false)
+
+      grant(category, moderate)
+      expect(user.guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(client.allowed?(published)).to eq(false)
+      expect(client.backlog.map(&:channel)).not_to include(stream)
+    end
+
+    it "rechecks inherited reach and chat eligibility on an existing subscription" do
+      child = Fabricate(:private_category, group: private_group, parent_category: category)
+      child_channel = Fabricate(:category_channel, chatable: child)
+      grant(category, manage, cascade: true)
+      client = MessageBus.client_for(user)
+      stream = Chat::Publisher.root_message_bus_channel(child_channel.id)
+      message = Fabricate(:chat_message, chat_channel: child_channel)
+      published =
+        MessageBus
+          .track_publish(stream) { Chat::Publisher.publish_edit!(child_channel, message) }
+          .first
+
+      expect(client.allowed?(published)).to eq(true)
+      SiteSetting.chat_allowed_groups = private_group.id
+      expect(client.allowed?(published)).to eq(false)
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      grant(child, moderate)
+      expect(client.allowed?(published)).to eq(false)
+    end
+
+    it "rechecks moderation separately for a hidden thread after a manager becomes an ordinary participant" do
+      grant(category, manage)
+      channel.update!(threading_enabled: true)
+      thread = Fabricate(:chat_thread, channel:)
+      reply = Fabricate(:chat_message, chat_channel: channel, thread:)
+      thread.original_message.trash!
+      stream = Chat::Publisher.thread_message_bus_channel(channel.id, thread.id)
+      client = MessageBus.client_for(user)
+      event =
+        MessageBus.track_publish(stream) { Chat::Publisher.publish_edit!(channel, reply) }.sole
+
+      expect(client.allowed?(event)).to eq(true)
+      private_group.add(user)
+      AccessControlList.where(target: category, permission: manage).delete_all
+      expect(user.guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(client.allowed?(event)).to eq(false)
+    end
+
     def send_message(actor, target = channel)
       if !target.membership_for(actor)
         Fabricate(:user_chat_channel_membership, chat_channel: target, user: actor)
