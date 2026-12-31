@@ -45,6 +45,70 @@ class PostRevision < ActiveRecord::Base
     revisions.where(unlisted: false, number: loaded_numbers).last || revisions.last
   end
 
+  def self.field_displaced_by_hidden?(post_id:, after_number:, field:)
+    hidden_number, hidden_limit_reached =
+      find_first_modifying_revision_number(
+        scope: where(post_id:, hidden: true, number: (after_number + 1)..),
+        field:,
+      )
+    return true if hidden_limit_reached
+    return false if hidden_number.nil?
+    return true if hidden_number <= after_number + 1
+
+    visible_number, visible_limit_reached =
+      find_first_modifying_revision_number(
+        scope: where(post_id:, hidden: false, number: (after_number + 1)...hidden_number),
+        field:,
+      )
+    visible_limit_reached || visible_number.nil?
+  end
+
+  def self.find_first_modifying_revision_number(
+    scope:,
+    field:,
+    batch_size: 10,
+    max_rows: HISTORY_WINDOW
+  )
+    scanned_rows = 0
+    cursor_number = nil
+    cursor_id = nil
+
+    loop do
+      batch_limit = [batch_size, max_rows - scanned_rows + 1].min
+      relation = scope.order(:number, :id).select(:id, :number, :modifications)
+      if cursor_number
+        relation =
+          relation.where(
+            "number > :number OR (number = :number AND id > :id)",
+            number: cursor_number,
+            id: cursor_id,
+          )
+      end
+      batch = relation.limit(batch_limit).to_a
+
+      return nil, false if batch.empty?
+
+      batch.each do |revision|
+        return nil, true if scanned_rows >= max_rows
+
+        scanned_rows += 1
+        return revision.number, false if revision.modifies?(field)
+        cursor_number = revision.number
+        cursor_id = revision.id
+      end
+
+      return nil, false if batch.size < batch_limit
+    end
+  end
+  private_class_method :find_first_modifying_revision_number
+
+  def modifies?(field)
+    return false if modifications.blank?
+
+    key = field.to_s
+    modifications.key?(key) || modifications.key?(key.to_sym)
+  end
+
   def categories
     return [] if modifications["category_id"].blank?
 

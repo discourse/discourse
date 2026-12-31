@@ -34,6 +34,19 @@ module PostRevisionGuardian
       !PostRevision.where(post_id: post.id, hidden: true, number: ..version).exists?
   end
 
+  def can_view_post_raw_revision?(post_revision)
+    return false unless can_see_post_revision?(post_revision)
+    return true if can_view_hidden_post_revisions?
+
+    post = post_revision.post
+    can_view_post_version?(post, post_revision.number + 1) &&
+      !PostRevision.field_displaced_by_hidden?(
+        post_id: post.id,
+        after_number: post_revision.number,
+        field: "raw",
+      )
+  end
+
   def can_view_hidden_post_revisions?
     is_staff?
   end

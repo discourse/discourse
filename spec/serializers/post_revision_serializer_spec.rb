@@ -23,6 +23,170 @@ RSpec.describe PostRevisionSerializer do
     expect(json).not_to have_key(:title_changes)
   end
 
+  context "with hidden field provenance across intervening edits" do
+    fab!(:moderator)
+
+    before { SiteSetting.editing_grace_period = 0 }
+
+    it "suppresses body changes across intervening visible edits while keeping staff access" do
+      secret_body = "HiddenBodyAcrossGapToken"
+      revised_post = Fabricate(:post, raw: "Initial public body")
+      revised_post.revise(revised_post.user, raw: secret_body)
+      revised_post.revise(revised_post.user, title: "Updated public topic title")
+      revised_post.revise(moderator, wiki: true)
+      revised_post.revise(moderator, raw: "Redacted public body")
+      revised_post.revisions.find_by!(number: 5).hide!
+
+      rev2_anon =
+        described_class.new(
+          revised_post.revisions.find_by!(number: 2),
+          scope: Guardian.new,
+          root: false,
+        ).as_json
+      rev3_anon =
+        described_class.new(
+          revised_post.revisions.find_by!(number: 3),
+          scope: Guardian.new,
+          root: false,
+        ).as_json
+      rev2_staff =
+        described_class.new(
+          revised_post.revisions.find_by!(number: 2),
+          scope: moderator.guardian,
+          root: false,
+        ).as_json
+
+      expect(rev2_anon).to include(previous_hidden: false, current_hidden: true, body_changes: nil)
+      expect(rev2_anon.to_json).not_to include(secret_body)
+      expect(rev3_anon).to include(previous_hidden: true, current_hidden: true, body_changes: nil)
+      expect(rev3_anon.to_json).not_to include(secret_body)
+      expect(rev2_staff[:current_hidden]).to eq(false)
+      expect(rev2_staff.dig(:body_changes, :inline_markdown)).to include(secret_body)
+    end
+
+    it "suppresses hidden title changes without hiding unrelated body changes" do
+      secret_title = "HiddenTitleAcrossGapToken"
+      revised_post = Fabricate(:post, raw: "Initial public body")
+      revised_post.revise(revised_post.user, title: secret_title)
+      revised_post.revise(revised_post.user, raw: "Updated visible body")
+      revised_post.revise(moderator, title: "Redacted public topic title")
+      revised_post.revisions.find_by!(number: 4).hide!
+
+      json =
+        described_class.new(
+          revised_post.revisions.find_by!(number: 2),
+          scope: Guardian.new,
+          root: false,
+        ).as_json
+
+      expect(json).to include(previous_hidden: false, current_hidden: false)
+      expect(json[:body_changes]).to be_present
+      expect(json).not_to have_key(:title_changes)
+      expect(json.to_json).not_to include(secret_title)
+    end
+
+    it "omits edit_reason when displaced by a later hidden revision or after an earlier hidden revision" do
+      later_secret_reason = "LaterHiddenEditReasonToken"
+      later_post = Fabricate(:post, raw: "Initial body")
+      later_post.revise(later_post.user, raw: "Body v2", edit_reason: later_secret_reason)
+      later_post.revise(later_post.user, raw: "Body v3", edit_reason: later_secret_reason)
+      later_post.revise(moderator, raw: "Body v4", edit_reason: "Cleaned reason")
+      later_post.revisions.find_by!(number: 4).hide!
+
+      later_json =
+        described_class.new(
+          later_post.revisions.find_by!(number: 2),
+          scope: Guardian.new,
+          root: false,
+        ).as_json
+
+      earlier_secret_reason = "EarlierHiddenEditReasonToken"
+      earlier_post = Fabricate(:post, raw: "Initial body")
+      earlier_post.revise(earlier_post.user, raw: "Body v2", edit_reason: earlier_secret_reason)
+      earlier_post.revisions.find_by!(number: 2).hide!
+      earlier_post.revise(earlier_post.user, raw: "Body v3", edit_reason: earlier_secret_reason)
+      earlier_post.revise(moderator, raw: "Body v4", edit_reason: "Cleaned reason")
+
+      earlier_json =
+        described_class.new(
+          earlier_post.revisions.find_by!(number: 3),
+          scope: Guardian.new,
+          root: false,
+        ).as_json
+
+      expect(later_json).not_to have_key(:edit_reason)
+      expect(later_json.to_json).not_to include(later_secret_reason)
+      expect(earlier_json).not_to have_key(:edit_reason)
+      expect(earlier_json.to_json).not_to include(earlier_secret_reason)
+    end
+
+    it "suppresses compared fields displaced by a later hidden revision" do
+      SiteSetting.topic_featured_link_enabled = true
+      secret_link = "https://secret.example.com/private-path"
+      revised_post = Fabricate(:post, raw: "Initial body")
+      Fabricate(
+        :post_revision,
+        post: revised_post,
+        number: 2,
+        modifications: {
+          "featured_link" => [nil, secret_link],
+        },
+      )
+      Fabricate(
+        :post_revision,
+        post: revised_post,
+        number: 3,
+        modifications: {
+          "raw" => ["Initial body", "Updated body"],
+          "cooked" => ["<p>Initial body</p>", "<p>Updated body</p>"],
+        },
+      )
+      Fabricate(
+        :post_revision,
+        post: revised_post,
+        number: 4,
+        hidden: true,
+        modifications: {
+          "featured_link" => [secret_link, nil],
+        },
+      )
+      revised_post.update_columns(version: 4, public_version: 3, raw: "Updated body")
+
+      json =
+        described_class.new(
+          revised_post.revisions.find_by!(number: 2),
+          scope: Guardian.new,
+          root: false,
+        ).as_json
+
+      expect(json).not_to have_key(:featured_link_changes)
+      expect(json.to_json).not_to include(secret_link)
+      expect(json[:body_changes]).to be_present
+    end
+
+    it "keeps earlier public body diffs visible when a later hidden revision only changes staff tags" do
+      SiteSetting.tagging_enabled = true
+      staff_tag = Fabricate(:tag, name: "staff-internal")
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [staff_tag.name])
+      revised_post = Fabricate(:post, raw: "First public body")
+      revised_post.revise(revised_post.user, raw: "Second public body")
+      revised_post.revise(revised_post.user, raw: "Third public body")
+      revised_post.revise(moderator, tags: [staff_tag.name])
+
+      json =
+        described_class.new(
+          revised_post.revisions.find_by!(number: 2),
+          scope: Guardian.new,
+          root: false,
+        ).as_json
+
+      expect(json).to include(previous_hidden: false, current_hidden: false)
+      expect(json.dig(:body_changes, :inline_markdown)).to eq(
+        DiscourseDiff.new("First public body", "Second public body").inline_markdown,
+      )
+    end
+  end
+
   it "keeps all comparison modes available when replacing a long run of blank lines" do
     SiteSetting.editing_grace_period = 0
     revised_post = Fabricate(:post, raw: "Introduction\n" + "\n" * 1000 + "Conclusion")

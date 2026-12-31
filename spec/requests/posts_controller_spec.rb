@@ -4066,6 +4066,54 @@ RSpec.describe PostsController do
         expect(response.parsed_body).not_to have_key("locale_changes")
         expect(response.body).not_to include(hidden_revision.modifications["raw"].last)
       end
+
+      it "does not disclose redacted body, title, or edit_reason across intervening visible edits" do
+        secret_body = "HiddenBodyRequestSecret"
+        post = Fabricate(:post, user: post_owner, raw: "Initial public version")
+        post.revise(post_owner, raw: secret_body)
+        post.revise(post_owner, title: "Updated visible topic title")
+        post.revise(moderator, raw: "Redacted public version")
+        post.revisions.find_by!(number: 4).hide!
+
+        get "/posts/#{post.id}/revisions/2.json"
+
+        aggregate_failures do
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["current_hidden"]).to eq(true)
+          expect(response.parsed_body["body_changes"]).to eq(nil)
+          expect(response.body).not_to include(secret_body)
+        end
+
+        sign_in(moderator)
+        get "/posts/#{post.id}/revisions/2.json"
+
+        aggregate_failures do
+          expect(response.status).to eq(200)
+          expect(response.parsed_body.dig("body_changes", "inline_markdown")).to include(
+            secret_body,
+          )
+        end
+      end
+
+      it "omits edit_reason when an earlier hidden revision is outside the loaded history window" do
+        secret_reason = "HiddenWindowEditReasonSecret"
+        post = Fabricate(:post, user: post_owner, raw: "Initial body")
+        post.revise(post_owner, raw: "Hidden body", edit_reason: secret_reason)
+        post.revisions.find_by!(number: 2).hide!
+        post.revise(post_owner, raw: "Visible body 1", edit_reason: secret_reason)
+        post.revise(post_owner, raw: "Visible body 2", edit_reason: secret_reason)
+        post.revise(moderator, raw: "Visible body 3", edit_reason: "Cleaned reason")
+
+        stub_const(PostRevision, :HISTORY_WINDOW, 2) { get "/posts/#{post.id}/revisions/4.json" }
+
+        aggregate_failures do
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["previous_hidden"]).to eq(true)
+          expect(response.parsed_body["body_changes"]).to eq(nil)
+          expect(response.parsed_body).not_to have_key("edit_reason")
+          expect(response.body).not_to include(secret_reason)
+        end
+      end
     end
 
     context "when diff generation exceeds the comparison budget" do
@@ -5179,6 +5227,64 @@ RSpec.describe PostsController do
         get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
 
         expect(response).to be_forbidden
+      end
+
+      it "prevents anonymous access while allowing staff when a later hidden revision replaces raw across an intervening edit" do
+        secret_raw = "The door code is Zq7Vx2Lm9Kp4"
+        post = Fabricate(:post, raw: "Initial public version")
+        post.revise(post.user, raw: secret_raw)
+        post.revise(post.user, title: "Updated public topic title")
+        post.revise(moderator, raw: "Redacted version")
+        post.revisions.find_by!(number: 4).hide!
+
+        get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
+
+        aggregate_failures do
+          expect(response).to be_forbidden
+          expect(response.body).not_to include(secret_raw)
+        end
+
+        sign_in(moderator)
+        get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
+
+        aggregate_failures do
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to eq(secret_raw)
+        end
+      end
+
+      it "allows anonymous access when a later visible raw edit replaces raw before a hidden revision" do
+        public_raw = "Earlier public version"
+        post = Fabricate(:post, raw: "Initial public version")
+        post.revise(post.user, raw: public_raw)
+        post.revise(post.user, raw: "Replaced by visible raw")
+        post.revise(moderator, raw: "Redacted version")
+        post.revisions.find_by!(number: 4).hide!
+
+        get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
+
+        aggregate_failures do
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to eq(public_raw)
+        end
+      end
+
+      it "allows anonymous access when a later hidden revision leaves raw unchanged" do
+        SiteSetting.tagging_enabled = true
+        staff_tag = Fabricate(:tag, name: "staff-tag")
+        Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [staff_tag.name])
+        public_raw = "Public body version"
+        post = Fabricate(:post, raw: "Initial public version")
+        post.revise(post.user, raw: public_raw)
+        post.revise(post.user, title: "Updated public topic title")
+        post.revise(moderator, tags: [staff_tag.name])
+
+        get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
+
+        aggregate_failures do
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to eq(public_raw)
+        end
       end
     end
 
