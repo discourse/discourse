@@ -82,4 +82,39 @@ RSpec.describe UserField do
       it { expect(user_field).to be_required }
     end
   end
+
+  describe "#accepts_value?" do
+    it "accepts only configured options for dropdown and multiselect fields" do
+      dropdown = Fabricate(:user_field, field_type: "dropdown")
+      dropdown.user_field_options.create!(value: "Engineering")
+
+      multiselect = Fabricate(:user_field, field_type: "multiselect")
+      multiselect.user_field_options.create!(value: "Research, Europe")
+
+      expect(dropdown.accepts_value?("Engineering")).to eq(true)
+      expect(dropdown.accepts_value?("Staff")).to eq(false)
+      expect(dropdown.accepts_value?(["Engineering"])).to eq(false)
+      expect(multiselect.accepts_value?("Research, Europe")).to eq(true)
+      expect(multiselect.accepts_value?("Europe")).to eq(false)
+    end
+
+    it "accepts only finite numbers within max length for number fields" do
+      number_field = Fabricate(:user_field, field_type: "number")
+
+      expect(number_field.accepts_value?("42")).to eq(true)
+      expect(number_field.accepts_value?("0")).to eq(true)
+      expect(number_field.accepts_value?("abc")).to eq(false)
+      expect(number_field.accepts_value?("1e999")).to eq(false)
+      expect(number_field.accepts_value?("1" * (UserField.max_length + 1))).to eq(false)
+    end
+
+    it "accepts strings within max length for text fields" do
+      text_field = Fabricate(:user_field, field_type: "text")
+
+      expect(text_field.accepts_value?("Engineering")).to eq(true)
+      expect(text_field.accepts_value?("a" * UserField.max_length)).to eq(true)
+      expect(text_field.accepts_value?("a" * (UserField.max_length + 1))).to eq(false)
+      expect(text_field.accepts_value?(nil)).to eq(false)
+    end
+  end
 end

@@ -77,4 +77,32 @@ describe "Add user to group through custom field", type: :request do
 
     expect(user.reload.in_any_groups?([target_group.id])).to eq(true)
   end
+
+  it "does not map a stored value that is not one of the field's options" do
+    target_group = Fabricate(:group, full_name: "Privileged Reviewers")
+    restricted_category =
+      Fabricate(:category, name: "Reviewers Only", read_restricted: true).tap do |category|
+        category.set_permissions(target_group => :full)
+        category.save!
+      end
+    restricted_topic = Fabricate(:topic, category: restricted_category)
+
+    user = Fabricate(:user, email: "synced@example.com")
+    UserCustomField.create!(
+      user: user,
+      name: "user_field_#{dropdown_field.id}",
+      value: target_group.full_name,
+    )
+
+    sign_in(user)
+    get "/t/#{restricted_topic.slug}/#{restricted_topic.id}.json"
+    expect(response.status).to eq(404)
+
+    automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+
+    expect(user.reload.in_any_groups?([target_group.id])).to eq(false)
+
+    get "/t/#{restricted_topic.slug}/#{restricted_topic.id}.json"
+    expect(response.status).to eq(404)
+  end
 end

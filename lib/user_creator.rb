@@ -39,25 +39,23 @@ class UserCreator
   end
 
   def self.clean_custom_field_values(field, field_values)
-    return clean_number_field_value(field_values) if field.field_type == "number"
+    return clean_number_field_value(field, field_values) if field.field_type == "number"
     return field_values if field_values.nil? || field_values.empty?
 
     if field.field_type == "dropdown"
-      field.user_field_options.find_by_value(field_values)&.value
+      Array.wrap(field_values).find { |value| field.accepts_value?(value) }
     elsif field.field_type == "multiselect"
-      field_values = Array.wrap(field_values)
-      bad_values = field_values - field.user_field_options.map(&:value)
-      field_values - bad_values
+      Array.wrap(field_values).select { |value| field.accepts_value?(value) }
     else
       field_values
     end
   end
 
   # JSON API clients can send numbers rather than strings.
-  def self.clean_number_field_value(field_value)
+  def self.clean_number_field_value(field, field_value)
     value = field_value.is_a?(Numeric) ? field_value.to_s : field_value
     value = value.strip if value.is_a?(String)
-    value if !UserField.cast_number(value).nil?
+    value if field.accepts_value?(value)
   end
   private_class_method :clean_number_field_value
 
