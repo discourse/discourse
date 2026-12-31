@@ -22,30 +22,8 @@ module Chat
     def self.call(channel_ids:, user:, include_missing_memberships: false, include_read: true)
       unread_mentions = ::Chat::UnreadMentionsQuery.to_sql(user:, channel_ids:)
 
-      # The CTE picks the candidate channel set up front and resolves the
-      # static per-channel filters (threading_enabled, muted, and
-      # last_read_message_id) into columns. Two LATERAL aggregates (unread_calc
-      # and watched_calc) run once per candidate, while unread_mentions is
-      # materialized once and aggregated via mention_counts instead of running
-      # Notification::Feed visibility checks inside a LATERAL per candidate channel.
-      #
-      # The unread_count aggregate is split into three additive pieces so the
-      # planner can use index-friendly filters per piece, instead of an
-      # OR-bag that forces a sequential scan over every message past
-      # last_read_message_id (the previous bottleneck).
-      sql = <<~SQL
-        WITH limited_channels AS MATERIALIZED (
-          SELECT
-            memberships.chat_channel_id,
-            memberships.last_read_message_id,
-            memberships.muted,
-            chat_channels.threading_enabled
-          FROM user_chat_channel_memberships AS memberships
-          INNER JOIN chat_channels ON chat_channels.id = memberships.chat_channel_id
-          WHERE memberships.user_id = :user_id
-            AND memberships.chat_channel_id IN (:channel_ids)
-          LIMIT :limit
-        ),
+      mention_ctes = <<~SQL if unread_mentions
+        ,
         unread_mentions AS MATERIALIZED (
           SELECT
             #{::Notification::Feed.data_id("chat_channel_id")} AS chat_channel_id,
@@ -79,10 +57,37 @@ module Chat
           )
           GROUP BY lc.chat_channel_id
         )
+      SQL
+
+      # The CTE picks the candidate channel set up front and resolves the
+      # static per-channel filters (threading_enabled, muted, and
+      # last_read_message_id) into columns. Two LATERAL aggregates (unread_calc
+      # and watched_calc) run once per candidate, while unread_mentions is
+      # materialized once and aggregated via mention_counts instead of running
+      # Notification::Feed visibility checks inside a LATERAL per candidate channel.
+      #
+      # The unread_count aggregate is split into three additive pieces so the
+      # planner can use index-friendly filters per piece, instead of an
+      # OR-bag that forces a sequential scan over every message past
+      # last_read_message_id (the previous bottleneck).
+      sql = <<~SQL
+        WITH limited_channels AS MATERIALIZED (
+          SELECT
+            memberships.chat_channel_id,
+            memberships.last_read_message_id,
+            memberships.muted,
+            chat_channels.threading_enabled
+          FROM user_chat_channel_memberships AS memberships
+          INNER JOIN chat_channels ON chat_channels.id = memberships.chat_channel_id
+          WHERE memberships.user_id = :user_id
+            AND memberships.chat_channel_id IN (:channel_ids)
+          LIMIT :limit
+        )
+        #{mention_ctes}
         SELECT
           lc.chat_channel_id AS channel_id,
           CASE WHEN lc.muted THEN 0 ELSE COALESCE(unread_calc.cnt, 0) END AS unread_count,
-          COALESCE(mc.cnt, 0) AS mention_count,
+          #{unread_mentions ? "COALESCE(mc.cnt, 0)" : "0"} AS mention_count,
           COALESCE(watched_calc.cnt, 0) AS watched_threads_unread_count
         FROM limited_channels lc
         LEFT JOIN LATERAL (
@@ -129,7 +134,7 @@ module Chat
                 AND cm.user_id != :user_id
             ) AS cnt
         ) unread_calc ON true
-        LEFT JOIN mention_counts mc ON mc.chat_channel_id = lc.chat_channel_id
+        #{"LEFT JOIN mention_counts mc ON mc.chat_channel_id = lc.chat_channel_id" if unread_mentions}
         LEFT JOIN LATERAL (
           SELECT COUNT(*) AS cnt
           FROM chat_threads ct

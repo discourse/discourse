@@ -8,7 +8,7 @@ module Chat
       candidates = candidates.where(<<~SQL, channel_ids:) if channel_ids.present?
         #{::Notification::Feed.data_id("chat_channel_id")} IN (:channel_ids)
       SQL
-      return ::Notification.where("FALSE").to_sql if !candidates.exists?
+      return if !candidates.exists?
 
       user.notification_feed.notifications(types: [type], state: :unread).to_sql
     end
