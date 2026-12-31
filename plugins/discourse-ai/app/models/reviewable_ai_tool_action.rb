@@ -46,7 +46,7 @@ class ReviewableAiToolAction < Reviewable
 
   def perform_approve(performed_by, args)
     ensure_inline_post_contains_approval!(args)
-    ensure_chat_message_contains_approval!(args)
+    ensure_chat_message_contains_approval!(args, performed_by)
     ensure_performed_by_is_a_real_person!(performed_by)
 
     tool, context = build_tool!
@@ -70,7 +70,7 @@ class ReviewableAiToolAction < Reviewable
 
   def perform_reject(performed_by, args)
     ensure_inline_post_contains_approval!(args)
-    ensure_chat_message_contains_approval!(args)
+    ensure_chat_message_contains_approval!(args, performed_by)
     ensure_performed_by_is_a_real_person!(performed_by)
 
     target&.scrub_redacted_parameters!
@@ -281,12 +281,12 @@ class ReviewableAiToolAction < Reviewable
     end
   end
 
-  def ensure_chat_message_contains_approval!(args)
+  def ensure_chat_message_contains_approval!(args, performed_by)
     message_id = args[:chat_message_id] || args["chat_message_id"]
     return if message_id.blank?
 
-    message = ::Chat::Message.find_by(id: message_id)
-    source = ::Chat::Message.find_by(id: payload["chat_message_id"])
+    message = ::Chat::Message.with_deleted_threads.find_by(id: message_id)
+    source = ::Chat::Message.with_deleted_threads.find_by(id: payload["chat_message_id"])
     action_id = DiscourseAi::AiBot::ChatToolApproval.build_action_id("approve", id)
     valid_block =
       message&.blocks.to_a.any? do |block|
@@ -303,6 +303,7 @@ class ReviewableAiToolAction < Reviewable
         )
 
     if !message || !message.chat_channel.direct_message_channel? ||
+         !performed_by&.guardian&.can_see_chat_message_thread?(message) ||
          ![target&.bot_user_id, target&.ai_agent&.user_id].compact.include?(message.user_id) ||
          !valid_block || !valid_context
       raise Discourse::InvalidAccess
