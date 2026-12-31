@@ -127,10 +127,11 @@ module Chat
     end
 
     def fetch_membership(guardian:, channel:)
-      channel.membership_for(guardian.user)
+      channel.membership_for(guardian.user)&.tap { |membership| membership.chat_channel = channel }
     end
 
     def fetch_reply(params:)
+      return if params.in_reply_to_id.blank?
       Chat::Message.find_by(id: params.in_reply_to_id)
     end
 
@@ -174,7 +175,7 @@ module Chat
     end
 
     def fetch_uploads(params:, guardian:)
-      return [] if !SiteSetting.chat_allow_uploads
+      return [] if !SiteSetting.chat_allow_uploads || params.upload_ids.blank?
       Upload
         .where(id: params.upload_ids)
         .joins(:user_uploads)
@@ -183,6 +184,7 @@ module Chat
 
     def instantiate_message(channel:, guardian:, params:, uploads:, thread:, reply:, options:)
       channel.chat_messages.new(
+        chat_channel: channel,
         user: guardian.user,
         last_editor: guardian.user,
         in_reply_to: reply,
