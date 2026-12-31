@@ -746,6 +746,111 @@ describe Chat::ChannelArchiveService do
         expect(channel_archive.complete?).to eq(true)
         expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
       end
+
+      it "publishes a boundary deferred original even if its reply is trashed before the next post" do
+        channel.update!(threading_enabled: true)
+        ordinary =
+          4.times.map do |i|
+            Fabricate(:chat_message, chat_channel: channel, message: "ordinary #{i}")
+          end
+        original = Fabricate(:chat_message, chat_channel: channel, message: "boundary starter")
+        thread = Fabricate(:chat_thread, channel:, original_message: original)
+        reply = Fabricate(:chat_message, chat_channel: channel, thread:, message: "boundary reply")
+        thread.update!(replies_count: 1)
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        actor = user
+        call_count = 0
+        original_create_post = service.method(:create_post)
+        service.define_singleton_method(:create_post) do |*args, &block|
+          call_count += 1
+          reply.trash!(actor) if call_count == 3
+          original_create_post.call(*args, &block)
+        end
+
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) { service.execute }
+
+        channel_archive.reload
+        combined_raw =
+          channel_archive.destination_topic.posts.where.not(post_number: 1).pluck(:raw).join("\n")
+        ordinary.each { |msg| expect(combined_raw).to include(msg.message) }
+        expect(combined_raw).to include(original.message)
+        expect(combined_raw).not_to include(reply.message)
+        expect(channel_archive.archived_messages).to eq(5)
+        expect(channel_archive.total_messages).to eq(5)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
+
+      it "publishes an original restored between selection and publication instead of deleting it" do
+        channel.update!(threading_enabled: false)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "restored starter")
+        thread = Fabricate(:chat_thread, channel:, original_message: original)
+        reply = Fabricate(:chat_message, chat_channel: channel, thread:, message: "inline reply")
+        original.trash!
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        restored = false
+        original_create_post = service.method(:create_post)
+        service.define_singleton_method(:create_post) do |*args, &block|
+          if !restored && args.empty?
+            restored = true
+            original.recover!
+          end
+          original_create_post.call(*args, &block)
+        end
+
+        service.execute
+
+        channel_archive.reload
+        combined_raw =
+          channel_archive.destination_topic.posts.where.not(post_number: 1).pluck(:raw).join("\n")
+        expect(combined_raw).to include(reply.message)
+        expect(combined_raw).to include(original.message)
+        expect(channel_archive.archived_messages).to eq(2)
+        expect(channel_archive.total_messages).to eq(2)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
+
+      it "omits orphan continuation context in a mixed batch when remaining split replies are trashed" do
+        channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "mixed split starter")
+        thread = Fabricate(:chat_thread, channel:, title: "mixed split", original_message: original)
+        replies =
+          6.times.map do |i|
+            Fabricate(:chat_message, chat_channel: channel, thread:, message: "mixed reply #{i}")
+          end
+        thread.update!(replies_count: replies.size)
+        after_message =
+          Fabricate(:chat_message, chat_channel: channel, message: "unrelated after message")
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        actor = user
+        call_count = 0
+        original_create_post = service.method(:create_post)
+        service.define_singleton_method(:create_post) do |*args, &block|
+          call_count += 1
+          replies[4..5].each { |reply| reply.trash!(actor) } if call_count == 3
+          original_create_post.call(*args, &block)
+        end
+
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) { service.execute }
+
+        channel_archive.reload
+        archive_posts =
+          channel_archive.destination_topic.posts.where.not(post_number: 1).order(:post_number)
+        expect(archive_posts.count).to eq(2)
+        expect(archive_posts.second.raw).to include(after_message.message)
+        expect(archive_posts.second.raw).not_to include(original.message)
+        expect(channel_archive.archived_messages).to eq(6)
+        expect(channel_archive.total_messages).to eq(6)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
     end
   end
 end

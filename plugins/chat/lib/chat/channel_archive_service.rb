@@ -85,6 +85,7 @@ module Chat
       @chat_channel_archive = chat_channel_archive
       @chat_channel = chat_channel_archive.chat_channel
       @chat_channel_title = chat_channel.title(chat_channel_archive.archived_by)
+      @published_message_ids = Set.new
     end
 
     def execute
@@ -111,7 +112,7 @@ module Chat
         loop do
           archive_visible_messages
           delete_hidden_messages
-          break if !chat_channel.chat_messages.exists?
+          break if !chat_channel.chat_messages.with_deleted_threads.exists?
         end
 
         kick_all_users
@@ -187,7 +188,7 @@ module Chat
               if batch.empty? && message_chunk.size > ARCHIVED_MESSAGES_PER_POST &&
                    message&.thread_id == thread_om&.thread_id && message != thread_om
                 batch << thread_om
-                context_only_ids << thread_om.id
+                context_only_ids << thread_om.id if @published_message_ids.include?(thread_om.id)
 
                 # We determine the correct range for the current part of the thread.
                 batch_thread_ranges[thread_om.id] = thread_ranges[message.thread_id].first
@@ -231,6 +232,8 @@ module Chat
     # It's used to call the TranscriptService, which will
     # generate the markdown for a given set of messages.
     def create_post_from_batch(chat_messages, batch_thread_ranges, context_only_ids: Set.new)
+      published_ids = nil
+
       create_post do
         lock_batch_messages(chat_messages)
 
@@ -239,8 +242,16 @@ module Chat
         publishable_messages = chat_messages.select { |message| visible_ids.include?(message.id) }
         next if publishable_messages.empty?
 
-        if publishable_messages.all? { |message| context_only_ids.include?(message.id) }
-          delete_message_batch(publishable_messages)
+        publishable_thread_counts =
+          publishable_messages.group_by(&:thread_id).transform_values(&:size)
+        orphan_context_messages, renderable_messages =
+          publishable_messages.partition do |message|
+            context_only_ids.include?(message.id) &&
+              publishable_thread_counts[message.thread_id].to_i <= 1
+          end
+
+        if renderable_messages.empty?
+          delete_message_batch(orphan_context_messages)
           next
         end
 
@@ -248,7 +259,7 @@ module Chat
           Chat::TranscriptService.new(
             chat_channel,
             chat_channel_archive.archived_by,
-            messages_or_ids: publishable_messages,
+            messages_or_ids: renderable_messages,
             thread_ranges: batch_thread_ranges,
             opts: {
               no_link: true,
@@ -256,8 +267,11 @@ module Chat
             },
           ).generate_markdown
 
+        published_ids = renderable_messages.map(&:id)
         [raw, -> { delete_message_batch(publishable_messages) }]
       end
+
+      @published_message_ids.merge(published_ids) if published_ids
     end
 
     # Message batches can be greater than the maximum number of messages
@@ -457,7 +471,8 @@ module Chat
         end
       completed_original_ids =
         (thread_ids - threads_with_remaining_replies.to_a).filter_map do |thread_id|
-          threads_by_id[thread_id]&.original_message_id
+          original_id = threads_by_id[thread_id]&.original_message_id
+          original_id if @published_message_ids.include?(original_id)
         end
 
       ((publishable_ids + completed_original_ids) - deferred_original_ids).uniq

@@ -29,7 +29,7 @@ module Chat
     private
 
     def fetch_message(params:)
-      ::Chat::Message.find_by(id: params.message_id)
+      ::Chat::Message.with_deleted_threads.find_by(id: params.message_id)
     end
 
     def enforce_membership(guardian:, message:)
@@ -41,6 +41,8 @@ module Chat
     end
 
     def can_stop_streaming(guardian:, message:)
+      return false if !guardian.user.bot? && !guardian.can_see_chat_message_thread?(message)
+
       guardian.user.bot? || guardian.is_admin? || message.user.id == guardian.user.id ||
         message.in_reply_to && message.in_reply_to.user_id == guardian.user.id
     end

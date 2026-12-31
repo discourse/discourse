@@ -86,6 +86,28 @@ describe Chat::MessagesExporter do
     end
   end
 
+  context "with nested replies in a trashed thread" do
+    fab!(:channel) { Fabricate(:chat_channel, threading_enabled: true) }
+    fab!(:original) { Fabricate(:chat_message, chat_channel: channel) }
+    fab!(:thread) { Fabricate(:chat_thread, channel:, original_message: original) }
+    fab!(:reply_1) { Fabricate(:chat_message, chat_channel: channel, thread:) }
+    fab!(:reply_2) do
+      Fabricate(:chat_message, chat_channel: channel, thread:, in_reply_to: reply_1)
+    end
+
+    before { original.trash! }
+
+    it "preserves in_reply_to_id for nested replies" do
+      exporter = Class.new.extend(Chat::MessagesExporter)
+
+      result = []
+      exporter.chat_message_export { |data_row| result << data_row }
+
+      exported_reply_2 = result.find { |row| row[0] == reply_2.id }
+      expect(exported_reply_2[10]).to eq(reply_1.id)
+    end
+  end
+
   def assert_exported_message(data_row, message)
     Chat::Channel.unscoped do
       expect(data_row[0]).to eq(message.id)

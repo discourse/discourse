@@ -153,6 +153,7 @@ module Chat
     end
 
     def in_reply_to
+      return object.in_reply_to if object.association(:in_reply_to).loaded?
       return object.in_reply_to if object.in_reply_to.present?
       return if object.in_reply_to_id.blank?
       return if !scope&.can_moderate_chat?(channel_object.chatable)

@@ -137,6 +137,7 @@ module Chat
 
     def can_rebake_chat_message?(message)
       return false if !can_modify_channel_message?(message.chat_channel)
+      return false if !can_see_chat_message_thread?(message)
       is_staff? || @user.has_trust_level?(TrustLevel[4])
     end
 
@@ -173,6 +174,7 @@ module Chat
     end
 
     def can_see_chat_thread?(thread)
+      return false if thread.channel.blank?
       # Replies in a channel without threading are ordinary timeline messages,
       # so the thread's original message does not gate them.
       return true if !thread.effective?
@@ -362,6 +364,7 @@ module Chat
     # Replies of a deleted effective thread are only readable by channel moderators,
     # so pinning or unpinning one must follow the same visibility.
     def can_see_chat_message_thread?(message)
+      return false if message.chat_channel.blank?
       return true if message.thread.blank?
       return true if can_moderate_chat?(message.chat_channel.chatable)
 

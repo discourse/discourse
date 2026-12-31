@@ -43,10 +43,7 @@ module Chat
     def self.publish_new!(chat_channel, chat_message, staged_id)
       publish_message_update!(chat_channel, chat_message, :sent, staged_id: staged_id)
 
-      if !thread_visible_to_channel?(chat_message)
-        publish_new_message_indicator(chat_channel, chat_message) if chat_message.broadcasted?
-        return
-      end
+      return if !thread_visible_to_channel?(chat_message)
 
       if !chat_message.thread_reply? || chat_message.broadcasted? ||
            !allow_publish_to_thread?(chat_channel, chat_message)
@@ -170,10 +167,6 @@ module Chat
         return
       end
 
-      if message.broadcasted? && targets.include?(root_message_bus_channel(channel.id))
-        publish_to_channel!(channel, payload)
-      end
-
       thread_target = thread_message_bus_channel(channel.id, message.thread_id)
       return unless targets.include?(thread_target) && message.thread&.original_message
 
@@ -197,16 +190,30 @@ module Chat
     private_class_method :channel_moderator_ids
 
     def self.publish_reaction!(chat_channel, chat_message, action, user, emoji)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
+      payload = {
+        action: action,
+        user: BasicUserSerializer.new(user, root: false).as_json,
+        emoji: emoji,
+        type: :reaction,
+        chat_message_id: chat_message.id,
+      }
+      if thread_visible_to_channel?(chat_message)
+        message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
+        publish_to_targets!(message_bus_targets, chat_channel, payload)
+        return
+      end
+
+      return unless chat_message.thread&.original_message
+
+      user_ids = channel_moderator_ids(chat_channel)
+      return if user_ids.empty?
+
       publish_to_targets!(
-        message_bus_targets,
+        [thread_message_bus_channel(chat_channel.id, chat_message.thread_id)],
         chat_channel,
-        {
-          action: action,
-          user: BasicUserSerializer.new(user, root: false).as_json,
-          emoji: emoji,
-          type: :reaction,
-          chat_message_id: chat_message.id,
+        payload,
+        permissions: {
+          user_ids: user_ids,
         },
       )
     end

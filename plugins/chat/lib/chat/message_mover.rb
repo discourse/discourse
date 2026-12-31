@@ -81,7 +81,6 @@ module Chat
 
     def find_messages(message_ids, channel)
       Chat::Message
-        .with_deleted_threads
         .includes(thread: %i[original_message original_message_user])
         .where(chat_channel_id: channel.id)
         .where(

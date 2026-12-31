@@ -201,7 +201,8 @@ module Chat
         blocks: params.blocks,
         broadcasted:
           params.broadcast && guardian.user&.upcoming_change_enabled?(:chat_thread_improvements) &&
-            channel.threading_enabled? && thread.present?,
+            channel.threading_enabled? && thread.present? && thread.original_message.present? &&
+            !thread.original_message.trashed?,
       )
     end
 

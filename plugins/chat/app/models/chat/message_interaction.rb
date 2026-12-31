@@ -5,7 +5,10 @@ module Chat
     self.table_name = "chat_message_interactions"
 
     belongs_to :user
-    belongs_to :message, class_name: "Chat::Message", foreign_key: "chat_message_id"
+    belongs_to :message,
+               -> { with_deleted_threads },
+               class_name: "Chat::Message",
+               foreign_key: "chat_message_id"
   end
 end
 

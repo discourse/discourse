@@ -557,4 +557,46 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
       end
     end
   end
+
+  describe "serialization when a flagged reply's thread original is trashed" do
+    fab!(:channel) { Fabricate(:category_channel, threading_enabled: true) }
+    fab!(:original) { Fabricate(:chat_message, chat_channel: channel) }
+    fab!(:thread) { Fabricate(:chat_thread, channel:, original_message: original) }
+    fab!(:reply) { Fabricate(:chat_message, chat_channel: channel, thread:, message: "Flagged") }
+    fab!(:reviewable) do
+      Fabricate(
+        :chat_reviewable_message,
+        target: reply,
+        target_created_by: reply.user,
+        payload: {
+          message_cooked: reply.cooked,
+        },
+      )
+    end
+
+    it "keeps target_id and cooked for live replies in trashed threads and clears them when the reply is trashed" do
+      original.trash!
+      reviewable.reload
+
+      serialized =
+        Chat::ReviewableMessageSerializer.new(
+          reviewable,
+          scope: moderator.guardian,
+          root: false,
+        ).as_json
+      expect(serialized[:target_id]).to eq(reply.id)
+      expect(serialized[:cooked]).to eq(reply.cooked)
+
+      reply.trash!
+
+      serialized_trashed =
+        Chat::ReviewableMessageSerializer.new(
+          Chat::ReviewableMessage.find(reviewable.id),
+          scope: moderator.guardian,
+          root: false,
+        ).as_json
+      expect(serialized_trashed[:target_id]).to be_nil
+      expect(serialized_trashed[:cooked]).to be_nil
+    end
+  end
 end

@@ -27,7 +27,8 @@ module Chat
 
       missing_bookmarks.each do |bookmark|
         message = messages_by_id[bookmark.bookmarkable_id]
-        if message && guardian.can_see_chat_message_thread?(message)
+        if message && message.chat_channel.present? &&
+             guardian.can_see_chat_message_thread?(message)
           bookmark.association(:bookmarkable).target = message
         end
       end
@@ -58,7 +59,7 @@ module Chat
 
       return bookmarks if guardian.is_staff?
 
-      bookmarks.merge(Chat::Message.excluding_deleted_threads)
+      bookmarks.merge(visible_messages_scope(guardian))
     end
 
     def self.search_query(bookmarks, query, ts_query, &bookmarkable_search)
@@ -111,7 +112,7 @@ module Chat
     end
 
     def self.can_see_bookmarkable?(guardian, bookmarkable)
-      return false if bookmarkable.blank?
+      return false if bookmarkable.blank? || bookmarkable.chat_channel.blank?
 
       guardian.can_join_chat_channel?(bookmarkable.chat_channel) &&
         guardian.can_see_chat_message_thread?(bookmarkable)
@@ -125,7 +126,10 @@ module Chat
           .with_deleted_threads
           .includes(*preload_associations)
           .find_by(id: bookmark.bookmarkable_id)
-      return nil if message.blank? || !guardian.can_see_chat_message_thread?(message)
+      if message.blank? || message.chat_channel.blank? ||
+           !guardian.can_see_chat_message_thread?(message)
+        return nil
+      end
 
       bookmark.association(:bookmarkable).target = message
       message
@@ -133,8 +137,28 @@ module Chat
     private_class_method :resolve_bookmarkable
 
     def self.visible_scope(guardian)
-      Chat::Message.joins(:chat_channel).merge(Chat::ChannelFetcher.allowed_channels(guardian))
+      visible_messages_scope(guardian).joins(:chat_channel).merge(
+        Chat::ChannelFetcher.allowed_channels(guardian),
+      )
     end
+
+    def self.visible_messages_scope(guardian)
+      return Chat::Message.with_deleted_threads if guardian.is_staff?
+
+      moderated_category_ids = guardian.moderated_category_ids.to_a
+      return Chat::Message.all if moderated_category_ids.empty?
+
+      moderated_channel_ids =
+        Chat::Channel.where(
+          chatable_type: Category.polymorphic_name,
+          chatable_id: moderated_category_ids,
+        ).select(:id)
+
+      Chat::Message.or(
+        Chat::Message.with_deleted_threads.where(chat_channel_id: moderated_channel_ids),
+      )
+    end
+    private_class_method :visible_messages_scope
 
     def self.cleanup_deleted
       DB.query(<<~SQL, grace_time: 3.days.ago, bookmarkable_type: Chat::Message.polymorphic_name)

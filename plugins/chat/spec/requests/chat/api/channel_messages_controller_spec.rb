@@ -219,6 +219,19 @@ RSpec.describe Chat::Api::ChannelMessagesController do
             },
           )
         expect(rebroadcast).to fail_a_policy(:broadcastable_message)
+
+        created_with_broadcast =
+          Chat::CreateMessage.call(
+            guardian: admin.guardian,
+            params: {
+              chat_channel_id: channel.id,
+              thread_id: thread.id,
+              message: "admin reply in trashed thread",
+              broadcast: true,
+            },
+          )
+        expect(created_with_broadcast).to be_a_success
+        expect(created_with_broadcast.message_instance.broadcasted).to eq(false)
       end
 
       it "blocks regular users from editing, restoring, reacting to, or flagging a reply of the trashed thread" do

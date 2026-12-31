@@ -116,6 +116,12 @@ describe Chat::MessageBookmarkable do
         admin_bookmark.reload
         expect(registered_bookmarkable.can_see?(admin.guardian, admin_bookmark)).to eq(true)
         expect(registered_bookmarkable.can_send_reminder?(admin_bookmark)).to eq(true)
+        expect(registered_bookmarkable.visible_scope(admin.guardian).pluck(:id)).to include(
+          reply.id,
+        )
+        expect(registered_bookmarkable.visible_scope(user.guardian).pluck(:id)).not_to include(
+          reply.id,
+        )
 
         expect {
           BookmarkManager.new(user).create_for(
@@ -130,6 +136,31 @@ describe Chat::MessageBookmarkable do
         expect(registered_bookmarkable.can_see?(user.guardian, user_bookmark)).to eq(false)
         expect(registered_bookmarkable.can_see_bookmarkable?(user.guardian, nil)).to eq(false)
         expect(registered_bookmarkable.can_send_reminder?(user_bookmark)).to eq(false)
+
+        threading_channel.trash!(admin)
+        admin_bookmark.reload
+        expect(registered_bookmarkable.can_see?(admin.guardian, admin_bookmark)).to eq(false)
+        expect(registered_bookmarkable.can_send_reminder?(admin_bookmark)).to eq(false)
+      end
+
+      it "lists and exposes bookmarks in visible_scope for category group moderators" do
+        SiteSetting.enable_category_group_moderation = true
+        group = Fabricate(:group)
+        category_mod = Fabricate(:user)
+        group.add(category_mod)
+        threading_channel.chatable.category_moderation_groups.create!(group: group)
+        threading_channel.add(category_mod)
+
+        mod_bookmark =
+          BookmarkManager.new(category_mod).create_for(
+            bookmarkable_id: reply.id,
+            bookmarkable_type: Chat::Message.polymorphic_name,
+          )
+        expect(mod_bookmark).to be_persisted
+        expect(BookmarkQuery.new(user: category_mod).list_all.map(&:id)).to include(mod_bookmark.id)
+        expect(registered_bookmarkable.visible_scope(category_mod.guardian).pluck(:id)).to include(
+          reply.id,
+        )
       end
     end
   end

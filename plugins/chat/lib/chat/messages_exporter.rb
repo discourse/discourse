@@ -57,7 +57,7 @@ module Chat
                 chat_message.created_at,
                 chat_message.updated_at,
                 chat_message.deleted_at,
-                chat_message.in_reply_to&.id,
+                chat_message.in_reply_to_id,
                 chat_message.last_editor&.id,
                 chat_message.last_editor&.username,
               ]

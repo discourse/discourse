@@ -23,7 +23,7 @@ module Jobs
       private
 
       def pull
-        chat_message = ::Chat::Message.find_by(id: @chat_message_id)
+        chat_message = ::Chat::Message.with_deleted_threads.find_by(id: @chat_message_id)
         return if chat_message.nil? || chat_message.cooked.blank?
         # Don't re-cook system/webhook messages whose cooked is hand-written.
         return if chat_message.message.blank?

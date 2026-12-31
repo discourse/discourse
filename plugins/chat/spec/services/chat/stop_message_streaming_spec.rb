@@ -126,5 +126,44 @@ RSpec.describe Chat::StopMessageStreaming do
         it { is_expected.to run_successfully }
       end
     end
+
+    context "when the message is a reply in a trashed thread" do
+      fab!(:channel_with_threads) { Fabricate(:chat_channel, threading_enabled: true) }
+      fab!(:original) { Fabricate(:chat_message, chat_channel: channel_with_threads) }
+      fab!(:thread) do
+        Fabricate(:chat_thread, channel: channel_with_threads, original_message: original)
+      end
+      fab!(:reply) do
+        Fabricate(
+          :chat_message,
+          chat_channel: channel_with_threads,
+          thread:,
+          user: current_user,
+          streaming: true,
+        )
+      end
+
+      before do
+        channel_with_threads.add(current_user)
+        original.trash!
+        params[:message_id] = reply.id
+      end
+
+      context "when current user is the regular message author" do
+        it { is_expected.to fail_a_policy(:can_stop_streaming) }
+      end
+
+      context "when current user is a bot" do
+        fab!(:current_user) { Discourse.system_user }
+
+        it { is_expected.to run_successfully }
+      end
+
+      context "when current user is an admin" do
+        fab!(:current_user, :admin)
+
+        it { is_expected.to run_successfully }
+      end
+    end
   end
 end

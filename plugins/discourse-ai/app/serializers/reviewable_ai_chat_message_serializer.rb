@@ -14,6 +14,19 @@ class ReviewableAiChatMessageSerializer < ReviewableSerializer
   end
 
   def target_id
-    object.target&.id
+    live_chat_message&.id
+  end
+
+  def cooked
+    live_chat_message&.cooked
+  end
+
+  private
+
+  def live_chat_message
+    return @live_chat_message if defined?(@live_chat_message)
+
+    message = object.chat_message
+    @live_chat_message = message && !message.trashed? ? message : nil
   end
 end
