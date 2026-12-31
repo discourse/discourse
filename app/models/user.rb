@@ -1809,9 +1809,7 @@ class User < ActiveRecord::Base
   end
 
   def create_user_profile
-    profile = UserProfile.new(user_id: id)
-    profile.association(:user).target = self
-    profile.save!
+    UserProfile.create!(user_id: id)
   end
 
   def set_random_avatar
@@ -2172,17 +2170,13 @@ class User < ActiveRecord::Base
   end
 
   def create_user_stat
-    stat = UserStat.new(new_since: Time.zone.now, user_id: id)
-    stat.association(:user).target = self
-    stat.save!
+    UserStat.create!(new_since: Time.zone.now, user_id: id)
   end
 
   def create_user_option
     return if association(:user_option).loaded? && user_option&.persisted?
 
-    option = UserOption.new(user_id: id, skip_tracked_topics_update: true)
-    option.association(:user).target = self
-    option.save!
+    UserOption.create!(user: self, skip_tracked_topics_update: true)
   end
 
   def create_email_token
@@ -2369,10 +2363,7 @@ class User < ActiveRecord::Base
   def create_initial_user_avatar
     return if @import_mode || association(:user_avatar).loaded?
 
-    avatar = UserAvatar.new(user_id: id)
-    avatar.association(:user).target = self
-    avatar.save!
-    association(:user_avatar).target = avatar
+    create_user_avatar!
   end
 
   def skip_initial_user_option_tracked_topics_update
