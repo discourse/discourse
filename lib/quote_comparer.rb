@@ -46,7 +46,7 @@ class QuoteComparer
         topic_id: @topic_id,
         post_number: @post_number,
       )
-    return parent_post if Guardian.new.can_see_post_for_quoting_post?(parent_post, @quoting_post)
+    return parent_post if Guardian.new.post_visible_to_quoting_post?(parent_post, @quoting_post)
 
     nil
   end
