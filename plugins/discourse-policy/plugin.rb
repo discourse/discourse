@@ -79,8 +79,8 @@ after_initialize do
   end
 
   on(:before_edit_post) do |post, fields, revisor|
-    previous_raw, = revisor.post_changes["raw"]
-    if previous_raw && revisor.opts[:user_submitted] && post.raw == fields[:raw]
+    previous_raw = revisor.previous_raw
+    if revisor.opts[:user_submitted] && post.raw == fields[:raw] && post.raw != previous_raw
       DiscoursePolicy::PostPolicySync.submit(post:, previous_raw:)
     end
   end

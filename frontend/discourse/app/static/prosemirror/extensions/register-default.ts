@@ -25,6 +25,7 @@ import overrideDragGhost from "./override-drag-ghost.ts";
 import previewSource from "./preview-source.js";
 import previewToolbar from "./preview-toolbar.js";
 import quote from "./quote.js";
+import singleLinePaste from "./single-line-paste.js";
 import strikethrough from "./strikethrough.ts";
 import strong from "./strong.ts";
 import table from "./table.js";
@@ -62,6 +63,7 @@ const defaultExtensions: RichEditorExtension[] = [
   table,
   markdownPaste,
   wordPaste,
+  singleLinePaste,
   orderedList,
   bulletList,
   wrap,

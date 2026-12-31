@@ -372,6 +372,25 @@ describe DiscoursePolicy::PolicyController do
     expect(policy.reload.add_users_to_group).to eq(correct_group.id)
   end
 
+  it "ignores a policy in a post created or edited with an API key" do
+    admin = Fabricate(:admin)
+    headers = { "Api-Key" => Fabricate(:api_key, user: admin).key }
+
+    post "/posts.json",
+         params: {
+           raw: raw,
+           title: "This is a topic with a policy",
+         },
+         headers: headers
+    post_id = response.parsed_body["id"]
+    expect(PostPolicy.exists?(post_id: post_id)).to eq(false)
+
+    api_post = create_post(user: admin, raw: "Text without a policy")
+    put "/posts/#{api_post.id}.json", params: { post: { raw: raw } }, headers: headers
+    expect(response.status).to eq(200)
+    expect(PostPolicy.exists?(post: api_post)).to eq(false)
+  end
+
   it "removes a policy when an edit removes it from the post" do
     policy_post = create_post(user: moderator, raw: raw, user_submitted: true)
     sign_in(moderator)

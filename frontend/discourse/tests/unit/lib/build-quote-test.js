@@ -81,6 +81,24 @@ module("Unit | Utility | build-quote", function (hooks) {
     );
   });
 
+  test("strips brackets and pipes from name", function (assert) {
+    const siteSettings = getOwner(this).lookup("service:site-settings");
+    siteSettings.display_name_on_posts = true;
+    siteSettings.prioritize_username_in_ux = false;
+
+    const store = getOwner(this).lookup("service:store");
+    const post = store.createRecord("post", {
+      username: "john",
+      name: "John [Example] | Team",
+      post_number: 1,
+      topic_id: 2,
+    });
+
+    assert.true(
+      buildQuote(post, "hello").startsWith('[quote="John Example  Team, post:1')
+    );
+  });
+
   test("strips quotation marks from name", function (assert) {
     const siteSettings = getOwner(this).lookup("service:site-settings");
     siteSettings.display_name_on_posts = true;

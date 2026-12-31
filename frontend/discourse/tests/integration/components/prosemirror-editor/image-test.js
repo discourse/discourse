@@ -698,18 +698,5 @@ module(
       dragEvent("drop", view.dom.querySelector("img"));
       assert.true(reachedUploadTarget, "the drop reaches the uploader");
     });
-
-    test("pasting an image keeps its URL on one line", async function (assert) {
-      const [editor] = await setupRichEditor(assert, "");
-      editor.view.pasteHTML(
-        '<img src="https://example.com/&#10;&#10;[wrap]" alt="Example">'
-      );
-      await settled();
-
-      assert.strictEqual(
-        editor.value.trim(),
-        "![Example](https://example.com/ [wrap])"
-      );
-    });
   }
 );

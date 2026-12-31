@@ -2,20 +2,30 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    QUOTE_TAG = /\[(?:quote|chat)[\s=\]]/i
+    QUOTE_TAG = /\[(?:quote[\s=\]]|chat\s+quote)/i
+    OPTIONS = %w[
+      data-group
+      data-groups
+      data-version
+      data-renew
+      data-renew-start
+      data-reminder
+      data-private
+      data-add-users-to-group
+    ]
 
     def self.submit(post:, previous_raw:)
       return if !post.raw.match?(/policy/i)
 
       doc = cooked_fragment(post.raw)
-      policy = policy_node(doc)
-      return if policy.nil? || after_quote?(policy)
+      policy = options(policy_node(doc))
+      return if policy.nil? || policy != options(policy_node(typed_fragment(post.raw)))
 
       previous_doc = cooked_fragment(previous_raw)
-      return if previous_doc.css(".policy").any? { |previous| previous.to_h == policy.to_h }
+      return if previous_doc.css(".policy").any? { |previous| options(previous) == policy }
 
       sync = new(doc:, post:, submitted: true)
-      sync.call if sync.applied?(policy_node(previous_doc))
+      sync.call if sync.applied?(options(policy_node(previous_doc)))
     rescue StandardError => error
       post.association(:post_policy).reset
       Discourse.warn_exception(error, message: "Failed to apply the policy in post #{post.id}")
@@ -32,18 +42,23 @@ module DiscoursePolicy
       doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
     end
 
-    def self.after_quote?(policy)
-      policy
-        .xpath("ancestor::* | preceding::*")
-        .any? { |node| node.matches?(".quote, .chat-transcript") } ||
-        policy.xpath("preceding::text()").any? { |node| node.text.match?(QUOTE_TAG) }
+    def self.options(policy_node)
+      policy_node&.each_with_object({}) do |(name, value), options|
+        option = OPTIONS.find { |known| known.delete("-") == name.delete("^a-z") }
+        options[option] = value.squish if option && value.present?
+      end
+    end
+
+    def self.typed_fragment(raw)
+      text_before_quotes = raw.split(QUOTE_TAG, 2).first
+      cooked_fragment("#{text_before_quotes.gsub("<", "&lt;")}\n[/policy]")
     end
 
     def self.cooked_fragment(text)
       Nokogiri::HTML5.fragment(PrettyText.cook(text))
     end
 
-    private_class_method :new, :after_quote?, :cooked_fragment
+    private_class_method :new, :options, :typed_fragment, :cooked_fragment
 
     def initialize(doc:, post:, submitted:)
       @doc = doc
@@ -126,7 +141,9 @@ module DiscoursePolicy
       return true if policy_node.nil?
 
       policy = post.post_policy
-      return false if (extract_group_ids(policy_node) - policy&.groups.to_a.map(&:id)).any?
+      if (extract_group_ids(policy_node) - policy&.post_policy_groups.to_a.map(&:group_id)).any?
+        return false
+      end
 
       target_group = find_target_group(policy_node)
       !can_manage_group?(post.user, target_group) || target_group.id == policy&.add_users_to_group

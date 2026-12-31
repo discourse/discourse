@@ -8,6 +8,7 @@ module DiscoursePolicy
 
     def validate_post
       new_raw = @post.raw
+      return true if [new_raw, @post.raw_was].none? { |raw| raw&.match?(/policy/i) }
 
       old_policies =
         extract_policies(@post.new_record? ? @post.cooked : PrettyText.cook(@post.raw_was.to_s, {}))

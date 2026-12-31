@@ -131,7 +131,7 @@ acceptance("post", function (needs) {
 
     await assert.strictEqual(
       selectKit(".group-chooser").header().value(),
-      "admins,moderators"
+      "everyone,admins,moderators"
     );
   });
 

@@ -188,8 +188,9 @@ describe DiscoursePolicy do
       end
 
       it "ignores a quoted policy after an edit removes the quote" do
+        quoted_policy = policy_raw.sub("group=", "other=1 group=")
         post =
-          create_post(user: admin, raw: "[quote]\n#{policy_raw}\n[/quote]", user_submitted: true)
+          create_post(user: admin, raw: "[quote]\n#{quoted_policy}\n[/quote]", user_submitted: true)
 
         post.revise(admin, { raw: policy_raw }, user_submitted: true)
 
@@ -207,6 +208,41 @@ describe DiscoursePolicy do
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
+      it "ignores a policy placed after a quote header that renders as nothing" do
+        post = create_post(user: admin, raw: <<~MD, user_submitted: true)
+          [quote="a]: /b (, post:1, topic:1"]
+          )
+          #{policy_raw}
+          [quote]
+          [/quote]
+        MD
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "ignores a policy written as HTML" do
+        html_policy = "<div class='policy' data-group='#{group.name}'>I agree</div>"
+
+        post = create_post(user: admin, raw: html_policy, user_submitted: true)
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "ignores a generated group grant when an edit only spells its option differently" do
+        target_group = Fabricate(:group)
+        generated_raw = policy_raw.sub("]", " add_users_to_group=#{target_group.name}]")
+        post = create_post(user: admin, raw: policy_raw, user_submitted: true)
+        post.revise(Discourse.system_user, raw: generated_raw)
+
+        post.revise(
+          admin,
+          { raw: generated_raw.sub("add_users_to_group", "add-users-to-group") },
+          user_submitted: true,
+        )
+
+        expect(post.reload.post_policy.add_users_to_group).to eq(nil)
+      end
+
       it "ignores a policy in a code block that contains a quote, even after an unrelated edit" do
         hidden = "[code]\n#{policy_raw}\n[quote]\nText\n[/quote]\n[/code]"
         post = create_post(user: admin, raw: hidden)
@@ -219,7 +255,7 @@ describe DiscoursePolicy do
 
     it "applies a policy that follows a link and contains a quote" do
       post = create_post(user: Fabricate(:admin), raw: <<~MD, user_submitted: true)
-        Read the [Chat guidelines](https://example.com) first.
+        Read the [Chat guidelines](https://example.com) and `[chat]` first.
 
         [policy group=#{group.name}]
         [quote]
@@ -227,6 +263,17 @@ describe DiscoursePolicy do
         [/quote]
         [/policy]
       MD
+
+      expect(post.reload.post_policy.groups).to contain_exactly(group)
+    end
+
+    it "applies an edit that restores the policy from before the previous edit" do
+      admin = Fabricate(:admin)
+      raw = "[policy group=#{group.name}]\nI agree\n[/policy]"
+      post = create_post(user: admin, raw: raw, user_submitted: true)
+      post.revise(admin, { raw: raw.sub(group.name, Fabricate(:group).name) }, user_submitted: true)
+
+      post.revise(admin, { raw: raw, edit_reason: "Correction" }, user_submitted: true)
 
       expect(post.reload.post_policy.groups).to contain_exactly(group)
     end

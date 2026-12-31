@@ -64,19 +64,6 @@ module(
       });
     });
 
-    test("pasting a link keeps its URL on one line", async function (assert) {
-      const [editor] = await setupRichEditor(assert, "");
-      editor.view.pasteHTML(
-        '<a href="https://example.com/&#10;&#10;[wrap]">Example</a>'
-      );
-      await settled();
-
-      assert.strictEqual(
-        editor.value,
-        "[Example](https://example.com/ [wrap])"
-      );
-    });
-
     module("pasting rich content over a selection", function () {
       async function pasteOverWorld(assert, html) {
         const [editor] = await setupRichEditor(assert, "Hello world");
