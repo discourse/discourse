@@ -878,6 +878,7 @@ en:
         dm_subtitle: "Direct message"
         message_subtitle: "Chat message"
         new_message: "New chat message"
+        new_group_chat: "New group chat"
         toggle_drawer: "Toggle chat drawer"
         mark_all_read: "Mark all channels read"
         next_unread: "Jump to next unread channel"

@@ -6,6 +6,7 @@ import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
+import { MODES } from "discourse/plugins/chat/discourse/components/chat/message-creator/constants";
 import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 import ChatChatable from "discourse/plugins/chat/discourse/models/chat-chatable";
 
@@ -287,6 +288,7 @@ export default {
     const currentUser = container.lookup("service:current-user");
     const dialog = container.lookup("service:dialog");
     const modal = container.lookup("service:modal");
+    const chatGuardian = container.lookup("service:chat-guardian");
     const chatStateManager = container.lookup("service:chat-state-manager");
     const chatThreadPane = container.lookup("service:chat-thread-pane");
     const chatThreadListPane = container.lookup(
@@ -425,19 +427,6 @@ export default {
           const groupLabel = i18n("chat.command_center.group");
           const prioritized = isChatContextActive();
 
-          if (!scope || scope === "default") {
-            for (const channel of chatChannelsManager.allChannels || []) {
-              const item = mapChatChannelToItem(channel, router, groupLabel, {
-                prioritized,
-                chatService,
-                siteSettings,
-              });
-              if (item) {
-                items.push(item);
-              }
-            }
-          }
-
           if (
             chatService.userCanChat &&
             (siteSettings.enable_public_channels ||
@@ -450,6 +439,7 @@ export default {
               group: "chat",
               groupLabel,
               modes: ["default", "commands"],
+              ...(prioritized ? { prioritized: true } : {}),
               keywords: ["chat", "message", "channel", "dm"],
               perform: () =>
                 modal.show(
@@ -457,6 +447,44 @@ export default {
                     import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
                 ),
             });
+          }
+
+          if (
+            chatService.userCanChat &&
+            chatService.userCanDirectMessage &&
+            chatGuardian.canUseGroupChat()
+          ) {
+            items.push({
+              id: "chat:new-group-chat",
+              label: i18n("chat.command_center.new_group_chat"),
+              icon: "user-group",
+              group: "chat",
+              groupLabel,
+              modes: ["default", "commands"],
+              ...(prioritized ? { prioritized: true } : {}),
+              keywords: ["chat", "group", "message", "dm", "new"],
+              perform: () =>
+                modal.show(
+                  () =>
+                    import("discourse/plugins/chat/discourse/components/chat/modal/new-message"),
+                  {
+                    model: { initialMode: MODES.new_group },
+                  }
+                ),
+            });
+          }
+
+          if (!scope || scope === "default") {
+            for (const channel of chatChannelsManager.allChannels || []) {
+              const item = mapChatChannelToItem(channel, router, groupLabel, {
+                prioritized,
+                chatService,
+                siteSettings,
+              });
+              if (item) {
+                items.push(item);
+              }
+            }
           }
 
           items.push({

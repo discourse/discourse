@@ -282,11 +282,17 @@ acceptance("Chat | Command center", function (needs) {
       "chat",
       "places Chat group first on empty query in full-page chat"
     );
+    const emptyChatIds = findAll(
+      '[data-group="chat"] .command-center__item'
+    ).map((el) => el.dataset.commandId);
+    assert.deepEqual(
+      emptyChatIds.slice(0, 2),
+      ["chat:new-message", "chat:new-group-chat"],
+      "places new chat message and new group chat first in full-page chat"
+    );
     assert.true(
-      find(
-        '[data-group="chat"] .command-center__item'
-      )?.dataset.commandId?.startsWith("chat:channel:"),
-      "places chat channels ahead of chat actions in full-page chat"
+      emptyChatIds.slice(2).every((id) => id?.startsWith("chat:channel:")),
+      "places chat channels ahead of secondary chat actions in full-page chat"
     );
 
     await fillIn(".command-center__input", "dev");
@@ -322,6 +328,12 @@ acceptance("Chat | Command center", function (needs) {
       "chat",
       "does not place Chat group first on empty query outside chat"
     );
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
+      .exists("shows new chat message by default without a search keyword");
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-group-chat"]')
+      .exists("shows new group chat by default without a search keyword");
     await fillIn(".command-center__input", "dev");
     const closedGroups = groupOrder();
     assert.true(
@@ -363,6 +375,48 @@ acceptance("Chat | Command center", function (needs) {
       collapsedGroups.indexOf("chat") > collapsedGroups.indexOf("categories"),
       "keeps Categories ahead of Chat when chat drawer is collapsed"
     );
+  });
+
+  test("surfaces new chat message and new group chat shortcuts by default without a search keyword", async function (assert) {
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
+      .exists("shows new chat message shortcut without a search keyword")
+      .hasText(i18n("chat.command_center.new_message"));
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-group-chat"]')
+      .exists("shows new group chat shortcut without a search keyword")
+      .hasText(i18n("chat.command_center.new_group_chat"));
+    assert
+      .dom('[data-command-id="chat:new-group-chat"] .d-icon-user-group')
+      .exists("renders user-group icon for new group chat shortcut");
+
+    await click('[data-command-id="chat:new-group-chat"]');
+    await waitUntil(() => find(".chat-modal-new-message"));
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes Command Center before opening group chat modal");
+    assert
+      .dom(".chat-message-creator__new-group")
+      .exists("opens new message modal in new group mode");
+
+    await getOwner(this).lookup("service:modal").close();
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="chat:new-message"]');
+    await waitUntil(() => find(".chat-modal-new-message"));
+    assert
+      .dom(".chat-message-creator__search")
+      .exists("opens new message modal in search mode");
+
+    await getOwner(this).lookup("service:modal").close();
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "group chat");
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-group-chat"]')
+      .exists("matches new group chat shortcut when searching");
   });
 });
 
@@ -423,6 +477,11 @@ acceptance(
         .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
         .doesNotExist(
           "hides new-message command when public channels and direct messages are both unavailable"
+        );
+      assert
+        .dom('[data-group="chat"] [data-command-id="chat:new-group-chat"]')
+        .doesNotExist(
+          "hides new-group-chat command when public channels and direct messages are both unavailable"
         );
 
       await fillIn(".command-center__input", "vagrant");
@@ -893,6 +952,9 @@ acceptance(
         .dom('[data-command-id="chat:browse-channels"]')
         .exists("shows Browse chat channels action");
       assert
+        .dom('[data-command-id="chat:new-group-chat"]')
+        .exists("shows New group chat action in commands scope");
+      assert
         .dom('[data-command-id="chat:create-channel"]')
         .exists("shows Create chat channel action for staff");
       assert
@@ -1107,5 +1169,82 @@ acceptance("Chat | Command center search priority", function (needs) {
       "search",
       "keeps search fallback group last"
     );
+  });
+});
+
+acceptance("Chat | Command center group chat capabilities", function (needs) {
+  needs.user({
+    has_chat_enabled: true,
+    staff: false,
+    admin: false,
+    moderator: false,
+    can_direct_message: true,
+  });
+  needs.settings({
+    chat_enabled: true,
+    enable_public_channels: true,
+    enable_command_center: true,
+    chat_max_direct_message_users: 1,
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+    server.get("/search/query", () => helper.response(EMPTY_SEARCH));
+    server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+    server.get("/chat/api/search", () =>
+      helper.response({ messages: [], meta: { has_more: false } })
+    );
+    server.get("/chat/api/me/channels", () =>
+      helper.response(buildChannelsResponse())
+    );
+  });
+
+  test("hides new group chat when chat_max_direct_message_users is 1", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
+      .exists("shows new chat message shortcut by default");
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-group-chat"]')
+      .doesNotExist(
+        "hides new group chat shortcut when only one recipient is allowed"
+      );
+
+    await fillIn(".command-center__input", ">");
+    assert
+      .dom('[data-command-id="chat:new-group-chat"]')
+      .doesNotExist("hides new group chat shortcut in commands scope");
+  });
+
+  test("hides new group chat when user cannot direct message", async function (assert) {
+    getOwner(this).lookup(
+      "service:site-settings"
+    ).chat_max_direct_message_users = 20;
+    getOwner(this)
+      .lookup("service:current-user")
+      .set("can_direct_message", false);
+
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
+      .exists(
+        "shows new chat message shortcut when public channels are enabled"
+      );
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:new-group-chat"]')
+      .doesNotExist(
+        "hides new group chat shortcut when direct messaging is disallowed"
+      );
+
+    await fillIn(".command-center__input", ">");
+    assert
+      .dom('[data-command-id="chat:new-group-chat"]')
+      .doesNotExist("hides new group chat shortcut in commands scope");
   });
 });
