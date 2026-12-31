@@ -894,12 +894,18 @@ class Group < ActiveRecord::Base
   end
 
   def self.user_trust_level_change!(user_id, trust_level)
+    if user_id.is_a?(User)
+      user = user_id
+      user_id = user.id
+    end
+
     desired = desired_trust_level_groups(trust_level)
-    undesired = trust_group_ids - desired
+    existing_group_ids =
+      GroupUser.where(group_id: trust_group_ids, user_id: user_id).pluck(:group_id)
 
-    GroupUser.where(group_id: undesired, user_id: user_id).delete_all if undesired.present?
+    to_remove = existing_group_ids - desired
+    GroupUser.where(group_id: to_remove, user_id: user_id).delete_all if to_remove.present?
 
-    existing_group_ids = GroupUser.where(group_id: desired, user_id: user_id).pluck(:group_id)
     to_add = desired - existing_group_ids
     return if to_add.empty?
 
@@ -907,8 +913,9 @@ class Group < ActiveRecord::Base
 
     to_add.each do |id|
       if (group = groups_by_id[id])
-        group_user = group.group_users.create!(user_id: user_id)
-        group.trigger_user_added_event(group_user.user, true)
+        user ||= User.find(user_id)
+        group.group_users.create!(user:)
+        group.trigger_user_added_event(user, true)
       else
         refresh_automatic_group!(AUTO_GROUP_IDS[id])
       end

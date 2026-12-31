@@ -47,6 +47,19 @@ RSpec.describe GroupUser do
 
       expect(user.reload.trust_level).to eq(3)
     end
+
+    it "does not load user in sync callbacks when created by user_id or destroyed" do
+      target_group = group
+      target_user_id = user.id
+
+      create_queries =
+        track_sql_queries { GroupUser.create!(group: target_group, user_id: target_user_id) }
+      expect(create_queries.grep(/SELECT "users"\.\* FROM "users"/)).to be_empty
+
+      group_user = GroupUser.find_by!(group_id: target_group.id, user_id: target_user_id)
+      destroy_queries = track_sql_queries { group_user.destroy! }
+      expect(destroy_queries.grep(/SELECT "users"\.\* FROM "users"/)).to be_empty
+    end
   end
 
   it "correctly sets notification level" do
