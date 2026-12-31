@@ -314,7 +314,7 @@ module Oneboxer
   private
 
   def self.may_contain_onebox_links?(html:, extra_paths:)
-    return true if html.include?(ONEBOX_CSS_CLASS)
+    return true if html.include?(ONEBOX_CSS_CLASS) || html.include?("&#")
     return false if extra_paths.blank?
 
     Array(extra_paths).any? { |path| path != INLINE_ONEBOX_LOADING_SELECTOR }
