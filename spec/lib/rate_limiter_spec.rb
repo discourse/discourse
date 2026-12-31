@@ -224,5 +224,77 @@ RSpec.describe RateLimiter do
         end
       end
     end
+
+    describe "#key" do
+      fab!(:other_user, :user)
+
+      it "preserves the key format for types up to 128 bytes" do
+        type = "a" * 128
+        limiter = RateLimiter.new(user, type, 2, 60)
+
+        expect(limiter.key).to eq("#{RateLimiter.key_prefix}:#{user.id}:#{type}")
+      end
+
+      it "bounds keys exceeding 128 bytes while preserving a readable prefix and independent limits" do
+        prefix = "discourse_id_revoke_#{"a" * 108}"
+        limiter_a = RateLimiter.new(user, "#{prefix}1", 1, 60)
+        limiter_b = RateLimiter.new(user, "#{prefix}2", 1, 60)
+        other_user_limiter = RateLimiter.new(other_user, "#{prefix}1", 1, 60)
+        anonymous_limiter = RateLimiter.new(nil, "#{prefix}1", 1, 60)
+
+        expect(limiter_a.key.bytesize).to be < 160
+        expect(limiter_a.key).to include("discourse_id_revoke_")
+        expect(limiter_a.key).not_to include("#{prefix}1")
+        expect(
+          RateLimiter.new(user, "discourse_id_revoke_#{"a" * 500}", 1, 60).key.bytesize,
+        ).to be < 160
+        expect(
+          [limiter_a, limiter_b, other_user_limiter, anonymous_limiter].map(&:key).uniq.size,
+        ).to eq(4)
+
+        limiter_a.performed!
+        expect { limiter_a.performed! }.to raise_error(RateLimiter::LimitExceeded)
+        expect { limiter_b.performed! }.not_to raise_error
+        expect { other_user_limiter.performed! }.not_to raise_error
+      end
+
+      it "bounds multibyte, binary, and special character types into valid UTF-8 keys" do
+        multibyte_type = "a#{"🔥" * 33}"
+        multibyte_limiter = RateLimiter.new(user, multibyte_type, 2, 60)
+        binary_limiter = RateLimiter.new(user, "\xFF".b * 200, 2, 60)
+        special_limiter = RateLimiter.new(user, "my_limiter:\r\n*?[] #{"x" * 150}", 2, 60)
+
+        expect(multibyte_type.length).to be < 128
+        expect(multibyte_type.bytesize).to be > 128
+        [multibyte_limiter, binary_limiter, special_limiter].each do |limiter|
+          expect(limiter.key.encoding).to eq(Encoding::UTF_8)
+          expect(limiter.key).to be_valid_encoding
+          expect(limiter.key.bytesize).to be < 160
+        end
+        expect(special_limiter.key).to include("my_limiter")
+        expect(special_limiter.key).not_to match(/[\r\n*?\[\] ]/)
+      end
+
+      it "keeps oversized keys separate from ordinary keys sharing a similar prefix" do
+        oversized_type = "a" * 200
+        oversized_limiter = RateLimiter.new(nil, oversized_type, 1, 60)
+        ordinary_limiter =
+          RateLimiter.new(nil, "sha256:#{Digest::SHA256.hexdigest(oversized_type)}", 1, 60)
+
+        oversized_limiter.performed!
+        expect { oversized_limiter.performed! }.to raise_error(RateLimiter::LimitExceeded)
+        expect { ordinary_limiter.performed! }.not_to raise_error
+      end
+
+      it "clears oversized global rate limiter keys with clear_all_global!" do
+        limiter = RateLimiter.new(nil, "g" * 200, 1, 60, global: true)
+        limiter.performed!
+        expect(limiter.can_perform?).to eq(false)
+
+        RateLimiter.clear_all_global!
+
+        expect(limiter.can_perform?).to eq(true)
+      end
+    end
   end
 end
