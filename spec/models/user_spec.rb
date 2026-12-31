@@ -1112,6 +1112,53 @@ RSpec.describe User do
       expect(event[:params].first).to eq(user)
     end
 
+    it "does not update email_tokens or query user_avatars on creation" do
+      queries =
+        track_sql_queries { User.create!(username: "freshuser", email: "freshuser@example.com") }
+
+      expect(queries.grep(/UPDATE "email_tokens"/i)).to be_empty
+      expect(queries.grep(/SELECT .*FROM "user_avatars"/i)).to be_empty
+    end
+
+    it "skips creating a user_avatar in import_mode and creates one on a subsequent save" do
+      imported_user =
+        User.create!(username: "importeduser", email: "importeduser@example.com", import_mode: true)
+
+      expect(imported_user.user_avatar).to be_nil
+      expect(UserAvatar.where(user_id: imported_user.id)).not_to exist
+
+      imported_user.import_mode = false
+      imported_user.save!
+
+      expect(imported_user.reload.user_avatar).to be_present
+    end
+
+    it "inserts a single user_avatar when one is prebuilt before save" do
+      prebuilt_avatar = user.build_user_avatar
+
+      expect { user.save! }.to change { UserAvatar.count }.by(1)
+      expect(user.reload.user_avatar).to eq(prebuilt_avatar)
+    end
+
+    it "preserves an already persisted user_avatar assigned before save" do
+      existing_avatar = Fabricate(:user).user_avatar
+      user.user_avatar = existing_avatar
+
+      expect { user.save! }.not_to change { UserAvatar.count }
+      expect(user.reload.user_avatar).to eq(existing_avatar)
+    end
+
+    it "inserts a single user_avatar when retrying save after a transaction rollback" do
+      ActiveRecord::Base.transaction(requires_new: true) do
+        user.save!
+        raise ActiveRecord::Rollback
+      end
+
+      expect(user).to be_new_record
+      expect { user.save! }.to change { UserAvatar.count }.by(1)
+      expect(UserAvatar.where(user_id: user.id).count).to eq(1)
+    end
+
     context "with after_save" do
       before { user.save! }
 

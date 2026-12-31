@@ -6,6 +6,8 @@ class EmailToken < ActiveRecord::Base
 
   belongs_to :user
 
+  attr_accessor :skip_expire_previous
+
   validates :user_id, :email, :token_hash, presence: true
 
   scope :unconfirmed, -> { where(confirmed: false) }
@@ -24,7 +26,7 @@ class EmailToken < ActiveRecord::Base
     end
   end
 
-  after_create do
+  after_create(unless: :skip_expire_previous) do
     EmailToken
       .where(user_id: user_id)
       .where(scope: [nil, scope])
