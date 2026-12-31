@@ -49,20 +49,42 @@ class PostTiming < ActiveRecord::Base
   def self.record_new_timings(topic_id:, user_id:, timings:, private_message: nil)
     return [] if timings.empty?
 
+    sorted_timings = timings.sort_by { |post_number, _| post_number.to_i }
+
     inserted =
-      DB.query_single(
-        <<~SQL,
-          INSERT INTO post_timings (topic_id, user_id, post_number, msecs)
-          SELECT :topic_id, :user_id, x.post_number, x.msecs
-          FROM unnest(ARRAY[:post_numbers]::int[], ARRAY[:msecs]::int[]) AS x(post_number, msecs)
-          ON CONFLICT (topic_id, post_number, user_id) DO NOTHING
-          RETURNING post_number
-        SQL
-        topic_id: topic_id,
-        user_id: user_id,
-        post_numbers: timings.map { |post_number, _| post_number.to_i },
-        msecs: timings.map { |_, msecs| msecs.to_i },
-      )
+      PostTiming.transaction do
+        rows =
+          DB.query_single(
+            <<~SQL,
+              INSERT INTO post_timings (topic_id, user_id, post_number, msecs)
+              SELECT :topic_id, :user_id, x.post_number, x.msecs
+              FROM unnest(ARRAY[:post_numbers]::int[], ARRAY[:msecs]::int[]) AS x(post_number, msecs)
+              ON CONFLICT (topic_id, post_number, user_id) DO NOTHING
+              RETURNING post_number
+            SQL
+            topic_id: topic_id,
+            user_id: user_id,
+            post_numbers: sorted_timings.map { |post_number, _| post_number.to_i },
+            msecs: sorted_timings.map { |_, msecs| msecs.to_i },
+          )
+
+        if rows.present?
+          is_pm =
+            if private_message.nil?
+              Topic.with_deleted.exists?(id: topic_id, archetype: Archetype.private_message)
+            else
+              private_message
+            end
+
+          if !is_pm
+            UserStat.where(user_id: user_id).update_all(
+              ["posts_read_count = posts_read_count + ?", rows.length],
+            )
+          end
+        end
+
+        rows
+      end
 
     # concurrency is hard, we are not running serialized so this can possibly
     # still happen, if it happens we just don't care, its an invalid record anyway
@@ -71,18 +93,6 @@ class PostTiming < ActiveRecord::Base
     inserted.each do |post_number|
       Post.where(topic_id: topic_id, post_number: post_number).update_all("reads = reads + 1")
     end
-
-    is_pm =
-      if private_message.nil?
-        Topic.with_deleted.exists?(id: topic_id, archetype: Archetype.private_message)
-      else
-        private_message
-      end
-    return inserted if is_pm
-
-    UserStat.where(user_id: user_id).update_all(
-      ["posts_read_count = posts_read_count + ?", inserted.length],
-    )
 
     inserted
   end

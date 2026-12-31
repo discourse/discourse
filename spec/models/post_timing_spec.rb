@@ -179,6 +179,29 @@ RSpec.describe PostTiming do
       expect(existing_larger_queries.size).to eq(existing_small_queries.size)
     end
 
+    it "does not double-count posts_read_count when UserStat.update_view_counts runs during post read updates" do
+      topic = post.topic
+      (2..3).each { |post_number| Fabricate(:post, topic:, post_number:) }
+      Topic.reset_highest(topic.id)
+      reader = Fabricate(:coding_horror, last_seen_at: 5.minutes.ago)
+      reconciled = false
+
+      callback =
+        lambda do |_name, _start, _finish, _id, payload|
+          if !reconciled && payload[:sql].include?('UPDATE "posts" SET reads = reads + 1')
+            reconciled = true
+            UserStat.update_view_counts(1.hour.ago)
+          end
+        end
+
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+        PostTiming.process_timings(reader, topic.id, 1, [[1, 100], [2, 100], [3, 100]])
+      end
+
+      expect(reconciled).to eq(true)
+      expect(reader.user_stat.reload.posts_read_count).to eq(3)
+    end
+
     it "does not increment reads on soft-deleted posts" do
       topic = post.topic
       deleted_post = Fabricate(:post, topic: topic, post_number: 2)
