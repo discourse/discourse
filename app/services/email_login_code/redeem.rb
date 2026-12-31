@@ -30,6 +30,7 @@ class EmailLoginCode::Redeem
 
     validates :name, length: { maximum: 255 }
     validates :password, length: { maximum: User.max_password_length }, allow_nil: true
+    validates :username, length: { maximum: UsernameValidator::MAX_RAW_CHARS }, allow_nil: true
   end
 
   options do

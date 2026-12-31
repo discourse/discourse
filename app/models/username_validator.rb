@@ -16,6 +16,8 @@ class UsernameValidator
   end
 
   def self.clashing_with_existing_route?(username)
+    return false if oversized_raw_length?(username)
+
     normalized_username = User.normalize_username(username)
     http_verbs = %w[GET POST PUT DELETE PATCH]
     allowed_actions = %w[show update destroy]
@@ -26,6 +28,10 @@ class UsernameValidator
     rescue ActionController::RoutingError
       false
     end
+  end
+
+  def self.oversized_raw_length?(username)
+    username.is_a?(String) && username.length > MAX_RAW_CHARS
   end
 
   WATCHED_WORD_ACTIONS = %i[block censor require_approval flag silence].freeze
@@ -61,6 +67,7 @@ class UsernameValidator
 
   CONFUSING_EXTENSIONS = /\.(js|json|css|htm|html|xml|jpg|jpeg|png|gif|bmp|ico|tif|tiff|woff)\z/i
   MAX_CHARS = 60
+  MAX_RAW_CHARS = MAX_CHARS * 3
 
   ASCII_INVALID_CHAR_PATTERN = /[^\w.-]/
   # All Unicode characters except for alphabetic and numeric character, marks and underscores are invalid.
