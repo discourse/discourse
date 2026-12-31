@@ -69,6 +69,17 @@ RSpec.describe Guardian do
       expect(site_category[:permission]).to eq(CategoryGroup.permission_types[:full])
     end
 
+    it "keeps a filtered category query independent of the Guardian's cached reach" do
+      expect(Category.where(id: other.id).post_create_allowed(guardian)).to be_empty
+      expect(guardian.can_post_in_category?(category)).to eq(true)
+      expect(
+        Category
+          .where(id: [other.id, category.id])
+          .secured(guardian)
+          .topic_create_allowed(guardian),
+      ).to contain_exactly(category)
+    end
+
     it "can actually create a topic and a reply" do
       created =
         PostCreator.create!(

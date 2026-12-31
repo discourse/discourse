@@ -221,16 +221,9 @@ class Category < ActiveRecord::Base
 
   scope :secured,
         ->(guardian = nil) do
-          ids = guardian.secure_category_ids if guardian
-
-          if ids.present?
-            where(
-              "NOT categories.read_restricted OR categories.id IN (:cats)",
-              cats: ids,
-            ).references(:categories)
-          else
-            where("NOT categories.read_restricted").references(:categories)
-          end
+          readable =
+            unscoped { (guardian || Guardian.new).category_permissions.readable_categories }
+          where(id: readable.select(:id)).references(:categories)
         end
 
   TOPIC_CREATION_PERMISSIONS = [:full]
@@ -238,18 +231,20 @@ class Category < ActiveRecord::Base
 
   scope :topic_create_allowed,
         ->(guardian, managers: true) do
-          scoped = scoped_to_permissions(guardian, TOPIC_CREATION_PERMISSIONS, managers:)
-
-          if !SiteSetting.allow_uncategorized_topics && !guardian.is_staff?
-            scoped = scoped.where.not(id: SiteSetting.uncategorized_category_id)
-          end
-
-          scoped
+          allowed =
+            unscoped do
+              (guardian || Guardian.new).category_permissions.topic_creatable_categories(managers:)
+            end
+          where(id: allowed.select(:id))
         end
 
   scope :post_create_allowed,
         ->(guardian, managers: true) do
-          scoped_to_permissions(guardian, POST_CREATION_PERMISSIONS, managers:)
+          allowed =
+            unscoped do
+              (guardian || Guardian.new).category_permissions.replyable_categories(managers:)
+            end
+          where(id: allowed.select(:id))
         end
 
   scope :readable_by_groups,
@@ -548,48 +543,18 @@ class Category < ActiveRecord::Base
     parent_category_id.nil?
   end
 
-  def self.scoped_to_permissions(guardian, permission_types, managers: true)
-    if guardian.try(:is_admin?)
-      all
-    elsif !guardian || guardian.anonymous?
-      if permission_types.include?(:readonly)
-        where("NOT categories.read_restricted")
-      else
-        where("1 = 0")
-      end
-    else
-      permissions = permission_types.map { |p| CategoryGroup.permission_types[p] }
-      # Scoped managers participate in the categories they manage like staff do,
-      # without needing a category group. Only creation scopes are widened, and
-      # callers guarding boundary-crossing actions can opt out with managers: false.
-      managed_ids =
-        if managers &&
-             (permission_types & (TOPIC_CREATION_PERMISSIONS | POST_CREATION_PERMISSIONS)).any?
-          guardian.category_private_space_manage_ids
+  def self.scoped_to_permissions(guardian, types, managers: true)
+    guardian ||= Guardian.new
+    allowed =
+      unscoped do
+        native = CategoryGroup.categories_for(guardian, types)
+        if managers && types.intersect?(POST_CREATION_PERMISSIONS)
+          guardian.category_permissions.including_managed_categories(native)
         else
-          []
+          native
         end
-      where(
-        "(:staged AND LENGTH(COALESCE(email_in, '')) > 0 AND email_in_allow_strangers)
-          OR (NOT categories.read_restricted
-              AND categories.id NOT IN (SELECT category_id FROM category_groups))
-          OR categories.id IN (
-                SELECT category_id
-                  FROM category_groups
-                 WHERE permission_type IN (:permissions)
-                   AND (group_id = :everyone
-                        OR group_id = :logged_in_users
-                        OR group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id))
-             )
-          OR categories.id IN (:managed_ids)",
-        staged: guardian.is_staged?,
-        permissions: permissions,
-        user_id: guardian.user.id,
-        everyone: Group::AUTO_GROUPS[:everyone],
-        logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
-        managed_ids: managed_ids.presence || [-1],
-      )
-    end
+      end
+    where(id: allowed.select(:id))
   end
 
   def self.update_stats

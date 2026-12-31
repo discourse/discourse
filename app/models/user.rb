@@ -1612,21 +1612,20 @@ class User < ActiveRecord::Base
   end
 
   def secure_category_ids
-    cats =
-      if admin? && !SiteSetting.suppress_secured_categories_from_admin
-        Category.unscoped.where(read_restricted: true)
-      else
-        Category.where(id: secure_categories.select(:id)).or(
-          Category.where(
-            id:
-              CategoryGroup.where(group_id: Group::AUTO_GROUPS[:logged_in_users]).select(
-                :category_id,
-              ),
-          ),
-        )
-      end
+    ordinary_secure_categories.pluck("categories.id").sort
+  end
 
-    cats.pluck("categories.id").sort
+  def ordinary_secure_categories
+    if admin? && !SiteSetting.suppress_secured_categories_from_admin
+      return Category.unscoped.where(read_restricted: true)
+    end
+
+    Category.where(id: secure_categories.select(:id)).or(
+      Category.where(
+        id:
+          CategoryGroup.where(group_id: Group::AUTO_GROUPS[:logged_in_users]).select(:category_id),
+      ),
+    )
   end
 
   # Flag all posts from a user as spam

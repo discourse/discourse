@@ -33,36 +33,22 @@ module CategoryGuardian
   end
 
   def can_see_serialized_category?(category_id:, read_restricted: true)
-    # Guard to ensure only a boolean is passed in
-    read_restricted = true unless !!read_restricted == read_restricted
-
-    return true if !read_restricted
-    secure_category_ids_set.include?(category_id)
+    category_permissions.readable_id?(category_id, read_restricted:)
   end
 
   def can_see_category?(category)
-    return false unless category
-    return true if is_admin? && !SiteSetting.suppress_secured_categories_from_admin
-    return true if !category.read_restricted
-    return true if is_staged? && category.email_in.present? && category.email_in_allow_strangers
-    secure_category_ids_set.include?(category.id)
+    category_permissions.readable?(category)
   end
 
   def can_post_in_category?(category)
-    return false unless category
-    return false if is_anonymous?
-    return true if is_admin?
-    Category.post_create_allowed(self).exists?(id: category.id)
+    category_permissions.replyable?(category)
   end
 
   # Posting right from the category's own permissions only, ignoring the
   # participation scoped managers get. Guards actions that cross the category
   # boundary, such as inviting or notifying other people.
   def can_natively_post_in_category?(category)
-    return false unless category
-    return false if is_anonymous?
-    return true if is_admin?
-    Category.post_create_allowed(self, managers: false).exists?(id: category.id)
+    category_permissions.replyable?(category, ordinary: true)
   end
 
   def can_edit_category_description?(category)
@@ -72,11 +58,11 @@ module CategoryGuardian
   # Restricted categories the user can read, including ones reachable through
   # an inherited or direct category moderation grant.
   def secure_category_ids
-    @secure_category_ids ||= (base_secure_category_ids | category_acl_moderation_ids).sort
+    category_permissions.secure_ids
   end
 
   def base_secure_category_ids
-    @base_secure_category_ids ||= @user.secure_category_ids
+    category_permissions.native_secure_ids
   end
 
   # all allowed category ids
@@ -102,10 +88,6 @@ module CategoryGuardian
   end
 
   private
-
-  def secure_category_ids_set
-    @secure_category_ids_set ||= secure_category_ids.to_set
-  end
 
   def posting_review_required?(category, post_type)
     return false if category.nil?

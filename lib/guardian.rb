@@ -158,13 +158,12 @@ class Guardian
     moderated_category_ids.include?(category.id)
   end
 
-  EMPTY_CATEGORY_ID_SET = Set.new.freeze
-  private_constant :EMPTY_CATEGORY_ID_SET
+  def category_permissions
+    @category_permissions ||= Category::Permissions.new(self)
+  end
 
   def moderated_category_ids
-    return EMPTY_CATEGORY_ID_SET if !category_moderation_allowed?
-
-    @moderated_category_ids ||= category_group_moderator_ids
+    category_permissions.moderated_ids
   end
 
   def is_silenced?
@@ -769,69 +768,30 @@ class Guardian
     other && authenticated? && other.is_a?(User) && @user == other
   end
 
-  # Categories the user moderates through either the legacy moderation groups
-  # or a `moderate` (or higher) category ACL grant.
   def category_group_moderator_scope
-    return legacy_category_group_moderator_scope if !category_acl_moderation_allowed?
+    # Callers of the legacy scope apply its site setting separately.
+    return category_permissions.legacy_moderated_categories unless category_permissions.acl_enabled?
 
-    legacy_scope =
-      category_group_moderation_allowed? ? legacy_category_group_moderator_scope : Category.none
-    acl_ids = category_acl_moderation_ids
-    return legacy_scope if acl_ids.empty?
-
-    Category.where(id: legacy_scope.select(:id)).or(Category.where(id: acl_ids))
+    category_permissions.moderated_categories
   end
 
-  # Only the ACL-granted part, honoring the ACL setting and anonymity; the
-  # legacy moderation-group scope is deliberately left as it was. Grants whose
-  # parent chain isn't reachable are dropped.
   def category_acl_moderation_ids
-    return [] if !category_acl_moderation_allowed?
-
-    @category_acl_moderation_ids ||= category_acl_reach.moderation_ids
+    category_permissions.acl_moderation_ids
   end
 
-  # Scoped private-space management is an explicit, effective and reachable
-  # manage_private_spaces grant. Staff, category edit rights and ownership do
-  # not imply it.
   def can_manage_category_private_space?(category)
-    return false if category.blank? || !category_acl_moderation_allowed?
-
-    category_acl_reach.manage_private_space_ids.include?(category.id)
+    category.present? && category_permissions.managed_ids.include?(category.id)
   end
 
-  # Managing a category is not enough: a grant that doesn't propagate would leave
-  # the creator without access to the new child.
   def can_create_private_subcategory?(category)
-    return false if category.blank? || !category_acl_moderation_allowed?
-
-    category_acl_reach.private_subcategory_parent_ids.include?(category.id)
+    category.present? && category_permissions.private_child_parent_ids.include?(category.id)
   end
 
   def category_private_space_manage_ids
-    return [] if !category_acl_moderation_allowed?
-
-    category_acl_reach.manage_private_space_ids.to_a
-  end
-
-  def legacy_category_group_moderator_scope
-    Category.joins(category_moderation_groups: { group: :group_users }).where(
-      group_users: {
-        user_id: user.id,
-      },
-    )
+    category_permissions.managed_ids.to_a
   end
 
   private
-
-  def category_acl_reach
-    @category_acl_reach ||= Acl::CategoryReach.new(user, readable_ids: base_secure_category_ids)
-  end
-
-  def category_group_moderator_ids
-    ids = category_group_moderation_allowed? ? legacy_category_group_moderator_scope.pluck(:id) : []
-    ids.to_set.merge(category_acl_moderation_ids)
-  end
 
   def has_inherited_acl_permission?(model, id, permissions)
     cached = @inherited_acl_permissions&.dig(model, id)
@@ -892,14 +852,10 @@ class Guardian
   protected
 
   def category_group_moderation_allowed?
-    authenticated? && SiteSetting.enable_category_group_moderation
-  end
-
-  def category_acl_moderation_allowed?
-    authenticated? && SiteSetting.enable_category_moderation_acl
+    category_permissions.legacy_moderation_enabled?
   end
 
   def category_moderation_allowed?
-    category_group_moderation_allowed? || category_acl_moderation_allowed?
+    category_permissions.moderation_enabled?
   end
 end
