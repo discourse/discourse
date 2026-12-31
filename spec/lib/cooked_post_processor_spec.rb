@@ -2231,6 +2231,8 @@ RSpec.describe CookedPostProcessor do
 
       it "leaves the quote unmarked as modified" do
         cpp.post_process_quotes
+        expect(cpp.doc.css("aside.quote").size).to eq(1)
+        expect(cpp.doc.css("aside.quote.quote-post-not-found")).to be_blank
         expect(cpp.doc.css("aside.quote.quote-modified")).to be_blank
       end
     end
@@ -2262,6 +2264,51 @@ RSpec.describe CookedPostProcessor do
         cpp.post_process_quotes
         expect(cpp.doc.css("aside.quote.quote-modified")).to be_blank
         expect(cpp.doc.css("aside.quote.quote-post-not-found")).to be_present
+      end
+    end
+
+    context "with a quote of a private message in a public post authored by an admin" do
+      let!(:pm) { Fabricate(:private_message_post, raw: "the private contents of this post") }
+      let(:cp) { Fabricate(:post, user: Fabricate(:admin), raw: <<~MARKDOWN) }
+            [quote="#{pm.user.username}, post: #{pm.post_number}, topic:#{pm.topic_id}"]
+            the private contents of this post
+            [/quote]
+
+            [quote="#{pm.user.username}, post: #{pm.post_number}, topic:#{pm.topic_id}"]
+            different contents
+            [/quote]
+            test
+          MARKDOWN
+
+      it "marks matching and modified quotes as not found" do
+        cpp.post_process_quotes
+        expect(cpp.doc.css("aside.quote").size).to eq(2)
+        expect(cpp.doc.css("aside.quote:not(.quote-post-not-found)")).to be_blank
+        expect(cpp.doc.css("aside.quote.quote-modified")).to be_blank
+      end
+    end
+
+    context "with a local topic onebox in the same restricted category" do
+      let(:group) { Fabricate(:group) }
+      let(:member) { Fabricate(:user, group_ids: [group.id], refresh_auto_groups: true) }
+      let(:category) { Fabricate(:private_category, group:) }
+      let(:target_post) do
+        Fabricate(:post, user: member, topic: Fabricate(:topic, category:), raw: "Private roadmap")
+      end
+      let(:cp) do
+        Fabricate(
+          :post,
+          user: member,
+          topic: Fabricate(:topic, category:),
+          raw: "#{Discourse.base_url}#{target_post.topic.relative_url}",
+        )
+      end
+
+      it "preserves the onebox without marking it as not found" do
+        cpp.post_process_oneboxes
+        cpp.post_process_quotes
+        expect(cpp.doc.css("aside.quote .quote-title__text-content a")).to be_present
+        expect(cpp.doc.css("aside.quote.quote-post-not-found")).to be_blank
       end
     end
 
