@@ -43,7 +43,7 @@ module CategoryGuardian
   end
 
   def category_allows_stranger_email_in?(category)
-    category.present? && category.email_in.present? && category.email_in_allow_strangers
+    category.present? && category.email_in.present? && category.email_in_allow_strangers?
   end
 
   def can_post_in_category?(category)

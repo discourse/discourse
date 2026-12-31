@@ -315,6 +315,24 @@ module PostGuardian
     can_see_post?(post)
   end
 
+  def post_visible_to_quoting_post?(post, quoting_post)
+    return false if post.blank? || quoting_post.blank? || post.trashed? || post.hidden?
+    anonymous_guardian = anonymous? ? self : Guardian.new
+    return true if anonymous_guardian.can_see_post?(post)
+
+    same_topic = post.topic_id.present? && post.topic_id == quoting_post.topic_id
+    post_type_visible =
+      Topic.visible_post_types.include?(post.post_type) ||
+        (same_topic && quoting_post.whisper? && post.whisper?)
+    return false if !post_type_visible
+    return false if !topic_visible_to_topic_audience?(post.topic, quoting_post.topic)
+
+    same_topic ||
+      [quoting_post.user, quoting_post.last_editor].uniq.all? do |user|
+        Guardian.new(user).can_see_post?(post)
+      end
+  end
+
   def can_see_post?(post)
     return false if post.blank?
     return true if is_admin?
@@ -328,79 +346,6 @@ module PostGuardian
     false
   end
 
-<<<<<<< refs/backport/target
-=======
-  def can_see_post_for_quoting_post?(post, quoting_post)
-    return false if post.blank? || quoting_post.blank? || post.trashed? || post.hidden?
-    return true if Guardian.new.can_see_post?(post)
-
-    same_topic = quoting_post.topic.present? && post.topic_id == quoting_post.topic_id
-    post_type_visible =
-      Topic.visible_post_types.include?(post.post_type) ||
-        (same_topic && quoting_post.whisper? && post.whisper?)
-    return false if !post_type_visible
-
-    same_topic || topic_visible_to_topic_audience?(post.topic, quoting_post.topic)
-  end
-
-  # Adds visibility predicates without joining or removing the caller's conditions.
-  # A supplied persisted, unchanged topic is authorized once and constrains topic_id.
-  def filter_visible_posts(scope, topic: TOPIC_NOT_SUPPLIED)
-    if !topic.equal?(TOPIC_NOT_SUPPLIED)
-      return scope.none if !topic || !topic.persisted? || topic.has_changes_to_save?
-
-      scope = scope.where("posts.topic_id = ?", topic.id)
-      return scope if is_admin?
-      return scope.none if !can_see_post_topic_record?(topic)
-
-      scope = scope.where("posts.post_type IN (?)", visible_post_types)
-      return scope if is_moderator? || is_category_group_moderator?(topic.category)
-
-      return scope.where(visible_post_state_sql)
-    end
-
-    return scope if is_admin?
-
-    topics = visible_topic_scope(Topic.unscoped.where("topics.id = posts.topic_id"))
-
-    filter_visible_posts_without_topic_check(scope).where("EXISTS (#{topics.select(1).to_sql})")
-  end
-
-  def filter_visible_posts_without_topic_check(scope)
-    return scope if is_admin?
-
-    scope = scope.where("posts.post_type IN (?)", visible_post_types)
-    return scope if is_moderator?
-
-    post_rules = visible_post_state_sql
-    return scope.where(post_rules) if moderated_category_ids.blank?
-
-    moderated_topics =
-      Topic.unscoped.where(category_id: moderated_category_ids).where("topics.id = posts.topic_id")
-
-    scope.where("(#{post_rules}) OR EXISTS (#{moderated_topics.select(1).to_sql})")
-  end
-
-  def post_ids_replying_to_non_visible_post_types(posts)
-    return Set.new if can_see_whispers?
-
-    reply_ids = posts.filter_map { |post| post.id if post.reply_to_post_number.present? }
-    return Set.new if reply_ids.empty?
-
-    Post
-      .with_deleted
-      .where(id: reply_ids)
-      .joins(<<~SQL)
-        INNER JOIN posts parents
-          ON parents.topic_id = posts.topic_id
-          AND parents.post_number = posts.reply_to_post_number
-      SQL
-      .where("parents.post_type NOT IN (?)", visible_post_types)
-      .pluck(:id)
-      .to_set
-  end
-
->>>>>>> refs/backport/source
   def reviewable_post_scope
     return Post.with_deleted if is_admin?
     return Post.none if !is_staff? && !category_group_moderation_allowed?
