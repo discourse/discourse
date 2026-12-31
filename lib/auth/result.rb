@@ -156,6 +156,7 @@ class Auth::Result
             UserCreator.clean_custom_field_values(field, scalar)
           end
 
+        cleaned = cleaned.first if cleaned.is_a?(Array) && cleaned.one?
         cleaned = cleaned[0...UserField.max_length] if cleaned.is_a?(String)
         user.set_user_field(field.id, cleaned.presence)
       end
