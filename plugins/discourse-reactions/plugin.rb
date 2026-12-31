@@ -467,4 +467,9 @@ after_initialize do
     availability: -> { SiteSetting.discourse_reactions_enabled },
     default_enabled: true,
   )
+
+  if defined?(DiscourseAi)
+    require_relative "lib/discourse_reactions/agent_tools"
+    DiscourseAi.register_tools([DiscourseReactions::AgentTools::SetPostReaction], plugin: self)
+  end
 end
