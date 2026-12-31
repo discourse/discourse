@@ -229,6 +229,7 @@ RSpec.describe "Plugin admin pages with everything on" do
       exact_text: "Footnotes",
     )
     expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: "Footnotes")
+    expect(page).to have_title(/\AFootnotes - Formatting - Composer - Admin - /)
   end
 
   it "shows the sidebar's sections and features in the same order in All settings" do

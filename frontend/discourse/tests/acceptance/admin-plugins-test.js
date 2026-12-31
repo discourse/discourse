@@ -115,6 +115,11 @@ acceptance("Admin - Plugins", function (needs) {
 
     await visit("/admin/plugins/some-test-plugin/settings");
     assert.true(document.title.includes(" - Plugins - Admin - "));
+    assert.strictEqual(
+      this.owner.lookup("service:document-title").pageTitle,
+      "Some test plugin",
+      "a phone's header names the plugin"
+    );
     assert
       .dom('[data-setting="test_plugin_text"] .form-kit.--horizontal')
       .exists();
