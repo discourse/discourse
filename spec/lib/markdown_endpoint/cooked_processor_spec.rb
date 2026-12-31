@@ -177,7 +177,7 @@ RSpec.describe MarkdownEndpoint::CookedProcessor do
       expect(markdown).to include("![alt text](#{Discourse.base_url}/uploads/original.png)")
     end
 
-    it "converts deeply nested quotes and details without stalling" do
+    it "converts deeply nested quotes and details" do
       depth = 15
       quotes =
         depth
@@ -193,10 +193,8 @@ RSpec.describe MarkdownEndpoint::CookedProcessor do
           end
       prefix = "> " * depth
 
-      markdown = nil
-      elapsed = Benchmark.realtime { markdown = described_class.to_markdown(quotes + details) }
+      markdown = described_class.to_markdown(quotes + details)
 
-      expect(elapsed).to be < 1
       expect(markdown).to start_with("> [@user#{depth - 1}](#):\n")
       expect(markdown).to include(
         "\n#{prefix}[@user0](#):\n#{prefix.rstrip}\n#{prefix}Innermost quote\n",

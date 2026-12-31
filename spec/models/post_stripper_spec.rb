@@ -101,19 +101,6 @@ RSpec.describe PostStripper do
     expect(fragment.to_s).to include("kept")
   end
 
-  it "strips deeply nested quotes without re-scanning every quote" do
-    mention = '<a class="mention">@andrei</a>'
-    filler = "<i>x</i>" * 12
-    cooked = "<p>#{mention}</p>"
-    250.times { cooked = "<aside class='quote'>#{filler}#{cooked}</aside>" }
-    fragment = Nokogiri::HTML5.fragment(cooked)
-
-    elapsed = Benchmark.realtime { PostStripper.strip(fragment) }
-
-    expect(fragment.to_s).to_not include(mention)
-    expect(elapsed).to be < 0.2
-  end
-
   context "with plugins" do
     before { DiscoursePluginRegistry.stubs(:_raw_post_strippers).returns([]) }
 

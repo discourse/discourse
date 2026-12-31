@@ -137,9 +137,14 @@ module DiscourseAi
             Tools::CreateUserAccount,
             Tools::ManageUserActivation,
             Tools::GetCurrentUser,
+            Tools::UpdateUser,
+            Tools::SetUserStatus,
             Tools::ListBookmarks,
             Tools::ListNotifications,
             Tools::GetDraft,
+            Tools::SaveDraft,
+            Tools::DeleteDraft,
+            Tools::UploadFile,
             Tools::ListPrivateMessages,
             Tools::ReadPrivateMessage,
             Tools::GetUser,
@@ -832,13 +837,34 @@ module DiscourseAi
             value = strip_quotes(value).to_s
           elsif param[:type] == "integer" && value
             value = strip_quotes(value).to_i
+          elsif param[:type] == "boolean" && !value.nil?
+            value = coerce_boolean(value)
           end
 
-          value = nil if param[:enum] && value && !param[:enum].include?(value)
+          if param[:enum] && !value.nil?
+            allowed =
+              if param[:type] == "boolean"
+                param[:enum].map { |entry| coerce_boolean(entry) }
+              else
+                param[:enum]
+              end
+            value = nil if !allowed.include?(value)
+          end
 
-          arguments[name.to_sym] = value if value
+          arguments[name.to_sym] = value if value || (param[:type] == "boolean" && value == false)
         end
         arguments
+      end
+
+      def coerce_boolean(value)
+        stripped = strip_quotes(value)
+        if stripped == "true"
+          true
+        elsif stripped == "false"
+          false
+        else
+          value
+        end
       end
 
       def strip_quotes(value)

@@ -32,3 +32,14 @@ en:
     oauth:
       scopes:
         discourse_reactions_write: "React to posts"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_post_reaction: "Set post reaction"
+    ai_bot:
+      tool_summary:
+        discourse_reactions_post_reaction_set: "Set post reaction"
+      tool_help:
+        discourse_reactions_post_reaction_set: "Add, change, or remove your reaction on a post"
+      tool_description:
+        discourse_reactions_post_reaction_set: "Updated reaction %{reaction} on post %{post_id}"

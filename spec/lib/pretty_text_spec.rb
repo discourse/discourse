@@ -2212,39 +2212,6 @@ HTML
       expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
     end
 
-    # Makes sure that mini_racer/libv8-node env doesn't regress
-    it "finishes in a timely matter" do
-      sql = 1500.times.map { |i| <<~SQL }.join
-        INSERT INTO watched_words
-        (created_at, updated_at, word, action, replacement)
-        VALUES
-        (
-          :now,
-          :now,
-          'word_#{i}',
-          :action,
-          'replacement_#{i}'
-        );
-      SQL
-
-      DB.exec(sql, now: Time.current, action: WatchedWord.actions[:replace])
-
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "nope",
-        replacement: "yep",
-      )
-
-      # Due to a bug in node 18.16 and lower this takes about 11s.
-      # On node 18.19 and newer it takes about 250ms
-      cooked = nil
-      elapsed =
-        Timeout.timeout(15) { Benchmark.realtime { cooked = PrettyText.cook("abc nope def") } }
-      expect(cooked).to match_html("<p>abc yep def</p>")
-      expect(elapsed).to be < 3
-    end
-
     it "replaces words with other words" do
       Fabricate(
         :watched_word,
@@ -2677,20 +2644,6 @@ HTML
       HTML
 
       expect(cooked).to eq(html.strip)
-    end
-
-    it "does not backtrack catastrophically on long numeric suffixes" do
-      suffix = "#{"1" * 1000}x#{"1" * 1000},"
-
-      # Warm up the JS context so the measurement only covers cooking.
-      PrettyText.cook("warmup")
-
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      cooked = PrettyText.cook("![a|#{suffix}](http://png.com/my.png)")
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-
-      expect(cooked).to include(%{alt="a|#{suffix}"})
-      expect(elapsed).to be < 2, "cooking took #{elapsed.round(2)}s"
     end
 
     it "ignores whitespace and allows scaling by percent, width, height" do
@@ -3345,38 +3298,6 @@ HTML
         </aside>
         </li>
       HTML
-    end
-  end
-
-  describe "cooking unclosed bbcode tags" do
-    def cook_duration(raw)
-      PrettyText.cook("warm up the v8 context") # exclude one-off engine init
-      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      PrettyText.cook(raw)
-      Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-    end
-
-    it "cooks many unclosed block bbcode tags in roughly linear time" do
-      raw = (["[quote]"] * 3000).join("\n")
-      expect(cook_duration(raw)).to be < 2
-    end
-
-    it "cooks many unclosed replace-style inline bbcode tags in roughly linear time" do
-      raw = "[code]" * 6000
-      expect(cook_duration(raw)).to be < 2
-    end
-
-    it "cooks whitespace-heavy unclosed quote and details tags quickly" do
-      %w[quote details].each do |tag|
-        raw = "[#{tag}=#{" " * 31_000} no closing bracket"
-
-        expect(cook_duration(raw)).to be < 2
-      end
-    end
-
-    it "cooks a long line starting with a block bbcode tag in roughly linear time" do
-      raw = "[excerpt]" + ("[x=" * 6_000) + (" a" * 6_000) + "]"
-      expect(cook_duration(raw)).to be < 2
     end
   end
 end

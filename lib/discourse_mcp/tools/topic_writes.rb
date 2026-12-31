@@ -17,23 +17,39 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          set!(arguments, guardian: request_context.guardian) do |topic|
+            ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
+          end,
+        )
+      end
+
+      def self.set!(
+        arguments,
+        guardian:,
+        actor: guardian.user,
+        message: nil,
+        private_messages: true
+      )
         topic = Topic.find_by(id: arguments.fetch("topic_id"))
-        guardian = request_context.guardian
         unless topic && guardian.can_see?(topic)
           raise ToolError, I18n.t("mcp.errors.topic_not_found")
         end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
+        yield topic if block_given?
+        if !private_messages && topic.private_message?
+          raise ToolError, I18n.t("mcp.errors.topic_not_found")
+        end
         guardian.ensure_can_close_topic!(topic)
         closed = arguments.fetch("closed")
         raise Discourse::InvalidParameters.new(:closed) if [true, false].exclude?(closed)
 
-        topic.update_status("closed", closed, request_context.user) if topic.closed != closed
+        if topic.closed != closed
+          opts = {}
+          opts[:message] = message if message.present?
+          topic.update_status("closed", closed, actor, opts)
+        end
         topic.reload
-        ToolHelpers.text_and_structured(
-          topic_id: topic.id,
-          closed: topic.closed,
-          archived: topic.archived,
-        )
+        { topic_id: topic.id, closed: topic.closed, archived: topic.archived }
       end
     end
 
@@ -215,25 +231,71 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(
+          edit!(
+            arguments,
+            guardian: request_context.guardian,
+            not_allowed_error: I18n.t("mcp.errors.post_not_found"),
+          ) do |post|
+            ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :write)
+          end,
+        )
+      end
+
+      def self.edit!(
+        arguments,
+        guardian:,
+        actor: guardian.user,
+        private_messages: true,
+        allow_title: false,
+        require_raw: true,
+        not_allowed_error: nil,
+        failure_message: nil
+      )
         post = Post.find_by(id: arguments.fetch("post_id").to_i)
-        if post.blank? || !request_context.guardian.can_edit_post?(post)
+        if post.blank? || post.topic.blank? || !guardian.can_see?(post.topic) ||
+             !guardian.can_see?(post)
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
         end
+        yield post if block_given?
+        if !private_messages && post.topic.private_message?
+          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
+        end
+        if !guardian.can_edit_post?(post)
+          raise DiscourseMcp::ToolError, not_allowed_error if not_allowed_error.present?
+          raise Discourse::InvalidAccess
+        end
 
-        ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :write)
-        fields = { raw: arguments.fetch("raw") }
+        fields = {}
+        if require_raw
+          fields[:raw] = arguments.fetch("raw")
+        elsif arguments["raw"].present?
+          fields[:raw] = arguments["raw"]
+        end
+        if allow_title && arguments["title"].present?
+          if arguments["title"] != post.topic.title && !guardian.can_edit_topic?(post.topic)
+            raise Discourse::InvalidAccess
+          end
+          fields[:title] = arguments["title"]
+        end
         fields[:edit_reason] = arguments["edit_reason"] if arguments["edit_reason"].present?
-        success = PostRevisor.new(post, post.topic).revise!(request_context.user, fields)
-        raise ToolError, post.errors.full_messages.join(", ") if !success
+        success = PostRevisor.new(post, post.topic).revise!(actor, fields, guardian:)
+        if !success
+          message =
+            post.errors.full_messages.join(", ").presence ||
+              post.topic.errors.full_messages.join(", ").presence || failure_message ||
+              I18n.t("errors.messages.invalid")
+          raise ToolError, message
+        end
         post.reload
-        ToolHelpers.text_and_structured(
+        {
           id: post.id,
           topic_id: post.topic_id,
           post_number: post.post_number,
           raw: post.raw,
           updated_at: post.updated_at.iso8601,
           edit_reason: post.edit_reason,
-        )
+        }
       end
     end
 

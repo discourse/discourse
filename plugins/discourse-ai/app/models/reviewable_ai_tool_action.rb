@@ -93,7 +93,7 @@ class ReviewableAiToolAction < Reviewable
     parameters = target.tool_parameters
 
     case target.tool_name
-    when "close_topic"
+    when "close_topic", "discourse_set_topic_closed"
       return unless parameters["closed"]
 
       post = Post.with_deleted.find_by!(topic_id: parameters["topic_id"], post_number: 1)
@@ -158,7 +158,7 @@ class ReviewableAiToolAction < Reviewable
         automated_detection: "Yes",
         automated_decision: "AUTOMATED_DECISION_PARTIALLY",
       }
-    when "edit_post"
+    when "edit_post", "discourse_update_post"
       post = Post.with_deleted.find(parameters["post_id"])
 
       {
@@ -249,14 +249,13 @@ class ReviewableAiToolAction < Reviewable
     context = DiscourseAi::Agents::BotContext.new(messages: [])
     context.reviewable_id = id
 
+    params = tool_action.tool_parameters.symbolize_keys
+    if tool_action.tool_name == DiscourseAi::Agents::Tools::CloseTopic::LEGACY_NAME
+      params[:closed] = !!params[:closed]
+    end
+
     tool =
-      tool_class.new(
-        tool_action.tool_parameters.symbolize_keys,
-        agent_options: tool_action.tool_options,
-        bot_user:,
-        llm: nil,
-        context:,
-      )
+      tool_class.new(params, agent_options: tool_action.tool_options, bot_user:, llm: nil, context:)
 
     [tool, context]
   end
