@@ -48,9 +48,14 @@ class QuoteComparer
     return if parent_post.topic.blank? || @quoting_post.topic.blank? || @quoting_post.topic.trashed?
     return if parent_post.topic_id != @quoting_post.topic_id
 
+    whisper_to_whisper = @quoting_post.whisper? && parent_post.whisper?
+    return if Guardian.new.can_see_topic?(parent_post.topic) && !whisper_to_whisper
+
     same_topic_visible =
-      Topic.visible_post_types.include?(parent_post.post_type) ||
-        (@quoting_post.whisper? && parent_post.whisper?)
-    parent_post if same_topic_visible
+      Topic.visible_post_types.include?(parent_post.post_type) || whisper_to_whisper
+    return if !same_topic_visible
+
+    users = [@quoting_post.user, @quoting_post.last_editor].uniq
+    parent_post if users.all? { |user| Guardian.new(user).can_see_post?(parent_post) }
   end
 end
