@@ -163,4 +163,71 @@ RSpec.describe DistributedCache do
     expect(cache.fetch_local("mixed") { "permanent" }).to eq("permanent")
     expect(cache.fetch_local("mixed", ttl_seconds: 60.0) { "rebuilt" }).to eq("permanent")
   end
+
+  it "clears immediately when no real transaction is open even if test_transaction is nil" do
+    cache.fetch_local("k", ttl_seconds: 60.0) { "before" }
+    connection = ActiveRecord::Base.connection
+    connection.stubs(:transaction_open?).returns(false)
+    DB.stubs(:transaction_open?).returns(true)
+
+    cache.clear
+
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "after" }).to eq("after")
+
+    connection.unstub(:transaction_open?)
+    DB.unstub(:transaction_open?)
+    ActiveRecord::Base.transaction(requires_new: true) do
+      cache.clear
+      expect(cache.fetch_local("k", ttl_seconds: 60.0) { "in_tx" }).to eq("in_tx")
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  it "deduplicates dirty trackers for repeated clears within the same transaction" do
+    ActiveRecord::Base.transaction(requires_new: true) do
+      5.times { cache.clear }
+      dirty = cache.instance_variable_get(:@dirty_transactions)
+      expect(dirty.values.sum(&:size)).to eq(1)
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  it "does not mark a new transaction dirty after a connection resets its transaction manager" do
+    connection = ActiveRecord::Base.connection
+    fake_transaction = stub(open?: true, state: nil)
+    connection.stubs(:transaction_open?).returns(true)
+    connection.stubs(:current_transaction).returns(fake_transaction)
+    connection.stubs(:add_transaction_record)
+    DB.stubs(:transaction_open?).returns(true)
+
+    cache.clear
+
+    connection.stubs(:transaction_manager).returns(Object.new)
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "fresh" }).to eq("fresh")
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "rebuilt" }).to eq("fresh")
+    expect(cache.instance_variable_get(:@dirty_transactions)).to be_empty
+  end
+
+  it "prunes trackers whose owning thread has died" do
+    connection = ActiveRecord::Base.connection
+    dead_owner = stub(alive?: false)
+    fake_connection =
+      stub(
+        owner: dead_owner,
+        pool: connection.pool,
+        transaction_manager: Object.new,
+        transaction_open?: true,
+        current_transaction: stub(open?: true, state: nil),
+        add_transaction_record: nil,
+      )
+
+    ActiveRecord::Base.stubs(:connection).returns(fake_connection)
+    DB.stubs(:transaction_open?).returns(true)
+    cache.clear
+
+    ActiveRecord::Base.unstub(:connection)
+    DB.unstub(:transaction_open?)
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "fresh" }).to eq("fresh")
+    expect(cache.instance_variable_get(:@dirty_transactions)).to be_empty
+  end
 end

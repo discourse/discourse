@@ -8,9 +8,13 @@ class DistributedCache < MessageBus::DistributedCache
   private_constant :BUCKET_KEY, :MISSING
 
   class TransactionDirtyTracker
+    attr_reader :connection, :db, :transaction, :transaction_manager
+
     def initialize(cache:, connection:, db:, transaction:)
       @cache = cache
       @connection = connection
+      @pool = connection.pool
+      @transaction_manager = connection.transaction_manager
       @db = db
       @transaction = transaction
       @settled = false
@@ -18,23 +22,36 @@ class DistributedCache < MessageBus::DistributedCache
 
     def open?
       return false if @settled
-      return false if !@connection.in_use? || !@connection.transaction_open?
+      return false if !@connection.owner&.alive? || !@connection.transaction_open?
+      return false if !@connection.pool.equal?(@pool)
+      return false if !@connection.transaction_manager.equal?(@transaction_manager)
       return true if @transaction.open?
 
-      @transaction.state.committed? && !@transaction.state.fully_committed? &&
-        !@transaction.state.rolledback?
+      state = @transaction.state
+      state&.committed? && !state.fully_committed?
+    end
+
+    def rebind!(transaction)
+      @transaction = transaction
+    end
+
+    def mark_settled!
+      @settled = true
     end
 
     def committed!(*)
       return if @settled
-      if DB.transaction_open?
-        @transaction = @connection.current_transaction
-        @connection.add_transaction_record(self)
+      if DB.transaction_open? && @connection.transaction_open?
+        @cache.send(
+          :rebind_dirty_transaction!,
+          tracker: self,
+          transaction: @connection.current_transaction,
+        )
         return
       end
 
       @settled = true
-      @cache.send(:untrack_dirty_transaction!, connection: @connection, db: @db, tracker: self)
+      @cache.send(:untrack_dirty_transaction!, tracker: self)
       @cache.clear(after_commit: false)
     end
 
@@ -44,7 +61,7 @@ class DistributedCache < MessageBus::DistributedCache
     def rolledback!(*)
       return if @settled
       @settled = true
-      @cache.send(:untrack_dirty_transaction!, connection: @connection, db: @db, tracker: self)
+      @cache.send(:untrack_dirty_transaction!, tracker: self)
     end
 
     def trigger_transactional_callbacks?
@@ -115,18 +132,12 @@ class DistributedCache < MessageBus::DistributedCache
   end
 
   def clear(after_commit: true)
-    if after_commit && !GlobalSetting.skip_db? && DB.transaction_open?
+    if after_commit && !GlobalSetting.skip_db? && DB.transaction_open? &&
+         ActiveRecord::Base.connection.transaction_open?
       connection = ActiveRecord::Base.connection
+      transaction = connection.current_transaction
       db = RailsMultisite::ConnectionManagement.current_db
-      tracker =
-        TransactionDirtyTracker.new(
-          cache: self,
-          connection: connection,
-          db: db,
-          transaction: connection.current_transaction,
-        )
-      connection.add_transaction_record(tracker)
-      track_dirty_transaction!(connection: connection, db: db, tracker: tracker)
+      track_dirty_transaction!(connection:, db:, transaction:)
     else
       super()
     end
@@ -148,7 +159,9 @@ class DistributedCache < MessageBus::DistributedCache
 
     connection = ActiveRecord::Base.connection_pool.active_connection
     dirty_key =
-      connection ? [connection.object_id, RailsMultisite::ConnectionManagement.current_db] : nil
+      if connection
+        [connection.transaction_manager.object_id, RailsMultisite::ConnectionManagement.current_db]
+      end
 
     @dirty_mutex.synchronize do
       prune_dirty_transactions!
@@ -156,28 +169,62 @@ class DistributedCache < MessageBus::DistributedCache
     end
   end
 
-  def track_dirty_transaction!(connection:, db:, tracker:)
-    dirty_key = [connection.object_id, db]
+  def track_dirty_transaction!(connection:, db:, transaction:)
+    dirty_key = [connection.transaction_manager.object_id, db]
+    tracker = nil
+
     @dirty_mutex.synchronize do
       prune_dirty_transactions!
-      (@dirty_transactions[dirty_key] ||= []) << tracker
+      trackers = (@dirty_transactions[dirty_key] ||= {})
+      return if trackers.key?(transaction.object_id)
+
+      tracker = TransactionDirtyTracker.new(cache: self, connection:, db:, transaction:)
+      trackers[transaction.object_id] = tracker
     end
+
+    connection.add_transaction_record(tracker)
   end
 
-  def untrack_dirty_transaction!(connection:, db:, tracker:)
-    dirty_key = [connection.object_id, db]
+  def rebind_dirty_transaction!(tracker:, transaction:)
+    dirty_key = [tracker.transaction_manager.object_id, tracker.db]
+    rebind = false
+
+    @dirty_mutex.synchronize do
+      trackers = @dirty_transactions[dirty_key]
+      if trackers
+        old_id = tracker.transaction.object_id
+        trackers.delete(old_id) if trackers[old_id].equal?(tracker)
+
+        if trackers.key?(transaction.object_id)
+          tracker.mark_settled!
+        else
+          tracker.rebind!(transaction)
+          trackers[transaction.object_id] = tracker
+          rebind = true
+        end
+      else
+        tracker.mark_settled!
+      end
+    end
+
+    tracker.connection.add_transaction_record(tracker) if rebind
+  end
+
+  def untrack_dirty_transaction!(tracker:)
+    dirty_key = [tracker.transaction_manager.object_id, tracker.db]
     @dirty_mutex.synchronize do
       trackers = @dirty_transactions[dirty_key]
       return if trackers.nil?
 
-      trackers.delete(tracker)
+      transaction_id = tracker.transaction.object_id
+      trackers.delete(transaction_id) if trackers[transaction_id].equal?(tracker)
       @dirty_transactions.delete(dirty_key) if trackers.empty?
     end
   end
 
   def prune_dirty_transactions!
     @dirty_transactions.delete_if do |_key, trackers|
-      trackers.keep_if(&:open?)
+      trackers.keep_if { |_id, tracker| tracker.open? }
       trackers.empty?
     end
   end

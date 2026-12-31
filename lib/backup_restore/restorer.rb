@@ -62,11 +62,11 @@ module BackupRestore
 
       reload_site_settings
       run_seed_fu
+      clear_validation_caches
 
       @system.disable_readonly_mode
 
       clear_category_cache
-      clear_validation_caches
       clear_stats
       reload_translations
 
