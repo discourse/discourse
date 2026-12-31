@@ -3141,6 +3141,82 @@ RSpec.describe UsersController do
 
         expect(created_user.custom_fields["user_field_#{tennis_field.id}"]).to eq("Nadal")
       end
+
+      context "when plugin custom fields are editable" do
+        let(:plugin) { Plugin::Instance.new }
+
+        before do
+          plugin.register_editable_user_custom_field(:signup_preference)
+          staged.custom_fields["existing_preference"] = "old"
+          staged.save_custom_fields
+        end
+
+        after do
+          DiscoursePluginRegistry._raw_self_editable_user_custom_fields.delete_if do |entry|
+            entry[:plugin] == plugin
+          end
+        end
+
+        it "preserves staged custom fields when signup sends permitted and unpermitted fields" do
+          post "/u.json",
+               params:
+                 honeypot_magic(
+                   email: staged.email,
+                   username: "zogstrip",
+                   password: "P4ssw0rd$$",
+                   custom_fields: {
+                     "signup_preference" => "new",
+                     "unpermitted_key" => "forged",
+                     "from_staged" => nil,
+                   },
+                 )
+
+          expect(response.status).to eq(200)
+          claimed = staged.reload
+          expect(claimed).to be_from_staged
+          expect(claimed.custom_fields).to include(
+            "signup_preference" => "new",
+            "existing_preference" => "old",
+          )
+          expect(claimed.custom_fields).not_to have_key("unpermitted_key")
+        end
+
+        it "preserves staged custom fields when all custom fields are filtered out" do
+          post "/u.json",
+               params:
+                 honeypot_magic(
+                   email: staged.email,
+                   username: "zogstrip",
+                   password: "P4ssw0rd$$",
+                   custom_fields: {
+                     "unpermitted_key" => "value",
+                   },
+                 )
+
+          expect(response.status).to eq(200)
+          claimed = staged.reload
+          expect(claimed).to be_from_staged
+          expect(claimed.custom_fields["existing_preference"]).to eq("old")
+        end
+
+        it "ignores array custom_fields payloads and preserves staged custom fields" do
+          post "/u.json",
+               params:
+                 honeypot_magic(
+                   email: staged.email,
+                   username: "zogstrip",
+                   password: "P4ssw0rd$$",
+                   custom_fields: [{ "signup_preference" => "new" }],
+                 ),
+               as: :json
+
+          expect(response.status).to eq(200)
+          claimed = staged.reload
+          expect(claimed).to be_from_staged
+          expect(claimed.custom_fields["existing_preference"]).to eq("old")
+          expect(claimed.custom_fields["signup_preference"]).to be_nil
+        end
+      end
     end
   end
 
@@ -7484,6 +7560,47 @@ RSpec.describe UsersController do
         ).to be_present
 
         expect(EmailToken.find_by(id: token.id)).to eq(nil)
+      end
+
+      it "rate limits username case variants in the same bucket" do
+        RateLimiter.enable
+
+        5.times do |index|
+          put "/u/update-activation-email.json",
+              params: {
+                username: "CaseUser",
+                password: "invalid-password",
+                email: "updatedemail@example.com",
+              },
+              env: {
+                REMOTE_ADDR: "1.2.3.#{index}",
+              }
+          expect(response.status).to eq(403)
+        end
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: "caseuser",
+              password: "invalid-password",
+              email: "updatedemail@example.com",
+            },
+            env: {
+              REMOTE_ADDR: "1.2.3.99",
+            }
+        expect(response.status).to eq(429)
+      end
+
+      it "rejects array username parameters" do
+        put "/u/update-activation-email.json",
+            params: {
+              username: ["@", inactive_user.email, "other"],
+              password: "qwerqwer123",
+              email: "updatedemail@example.com",
+            },
+            as: :json
+
+        expect(response.status).to eq(403)
+        expect(inactive_user.reload.email).not_to eq("updatedemail@example.com")
       end
 
       context "when the user is approved" do

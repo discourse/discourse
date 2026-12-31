@@ -202,7 +202,7 @@ describe DiscourseAi::Automation::LlmAgentTriage do
 
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "close_topic",
+        name: "discourse_set_topic_closed",
         id: "close_topic_1",
         parameters: {
           topic_id: post.topic_id,

@@ -73,11 +73,33 @@ RSpec.describe DiscourseAi::Agents::Tools::EditPost do
   end
 
   it "edits the post content" do
+    expect(described_class.name).to eq("discourse_update_post")
+    expect(described_class::LEGACY_NAME).to eq("edit_post")
+
     result = tool(post_id: post.id, raw: "Updated content", edit_reason: "Fixing typo").invoke
 
     expect(result[:status]).to eq("success")
     expect(post.reload.raw).to eq("Updated content")
     expect(post.edit_reason).to be_nil
+  end
+
+  it "refuses private message posts before and during execution" do
+    pm = Fabricate(:private_message_topic, user: bot_user)
+    pm_post = Fabricate(:post, topic: pm, user: bot_user, raw: "Private content")
+    pm_tool = tool(post_id: pm_post.id, raw: "Changed", edit_reason: "Should not edit PM")
+
+    expect(pm_tool.validation_error[:status]).to eq("error")
+    expect(pm_tool.invoke[:status]).to eq("error")
+    expect(pm_post.reload.raw).to eq("Private content")
+  end
+
+  it "includes topic title changes in approval_changes even for a reply post" do
+    reply = Fabricate(:post, topic: post.topic, post_number: 2, raw: "Reply")
+    reply_tool = tool(post_id: reply.id, title: "Renamed title", edit_reason: "Testing")
+
+    expect(reply_tool.approval_changes).to eq(
+      [{ label: "Changing topic title:", before: post.topic.title, after: "Renamed title" }],
+    )
   end
 
   it "sets a public edit reason when public_edit_reason is true" do

@@ -50,5 +50,40 @@ module Chat
         error_response(e.message)
       end
     end
+
+    class SendChatMessage < DiscourseAi::Agents::Tools::McpTool
+      prepend DiscourseAi::Agents::Tools::PrivateConversationOnly
+
+      MCP_IDENTIFIER = "chat_message_create"
+
+      def self.signature
+        {
+          name: name,
+          description:
+            "Sends a message to a chat channel as the requester. Optional thread_id or reply_to_message_id replies inside a thread or to a message.",
+          json_schema: mcp_json_schema,
+        }
+      end
+
+      def self.available_for_context?(context)
+        mcp_tool.available? && !!context&.user&.human? && !!context.user.guardian.can_chat?
+      end
+
+      def invoke
+        return error_response(I18n.t("invalid_access")) if !context&.user&.human?
+
+        DiscourseAi::AiBot::Playground.suppress_chat_reply do
+          mcp_operation.create!(
+            mcp_arguments,
+            guardian: context.user.guardian,
+            preserve_drafts: true,
+          )
+        end
+      rescue RateLimiter::LimitExceeded => e
+        error_response(e.description)
+      rescue DiscourseMcp::ToolError => e
+        error_response(e.message)
+      end
+    end
   end
 end

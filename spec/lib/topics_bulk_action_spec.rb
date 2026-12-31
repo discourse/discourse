@@ -119,6 +119,34 @@ RSpec.describe TopicsBulkAction do
       expect(tu.last_read_post_number).to eq(3)
     end
 
+    it "preserves read whispers and keeps newly accessible ones discoverable" do
+      group = Fabricate(:group)
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      ahead_topic = Fabricate(:topic, highest_post_number: 2, highest_staff_post_number: 3)
+      unvisited_topic =
+        Fabricate(
+          :topic,
+          highest_post_number: 2,
+          highest_staff_post_number: 3,
+          updated_at: 2.years.ago,
+        )
+      ahead = Fabricate(:topic_user_tracking, user:, topic: ahead_topic, last_read_post_number: 3)
+      unvisited =
+        Fabricate(:topic_user_tracking, user:, topic: unvisited_topic, last_read_post_number: nil)
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      TopicsBulkAction.new(
+        user,
+        [ahead_topic.id, unvisited_topic.id],
+        type: "dismiss_posts",
+      ).perform!
+
+      expect(ahead.reload.last_read_post_number).to eq(3)
+      expect(unvisited.reload.last_read_post_number).to eq(2)
+      group.add(user)
+      expect(TopicQuery.new(User.find(user.id)).list_unread.topics).to eq([unvisited_topic])
+    end
+
     context "when the user is staff" do
       fab!(:user, :admin)
 

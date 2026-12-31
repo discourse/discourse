@@ -11,14 +11,19 @@ class TrackedTopicsUpdater
     if @threshold < 0
       topic_users.update_all(notification_level: TopicUser.notification_levels[:regular])
     else
-      topic_users.update_all(
-        [
-          "notification_level = CASE WHEN total_msecs_viewed < ? THEN ? ELSE ? END",
-          @threshold,
-          TopicUser.notification_levels[:regular],
-          TopicUser.notification_levels[:tracking],
-        ],
-      )
+      TopicUser.transaction do
+        updated =
+          topic_users.update_all(
+            [
+              "notification_level = CASE WHEN total_msecs_viewed < ? THEN ? ELSE ? END",
+              @threshold,
+              TopicUser.notification_levels[:regular],
+              TopicUser.notification_levels[:tracking],
+            ],
+          )
+        UserStat.invalidate_unread_checkpoint!(@id) if updated > 0
+        updated
+      end
     end
   end
 end

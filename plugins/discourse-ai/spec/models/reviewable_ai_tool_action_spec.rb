@@ -657,7 +657,7 @@ RSpec.describe ReviewableAiToolAction do
         post = Fabricate(:post, topic:)
         tool_action =
           create_tool_action(
-            tool_name: "close_topic",
+            tool_name: "discourse_set_topic_closed",
             params: {
               topic_id: topic.id,
               closed: true,
@@ -685,12 +685,45 @@ RSpec.describe ReviewableAiToolAction do
         )
       end
 
+      it "records a statement for a legacy close_topic reviewable" do
+        Fabricate(:post, topic:)
+        tool_action =
+          create_tool_action(
+            tool_name: "close_topic",
+            params: {
+              topic_id: topic.id,
+              closed: true,
+              reason: "Moderation",
+            },
+          )
+        reviewable = create_reviewable(tool_action)
+
+        expect { reviewable.perform(admin, :approve) }.to change(DsaStatementOfRecord, :count).by(1)
+      end
+
+      it "reopens the topic for a legacy close_topic reviewable missing the closed key" do
+        Fabricate(:post, topic:)
+        topic.update!(closed: true)
+        tool_action =
+          create_tool_action(
+            tool_name: "close_topic",
+            params: {
+              topic_id: topic.id,
+              reason: "Reopening",
+            },
+          )
+        reviewable = create_reviewable(tool_action)
+
+        expect(reviewable.perform(admin, :approve)).to be_success
+        expect(topic.reload.closed).to eq(false)
+      end
+
       it "creates no statement when an AI tool reviewable reopens a topic" do
         post = Fabricate(:post, topic:)
         topic.update!(closed: true)
         tool_action =
           create_tool_action(
-            tool_name: "close_topic",
+            tool_name: "discourse_set_topic_closed",
             params: {
               topic_id: topic.id,
               closed: false,
@@ -949,7 +982,7 @@ RSpec.describe ReviewableAiToolAction do
         post = Fabricate(:post)
         tool_action =
           create_tool_action(
-            tool_name: "edit_post",
+            tool_name: "discourse_update_post",
             params: {
               post_id: post.id,
               raw: "Corrected content for this moderated post.",

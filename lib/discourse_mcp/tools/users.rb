@@ -780,24 +780,29 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.update!(arguments, guardian:)
+        actor = guardian.user or raise Discourse::InvalidAccess
         user = User.find_by_username(arguments.fetch("username"))
-        raise Discourse::InvalidAccess if user.blank? || user.id != request_context.user_id
+        raise Discourse::InvalidAccess if user.blank? || user.id != actor.id
 
         attributes = arguments.slice(*PROFILE_FIELDS).symbolize_keys
-        upload = avatar_upload(arguments["upload_id"], user, request_context.guardian)
+        upload = avatar_upload(arguments["upload_id"], user, guardian)
         if attributes.empty? && upload.blank?
           raise ToolError, I18n.t("mcp.errors.user_update_required")
         end
         validate_background_uploads!(attributes, user)
 
-        User.transaction do
-          updated = UserUpdater.new(request_context.user, user).update(attributes)
+        User.transaction(requires_new: true) do
+          updated = UserUpdater.new(actor, user).update(attributes)
           raise ToolError, user.errors.full_messages.join(", ") if !updated
-          UserAvatarUpdater.update(request_context.guardian, user, upload) if upload
+          UserAvatarUpdater.update(guardian, user, upload) if upload
         end
 
         user.reload
-        ToolHelpers.text_and_structured(
+        {
           success: true,
           username: user.username,
           updated_fields: attributes.keys.map(&:to_s) + (upload ? ["upload_id"] : []),
@@ -813,7 +818,7 @@ module DiscourseMcp
             date_of_birth: user.date_of_birth&.iso8601,
             locale: user.locale,
           },
-        )
+        }
       end
 
       def self.avatar_upload(upload_id, user, guardian)
@@ -858,6 +863,12 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
+        ToolHelpers.text_and_structured(set!(arguments, user:))
+      end
+
+      def self.set!(arguments, user:)
+        raise Discourse::InvalidAccess if !SiteSetting.enable_user_status
+
         if arguments.fetch("clear", false)
           user.clear_status!
         else
@@ -867,7 +878,9 @@ module DiscourseMcp
             arguments["ends_at"],
           )
         end
-        ToolHelpers.text_and_structured(success: true)
+        { success: true }
+      rescue ActiveRecord::RecordInvalid => e
+        raise ToolError, e.record.errors.full_messages.join(", ")
       end
     end
   end

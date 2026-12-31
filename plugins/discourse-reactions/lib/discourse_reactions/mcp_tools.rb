@@ -16,26 +16,40 @@ module DiscourseReactions
         )
 
       def self.call(arguments:, request_context:)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          set!(arguments, guardian: request_context.guardian) do |post|
+            DiscourseMcp::ToolHelpers.ensure_private_message_scope!(
+              post.topic,
+              request_context,
+              access: :write,
+            )
+          end,
+        )
+      end
+
+      def self.set!(arguments, guardian:, private_messages: true)
         reaction = arguments.fetch("reaction")
         target_post =
-          DiscourseMcp::ToolHelpers.visible_post!(
-            arguments.fetch("post_id"),
-            request_context,
-            access: :write,
-          )
+          DiscourseMcp::ToolHelpers.visible_post_for!(arguments.fetch("post_id"), guardian)
+        yield target_post if block_given?
+        if !private_messages && target_post.topic.private_message?
+          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
+        end
 
         DiscourseReactions::PostReaction::Toggle.call(
           params: {
             post_id: target_post.id,
             reaction:,
           },
-          guardian: request_context.guardian,
+          guardian:,
         ) do |result|
-          on_success do |post:|
-            DiscourseMcp::ToolHelpers.text_and_structured(post_id: post.id, reaction:)
+          on_success { |post:| { post_id: post.id, reaction: } }
+          on_model_not_found(:post) do
+            raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
           end
-          on_model_not_found(:post) { raise DiscourseMcp::ToolError, "Post not found" }
-          on_failed_policy(:can_see_post) { raise DiscourseMcp::ToolError, "Post not found" }
+          on_failed_policy(:can_see_post) do
+            raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
+          end
           on_failed_policy(:reaction_is_valid) do
             raise DiscourseMcp::ToolError, I18n.t("discourse_reactions.errors.reaction_unavailable")
           end

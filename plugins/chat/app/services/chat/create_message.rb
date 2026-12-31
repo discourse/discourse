@@ -32,6 +32,7 @@ module Chat
       attribute :force_thread, :boolean, default: false
       attribute :strip_whitespaces, :boolean, default: true
       attribute :created_by_sdk, :boolean, default: false
+      attribute :preserve_drafts, :boolean, default: false
     end
 
     policy :no_silenced_user
@@ -210,7 +211,9 @@ module Chat
       message_instance.save!(validate: false)
     end
 
-    def delete_drafts(channel:, guardian:)
+    def delete_drafts(channel:, guardian:, options:)
+      return if options.preserve_drafts
+
       Chat::Draft.where(user: guardian.user, chat_channel: channel).destroy_all
     end
 

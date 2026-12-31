@@ -295,31 +295,39 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        ToolHelpers.ensure_current_author!(arguments, request_context.user)
+        ToolHelpers.text_and_structured(create!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.create!(arguments, guardian:, custom_fields: nil)
+        user = guardian.user or raise Discourse::InvalidAccess
+        ToolHelpers.ensure_current_author!(arguments, user)
         usernames = Array(arguments["usernames"])
         group_names = Array(arguments["group_names"])
         emails = Array(arguments["email_addresses"])
         if usernames.empty? && group_names.empty? && emails.empty?
           raise ToolError, I18n.t("mcp.errors.private_message_recipient_required")
         end
-        ensure_recipient_limit!(request_context.user, usernames, group_names, emails)
+        ensure_recipient_limit!(user, usernames, group_names, emails)
 
         options = {
           title: arguments.fetch("title"),
           raw: arguments.fetch("raw"),
           archetype: Archetype.private_message,
         }
-        options[:target_usernames] = usernames.uniq.join(",") if usernames.present?
-        options[:target_group_names] = group_names.uniq.join(",") if group_names.present?
-        options[:target_emails] = emails.uniq.join(",") if emails.present?
-        post = PostCreator.create!(request_context.user, options)
-        ToolHelpers.text_and_structured(
+        options[:custom_fields] = custom_fields if custom_fields.present?
+        options[:target_usernames] = usernames.uniq(&:downcase).join(",") if usernames.present?
+        options[:target_group_names] = group_names.uniq(&:downcase).join(
+          ",",
+        ) if group_names.present?
+        options[:target_emails] = emails.uniq(&:downcase).join(",") if emails.present?
+        post = PostCreator.create!(user, options)
+        {
           id: post.id,
           topic_id: post.topic_id,
           post_number: post.post_number,
           slug: post.topic.slug,
           title: post.topic.title,
-        )
+        }
       end
 
       def self.ensure_recipient_limit!(user, usernames, group_names, emails)
@@ -327,7 +335,12 @@ module DiscourseMcp
 
         recipient_count =
           [usernames, group_names, emails].sum do |recipients|
-            recipients.uniq { |recipient| recipient.downcase }.length
+            recipients
+              .flat_map { |recipient| recipient.to_s.split(",") }
+              .map(&:strip)
+              .reject(&:empty?)
+              .uniq(&:downcase)
+              .length
           end
         return if recipient_count <= SiteSetting.max_allowed_message_recipients
 
@@ -360,26 +373,32 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        ToolHelpers.ensure_current_author!(arguments, request_context.user)
+        ToolHelpers.text_and_structured(reply!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.reply!(arguments, guardian:, members_only: false, custom_fields: nil)
+        user = guardian.user or raise Discourse::InvalidAccess
+        ToolHelpers.ensure_current_author!(arguments, user)
         topic =
           ReadPrivateMessage.private_message_topic!(
             arguments.fetch("topic_id"),
-            request_context.guardian,
+            guardian,
+            member: (user if members_only),
           )
-        post =
-          PostCreator.create!(
-            request_context.user,
-            topic_id: topic.id,
-            raw: arguments.fetch("raw"),
-            reply_to_post_number: arguments["reply_to_post_number"],
-          )
-        ToolHelpers.text_and_structured(
+        options = {
+          topic_id: topic.id,
+          raw: arguments.fetch("raw"),
+          reply_to_post_number: arguments["reply_to_post_number"],
+        }
+        options[:custom_fields] = custom_fields if custom_fields.present?
+        post = PostCreator.create!(user, options)
+        {
           id: post.id,
           topic_id: post.topic_id,
           post_number: post.post_number,
           reply_to_post_number: post.reply_to_post_number,
           slug: topic.slug,
-        )
+        }
       end
     end
 
@@ -410,11 +429,17 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        ToolHelpers.ensure_current_author!(arguments, request_context.user)
+        ToolHelpers.text_and_structured(invite!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.invite!(arguments, guardian:, members_only: false)
+        user = guardian.user or raise Discourse::InvalidAccess
+        ToolHelpers.ensure_current_author!(arguments, user)
         topic =
           ReadPrivateMessage.private_message_topic!(
             arguments.fetch("topic_id"),
-            request_context.guardian,
+            guardian,
+            member: (user if members_only),
           )
         recipients = arguments.values_at("username", "group_name", "email_address").compact_blank
         if recipients.length != 1
@@ -426,31 +451,31 @@ module DiscourseMcp
         if arguments["custom_message"].present? && arguments["email_address"].blank?
           raise ToolError, I18n.t("mcp.errors.private_message_email_message")
         end
-        ensure_recipient_slot!(topic, request_context.guardian)
+        ensure_recipient_slot!(topic, guardian)
 
         if arguments["group_name"].present?
-          invite_group!(topic, arguments, request_context)
+          invite_group!(topic, arguments, user, guardian)
         elsif arguments["username"].present?
-          invite_user!(topic, arguments.fetch("username"), request_context)
+          invite_user!(topic, arguments.fetch("username"), user, guardian)
         else
-          invite_email!(topic, arguments, request_context)
+          invite_email!(topic, arguments, user, guardian)
         end
       end
 
-      def self.invite_group!(topic, arguments, request_context)
+      def self.invite_group!(topic, arguments, actor, guardian)
         group = Group.find_by(name: arguments.fetch("group_name"))
         raise ToolError, I18n.t("mcp.errors.group_not_found") if group.blank?
-        request_context.guardian.ensure_can_invite_group_to_private_message!(group, topic)
+        guardian.ensure_can_invite_group_to_private_message!(group, topic)
 
         notifications_requested = arguments.fetch("notify_group_members", true)
-        topic.invite_group(request_context.user, group, should_notify: notifications_requested)
-        ToolHelpers.text_and_structured(
+        topic.invite_group(actor, group, should_notify: notifications_requested)
+        {
           topic_id: topic.id,
           recipient_type: "group",
           status: "added",
           group: ReadPrivateMessage.group_json(group),
           notifications_requested:,
-        )
+        }
       end
       private_class_method :invite_group!
 
@@ -465,40 +490,47 @@ module DiscourseMcp
       end
       private_class_method :ensure_recipient_slot!
 
-      def self.invite_user!(topic, username, request_context)
+      def self.invite_user!(topic, username, actor, guardian)
         user = User.find_by_username(username)
         raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
-        raise Discourse::InvalidAccess if !request_context.guardian.can_invite_to?(topic)
+        raise Discourse::InvalidAccess if !guardian.can_invite_to?(topic)
 
-        added = topic.invite(request_context.user, user.username)
+        added = topic.invite(actor, user.username)
         raise ToolError, I18n.t("mcp.errors.private_message_invite_failed") if !added
-        ToolHelpers.text_and_structured(
+        {
           topic_id: topic.id,
           recipient_type: "user",
           status: "added",
           user: ReadPrivateMessage.user_json(user),
-        )
+        }
       end
       private_class_method :invite_user!
 
-      def self.invite_email!(topic, arguments, request_context)
-        raise Discourse::InvalidAccess if !request_context.guardian.can_invite_via_email?(topic)
+      def self.invite_email!(topic, arguments, actor, guardian)
+        raise Discourse::InvalidAccess if !guardian.can_invite_via_email?(topic)
 
-        added =
-          topic.invite(
-            request_context.user,
-            arguments.fetch("email_address"),
-            nil,
-            arguments["custom_message"],
+        email_address = arguments.fetch("email_address")
+        if User.find_by_email(email_address)
+          return(
+            {
+              topic_id: topic.id,
+              recipient_type: "email",
+              status: "submitted",
+              participant_added: false,
+              outcome_confirmed: false,
+            }
           )
+        end
+
+        added = topic.invite(actor, email_address, nil, arguments["custom_message"])
         raise ToolError, I18n.t("mcp.errors.private_message_invite_failed") if !added
-        ToolHelpers.text_and_structured(
+        {
           topic_id: topic.id,
           recipient_type: "email",
           status: "submitted",
           participant_added: false,
           outcome_confirmed: false,
-        )
+        }
       end
       private_class_method :invite_email!
     end

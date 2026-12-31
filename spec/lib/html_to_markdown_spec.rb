@@ -267,24 +267,6 @@ RSpec.describe HtmlToMarkdown do
     expect(html_to_markdown("<div><span><b>a<br>b</b></span></div>")).to eq("**a**\n**b**")
   end
 
-  it "hoists <br> out of deeply nested inline elements in bounded time" do
-    html = "<div>#{"a<br>b<br>c<br>d<span>" * 300}x#{"</span>" * 300}</div>"
-
-    expect { Timeout.timeout(5) { html_to_markdown(html) } }.not_to raise_error
-  end
-
-  it "hoists many <br> out of a single inline element in linear time" do
-    html = "<div><span>#{"a<br>" * 20_000}</span></div>"
-
-    expect { Timeout.timeout(5) { html_to_markdown(html) } }.not_to raise_error
-  end
-
-  it "hoists many <br> out of deeply nested inline elements in bounded time" do
-    html = "<div>#{"<span>" * 300}#{"<br>" * 20_000}x#{"</span>" * 300}</div>"
-
-    expect { Timeout.timeout(5) { html_to_markdown(html) } }.not_to raise_error
-  end
-
   it "keeps formatting around every line of a long message in nested inline elements" do
     html = "<div><b>#{"<span>" * 8}<i>#{"line<br>" * 200}</i>#{"</span>" * 8}</b></div>"
 

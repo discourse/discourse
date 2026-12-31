@@ -32,7 +32,16 @@ module DiscourseAi
         end
       end
 
+      def self.suppress_chat_reply
+        previous = Thread.current[:discourse_ai_suppress_chat_reply]
+        Thread.current[:discourse_ai_suppress_chat_reply] = true
+        yield
+      ensure
+        Thread.current[:discourse_ai_suppress_chat_reply] = previous
+      end
+
       def self.schedule_chat_reply(message, channel, user, context)
+        return if Thread.current[:discourse_ai_suppress_chat_reply]
         return if !SiteSetting.ai_bot_enabled
 
         all_chat =

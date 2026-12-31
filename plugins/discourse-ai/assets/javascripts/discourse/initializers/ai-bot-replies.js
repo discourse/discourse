@@ -1,5 +1,6 @@
 import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { transformerWasAdded } from "discourse/lib/transformer";
 import { i18n } from "discourse-i18n";
 import AiBotDockedComposer from "../components/ai-bot-docked-composer.gjs";
 import AiBotHeaderIcon from "../components/ai-bot-header-icon.gjs";
@@ -101,6 +102,18 @@ function initializeAIBotReplies(api) {
   );
 
   api.renderInOutlet("topic-area-bottom", AiBotDockedComposer);
+
+  if (transformerWasAdded("topic-footer-presence-visible", "VALUE")) {
+    api.registerValueTransformer(
+      "topic-footer-presence-visible",
+      ({ value, context: { topic } }) =>
+        value &&
+        !(
+          siteSettings.ai_bot_enable_docked_composer &&
+          topic?.is_external_bot_pm
+        )
+    );
+  }
 
   // Suppress MoreTopics tabs (Related Messages / Suggested) entirely on
   // bot PMs. Relying on CSS `display: none` on `.more-topics__container`

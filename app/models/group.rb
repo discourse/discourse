@@ -857,7 +857,13 @@ class Group < ActiveRecord::Base
 
   def self.refresh_automatic_groups_for_user!(user)
     automatic_group_ids = auto_groups_between(:admins, :trust_level_4)
-    groups_by_id = automatic_group_ids.index_with { |group_id| self[AUTO_GROUP_IDS[group_id]] }
+    groups_by_id = Group.where(id: automatic_group_ids).index_by(&:id)
+
+    if groups_by_id.size < automatic_group_ids.size
+      (automatic_group_ids - groups_by_id.keys).each do |group_id|
+        groups_by_id[group_id] = self[AUTO_GROUP_IDS[group_id]]
+      end
+    end
 
     desired_group_ids = desired_trust_level_groups(user.trust_level)
     desired_group_ids << AUTO_GROUPS[:admins] if user.admin?
@@ -867,14 +873,20 @@ class Group < ActiveRecord::Base
     current_group_ids =
       GroupUser.where(user_id: user.id, group_id: automatic_group_ids).pluck(:group_id)
 
-    Group.transaction do
-      (current_group_ids - desired_group_ids).each do |group_id|
-        GroupUser.find_by!(user_id: user.id, group_id:).destroy!
-        groups_by_id[group_id].trigger_user_removed_event(user)
-      end
-      (desired_group_ids - current_group_ids).each do |group_id|
-        groups_by_id[group_id].group_users.create!(user:)
-        groups_by_id[group_id].trigger_user_added_event(user, true)
+    to_remove = current_group_ids - desired_group_ids
+    to_add = desired_group_ids - current_group_ids
+
+    if to_remove.present? || to_add.present?
+      Group.transaction do
+        to_remove.each do |group_id|
+          GroupUser.find_by!(user_id: user.id, group_id:).destroy!
+          groups_by_id[group_id].trigger_user_removed_event(user)
+        end
+        to_add.each do |group_id|
+          group = groups_by_id[group_id]
+          group.group_users.create!(user:)
+          group.trigger_user_added_event(user, true)
+        end
       end
     end
 
@@ -885,17 +897,20 @@ class Group < ActiveRecord::Base
     desired = desired_trust_level_groups(trust_level)
     undesired = trust_group_ids - desired
 
-    GroupUser.where(group_id: undesired, user_id: user_id).delete_all
+    GroupUser.where(group_id: undesired, user_id: user_id).delete_all if undesired.present?
 
-    desired.each do |id|
-      if group = find_by(id: id)
-        unless GroupUser.where(group_id: id, user_id: user_id).exists?
-          group_user = group.group_users.create!(user_id: user_id)
-          group.trigger_user_added_event(group_user.user, true)
-        end
+    existing_group_ids = GroupUser.where(group_id: desired, user_id: user_id).pluck(:group_id)
+    to_add = desired - existing_group_ids
+    return if to_add.empty?
+
+    groups_by_id = Group.where(id: to_add).index_by(&:id)
+
+    to_add.each do |id|
+      if (group = groups_by_id[id])
+        group_user = group.group_users.create!(user_id: user_id)
+        group.trigger_user_added_event(group_user.user, true)
       else
-        name = AUTO_GROUP_IDS[trust_level]
-        refresh_automatic_group!(name)
+        refresh_automatic_group!(AUTO_GROUP_IDS[id])
       end
     end
   end

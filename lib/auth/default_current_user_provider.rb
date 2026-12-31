@@ -259,7 +259,7 @@ class Auth::DefaultCurrentUserProvider
 
       user_api_key_obj.update_last_used(@env[USER_API_CLIENT_ID]) if can_write?
 
-      @env[USER_API_KEY_ENV] = true
+      @env[USER_API_KEY_ENV] = user_api_key_obj
     end
 
     # keep this rule here as a safeguard
@@ -483,6 +483,14 @@ class Auth::DefaultCurrentUserProvider
     !!@env[API_KEY_ENV]
   end
 
+  def check_api_key_scopes
+    keys = @env.values_at(SCOPED_API_KEY_ENV, USER_API_KEY_ENV).compact
+    return if keys.all? { |key| key.allow?(@env) }
+
+    @env[CURRENT_USER_KEY] = nil
+    raise Discourse::InvalidAccess
+  end
+
   def is_user_api?
     current_user
     !!@env[USER_API_KEY_ENV]
@@ -518,7 +526,7 @@ class Auth::DefaultCurrentUserProvider
 
       return nil if !api_key.request_allowed?(@env)
 
-      @env[SCOPED_API_KEY_ENV] = scopes.present?
+      @env[SCOPED_API_KEY_ENV] = api_key if scopes.present?
 
       user =
         if api_key.user

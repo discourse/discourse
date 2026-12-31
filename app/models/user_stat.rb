@@ -7,12 +7,15 @@ class UserStat < ActiveRecord::Base
     reset_bounce_scores
     update_distinct_badge_count
     update_view_counts(last_seen)
-    update_first_unread(last_seen)
     update_first_unread_pm(last_seen)
   end
 
   UPDATE_UNREAD_MINUTES_AGO = 10
   UPDATE_UNREAD_USERS_LIMIT = 10_000
+
+  UNREAD_CHECKPOINT_LOOKBACK = 1.week
+  UNREAD_CHECKPOINT_REFRESH_INTERVAL = 1.week
+  HISTORICAL_UNREAD_LIMIT = 1024
 
   COUNTABLE_POST_CONDITIONS = <<~SQL
     p.deleted_at IS NULL
@@ -107,80 +110,128 @@ class UserStat < ActiveRecord::Base
     )
   end
 
-  def self.update_first_unread(last_seen, limit: UPDATE_UNREAD_USERS_LIMIT)
+  def self.invalidate_unread_checkpoint!(user_id)
+    where(user_id:).update_all(unread_checkpoint_at: nil, historical_unread_topic_ids: [])
+  end
+
+  # A topic edit already advances updated_at. Locking readers' user_stats there
+  # can deadlock with another editor. Subscription changes need one invalidation
+  # per reader, atomic with the promotions. Both paths return the number changed.
+  def self.tracking_update_builder(sql, topic_touched: false)
+    return DB.build("WITH changed AS (#{sql}) SELECT COUNT(*) FROM changed") if topic_touched
+
+    DB.build <<~SQL
+      WITH changed AS (#{sql}), invalidated AS (
+        UPDATE user_stats
+        SET unread_checkpoint_at = NULL, historical_unread_topic_ids = '{}'
+        WHERE user_id IN (SELECT user_id FROM changed WHERE needs_invalidation)
+      )
+      SELECT COUNT(*) FROM changed
+    SQL
+  end
+
+  # Updating the row in the tracking transaction fences out an in-flight refresh.
+  # Prioritize newly tracked historical topics until the next refresh. Keep recent
+  # IDs only if there is room, in case a concurrent backdate misses this reader.
+  def self.repair_unread_checkpoint!(user_id:, topic_id:)
     DB.exec(
       <<~SQL,
-      UPDATE user_stats us
-      SET first_unread_at = COALESCE(Y.min_date, :now)
-      FROM (
-        SELECT u1.id user_id,
-           X.min min_date
-        FROM users u1
-        LEFT JOIN
-          (SELECT u.id AS user_id,
-                  min(topics.updated_at) min
-           FROM users u
-           LEFT JOIN topic_users tu ON tu.user_id = u.id
-           LEFT JOIN topics ON tu.topic_id = topics.id
-           JOIN user_stats AS us ON us.user_id = u.id
-           JOIN user_options AS uo ON uo.user_id = u.id
-           JOIN categories c ON c.id = topics.category_id
-           WHERE u.id IN (
-               SELECT id
-               FROM users
-               WHERE last_seen_at IS NOT NULL
-                AND last_seen_at > :min_date
-                ORDER BY last_seen_at DESC
-                LIMIT :limit
-              )
-             AND topics.archetype <> 'private_message'
-             AND (("topics"."deleted_at" IS NULL
-                   AND tu.last_read_post_number < CASE
-                                                      WHEN u.admin
-                                                           OR u.moderator THEN topics.highest_staff_post_number
-                                                      ELSE topics.highest_post_number
-                                                  END
-                   AND COALESCE(tu.notification_level, 1) >= 2)
-                  OR (1=0))
-             AND (topics.visible
-                  OR u.admin
-                  OR u.moderator)
-             AND topics.deleted_at IS NULL
-             AND (NOT c.read_restricted
-                  OR u.admin
-                  OR category_id IN
-                    (SELECT c2.id
-                     FROM categories c2
-                     JOIN category_groups cg ON cg.category_id = c2.id
-                     WHERE c2.read_restricted AND (
-                       cg.group_id IN (SELECT group_id FROM group_users WHERE user_id = u.id)
-                       OR cg.group_id = :logged_in_users
-                     )))
-             AND NOT EXISTS
-               (SELECT 1
-                FROM category_users cu
-                WHERE last_read_post_number IS NULL
-                  AND cu.user_id = u.id
-                  AND cu.category_id = topics.category_id
-                  AND cu.notification_level = 0)
-           GROUP BY u.id,
-                    u.username) AS X ON X.user_id = u1.id
-        WHERE u1.id IN
-            (
-             SELECT id
-             FROM users
-             WHERE last_seen_at IS NOT NULL
-              AND last_seen_at > :min_date
-              ORDER BY last_seen_at DESC
-              LIMIT :limit
+        UPDATE user_stats us
+        SET historical_unread_topic_ids = CASE
+              WHEN t.updated_at < us.unread_checkpoint_at
+              THEN (array_prepend(t.id, array_remove(us.historical_unread_topic_ids, t.id)))[1 : :max_ids]
+              WHEN us.unread_checkpoint_at IS NOT NULL
+                AND cardinality(us.historical_unread_topic_ids) < :max_ids
+                AND NOT t.id = ANY(us.historical_unread_topic_ids)
+              THEN array_append(us.historical_unread_topic_ids, t.id)
+              ELSE us.historical_unread_topic_ids
+            END
+        FROM topic_users tu JOIN topics t ON t.id = tu.topic_id
+        WHERE us.user_id = :user_id AND tu.user_id = us.user_id AND tu.topic_id = :topic_id
+          AND t.archetype <> 'private_message'
+          AND tu.notification_level >= :tracking
+          AND tu.last_read_post_number < GREATEST(t.highest_post_number, t.highest_staff_post_number)
+      SQL
+      user_id:,
+      topic_id:,
+      tracking: TopicUser.notification_levels[:tracking],
+      max_ids: HISTORICAL_UNREAD_LIMIT,
+    )
+  end
+
+  # Fetch separately: joining user_stats prevents the planner from using the
+  # timestamp and primary key indexes to narrow the topics scan.
+  def self.unread_checkpoint_filter_sql(user_id, unified: false)
+    stat =
+      select(
+        :unread_checkpoint_at,
+        :unread_checkpoint_refreshed_at,
+        :historical_unread_topic_ids,
+      ).find_by(user_id:)
+    return "TRUE" unless stat
+
+    if stat.unread_checkpoint_due?
+      DB.after_commit { Jobs::RefreshUnreadCheckpoint.enqueue(user_id) }
+    end
+
+    checkpoint = stat.unread_checkpoint_at
+    unless checkpoint
+      # Without a bound the OR with New scans every topic, even for a reader
+      # tracking none. Use the covering index only for a complete, small set.
+      return "TRUE" unless unified
+      tracked =
+        TopicUser
+          .where(user_id:)
+          .where("notification_level >= ?", TopicUser.notification_levels[:tracking])
+          .limit(HISTORICAL_UNREAD_LIMIT + 1)
+          .pluck(:topic_id)
+      return "TRUE" if tracked.size > HISTORICAL_UNREAD_LIMIT
+      return "FALSE" if tracked.empty?
+      return DB.sql_fragment("topics.id IN (?)", tracked)
+    end
+
+    ids = stat.historical_unread_topic_ids
+    return DB.sql_fragment("topics.updated_at >= ?", checkpoint) if ids.blank?
+
+    DB.sql_fragment("(topics.updated_at >= ? OR topics.id IN (?))", checkpoint, ids)
+  end
+
+  def unread_checkpoint_due?
+    !unread_checkpoint_at || !unread_checkpoint_refreshed_at ||
+      unread_checkpoint_refreshed_at <= UNREAD_CHECKPOINT_REFRESH_INTERVAL.ago
+  end
+
+  # Keep candidates independent of visibility, category membership and whisper
+  # access. The live query applies those checks, even if access has changed.
+  # Only the newest historical candidates supplement the live window. Older
+  # topics can resurface on activity without changing the reader's position.
+  def self.refresh_unread_checkpoint(user_id)
+    refreshed_at = Time.current
+    DB.exec(
+      <<~SQL,
+        UPDATE user_stats us
+        SET unread_checkpoint_refreshed_at = :refreshed_at,
+            unread_checkpoint_at = :checkpoint,
+            historical_unread_topic_ids = ARRAY(
+              SELECT t.id
+              FROM topic_users tu
+              JOIN topics t ON t.id = tu.topic_id
+              WHERE tu.user_id = :user_id AND tu.notification_level >= :tracking
+                AND tu.last_read_post_number < GREATEST(t.highest_post_number, t.highest_staff_post_number)
+                AND t.archetype <> 'private_message' AND t.updated_at < :checkpoint
+              ORDER BY t.updated_at DESC, t.id DESC
+              LIMIT :max_ids
             )
-      ) Y
-      WHERE Y.user_id = us.user_id
-    SQL
-      min_date: last_seen,
-      limit: limit,
-      now: UPDATE_UNREAD_MINUTES_AGO.minutes.ago,
-      logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
+        -- Compare against the statement snapshot, including when the UPDATE
+        -- waits for a concurrent repair that leaves the same cutoff in place.
+        WHERE us.user_id = :user_id
+          AND us.ctid = (SELECT ctid FROM user_stats WHERE user_id = :user_id)
+      SQL
+      user_id:,
+      refreshed_at:,
+      tracking: TopicUser.notification_levels[:tracking],
+      checkpoint: refreshed_at - UNREAD_CHECKPOINT_LOOKBACK,
+      max_ids: HISTORICAL_UNREAD_LIMIT,
     )
   end
 
@@ -371,28 +422,31 @@ end
 #
 # Table name: user_stats
 #
-#  bounce_score             :float            default(0.0), not null
-#  days_visited             :integer          default(0), not null
-#  digest_attempted_at      :datetime
-#  distinct_badge_count     :integer          default(0), not null
-#  draft_count              :integer          default(0), not null
-#  first_post_created_at    :datetime
-#  first_unread_at          :datetime         not null
-#  first_unread_pm_at       :datetime         not null
-#  flags_agreed             :integer          default(0), not null
-#  flags_disagreed          :integer          default(0), not null
-#  flags_ignored            :integer          default(0), not null
-#  likes_given              :integer          default(0), not null
-#  likes_received           :integer          default(0), not null
-#  new_since                :datetime         not null
-#  pending_posts_count      :integer          default(0), not null
-#  post_count               :integer          default(0), not null
-#  post_edits_count         :integer
-#  posts_read_count         :integer          default(0), not null
-#  read_faq                 :datetime
-#  reset_bounce_score_after :datetime
-#  time_read                :integer          default(0), not null
-#  topic_count              :integer          default(0), not null
-#  topics_entered           :integer          default(0), not null
-#  user_id                  :integer          not null, primary key
+#  bounce_score                   :float            default(0.0), not null
+#  days_visited                   :integer          default(0), not null
+#  digest_attempted_at            :datetime
+#  distinct_badge_count           :integer          default(0), not null
+#  draft_count                    :integer          default(0), not null
+#  first_post_created_at          :datetime
+#  first_unread_at                :datetime         not null
+#  first_unread_pm_at             :datetime         not null
+#  flags_agreed                   :integer          default(0), not null
+#  flags_disagreed                :integer          default(0), not null
+#  flags_ignored                  :integer          default(0), not null
+#  historical_unread_topic_ids    :integer          is an Array
+#  likes_given                    :integer          default(0), not null
+#  likes_received                 :integer          default(0), not null
+#  new_since                      :datetime         not null
+#  pending_posts_count            :integer          default(0), not null
+#  post_count                     :integer          default(0), not null
+#  post_edits_count               :integer
+#  posts_read_count               :integer          default(0), not null
+#  read_faq                       :datetime
+#  reset_bounce_score_after       :datetime
+#  time_read                      :integer          default(0), not null
+#  topic_count                    :integer          default(0), not null
+#  topics_entered                 :integer          default(0), not null
+#  unread_checkpoint_at           :datetime
+#  unread_checkpoint_refreshed_at :datetime
+#  user_id                        :integer          not null, primary key
 #
