@@ -7,6 +7,7 @@ RSpec.describe Invite::RedeemWithEmailCode do
     it { is_expected.to validate_presence_of(:code) }
     it { is_expected.not_to allow_values("12345", "abcdef").for(:code) }
     it { is_expected.to validate_length_of(:name).is_at_most(255) }
+    it { is_expected.to validate_length_of(:username).is_at_most(UsernameValidator::MAX_RAW_CHARS) }
   end
 
   describe ".call" do
@@ -25,6 +26,19 @@ RSpec.describe Invite::RedeemWithEmailCode do
       let(:code) { "12345" }
 
       it { is_expected.to fail_a_contract }
+    end
+
+    context "when username exceeds MAX_RAW_CHARS" do
+      let(:username) { "a" * (UsernameValidator::MAX_RAW_CHARS + 1) }
+
+      it { is_expected.to fail_a_contract }
+
+      it "does not consume the code or redeem the invite" do
+        result
+
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(invite.reload.redemption_count).to eq(0)
+      end
     end
 
     context "when the invite cannot be found" do
