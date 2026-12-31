@@ -6,6 +6,7 @@ RSpec.describe EmailLoginCode::Redeem do
     it { is_expected.to validate_presence_of(:code) }
     it { is_expected.not_to allow_values("12345", "abcdef").for(:code) }
     it { is_expected.to validate_length_of(:name).is_at_most(255) }
+    it { is_expected.to validate_length_of(:username).is_at_most(UsernameValidator::MAX_RAW_CHARS) }
   end
 
   describe ".call" do
@@ -24,6 +25,19 @@ RSpec.describe EmailLoginCode::Redeem do
       let(:code) { "12345" }
 
       it { is_expected.to fail_a_contract }
+    end
+
+    context "when username exceeds MAX_RAW_CHARS" do
+      let(:username) { "a" * (UsernameValidator::MAX_RAW_CHARS + 1) }
+
+      it { is_expected.to fail_a_contract }
+
+      it "does not consume the code or create a user" do
+        result
+
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+      end
     end
 
     context "when there is no active code for the email" do
