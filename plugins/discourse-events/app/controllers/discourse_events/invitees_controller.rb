@@ -3,7 +3,8 @@
 module DiscourseEvents
   class InviteesController < BaseController
     requires_login except: %i[index]
-    before_action -> { find_visible_event!(params[:event_id] || params[:post_id]) }
+    before_action -> { find_visible_event!(params[:post_id]) }, only: %i[index destroy]
+    before_action -> { find_visible_event!(params[:event_id]) }, only: %i[create update]
 
     rescue_from Events::Invitee::EventFullError, with: :render_event_full
 

@@ -95,5 +95,13 @@ RSpec.describe "Event access control" do
 
       expect(statuses).to eq(requests.transform_values { 404 })
     end
+
+    it "returns 404 for invitees when the query string names a visible event" do
+      visible_event = Fabricate(:event)
+
+      get "#{event_path}/invitees.json", params: { event_id: visible_event.id }
+
+      expect(response.status).to eq(404)
+    end
   end
 end
