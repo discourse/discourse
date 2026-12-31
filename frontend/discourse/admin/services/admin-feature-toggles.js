@@ -161,14 +161,17 @@ export default class AdminFeatureToggles extends Service {
     });
   }
 
-  // The server has no pages for a plugin that's off, so from one of them it's
-  // the feature's.
   #loadPage(saved) {
-    const found = featureTabForRoute(this.router.currentRoute);
+    const url = this.#urlInstead(this.router.currentRoute, saved);
+    url ? DiscourseURL.redirectTo(url) : reload();
+  }
+
+  // The server has no pages for a plugin that's off, so its feature's opens
+  // instead.
+  #urlInstead(route, saved) {
+    const found = featureTabForRoute(route);
     if (found?.tab.route && pluginTurned(false, found.tab, saved)) {
-      DiscourseURL.redirectTo(featurePath(found.item.id));
-    } else {
-      reload();
+      return featurePath(found.item.id);
     }
   }
 
@@ -180,6 +183,14 @@ export default class AdminFeatureToggles extends Service {
     if (waiting) {
       return;
     }
+    this.router.on("routeWillChange", (transition) => {
+      const url = this.#urlInstead(transition.to, this.#switched);
+      // With unsaved changes, the page asks about those first.
+      if (url && !this.siteSettingChangeTracker.hasUnsavedChanges) {
+        transition.abort();
+        DiscourseURL.redirectTo(url);
+      }
+    });
     const { pathname } = window.location;
     this.router.on("routeDidChange", () => {
       if (window.location.pathname !== pathname) {
