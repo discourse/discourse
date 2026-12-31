@@ -78,7 +78,7 @@ class CategoryFeaturedTopic < ActiveRecord::Base
           results.map.with_index do |topic_id, idx|
             { category_id: c.id, topic_id: topic_id, rank: idx }
           end
-        CategoryFeaturedTopic.insert_all(rows, returning: false)
+        CategoryFeaturedTopic.insert_all!(rows, returning: false)
       end
     end
   end
