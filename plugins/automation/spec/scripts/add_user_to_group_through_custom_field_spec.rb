@@ -171,102 +171,67 @@ describe "AddUserToGroupThroughCustomField" do
     end
   end
 
-  context "with a dropdown user field" do
-    fab!(:dropdown_field) do
-      Fabricate(:user_field, field_type: "dropdown").tap do |field|
-        field.user_field_options.create!(value: "Engineering")
-      end
-    end
+  context "when validating stored values against the configured user field" do
+    it "ignores unlisted dropdown values on both triggers and grants valid options" do
+      dropdown_field =
+        Fabricate(:user_field, field_type: "dropdown").tap do |field|
+          field.user_field_options.create!(value: "Engineering")
+        end
+      engineering_group = Fabricate(:group, full_name: "Engineering")
 
-    before do
       automation.upsert_field!(
         "custom_field_name",
         "custom_field",
         { value: dropdown_field.id },
         target: "script",
       )
-    end
-
-    it "does not add a user whose stored value is not one of the field's options" do
       UserCustomField.create!(
         user_id: user_1.id,
         name: "user_field_#{dropdown_field.id}",
         value: target_group.full_name,
       )
-
-      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
-
-      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
-    end
-
-    it "does not add a user at first login when the stored value is not one of the field's options" do
       UserCustomField.create!(
-        user_id: user_1.id,
-        name: "user_field_#{dropdown_field.id}",
-        value: target_group.full_name,
-      )
-
-      automation.trigger!(
-        "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
-        "user" => user_1,
-      )
-
-      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
-    end
-
-    it "adds a user at first login when the stored value is one of the field's options" do
-      engineering_group = Fabricate(:group, full_name: "Engineering")
-      UserCustomField.create!(
-        user_id: user_1.id,
+        user_id: user_2.id,
         name: "user_field_#{dropdown_field.id}",
         value: "Engineering",
       )
 
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
       automation.trigger!(
         "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
         "user" => user_1,
       )
+      automation.trigger!(
+        "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
+        "user" => user_2,
+      )
 
-      expect(user_1.reload.in_any_groups?([engineering_group.id])).to eq(true)
-    end
-  end
-
-  context "with a multiselect user field" do
-    fab!(:multiselect_field) do
-      Fabricate(:user_field, field_type: "multiselect").tap do |field|
-        field.user_field_options.create!(value: "Research, Europe")
-        field.user_field_options.create!(value: "Contractors")
-      end
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
+      expect(user_2.reload.in_any_groups?([engineering_group.id])).to eq(true)
     end
 
-    before do
+    it "grants all allowed multiselect values at first login while ignoring unlisted values" do
+      multiselect_field =
+        Fabricate(:user_field, field_type: "multiselect").tap do |field|
+          field.user_field_options.create!(value: "Research, Europe")
+          field.user_field_options.create!(value: "Contractors")
+        end
+      research_group = Fabricate(:group, full_name: "Research, Europe")
+      contractors_group = Fabricate(:group, full_name: "Contractors")
+
       automation.upsert_field!(
         "custom_field_name",
         "custom_field",
         { value: multiselect_field.id },
         target: "script",
       )
-    end
-
-    it "adds a user at first login to every matching allowed group while ignoring unlisted values" do
-      research_group = Fabricate(:group, full_name: "Research, Europe")
-      contractors_group = Fabricate(:group, full_name: "Contractors")
-
-      UserCustomField.create!(
-        user_id: user_1.id,
-        name: "user_field_#{multiselect_field.id}",
-        value: target_group.full_name,
-      )
-      UserCustomField.create!(
-        user_id: user_1.id,
-        name: "user_field_#{multiselect_field.id}",
-        value: "Research, Europe",
-      )
-      UserCustomField.create!(
-        user_id: user_1.id,
-        name: "user_field_#{multiselect_field.id}",
-        value: "Contractors",
-      )
+      [target_group.full_name, "Research, Europe", "Contractors"].each do |value|
+        UserCustomField.create!(
+          user_id: user_1.id,
+          name: "user_field_#{multiselect_field.id}",
+          value: value,
+        )
+      end
 
       automation.trigger!(
         "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
@@ -277,39 +242,23 @@ describe "AddUserToGroupThroughCustomField" do
       expect(user_1.in_any_groups?([research_group.id])).to eq(true)
       expect(user_1.in_any_groups?([contractors_group.id])).to eq(true)
     end
-  end
 
-  context "when the configured user field has been deleted" do
-    fab!(:dropdown_field) do
-      Fabricate(:user_field, field_type: "dropdown").tap do |field|
-        field.user_field_options.create!(value: "Engineering")
-      end
-    end
-
-    before do
+    it "does not grant membership when the configured user field has been deleted" do
+      dropdown_field = Fabricate(:user_field, field_type: "dropdown")
       automation.upsert_field!(
         "custom_field_name",
         "custom_field",
         { value: dropdown_field.id },
         target: "script",
       )
-
       UserCustomField.create!(
         user_id: user_1.id,
         name: "user_field_#{dropdown_field.id}",
         value: target_group.full_name,
       )
-
       dropdown_field.destroy!
-    end
 
-    it "does not add a user on the recurring trigger from the retained custom field value" do
       automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
-
-      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
-    end
-
-    it "does not add a user at first login from the retained custom field value" do
       automation.trigger!(
         "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
         "user" => user_1,
@@ -317,21 +266,15 @@ describe "AddUserToGroupThroughCustomField" do
 
       expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
     end
-  end
 
-  context "with a number user field" do
-    fab!(:number_field) { Fabricate(:user_field, field_type: "number") }
-
-    before do
+    it "does not grant membership for non-numeric values on a number user field" do
+      number_field = Fabricate(:user_field, field_type: "number")
       automation.upsert_field!(
         "custom_field_name",
         "custom_field",
         { value: number_field.id },
         target: "script",
       )
-    end
-
-    it "does not add a user whose stored value is not a number" do
       UserCustomField.create!(
         user_id: user_1.id,
         name: "user_field_#{number_field.id}",

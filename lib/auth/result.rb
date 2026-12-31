@@ -132,15 +132,31 @@ class Auth::Result
     end
 
     if user && user_field_values.present?
-      field_ids = user_field_values.keys.filter_map { |id| Integer(id.to_s, 10, exception: false) }
-      fields = UserField.where(id: field_ids).includes(:user_field_options).index_by(&:id)
+      fields =
+        UserField
+          .where(
+            id: user_field_values.keys.filter_map { |id| Integer(id.to_s, 10, exception: false) },
+          )
+          .includes(:user_field_options)
+          .index_by { |field| field.id.to_s }
 
-      user_field_values.each do |raw_id, raw_value|
-        field_id = Integer(raw_id.to_s, 10, exception: false)
-        field = fields[field_id]
+      user_field_values.each do |field_id, value|
+        field = fields[field_id.to_s]
         next if field.nil?
 
-        cleaned = clean_user_field_value(field, raw_value)
+        cleaned =
+          if field.field_type == "multiselect"
+            UserCreator.clean_custom_field_values(field, Array.wrap(value).uniq)
+          elsif field.field_type == "dropdown"
+            unless value.is_a?(Array) && value.many?
+              UserCreator.clean_custom_field_values(field, value)
+            end
+          else
+            scalar = value.is_a?(Array) ? value.join(",") : value
+            UserCreator.clean_custom_field_values(field, scalar)
+          end
+
+        cleaned = cleaned[0...UserField.max_length] if cleaned.is_a?(String)
         user.set_user_field(field.id, cleaned.presence)
       end
 
@@ -228,20 +244,5 @@ class Auth::Result
       current_username: user&.username_in_database,
       allow_generic_fallback: false,
     )
-  end
-
-  def clean_user_field_value(field, value)
-    if field.field_type == "multiselect"
-      UserCreator.clean_custom_field_values(field, Array.wrap(value).uniq)
-    elsif field.field_type == "dropdown"
-      return nil if value.is_a?(Array) && value.many?
-
-      scalar = value.is_a?(Array) ? value.first : value
-      UserCreator.clean_custom_field_values(field, scalar)
-    else
-      scalar = value.is_a?(Array) ? value.join(",") : value
-      cleaned = UserCreator.clean_custom_field_values(field, scalar)
-      cleaned.is_a?(String) ? cleaned[0...UserField.max_length] : cleaned
-    end
   end
 end

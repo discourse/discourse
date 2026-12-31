@@ -55,12 +55,9 @@ DiscourseAutomation::Scriptable.add(
         end
     when DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN
       group_names =
-        DB
-          .query_single(<<-SQL, custom_field_name: custom_field_name, user_id: trigger["user"].id)
-          SELECT value
-          FROM user_custom_fields ucf
-          WHERE ucf.user_id = :user_id AND ucf.name = :custom_field_name
-        SQL
+        UserCustomField
+          .where(user_id: trigger["user"].id, name: custom_field_name)
+          .pluck(:value)
           .select { |value| value.present? && user_field.accepts_value?(value) }
           .uniq
       next if group_names.empty?

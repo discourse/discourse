@@ -158,94 +158,59 @@ RSpec.describe Auth::Result do
       )
     end
 
-    it "truncates values longer than the user field maximum length" do
-      result.user_field_values = { user_field.id.to_s => "a" * (UserField.max_length + 10) }
+    it "truncates oversized text, joins arrays for text, and skips unknown field ids" do
+      other_text = Fabricate(:user_field)
+      result.user_field_values = {
+        user_field.id.to_s => "a" * (UserField.max_length + 10),
+        other_text.id.to_s => %w[Engineering Sales],
+        "999999" => "Engineering",
+        "invalid" => "Sales",
+      }
       result.apply_associated_attributes!
 
-      expect(user.reload.custom_fields["user_field_#{user_field.id}"].length).to eq(
-        UserField.max_length,
-      )
-    end
-
-    it "ignores unknown and non-integer user field ids" do
-      result.user_field_values = { "999999" => "Engineering", "invalid" => "Sales" }
-      result.apply_associated_attributes!
-
-      expect(user.reload.custom_fields["user_field_999999"]).to be_nil
+      user.reload
+      expect(user.custom_fields["user_field_#{user_field.id}"].length).to eq(UserField.max_length)
+      expect(user.custom_fields["user_field_#{other_text.id}"]).to eq("Engineering,Sales")
+      expect(user.custom_fields["user_field_999999"]).to be_nil
       expect(user.custom_fields["user_field_invalid"]).to be_nil
     end
 
-    it "joins array values for text fields" do
-      result.user_field_values = { user_field.id.to_s => %w[Engineering Sales] }
-      result.apply_associated_attributes!
-
-      expect(user.reload.custom_fields["user_field_#{user_field.id}"]).to eq("Engineering,Sales")
-    end
-
-    context "with a dropdown user field" do
-      fab!(:dropdown_field) do
+    it "validates dropdown values and rejects multi-element arrays" do
+      dropdown_field =
         Fabricate(:user_field, field_type: "dropdown").tap do |field|
           field.user_field_options.create!(value: "Engineering")
           field.user_field_options.create!(value: "Bangalore,India")
         end
-      end
 
-      it "discards a value that is not one of the configured options and clears prior values" do
-        user.set_user_field(dropdown_field.id, "Engineering")
-        user.save_custom_fields
+      result.user_field_values = { dropdown_field.id.to_s => ["Engineering"] }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to eq("Engineering")
 
-        result.user_field_values = { dropdown_field.id.to_s => "Staff" }
-        result.apply_associated_attributes!
+      result.user_field_values = { dropdown_field.id.to_s => "Staff" }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to be_nil
 
-        expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to be_nil
-      end
-
-      it "accepts a single-element array matching a configured option" do
-        result.user_field_values = { dropdown_field.id.to_s => ["Engineering"] }
-        result.apply_associated_attributes!
-
-        expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to eq("Engineering")
-      end
-
-      it "rejects a multi-element array instead of joining elements into a configured option" do
-        result.user_field_values = { dropdown_field.id.to_s => %w[Bangalore India] }
-        result.apply_associated_attributes!
-
-        expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to be_nil
-      end
+      result.user_field_values = { dropdown_field.id.to_s => %w[Bangalore India] }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to be_nil
     end
 
-    context "with a multiselect user field" do
-      fab!(:multiselect_field) do
+    it "filters multiselect options without splitting commas" do
+      multiselect_field =
         Fabricate(:user_field, field_type: "multiselect").tap do |field|
-          field.user_field_options.create!(value: "Axe")
-          field.user_field_options.create!(value: "Sword")
-          field.user_field_options.create!(value: "Europe")
+          %w[Axe Europe].each { |value| field.user_field_options.create!(value: value) }
+          field.user_field_options.create!(value: "Research, Europe")
         end
-      end
 
-      it "keeps only configured options from an array claim" do
-        result.user_field_values = { multiselect_field.id.to_s => %w[Axe Juice Sword Axe] }
-        result.apply_associated_attributes!
+      result.user_field_values = {
+        multiselect_field.id.to_s => ["Research, Europe", "Juice", "Axe", "Axe"],
+      }
+      result.apply_associated_attributes!
+      expect(user.reload.user_fields[multiselect_field.id.to_s]).to eq(["Research, Europe", "Axe"])
 
-        expect(user.reload.user_fields[multiselect_field.id.to_s]).to eq(%w[Axe Sword])
-      end
-
-      it "keeps a configured option whose value contains a comma" do
-        multiselect_field.user_field_options.create!(value: "Research, Europe")
-
-        result.user_field_values = { multiselect_field.id.to_s => "Research, Europe" }
-        result.apply_associated_attributes!
-
-        expect(user.reload.user_fields[multiselect_field.id.to_s]).to eq("Research, Europe")
-      end
-
-      it "does not split a scalar claim into separate options" do
-        result.user_field_values = { multiselect_field.id.to_s => "Axe, Europe" }
-        result.apply_associated_attributes!
-
-        expect(user.reload.custom_fields["user_field_#{multiselect_field.id}"]).to be_nil
-      end
+      result.user_field_values = { multiselect_field.id.to_s => "Axe, Europe" }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{multiselect_field.id}"]).to be_nil
     end
   end
 end
