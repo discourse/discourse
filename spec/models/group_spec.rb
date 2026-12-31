@@ -1030,6 +1030,52 @@ RSpec.describe Group do
         ),
       )
     end
+
+    it "adds staff automatic groups inline when creating a human admin or moderator" do
+      admin =
+        User.create!(
+          username: "human_admin_test",
+          email: "human_admin_test@example.com",
+          admin: true,
+          trust_level: TrustLevel[1],
+        )
+      moderator =
+        User.create!(
+          username: "human_mod_test",
+          email: "human_mod_test@example.com",
+          moderator: true,
+          trust_level: TrustLevel[1],
+        )
+
+      expect(admin.group_ids).to contain_exactly(
+        *Group::AUTO_GROUPS.values_at(:admins, :staff, :trust_level_0, :trust_level_1),
+      )
+      expect(moderator.group_ids).to contain_exactly(
+        *Group::AUTO_GROUPS.values_at(:moderators, :staff, :trust_level_0, :trust_level_1),
+      )
+    end
+
+    it "does not add bot users to staff automatic groups on create" do
+      bot_admin =
+        User.create!(
+          id: -999,
+          username: "bot_admin_test",
+          email: "bot_admin_test@example.com",
+          admin: true,
+          moderator: true,
+          trust_level: TrustLevel[4],
+        )
+
+      expect(bot_admin.group_ids).to contain_exactly(
+        *Group::AUTO_GROUPS.values_at(
+          :trust_level_0,
+          :trust_level_1,
+          :trust_level_2,
+          :trust_level_3,
+          :trust_level_4,
+        ),
+      )
+    end
   end
 
   it "correctly handles trust level changes" do
