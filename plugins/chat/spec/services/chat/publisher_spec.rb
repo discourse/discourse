@@ -331,55 +331,6 @@ describe Chat::Publisher do
     expect(events.first.user_ids).not_to include(message_1.user_id)
   end
 
-  it "routes new replies and reactions using the refreshed channel threading setting" do
-    channel.update!(threading_enabled: false)
-    thread = Fabricate(:chat_thread, channel: channel)
-    message_1.update!(thread: thread)
-    message_1.chat_channel
-    message_1.thread.channel
-
-    Chat::Channel.find(channel.id).update!(threading_enabled: true)
-
-    new_events = MessageBus.track_publish { described_class.publish_new!(channel, message_1, nil) }
-    sent_events = new_events.select { |e| e.data.is_a?(Hash) && e.data["type"] == "sent" }
-    indicator_events = new_events.select { |e| e.channel == "/chat/#{channel.id}/new-messages" }
-
-    expect(sent_events.map(&:channel)).to eq(["/chat/#{channel.id}/thread/#{thread.id}"])
-    expect(sent_events.first.data["chat_message"]["thread_id"]).to eq(thread.id)
-    expect(indicator_events.map { |e| e.data[:type] }).to eq(["thread"])
-
-    reaction_events =
-      MessageBus.track_publish do
-        described_class.publish_reaction!(channel, message_1, :add, message_1.user, "heart")
-      end
-    expect(reaction_events.map(&:channel)).to eq(["/chat/#{channel.id}/thread/#{thread.id}"])
-
-    Chat::Channel.find(channel.id).update!(threading_enabled: false)
-
-    edit_events = MessageBus.track_publish { described_class.publish_edit!(channel, message_1) }
-    expect(edit_events.map(&:channel)).to eq(["/chat/#{channel.id}"])
-    expect(edit_events.first.data["chat_message"]["thread_id"]).to be_nil
-  end
-
-  it "skips publication without raising when the channel is trashed before publishing a threaded message" do
-    channel.update!(threading_enabled: true)
-    thread = Fabricate(:chat_thread, channel: channel)
-    message_1.update!(thread: thread)
-    message_1.chat_channel
-    message_1.thread.channel
-
-    channel.trash!
-
-    events =
-      MessageBus.track_publish do
-        described_class.publish_edit!(channel, message_1)
-        described_class.publish_processed!(message_1)
-        described_class.publish_new!(channel, message_1, nil)
-      end
-
-    expect(events).to be_empty
-  end
-
   describe ".publish_new!" do
     let(:staged_id) { 999 }
 

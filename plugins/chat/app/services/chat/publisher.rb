@@ -39,9 +39,8 @@ module Chat
       return true if !message.thread_id
       return false if !message.thread
 
-      visible = thread_visible_to_channel_for_thread?(message.thread)
-      message.association(:chat_channel).target = message.thread.channel if message.thread.channel
-      visible
+      message.thread.association(:original_message).reset
+      Chat::Message.uncached { anonymous_guardian.can_see_chat_thread?(message.thread) }
     end
 
     def self.publish_new!(chat_channel, chat_message, staged_id)
@@ -49,24 +48,22 @@ module Chat
 
       return if !thread_visible_to_channel?(chat_message)
 
-      publish_channel = chat_message.thread&.channel || chat_channel
-
       if !chat_message.thread_reply? || chat_message.broadcasted? ||
-           !allow_publish_to_thread?(publish_channel, chat_message)
-        publish_new_message_indicator(publish_channel, chat_message)
+           !allow_publish_to_thread?(chat_channel, chat_message)
+        publish_new_message_indicator(chat_channel, chat_message)
       end
 
-      if chat_message.thread_reply? && allow_publish_to_thread?(publish_channel, chat_message)
+      if chat_message.thread_reply? && allow_publish_to_thread?(chat_channel, chat_message)
         MessageBus.publish(
-          new_messages_message_bus_channel(publish_channel.id),
+          new_messages_message_bus_channel(chat_channel.id),
           {
             type: "thread",
-            channel_id: publish_channel.id,
+            channel_id: chat_channel.id,
             thread_id: chat_message.thread_id,
             force_thread: chat_message.thread&.force,
             message: serialize_message_for_unread_tracking(chat_message),
           },
-          permissions(publish_channel),
+          permissions(chat_channel),
         )
 
         publish_thread_original_message_metadata!(chat_message.thread)
@@ -92,7 +89,8 @@ module Chat
     def self.publish_thread_original_message_metadata!(thread)
       # The preview carries reply content to the whole channel audience, which
       # must not see it once the thread is hidden.
-      return if !thread_visible_to_channel_for_thread?(thread)
+      thread.association(:original_message).reset
+      return if !Chat::Message.uncached { anonymous_guardian.can_see_chat_thread?(thread) }
 
       preview =
         ::Chat::ThreadPreviewSerializer.new(
@@ -162,45 +160,28 @@ module Chat
       publish_message_update!(chat_channel, chat_message, :refresh)
     end
 
-    def self.publish_message_update!(channel, message, type, targets: nil, **attributes)
-      visible_to_channel = thread_visible_to_channel?(message)
-      return if message.thread_id && !message.thread&.channel
-
-      publish_channel = message.thread&.channel || channel
-      targets ||= calculate_publish_targets(publish_channel, message)
-
-      if visible_to_channel
+    def self.publish_message_update!(
+      channel,
+      message,
+      type,
+      targets: calculate_publish_targets(channel, message),
+      **attributes
+    )
+      if thread_visible_to_channel?(message)
         payload = serialize_message_with_type(message, type, attributes)
-        publish_to_targets!(targets, publish_channel, payload)
+        publish_to_targets!(targets, channel, payload)
         return
       end
 
-      thread_target = thread_message_bus_channel(publish_channel.id, message.thread_id)
-      unless targets.include?(thread_target) && message.thread&.channel &&
-               message.thread.original_message
-        return
-      end
+      thread_target = thread_message_bus_channel(channel.id, message.thread_id)
+      return unless targets.include?(thread_target) && message.thread&.original_message
 
-      user_ids = channel_moderator_ids(publish_channel)
+      user_ids = channel_moderator_ids(channel)
       return if user_ids.empty?
 
       payload = serialize_message_with_type(message, type, attributes)
-      publish_to_targets!(
-        [thread_target],
-        publish_channel,
-        payload,
-        permissions: {
-          user_ids: user_ids,
-        },
-      )
+      publish_to_targets!([thread_target], channel, payload, permissions: { user_ids: user_ids })
     end
-
-    def self.thread_visible_to_channel_for_thread?(thread)
-      thread.association(:channel).reset
-      thread.association(:original_message).reset
-      Chat::Message.uncached { anonymous_guardian.can_see_chat_thread?(thread) }
-    end
-    private_class_method :thread_visible_to_channel_for_thread?
 
     def self.channel_moderator_ids(channel)
       candidates = User.staff
@@ -223,22 +204,20 @@ module Chat
         type: :reaction,
         chat_message_id: chat_message.id,
       }
-      visible_to_channel = thread_visible_to_channel?(chat_message)
-      publish_channel = chat_message.thread&.channel || chat_channel
-      if visible_to_channel
-        message_bus_targets = calculate_publish_targets(publish_channel, chat_message)
-        publish_to_targets!(message_bus_targets, publish_channel, payload)
+      if thread_visible_to_channel?(chat_message)
+        message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
+        publish_to_targets!(message_bus_targets, chat_channel, payload)
         return
       end
 
-      return unless chat_message.thread&.channel && chat_message.thread.original_message
+      return unless chat_message.thread&.original_message
 
-      user_ids = channel_moderator_ids(publish_channel)
+      user_ids = channel_moderator_ids(chat_channel)
       return if user_ids.empty?
 
       publish_to_targets!(
-        [thread_message_bus_channel(publish_channel.id, chat_message.thread_id)],
-        publish_channel,
+        [thread_message_bus_channel(chat_channel.id, chat_message.thread_id)],
+        chat_channel,
         payload,
         permissions: {
           user_ids: user_ids,
