@@ -19,8 +19,6 @@ const PAUSE_UNLESS_SCROLLED = 1000 * 60 * 3;
 const MAX_TRACKING_TIME = 1000 * 60 * 6;
 const ANON_MAX_TOPIC_IDS = 5;
 
-export const MAX_TIMINGS = 100;
-
 const AJAX_FAILURE_DELAYS = [5000, 10000, 20000, 40000];
 const ALLOWED_AJAX_FAILURES = [405, 429, 500, 501, 502, 503, 504];
 
@@ -32,7 +30,6 @@ export default class ScreenTrack extends Service {
   @service session;
   @service topicTrackingState;
 
-  #drainTimer = null;
   _ajaxFailures = 0;
   _consolidatedTimings = [];
 
@@ -59,16 +56,6 @@ export default class ScreenTrack extends Service {
     this.reset();
   }
 
-  willDestroy() {
-    super.willDestroy(...arguments);
-    this.#cancelDrain();
-    if (this._interval) {
-      clearInterval(this._interval);
-      this._interval = null;
-      window.removeEventListener("scroll", this.scrolled);
-    }
-  }
-
   start(topicId, topicController) {
     if (
       topicController?.get("model.deleted") ||
@@ -87,7 +74,6 @@ export default class ScreenTrack extends Service {
 
     // Create an interval timer if we don't have one.
     if (!this._interval) {
-      this.#cancelDrain();
       this._interval = setInterval(() => {
         run(() => this.tick());
       }, 1000);
@@ -117,8 +103,6 @@ export default class ScreenTrack extends Service {
       clearInterval(this._interval);
       this._interval = null;
     }
-
-    this.#scheduleDrain();
   }
 
   setOnscreen(onscreen, readOnscreen) {
@@ -138,6 +122,7 @@ export default class ScreenTrack extends Service {
     this._onscreen = null;
     this._readOnscreen = null;
     this._readPosts.clear();
+    this._inProgress = false;
   }
 
   @bind
@@ -161,7 +146,7 @@ export default class ScreenTrack extends Service {
       if (foundIndex !== lastIndex) {
         const last = this._consolidatedTimings[lastIndex];
         this._consolidatedTimings[lastIndex] = found;
-        this._consolidatedTimings[foundIndex] = last;
+        this._consolidatedTimings[lastIndex - 1] = last;
       }
 
       Object.keys(found.timings).forEach((id) => {
@@ -203,22 +188,17 @@ export default class ScreenTrack extends Service {
       this._blockSendingToServerTill &&
       this._blockSendingToServerTill > Date.now()
     ) {
-      this.#scheduleDrain();
       return;
     }
 
-    this.#cancelDrain();
-
     const { timings, topicTime, topicId } = this._consolidatedTimings.pop();
-    const batch = splitTimings(timings);
     const data = {
-      timings: batch.timings,
+      timings,
       topic_time: topicTime,
       topic_id: topicId,
     };
 
     this._inProgress = true;
-    let requeueRemaining = false;
 
     try {
       await ajax("/topics/timings", {
@@ -230,17 +210,13 @@ export default class ScreenTrack extends Service {
         },
       });
 
-      requeueRemaining = true;
-
       if (this.isDestroying) {
         return;
       }
 
       this._ajaxFailures = 0;
       if (this._topicController) {
-        const postNumbers = Object.keys(batch.timings).map((v) =>
-          parseInt(v, 10)
-        );
+        const postNumbers = Object.keys(timings).map((v) => parseInt(v, 10));
         this._topicController.readPosts(topicId, postNumbers);
 
         const cachedHighestRead = this.highestReadFromCache(topicId);
@@ -252,7 +228,6 @@ export default class ScreenTrack extends Service {
       this.appEvents.trigger("topic:timings-sent", data);
     } catch (e) {
       if (e.jqXHR && ALLOWED_AJAX_FAILURES.includes(e.jqXHR.status)) {
-        requeueRemaining = true;
         let delay;
 
         if (isRateLimitError(e)) {
@@ -267,7 +242,7 @@ export default class ScreenTrack extends Service {
 
         this._blockSendingToServerTill = Date.now() + delay;
         // we did not send to the server, got to re-queue it
-        this.consolidateTimings(batch.timings, topicTime, topicId);
+        this.consolidateTimings(timings, topicTime, topicId);
       }
 
       if (window.console && window.console.warn && e.jqXHR) {
@@ -276,13 +251,8 @@ export default class ScreenTrack extends Service {
         );
       }
     } finally {
-      if (requeueRemaining && batch.remainingTimings) {
-        this.consolidateTimings(batch.remainingTimings, 0, topicId);
-      }
-
       this._inProgress = false;
       this._lastFlush = 0;
-      this.#scheduleDrain();
     }
   }
 
@@ -428,56 +398,4 @@ export default class ScreenTrack extends Service {
       });
     }
   }
-
-  #cancelDrain() {
-    if (this.#drainTimer) {
-      clearTimeout(this.#drainTimer);
-      this.#drainTimer = null;
-    }
-  }
-
-  #scheduleDrain() {
-    if (
-      this.isDestroying ||
-      this.#drainTimer ||
-      this._interval ||
-      this._inProgress ||
-      this._consolidatedTimings.length === 0
-    ) {
-      return;
-    }
-
-    const delay = Math.max(
-      0,
-      (this._blockSendingToServerTill ?? 0) - Date.now()
-    );
-
-    this.#drainTimer = setTimeout(() => {
-      this.#drainTimer = null;
-      run(() => this.sendNextConsolidatedTiming());
-    }, delay);
-  }
-}
-
-function splitTimings(timings) {
-  const postNumbers = Object.keys(timings)
-    .map((key) => parseInt(key, 10))
-    .sort((a, b) => a - b);
-
-  if (postNumbers.length <= MAX_TIMINGS) {
-    return { timings, remainingTimings: null };
-  }
-
-  const batch = {};
-  const remainingTimings = {};
-
-  postNumbers.forEach((postNumber, index) => {
-    if (index < MAX_TIMINGS) {
-      batch[postNumber] = timings[postNumber];
-    } else {
-      remainingTimings[postNumber] = timings[postNumber];
-    }
-  });
-
-  return { timings: batch, remainingTimings };
 }

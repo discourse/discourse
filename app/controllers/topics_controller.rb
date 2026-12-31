@@ -6,7 +6,7 @@ class TopicsController < ApplicationController
   include NestedTopicResponses
 
   MAX_BULK_TOPIC_IDS = 1_000
-  MAX_TIMINGS = 100
+  MAX_TIMINGS = 1_000
 
   requires_login only: %i[
                    timings
