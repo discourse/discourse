@@ -2185,7 +2185,7 @@ class User < ActiveRecord::Base
   end
 
   def ensure_in_trust_level_group
-    if admin? || moderator?
+    if (admin? || moderator?) && human?
       Group.refresh_automatic_groups_for_user!(self, new_user: true)
     else
       Group.user_trust_level_change!(self, trust_level, new_user: true)

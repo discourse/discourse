@@ -1235,6 +1235,28 @@ RSpec.describe Group do
       )
     end
 
+    it "does not add bot users to staff automatic groups on create" do
+      bot_admin =
+        User.create!(
+          id: -999,
+          username: "bot_admin_test",
+          email: "bot_admin_test@example.com",
+          admin: true,
+          moderator: true,
+          trust_level: TrustLevel[4],
+        )
+
+      expect(bot_admin.group_ids).to contain_exactly(
+        *Group::AUTO_GROUPS.values_at(
+          :trust_level_0,
+          :trust_level_1,
+          :trust_level_2,
+          :trust_level_3,
+          :trust_level_4,
+        ),
+      )
+    end
+
     it "does not advance group_users_id_seq on repeated trust level syncs" do
       user = Fabricate(:user, trust_level: TrustLevel[4])
       before_seq = DB.query_single("SELECT last_value FROM group_users_id_seq").first
