@@ -1541,6 +1541,18 @@ RSpec.describe CategoriesController do
           Group[:everyone].update!(name: original_name)
         end
 
+        it "logs the first group grant on a private category with an empty previous audience" do
+          category.update!(permissions: {})
+          permissions = { Group[:staff].name => CategoryGroup.permission_types[:readonly] }
+
+          put "/categories/#{category.id}.json", params: { permissions: }, as: :json
+
+          expect(response.status).to eq(200)
+          history = UserHistory.find_by!(category_id: category.id, subject: "permissions")
+          expect(history.previous_value).to eq({}.to_json)
+          expect(history.new_value).to eq(permissions.to_json)
+        end
+
         it "updates per-category settings correctly" do
           category.require_topic_approval = false
           category.require_reply_approval = false
@@ -2469,6 +2481,18 @@ RSpec.describe CategoriesController do
           expect(UserHistory.where(category_id: child.id).pluck(:subject)).to be_present
         end
 
+        it "logs adding a group to a private child with no previous group grants" do
+          child.update!(permissions: {})
+          permissions = { group.name => readonly }
+
+          put url, params: { permissions: }, as: :json
+
+          expect(response.status).to eq(200)
+          history = UserHistory.find_by!(category_id: child.id, subject: "permissions")
+          expect(history.previous_value).to eq({}.to_json)
+          expect(history.new_value).to eq(permissions.to_json)
+        end
+
         it "only logs the changed setting when permissions are not submitted" do
           put url, params: { color: "00ff00" }, as: :json
 
@@ -3305,9 +3329,10 @@ RSpec.describe CategoriesController do
       end
 
       it "does not return hidden category" do
+        subcategory.update!(read_restricted: true)
         category.update!(read_restricted: true)
 
-        get "/categories/find.json", params: { ids: [123_456_789] }
+        get "/categories/find.json", params: { ids: [category.id] }
 
         expect(response.status).to eq(404)
       end
@@ -3358,6 +3383,7 @@ RSpec.describe CategoriesController do
       end
 
       it "does not return hidden category" do
+        subcategory.update!(read_restricted: true)
         category.update!(read_restricted: true)
 
         get "/categories/find.json",
@@ -3774,6 +3800,7 @@ RSpec.describe CategoriesController do
     end
 
     it "doesn't expose secret categories" do
+      subcategory.update!(read_restricted: true)
       category.update!(read_restricted: true)
 
       post "/categories/search.json", params: { term: "" }
@@ -3957,6 +3984,8 @@ RSpec.describe CategoriesController do
     end
 
     it "doesn't expose secret categories" do
+      category_child_1.update!(read_restricted: true)
+      category_child_2.update!(read_restricted: true)
       category.update!(read_restricted: true)
 
       get "/categories/hierarchical_search.json", params: { term: "" }

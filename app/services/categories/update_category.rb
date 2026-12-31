@@ -189,16 +189,13 @@ module Categories
     end
 
     def save_category(guardian:, category:, attributes:, log_attributes:, old_custom_fields:)
-      old_permissions = category.permissions_params
-      old_permissions = { Group[:everyone].name => 1 } if old_permissions.empty?
-
       saved =
         CategoryUpdater.update(
           guardian,
           category,
           attributes,
           log_attributes:,
-          old_permissions:,
+          old_permissions: category.permissions_for_audit,
           old_custom_fields:,
         )
       fail!("category_errors") unless saved

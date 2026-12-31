@@ -91,17 +91,22 @@ RSpec.describe Category::CreateRestrictedChild do
         expect { expect(result).to fail_a_contract }.not_to change { Category.count }
       end
 
-      it "fails for a restricted parent that natively rejects an empty restricted child" do
+      it "creates a child for the manager without granting the parent's group access" do
         group = Fabricate(:group)
-        parent.set_permissions(group.id => :full)
-        parent.save!
+        group.add(other_user)
+        parent.update!(permissions: { group => :full })
 
-        expect { expect(result).to fail_a_step(:create_category) }.not_to change { Category.count }
+        expect(result).to run_successfully
+        child = result.category.reload
+        expect(child).to be_read_restricted
+        expect(child.category_groups).to be_empty
+        expect(user.reload.guardian.can_manage_category_private_space?(child)).to eq(true)
+        expect(other_user.guardian.can_see_category?(parent)).to eq(true)
+        expect(other_user.guardian.can_see_category?(child)).to eq(false)
       end
 
       it "creates a restricted child under a parent with an explicit everyone row" do
-        parent.set_permissions(everyone: :full)
-        parent.save!
+        parent.update!(permissions: { everyone: :readonly })
 
         expect(parent.reload).to have_attributes(read_restricted: false)
         expect { expect(result).to run_successfully }.to change { Category.count }.by(1)
@@ -113,11 +118,12 @@ RSpec.describe Category::CreateRestrictedChild do
         expect(Guardian.new(other_user).can_see_category?(child)).to eq(false)
       end
 
-      it "fails for a parent restricted to logged in users only" do
+      it "creates a child without group grants under a trust level 0 parent" do
         parent.set_permissions(Group::AUTO_GROUPS[:trust_level_0] => :full)
         parent.save!
 
-        expect { expect(result).to fail_a_step(:create_category) }.not_to change { Category.count }
+        expect(result).to run_successfully
+        expect(result.category.reload.category_groups).to be_empty
       end
 
       it "fails when the feature is disabled" do

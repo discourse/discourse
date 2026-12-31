@@ -1456,6 +1456,48 @@ RSpec.describe Category do
       expect(child.reload.parent_category_id).to be_nil
     end
 
+    it "allows moving a private category without group grants under a group-only parent" do
+      parent = Fabricate(:private_category, group:)
+      child = Fabricate(:category, permissions: {})
+
+      expect(child.update(parent_category_id: parent.id)).to eq(true)
+      expect(child.reload).to have_attributes(parent_category_id: parent.id, read_restricted: true)
+      expect(child.category_groups).to be_empty
+    end
+
+    it "rejects a group or public audience under a private parent without group grants" do
+      parent = Fabricate(:category, permissions: {})
+      child = Fabricate(:category, parent_category: parent, permissions: {})
+
+      expect(child.update(read_restricted: false)).to eq(false)
+      expect(child.errors[:base]).to contain_exactly(
+        I18n.t("category.errors.permission_conflict", group_names: Group[:everyone].name),
+      )
+
+      expect(child.update(permissions: { group => :full })).to eq(false)
+      expect(child.errors[:base]).to contain_exactly(
+        I18n.t("category.errors.permission_conflict", group_names: group.name),
+      )
+    end
+
+    it "allows restricting a parent when its child has no ordinary audience" do
+      subcategory.update!(permissions: {})
+
+      expect(parent_category.update(permissions: { group => :readonly })).to eq(true)
+      expect(parent_category.update(permissions: {})).to eq(true)
+    end
+
+    it "checks existing children when a nested parent removes its last group grant" do
+      SiteSetting.max_category_nesting = 3
+      subcategory.update!(permissions: { group => :readonly })
+      Fabricate(:private_category, group:, parent_category: subcategory)
+
+      expect(subcategory.update(permissions: {})).to eq(false)
+      expect(subcategory.errors[:base]).to contain_exactly(
+        I18n.t("category.errors.permission_conflict", group_names: group.name),
+      )
+    end
+
     it "allows compatible permissions supplied when creating a private subcategory" do
       private_parent = Fabricate(:private_category, group:)
       child =

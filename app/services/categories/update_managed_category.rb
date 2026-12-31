@@ -107,8 +107,7 @@ module Categories
 
     def snapshot(guardian:, category:)
       context[:was_restricted] = category.read_restricted
-      context[:old_permissions] = category.permissions_params.presence ||
-        { Group[:everyone].name => 1 }
+      context[:old_permissions] = category.permissions_for_audit
       context[:reach_before] = User.find(guardian.user.id).guardian.category_permissions.managed_ids
     end
 
@@ -145,9 +144,7 @@ module Categories
 
     def log_update(guardian:, category:, attributes:)
       logged = attributes.to_h.with_indifferent_access
-      logged[:permissions] = Category.find(category.id).permissions_params if context[
-        :new_permissions
-      ]
+      logged[:permissions] = category.permissions_for_audit if context[:new_permissions]
 
       StaffActionLogger.new(guardian.user).log_category_settings_change(
         category,

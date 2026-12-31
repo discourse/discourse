@@ -980,6 +980,13 @@ class Category < ActiveRecord::Base
     hash
   end
 
+  def permissions_for_audit
+    permissions = permissions_params
+    return permissions if permissions.present? || read_restricted?
+
+    { Group[:everyone].name => CategoryGroup.permission_types[:full] }
+  end
+
   def apply_permissions
     if @permissions
       # Concurrent replacements would each miss the other's rows and leave both sets.
@@ -1364,27 +1371,19 @@ class Category < ActiveRecord::Base
   end
 
   def permissions_compatibility_validator
-    # when saving subcategories
-    if (@permissions || parent_category_id_changed?) && parent_category_id.present?
-      return if parent_category.blank? || parent_category.category_groups.empty?
+    permissions_changed = @permissions || will_save_change_to_read_restricted?
+    return unless permissions_changed || will_save_change_to_parent_category_id?
 
-      parent_permissions = parent_category.category_groups.pluck(:group_id, :permission_type)
-      child_permissions =
-        @permissions ||
-          category_groups.map { |permission| [permission.group_id, permission.permission_type] }
-      if child_permissions.empty?
-        child_permissions = [[Group[:everyone].id, CategoryGroup.permission_types[:full]]]
-      end
-      check_permissions_compatibility(parent_permissions, child_permissions)
+    group_ids = @permissions ? @permissions.map(&:first) : category_groups.map(&:group_id)
+    group_ids = [Group::AUTO_GROUPS[:everyone]] if group_ids.empty? && !read_restricted?
 
-      # when saving parent category
-    elsif @permissions && subcategories.present?
-      return if @permissions.empty?
+    if parent_category && group_ids.present?
+      parent_groups = permission_group_ids_for(Category.where(id: parent_category_id))
+      check_permissions_compatibility(parent_groups, group_ids)
+    end
 
-      parent_permissions = @permissions
-      child_permissions = subcategories_permissions.uniq
-
-      check_permissions_compatibility(parent_permissions, child_permissions)
+    if persisted? && permissions_changed && !group_ids.include?(Group::AUTO_GROUPS[:everyone])
+      check_permissions_compatibility(group_ids, permission_group_ids_for(subcategories))
     end
   end
 
@@ -1592,12 +1591,9 @@ class Category < ActiveRecord::Base
     end
   end
 
-  def check_permissions_compatibility(parent_permissions, child_permissions)
-    parent_groups = parent_permissions.map(&:first)
+  def check_permissions_compatibility(parent_groups, child_groups)
+    return if parent_groups.include?(Group::AUTO_GROUPS[:everyone])
 
-    return if parent_groups.include?(Group[:everyone].id)
-
-    child_groups = child_permissions.map(&:first)
     if parent_groups.include?(Group::AUTO_GROUPS[:logged_in_users])
       child_groups &= Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users)
     end
@@ -1610,27 +1606,13 @@ class Category < ActiveRecord::Base
     end
   end
 
-  def subcategories_permissions
-    everyone = Group[:everyone].id
-    full = CategoryGroup.permission_types[:full]
-
-    result = DB.query(<<-SQL, id: id, everyone: everyone, full: full)
-        SELECT category_groups.group_id, category_groups.permission_type
-        FROM categories, category_groups
-        WHERE categories.parent_category_id = :id
-        AND categories.id = category_groups.category_id
-        UNION
-        SELECT :everyone, :full
-        FROM categories
-        WHERE categories.parent_category_id = :id
-        AND (
-          SELECT DISTINCT 1
-          FROM category_groups
-          WHERE category_groups.category_id = categories.id
-        ) IS NULL
-      SQL
-
-    result.map { |row| [row.group_id, row.permission_type] }
+  def permission_group_ids_for(categories)
+    # Only public categories grant everyone access in the absence of group rows.
+    categories
+      .left_joins(:category_groups)
+      .where("category_groups.group_id IS NOT NULL OR NOT categories.read_restricted")
+      .distinct
+      .pluck(Arel.sql("COALESCE(category_groups.group_id, ?)", Group::AUTO_GROUPS[:everyone]))
   end
 
   def clear_page_not_found_topics_cache
