@@ -130,7 +130,7 @@ const extension: RichEditorExtension = {
           mark.attrs["data-orig-href"] ??
           mark.attrs.href.replace(/[()"]/g, "\\$&");
         const title = mark.attrs.title
-          ? ` "${mark.attrs.title.replace(/[\\"[]/g, "\\$&")}"`
+          ? ` "${mark.attrs.title.replace(/[\\"[]/g, "\\$&").replace(/[\r\n]+/g, " ")}"`
           : "";
 
         return `${attachment}](${href}${title})`;

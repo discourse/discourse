@@ -2,7 +2,7 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    QUOTE_TAG = /\[(?:quote[\s=\]]|chat\s+quote)/i
+    QUOTE_TAG = /\[(?:quote\b|chat\b[^\]]*quote\s*=)|<details class=.ai-quote/i
     OPTIONS = %w[
       data-group
       data-groups
@@ -22,10 +22,12 @@ module DiscoursePolicy
       return if policy.nil? || policy != options(policy_node(typed_fragment(post.raw)))
 
       previous_doc = cooked_fragment(previous_raw)
-      return if previous_doc.css(".policy").any? { |previous| options(previous) == policy }
+      previous_policy = policy_node(previous_doc)
+      return if options(previous_policy) == policy
+      return if count_policies(doc, policy) <= count_policies(previous_doc, policy)
 
       sync = new(doc:, post:, submitted: true)
-      sync.call if sync.applied?(options(policy_node(previous_doc)))
+      sync.call if [previous_policy, options(previous_policy)].all? { sync.applied?(it) }
     rescue StandardError => error
       post.association(:post_policy).reset
       Discourse.warn_exception(error, message: "Failed to apply the policy in post #{post.id}")
@@ -44,9 +46,13 @@ module DiscoursePolicy
 
     def self.options(policy_node)
       policy_node&.each_with_object({}) do |(name, value), options|
-        option = OPTIONS.find { |known| known.delete("-") == name.delete("^a-z") }
-        options[option] = value.squish if option && value.present?
+        option = OPTIONS.find { |known| known.delete("-") == name.delete("-_.") }
+        options[option] = value.tr('"', "”").squish if option && value.present?
       end
+    end
+
+    def self.count_policies(doc, policy)
+      doc.css(".policy").count { |node| options(node) == policy }
     end
 
     def self.typed_fragment(raw)
@@ -58,7 +64,7 @@ module DiscoursePolicy
       Nokogiri::HTML5.fragment(PrettyText.cook(text))
     end
 
-    private_class_method :new, :options, :typed_fragment, :cooked_fragment
+    private_class_method :new, :options, :count_policies, :typed_fragment, :cooked_fragment
 
     def initialize(doc:, post:, submitted:)
       @doc = doc
@@ -127,7 +133,7 @@ module DiscoursePolicy
         post_policy.save!
         if group_removal
           target_group, user_ids = group_removal
-          target_group.bulk_remove(user_ids) if user_ids.present?
+          DB.after_commit { target_group.bulk_remove(user_ids) } if user_ids.present?
         end
       end
 

@@ -227,7 +227,9 @@ const extension = {
         return;
       }
 
-      const alt = (node.attrs.alt || "").replace(/([\\[\]`])/g, "\\$1");
+      const alt = (node.attrs.alt || "")
+        .replace(/([\\[\]`])/g, "\\$1")
+        .replace(/[\r\n]+/g, " ");
       const scale = node.attrs.scale ? `, ${node.attrs.scale}%` : "";
       const dimensions =
         node.attrs.width && node.attrs.height
@@ -236,7 +238,7 @@ const extension = {
       const extras = node.attrs.extras ? `|${node.attrs.extras}` : "";
       const escapedSrc = src.replace(/[\(\)]/g, "\\$&");
       const title = node.attrs.title
-        ? ' "' + node.attrs.title.replace(/[\\"[]/g, "\\$&") + '"'
+        ? ` "${node.attrs.title.replace(/[\\"[]/g, "\\$&").replace(/[\r\n]+/g, " ")}"`
         : "";
 
       state.write(`![${alt}${dimensions}${extras}](${escapedSrc}${title})`);

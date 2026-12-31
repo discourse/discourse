@@ -33,6 +33,11 @@ module(
         '<p><a href="https://example.com" title="C:\\">Example</a></p>',
         '[Example](https://example.com "C:\\\\")',
       ],
+      "link with line breaks in the title": [
+        '[Example](https://example.com "One&NewLine;&NewLine;Two")',
+        '<p><a href="https://example.com" title="One\n\nTwo">Example</a></p>',
+        '[Example](https://example.com "One Two")',
+      ],
       autolink: [
         "<https://example.com>",
         '<p><a href="https://example.com" data-markup="autolink">https://example.com</a></p>',

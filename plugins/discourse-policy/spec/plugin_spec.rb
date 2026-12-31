@@ -162,6 +162,32 @@ describe DiscoursePolicy do
       end
     end
 
+    it "does not announce group removals when the version change is rejected" do
+      target_group = Fabricate(:group)
+      accepted_user = Fabricate(:user, groups: [group, target_group])
+      admin = Fabricate(:admin)
+      raw = <<~MD
+        [policy group=#{group.name} add-users-to-group=#{target_group.name}]
+        I agree
+        [/policy]
+      MD
+      post = create_post(user: admin, raw: raw, user_submitted: true)
+      PolicyUser.add!(accepted_user, post.post_policy)
+      watched_word = Fabricate(:watched_word, action: WatchedWord.actions[:block])
+
+      events =
+        DiscourseEvent.track_events(:user_removed_from_group) do
+          post.revise(
+            admin,
+            { raw: "#{raw.sub("[policy", "[policy version=2")}\n#{watched_word.word}" },
+            user_submitted: true,
+          )
+        end
+
+      expect(post.errors).to be_present
+      expect(events).to be_empty
+    end
+
     context "when nobody submitted the policy" do
       fab!(:admin)
 
@@ -220,6 +246,22 @@ describe DiscoursePolicy do
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
+      it "ignores a generated group grant next to a second spelling of its option" do
+        target_group = Fabricate(:group)
+        post = create_post(user: admin, raw: policy_raw, user_submitted: true)
+        generated_raw =
+          policy_raw.sub("]", " add-users-to-group=#{target_group.name} add_users_to_group=other]")
+        post.revise(Discourse.system_user, raw: generated_raw)
+
+        post.revise(
+          admin,
+          { raw: generated_raw.sub("[policy", "[policy version=2") },
+          user_submitted: true,
+        )
+
+        expect(post.reload.post_policy.add_users_to_group).to eq(nil)
+      end
+
       it "ignores a policy written as HTML" do
         html_policy = "<div class='policy' data-group='#{group.name}'>I agree</div>"
 
@@ -276,6 +318,18 @@ describe DiscoursePolicy do
       post.revise(admin, { raw: raw, edit_reason: "Correction" }, user_submitted: true)
 
       expect(post.reload.post_policy.groups).to contain_exactly(group)
+    end
+
+    it "applies a version change when a quote below has the same policy" do
+      admin = Fabricate(:admin)
+      raw = "[policy group=#{group.name} version=2]\nI agree\n[/policy]"
+      new_raw = raw.sub("version=2", "version=3")
+      quote = "\n\n[quote]\n#{new_raw}\n[/quote]"
+      post = create_post(user: admin, raw: raw + quote, user_submitted: true)
+
+      post.revise(admin, { raw: new_raw + quote }, user_submitted: true)
+
+      expect(post.reload.post_policy.version).to eq("3")
     end
 
     it "clears the reminder and the renewal when an edit removes them" do
