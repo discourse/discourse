@@ -8596,7 +8596,8 @@ en:
           problems:
             one: "%{count} problem"
             other: "%{count} problems"
-          recent: "Recent"
+          explore: "Explore"
+          explore_more: "Explore more"
           search: "Search admin or run an action…"
           view_all: "View all"
           shortcuts:

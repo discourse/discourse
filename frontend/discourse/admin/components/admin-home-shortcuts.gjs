@@ -2,15 +2,12 @@ import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import getURL from "discourse/lib/get-url";
 import { showCreateInviteModal } from "discourse/lib/invite-modal";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
-const EXPLORE_LIMIT = 3;
-const FAVORITES_LIMIT = 3;
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
 const TABS = {
@@ -47,11 +44,10 @@ export function homeShortcutUrls(user, router) {
   return [accountUrl(user, router), ...tabs].filter(Boolean);
 }
 
-// Spike: the row of pills under Home's search (PM posts 412 and 438): how many
-// problems there are, Home's own, each only for those who can use it, the first
-// favorites, then this week's features to explore, none of them in `@recent`.
+// Spike: the row of pills under Home's search (PM post 445): how many problems
+// there are, the `@recent` pages, then those always there, each only for those
+// who can use it.
 export default class AdminHomeShortcuts extends Component {
-  @service adminFeaturesFavorites;
   @service currentUser;
   @service router;
 
@@ -96,22 +92,6 @@ export default class AdminHomeShortcuts extends Component {
     };
   }
 
-  // One that's already a pill isn't repeated.
-  get favorites() {
-    const urls = homeShortcutUrls(this.currentUser, this.router);
-    return this.adminFeaturesFavorites.pages
-      .filter(({ url }) => !urls.includes(url))
-      .slice(0, FAVORITES_LIMIT);
-  }
-
-  get explore() {
-    return explorePages({
-      user: this.currentUser,
-      known: [...this.args.recent, ...this.adminFeaturesFavorites.pages],
-      router: this.router,
-    }).slice(0, EXPLORE_LIMIT);
-  }
-
   @action
   invite() {
     showCreateInviteModal(this, { model: { invites: [] } });
@@ -132,6 +112,17 @@ export default class AdminHomeShortcuts extends Component {
           />
         </li>
       {{/if}}
+      {{#each @recent key="url" as |page|}}
+        <li>
+          <DButton
+            class="btn-default btn-small admin-home__shortcut --recent"
+            title={{page.title}}
+            @href={{getURL page.url}}
+            @icon={{page.icon}}
+            @translatedLabel={{page.title}}
+          />
+        </li>
+      {{/each}}
       {{#each this.shortcuts key="id" as |shortcut|}}
         <li>
           <DButton
@@ -145,28 +136,6 @@ export default class AdminHomeShortcuts extends Component {
             @translatedLabel={{i18n
               (concat "admin.new_navigation.home.shortcuts." shortcut.id)
             }}
-          />
-        </li>
-      {{/each}}
-      {{#each this.favorites key="url" as |page|}}
-        <li>
-          <DButton
-            class="btn-default btn-small admin-home__shortcut --favorite"
-            title={{page.title}}
-            @href={{getURL page.url}}
-            @icon={{page.icon}}
-            @translatedLabel={{page.title}}
-          />
-        </li>
-      {{/each}}
-      {{#each this.explore key="id" as |page|}}
-        <li>
-          <DButton
-            class="btn-default btn-small admin-home__shortcut --explore"
-            title={{page.description}}
-            @href={{getURL page.url}}
-            @icon={{page.icon}}
-            @translatedLabel={{page.title}}
           />
         </li>
       {{/each}}

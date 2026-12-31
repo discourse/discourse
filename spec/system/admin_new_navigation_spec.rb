@@ -191,15 +191,11 @@ describe "Admin new navigation" do
     )
   end
 
-  it "reverts a setting from Recent activity's Recent changes tab, found from Home" do
+  it "reverts a setting from Recent activity's Recent changes tab" do
     StaffActionLogger.new(admin).log_site_setting_change("title", "Old title", "New title")
     SiteSetting.title = "New title"
 
-    visit "/admin/features/logo/logo"
-    expect(page).to have_css(".admin-feature-tab")
-    visit "/admin"
-    find(".admin-home [data-group='recent'] h2 a").click
-    expect(page).to have_current_path("/admin/history")
+    visit "/admin/history"
     find(".d-page-header a[href='/admin/recent-changes']").click
 
     find("tr", text: "New title").find(".admin-recent-changes__revert").click

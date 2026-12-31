@@ -142,7 +142,7 @@ acceptance("Page tracking - admin history", function (needs) {
 
     await visit("/admin");
     assert
-      .dom(".admin-home [data-group='recent']")
+      .dom(".admin-home__shortcuts")
       .includesText("Users › eviltrout", "shows the detail before persistence");
   });
 
@@ -158,7 +158,7 @@ acceptance("Page tracking - admin history", function (needs) {
     );
     await visit("/admin");
     assert
-      .dom(".admin-home [data-group='recent']")
+      .dom(".admin-home__shortcuts")
       .includesText(
         "Logo › Mobile",
         "Home shows the visit while the server list is empty"

@@ -19,14 +19,14 @@ function tabKey(url, router) {
 }
 
 /**
- * The pages in Home's Recent: the ones used most lately that take some
+ * The recent pages on Home: the ones used most lately that take some
  * finding, so none that the sidebar (a favorite) or Home links to and no pages
  * of cards.
  *
  * @param {{ user: Object, visits: Array<Object>, favorites: Object, linked: Array<string>, router: Object }} options
  *   `favorites` is the admin-features-favorites service, `linked` the admin
  *   URLs Home always has a link for
- * @returns {Array<Object>} pages for AdminFeatureTile
+ * @returns {Array<Object>} pages, most used lately first
  */
 export function recentOnHome({ user, visits, favorites, linked, router }) {
   const sidebar = newNavigationSections({

@@ -1,7 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { explorePages } from "discourse/admin/lib/admin-ia-explore";
+import { exploreFeatures } from "discourse/admin/lib/admin-ia-explore";
 
 const SUNDAY = Date.UTC(2026, 11, 20);
 const HOUR = 60 * 60 * 1000;
@@ -11,7 +11,7 @@ module("Unit | Lib | admin IA explore", function (hooks) {
   setupTest(hooks);
 
   const ids = (context, { now = SUNDAY, urls = [], user } = {}) =>
-    explorePages({
+    exploreFeatures({
       user: user ?? { admin: true, staff: true },
       known: urls.map((url) => ({ url })),
       router: getOwner(context).lookup("service:router"),
@@ -25,7 +25,7 @@ module("Unit | Lib | admin IA explore", function (hooks) {
       ["badges", "google-login", "webhooks"].every((id) => all.includes(id))
     );
     assert.strictEqual(new Set(all).size, all.length);
-    assert.false(all.includes("updates"), "Home has a card for it");
+    assert.false(all.includes("updates"), "Home has pills for it");
   });
 
   test("holds its order from Sunday to Saturday", function (assert) {
@@ -41,7 +41,7 @@ module("Unit | Lib | admin IA explore", function (hooks) {
     const seen = new Set();
     for (let week = 0; week < 200; week++) {
       ids(this, { now: SUNDAY + week * WEEK })
-        .slice(0, 3)
+        .slice(0, 6)
         .forEach((id) => seen.add(id));
     }
     assert.true(seen.size > ids(this).length * 0.95);

@@ -1,6 +1,7 @@
 import { click, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import CreateInvite from "discourse/components/modal/create-invite";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 import { addAdminFeatureTab } from "discourse/tests/helpers/admin-ia-helpers";
@@ -16,11 +17,10 @@ const asModerator = (owner) =>
 const hrefs = (selector) =>
   [...document.querySelectorAll(selector)].map((el) => el.getAttribute("href"));
 
-const RECENT = "[data-group='recent'] .admin-feature-tile";
 const PILLS = ".admin-home__shortcut";
+const RECENT = `${PILLS}.--recent`;
 const PROBLEMS = `${PILLS}.--problems`;
-const EXPLORE = `${PILLS}.--explore`;
-const FAVORITES = `${PILLS}.--favorite`;
+const EXPLORE = "[data-group='explore'] .admin-feature-card";
 
 const shortcuts = () =>
   [...document.querySelectorAll("[data-shortcut]")].map(
@@ -75,15 +75,13 @@ module("Integration | Component | AdminHome", function (hooks) {
     pretender.get("/admin/dashboard.json", () => dashboard());
   });
 
-  test("shows search, the pills, then Recent, and no dashboard", async function (assert) {
-    stubVisits(["/admin/features/fonts/fonts"]);
-
+  test("shows search, the pills, then Explore", async function (assert) {
     await render(<template><AdminHome /></template>);
 
     const blocks = [
       ".admin-home__search",
       ".admin-home__shortcuts",
-      "[data-group='recent']",
+      "[data-group='explore']",
     ];
     assert.deepEqual(
       [...document.querySelectorAll(blocks.join(","))].map((el) =>
@@ -91,7 +89,6 @@ module("Integration | Component | AdminHome", function (hooks) {
       ),
       [0, 1, 2]
     );
-    assert.dom(".db-main").doesNotExist();
   });
 
   test("the search box shows its keys", async function (assert) {
@@ -101,50 +98,46 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert.dom(".admin-home__search").hasAttribute("aria-keyshortcuts");
   });
 
-  test("the first three favorites that aren't pills yet come after Get support", async function (assert) {
-    stubFavorites([
-      "/admin/a",
-      "/admin/features/updates/what-s-new",
-      "/admin/b",
-      "/admin/c",
-      "/admin/d",
-    ]);
-
+  test("Explore has six features as cards, none of them recent or a favorite", async function (assert) {
+    const features = () =>
+      [...document.querySelectorAll(EXPLORE)].map((el) => el.dataset.featureId);
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(hrefs(FAVORITES), ["/admin/a", "/admin/b", "/admin/c"]);
-    assert.deepEqual(hrefs(PILLS).slice(-7, -3), [
-      "https://meta.discourse.org",
-      "/admin/a",
-      "/admin/b",
-      "/admin/c",
-    ]);
-  });
+    const picks = features();
+    assert.strictEqual(picks.length, 6);
+    assert
+      .dom(`${EXPLORE} .admin-feature-card__description`)
+      .exists({ count: 6 }, "each says what it's for");
+    assert.dom("[data-group='explore'] h2 a").doesNotExist();
+    assert
+      .dom("[data-group='explore'] .admin-feature-grid + .--explore-more")
+      .hasText(i18n("admin.new_navigation.home.explore_more"))
+      .hasAttribute("href", "/admin/features");
 
-  test("three features to explore end the pills, none of them in Recent or Favorites", async function (assert) {
-    await render(<template><AdminHome /></template>);
-    const picks = hrefs(EXPLORE);
-    assert.strictEqual(picks.length, 3);
-    assert.true(
-      picks.every((href) => href.startsWith("/admin/features/")),
-      picks.join()
-    );
-    assert.deepEqual(hrefs(PILLS).slice(-3), picks);
-    assert.dom(EXPLORE).hasAttribute("title", /./, "says what it's for");
-
+    const page = (id) => ({
+      url: `/admin/features/${id}`,
+      title: id,
+      icon: "gear",
+      at: Date.now(),
+    });
+    const { id: tabId } = findAdminIaFeature(picks[0]).item.tabs[0];
     this.owner.lookup("service:admin-features-history").visits = [
-      { url: picks[0], title: "Visited", icon: "gear", at: Date.now() },
+      page(`${picks[0]}/${tabId}`),
     ];
     this.owner.lookup("service:admin-features-favorites").pages = [
-      { url: picks[1], title: "Starred", icon: "gear" },
+      page(picks[1]),
     ];
     await settled();
 
-    assert.strictEqual(hrefs(EXPLORE).length, 3);
-    assert.strictEqual(hrefs(EXPLORE)[0], picks[2], "the others move up");
+    assert.strictEqual(features().length, 6);
+    assert.deepEqual(
+      features().slice(0, 4),
+      picks.slice(2),
+      "the others move up"
+    );
   });
 
-  test("Recent has the first six of Recent activity", async function (assert) {
+  test("the first six of Recent activity come before the pills always there", async function (assert) {
     const pages = ["a", "b", "c", "d", "e", "f", "g"];
     stubVisits(
       pages.flatMap((page, index) =>
@@ -158,12 +151,11 @@ module("Integration | Component | AdminHome", function (hooks) {
       hrefs(RECENT),
       pages.slice(0, 6).map((page) => `/admin/${page}`)
     );
-    assert
-      .dom("[data-group='recent'] h2 a")
-      .hasAttribute("href", "/admin/history");
+    assert.deepEqual(hrefs(PILLS).slice(0, 6), hrefs(RECENT));
+    assert.strictEqual(shortcuts()[0], "invite");
   });
 
-  test("Recent has no pages of cards and none the sidebar or a pill links to", async function (assert) {
+  test("the recent pages have no pages of cards and none the sidebar or a pill links to", async function (assert) {
     stubFavorites([
       "/admin/features/logo/logo",
       "/admin/features/badges/badges",
@@ -195,12 +187,13 @@ module("Integration | Component | AdminHome", function (hooks) {
     ]);
   });
 
-  test("leaves Recent out when it can't load", async function (assert) {
+  test("shows the rest when the recent pages can't load", async function (assert) {
     pretender.get("/admin/features/history.json", () => response(500, {}));
 
     await render(<template><AdminHome /></template>);
 
-    assert.dom("[data-group='recent']").doesNotExist();
+    assert.dom(RECENT).doesNotExist();
+    assert.dom("[data-shortcut]").exists();
     assert.dom(EXPLORE).exists();
   });
 
@@ -227,7 +220,6 @@ module("Integration | Component | AdminHome", function (hooks) {
   });
 
   test("everything under search waits for the problems, so nothing moves", async function (assert) {
-    stubVisits(["/admin/features/fonts/fonts"]);
     let send;
     pretender.get(
       "/admin/dashboard.json",
@@ -238,23 +230,22 @@ module("Integration | Component | AdminHome", function (hooks) {
     await waitUntil(() => send);
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.dom(PILLS).doesNotExist();
-    assert.dom(RECENT).doesNotExist();
+    assert.dom(EXPLORE).doesNotExist();
 
     send();
     await settled();
     assert.dom(PILLS).exists();
-    assert.dom(RECENT).exists();
+    assert.dom(EXPLORE).exists();
   });
 
   test("shows the rest when the problems can't load", async function (assert) {
-    stubVisits(["/admin/features/fonts/fonts"]);
     pretender.get("/admin/dashboard.json", () => response(500, {}));
 
     await render(<template><AdminHome /></template>);
 
     assert.dom(PROBLEMS).doesNotExist();
     assert.dom(PILLS).exists();
-    assert.dom(RECENT).exists();
+    assert.dom(EXPLORE).exists();
   });
 
   test("Invite people opens its dialog", async function (assert) {

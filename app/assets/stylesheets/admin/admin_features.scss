@@ -335,16 +335,10 @@
   &__group-title {
     font-size: var(--font-up-1);
     margin: 0 0 var(--space-3);
+  }
 
-    a,
-    a:visited,
-    a:hover {
-      color: var(--primary);
-    }
-
-    a:hover {
-      text-decoration: underline;
-    }
+  .--explore-more {
+    margin-top: var(--space-4);
   }
 }
 

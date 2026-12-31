@@ -2,10 +2,11 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
 import AdminHomeShortcuts, {
   homeShortcutUrls,
 } from "discourse/admin/components/admin-home-shortcuts";
+import { exploreFeatures } from "discourse/admin/lib/admin-ia-explore";
 import { recentOnHome } from "discourse/admin/lib/admin-ia-recent";
 import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import getURL from "discourse/lib/get-url";
@@ -13,8 +14,11 @@ import DButton from "discourse/ui-kit/d-button";
 import DShortcut from "discourse/ui-kit/d-shortcut";
 import { i18n } from "discourse-i18n";
 
-// Spike: the admin Home: search, a row of pills, then the pages used most
-// lately (PM post 438).
+const EXPLORE_LIMIT = 6;
+
+// Spike: the admin Home: search, pills for what you know (the pages used most
+// lately, and those always there), then cards for features to explore (PM post
+// 445).
 export default class AdminHome extends Component {
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
@@ -25,7 +29,7 @@ export default class AdminHome extends Component {
   @tracked pagesLoaded = false;
   @tracked problemCount = 0;
 
-  recentUrl = getURL("/admin/history");
+  featuresUrl = getURL("/admin/features");
 
   constructor() {
     super(...arguments);
@@ -43,13 +47,21 @@ export default class AdminHome extends Component {
     });
   }
 
+  get explore() {
+    return exploreFeatures({
+      user: this.currentUser,
+      known: [...this.recent, ...this.adminFeaturesFavorites.pages],
+      router: this.router,
+    }).slice(0, EXPLORE_LIMIT);
+  }
+
   @action
   openSearch() {
     this.commandCenter.open({ scope: "admin" });
   }
 
   // Everything shows at once, so nothing moves as you reach for it. Without
-  // its history there's no Recent; Recent activity says why it can't load.
+  // its history there are no recent pages; Recent activity says why.
   // Favorites say so themselves.
   async loadPages() {
     await Promise.allSettled([
@@ -87,16 +99,17 @@ export default class AdminHome extends Component {
           @recent={{this.recent}}
         />
 
-        {{#if this.recent.length}}
-          <section class="admin-home__group" data-group="recent">
-            <h2 class="admin-home__group-title"><a
-                href={{this.recentUrl}}
-              >{{i18n "admin.new_navigation.home.recent"}}</a></h2>
-            <div class="admin-feature-grid">
-              {{#each this.recent key="url" as |page|}}
-                <AdminFeatureTile @page={{page}} />
-              {{/each}}
-            </div>
+        {{#if this.explore.length}}
+          <section class="admin-home__group" data-group="explore">
+            <h2 class="admin-home__group-title">{{i18n
+                "admin.new_navigation.home.explore"
+              }}</h2>
+            <AdminFeatureGrid @items={{this.explore}} />
+            <DButton
+              class="btn-default btn-small admin-home__shortcut --explore-more"
+              @href={{this.featuresUrl}}
+              @label="admin.new_navigation.home.explore_more"
+            />
           </section>
         {{/if}}
       {{/if}}

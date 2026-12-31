@@ -1,4 +1,3 @@
-import { featureUrl } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaHiddenItems } from "discourse/lib/admin-ia-sections";
@@ -34,14 +33,14 @@ function featureIdFor(url, router) {
 }
 
 /**
- * The features Home's pills pick from to explore, first ones first: every one with a
+ * The features Home's Explore picks from, first ones first: every one with a
  * card that `user` can open, without those of the `known` pages (in Recent or
  * Favorites), in a random order that holds from Sunday to Saturday.
  *
  * @param {{ user: Object, known: Array<Object>, router: Object, now?: number }} options
- * @returns {Array<Object>} pages, with their `description`
+ * @returns {Array<Object>} features, for AdminFeatureGrid
  */
-export function explorePages({ user, known, router, now = Date.now() }) {
+export function exploreFeatures({ user, known, router, now = Date.now() }) {
   const week = hashString(latestSunday(now));
   const excluded = [
     ...adminIaHiddenItems(),
@@ -54,12 +53,5 @@ export function explorePages({ user, known, router, now = Date.now() }) {
       (item) =>
         !item.shortcut && item.tabs.length && !excluded.includes(item.id)
     )
-    .sort((a, b) => weeklyRank(a.id, week) - weeklyRank(b.id, week))
-    .map((item) => ({
-      id: item.id,
-      url: featureUrl(item),
-      icon: item.icon,
-      title: item.name,
-      description: item.description,
-    }));
+    .sort((a, b) => weeklyRank(a.id, week) - weeklyRank(b.id, week));
 }
