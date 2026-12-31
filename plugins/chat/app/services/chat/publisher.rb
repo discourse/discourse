@@ -41,7 +41,7 @@ module Chat
     end
 
     def self.publish_new!(chat_channel, chat_message, staged_id)
-      serialized_message = serialize_new_message(chat_message)
+      serialized_message = serialize_message(chat_message)
 
       publish_message_update!(chat_channel, chat_message, :sent, serialized_message:, staged_id:)
 
@@ -594,20 +594,6 @@ module Chat
       Chat::MessageSerializer.new(chat_message, { scope: anonymous_guardian, root: false }).as_json
     end
     private_class_method :serialize_message
-
-    def self.serialize_new_message(chat_message)
-      associations =
-        %i[user_mentions reactions revisions pinned_message chat_webhook_event]
-          .map { |name| chat_message.association(name) }
-          .reject(&:loaded?)
-      associations.each do |association|
-        association.target = association.reflection.collection? ? [] : nil
-      end
-      serialize_message(chat_message)
-    ensure
-      associations&.each(&:reset)
-    end
-    private_class_method :serialize_new_message
 
     def self.message_for_unread_tracking(chat_message, serialized_message)
       serialized_message.merge(created_at: chat_message.created_at.iso8601(3))
