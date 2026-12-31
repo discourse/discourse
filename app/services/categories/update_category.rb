@@ -18,30 +18,13 @@ module Categories
   class UpdateCategory
     include Service::Base
 
-    params do
-      attribute :acl_entries, :array, default: nil do
-        attribute :type, :symbol
-        attribute :id, :integer
-        attribute :permission, :string
-        attribute :apply_to_children, :boolean, strict: true
-      end
+    params base_class: ModerationAclContract do
       attribute :category_types, :array
       attribute :category_type_settings
       attribute :category_type_site_settings
 
-      validate :one_level_per_grantee
-
       def acl_provided?
         !acl_entries.nil?
-      end
-
-      private
-
-      def one_level_per_grantee
-        return if acl_entries.nil?
-
-        grantees = acl_entries.map { |entry| [entry.type, entry.id] }
-        errors.add(:acl_entries, :invalid) if grantees.uniq.size != grantees.size
       end
     end
 

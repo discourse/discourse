@@ -2136,6 +2136,24 @@ RSpec.describe CategoriesController do
         expect(response.status).to eq(422)
       end
 
+      it "rejects a conflicting admins grant before moving or renaming the category" do
+        category.update!(position: 3)
+        original_name = category.name
+
+        put_category(
+          position: 0,
+          acl: [{ type: "group", id: Group::AUTO_GROUPS[:admins], permission: "moderate" }],
+        )
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body.fetch("errors")).to include(
+          a_string_including("manage_private_spaces"),
+        )
+        expect(category.reload.position).to eq(3)
+        expect(category.name).to eq(original_name)
+        expect(category.access_control_lists).to be_empty
+      end
+
       it "returns the category errors when the ordinary save fails" do
         put_category(acl:, name: "")
 
@@ -2182,13 +2200,18 @@ RSpec.describe CategoriesController do
       response.parsed_body.dig("category", "acl")
     end
 
-    it "round trips mixed grants with per-entry apply_to_children and no System owner" do
+    it "round trips mixed grants at the mandatory level even with a stored conflicting grant" do
+      category
+        .access_control_lists
+        .find_by!(permission: "moderate")
+        .update!(allowed_group_ids: [group.id, Group::AUTO_GROUPS[:admins]])
       sign_in(admin)
       get "/c/#{category.id}/show.json"
 
       expect(response.status).to eq(200)
-      entries = readback.map { |e| e.slice("type", "id", "permission", "apply_to_children") }
-      expect(entries).to contain_exactly(
+      entries = readback
+      grants = entries.map { |entry| entry.slice("type", "id", "permission", "apply_to_children") }
+      expect(grants).to contain_exactly(
         {
           "type" => "group",
           "id" => Group::AUTO_GROUPS[:admins],
@@ -2202,7 +2225,12 @@ RSpec.describe CategoriesController do
         },
         { "type" => "user", "id" => user.id, "permission" => "manage_private_spaces" },
       )
-      expect(readback.map { |e| e["permission"] }).not_to include("owner")
+
+      put "/categories/#{category.id}.json", params: { acl: entries }, as: :json
+
+      expect(response.status).to eq(200)
+      expect(readback).to match_array(entries)
+      expect(category.reload.permission_acl.permission_group_ids("moderate")).to eq([group.id])
     end
 
     it "is also returned by the update response" do

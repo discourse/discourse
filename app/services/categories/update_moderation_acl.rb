@@ -9,24 +9,12 @@ module Categories
 
     SOURCE = "core"
 
-    params do
+    params base_class: ModerationAclContract do
       attribute :category_id, :integer
-      attribute :acl_entries, :array, default: -> { [] } do
-        attribute :type, :symbol
-        attribute :id, :integer
-        attribute :permission, :string
-        attribute :apply_to_children, :boolean, strict: true
-      end
+      attribute :acl_entries, default: -> { [] }
 
       validates :category_id, presence: true
-      validate :one_level_per_grantee
-
-      private
-
-      def one_level_per_grantee
-        grantees = acl_entries.map { |entry| [entry.type, entry.id] }
-        errors.add(:acl_entries, :invalid) if grantees.uniq.size != grantees.size
-      end
+      validate { errors.add(:acl_entries, :invalid) if acl_entries.nil? }
     end
 
     model :category

@@ -112,6 +112,18 @@ RSpec.describe Categories::UpdateModerationAcl do
       it { is_expected.to fail_a_contract }
     end
 
+    context "when a grantee is assigned a level that conflicts with its mandatory grant" do
+      let(:acl_entries) { [{ type: :user, id: grantee.id, permission: "manage_private_spaces" }] }
+
+      before do
+        Category.stubs(:mandatory_acl).returns(
+          [{ type: :user, id: grantee.id, permission: "moderate" }],
+        )
+      end
+
+      it { is_expected.to fail_a_contract }
+    end
+
     context "when a user and a group share an id" do
       let(:acl_entries) do
         [

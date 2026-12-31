@@ -121,7 +121,9 @@ class CategorySerializer < SiteCategorySerializer
     AccessControlList
       .where(target: object)
       .flattened_list
-      .reject { |entry| entry[:permission] == Acl::Permissions::OWNER }
+      .reject do |entry|
+        entry[:permission] == Acl::Permissions::OWNER || Category.conflicting_mandatory_grant(entry)
+      end
   end
 
   # Scoped managers get the group permission editor and nothing else of the

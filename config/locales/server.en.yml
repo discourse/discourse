@@ -377,6 +377,7 @@ en:
   categories:
     moderation_acl:
       update_failed: "The category moderation access control list could not be updated."
+      mandatory_permission: "must be %{permission} for this grantee"
   access_control_list:
     errors:
       user_will_not_have_permission: "If you remove this ACL entry you will lose access to this entity."

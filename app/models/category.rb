@@ -1289,6 +1289,13 @@ class Category < ActiveRecord::Base
     ]
   end
 
+  def self.conflicting_mandatory_grant(entry)
+    mandatory_acl.find do |grant|
+      grant[:type].to_s == entry[:type].to_s && grant[:id] == entry[:id] &&
+        grant[:permission].to_s != entry[:permission].to_s
+    end
+  end
+
   # Automatic groups other than the staff ones are too broad to moderate a
   # category (trust_level_0 alone is every user), so only staff groups and
   # custom groups can receive a grant.
