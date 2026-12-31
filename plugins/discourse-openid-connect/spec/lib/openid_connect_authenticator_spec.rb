@@ -305,10 +305,10 @@ describe OpenIDConnectAuthenticator do
         expect(result.user_field_values).to eq(user_field.id.to_s => "Engineering")
       end
 
-      it "joins array values with commas" do
-        hash[:extra][:raw_info][:department] = %w[Eng Ops]
+      it "keeps each array element as its own value" do
+        hash[:extra][:raw_info][:department] = ["Eng, North", "Ops"]
         result = authenticator.after_authenticate(hash)
-        expect(result.user_field_values).to eq(user_field.id.to_s => "Eng,Ops")
+        expect(result.user_field_values).to eq(user_field.id.to_s => ["Eng, North", "Ops"])
       end
 
       it "skips mappings whose claim is missing entirely" do

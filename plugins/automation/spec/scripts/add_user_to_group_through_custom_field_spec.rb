@@ -171,6 +171,157 @@ describe "AddUserToGroupThroughCustomField" do
     end
   end
 
+  context "when validating stored values against the configured user field" do
+    it "ignores unlisted dropdown values on both triggers and grants valid options" do
+      dropdown_field =
+        Fabricate(:user_field, field_type: "dropdown").tap do |field|
+          field.user_field_options.create!(value: "Engineering")
+        end
+      engineering_group = Fabricate(:group, full_name: "Engineering")
+
+      automation.upsert_field!(
+        "custom_field_name",
+        "custom_field",
+        { value: dropdown_field.id },
+        target: "script",
+      )
+      UserCustomField.create!(
+        user_id: user_1.id,
+        name: "user_field_#{dropdown_field.id}",
+        value: target_group.full_name,
+      )
+      UserCustomField.create!(
+        user_id: user_2.id,
+        name: "user_field_#{dropdown_field.id}",
+        value: "Engineering",
+      )
+
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+      automation.trigger!(
+        "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
+        "user" => user_1,
+      )
+      automation.trigger!(
+        "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
+        "user" => user_2,
+      )
+
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
+      expect(user_2.reload.in_any_groups?([engineering_group.id])).to eq(true)
+    end
+
+    it "grants all allowed multiselect values on both triggers while ignoring unlisted values" do
+      multiselect_field =
+        Fabricate(:user_field, field_type: "multiselect").tap do |field|
+          field.user_field_options.create!(value: "Research, Europe")
+          field.user_field_options.create!(value: "Contractors")
+        end
+      research_group = Fabricate(:group, full_name: "Research, Europe")
+      contractors_group = Fabricate(:group, full_name: "Contractors")
+
+      automation.upsert_field!(
+        "custom_field_name",
+        "custom_field",
+        { value: multiselect_field.id },
+        target: "script",
+      )
+      [user_1, user_2].each do |member|
+        [target_group.full_name, "Research, Europe", "Contractors"].each do |value|
+          UserCustomField.create!(
+            user_id: member.id,
+            name: "user_field_#{multiselect_field.id}",
+            value: value,
+          )
+        end
+      end
+
+      automation.trigger!(
+        "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
+        "user" => user_1,
+      )
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+
+      [user_1, user_2].each do |member|
+        expect(member.reload.in_any_groups?([target_group.id])).to eq(false)
+        expect(member.in_any_groups?([research_group.id])).to eq(true)
+        expect(member.in_any_groups?([contractors_group.id])).to eq(true)
+      end
+    end
+
+    it "does not grant membership when the configured user field has been deleted" do
+      dropdown_field = Fabricate(:user_field, field_type: "dropdown")
+      automation.upsert_field!(
+        "custom_field_name",
+        "custom_field",
+        { value: dropdown_field.id },
+        target: "script",
+      )
+      UserCustomField.create!(
+        user_id: user_1.id,
+        name: "user_field_#{dropdown_field.id}",
+        value: target_group.full_name,
+      )
+      dropdown_field.destroy!
+
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+      automation.trigger!(
+        "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
+        "user" => user_1,
+      )
+
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
+    end
+
+    it "skips ambiguous group full names even when the user already belongs to one" do
+      dropdown_field =
+        Fabricate(:user_field, field_type: "dropdown").tap do |field|
+          field.user_field_options.create!(value: "Shared Name")
+        end
+      group_a = Fabricate(:group, full_name: "Shared Name")
+      group_b = Fabricate(:group, full_name: "Shared Name")
+      group_a.add(user_1)
+
+      automation.upsert_field!(
+        "custom_field_name",
+        "custom_field",
+        { value: dropdown_field.id },
+        target: "script",
+      )
+      UserCustomField.create!(
+        user_id: user_1.id,
+        name: "user_field_#{dropdown_field.id}",
+        value: "Shared Name",
+      )
+
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+      automation.trigger!(
+        "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
+        "user" => user_1,
+      )
+
+      expect(user_1.reload.in_any_groups?([group_b.id])).to eq(false)
+    end
+
+    it "does not grant membership for non-numeric values on a number user field" do
+      number_field = Fabricate(:user_field, field_type: "number")
+      automation.upsert_field!(
+        "custom_field_name",
+        "custom_field",
+        { value: number_field.id },
+        target: "script",
+      )
+      UserCustomField.create!(
+        user_id: user_1.id,
+        name: "user_field_#{number_field.id}",
+        value: target_group.full_name,
+      )
+
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
+    end
+  end
+
   context "with many users and groups" do
     fab!(:bangalore) { Fabricate(:group, full_name: "Bangalore, India") }
     fab!(:dublin) { Fabricate(:group, full_name: "Dublin, Ireland") }
@@ -225,10 +376,12 @@ describe "AddUserToGroupThroughCustomField" do
       )
     end
 
-    it "adds only the user with the matching custom field" do
-      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+    it "ignores nonexistent custom field ids without raising" do
+      expect {
+        automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+      }.not_to raise_error
 
-      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(true)
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
       expect(user_2.reload.in_any_groups?([target_group.id])).to eq(false)
     end
   end
