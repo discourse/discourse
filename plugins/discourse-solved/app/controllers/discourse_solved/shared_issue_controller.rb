@@ -27,11 +27,8 @@ class DiscourseSolved::SharedIssueController < ::ApplicationController
 
   def rate_limit_shared_issue
     return if current_user.staff? || params[:topic_id].blank?
-    RateLimiter.new(
-      nil,
-      "shared-issue-#{current_user.id}-#{params[:topic_id]}",
-      5,
-      1.hour,
-    ).performed!
+
+    topic_id = ActiveModel::Type::Integer.new.cast(params[:topic_id]).to_i
+    RateLimiter.new(nil, "shared-issue-#{current_user.id}-#{topic_id}", 5, 1.hour).performed!
   end
 end
