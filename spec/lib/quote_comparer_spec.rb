@@ -142,6 +142,52 @@ RSpec.describe QuoteComparer do
         )
       expect(from_same_topic).not_to be_missing
       expect(from_same_topic).to be_modified
+
+      plugin_restricted_entry =
+        Fabricate(:post, topic: restricted_topic, user: admin, raw: "private time entry")
+      member_edited_wiki =
+        Fabricate(:post, user: admin, topic: restricted_topic, last_editor_id: member.id)
+      system_rewritten_wiki =
+        Fabricate(
+          :post,
+          user: admin,
+          topic: restricted_topic,
+          last_editor_id: Discourse.system_user.id,
+        )
+      Fabricate(:post_revision, post: system_rewritten_wiki, user: member)
+      rendering_user_wiki =
+        Fabricate(
+          :post,
+          user: admin,
+          topic: restricted_topic,
+          last_editor_id: Discourse.system_user.id,
+        )
+      if rendering_user_wiki.respond_to?(:rendering_user_id=)
+        rendering_user_wiki.rendering_user_id = member.id
+      else
+        Fabricate(:post_revision, post: rendering_user_wiki, user: member)
+      end
+
+      allow(Guardian).to receive(:new).and_wrap_original do |original, *args|
+        guardian = original.call(*args)
+        allow(guardian).to receive(:can_see_post?).and_call_original
+        allow(guardian).to receive(:can_see_post?).with(plugin_restricted_entry).and_return(
+          guardian.is_admin?,
+        )
+        guardian
+      end
+
+      [member_edited_wiki, system_rewritten_wiki, rendering_user_wiki].each do |source_post|
+        comparer =
+          QuoteComparer.new(
+            plugin_restricted_entry.topic_id,
+            plugin_restricted_entry.post_number,
+            "private",
+            quoting_post: source_post,
+          )
+        expect(comparer).to be_missing
+        expect(comparer).not_to be_modified
+      end
     end
 
     it "treats hidden, deleted, trashed topic, shared draft, and whisper posts as missing to broader audiences" do
@@ -192,7 +238,9 @@ RSpec.describe QuoteComparer do
       allow(Guardian).to receive(:new).and_wrap_original do |original, *args|
         guardian = original.call(*args)
         allow(guardian).to receive(:can_see_post?).and_call_original
-        allow(guardian).to receive(:can_see_post?).with(plugin_restricted_post).and_return(false)
+        allow(guardian).to receive(:can_see_post?).with(plugin_restricted_post).and_return(
+          guardian.is_admin?,
+        )
         guardian
       end
 
