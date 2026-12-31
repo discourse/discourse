@@ -2331,8 +2331,12 @@ RSpec.describe CookedPostProcessor do
       it "preserves the onebox without marking it as not found" do
         cpp.post_process_oneboxes
         cpp.post_process_quotes
-        expect(cpp.doc.css("aside.quote .quote-title__text-content a")).to be_present
+        topic_link = cpp.doc.at_css("aside.quote .quote-title__text-content > a")
+        expect(topic_link).to be_present
+        expect(topic_link.text).to eq(target_post.topic.title)
+        expect(topic_link["href"]).to include(target_post.topic.relative_url)
         expect(cpp.doc.css("aside.quote.quote-post-not-found")).to be_blank
+        expect(cpp.doc.css("aside.quote.quote-modified")).to be_blank
       end
     end
 
