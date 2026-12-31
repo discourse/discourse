@@ -38,15 +38,15 @@ describe "Admin House Ad" do
 
         form.field("name").fill_in("Category ad")
         form.field("html").fill_in("<p>Category ad</p>")
-        form.field("categories").select(category.name)
+        form.field("category_ids").select(category.name)
         form.submit
 
         expect(toasts).to have_success(I18n.t("js.saved"))
         page.refresh
-        expect(form.field("categories")).to have_value(category.id.to_s)
+        expect(form.field("category_ids")).to have_value(category.id.to_s)
         expect(house_ads_page).to have_selected_category(category)
 
-        form.field("categories").select(another_category.name)
+        form.field("category_ids").select(another_category.name)
         form.submit
 
         expect(toasts).to have_success(I18n.t("js.saved"))

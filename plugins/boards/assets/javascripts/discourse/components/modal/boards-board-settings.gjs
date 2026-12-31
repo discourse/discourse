@@ -130,7 +130,11 @@ export default class BoardsBoardSettings extends Component {
 
   @action
   onCategoriesChange(field, categories) {
-    const ids = categories?.map((c) => c.id) || [];
+    this.onCategoryIdsChange(field, categories?.map((c) => c.id) || []);
+  }
+
+  @action
+  onCategoryIdsChange(field, ids) {
     field.set(ids);
     this._checkConstraints(ids, null);
   }
@@ -340,27 +344,27 @@ export default class BoardsBoardSettings extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <DAsyncContent
-                      @asyncData={{loadCategories}}
-                      @context={{data.category_ids}}
-                    >
-                      <:content as |categories|>
-                        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-                        {{#if this.siteSettings.enable_new_select_controls}}
-                          <DSelectCategory
-                            @multiple={{true}}
-                            @onChange={{fn this.onCategoriesChange field}}
-                            @texts={{hash ariaLabel=field.title}}
-                            @value={{categories}}
-                          />
-                        {{else}}
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectCategory
+                        @multiple={{true}}
+                        @onChange={{fn this.onCategoryIdsChange field}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      <DAsyncContent
+                        @asyncData={{loadCategories}}
+                        @context={{data.category_ids}}
+                      >
+                        <:content as |categories|>
                           <CategorySelector
                             @categories={{categories}}
                             @onChange={{fn this.onCategoriesChange field}}
                           />
-                        {{/if}}
-                      </:content>
-                    </DAsyncContent>
+                        </:content>
+                      </DAsyncContent>
+                    {{/if}}
                   </field.Control>
                 </form.Field>
               {{/if}}

@@ -362,7 +362,6 @@ export default class RssPollingFeedForm extends Component {
                       class="rss-polling-feed-form__category"
                       @describedBy={{field.describedBy}}
                       @disabled={{field.disabled}}
-                      @emit="ids"
                       @id={{field.id}}
                       @invalid={{if field.error true false}}
                       @onChange={{fn this.categoryChanged field}}

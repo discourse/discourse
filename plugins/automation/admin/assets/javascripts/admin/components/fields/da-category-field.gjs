@@ -19,7 +19,6 @@ export default class CategoryField extends BaseField {
             <DSelectCategory
               @clearMode="button"
               @disabled={{@field.isDisabled}}
-              @emit="ids"
               @onChange={{this.mutValue}}
               @permission="create"
               @texts={{hash ariaLabel=@label}}

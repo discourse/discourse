@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { find, findAll, render, settled } from "@ember/test-helpers";
+import { find, findAll, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ActivityByCategory from "discourse/admin/components/dashboard/engagement/activity-by-category";
@@ -23,7 +23,9 @@ import Site from "discourse/models/site";
 import GroupManageCategories from "discourse/templates/group/manage/categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect, {
+  settledWhileLoading,
+} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   ALL_CATEGORIES_ID,
@@ -293,15 +295,12 @@ module(
     module("notification levels", function () {
       test("a preferences list offers its own held categories but not another list's", async function (assert) {
         const model = {
-          watchedCategories: [Category.findById(1)],
-          trackedCategories: [Category.findById(2)],
-          watchedFirstPostCategories: [],
-          mutedCategories: [],
+          watched_category_ids: [1],
+          tracked_category_ids: [2],
+          watched_first_post_category_ids: [],
+          muted_category_ids: [],
         };
-        const selected = [
-          ...model.watchedCategories,
-          ...model.trackedCategories,
-        ];
+        const selected = [Category.findById(1), Category.findById(2)];
         await render(
           <template>
             <UserPreferencesCategories
@@ -319,6 +318,123 @@ module(
         assert
           .dSelect(picker)
           .hasNoOption(2, "the tracked category is not offered");
+      });
+
+      test("with mute all, a preferences list leaves out the regular list's categories, not the muted list's", async function (assert) {
+        this.siteSettings.mute_all_categories_by_default = true;
+        const model = {
+          watched_category_ids: [1],
+          tracked_category_ids: [],
+          watched_first_post_category_ids: [],
+          regular_category_ids: [2],
+          muted_category_ids: [3],
+        };
+        const selected = [Category.findById(1), Category.findById(2)];
+        await render(
+          <template>
+            <UserPreferencesCategories
+              @model={{model}}
+              @selectedCategories={{selected}}
+              @siteSettings={{this.siteSettings}}
+            />
+          </template>
+        );
+        const picker = dSelect(
+          ".tracking-controls__watched-categories .d-select"
+        );
+        await picker.open();
+        assert
+          .dSelect(picker)
+          .hasNoOption(
+            2,
+            "the regular category, shown on the page, is not offered"
+          );
+        assert
+          .dSelect(picker)
+          .hasOption(
+            3,
+            "the muted category, not shown on the page, is offered"
+          );
+      });
+
+      test("every preferences list on a lazy site holds a chip for each held category while they load", async function (assert) {
+        Site.current().set("lazy_load_categories", true);
+        Site.current().set("categories", [Category.findById(1)]);
+        Site.current().set("loadedCategoryIds", new Set([1]));
+        const lists = [
+          ["watched-categories", "watched_category_ids", ["Watched remote"]],
+          ["tracked-categories", "tracked_category_ids", ["Tracked remote"]],
+          [
+            "watched-first-categories",
+            "watched_first_post_category_ids",
+            ["First post remote"],
+          ],
+          [
+            "muted-categories",
+            "muted_category_ids",
+            ["Muted remote", "Muted again"],
+          ],
+        ];
+        const remote = lists
+          .flatMap(([, , names]) => names)
+          .map((name, index) => ({
+            id: 9970 + index,
+            name,
+            slug: `remote-${index}`,
+          }));
+        const ids = (names) =>
+          names.map((name) => remote.find((c) => c.name === name).id);
+        let answer;
+        const answered = new Promise((done) => (answer = done));
+        pretender.get("/categories/find", async (request) => {
+          await answered;
+          const asked = [request.queryParams.ids].flat().map(Number);
+          return response({
+            categories: remote.filter((category) =>
+              asked.includes(category.id)
+            ),
+          });
+        });
+        const user = this.owner.lookup("service:store").createRecord("user", {
+          regular_category_ids: [],
+          ...Object.fromEntries(
+            lists.map(([, key, names]) => [key, ids(names)])
+          ),
+        });
+        const selected = [];
+
+        const rendering = render(
+          <template>
+            <UserPreferencesCategories
+              @model={{user}}
+              @selectedCategories={{selected}}
+              @siteSettings={{this.siteSettings}}
+            />
+          </template>
+        );
+        try {
+          await waitFor(".tracking-controls__muted-categories .d-select");
+          await settledWhileLoading();
+          for (const [list, , names] of lists) {
+            assert
+              // eslint-disable-next-line no-restricted-syntax -- counts loading chips, which the helpers leave out
+              .dom(`.tracking-controls__${list} .d-select__chip`)
+              .exists(
+                { count: names.length },
+                `${list} has a chip for each held category before they arrive`
+              );
+          }
+        } finally {
+          answer();
+          await rendering;
+        }
+
+        for (const [list, key, names] of lists) {
+          assert
+            .dSelect(`.tracking-controls__${list} .d-select`)
+            .hasChipNames(names, `then each ${list} chip names its category`);
+          assert.deepEqual(user[key], ids(names), `${key} is unchanged`);
+        }
       });
 
       test("picking a searched category on a lazy site fetches nothing again", async function (assert) {
@@ -375,8 +491,8 @@ module(
 
       test("a group list offers its own held categories but not another list's", async function (assert) {
         const model = {
-          watchingCategories: [Category.findById(1)],
-          trackingCategories: [Category.findById(2)],
+          watching_category_ids: [1],
+          tracking_category_ids: [2],
         };
         const controller = {
           model,
@@ -394,6 +510,209 @@ module(
         assert
           .dSelect(picker)
           .hasNoOption(2, "the tracking category is not offered");
+      });
+    });
+
+    module("group notification levels", function () {
+      test("every group list on a lazy site holds a chip for each held category while they load, and saves them", async function (assert) {
+        Site.current().set("lazy_load_categories", true);
+        Site.current().set("categories", [Category.findById(1)]);
+        Site.current().set("loadedCategoryIds", new Set([1]));
+        const lists = [
+          ["watching", "Watching remote"],
+          ["tracking", "Tracking remote"],
+          ["watching-first-post", "First post remote"],
+          ["regular", "Regular remote"],
+          ["muted", "Muted remote"],
+        ];
+        const remote = lists.map(([, name], index) => ({
+          id: 9990 + index,
+          name,
+          slug: `group-remote-${index}`,
+        }));
+        const key = (list) => `${list.replaceAll("-", "_")}_category_ids`;
+        let answer;
+        const answered = new Promise((done) => (answer = done));
+        pretender.get("/categories/find", async (request) => {
+          await answered;
+          const asked = [request.queryParams.ids].flat().map(Number);
+          return response({
+            categories: remote.filter((category) =>
+              asked.includes(category.id)
+            ),
+          });
+        });
+        const group = this.owner.lookup("service:store").createRecord("group", {
+          id: 42,
+          name: "remote-defaults",
+          ...Object.fromEntries(
+            lists.map(([list], index) => [key(list), [remote[index].id]])
+          ),
+        });
+        const controller = {
+          model: group,
+          selectedCategories: [],
+          siteSettings: this.siteSettings,
+        };
+        const field = (list) =>
+          `.control-group:has(#group-${list}-categories-label) .d-select`;
+
+        const rendering = render(
+          <template>
+            <GroupManageCategories @controller={{controller}} />
+          </template>
+        );
+        try {
+          await waitFor(field("muted"));
+          await settledWhileLoading();
+          for (const [list] of lists) {
+            assert
+              // eslint-disable-next-line no-restricted-syntax -- counts loading chips, which the helpers leave out
+              .dom(`${field(list)} .d-select__chip`)
+              .exists(
+                { count: 1 },
+                `${list} has its chip before the category arrives`
+              );
+          }
+        } finally {
+          answer();
+          await rendering;
+        }
+
+        lists.forEach(([list, name], index) => {
+          assert
+            .dSelect(field(list))
+            .hasChipNames([name], `then the ${list} chip names its category`);
+          assert.deepEqual(
+            group.asJSON()[key(list)],
+            [remote[index].id],
+            `${list} saves its held category`
+          );
+        });
+
+        await dSelect(field("tracking")).select(1);
+        assert.deepEqual(
+          group.asJSON().tracking_category_ids,
+          [remote[1].id, 1],
+          "a pick saves with the held category"
+        );
+      });
+    });
+
+    module("lazy sites keep held categories", function (nestedHooks) {
+      const REMOTE = { id: 9990, name: "Remote held", slug: "remote-held" };
+
+      nestedHooks.beforeEach(function () {
+        this.loaded = Category.findById(1);
+        Site.current().set("lazy_load_categories", true);
+        Site.current().set("categories", [this.loaded]);
+        Site.current().set("loadedCategoryIds", new Set([1]));
+        pretender.get("/categories/find", (request) => {
+          // Like the endpoint, it answers every category it was asked for.
+          const asked = [request.queryParams.ids].flat().map(Number);
+          return response({
+            categories: [this.loaded, REMOTE]
+              .filter((category) => asked.includes(category.id))
+              .map(({ id, name, slug }) => ({ id, name, slug })),
+          });
+        });
+        this.reportRequests = [];
+        for (const report of [
+          "posters_by_member_type",
+          "activity_by_category",
+        ]) {
+          pretender.get(`/admin/reports/${report}.json`, (request) => {
+            this.reportRequests.push(request.queryParams);
+            return response({ report: { data: [], total: 0 } });
+          });
+        }
+        pretender.put(
+          "/admin/dashboard/sections/engagement/settings/:name",
+          () => response({})
+        );
+      });
+
+      test("a report's category list filter keeps a held category the site hasn't loaded", async function (assert) {
+        const filter = { id: "category", default: [1, REMOTE.id] };
+        const applied = [];
+        const applyFilter = (id, value) => applied.push([id, value]);
+        await render(
+          <template>
+            <ReportFilterCategoryList
+              @applyFilter={{applyFilter}}
+              @filter={{filter}}
+            />
+          </template>
+        );
+
+        assert
+          .dSelect()
+          .hasChipNames([this.loaded.name, REMOTE.name], "both are held");
+
+        await dSelect().removeByName(this.loaded.name);
+        await dSelect().open();
+        await dSelect().close();
+
+        assert.deepEqual(applied, [["category", [REMOTE.id]]]);
+      });
+
+      test("the dashboard's who's posting filter keeps a held category the site hasn't loaded", async function (assert) {
+        const posters = {
+          total: 0,
+          groups: [],
+          rows: [],
+          category_ids: [1, REMOTE.id],
+        };
+        const start = new Date("2026-04-01");
+        const end = new Date("2026-04-30");
+        await render(
+          <template>
+            <WhosPosting
+              @endDate={{end}}
+              @posters={{posters}}
+              @startDate={{start}}
+            />
+          </template>
+        );
+
+        assert
+          .dSelect()
+          .hasChipNames([this.loaded.name, REMOTE.name], "both are held");
+
+        await dSelect().removeByName(this.loaded.name);
+        await dSelect().open();
+        await dSelect().close();
+
+        assert.strictEqual(
+          this.reportRequests.at(-1)?.["filters[category_ids]"],
+          String(REMOTE.id)
+        );
+      });
+
+      test("the dashboard's activity by category filter keeps a held category the site hasn't loaded", async function (assert) {
+        const activity = { total: 0, rows: [], category_ids: [1, REMOTE.id] };
+        const start = new Date("2026-04-01");
+        const end = new Date("2026-04-30");
+        await render(
+          <template>
+            <ActivityByCategory
+              @activity={{activity}}
+              @endDate={{end}}
+              @startDate={{start}}
+            />
+          </template>
+        );
+
+        assert
+          .dSelect()
+          .hasChipNames([this.loaded.name, REMOTE.name], "both are held");
+
+        await dSelect().removeByName(this.loaded.name);
+
+        assert.strictEqual(
+          this.reportRequests.at(-1)?.["filters[category_ids]"],
+          String(REMOTE.id)
+        );
       });
     });
 

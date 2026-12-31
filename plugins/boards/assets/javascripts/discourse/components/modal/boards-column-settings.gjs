@@ -349,7 +349,6 @@ export default class BoardsColumnSettings extends Component {
                       {{#if this.siteSettings.enable_new_select_controls}}
                         <DSelectCategory
                           @clearMode="button"
-                          @emit="ids"
                           @onChange={{fn this.onCategoryChange field}}
                           @permission="create"
                           @texts={{hash ariaLabel=field.title}}

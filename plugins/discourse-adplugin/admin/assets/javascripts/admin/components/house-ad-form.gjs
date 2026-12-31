@@ -5,6 +5,7 @@ import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
+import Category from "discourse/models/category";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
@@ -47,10 +48,35 @@ export default class HouseAdForm extends Component {
       html: model.html,
       visible_to_logged_in_users: model.visible_to_logged_in_users,
       visible_to_anons: model.visible_to_anons,
-      categories: model.categories || [],
+      category_ids: (model.categories || []).map((category) => category.id),
       group_ids: model.groups || [],
       routes: model.routes || [],
     };
+  }
+
+  /**
+   * The held categories the site has loaded, for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @param {number[]} ids - The held category ids.
+   * @returns {Category[]} The categories found for them.
+   */
+  legacyCategories(ids) {
+    return Category.findByIds(ids);
+  }
+
+  /**
+   * Stores the legacy selector's categories as ids.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @param {Function} set - The field's setter.
+   * @param {Category[]} categories - The picked categories.
+   */
+  @action
+  setLegacyCategories(set, categories) {
+    set(categories.map((category) => category.id));
   }
 
   previewDisabled(data) {
@@ -65,7 +91,7 @@ export default class HouseAdForm extends Component {
       html: data.html,
       visible_to_logged_in_users: data.visible_to_logged_in_users,
       visible_to_anons: data.visible_to_anons,
-      category_ids: data.categories ? data.categories.map((c) => c.id) : [],
+      category_ids: data.category_ids || [],
       group_ids: data.group_ids || [],
       routes: data.routes || [],
     };
@@ -86,7 +112,8 @@ export default class HouseAdForm extends Component {
         duration: "short",
       });
 
-      const categories = data.categories ? [...data.categories] : [];
+      // The show route reads only the ids of the ad's categories.
+      const categories = (data.category_ids || []).map((id) => ({ id }));
       const groups = data.group_ids ? [...data.group_ids] : [];
       const routes = data.routes ? [...data.routes] : [];
 
@@ -214,7 +241,7 @@ export default class HouseAdForm extends Component {
       <form.Field
         @description={{this.categoryDescription}}
         @format="large"
-        @name="categories"
+        @name="category_ids"
         @title={{i18n "admin.adplugin.house_ads.categories"}}
         @type="custom"
         as |field|
@@ -234,8 +261,8 @@ export default class HouseAdForm extends Component {
             />
           {{else}}
             <CategorySelector
-              @categories={{field.value}}
-              @onChange={{field.set}}
+              @categories={{this.legacyCategories field.value}}
+              @onChange={{fn this.setLegacyCategories field.set}}
             />
           {{/if}}
         </field.Control>

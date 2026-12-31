@@ -1028,6 +1028,33 @@ module(
       );
     });
 
+    test("input fields of type categories with the new controls save ids", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "something",
+          identifier: "id",
+          properties: { categories_field: { type: "categories" } },
+        },
+        metadata: { categories: { 6: { id: 6, name: "some category" } } },
+        value: [{ categories_field: [6] }],
+      });
+
+      await renderEditor(setting);
+
+      const categories = dSelect(
+        `${inputFields.fields.categories_field.selector} .d-select`
+      );
+      assert.dSelect(categories).hasChips([6], "the saved category is held");
+
+      await categories.select(1);
+      await categories.close();
+
+      assert.deepEqual(await captureSavedValue(this.owner), [
+        { categories_field: [6, 1] },
+      ]);
+    });
+
     test("input field of type categories with schema's identifier set to categories field", async function (assert) {
       const setting = objectsSetting({
         objects_schema: {

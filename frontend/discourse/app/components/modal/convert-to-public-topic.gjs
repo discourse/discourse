@@ -50,7 +50,6 @@ export default class ConvertToPublicTopic extends Component {
         {{#if this.siteSettings.enable_new_select_controls}}
           <DSelectCategory
             @ariaLabelledBy="make-public-category-label"
-            @emit="ids"
             @onChange={{fn (mut this.publicCategoryId)}}
             @permission="create"
             @value={{this.publicCategoryId}}

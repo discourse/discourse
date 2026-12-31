@@ -191,8 +191,7 @@ export default class WebHook extends RestModel {
     group_ids: (number | null)[];
   } {
     const types = this.web_hook_event_types;
-    // Saving assumes selected category IDs resolve through extras, as in the original model.
-    const categoryIds = this.categories.map((c) => c!.id);
+    const categoryIds = this.category_ids ?? [];
     const tags = this.tags;
 
     // Hack as {{group-selector}} accepts a comma-separated string as data source, but

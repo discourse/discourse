@@ -19,7 +19,6 @@ export default class CategoryChooserExample extends Component {
     {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
     {{#if this.siteSettings.enable_new_select_controls}}
       <DSelectCategory
-        @emit="ids"
         @onChange={{this.onChange}}
         @permission="create"
         @value={{this.value}}

@@ -273,7 +273,6 @@ export default class EditTopicTimerForm extends Component {
           {{#if this.siteSettings.enable_new_select_controls}}
             <DSelectCategory
               @ariaLabelledBy="topic-timer-category-label"
-              @emit="ids"
               @exclude={{if
                 this.excludeCategoryId
                 (array this.excludeCategoryId)

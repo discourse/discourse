@@ -561,7 +561,6 @@ export default class SearchAdvancedOptions extends Component {
                     @ariaLabelledBy="search-in-category-label"
                     @clearMode="button"
                     @descriptions={{false}}
-                    @emit="ids"
                     @id="search-in-category"
                     @onChange={{this.onChangeSearchTermForCategory}}
                     @permission="see"

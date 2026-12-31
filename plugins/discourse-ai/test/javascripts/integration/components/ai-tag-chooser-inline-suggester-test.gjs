@@ -114,7 +114,6 @@ module("Integration | Component | AI category suggester", function (hooks) {
     await render(
       <template>
         <DSelectCategory
-          @emit="ids"
           @identifier="composer-category"
           @instanceContext={{hash composer=composer}}
           @permission="create"
@@ -158,7 +157,6 @@ module("Integration | Component | AI category suggester", function (hooks) {
     await render(
       <template>
         <DSelectCategory
-          @emit="ids"
           @identifier="composer-category"
           @instanceContext={{hash composer=composer}}
           @onChange={{onChange}}

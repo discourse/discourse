@@ -31,7 +31,6 @@ export default class SearchAdvancedCategoryChooserPair extends Component {
         <DSelectCategory
           @clearMode="button"
           @descriptions={{false}}
-          @emit="ids"
           @onChange={{this.current.update}}
           @permission="see"
           @texts={{hash placeholder=(i18n "category.all")}}

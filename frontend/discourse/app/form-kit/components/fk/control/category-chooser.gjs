@@ -52,7 +52,6 @@ export default class FKControlCategoryChooser extends FKBaseControl {
         @clearMode="button"
         @describedBy={{@field.describedBy}}
         @disabled={{@field.disabled}}
-        @emit="ids"
         @exclude={{@exclude}}
         @id={{@field.id}}
         @invalid={{if @field.error true false}}

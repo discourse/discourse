@@ -54,20 +54,10 @@ interface DSelectCategorySignature {
     | "noneOption"
     | MultiSelectRecipeArg
   > & {
-    /** Held ids, numeric strings or category records. */
-    value?: CategoryValue | readonly CategoryValue[] | null;
-    /** Receives site records by default, or stored ids with `@emit="ids"`. */
-    onChange?: (
-      value:
-        | Category[]
-        | Category
-        | (number | string)[]
-        | number
-        | string
-        | null
-    ) => void;
-    /** Output representation; unresolved ids are kept only in ids mode. */
-    emit?: "objects" | "ids";
+    /** Held category ids or numeric strings. */
+    value?: number | string | readonly (number | string)[] | null;
+    /** Receives the held ids, including ones no category was found for. */
+    onChange?: (value: (number | string)[] | number | string | null) => void;
     /** Select several categories. */
     multiple?: boolean;
     /** Requires visibility by default, or permission to create topics. */
@@ -134,8 +124,8 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
   @cached
   get selectedIds() {
     const ids = makeArray(
-      this.args.value as CategoryValue | CategoryValue[] | null | undefined
-    ).map((entry) => (typeof entry === "object" ? entry.id : Number(entry)));
+      this.args.value as number | string | (number | string)[] | null
+    ).map(Number);
     return this.args.multiple ? ids : (ids[0] ?? null);
   }
 
@@ -205,12 +195,13 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
     );
   }
 
+  /** Answers without a promise when the site has loaded every held category. */
   @action
-  async resolveValues(values: unknown[]) {
-    const records = await Category.asyncFindByIds(
-      values as (number | string)[]
+  resolveValues(values: unknown[]) {
+    return continueWith(
+      Category.findByIdsOrLoad(values as (number | string)[]),
+      (categories) => categories.map((category) => categoryRecord(category))
     );
-    return records.map((category) => categoryRecord(category));
   }
 
   /**
@@ -305,8 +296,7 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
     ) {
       return;
     }
-    const result = this.args.emit === "ids" ? ids : Category.findByIds(ids);
-    this.args.onChange?.(this.args.multiple ? result : (result[0] ?? null));
+    this.args.onChange?.(this.args.multiple ? ids : (ids[0] ?? null));
   }
 
   #categoryAllowed() {

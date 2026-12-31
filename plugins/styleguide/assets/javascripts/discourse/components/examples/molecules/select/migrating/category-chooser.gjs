@@ -25,7 +25,6 @@ export default class CategoryChooserPair extends Component {
       </:legacy>
       <:current>
         <DSelectCategory
-          @emit="ids"
           @onChange={{this.current.update}}
           @permission="create"
           @value={{this.current.value}}

@@ -148,7 +148,6 @@ export default class ChatToTopicSelector extends Component {
             <DSelectCategory
               class="small"
               @ariaLabelledBy="new-topic-category-selector-label"
-              @emit="ids"
               @id="new-topic-category-selector"
               @onChange={{fn (mut this.categoryId)}}
               @permission="create"

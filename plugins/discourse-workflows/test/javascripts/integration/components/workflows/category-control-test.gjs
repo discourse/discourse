@@ -115,6 +115,29 @@ module(
       );
     });
 
+    test("with the new select controls, a multiple control holds the stored ids, skipping non-numeric ones, and stores picks as ids", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const [first, second] = regularCategories();
+      this.field = tracked(["=$json.category_ids", first.id]);
+      this.schema = { type: "array", ui: { multiple: true } };
+
+      await render(
+        <template>
+          <CategoryControl
+            @field={{this.field}}
+            @schema={{this.schema}}
+            @supportsExpression={{false}}
+          />
+        </template>
+      );
+
+      assert.dSelect().hasChips([first.id], "the stored category is held");
+
+      await dSelect().select(second.id);
+
+      assert.deepEqual(this.field.value, [first.id, second.id]);
+    });
+
     test("with the new select controls, the picker takes the field's id, description, error and disabled state", async function (assert) {
       this.siteSettings.enable_new_select_controls = true;
       const field = {

@@ -16,7 +16,7 @@ export function categoryDescription(category: Category): string | undefined {
   return text.length > 200 ? `${text.slice(0, 200)}…` : text;
 }
 
-/** Builds a select record while keeping the site's model as the emitted value. */
+/** Builds a select record that keeps the site's category for its badge. */
 export function categoryRecord(category: Category): CategoryRecord {
   // Records come from the site or a search, so the category is saved and has both.
   return { id: category.id!, name: category.name!, category };

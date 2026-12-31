@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import { applyValueTransformer } from "discourse/lib/transformer";
+import { trackingCategoryFields } from "discourse/models/user";
 import { i18n } from "discourse-i18n";
 
 export default class extends Controller {
@@ -108,23 +109,29 @@ export default class extends Controller {
       .filter((t) => t);
   }
 
+  // Counts ids, so the setting shows before the held categories load.
   @computed(
-    "model.watchedCategories",
-    "model.mutedCategories",
+    "model.watched_category_ids.[]",
+    "model.muted_category_ids.[]",
     "model.watched_tags.[]",
     "model.muted_tags.[]"
   )
   get showMutePrecedenceSetting() {
     const show =
-      (this.model.watchedCategories?.length > 0 &&
+      (this.model.watched_category_ids?.length > 0 &&
         this.model.muted_tags?.length > 0) ||
       (this.model.watched_tags?.length > 0 &&
-        this.model.mutedCategories?.length > 0);
+        this.model.muted_category_ids?.length > 0);
 
     return show;
   }
 
-  /** @returns {import("discourse/models/category").default[]} */
+  /**
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy category selectors, which
+   * read it as their blocked categories. The new controls use `trackingCategoryFields`.
+   *
+   * @returns {import("discourse/models/category").default[]}
+   */
   @computed(
     "model.watchedCategories",
     "model.watchedFirstPostCategories",
@@ -165,12 +172,9 @@ export default class extends Controller {
       "new_topic_duration_minutes",
       "auto_track_topics_after_msecs",
       "notification_level_when_replying",
-      this.siteSettings.mute_all_categories_by_default
-        ? "regular_category_ids"
-        : "muted_category_ids",
-      "watched_category_ids",
-      "tracked_category_ids",
-      "watched_first_post_category_ids",
+      ...trackingCategoryFields(
+        this.siteSettings.mute_all_categories_by_default
+      ),
       "watched_precedence_over_muted",
     ];
 

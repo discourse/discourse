@@ -60,9 +60,12 @@ export default class AdminEditLeaderboard extends Component {
     super(...arguments);
 
     this.pendingScorableCategoriesRequest = Promise.resolve();
-    this.syncSelectedScorableCategories(
-      this.args.leaderboard.scorableCategoryIds
-    );
+    // TODO (select-kit-replacement-cleanup): Only the legacy selector needs the loaded categories.
+    if (!this.siteSettings.enable_new_select_controls) {
+      this.syncSelectedScorableCategories(
+        this.args.leaderboard.scorableCategoryIds
+      );
+    }
   }
 
   get siteGroups() {
@@ -398,31 +401,31 @@ export default class AdminEditLeaderboard extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <div
-                      {{didUpdate
-                        (fn this.syncSelectedScorableCategories field.value)
-                        field.value
-                      }}
-                    >
-                      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-                      {{#if this.siteSettings.enable_new_select_controls}}
-                        <DSelectCategory
-                          @describedBy={{field.describedBy}}
-                          @disabled={{field.disabled}}
-                          @id={{field.id}}
-                          @invalid={{if field.error true false}}
-                          @multiple={{true}}
-                          @onChange={{fn this.onCategoryChange field.set}}
-                          @texts={{hash ariaLabel=field.title}}
-                          @value={{this.selectedScorableCategories}}
-                        />
-                      {{else}}
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelectCategory
+                        @describedBy={{field.describedBy}}
+                        @disabled={{field.disabled}}
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @multiple={{true}}
+                        @onChange={{field.set}}
+                        @texts={{hash ariaLabel=field.title}}
+                        @value={{field.value}}
+                      />
+                    {{else}}
+                      <div
+                        {{didUpdate
+                          (fn this.syncSelectedScorableCategories field.value)
+                          field.value
+                        }}
+                      >
                         <CategorySelector
                           @categories={{this.selectedScorableCategories}}
                           @onChange={{fn this.onCategoryChange field.set}}
                         />
-                      {{/if}}
-                    </div>
+                      </div>
+                    {{/if}}
                   </field.Control>
                 </form.Field>
               </form.Section>

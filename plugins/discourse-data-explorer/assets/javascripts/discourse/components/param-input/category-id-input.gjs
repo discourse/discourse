@@ -24,7 +24,6 @@ export default class CategoryIdInput extends Component {
           @clearMode="button"
           @describedBy={{@field.describedBy}}
           @disabled={{@field.disabled}}
-          @emit="ids"
           @invalid={{if @field.error true false}}
           @onChange={{@field.set}}
           @permission="create"

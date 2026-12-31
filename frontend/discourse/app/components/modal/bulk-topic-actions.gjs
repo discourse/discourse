@@ -539,7 +539,6 @@ export default class BulkTopicActions extends Component {
                       @model.description
                       "bulk-topic-actions-description"
                     }}
-                    @emit="ids"
                     @onChange={{this.onCategoryChange}}
                     @permission="create"
                     @value={{this.categoryId}}

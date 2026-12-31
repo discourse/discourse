@@ -2,9 +2,12 @@ import { tracked } from "@glimmer/tracking";
 import { click, find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import Category from "discourse/models/category";
+import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import SupportSection from "discourse/plugins/discourse-solved/admin/components/dashboard/support";
 
 function buildData(overrides = {}) {
@@ -330,6 +333,56 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       selectKit(".multiple-categories-selector").header().value(),
       "1,2"
     );
+  });
+
+  test("with the new select controls, a held category the site hasn't loaded stays in the filter", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const loaded = Category.findById(1);
+    const remote = { id: 9990, name: "Remote held", slug: "remote-held" };
+    Site.current().set("lazy_load_categories", true);
+    Site.current().set("categories", [loaded]);
+    Site.current().set("loadedCategoryIds", new Set([1]));
+    pretender.get("/categories/find", (request) => {
+      // Like the endpoint, it answers every category it was asked for.
+      const asked = [request.queryParams.ids].flat().map(Number);
+      return response({
+        categories: [loaded, remote]
+          .filter((category) => asked.includes(category.id))
+          .map(({ id, name, slug }) => ({ id, name, slug })),
+      });
+    });
+    const requests = [];
+    pretender.get(
+      "/admin/plugins/solved/dashboard-support.json",
+      ({ queryParams }) => {
+        requests.push(queryParams);
+        return response(buildData());
+      }
+    );
+    const data = buildData({
+      category_options: [{ id: 1 }, { id: remote.id }],
+      category_ids: [1, remote.id],
+    });
+
+    await render(
+      <template>
+        <SupportSection
+          @data={{data}}
+          @endDate={{endDate}}
+          @startDate={{startDate}}
+        />
+      </template>
+    );
+
+    assert
+      .dSelect(".db-support__filter .d-select")
+      .hasChipNames([loaded.name, remote.name], "both are held");
+
+    await dSelect(".db-support__filter .d-select").removeByName(loaded.name);
+    await dSelect(".db-support__filter .d-select").open();
+    await dSelect(".db-support__filter .d-select").close();
+
+    assert.strictEqual(requests.at(-1)?.category_ids, String(remote.id));
   });
 
   test("links Topic outcomes rows to the filtered topic list, scoped to the date range and without a category restriction when solved is allowed on all topics", async function (assert) {

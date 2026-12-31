@@ -75,7 +75,6 @@ export default class SharedDraftControls extends Component {
           {{#if this.siteSettings.enable_new_select_controls}}
             <DSelectCategory
               @ariaLabelledBy="shared-draft-destination-category-label"
-              @emit="ids"
               @onChange={{this.updateDestinationCategory}}
               @permission="create"
               @value={{@topic.destination_category_id}}

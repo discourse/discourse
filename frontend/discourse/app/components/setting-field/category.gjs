@@ -25,7 +25,6 @@ export default class SettingFieldCategory extends Component {
         <DSelectCategory
           @clearMode="button"
           @disabled={{@field.disabled}}
-          @emit="ids"
           @onChange={{this.onChange}}
           @permission="create"
           @texts={{hash

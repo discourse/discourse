@@ -8,7 +8,7 @@ import { trustHTML } from "@ember/template";
 import moment from "moment";
 import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
 import DashboardFilterRequest, {
-  sameCategories,
+  sameCategoryIds,
 } from "discourse/admin/lib/dashboard-filter-request";
 import { ajax } from "discourse/lib/ajax";
 import { number } from "discourse/lib/formatter";
@@ -41,7 +41,7 @@ export default class ActivityByCategory extends Component {
   @service siteSettings;
   @service toasts;
 
-  @tracked selectedCategories = [];
+  @tracked selectedCategoryIds = [];
 
   @tracked sortBy = "share";
   @tracked sortDir = "desc";
@@ -55,9 +55,18 @@ export default class ActivityByCategory extends Component {
       this.args.activity?.category_ids ??
       (this.args.activity?.rows ?? []).map((row) => row.category_id);
 
-    this.selectedCategories = ids
-      .map((id) => Category.findById(id))
-      .filter(Boolean);
+    this.selectedCategoryIds = ids;
+  }
+
+  /**
+   * The held categories the site has loaded, for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @returns {Category[]}
+   */
+  get selectedCategories() {
+    return Category.findByIds(this.selectedCategoryIds);
   }
 
   /** @returns {CategoryActivityRow[]} */
@@ -105,7 +114,12 @@ export default class ActivityByCategory extends Component {
 
   @action
   onCategoriesChange(categories) {
-    this.selectedCategories = categories;
+    this.onCategoryIdsChange(categories.map((c) => c.id));
+  }
+
+  @action
+  onCategoryIdsChange(ids) {
+    this.selectedCategoryIds = ids;
     this.refetch();
     this.#persistSelection();
   }
@@ -113,7 +127,10 @@ export default class ActivityByCategory extends Component {
   @action
   onPeriodChange() {
     if (
-      sameCategories(this.selectedCategories, this.args.activity?.category_ids)
+      sameCategoryIds(
+        this.selectedCategoryIds,
+        this.args.activity?.category_ids
+      )
     ) {
       this.filterRequest.reset();
     } else {
@@ -137,7 +154,7 @@ export default class ActivityByCategory extends Component {
       start_date: this.args.startDate?.toISOString().slice(0, 10),
       end_date: this.args.endDate?.toISOString().slice(0, 10),
     };
-    const ids = this.selectedCategories.map((c) => c.id);
+    const ids = this.selectedCategoryIds;
     if (ids.length > 0) {
       data.filters = { category_ids: ids.join(",") };
     }
@@ -183,7 +200,7 @@ export default class ActivityByCategory extends Component {
         type: "PUT",
         contentType: "application/json",
         data: JSON.stringify({
-          category_ids: this.selectedCategories.map((c) => c.id),
+          category_ids: this.selectedCategoryIds,
         }),
       }
     ).catch(() => {
@@ -220,9 +237,9 @@ export default class ActivityByCategory extends Component {
             @maximum={{MAX_CATEGORIES}}
             @maxVisibleChips={{2}}
             @multiple={{true}}
-            @onChange={{this.onCategoriesChange}}
+            @onChange={{this.onCategoryIdsChange}}
             @showAncestors={{true}}
-            @value={{this.selectedCategories}}
+            @value={{this.selectedCategoryIds}}
           />
         {{else}}
           <MultipleCategoriesSelector

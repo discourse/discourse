@@ -10,23 +10,32 @@ import { i18n } from "discourse-i18n";
 export default class CategoryList extends FilterComponent {
   @service siteSettings;
 
-  @tracked selectedCategories;
+  @tracked selectedCategoryIds = this.args.filter?.default || [];
 
-  constructor() {
-    super(...arguments);
-    this.selectedCategories = (this.args.filter?.default || [])
-      .map((id) => Category.findById(id))
-      .filter(Boolean);
+  /**
+   * The held categories the site has loaded, for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @returns {Category[]}
+   */
+  get selectedCategories() {
+    return Category.findByIds(this.selectedCategoryIds);
   }
 
   @action
   onChange(categories) {
-    this.selectedCategories = categories;
+    this.selectedCategoryIds = categories.map((category) => category.id);
+  }
+
+  @action
+  onCategoryIdsChange(ids) {
+    this.selectedCategoryIds = ids;
   }
 
   @action
   onClose() {
-    const ids = this.selectedCategories.map((category) => category.id);
+    const ids = this.selectedCategoryIds;
     const current = this.args.filter.default || [];
 
     // apply (and re-run the report) only once the picker closes, and only when
@@ -48,10 +57,10 @@ export default class CategoryList extends FilterComponent {
         <DSelectCategory
           @disabled={{@filter.disabled}}
           @multiple={{true}}
-          @onChange={{this.onChange}}
+          @onChange={{this.onCategoryIdsChange}}
           @onClose={{this.onClose}}
           @texts={{hash placeholder=(i18n "category.all")}}
-          @value={{this.selectedCategories}}
+          @value={{this.selectedCategoryIds}}
         />
       {{else}}
         <MultipleCategoriesSelector

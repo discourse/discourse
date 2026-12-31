@@ -83,7 +83,6 @@ export default class LargeCategoryListExample extends Component {
   <template>
     {{#if this.loaded}}
       <DSelectCategory
-        @emit="ids"
         @identifier="sg-large-category-list"
         @multiple={{true}}
         @onChange={{this.onChange}}
