@@ -4,7 +4,7 @@ import {
 } from "pretty-text/inline-oneboxer";
 import { load } from "pretty-text/oneboxer";
 import { Fragment, Slice } from "prosemirror-model";
-import { PluginKey } from "prosemirror-state";
+import { PluginKey, Selection } from "prosemirror-state";
 import { ajax } from "discourse/lib/ajax";
 import escapeRegExp from "discourse/lib/escape-regexp";
 import {
@@ -172,15 +172,9 @@ const extension = {
       draggable: true,
       parseDOM: [
         {
-          tag: "div.onebox-wrapper",
-          getAttrs(dom) {
-            return { url: dom.dataset.oneboxSrc, html: dom.innerHTML };
-          },
-        },
-        {
-          tag: "aside.onebox",
-          getAttrs(dom) {
-            return { url: dom.dataset.oneboxSrc, html: dom.outerHTML };
+          tag: "div.onebox-wrapper, aside.onebox",
+          getAttrs({ dataset: { oneboxSrc: url } }) {
+            return url && !/\s/.test(url) ? { url, html: null } : false;
           },
         },
       ],
@@ -361,6 +355,31 @@ const extension = {
         set.find(undefined, undefined, (spec) => !spec.forceRetry)
       );
     }
+
+    const isPastedOnebox = (node) =>
+      node?.type.name === "onebox" && !node.attrs.html;
+
+    const pastedOneboxPlugin = new Plugin({
+      appendTransaction(transactions, _prevState, state) {
+        if (!transactions.some((tr) => tr.docChanged)) {
+          return;
+        }
+
+        const tr = state.tr;
+        state.doc.descendants((node, pos) => {
+          if (isPastedOnebox(node)) {
+            oneboxToLink(state, tr, node, pos, node.marks);
+          }
+        });
+
+        if (isPastedOnebox(state.selection.node)) {
+          const end = tr.doc.resolve(tr.mapping.map(state.selection.to));
+          tr.setSelection(Selection.near(end, -1));
+        }
+
+        return tr.docChanged ? tr : null;
+      },
+    });
 
     const plugin = new Plugin({
       key: oneboxPluginKey,
@@ -799,7 +818,7 @@ const extension = {
       });
     }
 
-    return plugin;
+    return [pastedOneboxPlugin, plugin];
   },
 };
 

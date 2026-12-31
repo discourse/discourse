@@ -8,14 +8,14 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DockedComposer from "discourse/components/docked-composer";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import bodyClass from "discourse/helpers/body-class";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { buildQuote } from "discourse/lib/quote";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { agentForUser } from "../lib/ai-bot-helper.js";
 import AiBotKeyboardScroll from "../lib/ai-bot-keyboard-scroll.js";
@@ -38,7 +38,6 @@ export default class AiBotDockedComposer extends Component {
   @service aiBotStreamingState;
   @service appEvents;
   @service capabilities;
-  @service currentUser;
   @service siteSettings;
   @service store;
 
@@ -217,12 +216,7 @@ export default class AiBotDockedComposer extends Component {
   }
 
   get isExternalBotPm() {
-    return (
-      this.topic?.is_bot_pm &&
-      this.currentUser.ai_enabled_agents?.some(
-        (agent) => agent.id === this.topic.ai_agent_id && agent.external_bot
-      )
-    );
+    return this.topic?.is_external_bot_pm === true;
   }
 
   get topicId() {
@@ -451,8 +445,8 @@ export default class AiBotDockedComposer extends Component {
     this.#keyboardScroll = new AiBotKeyboardScroll(element, this.#checkScroll);
     window.addEventListener("scroll", this.#onWindowScroll, { passive: true });
     this.#resizeObserver = new ResizeObserver(() => {
-      this.#checkScroll();
       this.#keyboardScroll.fit();
+      this.#checkScroll();
     });
     this.#resizeObserver.observe(document.body);
     this.#resizeObserver.observe(element);
@@ -634,6 +628,7 @@ export default class AiBotDockedComposer extends Component {
       @onRegisterApi={{this.registerComposerApi}}
       @onSubmit={{this.onSubmit}}
       @placeholder={{i18n "discourse_ai.ai_bot.conversations.placeholder"}}
+      @reportReplyPresence={{not this.editingPost}}
       @show={{this.isBotPm}}
       @submitOnEnter={{if this.capabilities.isMobileDevice false}}
       @submitTitle={{i18n "discourse_ai.ai_bot.conversations.header"}}
@@ -645,6 +640,41 @@ export default class AiBotDockedComposer extends Component {
       {{willDestroy this.teardownScrollListener}}
     >
       <:header>
+        <div class="ai-bot-docked-composer__status">
+          <div
+            class={{if
+              (or this.isExternalBotPm this.showScrollIndicator)
+              "ai-bot-scroll-indicator"
+            }}
+          >
+            {{#if this.isExternalBotPm}}
+              <PluginOutlet
+                @name="docked-composer-topic-presence"
+                @outletArgs={{lazyHash model=this.topic}}
+              />
+            {{/if}}
+            {{#if this.showScrollIndicator}}
+              <DButton
+                class="btn-transparent ai-bot-scroll-indicator__button"
+                @action={{this.scrollToBottom}}
+                @ariaLabel={{if
+                  this.isStreaming
+                  "discourse_ai.ai_bot.conversations.streaming_below"
+                  "discourse_ai.ai_bot.conversations.scroll_to_bottom"
+                }}
+                @icon={{unless this.isStreaming "chevron-down"}}
+              >
+                {{#if this.isStreaming}}
+                  <span class="ai-bot-scroll-indicator__dots">
+                    <span class="ai-bot-scroll-indicator__dot"></span><span
+                      class="ai-bot-scroll-indicator__dot"
+                    ></span><span class="ai-bot-scroll-indicator__dot"></span>
+                  </span>
+                {{/if}}
+              </DButton>
+            {{/if}}
+          </div>
+        </div>
         {{#if this.editingPost}}
           <div class="ai-bot-docked-composer__editing">
             <span class="ai-bot-docked-composer__editing-text">
@@ -688,33 +718,6 @@ export default class AiBotDockedComposer extends Component {
           />
         {{/if}}
       </:submit>
-      <:default>
-        {{#if this.showScrollIndicator}}
-          <button
-            aria-label={{if
-              this.isStreaming
-              (i18n "discourse_ai.ai_bot.conversations.streaming_below")
-              (i18n "discourse_ai.ai_bot.conversations.scroll_to_bottom")
-            }}
-            class={{dConcatClass
-              "ai-bot-scroll-indicator"
-              (if this.isStreaming "ai-bot-scroll-indicator--streaming")
-            }}
-            type="button"
-            {{on "click" this.scrollToBottom}}
-          >
-            {{#if this.isStreaming}}
-              <span class="ai-bot-scroll-indicator__dots">
-                <span class="ai-bot-scroll-indicator__dot"></span><span
-                  class="ai-bot-scroll-indicator__dot"
-                ></span><span class="ai-bot-scroll-indicator__dot"></span>
-              </span>
-            {{else}}
-              {{dIcon "chevron-down"}}
-            {{/if}}
-          </button>
-        {{/if}}
-      </:default>
     </DockedComposer>
   </template>
 }

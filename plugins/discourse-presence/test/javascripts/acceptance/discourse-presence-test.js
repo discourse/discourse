@@ -211,6 +211,25 @@ acceptance("Discourse Presence Plugin", function (needs) {
     assert.dom(avatarSelector).doesNotExist("whisper avatar removed");
   });
 
+  test("Displays regular PM reply presence only in the composer", async function (assert) {
+    await visit("/t/pm-for-testing/12");
+    await joinChannel("/discourse-presence/reply/12", {
+      id: 123,
+      avatar_template: "/images/avatar.png",
+      username: "another-participant",
+    });
+
+    const footerPresence = ".topic-footer-presence .presence";
+    assert.dom(footerPresence).doesNotExist("omits the PM footer indicator");
+
+    await click("#topic-footer-buttons .btn.create");
+
+    assert
+      .dom(".reply-to .presence-avatars .avatar")
+      .exists("shows reply presence in the composer header");
+    assert.dom(footerPresence).doesNotExist("shows presence in one place");
+  });
+
   test("Displays replying and whispering presence in composer", async function (assert) {
     await visit("/t/internationalization-localization/280");
     await click("#topic-footer-buttons .btn.create");
