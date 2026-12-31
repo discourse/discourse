@@ -3141,6 +3141,110 @@ RSpec.describe UsersController do
 
         expect(created_user.custom_fields["user_field_#{tennis_field.id}"]).to eq("Nadal")
       end
+
+      context "when plugin custom fields are editable" do
+        let(:plugin) { Plugin::Instance.new }
+
+        before do
+          plugin.register_editable_user_custom_field(:signup_preference)
+          staged.custom_fields["existing_preference"] = "old"
+          staged.save_custom_fields
+        end
+
+        after do
+          DiscoursePluginRegistry._raw_self_editable_user_custom_fields.delete_if do |entry|
+            entry[:plugin] == plugin
+          end
+        end
+
+        it "preserves staged custom fields and blocks activation email changes for permitted and mixed custom fields" do
+          hidden_field =
+            Fabricate(:user_field, show_on_signup: false, editable: false, requirement: "on_signup")
+          hidden_key = "user_field_#{hidden_field.id}"
+          staged.custom_fields[hidden_key] = "provisioned"
+          staged.save_custom_fields
+
+          post "/u.json",
+               params:
+                 honeypot_magic(
+                   email: staged.email,
+                   username: "zogstrip",
+                   password: "P4ssw0rd$$",
+                   custom_fields: {
+                     "signup_preference" => "new",
+                     hidden_key => "forged",
+                     "from_staged" => nil,
+                   },
+                 )
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq(true)
+
+          claimed = staged.reload
+          expect(claimed).not_to be_staged
+          expect(claimed).to be_from_staged
+          expect(claimed.custom_fields).to include(
+            "signup_preference" => "new",
+            hidden_key => "provisioned",
+            "existing_preference" => "old",
+          )
+
+          put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
+
+          expect(response.status).to eq(403)
+          expect(claimed.reload.email).to eq("staged@account.com")
+        end
+
+        it "preserves staged custom fields and blocks activation email changes when all custom fields are unpermitted" do
+          post "/u.json",
+               params:
+                 honeypot_magic(
+                   email: staged.email,
+                   username: "zogstrip",
+                   password: "P4ssw0rd$$",
+                   custom_fields: {
+                     "unpermitted_key" => "value",
+                   },
+                 )
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq(true)
+
+          claimed = staged.reload
+          expect(claimed).to be_from_staged
+          expect(claimed.custom_fields["existing_preference"]).to eq("old")
+
+          put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
+
+          expect(response.status).to eq(403)
+          expect(claimed.reload.email).to eq("staged@account.com")
+        end
+
+        it "ignores array custom_fields payloads and preserves staged custom fields" do
+          post "/u.json",
+               params:
+                 honeypot_magic(
+                   email: staged.email,
+                   username: "zogstrip",
+                   password: "P4ssw0rd$$",
+                   custom_fields: [{ "signup_preference" => "new" }],
+                 ),
+               as: :json
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq(true)
+
+          claimed = staged.reload
+          expect(claimed).to be_from_staged
+          expect(claimed.custom_fields["existing_preference"]).to eq("old")
+          expect(claimed.custom_fields["signup_preference"]).to be_nil
+
+          put "/u/update-activation-email.json", params: { email: "attacker@example.com" }
+
+          expect(response.status).to eq(403)
+          expect(claimed.reload.email).to eq("staged@account.com")
+        end
+      end
     end
   end
 
