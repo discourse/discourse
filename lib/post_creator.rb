@@ -103,6 +103,8 @@ class PostCreator
   def valid?
     @topic = nil
     @post = nil
+    @has_topic_bookmarks_topic_id = nil
+    @has_topic_bookmarks = nil
 
     group_inbox_email = @opts[:via_email] && @opts[:is_group_inbox_message]
     if @user.suspended? && !skip_validations? && !group_inbox_email
@@ -455,14 +457,14 @@ class PostCreator
     return if !@post.topic_id
 
     topic = @topic&.id == @post.topic_id ? @topic : Topic.with_deleted.find(@post.topic_id)
-    filter = { auto_delete_preference: Bookmark.auto_delete_preferences[:on_owner_reply] }
 
-    if !@opts[:import_mode] &&
-         (new_topic? || !Bookmark.for_user_in_topic(@user.id, topic.id).exists?(filter))
-      return
-    end
+    return if !@opts[:import_mode] && (new_topic? || !has_topic_bookmarks?(topic.id))
 
-    BookmarkManager.new(@user).destroy_for_topic(topic, filter, @opts)
+    BookmarkManager.new(@user).destroy_for_topic(
+      topic,
+      { auto_delete_preference: Bookmark.auto_delete_preferences[:on_owner_reply] },
+      @opts,
+    )
   end
 
   def handle_spam
@@ -688,13 +690,16 @@ class PostCreator
   def track_topic
     return if @opts[:import_mode] || @opts[:auto_track] == false
 
-    TopicUser.change(
-      @post.user_id,
-      @topic.id,
+    attrs = {
       posted: true,
       last_read_post_number: @post.post_number,
       last_posted_at: Time.zone.now,
-    )
+    }
+    if !new_topic? && @post.user_id == @user.id && !has_topic_bookmarks?(@topic.id)
+      attrs[:bookmarked] = false
+    end
+
+    TopicUser.change(@post.user_id, @topic.id, attrs)
 
     # assume it took us 5 seconds of reading time to make a post
     PostTiming.record_timing(
@@ -721,6 +726,15 @@ class PostCreator
         notification_level,
       )
     end
+  end
+
+  def has_topic_bookmarks?(topic_id)
+    if @has_topic_bookmarks_topic_id != topic_id
+      @has_topic_bookmarks_topic_id = topic_id
+      @has_topic_bookmarks = Bookmark.for_user_in_topic(@user.id, topic_id).exists?
+    end
+
+    @has_topic_bookmarks
   end
 
   def new_topic?
