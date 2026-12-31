@@ -100,6 +100,37 @@ describe Chat::MessageBookmarkable do
           registered_bookmarkable.perform_list_query(user, Guardian.new(user)).map(&:id),
         ).not_to include(user_bookmark.id)
       end
+
+      it "handles direct visibility and reminders without error for regular users and staff" do
+        admin = Fabricate(:admin)
+        threading_channel.add(admin)
+        threading_channel.add(user)
+
+        admin_bookmark =
+          BookmarkManager.new(admin).create_for(
+            bookmarkable_id: reply.id,
+            bookmarkable_type: Chat::Message.polymorphic_name,
+            reminder_at: 1.day.from_now,
+          )
+        expect(admin_bookmark).to be_persisted
+        admin_bookmark.reload
+        expect(registered_bookmarkable.can_see?(admin.guardian, admin_bookmark)).to eq(true)
+        expect(registered_bookmarkable.can_send_reminder?(admin_bookmark)).to eq(true)
+
+        expect {
+          BookmarkManager.new(user).create_for(
+            bookmarkable_id: reply.id,
+            bookmarkable_type: Chat::Message.polymorphic_name,
+          )
+        }.to raise_error(Discourse::InvalidAccess)
+
+        user_bookmark =
+          Fabricate(:bookmark, user: user, bookmarkable: reply, reminder_at: 1.day.from_now)
+        user_bookmark.reload
+        expect(registered_bookmarkable.can_see?(user.guardian, user_bookmark)).to eq(false)
+        expect(registered_bookmarkable.can_see_bookmarkable?(user.guardian, nil)).to eq(false)
+        expect(registered_bookmarkable.can_send_reminder?(user_bookmark)).to eq(false)
+      end
     end
   end
 

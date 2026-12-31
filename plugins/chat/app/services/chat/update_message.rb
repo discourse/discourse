@@ -72,24 +72,30 @@ module Chat
       message.chat_channel.add(guardian.user) if guardian.user.bot?
     end
 
-    def fetch_message(params:)
-      ::Chat::Message
-        .includes(
-          :chat_mentions,
-          :bookmarks,
-          :chat_webhook_event,
-          :revisions,
-          reactions: [:user],
-          thread: [:channel, last_message: [:user]],
-          chat_channel: [
-            :last_message,
-            :chat_channel_archive,
-            chatable: [:topic_only_relative_url, direct_message_users: [user: :user_option]],
-          ],
-          user: :user_status,
-        )
-        .includes(uploads: { optimized_videos: :optimized_upload })
-        .find_by(id: params.message_id, chat_channel_id: params.channel_id)
+    def fetch_message(params:, guardian:)
+      message =
+        ::Chat::Message
+          .with_deleted_threads
+          .includes(
+            :chat_mentions,
+            :bookmarks,
+            :chat_webhook_event,
+            :revisions,
+            reactions: [:user],
+            thread: [:channel, :original_message, last_message: [:user]],
+            chat_channel: [
+              :last_message,
+              :chat_channel_archive,
+              chatable: [:topic_only_relative_url, direct_message_users: [user: :user_option]],
+            ],
+            user: :user_status,
+          )
+          .includes(uploads: { optimized_videos: :optimized_upload })
+          .find_by(id: params.message_id, chat_channel_id: params.channel_id)
+      return if message.blank?
+      return if message.thread_reply? && !guardian.can_see_chat_message_thread?(message)
+
+      message
     end
 
     def fetch_membership(guardian:, message:)

@@ -66,6 +66,7 @@ after_initialize do
   register_search_index(
     enabled: -> { SiteSetting.chat_search_enabled },
     model_class: Chat::Message,
+    scope: -> { Chat::Message.with_deleted_threads },
     search_data_class: Chat::MessageSearchData,
     index_version: 1,
     search_data:

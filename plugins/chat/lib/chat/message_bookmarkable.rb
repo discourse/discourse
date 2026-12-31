@@ -15,8 +15,6 @@ module Chat
     end
 
     def self.perform_custom_preload!(bookmarks, guardian)
-      return if !guardian.is_staff?
-
       missing_bookmarks = bookmarks.select { |bookmark| bookmark.bookmarkable.nil? }
       return if missing_bookmarks.empty?
 
@@ -29,8 +27,14 @@ module Chat
 
       missing_bookmarks.each do |bookmark|
         message = messages_by_id[bookmark.bookmarkable_id]
-        bookmark.association(:bookmarkable).target = message if message
+        if message && guardian.can_see_chat_message_thread?(message)
+          bookmark.association(:bookmarkable).target = message
+        end
       end
+    end
+
+    def self.find_bookmarkable(bookmarkable_id, _guardian)
+      Chat::Message.with_deleted_threads.find_by(id: bookmarkable_id)
     end
 
     def self.list_query(user, guardian)
@@ -96,17 +100,37 @@ module Chat
     end
 
     def self.reminder_conditions(bookmark)
-      bookmark.bookmarkable.present? && bookmark.bookmarkable.chat_channel.present? &&
-        can_see?(bookmark.user.guardian, bookmark)
+      guardian = bookmark.user.guardian
+      bookmarkable = resolve_bookmarkable(bookmark, guardian)
+      bookmarkable.present? && bookmarkable.chat_channel.present? &&
+        can_see_bookmarkable?(guardian, bookmarkable)
     end
 
     def self.can_see?(guardian, bookmark)
-      can_see_bookmarkable?(guardian, bookmark.bookmarkable)
+      can_see_bookmarkable?(guardian, resolve_bookmarkable(bookmark, guardian))
     end
 
     def self.can_see_bookmarkable?(guardian, bookmarkable)
-      guardian.can_join_chat_channel?(bookmarkable.chat_channel)
+      return false if bookmarkable.blank?
+
+      guardian.can_join_chat_channel?(bookmarkable.chat_channel) &&
+        guardian.can_see_chat_message_thread?(bookmarkable)
     end
+
+    def self.resolve_bookmarkable(bookmark, guardian)
+      return bookmark.bookmarkable if bookmark.bookmarkable.present?
+
+      message =
+        Chat::Message
+          .with_deleted_threads
+          .includes(*preload_associations)
+          .find_by(id: bookmark.bookmarkable_id)
+      return nil if message.blank? || !guardian.can_see_chat_message_thread?(message)
+
+      bookmark.association(:bookmarkable).target = message
+      message
+    end
+    private_class_method :resolve_bookmarkable
 
     def self.visible_scope(guardian)
       Chat::Message.joins(:chat_channel).merge(Chat::ChannelFetcher.allowed_channels(guardian))

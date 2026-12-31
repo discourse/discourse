@@ -96,6 +96,10 @@ class RegisteredBookmarkable
     bookmarkable_klass.visible_scope(guardian)
   end
 
+  def find_bookmarkable(bookmarkable_id, guardian)
+    bookmarkable_klass.find_bookmarkable(bookmarkable_id, guardian)
+  end
+
   def bookmark_metadata(bookmark, user)
     bookmarkable_klass.bookmark_metadata(bookmark, user)
   end

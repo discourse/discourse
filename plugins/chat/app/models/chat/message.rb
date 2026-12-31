@@ -38,6 +38,7 @@ module Chat
              dependent: :destroy,
              foreign_key: :chat_message_id
     has_many :replies,
+             -> { with_deleted },
              class_name: "Chat::Message",
              foreign_key: "in_reply_to_id",
              dependent: :nullify
@@ -118,7 +119,7 @@ module Chat
     scope :uncooked, -> { where("cooked_version <> ? or cooked_version IS NULL", BAKED_VERSION) }
     class DeletedThreadPredicate < Arel::Nodes::Grouping
       def fetch_attribute
-        yield Arel::Attributes::Attribute.new(Chat::Message.arel_table, :deleted_thread)
+        yield Arel::Attributes::Attribute.new(Chat::Message.arel_table, "deleted_thread")
       end
     end
     private_constant :DeletedThreadPredicate

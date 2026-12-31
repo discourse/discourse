@@ -166,6 +166,7 @@ module Chat
 
     def can_see_chat_message?(message)
       return false if !can_preview_chat_channel?(message.chat_channel)
+      return false if message.thread_reply? && !can_see_chat_message_thread?(message)
       return true if !message.trashed?
 
       message.user_id == @user.id || is_staff?
@@ -237,6 +238,7 @@ module Chat
       end
       return false if chat_message.user.staff? && !SiteSetting.allow_flagging_staff
       return false if chat_message.user_id == @user.id
+      return false if !can_see_chat_message_thread?(chat_message)
 
       (can_flag_chat_messages? || SiteSetting.allow_all_users_to_flag_illegal_content) &&
         can_flag_in_chat_channel?(chat_message.chat_channel)
@@ -294,6 +296,7 @@ module Chat
       return false if @user.silenced?
       return false if !can_modify_channel_message?(message.chat_channel)
       return false if !is_admin? && !can_preview_chat_channel?(message.chat_channel)
+      return false if message.thread_reply? && !can_see_chat_message_thread?(message)
 
       if message.user_id == current_user.id
         case chatable
@@ -313,6 +316,7 @@ module Chat
 
     def can_edit_chat?(message)
       return false if !can_preview_chat_channel?(message.chat_channel)
+      return false if message.thread_reply? && !can_see_chat_message_thread?(message)
 
       (message.user_id == @user.id && !@user.silenced?) || is_admin?
     end

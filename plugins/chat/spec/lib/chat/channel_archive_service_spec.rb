@@ -678,6 +678,74 @@ describe Chat::ChannelArchiveService do
         expect(channel_archive.complete?).to eq(true)
         expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
       end
+
+      it "publishes replies that become visible before hidden message cleanup" do
+        channel.update!(threading_enabled: true)
+        visible_message = Fabricate(:chat_message, chat_channel: channel, message: "visible msg")
+        original = Fabricate(:chat_message, chat_channel: channel, message: "trashed starter")
+        thread = Fabricate(:chat_thread, channel:, original_message: original)
+        reply =
+          Fabricate(:chat_message, chat_channel: channel, thread:, message: "newly visible reply")
+        original.trash!
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        target_channel = channel
+        toggled = false
+        original_delete_hidden = service.method(:delete_hidden_messages)
+        service.define_singleton_method(:delete_hidden_messages) do
+          if !toggled
+            toggled = true
+            target_channel.update!(threading_enabled: false)
+          end
+          original_delete_hidden.call
+        end
+
+        service.execute
+
+        channel_archive.reload
+        combined_raw =
+          channel_archive.destination_topic.posts.where.not(post_number: 1).pluck(:raw).join("\n")
+        expect(combined_raw).to include(visible_message.message)
+        expect(combined_raw).to include(reply.message)
+        expect(channel_archive.archived_messages).to eq(2)
+        expect(channel_archive.total_messages).to eq(2)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
+
+      it "skips creating an empty continuation post when remaining split replies are trashed mid archive" do
+        channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "split starter")
+        thread =
+          Fabricate(:chat_thread, channel:, title: "split thread", original_message: original)
+        replies =
+          8.times.map do |i|
+            Fabricate(:chat_message, chat_channel: channel, thread:, message: "split reply #{i}")
+          end
+        thread.update!(replies_count: replies.size)
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        actor = user
+        call_count = 0
+        original_create_post = service.method(:create_post)
+        service.define_singleton_method(:create_post) do |*args, &block|
+          call_count += 1
+          replies[4..7].each { |reply| reply.trash!(actor) } if call_count == 3
+          original_create_post.call(*args, &block)
+        end
+
+        stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) { service.execute }
+
+        channel_archive.reload
+        archive_posts = channel_archive.destination_topic.posts.where.not(post_number: 1)
+        expect(archive_posts.count).to eq(1)
+        expect(channel_archive.archived_messages).to eq(5)
+        expect(channel_archive.total_messages).to eq(5)
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
+      end
     end
   end
 end

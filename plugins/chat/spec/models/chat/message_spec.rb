@@ -1030,6 +1030,23 @@ describe Chat::Message do
       expect(message_3.reload.in_reply_to_id).to eq(message_2.id)
     end
 
+    it "nullifies in_reply_to_id on replies of a trashed thread when the original is purged" do
+      channel = Fabricate(:chat_channel, threading_enabled: true)
+      original = Fabricate(:chat_message, chat_channel: channel)
+      thread = Fabricate(:chat_thread, channel:, original_message: original)
+      reply = Fabricate(:chat_message, chat_channel: channel, thread:, in_reply_to: original)
+      thread.update!(last_message: reply)
+      pinned = Fabricate(:chat_pinned_message, chat_channel: channel, chat_message: reply)
+      original.trash!
+
+      expect(thread.reload.last_message).to eq(reply)
+      expect(pinned.reload.chat_message).to eq(reply)
+
+      original.destroy!
+
+      expect(Chat::Message.with_deleted.find(reply.id).in_reply_to_id).to be_nil
+    end
+
     it "destroys chat_message_revisions" do
       message_1 = Fabricate(:chat_message)
       revision_1 = Fabricate(:chat_message_revision, chat_message: message_1)

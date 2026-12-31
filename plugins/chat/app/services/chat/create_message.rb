@@ -131,7 +131,7 @@ module Chat
     end
 
     def fetch_reply(params:)
-      Chat::Message.find_by(id: params.in_reply_to_id)
+      Chat::Message.with_deleted_threads.find_by(id: params.in_reply_to_id)
     end
 
     def ensure_reply_consistency(channel:, params:, reply:)

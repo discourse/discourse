@@ -38,7 +38,11 @@ module Chat
     def message_reactions_users
       params.require(:message_id)
 
-      message = Chat::Message.find_by(id: params[:message_id], chat_channel_id: @chat_channel.id)
+      message =
+        Chat::Message.with_deleted_threads.find_by(
+          id: params[:message_id],
+          chat_channel_id: @chat_channel.id,
+        )
       raise Discourse::NotFound if message.nil? || !guardian.can_see_chat_message?(message)
 
       page = params[:page].to_i.clamp(0..)

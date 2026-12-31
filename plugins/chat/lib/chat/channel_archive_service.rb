@@ -108,97 +108,12 @@ module Chat
         # completed batch, so the UI can receive updates and show a progress
         # bar or something similar.
 
-        buffer = []
-        batch_thread_ranges = {}
+        loop do
+          archive_visible_messages
+          delete_hidden_messages
+          break if !chat_channel.chat_messages.exists?
+        end
 
-        chat_channel
-          .chat_messages
-          .find_in_batches(
-            batch_size: ARCHIVED_MESSAGES_PER_POST,
-            cursor: %i[created_at id],
-            order: :asc,
-          ) do |message_batch|
-            thread_ids = message_batch.map(&:thread_id).compact.uniq
-            threads =
-              chat_channel
-                .chat_messages
-                .where(
-                  thread_id:
-                    Chat::Message
-                      .select(:thread_id)
-                      .where(thread_id: thread_ids)
-                      .group(:thread_id)
-                      .having("count(*) > 1"),
-                )
-                .order("created_at ASC, id ASC")
-                .to_a
-
-            full_batch = (buffer + message_batch + threads).uniq { |msg| msg.id }
-
-            # Namespacing the key prevents collisions between chat_message id and chat_thread id.
-            message_chunk =
-              full_batch
-                .group_by { |msg| msg.thread_id ? [:thread, msg.thread_id] : [:message, msg.id] }
-                .values
-                .flat_map { |group| group.sort_by { |msg| [msg.created_at, msg.id] } }
-
-            buffer.clear
-
-            if message_chunk.size > ARCHIVED_MESSAGES_PER_POST
-              post_last_message = message_chunk[ARCHIVED_MESSAGES_PER_POST - 1]
-
-              thread = threads.select { |msg| msg.thread_id == post_last_message.thread_id }
-              thread_om = thread.first
-
-              if !thread_om.nil?
-                thread_ranges =
-                  calculate_thread_ranges(message_chunk, thread, thread_om, post_last_message)
-              end
-            end
-
-            batch = []
-            batch_thread_added = false
-
-            message_chunk.each do |message|
-              # When a thread spans across multiple posts and the first message is part of a thread in
-              # a previous post, we need to duplicate the original message to give context to the user.
-
-              if thread_om.present?
-                if batch.empty? && message_chunk.size > ARCHIVED_MESSAGES_PER_POST &&
-                     message&.thread_id == thread_om&.thread_id && message != thread_om
-                  batch << thread_om
-
-                  # We determine the correct range for the current part of the thread.
-                  batch_thread_ranges[thread_om.id] = thread_ranges[message.thread_id].first
-                  thread_ranges[message.thread_id].slice!(0)
-                elsif thread_ranges.has_key?(message.thread_id) &&
-                      thread_ranges[message.thread_id].present? && batch_thread_added == false
-                  # We determine the correct range for the current part of the thread.
-                  batch_thread_ranges[thread_om.id] = thread_ranges[message.thread_id].first
-                  thread_ranges[message.thread_id].slice!(0)
-
-                  batch_thread_added = true
-                end
-              end
-              if message == thread_om && batch.size + 1 >= ARCHIVED_MESSAGES_PER_POST
-                batch_size = batch.size + 1
-              else
-                batch << message
-                batch_size = batch.size
-              end
-
-              if batch_size >= ARCHIVED_MESSAGES_PER_POST
-                create_post_from_batch(batch, batch_thread_ranges)
-                batch.clear
-              end
-            end
-
-            buffer += batch
-          end
-
-        create_post_from_batch(buffer, batch_thread_ranges) unless buffer.empty?
-
-        delete_hidden_messages
         kick_all_users
         complete_archive
       rescue => err
@@ -209,9 +124,113 @@ module Chat
 
     private
 
+    def archive_visible_messages
+      buffer = []
+      buffer_context_only_ids = Set.new
+      batch_thread_ranges = {}
+
+      chat_channel
+        .chat_messages
+        .find_in_batches(
+          batch_size: ARCHIVED_MESSAGES_PER_POST,
+          cursor: %i[created_at id],
+          order: :asc,
+        ) do |message_batch|
+          thread_ids = message_batch.map(&:thread_id).compact.uniq
+          threads =
+            chat_channel
+              .chat_messages
+              .where(
+                thread_id:
+                  Chat::Message
+                    .select(:thread_id)
+                    .where(thread_id: thread_ids)
+                    .group(:thread_id)
+                    .having("count(*) > 1"),
+              )
+              .order("created_at ASC, id ASC")
+              .to_a
+
+          full_batch = (buffer + message_batch + threads).uniq { |msg| msg.id }
+
+          # Namespacing the key prevents collisions between chat_message id and chat_thread id.
+          message_chunk =
+            full_batch
+              .group_by { |msg| msg.thread_id ? [:thread, msg.thread_id] : [:message, msg.id] }
+              .values
+              .flat_map { |group| group.sort_by { |msg| [msg.created_at, msg.id] } }
+
+          buffer.clear
+
+          if message_chunk.size > ARCHIVED_MESSAGES_PER_POST
+            post_last_message = message_chunk[ARCHIVED_MESSAGES_PER_POST - 1]
+
+            thread = threads.select { |msg| msg.thread_id == post_last_message.thread_id }
+            thread_om = thread.first
+
+            if !thread_om.nil?
+              thread_ranges =
+                calculate_thread_ranges(message_chunk, thread, thread_om, post_last_message)
+            end
+          end
+
+          batch = []
+          context_only_ids = buffer_context_only_ids.dup
+          buffer_context_only_ids.clear
+          batch_thread_added = false
+
+          message_chunk.each do |message|
+            # When a thread spans across multiple posts and the first message is part of a thread in
+            # a previous post, we need to duplicate the original message to give context to the user.
+
+            if thread_om.present?
+              if batch.empty? && message_chunk.size > ARCHIVED_MESSAGES_PER_POST &&
+                   message&.thread_id == thread_om&.thread_id && message != thread_om
+                batch << thread_om
+                context_only_ids << thread_om.id
+
+                # We determine the correct range for the current part of the thread.
+                batch_thread_ranges[thread_om.id] = thread_ranges[message.thread_id].first
+                thread_ranges[message.thread_id].slice!(0)
+              elsif thread_ranges.has_key?(message.thread_id) &&
+                    thread_ranges[message.thread_id].present? && batch_thread_added == false
+                # We determine the correct range for the current part of the thread.
+                batch_thread_ranges[thread_om.id] = thread_ranges[message.thread_id].first
+                thread_ranges[message.thread_id].slice!(0)
+
+                batch_thread_added = true
+              end
+            end
+            if message == thread_om && batch.size + 1 >= ARCHIVED_MESSAGES_PER_POST
+              batch_size = batch.size + 1
+            else
+              batch << message
+              batch_size = batch.size
+            end
+
+            if batch_size >= ARCHIVED_MESSAGES_PER_POST
+              create_post_from_batch(batch, batch_thread_ranges, context_only_ids:)
+              batch.clear
+              context_only_ids.clear
+            end
+          end
+
+          buffer += batch
+          buffer_context_only_ids.merge(context_only_ids)
+        end
+
+      if !buffer.empty?
+        create_post_from_batch(
+          buffer,
+          batch_thread_ranges,
+          context_only_ids: buffer_context_only_ids,
+        )
+      end
+    end
+
     # It's used to call the TranscriptService, which will
     # generate the markdown for a given set of messages.
-    def create_post_from_batch(chat_messages, batch_thread_ranges)
+    def create_post_from_batch(chat_messages, batch_thread_ranges, context_only_ids: Set.new)
       create_post do
         lock_batch_messages(chat_messages)
 
@@ -219,6 +238,11 @@ module Chat
           chat_channel.chat_messages.where(id: chat_messages.map(&:id)).pluck(:id).to_set
         publishable_messages = chat_messages.select { |message| visible_ids.include?(message.id) }
         next if publishable_messages.empty?
+
+        if publishable_messages.all? { |message| context_only_ids.include?(message.id) }
+          delete_message_batch(publishable_messages)
+          next
+        end
 
         raw =
           Chat::TranscriptService.new(
@@ -281,7 +305,7 @@ module Chat
       Post.transaction do
         if raw.nil? && block_given?
           raw, on_created = yield
-          return if raw.nil?
+          next if raw.nil?
         end
 
         pc =
@@ -443,19 +467,25 @@ module Chat
       chat_channel
         .chat_messages
         .with_deleted_threads
-        .in_batches(of: ARCHIVED_MESSAGES_PER_POST) do |relation|
-          message_ids = relation.pluck(:id)
-          next if message_ids.empty?
+        .where.not(id: chat_channel.chat_messages.select(:id))
+        .find_in_batches(batch_size: ARCHIVED_MESSAGES_PER_POST) do |message_batch|
+          batch_ids = message_batch.map(&:id)
+          next if batch_ids.empty?
 
           Chat::Message.transaction do
+            lock_batch_messages(message_batch)
+            visible_ids = chat_channel.chat_messages.where(id: batch_ids).pluck(:id)
+            hidden_ids = batch_ids - visible_ids
+            next if hidden_ids.empty?
+
             Chat::Message
               .with_deleted_threads
-              .where(id: message_ids, deleted_at: nil)
+              .where(id: hidden_ids, deleted_at: nil)
               .update_all(
                 deleted_at: Time.zone.now,
                 deleted_by_id: chat_channel_archive.archived_by.id,
               )
-            Chat::Action::DestroyWatchedThreadNotifications.call(message_ids)
+            Chat::Action::DestroyWatchedThreadNotifications.call(hidden_ids)
           end
         end
     end

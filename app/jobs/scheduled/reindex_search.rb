@@ -72,8 +72,9 @@ module Jobs
           puts "rebuilding #{unindexed_record_ids.size} records for #{handler[:table_name]}"
         end
 
+        relation = handler[:scope]&.call || handler[:model_class]
         unindexed_record_ids.each do |id|
-          record = handler[:model_class].find_by(id: id)
+          record = relation.find_by(id: id)
           if record
             indexer.index(record, force: true)
           else

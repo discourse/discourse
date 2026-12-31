@@ -73,27 +73,33 @@ module Chat
         messages = messages.channel_stream
       end
 
-      if target_message_id.present? && direction.blank?
-        query_around_target(
-          target_message_id,
-          channel,
-          messages,
-          include_bookmarks: include_bookmarks,
-        )
-      else
-        if target_date.present?
-          query_by_date(target_date, channel, messages)
-        else
-          query_paginated_messages(
-            direction,
-            page_size,
+      result =
+        if target_message_id.present? && direction.blank?
+          query_around_target(
+            target_message_id,
             channel,
             messages,
-            target_message_id: target_message_id,
-            include_target_message_id: include_target_message_id,
+            include_bookmarks: include_bookmarks,
           )
+        else
+          if target_date.present?
+            query_by_date(target_date, channel, messages)
+          else
+            query_paginated_messages(
+              direction,
+              page_size,
+              channel,
+              messages,
+              target_message_id: target_message_id,
+              include_target_message_id: include_target_message_id,
+            )
+          end
         end
+
+      if guardian.can_moderate_chat?(channel.chatable)
+        preload_moderator_in_reply_to(result, channel)
       end
+      result
     end
 
     def self.base_query(channel:, include_bookmarks: true)
@@ -244,5 +250,30 @@ module Chat
       [rows.first(limit), rows.size > limit]
     end
     private_class_method :fetch_page
+
+    def self.preload_moderator_in_reply_to(result, channel)
+      loaded_messages = [
+        result[:messages],
+        result[:past_messages],
+        result[:target_message],
+        result[:future_messages],
+      ].flatten.compact
+      missing_messages =
+        loaded_messages.select { |m| m.in_reply_to_id.present? && m.in_reply_to.nil? }
+      return if missing_messages.empty?
+
+      in_reply_tos_by_id =
+        Chat::Message
+          .with_deleted_threads
+          .where(chat_channel_id: channel.id, id: missing_messages.map(&:in_reply_to_id).uniq)
+          .includes(:user, chat_webhook_event: [:incoming_chat_webhook])
+          .index_by(&:id)
+
+      missing_messages.each do |message|
+        in_reply_to = in_reply_tos_by_id[message.in_reply_to_id]
+        message.association(:in_reply_to).target = in_reply_to if in_reply_to
+      end
+    end
+    private_class_method :preload_moderator_in_reply_to
   end
 end

@@ -38,7 +38,7 @@ module Chat
     def fetch_message(params:, channel:)
       Chat::Message
         .with_deleted_threads
-        .includes(thread: :channel, chat_channel: :chatable)
+        .includes(thread: %i[channel original_message], chat_channel: :chatable)
         .where(deleted_at: nil)
         .find_by(id: params.message_id, chat_channel_id: channel.id)
     end
@@ -51,7 +51,8 @@ module Chat
       # Undo must work even after threading was turned off; only
       # enabling requires the channel to currently support threads.
       return message.broadcasted? if !params.broadcast
-      channel.threading_enabled? && message.thread_reply?
+      channel.threading_enabled? && message.thread_reply? &&
+        message.thread&.original_message.present? && !message.thread.original_message.trashed?
     end
 
     def apply_broadcast(message:, params:)

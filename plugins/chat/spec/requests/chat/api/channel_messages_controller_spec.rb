@@ -143,6 +143,116 @@ RSpec.describe Chat::Api::ChannelMessagesController do
 
         expect(response.status).to eq(404)
       end
+
+      it "loads the channel normally when fetch_from_last_read points to a reply of the trashed thread" do
+        visible_message = Fabricate(:chat_message, chat_channel: channel, message: "still visible")
+        channel.add(current_user).update!(last_read_message_id: reply.id)
+
+        get "/chat/api/channels/#{channel.id}/messages?fetch_from_last_read=true"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["messages"].map { |m| m["id"] }).to include(visible_message.id)
+        expect(response.parsed_body["messages"].map { |m| m["id"] }).not_to include(reply.id)
+      end
+
+      it "preserves moderator actions and nested reply context on replies of the trashed thread" do
+        nested_reply =
+          Fabricate(
+            :chat_message,
+            chat_channel: channel,
+            thread:,
+            in_reply_to: reply,
+            message: "nested reply",
+          )
+        admin = Fabricate(:admin)
+        channel.add(admin)
+        sign_in(admin)
+
+        get "/chat/api/channels/#{channel.id}/threads/#{thread.id}/messages"
+        expect(response.status).to eq(200)
+        serialized_nested = response.parsed_body["messages"].find { |m| m["id"] == nested_reply.id }
+        expect(serialized_nested.dig("in_reply_to", "id")).to eq(reply.id)
+
+        put "/chat/api/channels/#{channel.id}/messages/#{reply.id}",
+            params: {
+              message: "edited by admin",
+            }
+        expect(response.status).to eq(200)
+        expect(Chat::Message.with_deleted_threads.find(reply.id).message).to eq("edited by admin")
+
+        put "/chat/#{channel.id}/react/#{reply.id}.json",
+            params: {
+              emoji: "heart",
+              react_action: "add",
+            }
+        expect(response.status).to eq(200)
+
+        get "/chat/#{channel.id}/#{reply.id}/reactions-users.json"
+        expect(response.status).to eq(200)
+
+        post "/chat/api/channels/#{channel.id}/messages/#{reply.id}/flags",
+             params: {
+               flag_type_id: ReviewableScore.types[:off_topic],
+             }
+        expect(response.status).to eq(200)
+
+        SiteSetting.chat_thread_improvements = true
+        reply.update!(broadcasted: true)
+        unbroadcast =
+          Chat::UpdateMessageBroadcast.call(
+            guardian: admin.guardian,
+            params: {
+              channel_id: channel.id,
+              message_id: reply.id,
+              broadcast: false,
+            },
+          )
+        expect(unbroadcast).to be_a_success
+
+        rebroadcast =
+          Chat::UpdateMessageBroadcast.call(
+            guardian: admin.guardian,
+            params: {
+              channel_id: channel.id,
+              message_id: reply.id,
+              broadcast: true,
+            },
+          )
+        expect(rebroadcast).to fail_a_policy(:broadcastable_message)
+      end
+
+      it "blocks regular users from editing, restoring, reacting to, or flagging a reply of the trashed thread" do
+        reply.update!(user: current_user)
+        channel.add(current_user)
+
+        put "/chat/api/channels/#{channel.id}/messages/#{reply.id}",
+            params: {
+              message: "edited by user",
+            }
+        expect(response.status).to eq(404)
+
+        put "/chat/#{channel.id}/react/#{reply.id}.json",
+            params: {
+              emoji: "heart",
+              react_action: "add",
+            }
+        expect(response.status).to eq(404)
+
+        get "/chat/#{channel.id}/#{reply.id}/reactions-users.json"
+        expect(response.status).to eq(404)
+
+        reply.trash!(current_user)
+        put "/chat/api/channels/#{channel.id}/messages/#{reply.id}/restore"
+        expect(response.status).to eq(403)
+        expect(Chat::Message.with_deleted.find(reply.id)).to be_trashed
+
+        other_reply = Fabricate(:chat_message, chat_channel: channel, thread:)
+        post "/chat/api/channels/#{channel.id}/messages/#{other_reply.id}/flags",
+             params: {
+               flag_type_id: ReviewableScore.types[:off_topic],
+             }
+        expect(response.status).to eq(404)
+      end
     end
 
     context "when user can’t see channel" do

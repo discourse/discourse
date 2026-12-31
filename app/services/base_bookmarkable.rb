@@ -165,6 +165,10 @@ class BaseBookmarkable
   def self.visible_scope(guardian)
   end
 
+  def self.find_bookmarkable(bookmarkable_id, _guardian)
+    model.find_by(id: bookmarkable_id)
+  end
+
   ##
   # Some additional information about the bookmark or the surrounding relations
   # may be required when the bookmark is created or destroyed. For example, when
