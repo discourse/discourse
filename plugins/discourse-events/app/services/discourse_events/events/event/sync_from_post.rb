@@ -36,13 +36,8 @@ module DiscourseEvents
       end
 
       def can_sync_event(guardian:, post:, raw_event:)
-        if post.event.present?
-          guardian.can_act_on_discourse_post_event?(post.event)
-        elsif raw_event.present?
-          guardian.can_create_discourse_post_event?
-        else
-          true
-        end
+        return true if post.event.blank? && raw_event.blank?
+        guardian.can_create_discourse_post_event?
       end
 
       def event_removed(raw_event:, post:)
