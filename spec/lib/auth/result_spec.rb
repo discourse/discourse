@@ -149,10 +149,68 @@ RSpec.describe Auth::Result do
     end
 
     it "round-trips user_field_values through session data" do
-      result.user_field_values = { "42" => "Engineering" }
+      result.user_field_values = { "42" => "Engineering", "43" => ["Axe", "Research, Europe"] }
       restored = Auth::Result.from_session_data(result.session_data, user: user)
 
-      expect(restored.user_field_values).to eq("42" => "Engineering")
+      expect(restored.user_field_values).to eq(
+        "42" => "Engineering",
+        "43" => ["Axe", "Research, Europe"],
+      )
+    end
+
+    it "truncates oversized text, joins arrays for text, and skips unknown field ids" do
+      other_text = Fabricate(:user_field)
+      result.user_field_values = {
+        user_field.id.to_s => "a" * (UserField.max_length + 10),
+        other_text.id.to_s => %w[Engineering Sales],
+        "999999" => "Engineering",
+        "invalid" => "Sales",
+      }
+      result.apply_associated_attributes!
+
+      user.reload
+      expect(user.custom_fields["user_field_#{user_field.id}"].length).to eq(UserField.max_length)
+      expect(user.custom_fields["user_field_#{other_text.id}"]).to eq("Engineering,Sales")
+      expect(user.custom_fields["user_field_999999"]).to be_nil
+      expect(user.custom_fields["user_field_invalid"]).to be_nil
+    end
+
+    it "validates dropdown values and rejects multi-element arrays" do
+      dropdown_field =
+        Fabricate(:user_field, field_type: "dropdown").tap do |field|
+          field.user_field_options.create!(value: "Engineering")
+          field.user_field_options.create!(value: "Bangalore,India")
+        end
+
+      result.user_field_values = { dropdown_field.id.to_s => ["Engineering"] }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to eq("Engineering")
+
+      result.user_field_values = { dropdown_field.id.to_s => "Staff" }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to be_nil
+
+      result.user_field_values = { dropdown_field.id.to_s => %w[Bangalore India] }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{dropdown_field.id}"]).to be_nil
+    end
+
+    it "filters multiselect options without splitting commas" do
+      multiselect_field =
+        Fabricate(:user_field, field_type: "multiselect").tap do |field|
+          %w[Axe Europe].each { |value| field.user_field_options.create!(value: value) }
+          field.user_field_options.create!(value: "Research, Europe")
+        end
+
+      result.user_field_values = {
+        multiselect_field.id.to_s => ["Research, Europe", "Juice", "Axe", "Axe"],
+      }
+      result.apply_associated_attributes!
+      expect(user.reload.user_fields[multiselect_field.id.to_s]).to eq(["Research, Europe", "Axe"])
+
+      result.user_field_values = { multiselect_field.id.to_s => "Axe, Europe" }
+      result.apply_associated_attributes!
+      expect(user.reload.custom_fields["user_field_#{multiselect_field.id}"]).to be_nil
     end
   end
 end

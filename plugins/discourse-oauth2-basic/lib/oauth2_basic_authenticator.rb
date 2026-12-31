@@ -166,7 +166,7 @@ class OAuth2BasicAuthenticator < Auth::ManagedAuthenticator
       value = walk_path(user_json, parse_segments(expanded))
       next if value.nil?
 
-      hash[field_id.to_s] = value.is_a?(Array) ? value.join(",") : value.to_s
+      hash[field_id.to_s] = value.is_a?(Array) ? value.map(&:to_s) : value.to_s
     end
   rescue JSON::ParserError
     {}

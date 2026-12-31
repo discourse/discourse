@@ -89,7 +89,7 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
       next if source.nil?
 
       value = source[claim]
-      hash[field_id.to_s] = value.is_a?(Array) ? value.join(",") : value.to_s
+      hash[field_id.to_s] = value.is_a?(Array) ? value.map(&:to_s) : value.to_s
     end
   rescue JSON::ParserError
     {}
