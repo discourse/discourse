@@ -44,32 +44,49 @@ RSpec.describe "api keys" do
     expect(topic.reload.title).not_to eq("This is an unauthorized title change")
   end
 
-  it "enforces granular API key scopes on the overridden method of overloaded requests" do
-    global_setting :reject_anonymous_min_queue_seconds, 1.0
+  context "when the method of an overloaded request is overridden" do
+    let(:headers) do
+      scope = ApiKeyScope.new(resource: "topics", action: "write")
+      key = Fabricate(:api_key, user: Fabricate(:admin), api_key_scopes: [scope]).key
+      { HTTP_API_KEY: key, HTTP_X_REQUEST_START: "t=0" }
+    end
 
-    topic = Fabricate(:topic)
-    restricted_category = Fabricate(:private_category, group: Fabricate(:group))
-    restricted_post = Fabricate(:post, topic: Fabricate(:topic, category: restricted_category))
-    scope =
-      ApiKeyScope.new(
-        resource: "topics",
-        action: "write",
-        allowed_parameters: {
-          topic_id: [topic.id.to_s],
-        },
-      )
-    scoped_api_key = Fabricate(:api_key, user: Fabricate(:admin), api_key_scopes: [scope])
-    params = { topic_id: topic.id, raw: "This reply is within the scope of the key." }
-    headers = { HTTP_API_KEY: scoped_api_key.key, HTTP_X_REQUEST_START: "t=0" }
+    before { global_setting :reject_anonymous_min_queue_seconds, 1.0 }
 
-    post "/posts.json", params:, headers: headers.merge(HTTP_X_HTTP_METHOD_OVERRIDE: "GET")
+    it "checks scopes against the action that serves the request" do
+      post "/posts.json", headers: headers.merge(HTTP_X_HTTP_METHOD_OVERRIDE: "GET")
 
-    expect(response.status).to eq(403)
-    expect(response.body).not_to include(restricted_post.raw)
+      expect(response.status).to eq(403)
+    end
 
-    post "/posts.json", params:, headers: headers
+    it "hides topics from the error page when no route matches" do
+      SiteSetting.login_required = true
+      topic = Fabricate(:post).topic
 
-    expect(response.status).to eq(200)
+      post "/posts.json?controller=topics&action=show",
+           headers: headers.merge(HTTP_X_HTTP_METHOD_OVERRIDE: "PUT")
+
+      expect(response.status).to eq(404)
+      expect(response.body).not_to include(topic.title)
+    end
+
+    it "does not preview a hidden theme on the error page when no route matches" do
+      theme = Fabricate(:theme, user_selectable: false)
+      theme.set_field(target: :common, name: "head_tag", value: "<meta name='hidden-theme'>")
+      theme.save!
+
+      post "/posts?preview_theme_id=#{theme.id}",
+           headers: headers.merge(HTTP_X_HTTP_METHOD_OVERRIDE: "PUT")
+
+      expect(response.status).to eq(404)
+      expect(response.body).not_to include("hidden-theme")
+    end
+  end
+
+  it "does not open Sidekiq with an API key" do
+    get "/sidekiq", headers: { HTTP_API_KEY: Fabricate(:api_key, user: Fabricate(:admin)).key }
+
+    expect(response.status).to eq(404)
   end
 
   it "does not let an empty-named parameter satisfy a parameter restriction" do

@@ -189,6 +189,20 @@ RSpec.describe "hotlinked media blocking" do
       )
     end
 
+    it "removes only hotlinked video thumbnails" do
+      post = Fabricate :post, raw: <<~RAW
+        <div class="video-placeholder-container" data-video-src="/uploads/a.mp4" data-thumbnail-src="#{hotlinked_url}"></div>
+
+        <div class="video-placeholder-container" data-video-src="/uploads/b.mp4" data-thumbnail-src="/uploads/b.png"></div>
+      RAW
+
+      videos = Nokogiri::HTML5.fragment(post.cooked).css(".video-placeholder-container")
+
+      expect(videos.map { |video| [video["data-video-src"], video["data-thumbnail-src"]] }).to eq(
+        [["/uploads/a.mp4", nil], %w[/uploads/b.mp4 /uploads/b.png]],
+      )
+    end
+
     it "allows site-generated protocol-relative URLs such as quote avatars" do
       md = <<~MD
         [quote="#{user.username}, post:123, topic:456, full:true"]

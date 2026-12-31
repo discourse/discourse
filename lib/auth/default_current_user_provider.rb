@@ -36,7 +36,6 @@ class Auth::DefaultCurrentUserProvider
   USER_API_CLIENT_ID = "HTTP_USER_API_CLIENT_ID"
   API_KEY_ENV = "_DISCOURSE_API"
   USER_API_KEY_ENV = "_DISCOURSE_USER_API"
-  AUTHENTICATED_KEYS_ENV = "_DISCOURSE_AUTHENTICATED_KEYS"
   TOKEN_COOKIE = ENV["DISCOURSE_TOKEN_COOKIE"] || "_t"
   PATH_INFO = "PATH_INFO"
   COOKIE_ATTEMPTS_PER_MIN = 10
@@ -106,10 +105,7 @@ class Auth::DefaultCurrentUserProvider
 
   # our current user, return nil if none is found
   def current_user
-    if @env.key?(CURRENT_USER_KEY)
-      ensure_scopes_allow_request!
-      return @env[CURRENT_USER_KEY]
-    end
+    return @env[CURRENT_USER_KEY] if @env.key?(CURRENT_USER_KEY)
 
     # bypass if we have the shared session header
     if shared_key = @env["HTTP_X_SHARED_SESSION_KEY"]
@@ -214,7 +210,7 @@ class Auth::DefaultCurrentUserProvider
 
       user_api_key_obj.update_last_used(@env[USER_API_CLIENT_ID]) if can_write?
 
-      @env[USER_API_KEY_ENV] = true
+      @env[USER_API_KEY_ENV] = user_api_key_obj
     end
 
     # keep this rule here as a safeguard
@@ -236,7 +232,6 @@ class Auth::DefaultCurrentUserProvider
       end
     end
 
-    @env[AUTHENTICATED_KEYS_ENV] = [@api_key, user_api_key_obj]
     @env[CURRENT_USER_KEY] = current_user
   end
 
@@ -418,6 +413,14 @@ class Auth::DefaultCurrentUserProvider
     !!@env[API_KEY_ENV]
   end
 
+  def check_api_key_scopes
+    keys = @env.values_at(SCOPED_API_KEY_ENV, USER_API_KEY_ENV).compact
+    return if keys.all? { |key| key.allow?(@env) }
+
+    @env[CURRENT_USER_KEY] = nil
+    raise Discourse::InvalidAccess
+  end
+
   def is_user_api?
     current_user
     !!@env[USER_API_KEY_ENV]
@@ -447,7 +450,13 @@ class Auth::DefaultCurrentUserProvider
 
       return nil if !api_key.request_allowed?(@env)
 
+<<<<<<< refs/backport/target
       @api_key = api_key
+=======
+<<<<<<< refs/backport/target
+=======
+      @env[SCOPED_API_KEY_ENV] = api_key if scopes.present?
+>>>>>>> refs/backport/source
 
       user =
         if api_key.user
@@ -490,14 +499,6 @@ class Auth::DefaultCurrentUserProvider
   # so we need to add some exceptions
   def api_parameter_allowed?
     parameter_api_patterns.any? { |p| p.match?(env: @env) }
-  end
-
-  def ensure_scopes_allow_request!
-    api_key, user_api_key = @env[AUTHENTICATED_KEYS_ENV]
-
-    @env.delete(RouteMatcher::PATH_PARAMETERS)
-    raise Discourse::InvalidAccess if api_key && !api_key.scopes_allow?(@env)
-    user_api_key&.ensure_allowed!(@env)
   end
 
   def header_api_key?
