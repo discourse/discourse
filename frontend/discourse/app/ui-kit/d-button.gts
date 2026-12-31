@@ -25,6 +25,8 @@ type DButtonAction<Params extends unknown[]> =
  * `@forwardEvent` is true, so a handler that needs it requires the flag. `NoInfer`
  * makes `P` come from `@actionParam` alone, so a handler cannot widen it to a
  * parameter the button never supplies.
+ *
+ * With `@href` also set, `@action` runs only for plain clicks. See `@href`.
  */
 type DButtonActionArgs<P> =
   | {
@@ -71,6 +73,19 @@ export interface DButtonSignature<P = undefined> {
     onKeyDown?: (event: KeyboardEvent) => void;
 
     // Navigation
+    /**
+     * Renders the button as a link to this URL.
+     *
+     * When `@action` is also set, it runs only for plain clicks. The browser
+     * follows the link, without running `@action`, for clicks that open a new
+     * tab or window: Cmd, Ctrl, Shift or middle clicks, and any click with
+     * `target="_blank"`. So:
+     *
+     * - `@action` must lead to the same place as `@href`.
+     * - Work that has to happen on every click cannot live in `@action`.
+     * - When `@action` replaces following the link, omit `@href`:
+     *   `@href={{unless this.downloadAction this.downloadUrl}}`.
+     */
     href?: string;
     route?: string;
     routeModels?: RouteModel | RouteModel[];

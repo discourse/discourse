@@ -645,9 +645,12 @@ class ComponentRow extends Component {
                   <DButton
                     class="btn-transparent admin-config-components__export"
                     @action={{this.exportAction}}
-                    @href={{getURL
-                      (concat
-                        "/admin/customize/themes/" @component.id "/export"
+                    @href={{unless
+                      this.exportAction
+                      (getURL
+                        (concat
+                          "/admin/customize/themes/" @component.id "/export"
+                        )
                       )
                     }}
                     @icon="download"

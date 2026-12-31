@@ -444,6 +444,25 @@ module("Integration | ui-kit | DButton", function (hooks) {
       });
     }
 
+    test("leaves Ctrl+Enter on an @href button to the browser", async function (assert) {
+      const record = this.record;
+
+      await render(
+        <template><DButton @action={{record}} @href="/chat" /></template>
+      );
+      const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.querySelector(".btn").dispatchEvent(event);
+      await settled();
+
+      assert.false(event.defaultPrevented, "the browser can follow the link");
+      assert.deepEqual(this.calls, [], "does not run the action");
+    });
+
     test("runs the action for a plain click on an @href button", async function (assert) {
       const record = this.record;
 

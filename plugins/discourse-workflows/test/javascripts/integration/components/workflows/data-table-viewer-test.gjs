@@ -292,8 +292,8 @@ module("Integration | Component | DataTableViewer", function (hooks) {
   test("exports only after the last cell edit is saved", async function (assert) {
     const save = Promise.withResolvers();
     this.pendingSave = save.promise;
-    await renderViewerWithModal();
     sinon.stub(capabilities, "isPwa").value(true);
+    await renderViewerWithModal();
     sinon.stub(HTMLAnchorElement.prototype, "click");
     const download = sinon.stub(window, "fetch").callsFake(async () => {
       assert.strictEqual(this.row.first, "Zoe");
@@ -304,7 +304,11 @@ module("Integration | Component | DataTableViewer", function (hooks) {
     find(CELL_INPUT).blur();
     await waitUntil(() => this.savedData.length === 1);
     find(`${VIEWER}export`).dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true })
+      new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        shiftKey: true,
+      })
     );
     await new Promise((resolve) => next(resolve));
     save.resolve();
