@@ -42,6 +42,8 @@ en:
     duplicated_votes:
       one: "A vote could not be moved because the user already voted in the other topic."
       other: "%{count} votes could not be moved because their users already voted in the other topic."
+    errors:
+      unable_to_change_vote: "Unable to change vote"
     filter:
       description:
         topic_votes_min: "Minimum number of topic votes"
@@ -70,3 +72,14 @@ en:
     oauth:
       scopes:
         discourse_topic_voting_write: "Vote on topics"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_topic_vote: "Set topic vote"
+    ai_bot:
+      tool_summary:
+        discourse_topic_voting_vote_set: "Set topic vote"
+      tool_help:
+        discourse_topic_voting_vote_set: "Cast or remove your vote on a votable topic"
+      tool_description:
+        discourse_topic_voting_vote_set: "Updated vote on topic %{topic_id} (voted: %{voted})"
