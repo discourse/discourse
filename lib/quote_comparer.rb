@@ -41,13 +41,16 @@ class QuoteComparer
   def visible_parent_post
     return if @quoting_post.blank? || @topic_id.blank? || @post_number.blank?
 
-    parent_post =
-      Post.includes(topic: %i[category shared_draft]).find_by(
-        topic_id: @topic_id,
-        post_number: @post_number,
-      )
-    return parent_post if Guardian.new.post_visible_to_quoting_post?(parent_post, @quoting_post)
+    parent_post = Post.find_by(topic_id: @topic_id, post_number: @post_number)
+    return if parent_post.blank? || parent_post.hidden?
+    return parent_post if Guardian.new.can_see_post?(parent_post)
 
-    nil
+    return if parent_post.topic.blank? || @quoting_post.topic.blank? || @quoting_post.topic.trashed?
+    return if parent_post.topic_id != @quoting_post.topic_id
+
+    same_topic_visible =
+      Topic.visible_post_types.include?(parent_post.post_type) ||
+        (@quoting_post.whisper? && parent_post.whisper?)
+    parent_post if same_topic_visible
   end
 end
