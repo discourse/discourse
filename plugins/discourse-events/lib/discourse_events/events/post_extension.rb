@@ -39,10 +39,7 @@ module DiscourseEvents
       end
 
       def event_editor
-        return event_rollover_validation_actor if event_rollover_validation_actor
-        return acting_user if acting_user&.id != Discourse::SYSTEM_USER_ID
-
-        User.find_by(id: rendering_user_id || user_id)
+        event_rollover_validation_actor || User.find_by(id: rendering_user_id || user_id)
       end
 
       def valid_event

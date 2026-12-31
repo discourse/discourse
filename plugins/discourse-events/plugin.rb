@@ -512,10 +512,10 @@ after_initialize do
     end
   end
 
-  on(:post_edited) do |post|
+  on(:post_edited) do |post, _topic_changed, revisor|
     event_before = post.event
     had_image_before = event_before&.image_upload_id.present?
-    sync_event_from_post.call(post, user: post.event_editor)
+    sync_event_from_post.call(post, user: post.event_editor) if revisor.post_changes.key?("raw")
 
     if SiteSetting.discourse_post_event_enabled
       if post.event&.image_upload_id

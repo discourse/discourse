@@ -38,6 +38,16 @@ RSpec.describe "Event access control" do
       expect(first_post.reload.raw).to eq(event_raw)
       expect(first_post.event).to be_nil
     end
+
+    it "does not create an event when staff change only the title" do
+      first_post.revise(Discourse.system_user, { raw: event_raw }, skip_validations: true)
+      sign_in(admin)
+
+      put "/t/#{topic.slug}/#{topic.id}.json", params: { title: "A clearer title for this topic" }
+
+      expect(response.status).to eq(200)
+      expect(first_post.reload.event).to be_nil
+    end
   end
 
   it "keeps syncing events when the system user rewrites the raw of an allowed author" do
