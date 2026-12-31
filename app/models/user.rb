@@ -189,6 +189,7 @@ class User < ActiveRecord::Base
   around_save :with_password_change_revocation,
               if: -> { @raw_password && persisted? },
               prepend: true
+  before_create :capture_prebuilt_user_option
   after_create :create_email_token
   after_create :create_user_stat
   after_create :create_user_option
@@ -1101,6 +1102,7 @@ class User < ActiveRecord::Base
 
     # we only want to update the user's timezone if they have not set it themselves
     UserOption.where(user_id: id, timezone: nil).update_all(timezone: timezone)
+    reset_user_option
   end
 
   def update_posts_read!(num_posts, opts = {})
@@ -2172,7 +2174,15 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
-    UserOption.create!(user_id: id)
+    option = @prebuilt_user_option
+    @prebuilt_user_option = nil
+
+    if option
+      option.save! unless option.persisted?
+    else
+      reset_user_option
+      UserOption.create!(user_id: id)
+    end
   end
 
   def create_email_token
@@ -2351,6 +2361,10 @@ class User < ActiveRecord::Base
   end
 
   private
+
+  def capture_prebuilt_user_option
+    @prebuilt_user_option = user_option
+  end
 
   def discard_unverified_credentials
     return if keep_password_on_activation || !unverified_registration?

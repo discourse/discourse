@@ -25,20 +25,24 @@ Fabricator(:user, class_name: :user) do
     end
     SearchIndexer.disable if transients[:search_index]
 
-    # TODO (martin) It would be good to remove the composition mode override once specs are updated
-    # to use the rich editor by default. Otherwise, if this is not done, there are tons
-    # of specs failing when setting SiteSetting.default_composition_mode default to rich
-    user.user_option.update!(
-      composition_mode: transients[:composition_mode],
-      timezone: transients[:timezone],
-    )
-
     if transients[:seen_before]
       user.update!(last_seen_at: 2.days.ago, previous_visit_at: 2.days.ago)
     end
   end
 
-  before_create { |user, transients| SearchIndexer.enable if transients[:search_index] }
+  before_create do |user, transients|
+    SearchIndexer.enable if transients[:search_index]
+
+    # TODO (martin) It would be good to remove the composition mode override once specs are updated
+    # to use the rich editor by default. Otherwise, if this is not done, there are tons
+    # of specs failing when setting SiteSetting.default_composition_mode default to rich
+    if user.user_option.nil?
+      user.build_user_option(
+        composition_mode: transients[:composition_mode],
+        timezone: transients[:timezone],
+      )
+    end
+  end
 end
 
 Fabricator(:user_with_secondary_email, from: :user) do
@@ -158,8 +162,6 @@ end
 
 Fabricator(:east_coast_user, from: :user) do
   email "eastcoast@tz.com"
-  after_create do |user|
-    user.user_option = UserOption.new(timezone: "Eastern Time (US & Canada)")
-    user.save
-  end
+  timezone "Eastern Time (US & Canada)"
+  composition_mode { SiteSetting.default_composition_mode }
 end
