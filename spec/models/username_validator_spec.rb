@@ -458,30 +458,6 @@ RSpec.describe UsernameValidator do
       end
     end
   end
-<<<<<<< refs/backport/target
-=======
-
-  describe "oversized raw length bound" do
-    it "returns a length error when raw length exceeds MAX_RAW_CHARS even for a single grapheme" do
-      SiteSetting.unicode_usernames = true
-      oversized = "a#{"\u0301" * UsernameValidator::MAX_RAW_CHARS}"
-
-      validator = UsernameValidator.new(oversized)
-
-      expect(validator.valid_format?).to eq(false)
-      expect(validator.errors).to eq(
-        [I18n.t(:"user.username.long", count: User.username_length.end)],
-      )
-    end
-
-    it "allows raw lengths past MAX_RAW_CHARS when skip_length_validation is enabled" do
-      long_username = "a" * (UsernameValidator::MAX_RAW_CHARS + 1)
-      validator = UsernameValidator.new(long_username, skip_length_validation: true)
-
-      expect(validator.valid_format?).to eq(true)
-    end
-  end
-
   describe ".clashing_with_existing_route?" do
     it "returns true when a username clashes with an existing route" do
       expect(UsernameValidator.clashing_with_existing_route?("check_username")).to eq(true)
@@ -493,5 +469,4 @@ RSpec.describe UsernameValidator do
       expect(UsernameValidator.clashing_with_existing_route?(oversized_clashing_name)).to eq(false)
     end
   end
->>>>>>> refs/backport/source
 end
