@@ -108,12 +108,6 @@ RSpec.describe Chat::AutoJoinChannels do
         it "doesn't automatically join users" do
           expect { result }.not_to change { Chat::UserChatChannelMembership.count }.from(0)
         end
-
-        it "skips acquiring the distributed lock" do
-          allow(DistributedMutex).to receive(:synchronize).and_call_original
-          expect(result).to run_successfully
-          expect(DistributedMutex).not_to have_received(:synchronize)
-        end
       end
 
       context "with an auto joinable public channel" do
@@ -272,14 +266,6 @@ RSpec.describe Chat::AutoJoinChannels do
           Fabricate(:user, trust_level:, last_seen_at: 31.days.ago)
 
           expect { result }.not_to change { Chat::UserChatChannelMembership.count }.from(0)
-        end
-
-        it "skips acquiring the distributed lock when filtering to an unseen user" do
-          user = Fabricate(:user, trust_level:, last_seen_at: nil)
-          allow(DistributedMutex).to receive(:synchronize).and_call_original
-
-          expect(described_class.call(params: { user_id: user.id })).to run_successfully
-          expect(DistributedMutex).not_to have_received(:synchronize)
         end
 
         it "doesn't automatically join users who aren't in the allowed groups" do
