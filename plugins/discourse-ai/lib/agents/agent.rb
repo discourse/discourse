@@ -474,11 +474,12 @@ module DiscourseAi
       end
 
       def available_tools
+        agent_tools = tools
         self
           .class
           .all_available_tools
-          .filter { |tool| tools.include?(tool) }
-          .concat(tools.filter(&:custom?))
+          .filter { |tool| agent_tools.include?(tool) }
+          .concat(agent_tools.filter(&:custom?))
           .tap do |available_tools|
             next if !rag_tool_available?
             if available_tools.any? { |tool|
