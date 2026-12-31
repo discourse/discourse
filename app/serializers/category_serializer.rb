@@ -66,8 +66,8 @@ class CategorySerializer < SiteCategorySerializer
   end
 
   def restricted_child_access_groups
-    Categories::RestrictedChildAccessGroups
-      .for(scope, object)
+    delegated_group_permissions
+      .selectable_child_groups(object)
       .map { |group| { id: group.id, name: group.name } }
   end
 
@@ -83,14 +83,7 @@ class CategorySerializer < SiteCategorySerializer
             .category_groups
             .joins(:group)
             .includes(:group)
-            .merge(
-              Group.visible_groups(
-                scope&.user,
-                "groups.name ASC",
-                include_everyone: true,
-                include_pseudogroups: true,
-              ),
-            )
+            .merge(editor_groups)
             .map do |cg|
               {
                 permission_type: cg.permission_type,
@@ -153,25 +146,30 @@ class CategorySerializer < SiteCategorySerializer
     can_edit_category? || can_manage_category_settings?
   end
 
+  def delegated_group_permissions
+    @delegated_group_permissions ||= Categories::DelegatedGroupPermissions.new(scope)
+  end
+
+  def editor_groups
+    return delegated_group_permissions.editable_groups(object) unless can_edit_category?
+
+    Group.visible_groups(
+      scope.user,
+      "groups.name ASC",
+      include_everyone: true,
+      include_pseudogroups: true,
+    )
+  end
+
   def permission_groups
-    # NOTE (martin): When we are moving category permissions fully to use ACLs,
-    # or when the everyone pseudogroup permission UC becomes permanent, we will
-    # need to include anonymous_users
-    Group
-      .visible_groups(
-        scope.user,
-        "groups.name ASC",
-        include_everyone: true,
-        include_pseudogroups: true,
-      )
+    editor_groups
       .where.not(id: Group::AUTO_GROUPS[:anonymous_users])
       .pluck(:id, :name)
       .map { |id, name| { id: id, name: name } }
   end
 
   def available_groups
-    groups = Group.order(:name)
-    groups = groups.visible_groups(scope.user, "groups.name ASC") if !can_edit_category?
+    groups = can_edit_category? ? Group.order(:name) : editor_groups
     groups.pluck(:name) - group_permissions.map { |g| g[:group_name] }
   end
 

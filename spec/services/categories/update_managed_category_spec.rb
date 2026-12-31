@@ -1,6 +1,47 @@
 # frozen_string_literal: true
 
 RSpec.describe Categories::UpdateManagedCategory do
+  describe ".call" do
+    subject(:result) { described_class.call(params:, **dependencies) }
+
+    fab!(:manager, :user)
+    fab!(:group)
+    fab!(:category)
+
+    let(:params) { { category_id: category.id } }
+    let(:dependencies) do
+      {
+        guardian: manager.guardian,
+        attributes: {
+        },
+        submitted_keys: [:permissions],
+        requested_permissions: {
+          group.name => CategoryGroup.permission_types[:full],
+        },
+      }
+    end
+    let(:messages) { MessageBus.track_publish("/categories") { result } }
+
+    before do
+      SiteSetting.enable_category_moderation_acl = true
+      Fabricate(
+        :access_control_list_with_users,
+        target: category,
+        permission: Category::ACL_PERMISSIONS.manage_private_spaces,
+        users: [manager],
+      )
+    end
+
+    context "when a managed edit would make a public category private" do
+      it "rolls back the privacy change without notifying subscribers" do
+        expect(messages).to be_empty
+        expect(result).to fail_a_policy(:visibility_unchanged)
+        expect(category.reload.read_restricted).to be(false)
+        expect(category.category_groups).to be_empty
+      end
+    end
+  end
+
   describe "concurrent permission changes" do
     # The two saves need separate connections that can see each other's commits.
     self.use_transactional_tests = false

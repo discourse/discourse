@@ -1672,6 +1672,22 @@ RSpec.describe Category do
   end
 
   describe "messageBus" do
+    it "publishes to the groups that can read the category after commit" do
+      category = Fabricate(:category)
+      group = Fabricate(:group)
+
+      messages =
+        MessageBus.track_publish("/categories") do
+          Category.transaction do
+            category.update!(name: "Restricted category")
+            Category.find(category.id).update!(permissions: { group.id => :readonly })
+          end
+        end
+
+      expect(messages).not_to be_empty
+      expect(messages.map(&:group_ids)).to all(eq([group.id]))
+    end
+
     it "does not publish notification level when publishing to /categories" do
       category = Fabricate(:category)
       category.name = "Amazing category"

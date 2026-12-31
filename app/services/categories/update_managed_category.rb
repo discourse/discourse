@@ -49,11 +49,6 @@ module Categories
       default_list_filter
     ].freeze
 
-    PRIVACY_BREAKING_GROUP_IDS = [
-      *Categories::RestrictedChildAccessGroups::PRIVACY_BREAKING_GROUP_IDS,
-      Group::AUTO_GROUPS[:logged_in_users],
-    ].freeze
-
     params do
       attribute :category_id, :integer
 
@@ -104,28 +99,17 @@ module Categories
     def resolve_permissions(guardian:, category:, submitted_keys:, requested_permissions:)
       return if !submitted_keys.include?(:permissions)
 
-      submitted = submitted_group_permissions(requested_permissions)
-      fail!(I18n.t("category.errors.invalid_permissions")) if submitted.nil?
-
-      existing = category.category_groups.pluck(:group_id, :permission_type).to_h
-      hidden = existing.slice(*existing.keys - visible_group_ids(guardian, existing.keys))
-      permitted = visible_group_ids(guardian, submitted.keys)
-
-      fail!(I18n.t("category.errors.invalid_permissions")) if (submitted.keys - permitted).present?
-
-      added = submitted.keys - existing.keys
-      if category.read_restricted && (added & PRIVACY_BREAKING_GROUP_IDS).present?
-        fail!(I18n.t("category.errors.invalid_permissions"))
-      end
-
-      context[:new_permissions] = submitted.merge(hidden)
+      permissions =
+        DelegatedGroupPermissions.new(guardian).for_edit(category, requested_permissions)
+      fail!(I18n.t("category.errors.invalid_permissions")) unless permissions
+      context[:new_permissions] = permissions
     end
 
     def snapshot(guardian:, category:)
       context[:was_restricted] = category.read_restricted
       context[:old_permissions] = category.permissions_params.presence ||
         { Group[:everyone].name => 1 }
-      context[:reach_before] = manageable_ids(guardian.user)
+      context[:reach_before] = User.find(guardian.user.id).guardian.category_permissions.managed_ids
     end
 
     # The role may have been removed while this save waited for the lock.
@@ -154,11 +138,9 @@ module Categories
     end
 
     def reach_preserved(guardian:, category:)
-      user = User.find(guardian.user.id)
-      fresh = Category.find(category.id)
-
-      (context[:reach_before] - manageable_ids(user)).empty? &&
-        user.guardian.can_see_category?(fresh)
+      fresh_guardian = User.find(guardian.user.id).guardian
+      context[:reach_before].subset?(fresh_guardian.category_permissions.managed_ids) &&
+        fresh_guardian.can_see_category?(Category.find(category.id))
     end
 
     def log_update(guardian:, category:, attributes:)
@@ -172,34 +154,6 @@ module Categories
         logged,
         old_permissions: context[:old_permissions],
       )
-    end
-
-    def manageable_ids(user)
-      Acl::CategoryReach.new(user, readable_ids: user.secure_category_ids).manage_private_space_ids
-    end
-
-    # Group id => permission type, or nil for anything malformed.
-    def submitted_group_permissions(permissions)
-      return if !permissions.is_a?(Hash)
-
-      names = permissions.keys.map { |name| name.to_s.downcase }
-      groups =
-        Group.where("lower(name) IN (?)", names).to_a.index_by { |group| group.name.downcase }
-      return if groups.size != names.uniq.size
-
-      types = CategoryGroup.permission_types.values
-      return if permissions.values.any? { |type| !type.is_a?(Integer) || types.exclude?(type) }
-
-      permissions.to_h { |name, type| [groups[name.to_s.downcase].id, type] }
-    end
-
-    def visible_group_ids(guardian, group_ids)
-      return [] if group_ids.empty?
-
-      Group
-        .visible_groups(guardian.user, nil, include_everyone: true, include_pseudogroups: true)
-        .where(id: group_ids)
-        .pluck(:id)
     end
   end
 end

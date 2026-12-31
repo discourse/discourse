@@ -2489,6 +2489,19 @@ RSpec.describe CategoriesController do
           )
           parent.save!
 
+          get "/c/#{child.id}/show.json"
+          selectable_ids = response.parsed_body.dig("category", "permission_groups").pluck("id")
+          expect(selectable_ids).to include(group.id)
+          expect(
+            selectable_ids &
+              Group::AUTO_GROUPS.values_at(
+                :everyone,
+                :logged_in_users,
+                :trust_level_0,
+                :anonymous_users,
+              ),
+          ).to be_empty
+
           [Group[:trust_level_0].name, Group[:logged_in_users].name].each do |name|
             put url, params: { permissions: { group.name => full, name => full } }, as: :json
 

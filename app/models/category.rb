@@ -178,7 +178,7 @@ class Category < ActiveRecord::Base
   after_save :clear_subcategory_ids
   after_save :clear_url_cache
   after_save :publish_discourse_stylesheet
-  after_save :publish_category
+  after_save_commit :publish_committed_category
 
   after_save do
     if saved_change_to_uploaded_logo_id? || saved_change_to_uploaded_logo_dark_id? ||
@@ -353,7 +353,7 @@ class Category < ActiveRecord::Base
   attr_accessor :acting_user
 
   # Allows us to skip creating the category definition topic in tests.
-  attr_accessor :skip_category_definition, :skip_publish
+  attr_accessor :skip_category_definition
 
   enum :style_type, { square: 0, icon: 1, emoji: 2 }
   enum :description_mode, { topic: 0, simple: 1 }, prefix: true, validate: true
@@ -834,9 +834,11 @@ class Category < ActiveRecord::Base
     slug.presence || "#{id}-category"
   end
 
-  def publish_category
-    return if skip_publish
+  def publish_committed_category
+    Category.find_by(id: id)&.publish_category
+  end
 
+  def publish_category
     if read_restricted
       group_ids = groups.pluck(:id)
 

@@ -12,7 +12,6 @@
 class Category::CreateRestrictedChild
   include Service::Base
 
-  PRIVACY_BREAKING_GROUP_IDS = Categories::RestrictedChildAccessGroups::PRIVACY_BREAKING_GROUP_IDS
   PG_INTEGER_MAX = 2_147_483_647
 
   params do
@@ -40,11 +39,11 @@ class Category::CreateRestrictedChild
     end
   end
 
-  model :parent_category
-  policy :can_manage_parent
-  policy :access_group_selectable
-
   transaction do
+    model :parent_category
+    policy :can_manage_parent
+    model :child_permissions, optional: true
+    policy :access_group_selectable
     step :create_category
     policy :child_is_private
     policy :actor_can_oversee_child
@@ -54,27 +53,25 @@ class Category::CreateRestrictedChild
   private
 
   def fetch_parent_category(params:)
-    Category.find_by(id: params.parent_category_id)
+    Category.lock.find_by(id: params.parent_category_id)
   end
 
   def can_manage_parent(guardian:, parent_category:)
     guardian.can_manage_category_private_space?(parent_category)
   end
 
-  def access_group_selectable(guardian:, parent_category:, params:)
-    return true if params.selected_group_id.nil?
-    Categories::RestrictedChildAccessGroups.selectable?(
-      guardian,
+  def fetch_child_permissions(guardian:, parent_category:, params:)
+    Categories::DelegatedGroupPermissions.new(guardian).for_child(
       parent_category,
       params.selected_group_id,
     )
   end
 
-  def parent_permission_type(parent_category, group_id)
-    parent_category.category_groups.find_by(group_id:)&.permission_type
+  def access_group_selectable(child_permissions:)
+    !child_permissions.nil?
   end
 
-  def create_category(guardian:, parent_category:, params:)
+  def create_category(guardian:, parent_category:, child_permissions:, params:)
     category =
       Category.new(
         name: params.name,
@@ -82,27 +79,17 @@ class Category::CreateRestrictedChild
         parent_category: parent_category,
         user: guardian.user,
       )
-    category.set_permissions(child_permissions(parent_category, params.selected_group_id))
-    # Published only once the outermost transaction commits, so a rollback
-    # never announces the category.
-    category.skip_publish = true
+    category.set_permissions(child_permissions)
     fail!(category.errors.full_messages.to_sentence) if !category.save
-    DB.after_commit { Category.find_by(id: category.id)&.publish_category }
     context[:category] = category
   end
 
-  def child_permissions(parent_category, access_group_id)
-    return {} if access_group_id.nil?
-    { access_group_id => parent_permission_type(parent_category, access_group_id) }
-  end
-
   def child_is_private(category:)
-    fresh = Category.find(category.id)
-    fresh.read_restricted && fresh.category_groups.where(group_id: PRIVACY_BREAKING_GROUP_IDS).none?
+    Categories::DelegatedGroupPermissions.private_child?(category)
   end
 
   def actor_can_oversee_child(guardian:, category:)
-    fresh_guardian = Guardian.new(User.find(guardian.user.id))
+    fresh_guardian = User.find(guardian.user.id).guardian
     fresh_category = Category.find(category.id)
     fresh_guardian.can_manage_category_private_space?(fresh_category) &&
       fresh_guardian.can_see_category?(fresh_category)
