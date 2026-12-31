@@ -18,15 +18,11 @@ class DistributedCache < MessageBus::DistributedCache
 
     def open?
       return false if @settled
+      return false if !@connection.in_use? || !@connection.transaction_open?
       return true if @transaction.open?
-      return false if !DB.transaction_open?
 
-      if @transaction.state.committed? && !@transaction.state.fully_committed?
-        @transaction = @connection.current_transaction
-        return @transaction.open?
-      end
-
-      false
+      @transaction.state.committed? && !@transaction.state.fully_committed? &&
+        !@transaction.state.rolledback?
     end
 
     def committed!(*)
@@ -137,9 +133,8 @@ class DistributedCache < MessageBus::DistributedCache
   end
 
   def clear_local!
-    @data.values.each(&:clear) if @namespace
+    @data.values.each(&:clear)
     @data.clear
-    @dirty_mutex.synchronize { @dirty_transactions.clear }
   end
 
   def clear_regex(regex)
@@ -152,26 +147,21 @@ class DistributedCache < MessageBus::DistributedCache
     return false if @dirty_transactions.empty?
 
     connection = ActiveRecord::Base.connection_pool.active_connection
-    return false if connection.nil?
+    dirty_key =
+      connection ? [connection.object_id, RailsMultisite::ConnectionManagement.current_db] : nil
 
-    dirty_key = [connection.object_id, RailsMultisite::ConnectionManagement.current_db]
     @dirty_mutex.synchronize do
-      trackers = @dirty_transactions[dirty_key]
-      return false if trackers.nil?
-
-      trackers.keep_if(&:open?)
-      if trackers.empty?
-        @dirty_transactions.delete(dirty_key)
-        false
-      else
-        true
-      end
+      prune_dirty_transactions!
+      dirty_key ? @dirty_transactions.key?(dirty_key) : false
     end
   end
 
   def track_dirty_transaction!(connection:, db:, tracker:)
     dirty_key = [connection.object_id, db]
-    @dirty_mutex.synchronize { (@dirty_transactions[dirty_key] ||= []) << tracker }
+    @dirty_mutex.synchronize do
+      prune_dirty_transactions!
+      (@dirty_transactions[dirty_key] ||= []) << tracker
+    end
   end
 
   def untrack_dirty_transaction!(connection:, db:, tracker:)
@@ -182,6 +172,13 @@ class DistributedCache < MessageBus::DistributedCache
 
       trackers.delete(tracker)
       @dirty_transactions.delete(dirty_key) if trackers.empty?
+    end
+  end
+
+  def prune_dirty_transactions!
+    @dirty_transactions.delete_if do |_key, trackers|
+      trackers.keep_if(&:open?)
+      trackers.empty?
     end
   end
 end

@@ -72,6 +72,36 @@ RSpec.describe DistributedCache do
     expect(cache.fetch_local("k", ttl_seconds: 60.0) { "subsequent" }).to eq("rebuilt")
   end
 
+  it "stays dirty across a rolled back sibling savepoint until the outer transaction settles" do
+    ActiveRecord::Base.transaction(requires_new: true) do
+      ActiveRecord::Base.transaction(requires_new: true) { cache.clear }
+
+      ActiveRecord::Base.transaction(requires_new: true) do
+        expect(cache.fetch_local("k", ttl_seconds: 60.0) { "sibling_read" }).to eq("sibling_read")
+        raise ActiveRecord::Rollback
+      end
+
+      expect(cache.fetch_local("k", ttl_seconds: 60.0) { "outer_after_sibling" }).to eq(
+        "outer_after_sibling",
+      )
+      raise ActiveRecord::Rollback
+    end
+
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "committed" }).to eq("committed")
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "subsequent" }).to eq("committed")
+  end
+
+  it "preserves transaction dirty protection across clear_local!" do
+    ActiveRecord::Base.transaction(requires_new: true) do
+      cache.clear
+      cache.clear_local!
+      expect(cache.fetch_local("k", ttl_seconds: 60.0) { "uncommitted" }).to eq("uncommitted")
+      raise ActiveRecord::Rollback
+    end
+
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "committed" }).to eq("committed")
+  end
+
   it "does not cache a fetch_local result if the block dirties the transaction" do
     ActiveRecord::Base.transaction(requires_new: true) do
       value =
