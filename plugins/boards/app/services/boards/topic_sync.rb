@@ -21,6 +21,7 @@ module Boards
 
       def sync_topic(topic)
         return unless SiteSetting.boards_enabled? && topic&.persisted?
+        return unless Board.uncached { constrained_boards.exists? }
 
         Card.transaction(requires_new: true) do
           ids = lock_boards(boards_to_sync(topic.id))
@@ -79,8 +80,12 @@ module Boards
         boards.order(:id).lock("FOR NO KEY UPDATE").pluck(:id)
       end
 
+      def constrained_boards
+        Board.open.where("category_ids != '{}' OR tag_ids != '{}'")
+      end
+
       def boards_to_sync(topic_id)
-        constrained = Board.open.where("category_ids != '{}' OR tag_ids != '{}'")
+        constrained = constrained_boards
         existing = Card.where(topic_id:).select(:board_id)
         matching = board_topics.visible.where(id: topic_id).where(matching_columns.arel.exists)
         constrained.where(id: existing).or(constrained.where(matching.arel.exists))
