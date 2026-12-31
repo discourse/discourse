@@ -120,7 +120,8 @@ Discourse::Application.routes.draw do
         mount Logster::Web => "/logs"
       else
         # only allow sidekiq in master site
-        mount Sidekiq::Web => "/sidekiq", :constraints => AdminConstraint.new(require_master: true)
+        mount Sidekiq::Web => "/sidekiq",
+              :constraints => AdminConstraint.new(require_master: true, reject_api_keys: true)
         mount Logster::Web => "/logs", :constraints => AdminConstraint.new
       end
     end
