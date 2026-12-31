@@ -5,6 +5,7 @@ class TopicsController < ApplicationController
   include EmbedModeHandler
 
   MAX_BULK_TOPIC_IDS = 1_000
+  MAX_TIMINGS = 1_000
 
   requires_login only: %i[
                    timings
@@ -1121,11 +1122,18 @@ class TopicsController < ApplicationController
   end
 
   def timings
-    allowed_params = topic_params
+    timings = parse_timings_param(params[:timings])
+    if timings.nil?
+      return(
+        render_json_error(
+          I18n.t("topic_timings.too_many_timings", count: MAX_TIMINGS),
+          status: :payload_too_large,
+        )
+      )
+    end
 
-    topic_id = allowed_params[:topic_id].to_i
-    topic_time = allowed_params[:topic_time].to_i
-    timings = allowed_params[:timings].to_h || {}
+    topic_id = params.permit(:topic_id)[:topic_id].to_i
+    topic_time = parse_topic_time_param(params[:topic_time])
 
     # ensure we capture current user for the block
     user = current_user
@@ -1135,7 +1143,7 @@ class TopicsController < ApplicationController
         user,
         topic_id,
         topic_time,
-        timings.map { |post_number, t| [post_number.to_i, t.to_i] },
+        timings,
         mobile: view_context.mobile_device?,
       )
       render body: nil
@@ -1457,8 +1465,29 @@ class TopicsController < ApplicationController
       end
   end
 
-  def topic_params
-    params.permit(:topic_id, :topic_time, timings: {})
+  def parse_timings_param(raw_timings)
+    return [] unless raw_timings.respond_to?(:each_pair)
+
+    timings = []
+    raw_timings.each_pair do |post_number, time|
+      return nil if timings.length >= MAX_TIMINGS
+
+      unless time.nil? || time.is_a?(String) || time.is_a?(Numeric)
+        raise Discourse::InvalidParameters.new(:timings)
+      end
+
+      timings << [post_number.to_i, time.to_i]
+    end
+
+    timings
+  end
+
+  def parse_topic_time_param(raw_topic_time)
+    unless raw_topic_time.nil? || raw_topic_time.is_a?(String) || raw_topic_time.is_a?(Numeric)
+      raise Discourse::InvalidParameters.new(:topic_time)
+    end
+
+    raw_topic_time.to_i
   end
 
   def find_visible_topic_from_topic_id
