@@ -35,6 +35,7 @@ class Auth::DefaultCurrentUserProvider
   USER_API_KEY = "HTTP_USER_API_KEY"
   USER_API_CLIENT_ID = "HTTP_USER_API_CLIENT_ID"
   API_KEY_ENV = "_DISCOURSE_API"
+  SCOPED_API_KEY_ENV = "_DISCOURSE_SCOPED_API"
   USER_API_KEY_ENV = "_DISCOURSE_USER_API"
   TOKEN_COOKIE = ENV["DISCOURSE_TOKEN_COOKIE"] || "_t"
   PATH_INFO = "PATH_INFO"
@@ -210,7 +211,7 @@ class Auth::DefaultCurrentUserProvider
 
       user_api_key_obj.update_last_used(@env[USER_API_CLIENT_ID]) if can_write?
 
-      @env[USER_API_KEY_ENV] = true
+      @env[USER_API_KEY_ENV] = user_api_key_obj
     end
 
     # keep this rule here as a safeguard
@@ -413,6 +414,14 @@ class Auth::DefaultCurrentUserProvider
     !!@env[API_KEY_ENV]
   end
 
+  def check_api_key_scopes
+    keys = @env.values_at(SCOPED_API_KEY_ENV, USER_API_KEY_ENV).compact
+    return if keys.all? { |key| key.allow?(@env) }
+
+    @env[CURRENT_USER_KEY] = nil
+    raise Discourse::InvalidAccess
+  end
+
   def is_user_api?
     current_user
     !!@env[USER_API_KEY_ENV]
@@ -441,6 +450,8 @@ class Auth::DefaultCurrentUserProvider
       api_username = header_api_key? ? @env[HEADER_API_USERNAME] : request[API_USERNAME]
 
       return nil if !api_key.request_allowed?(@env)
+
+      @env[SCOPED_API_KEY_ENV] = api_key if api_key.api_key_scopes.present?
 
       user =
         if api_key.user
