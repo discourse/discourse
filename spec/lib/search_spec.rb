@@ -3961,7 +3961,7 @@ RSpec.describe Search do
 
   context "when enough topics to fill the results match in the title" do
     fab!(:title_matches) do
-      (Search.per_facet + 1).times.map do |index|
+      (Search.per_facet + 2).times.map do |index|
         topic =
           Fabricate(
             :topic,
@@ -3996,6 +3996,50 @@ RSpec.describe Search do
       expect(Search.execute("zebra").posts.map(&:id)).to eq(
         title_matches.first(Search.per_facet).map(&:id),
       )
+    end
+
+    it "ranks only the candidate topics" do
+      index_posts
+
+      queries = track_sql_queries { Search.execute("zebra") }
+
+      expect(queries.grep(/outranks_others/).size).to eq(1)
+      expect(queries.grep(/row_number\(\) over\(\)/)).to be_empty
+    end
+
+    it "continues with the next title matches on the second page" do
+      SiteSetting.search_page_size = 2
+      index_posts
+
+      results = Search.execute("zebra", search_type: :full_page, type_filter: "topic", page: 2)
+
+      expect(results.posts.map(&:id)).to eq(title_matches[2, 2].map(&:id))
+    end
+
+    it "returns recent posts ahead of older ones when the recent posts index is used" do
+      SiteSetting.search_recent_regular_posts_offset_post_id = title_matches.second.id
+      index_posts
+
+      expect(Search.execute("zebra").posts.map(&:id)).to eq(
+        title_matches[1, Search.per_facet].map(&:id),
+      )
+    end
+
+    it "does not rank candidates first when the search is limited to one author" do
+      author = title_matches.third.user
+      index_posts
+
+      [
+        "zebra @#{author.username}",
+        "zebra user:#{author.username}",
+        "zebra in:posted",
+      ].each do |term|
+        results = nil
+        queries = track_sql_queries { results = Search.execute(term, guardian: author.guardian) }
+
+        expect(results.posts.map(&:id)).to eq([title_matches.third.id])
+        expect(queries.grep(/outranks_others/)).to be_empty
+      end
     end
 
     it "returns the first matching post of a topic whose replies also match" do
@@ -4054,7 +4098,7 @@ RSpec.describe Search do
     after { SearchIndexer.disable }
 
     def latest_post_ids(candidate_posts:)
-      stub_const(Search, :LATEST_CANDIDATE_POSTS, candidate_posts) do
+      stub_const(Search::LatestRanking, :CANDIDATE_POSTS, candidate_posts) do
         Search.execute("zebra order:latest").posts.map(&:id)
       end
     end
@@ -4066,10 +4110,19 @@ RSpec.describe Search do
       expect(latest_post_ids(candidate_posts: Search.per_facet + 1)).to eq(expected_ids)
     end
 
+    it "ranks only the topics of the latest posts when they fill the results" do
+      stub_const(Search::LatestRanking, :CANDIDATE_POSTS, Search.per_facet + 1) do
+        queries = track_sql_queries { Search.execute("zebra order:latest") }
+
+        expect(queries.grep(/outranks_others/).size).to eq(1)
+        expect(queries.grep(/row_number\(\) over\(\)/)).to be_empty
+      end
+    end
+
     it "orders title searches by the topic bump date" do
       posts.last.topic.update!(bumped_at: 1.day.from_now, closed: true)
 
-      stub_const(Search, :LATEST_CANDIDATE_POSTS, Search.per_facet + 1) do
+      stub_const(Search::LatestRanking, :CANDIDATE_POSTS, Search.per_facet + 1) do
         expect(Search.execute("sighting in:title order:latest").posts.first).to eq(posts.last)
       end
     end
