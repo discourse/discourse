@@ -764,15 +764,6 @@ class User < ActiveRecord::Base
     super
   end
 
-  def clear_group_caches
-    @belonging_to_group_ids = nil
-    @permission_acl = nil
-    @whisperer = nil
-    association(:groups).reset if association_cached?(:groups)
-    association(:group_users).reset if association_cached?(:group_users)
-    association(:secure_categories).reset if association_cached?(:secure_categories)
-  end
-
   def ignored_user_ids
     @ignored_user_ids ||=
       if new_record? || association(:ignored_users).loaded?
@@ -2173,7 +2164,7 @@ class User < ActiveRecord::Base
   end
 
   def ensure_in_trust_level_group
-    Group.user_trust_level_change!(self, trust_level, new_user: true)
+    Group.user_trust_level_change!(id, trust_level)
   end
 
   def create_user_stat
@@ -2526,7 +2517,7 @@ class User < ActiveRecord::Base
   end
 
   def trigger_user_automatic_group_refresh
-    Group.user_trust_level_change!(self, trust_level) if !staged
+    Group.user_trust_level_change!(id, trust_level) if !staged
     true
   end
 

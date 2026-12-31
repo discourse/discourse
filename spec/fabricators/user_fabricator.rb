@@ -21,7 +21,7 @@ Fabricator(:user, class_name: :user) do
 
   after_create do |user, transients|
     if transients[:refresh_auto_groups] || transients[:trust_level]
-      Group.refresh_automatic_groups_for_user!(user, new_user: true)
+      Group.refresh_automatic_groups_for_user!(user)
     end
     SearchIndexer.disable if transients[:search_index]
 

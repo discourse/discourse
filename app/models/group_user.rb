@@ -88,82 +88,48 @@ class GroupUser < ActiveRecord::Base
   end
 
   def self.bulk_set_category_notifications(group, user_ids)
-    bulk_set_category_notifications_for_groups(group_ids: [group.id], user_ids:)
-  end
-
-  def self.bulk_set_category_notifications_for_groups(group_ids:, user_ids:)
-    return if group_ids.blank? || user_ids.blank?
-
-    defaults = GroupCategoryNotificationDefault.where(group_id: group_ids).to_a
+    defaults = group.group_category_notification_defaults.to_a
     return if defaults.empty?
 
-    defaults_by_group_id = defaults.group_by(&:group_id)
-
-    group_ids.each do |group_id|
-      group_defaults = defaults_by_group_id[group_id]
-      next if group_defaults.blank?
-
-      group_defaults.each do |default|
-        DB.exec(
-          <<~SQL,
-            INSERT INTO category_users (user_id, category_id, notification_level)
-            SELECT u.id, :category_id, :notification_level
-            FROM users u
-            WHERE u.id = ANY(ARRAY[:user_ids]::int[])
-            ON CONFLICT (user_id, category_id) DO UPDATE
-              SET notification_level = #{semantically_higher_notification_level_sql("EXCLUDED.notification_level", "category_users.notification_level")}
-          SQL
-          user_ids: user_ids,
-          category_id: default.category_id,
-          notification_level: default.notification_level,
-        )
-      end
-
-      CategoryUser.auto_watch(user_ids: user_ids)
-      CategoryUser.auto_track(user_ids: user_ids)
+    defaults.each do |default|
+      DB.exec(
+        <<~SQL,
+          INSERT INTO category_users (user_id, category_id, notification_level)
+          SELECT unnest(ARRAY[:user_ids]::int[]), :category_id, :notification_level
+          ON CONFLICT (user_id, category_id) DO UPDATE
+            SET notification_level = #{semantically_higher_notification_level_sql("EXCLUDED.notification_level", "category_users.notification_level")}
+        SQL
+        user_ids: user_ids,
+        category_id: default.category_id,
+        notification_level: default.notification_level,
+      )
     end
 
-    ActiveRecord::Base.connection.clear_query_cache
+    CategoryUser.auto_watch(user_ids: user_ids)
+    CategoryUser.auto_track(user_ids: user_ids)
   end
 
   def self.bulk_set_tag_notifications(group, user_ids)
-    bulk_set_tag_notifications_for_groups(group_ids: [group.id], user_ids:)
-  end
-
-  def self.bulk_set_tag_notifications_for_groups(group_ids:, user_ids:)
-    return if group_ids.blank? || user_ids.blank?
-
-    defaults = GroupTagNotificationDefault.where(group_id: group_ids).to_a
+    defaults = group.group_tag_notification_defaults.to_a
     return if defaults.empty?
 
-    defaults_by_group_id = defaults.group_by(&:group_id)
-
-    group_ids.each do |group_id|
-      group_defaults = defaults_by_group_id[group_id]
-      next if group_defaults.blank?
-
-      group_defaults.each do |default|
-        DB.exec(
-          <<~SQL,
-            INSERT INTO tag_users (user_id, tag_id, notification_level, created_at, updated_at)
-            SELECT u.id, :tag_id, :notification_level, NOW(), NOW()
-            FROM users u
-            WHERE u.id = ANY(ARRAY[:user_ids]::int[])
-            ON CONFLICT (user_id, tag_id) DO UPDATE
-              SET notification_level = #{semantically_higher_notification_level_sql("EXCLUDED.notification_level", "tag_users.notification_level")},
-                  updated_at = NOW()
-          SQL
-          user_ids: user_ids,
-          tag_id: default.tag_id,
-          notification_level: default.notification_level,
-        )
-      end
-
-      TagUser.auto_watch(user_ids: user_ids)
-      TagUser.auto_track(user_ids: user_ids)
+    defaults.each do |default|
+      DB.exec(
+        <<~SQL,
+          INSERT INTO tag_users (user_id, tag_id, notification_level, created_at, updated_at)
+          SELECT unnest(ARRAY[:user_ids]::int[]), :tag_id, :notification_level, NOW(), NOW()
+          ON CONFLICT (user_id, tag_id) DO UPDATE
+            SET notification_level = #{semantically_higher_notification_level_sql("EXCLUDED.notification_level", "tag_users.notification_level")},
+                updated_at = NOW()
+        SQL
+        user_ids: user_ids,
+        tag_id: default.tag_id,
+        notification_level: default.notification_level,
+      )
     end
 
-    ActiveRecord::Base.connection.clear_query_cache
+    TagUser.auto_watch(user_ids: user_ids)
+    TagUser.auto_track(user_ids: user_ids)
   end
 
   def sync_add_via_manager
