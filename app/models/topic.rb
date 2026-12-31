@@ -1232,7 +1232,7 @@ class Topic < ActiveRecord::Base
   cattr_accessor :update_featured_topics
 
   def changed_to_category(new_category, silent: nil)
-    return true if new_category.blank? || Category.exists?(topic_id: id)
+    return true if new_category.blank?
 
     if new_category.id == SiteSetting.uncategorized_category_id &&
          !SiteSetting.allow_uncategorized_topics
@@ -1364,6 +1364,8 @@ class Topic < ActiveRecord::Base
     return false unless cat
 
     reviewables.update_all(category_id: new_category_id)
+
+    return true if Category.exists?(topic_id: id)
 
     changed_to_category(cat, silent: silent)
   end
@@ -2190,6 +2192,8 @@ class Topic < ActiveRecord::Base
   end
 
   def pm_with_non_human_user?
+    return false if id.nil? || (has_attribute?(:archetype) && !private_message?)
+
     sql = <<~SQL
     SELECT 1 FROM topics
     LEFT JOIN topic_allowed_groups ON topics.id = topic_allowed_groups.topic_id

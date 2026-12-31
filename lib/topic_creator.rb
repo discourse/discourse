@@ -202,7 +202,7 @@ class TopicCreator
 
     raise Discourse::InvalidParameters.new(:category) if @opts[:category].present? && category.nil?
 
-    topic_params[:category_id] = category.id if category.present?
+    topic_params[:category] = category if category.present?
     topic_params[:created_at] = convert_time(@opts[:created_at]) if @opts[:created_at].present?
     topic_params[:pinned_at] = convert_time(@opts[:pinned_at]) if @opts[:pinned_at].present?
     topic_params[:pinned_globally] = @opts[:pinned_globally] if @opts[:pinned_globally].present?
