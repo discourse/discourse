@@ -62,6 +62,30 @@ RSpec.describe "Event access control" do
     expect(event_post.reload.event.original_starts_at).to eq_time(Time.utc(2030, 4, 24, 14, 15))
   end
 
+  it "creates the livestream chat channel when a private message becomes a public topic" do
+    SiteSetting.chat_enabled = true
+    event_post =
+      PostCreator.create!(
+        admin,
+        title: "Planning the community livestream",
+        raw:
+          "[event start=\"2030-04-24 14:15\" status=\"public\" livestream=\"true\" location=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"]\n[/event]",
+        archetype: Archetype.private_message,
+        target_usernames: user.username,
+      )
+    sign_in(admin)
+
+    put "/t/#{event_post.topic_id}/convert-topic/public.json",
+        params: {
+          category_id: Fabricate(:category).id,
+        }
+
+    expect(response.status).to eq(200)
+    expect(
+      DiscourseEvents::Livestream::TopicChatChannel.exists?(topic_id: event_post.topic_id),
+    ).to eq(true)
+  end
+
   describe "events on posts the user cannot see" do
     fab!(:private_message_post) { Fabricate(:private_message_post, user: admin) }
     fab!(:event) { Fabricate(:event, post: private_message_post) }
