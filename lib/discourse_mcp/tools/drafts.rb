@@ -119,7 +119,12 @@ module DiscourseMcp
       end
 
       # The block runs before a private message draft is written. It raises to refuse it.
-      def self.save!(arguments, user:, topic_not_found_error: I18n.t("mcp.errors.topic_not_found"))
+      def self.save!(
+        arguments,
+        user:,
+        topic_not_found_error: I18n.t("mcp.errors.topic_not_found"),
+        require_sequence_to_overwrite: false
+      )
         draft_key = arguments.fetch("draft_key")
         action = arguments["action"] || default_action(draft_key)
         stored = Draft.find_by(user_id: user.id, draft_key:)
@@ -138,6 +143,10 @@ module DiscourseMcp
           end
         end
         yield if ToolHelpers.private_message_draft?(draft_key, action:)
+
+        if require_sequence_to_overwrite && stored.present? && !arguments.key?("sequence")
+          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.draft_sequence_conflict")
+        end
 
         if stored.blank? && Draft.where(user_id: user.id).count >= SiteSetting.max_drafts_per_user
           raise DiscourseMcp::ToolError, I18n.t("draft.too_many_drafts.title")

@@ -21,7 +21,22 @@ describe DiscourseAi::Agents::Tools do
     expect(saved).to include(draft_key: Draft::NEW_TOPIC, saved: true)
     expect(Draft.get(user, Draft::NEW_TOPIC, saved[:sequence])).to include("Draft body")
 
-    deleted = invoke(delete_tool, { draft_key: Draft::NEW_TOPIC, sequence: saved[:sequence] })
+    # omitting sequence must not silently overwrite an existing first draft at sequence 0
+    expect(invoke(save_tool, { draft_key: Draft::NEW_TOPIC, reply: "Overwrite" })).to eq(
+      status: "error",
+      error: I18n.t("mcp.errors.draft_sequence_conflict"),
+    )
+    expect(Draft.get(user, Draft::NEW_TOPIC, saved[:sequence])).to include("Draft body")
+
+    replaced =
+      invoke(
+        save_tool,
+        { draft_key: Draft::NEW_TOPIC, sequence: saved[:sequence], reply: "Updated body" },
+      )
+    expect(replaced).to include(draft_key: Draft::NEW_TOPIC, saved: true)
+    expect(Draft.get(user, Draft::NEW_TOPIC, replaced[:sequence])).to include("Updated body")
+
+    deleted = invoke(delete_tool, { draft_key: Draft::NEW_TOPIC, sequence: replaced[:sequence] })
     expect(deleted).to eq(draft_key: Draft::NEW_TOPIC, deleted: true)
     expect(Draft.exists?(user_id: user.id, draft_key: Draft::NEW_TOPIC)).to eq(false)
 
