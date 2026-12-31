@@ -8481,7 +8481,6 @@ en:
             accounts: "Accounts"
             api_keys: "API keys"
             colors: "Colors"
-            composer: "Composer"
             contact: "Contact information"
             credentials: "Credentials"
             daily_limits: "Daily limits"
@@ -9079,6 +9078,8 @@ en:
                 name: "Tags"
                 description: "Tag topics, set up tag groups and decide who can tag."
             composer:
+              settings:
+                name: "Settings"
               formatting:
                 name: "Formatting"
                 description: "Extras for the composer: math, footnotes, spoilers, checklists, details, local dates and more."

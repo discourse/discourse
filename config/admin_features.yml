@@ -628,6 +628,7 @@ features:
           - adminFormTemplateEdit
           - adminFormTemplateNew
           - adminFormTemplateTranslations
+      - id: settings
       - id: formatting
         groups:
           - id: text_formatting
@@ -1054,11 +1055,6 @@ features:
         covers:
           - adminConfig.experimental.settings
         groups:
-          - id: composer
-            settings:
-              - enable_auto_grid_images
-              - enable_rich_text_paste
-              - enable_form_templates
           - id: illegal_content
             settings:
               - dsa_reporting_enabled

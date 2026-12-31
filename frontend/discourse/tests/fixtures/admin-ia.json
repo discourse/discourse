@@ -1138,6 +1138,10 @@
           "hasSettings": false
         },
         {
+          "id": "settings",
+          "hasSettings": true
+        },
+        {
           "id": "formatting",
           "groups": [
             {
@@ -1846,14 +1850,6 @@
             "adminConfig.experimental.settings"
           ],
           "groups": [
-            {
-              "id": "composer",
-              "settings": [
-                "enable_auto_grid_images",
-                "enable_rich_text_paste",
-                "enable_form_templates"
-              ]
-            },
             {
               "id": "illegal_content",
               "settings": [

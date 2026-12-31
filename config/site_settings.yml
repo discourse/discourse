@@ -1935,6 +1935,16 @@ posting:
     default: true
     area: "posts_and_topics"
     admin_tab: posting/posting
+  enable_rich_text_paste:
+    client: true
+    default: true
+    admin_tab: composer/settings
+    admin_level: common
+  enable_form_templates:
+    client: true
+    default: true
+    admin_tab: composer/settings
+    admin_level: common
   traditional_markdown_linebreaks:
     client: true
     default: false
@@ -3555,6 +3565,11 @@ files:
   decompressed_backup_max_file_size_mb:
     default: 100000
     hidden: true
+  enable_auto_grid_images:
+    default: true
+    client: true
+    admin_tab: composer/settings
+    admin_level: common
   composer_media_optimization_image_enabled:
     default: true
     client: true
@@ -6109,12 +6124,6 @@ experimental:
       allow_enabled_for:
         - everyone
       learn_more_url: "https://meta.discourse.org/t/-/411435"
-  enable_auto_grid_images:
-    default: true
-    client: true
-    area: "experimental"
-    admin_tab: updates/experimental
-    admin_level: common
   enable_new_reordering_controls:
     default: false
     client: true
@@ -6236,11 +6245,6 @@ experimental:
       impact: "feature,all_members"
       status: "permanent"
       learn_more_url: "https://meta.discourse.org/t/-/395099"
-  enable_form_templates:
-    client: true
-    default: true
-    admin_tab: updates/experimental
-    admin_level: common
   dsa_reporting_enabled:
     client: true
     default: false
@@ -6294,12 +6298,6 @@ experimental:
       status: "stable"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/404728"
-  enable_rich_text_paste:
-    client: true
-    default: true
-    area: "experimental"
-    admin_tab: updates/experimental
-    admin_level: common
   lazy_load_categories_groups:
     default: ""
     type: group_list
