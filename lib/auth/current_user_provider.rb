@@ -54,6 +54,9 @@ class Auth::CurrentUserProvider
   def impersonation_acting_user
   end
 
+  def check_api_key_scopes
+  end
+
   # api has special rights return true if api was detected
   def is_api?
     raise NotImplementedError
