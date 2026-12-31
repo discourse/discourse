@@ -10,10 +10,12 @@ import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 
-const TABS = {
-  whats_new: { item: "updates", tab: "what-s-new", icon: "gift" },
-  upcoming_changes: { item: "updates", tab: "upcoming-changes", icon: "flask" },
+const RECENT_ACTIVITY = {
+  id: "recent",
+  icon: "clock-rotate-left",
+  url: "/admin/history",
 };
+const RECENT_CHANGES_URL = "/admin/recent-changes";
 
 // The page hosting adds, or its feature's once that has tabs; sites Discourse
 // doesn't host have neither.
@@ -34,19 +36,60 @@ function accountUrl(user, router) {
     : undefined;
 }
 
-// The admin URLs Home's own shortcuts open for this staff member.
-export function homeShortcutUrls(user, router) {
-  const tabs = Object.values(TABS)
-    .filter(({ item, tab }) =>
-      findAdminIaFeature(item, user)?.item.tabs?.some(({ id }) => id === tab)
-    )
-    .map(({ item, tab }) => `/admin/features/${item}/${tab}`);
-  return [accountUrl(user, router), ...tabs].filter(Boolean);
+// A pill for a feature's tab, for those who have it.
+function tabShortcut(user, id, icon, itemId, tabId) {
+  const tabs = findAdminIaFeature(itemId, user)?.item.tabs ?? [];
+  return (
+    tabs.some((tab) => tab.id === tabId) && {
+      id,
+      icon,
+      url: `/admin/features/${itemId}/${tabId}`,
+    }
+  );
 }
 
-// Spike: the row of pills under Home's search (PM post 445): how many problems
-// there are, the `@recent` pages, then those always there, each only for those
-// who can use it.
+// Hosting can give Support tabs; otherwise point at community support.
+function supportShortcut(user) {
+  const hosted = findAdminIaFeature("support", user);
+  return {
+    id: "support",
+    icon: "circle-question",
+    url: hosted ? "/admin/features/support" : COMMUNITY_SUPPORT_URL,
+    external: !hosted,
+  };
+}
+
+// The pills always on Home, each only for the staff who can use it. Recent
+// leads to all of the recent pages after it.
+function homeShortcuts(user, router) {
+  const account = accountUrl(user, router);
+  return [
+    tabShortcut(user, "dashboard", "gauge-high", "dashboard", "highlights"),
+    user.can_invite_to_forum && { id: "invite", icon: "user-plus" },
+    account && { id: "manage_account", icon: "id-card", url: account },
+    tabShortcut(user, "whats_new", "gift", "updates", "what-s-new"),
+    tabShortcut(
+      user,
+      "upcoming_changes",
+      "flask",
+      "updates",
+      "upcoming-changes"
+    ),
+    supportShortcut(user),
+    RECENT_ACTIVITY,
+  ].filter(Boolean);
+}
+
+// The admin URLs those pills open, with Recent's other tab.
+export function homeShortcutUrls(user, router) {
+  return homeShortcuts(user, router)
+    .filter(({ url, external }) => url && !external)
+    .map(({ url }) => url)
+    .concat(RECENT_CHANGES_URL);
+}
+
+// Spike: the row of pills under Home's search (PM post 448): how many problems
+// there are, those always there, then the `@recent` pages.
 export default class AdminHomeShortcuts extends Component {
   @service currentUser;
   @service router;
@@ -54,42 +97,12 @@ export default class AdminHomeShortcuts extends Component {
   problemsUrl = getURL("/admin/features/problem-checks/problems");
 
   get shortcuts() {
-    const urls = homeShortcutUrls(this.currentUser, this.router);
-    const account = accountUrl(this.currentUser, this.router);
-    const tabs = Object.entries(TABS)
-      .map(([id, { item, tab, icon }]) => ({
-        id,
-        icon,
-        href: `/admin/features/${item}/${tab}`,
-      }))
-      .filter(({ href }) => urls.includes(href))
-      .map((shortcut) => ({ ...shortcut, href: getURL(shortcut.href) }));
-
-    return [
-      this.currentUser.can_invite_to_forum && {
-        id: "invite",
-        icon: "user-plus",
-        action: this.invite,
-      },
-      account && {
-        id: "manage_account",
-        icon: "id-card",
-        href: getURL(account),
-      },
-      ...tabs,
-      this.support,
-    ].filter(Boolean);
-  }
-
-  // Hosting can give Support tabs; otherwise point at community support.
-  get support() {
-    const hosted = findAdminIaFeature("support", this.currentUser);
-    return {
-      id: "support",
-      icon: "circle-question",
-      href: hosted ? getURL("/admin/features/support") : COMMUNITY_SUPPORT_URL,
-      external: !hosted,
-    };
+    return homeShortcuts(this.currentUser, this.router).map(
+      ({ url, ...shortcut }) =>
+        url
+          ? { ...shortcut, href: shortcut.external ? url : getURL(url) }
+          : { ...shortcut, action: this.invite }
+    );
   }
 
   @action
@@ -112,17 +125,6 @@ export default class AdminHomeShortcuts extends Component {
           />
         </li>
       {{/if}}
-      {{#each @recent key="url" as |page|}}
-        <li>
-          <DButton
-            class="btn-default btn-small admin-home__shortcut --recent"
-            title={{page.title}}
-            @href={{getURL page.url}}
-            @icon={{page.icon}}
-            @translatedLabel={{page.title}}
-          />
-        </li>
-      {{/each}}
       {{#each this.shortcuts key="id" as |shortcut|}}
         <li>
           <DButton
@@ -136,6 +138,17 @@ export default class AdminHomeShortcuts extends Component {
             @translatedLabel={{i18n
               (concat "admin.new_navigation.home.shortcuts." shortcut.id)
             }}
+          />
+        </li>
+      {{/each}}
+      {{#each @recent key="url" as |page|}}
+        <li>
+          <DButton
+            class="btn-default btn-small admin-home__shortcut --recent"
+            title={{page.title}}
+            @href={{getURL page.url}}
+            @icon={{page.icon}}
+            @translatedLabel={{page.title}}
           />
         </li>
       {{/each}}

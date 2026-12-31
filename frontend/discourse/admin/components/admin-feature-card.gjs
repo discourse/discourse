@@ -3,13 +3,12 @@ import { service } from "@ember/service";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureStatus from "discourse/admin/components/admin-feature-status";
 import {
-  firstTab,
   leavesAdmin,
   opensElsewhere,
   tabUrl,
+  usedFirstTab,
 } from "discourse/admin/lib/admin-ia-destination";
 import { shortcutPath } from "discourse/admin/lib/admin-ia-registry";
-import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import DPill from "discourse/ui-kit/d-pill";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -40,17 +39,9 @@ export default class AdminFeatureCard extends Component {
     return this.args.tab ?? this.args.item;
   }
 
-  // Once a feature is on and set up, a tab that only sets it up isn't where
-  // you're going.
   get opens() {
     const { item, tab } = this.args;
-    const first = firstTab(item);
-    if (tab || !first?.setupOnly || !item.tabs[1]) {
-      return tab ?? first;
-    }
-    return this.adminFeatureToggles.isSetUp(toggleSettingFor(item.id))
-      ? item.tabs[1]
-      : first;
+    return tab ?? usedFirstTab(item, this.adminFeatureToggles);
   }
 
   // Shortcuts go to their canonical item. A tab that is a page elsewhere (a

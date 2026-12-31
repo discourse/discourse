@@ -1,7 +1,6 @@
-import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
+import { featureIdForUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaHiddenItems } from "discourse/lib/admin-ia-sections";
-import getURL from "discourse/lib/get-url";
 import { hashString } from "discourse/lib/hash";
 
 // The date of the most recent Sunday (UTC, so everyone has the same week).
@@ -23,18 +22,9 @@ function scatter(hash) {
 const weeklyRank = (id, week) => scatter(hashString(id) ^ scatter(week));
 /* eslint-enable no-bitwise */
 
-// The feature an admin page belongs to, wherever its tabs open.
-function featureIdFor(url, router) {
-  const route = router.recognize(getURL(url));
-  return (
-    (route && featureTabForRoute(route)?.item.id) ??
-    url.match(/^\/admin\/features\/([^/?]+)/)?.[1]
-  );
-}
-
 /**
  * The features Home's Explore picks from, first ones first: every one with a
- * card that `user` can open, without those of the `known` pages (in Recent or
+ * card that `user` can open, without those of the `known` pages (Home's pills and
  * Favorites), in a random order that holds from Sunday to Saturday.
  *
  * @param {{ user: Object, known: Array<Object>, router: Object, now?: number }} options
@@ -44,7 +34,7 @@ export function exploreFeatures({ user, known, router, now = Date.now() }) {
   const week = hashString(latestSunday(now));
   const excluded = [
     ...adminIaHiddenItems(),
-    ...known.map(({ url }) => featureIdFor(url, router)),
+    ...known.map(({ url }) => featureIdForUrl(url, router)),
   ];
 
   return visibleAdminIaSections(user)

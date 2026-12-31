@@ -137,7 +137,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     );
   });
 
-  test("the first six of Recent activity come before the pills always there", async function (assert) {
+  test("the first six of Recent activity come after the pills always there", async function (assert) {
     const pages = ["a", "b", "c", "d", "e", "f", "g"];
     stubVisits(
       pages.flatMap((page, index) =>
@@ -151,8 +151,37 @@ module("Integration | Component | AdminHome", function (hooks) {
       hrefs(RECENT),
       pages.slice(0, 6).map((page) => `/admin/${page}`)
     );
-    assert.deepEqual(hrefs(PILLS).slice(0, 6), hrefs(RECENT));
-    assert.strictEqual(shortcuts()[0], "invite");
+    assert.dom(`li:has([data-shortcut='recent']) + li ${RECENT}`).exists();
+    assert
+      .dom("[data-shortcut='recent']")
+      .hasAttribute("href", "/admin/history");
+  });
+
+  test("a recent feature has one pill, whichever of its tabs you used", async function (assert) {
+    stubVisits([
+      "/admin/features/fonts/fonts",
+      "/admin/features/fonts/fonts",
+      "/admin/features/badges/settings",
+      "/admin/features/badges/badges",
+      "/admin/features/badges/badges/1",
+      "/admin/all-settings?filter=title",
+      "/admin/all-settings?filter=logo",
+    ]);
+
+    await render(<template><AdminHome /></template>);
+
+    assert.deepEqual(
+      hrefs(RECENT),
+      [
+        "/admin/features/badges/badges",
+        "/admin/features/fonts/fonts",
+        "/admin/features/all-settings/settings",
+      ],
+      "most used first, all of its tabs together"
+    );
+    assert
+      .dom(RECENT)
+      .hasText(i18n("admin.new_navigation.registry.items.badges.name"));
   });
 
   test("the recent pages have no pages of cards and none the sidebar or a pill links to", async function (assert) {
@@ -177,13 +206,17 @@ module("Integration | Component | AdminHome", function (hooks) {
       "/admin/whats-new",
       "/admin/features/updates/upcoming-changes",
       "/admin/config/upcoming-changes?filter=chat",
+      "/admin/features/dashboard/highlights",
+      "/admin/history",
+      "/admin/recent-changes",
+      "/admin/features/fonts/fonts",
     ]);
 
     await render(<template><AdminHome /></template>);
 
     assert.deepEqual(hrefs(RECENT), [
-      "/admin/features/logo/mobile",
-      "/admin/all-settings?filter=logo",
+      "/admin/features/all-settings/settings",
+      "/admin/features/fonts/fonts",
     ]);
   });
 
@@ -262,15 +295,17 @@ module("Integration | Component | AdminHome", function (hooks) {
   test("Manage account comes after Invite people, only where hosting provides it", async function (assert) {
     await render(<template><AdminHome /></template>);
     assert.deepEqual(shortcuts(), [
+      "dashboard",
       "invite",
       "whats_new",
       "upcoming_changes",
       "support",
+      "recent",
     ]);
 
     giveManageAccountTabs();
     await render(<template><AdminHome /></template>);
-    assert.deepEqual(shortcuts().slice(0, 2), ["invite", "manage_account"]);
+    assert.deepEqual(shortcuts().slice(1, 3), ["invite", "manage_account"]);
     assert
       .dom("[data-shortcut='manage_account']")
       .hasAttribute("href", "/admin/features/manage-account/billing");
@@ -316,18 +351,26 @@ module("Integration | Component | AdminHome", function (hooks) {
     this.owner.lookup("service:current-user").can_invite_to_forum = false;
     giveManageAccountTabs();
     stubVisits(
-      ["users/all-users", "users/all-users/1/sam", "tags/tags"].map(
-        (page) => `/admin/features/${page}`
-      )
+      [
+        "users/all-users",
+        "users/all-users/1/sam",
+        "tags/tags",
+        "groups/all-groups",
+      ].map((page) => `/admin/features/${page}`)
     );
 
     await render(<template><AdminHome /></template>);
 
-    assert.deepEqual(
-      hrefs(RECENT),
-      ["/admin/features/users/all-users/1/sam"],
-      "not a page only admins can open, nor one their sidebar links to"
-    );
-    assert.deepEqual(shortcuts(), ["whats_new", "support"]);
+    assert
+      .dom(RECENT)
+      .doesNotExist(
+        "not a page only admins can open, nor a feature their sidebar links to"
+      );
+    assert.deepEqual(shortcuts(), [
+      "dashboard",
+      "whats_new",
+      "support",
+      "recent",
+    ]);
   });
 });

@@ -16,10 +16,11 @@ import { i18n } from "discourse-i18n";
 
 const EXPLORE_LIMIT = 6;
 
-// Spike: the admin Home: search, pills for what you know (the pages used most
-// lately, and those always there), then cards for features to explore (PM post
-// 445).
+// Spike: the admin Home: search, pills for what you know (those always
+// there, then the features used most lately), then cards for features to
+// explore (PM posts 445 and 448).
 export default class AdminHome extends Component {
+  @service adminFeatureToggles;
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
   @service commandCenter;
@@ -36,21 +37,31 @@ export default class AdminHome extends Component {
     this.loadPages();
   }
 
+  // Where the pills always there lead.
+  get linked() {
+    return homeShortcutUrls(this.currentUser, this.router);
+  }
+
   @cached
   get recent() {
     return recentOnHome({
       user: this.currentUser,
       visits: this.adminFeaturesHistory.visits,
       favorites: this.adminFeaturesFavorites,
-      linked: homeShortcutUrls(this.currentUser, this.router),
+      linked: this.linked,
       router: this.router,
+      toggles: this.adminFeatureToggles,
     });
   }
 
   get explore() {
     return exploreFeatures({
       user: this.currentUser,
-      known: [...this.recent, ...this.adminFeaturesFavorites.pages],
+      known: [
+        ...this.linked.map((url) => ({ url })),
+        ...this.recent,
+        ...this.adminFeaturesFavorites.pages,
+      ],
       router: this.router,
     }).slice(0, EXPLORE_LIMIT);
   }

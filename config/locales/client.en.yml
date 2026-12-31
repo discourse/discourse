@@ -8601,11 +8601,13 @@ en:
           search: "Search admin or run an action…"
           view_all: "View all"
           shortcuts:
+            dashboard: "Dashboard"
             invite: "Invite people"
             manage_account: "Manage account"
             whats_new: "What's new"
             upcoming_changes: "Upcoming changes"
             support: "Get support"
+            recent: "Recent"
         recent_activity:
           title: "Recent activity"
           description: "Admin pages you've viewed lately, and the latest setting changes."

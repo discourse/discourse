@@ -140,9 +140,9 @@ acceptance("Page tracking - admin history", function (needs) {
       "sends the username alone"
     );
 
-    await visit("/admin");
+    await visit("/admin/history");
     assert
-      .dom(".admin-home__shortcuts")
+      .dom(".admin-history__pages")
       .includesText("Users › eviltrout", "shows the detail before persistence");
   });
 
@@ -158,11 +158,8 @@ acceptance("Page tracking - admin history", function (needs) {
     );
     await visit("/admin");
     assert
-      .dom(".admin-home__shortcuts")
-      .includesText(
-        "Logo › Mobile",
-        "Home shows the visit while the server list is empty"
-      );
+      .dom(".admin-home__shortcut.--recent")
+      .hasText("Logo", "Home shows the visit while the server list is empty");
     await visit("/admin/history");
 
     const beacons = pretender.handledRequests

@@ -7,6 +7,7 @@ import {
   adminIaSections,
   findAdminIaFeature,
 } from "discourse/admin/lib/admin-ia-registry";
+import getURL from "discourse/lib/get-url";
 
 const DETAIL_URL = /^\/admin\/features\/([^/?]+)\/([^/?]+)\/[^/?]/;
 
@@ -166,6 +167,15 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
     }
   }
   return pluginSettingsTab(routeInfo, sections);
+}
+
+// The feature an admin page belongs to, wherever its tabs open.
+export function featureIdForUrl(url, router) {
+  const route = router.recognize(getURL(url));
+  return (
+    (route && featureTabForRoute(route)?.item.id) ??
+    url.match(/^\/admin\/features\/([^/?]+)/)?.[1]
+  );
 }
 
 // A page under a tab the user can't open (moderators' map leaves admins' tabs

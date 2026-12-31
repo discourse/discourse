@@ -6,6 +6,7 @@ import {
   replacesPage,
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
+import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 
 // `settingsPage`: the tab's page is where its settings are edited (a plugin's
@@ -67,6 +68,18 @@ export function adminTabKind(item, tab) {
 // The tab a feature's links open, even when that tab is a page elsewhere.
 export function firstTab(item) {
   return item.tabs[0];
+}
+
+// The tab a feature opens for someone who knows it: once it's on and set up, a
+// tab that only sets it up isn't where they're going. `toggles` is the
+// admin-feature-toggles service.
+export function usedFirstTab(item, toggles) {
+  const [first, second] = item.tabs;
+  return first?.setupOnly &&
+    second &&
+    toggles.isSetUp(toggleSettingFor(item.id))
+    ? second
+    : first;
 }
 
 // A link that opens a feature names its first tab: /admin/features/:feature on

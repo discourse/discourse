@@ -1,4 +1,7 @@
 import { historyPages } from "discourse/admin/components/admin-history";
+import { usedFirstTab } from "discourse/admin/lib/admin-ia-destination";
+import { featureIdForUrl } from "discourse/admin/lib/admin-ia-feature-route";
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import getURL from "discourse/lib/get-url";
 import { activePage } from "discourse/lib/sidebar/admin-active-page";
 import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
@@ -11,24 +14,28 @@ const PAGE_OF_CARDS = /^\/admin(\/features(\/[^/]+)?)?\/?$/;
 
 const pathOf = (url) => url.split(/[?#]/)[0];
 
-// The feature tab a URL opens, wherever its page is; nothing for a page under
-// the tab (a report, a user).
-function tabKey(url, router) {
-  const { itemId, tabId, detail } = activePage(router.recognize(getURL(url)));
-  return tabId && !detail ? `${itemId}/${tabId}` : undefined;
-}
+// A page under a feature's tab (a report, a user).
+const isDetail = (url, router) =>
+  activePage(router.recognize(getURL(url))).detail;
 
 /**
- * The recent pages on Home: the ones used most lately that take some
- * finding, so none that the sidebar (a favorite) or Home links to and no pages
- * of cards.
+ * The recent pages on Home: the features used most lately, each once whichever
+ * of its tabs you were on, and the pages outside them. None that the sidebar (a
+ * favorite) or Home links to, and no pages of cards.
  *
- * @param {{ user: Object, visits: Array<Object>, favorites: Object, linked: Array<string>, router: Object }} options
+ * @param {{ user: Object, visits: Array<Object>, favorites: Object, linked: Array<string>, router: Object, toggles: Object }} options
  *   `favorites` is the admin-features-favorites service, `linked` the admin
- *   URLs Home always has a link for
+ *   URLs Home always has a link for, `toggles` the admin-feature-toggles service
  * @returns {Array<Object>} pages, most used lately first
  */
-export function recentOnHome({ user, visits, favorites, linked, router }) {
+export function recentOnHome({
+  user,
+  visits,
+  favorites,
+  linked,
+  router,
+  toggles,
+}) {
   const sidebar = newNavigationSections({
     router,
     moderator: !user.admin,
@@ -38,29 +45,40 @@ export function recentOnHome({ user, visits, favorites, linked, router }) {
     .map((link) => link.href)
     .filter(Boolean);
   const links = [...sidebar, ...linked];
-  const urls = new Set(links);
-  // A filtered view in Favorites stands for itself only.
-  const whole = links.filter((url) => !url.includes("?"));
-  const paths = new Set(whole);
-  const tabs = new Set(whole.map((url) => tabKey(url, router)).filter(Boolean));
 
-  const hidden = new Map();
-  const isHidden = (url) => {
-    if (!hidden.has(url)) {
-      const path = pathOf(url);
-      hidden.set(
+  // The feature a page belongs to, or the page itself without its filters.
+  const pages = new Map();
+  const pageFor = (url) => {
+    if (!pages.has(url)) {
+      const id = featureIdForUrl(url, router);
+      const item = id && findAdminIaFeature(id, user)?.item;
+      const tab = item && usedFirstTab(item, toggles);
+      pages.set(
         url,
-        PAGE_OF_CARDS.test(path) ||
-          urls.has(url) ||
-          paths.has(path) ||
-          tabs.has(tabKey(url, router))
+        tab
+          ? {
+              url: `/admin/features/${item.id}/${tab.id}`,
+              title: item.name,
+              icon: item.icon,
+            }
+          : { url: pathOf(url) }
       );
     }
-    return hidden.get(url);
+    return pages.get(url);
   };
 
-  return historyPages(visits.filter(({ url }) => !isHidden(url))).slice(
-    0,
-    LIMIT
+  // A filtered view or a page under a tab in Favorites stands for itself only.
+  const urls = new Set(links);
+  const known = new Set(
+    links
+      .filter((url) => !url.includes("?") && !isDetail(url, router))
+      .map((url) => pageFor(url).url)
   );
+
+  return historyPages(
+    visits
+      .filter(({ url }) => !PAGE_OF_CARDS.test(pathOf(url)) && !urls.has(url))
+      .map((visit) => ({ ...visit, ...pageFor(visit.url) }))
+      .filter(({ url }) => !known.has(url))
+  ).slice(0, LIMIT);
 }
