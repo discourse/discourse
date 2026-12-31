@@ -31,20 +31,22 @@ module RemoteImage
     result = nil
 
     begin
-      FinalDestination.new(url, timeout: READ_TIMEOUT).get do |_response, chunk, _uri|
-        next if chunk.nil?
-        buffer << chunk
-        throw :done if buffer.bytesize >= max_bytes
-        throw :done if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      FinalDestination
+        .new(url, timeout: READ_TIMEOUT)
+        .get do |_response, chunk, _uri|
+          next if chunk.nil?
+          buffer << chunk
+          throw :done if buffer.bytesize >= max_bytes
+          throw :done if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
-        # parsing restarts from the first byte, so only retry once the buffer has
-        # doubled to keep large GIFs (read past their first frame) linear
-        next if buffer.bytesize < parse_at
-        parse_at = buffer.bytesize * 2
+          # parsing restarts from the first byte, so only retry once the buffer has
+          # doubled to keep large GIFs (read past their first frame) linear
+          next if buffer.bytesize < parse_at
+          parse_at = buffer.bytesize * 2
 
-        result = parse(buffer)
-        throw :done if result.answered
-      end
+          result = parse(buffer)
+          throw :done if result.answered
+        end
     rescue *FETCH_ERRORS
       # keep whatever was read before the request failed
     end
