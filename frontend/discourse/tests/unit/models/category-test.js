@@ -1,5 +1,6 @@
 import EmberObject, { computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import { run } from "@ember/runloop";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -759,6 +760,33 @@ module("Unit | Model | category", function (hooks) {
     await second;
 
     assert.strictEqual(Category.findById(12345).name, "Renamed");
+  });
+
+  test("asyncFindByIds sends one request for lookups made in one run loop", async function (assert) {
+    this.owner.lookup("service:site").set("lazy_load_categories", true);
+    const requestedIds = [];
+    pretender.get("/categories/find", (request) => {
+      const ids = [request.queryParams.ids].flat().map(Number);
+      requestedIds.push(ids);
+      return response({
+        categories: ids.map((id) => ({ id, slug: `category-${id}` })),
+      });
+    });
+
+    let lookups;
+    run(() => {
+      lookups = [[12345], [12346], [12345, 12347], [12348], [12349]].map(
+        (ids) => Category.asyncFindByIds(ids)
+      );
+    });
+    const found = await Promise.all(lookups);
+
+    assert.deepEqual(requestedIds, [[12345, 12346, 12347, 12348, 12349]]);
+    assert.deepEqual(
+      found[2].map((category) => category.id),
+      [12345, 12347],
+      "each lookup gets its own categories"
+    );
   });
 
   test("registerCategorySaveProperty includes property in save request", async function (assert) {

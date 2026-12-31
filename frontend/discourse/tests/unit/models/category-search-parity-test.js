@@ -1,3 +1,4 @@
+import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import Category from "discourse/models/category";
@@ -480,7 +481,7 @@ module("Unit | Model | category | search", function (hooks) {
     );
   });
 
-  test("findByIdsOrLoad is synchronous on eager sites and parses string ids", function (assert) {
+  test("findByIdsOrLoad is synchronous on eager sites and parses string ids", async function (assert) {
     const result = Category.findByIdsOrLoad([
       String(this.ids.leaf),
       this.ids.root,
@@ -495,10 +496,11 @@ module("Unit | Model | category | search", function (hooks) {
       [Category.findById(this.ids.leaf), Category.findById(this.ids.root)],
       "parsed ids preserve request order"
     );
+    await settled();
     assert.strictEqual(this.findRequests.length, 0, "no find request is made");
   });
 
-  test("findByIdsOrLoad is synchronous for loaded lazy string ids", function (assert) {
+  test("findByIdsOrLoad is synchronous for loaded lazy string ids", async function (assert) {
     this.site.setProperties({
       lazy_load_categories: true,
       loadedCategoryIds: new Set([this.ids.root, this.ids.leaf]),
@@ -517,6 +519,7 @@ module("Unit | Model | category | search", function (hooks) {
       [Category.findById(this.ids.leaf), Category.findById(this.ids.root)],
       "numeric strings use loaded records in order"
     );
+    await settled();
     assert.strictEqual(
       this.findRequests.length,
       0,

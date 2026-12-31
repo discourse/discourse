@@ -10,6 +10,7 @@ import {
   addUniqueValueToArray,
   removeValueFromArray,
 } from "discourse/lib/array-tools";
+import { BatchedLookup } from "discourse/lib/batched-lookup";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
@@ -17,7 +18,6 @@ import {
   extraSavePropertiesFor,
   registerModelSaveProperty,
 } from "discourse/lib/model-extensions";
-import { MultiCache } from "discourse/lib/multi-cache";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -455,10 +455,10 @@ export default class Category extends RestModel {
     // The site keeps loaded categories current, so only the rest are fetched.
     const loadedCategoryIds = site.loadedCategoryIds || new Set();
     // `ids` holds the numbers parsed at the top of this method.
-    await categoryMultiCache.fetch(
+    await categoryLookup.fetch(
       ids.filter((id) => !loadedCategoryIds.has(id as number)) as number[]
     );
-    if (categoryMultiCache.hadTooManyCalls()) {
+    if (categoryLookup.hadTooManyCalls()) {
       warn(
         "Multiple calls to Category.asyncFindByIds within a second. Could they be combined?",
         {
@@ -1850,7 +1850,10 @@ export default class Category extends RestModel {
  * It's written here, once per request. A lookup that shares the request must
  * not write the same answer again later, over newer data.
  */
-const categoryMultiCache = new MultiCache(async (ids: number[]) => {
+const categoryLookup = new BatchedLookup(async (ids: number[]) => {
+  // Read before the request, so an answer that arrives after the site is
+  // replaced (between tests) goes to the site that asked for it.
+  const site = Site.current();
   let categories: CategoryFields[];
   try {
     ({ categories } = await ajax<{ categories: CategoryFields[] }>(
@@ -1867,7 +1870,6 @@ const categoryMultiCache = new MultiCache(async (ids: number[]) => {
     categories = [];
   }
 
-  const site = Site.current();
   const found = new Map(categories.map((category) => [category.id, category]));
   const loadedCategoryIds = site.loadedCategoryIds || new Set<number>();
   for (const id of ids) {
@@ -1885,6 +1887,6 @@ const categoryMultiCache = new MultiCache(async (ids: number[]) => {
 });
 
 export function resetCategoryCache() {
-  categoryMultiCache.reset();
+  categoryLookup.reset();
   _uncategorized = undefined;
 }
