@@ -904,17 +904,11 @@ class Group < ActiveRecord::Base
     return if to_add.empty?
 
     groups_by_id = Group.where(id: to_add).index_by(&:id)
-    user = User.find_by(id: user_id)
 
     to_add.each do |id|
       if (group = groups_by_id[id])
-        group_user =
-          if user
-            group.group_users.create!(user:)
-          else
-            group.group_users.create!(user_id: user_id)
-          end
-        group.trigger_user_added_event(user || group_user.user, true)
+        group_user = group.group_users.create!(user_id: user_id)
+        group.trigger_user_added_event(group_user.user, true)
       else
         refresh_automatic_group!(AUTO_GROUP_IDS[id])
       end
