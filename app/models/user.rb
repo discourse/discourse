@@ -2363,7 +2363,7 @@ class User < ActiveRecord::Base
   def create_initial_user_avatar
     return if @import_mode || association(:user_avatar).loaded?
 
-    create_user_avatar!
+    UserAvatar.create!(user: self)
   end
 
   def skip_initial_user_option_tracked_topics_update
