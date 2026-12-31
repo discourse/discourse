@@ -1209,10 +1209,14 @@ class UsersController < ApplicationController
     RateLimiter.new(nil, "activate-edit-email-hr-#{request.remote_ip}", 5, 1.hour).performed!
 
     if params[:username].present?
-      username_key =
-        Digest::SHA256.hexdigest(User.normalize_username(params[:username].to_s.strip).to_s)
-      RateLimiter.new(nil, "activate-edit-email-hr-username-#{username_key}", 5, 1.hour).performed!
-      @user = User.find_by_username_or_email(params[:username])
+      username = params[:username].to_s
+      RateLimiter.new(
+        nil,
+        "activate-edit-email-hr-username-#{User.normalize_username(username.strip)}",
+        5,
+        1.hour,
+      ).performed!
+      @user = User.find_by_username_or_email(username)
       raise Discourse::InvalidAccess.new if @user.blank?
     elsif user_key = session[SessionController::ACTIVATE_USER_KEY]
       RateLimiter.new(nil, "activate-edit-email-hr-user-key-#{user_key}", 5, 1.hour).performed!

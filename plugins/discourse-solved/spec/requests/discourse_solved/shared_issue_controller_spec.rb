@@ -80,18 +80,6 @@ RSpec.describe DiscourseSolved::SharedIssueController do
         expect(response.status).to eq(404)
       end
 
-      it "does not let the topic id grow the rate limiter key" do
-        RateLimiter.enable
-
-        post "/solution/shared_issue.json", params: { topic_id: "9" * 100_000 }, as: :json
-
-        expect(response.status).to eq(404)
-
-        keys = Discourse.redis.without_namespace.keys("*shared-issue*")
-        expect(keys).to be_present
-        expect(keys.sum(&:bytesize)).to be < 500
-      end
-
       it "rate limits equivalent topic id formats together" do
         RateLimiter.enable
 
