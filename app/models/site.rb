@@ -100,7 +100,8 @@ class Site
   end
 
   def self.clear_cache
-    Discourse.cache.delete(categories_cache_key)
+    locales = [I18n.locale] | I18n.available_locales
+    Discourse.cache.delete_multi(locales.map { |locale| categories_cache_key(locale) })
   end
 
   def self.clear_category_localization_cache(translated_locale: nil)

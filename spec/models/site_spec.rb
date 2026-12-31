@@ -335,6 +335,10 @@ RSpec.describe Site do
     fab!(:category)
     fab!(:category2, :category)
 
+    def boot_category_ids(guardian)
+      JSON.parse(Site.json_for(guardian))["categories"].map { |c| c["id"] }
+    end
+
     it "returns cached categories" do
       categories_data = Site.all_categories_cache
       expect(categories_data.map { |c| c[:id] }).to contain_exactly(
@@ -357,6 +361,28 @@ RSpec.describe Site do
       Site.clear_cache
       refreshed_names = Site.all_categories_cache.map { |c| c[:name] }
       expect(refreshed_names).to include("derp")
+    end
+
+    it "stops sending a category to users of every locale once it becomes restricted" do
+      member_guardian = Fabricate(:user).guardian
+      anon_guardian = Guardian.new
+
+      I18n.with_locale(:de) do
+        expect(boot_category_ids(member_guardian)).to include(category.id)
+        expect(boot_category_ids(anon_guardian)).to include(category.id)
+      end
+
+      I18n.with_locale(:en) do
+        category.set_permissions(admins: :full)
+        category.save!
+      end
+
+      I18n.with_locale(:de) do
+        aggregate_failures do
+          expect(boot_category_ids(member_guardian)).not_to include(category.id)
+          expect(boot_category_ids(anon_guardian)).not_to include(category.id)
+        end
+      end
     end
 
     it "includes preloaded custom fields" do
