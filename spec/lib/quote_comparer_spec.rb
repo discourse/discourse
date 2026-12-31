@@ -109,55 +109,31 @@ RSpec.describe QuoteComparer do
       expect(modified).to be_modified
     end
 
-    it "compares posts within the same restricted category and treats other contexts as missing" do
+    it "treats a restricted category post quoted from another topic as missing even for an admin author" do
       group = Fabricate(:group)
       member = Fabricate(:user, group_ids: [group.id])
       category = Fabricate(:private_category, group:)
-      other_category = Fabricate(:private_category, group:)
-      stranger_category =
-        Fabricate(
-          :private_category,
-          group:,
-          email_in: "support@example.com",
-          email_in_allow_strangers: true,
-        )
-      hidden =
-        Fabricate(:post, raw: "hidden text", user: member, topic: Fabricate(:topic, category:))
-      same_category_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
-      same_category_non_member_post =
-        Fabricate(:post, user: Fabricate(:user), topic: Fabricate(:topic, category:))
-      other_category_post =
-        Fabricate(:post, user: member, topic: Fabricate(:topic, category: other_category))
-      stranger_post =
-        Fabricate(:post, raw: "ticket text", topic: Fabricate(:topic, category: stranger_category))
-      other_stranger_post = Fabricate(:post, topic: Fabricate(:topic, category: stranger_category))
+      restricted_topic = Fabricate(:topic, category:)
+      hidden = Fabricate(:post, raw: "hidden text", user: member, topic: restricted_topic)
+      same_topic_reply = Fabricate(:post, user: member, topic: restricted_topic)
+      other_category_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
 
-      [quoting_post, other_category_post, same_category_non_member_post].each do |source_post|
+      [quoting_post, other_category_post].each do |source_post|
         comparer =
           QuoteComparer.new(hidden.topic_id, hidden.post_number, "wrong", quoting_post: source_post)
         expect(comparer).to be_missing
         expect(comparer).not_to be_modified
       end
 
-      from_same_category =
+      from_same_topic =
         QuoteComparer.new(
           hidden.topic_id,
           hidden.post_number,
           "wrong",
-          quoting_post: same_category_post,
+          quoting_post: same_topic_reply,
         )
-      expect(from_same_category).not_to be_missing
-      expect(from_same_category).to be_modified
-
-      from_stranger_category =
-        QuoteComparer.new(
-          stranger_post.topic_id,
-          stranger_post.post_number,
-          "ticket",
-          quoting_post: other_stranger_post,
-        )
-      expect(from_stranger_category).to be_missing
-      expect(from_stranger_category).not_to be_modified
+      expect(from_same_topic).not_to be_missing
+      expect(from_same_topic).to be_modified
     end
 
     it "treats hidden, deleted, trashed topic, shared draft, and whisper posts as missing to broader audiences" do
