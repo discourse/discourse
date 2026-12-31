@@ -78,7 +78,10 @@ class FinalDestination
     @verbose = @opts[:verbose] || false
     @timeout = @opts[:timeout] || nil
     @preserve_fragment_url = @preserve_fragment_url_hosts.any? { |host| hostname_matches?(host) }
-    @validate_uri = @opts.fetch(:validate_uri) { true }
+    if @opts.key?(:validate_uri)
+      raise ArgumentError, "validate_uri option has been removed; use allowed_origins instead"
+    end
+    @allowed_origins = parse_allowed_origins(@opts[:allowed_origins])
     @user_agent =
       (
         if @force_custom_user_agent_hosts.any? { |host| hostname_matches?(host) }
@@ -169,7 +172,10 @@ class FinalDestination
       @uri = URI(@uri.to_s)
     end
 
-    return if !validate_uri
+    if !validate_uri
+      log(:warn, "FinalDestination could not get URL (invalid URI): #{@uri}")
+      return
+    end
     return if @stop_at_blocked_pages && blocked_domain?(@uri)
 
     result, headers_subset = safe_get(@uri, except_headers:, &blk)
@@ -399,17 +405,14 @@ class FinalDestination
     nil
   end
 
-  def skip_validations?
-    !@validate_uri
-  end
-
   def validate_uri
-    skip_validations? || validate_uri_format
+    validate_uri_format
   end
 
   def validate_uri_format
-    return false unless @uri && @uri.host
+    return false if @uri&.hostname.blank?
     return false if %w[https http].exclude?(@uri.scheme)
+    return true if origin_allowed?
 
     # In some cases (like local/test environments) we may want to allow http URLs
     # to be used for internal hosts, but only if it's the case that the host is
@@ -571,6 +574,35 @@ class FinalDestination
   end
 
   private
+
+  def parse_allowed_origins(origins)
+    return [] if origins.nil?
+
+    Array(origins).map do |origin|
+      parsed =
+        begin
+          uri(UrlHelper.normalized_encode(origin.to_s))
+        rescue Addressable::URI::InvalidURIError, URI::Error, ArgumentError
+          nil
+        end
+
+      if parsed&.hostname.blank? || %w[https http].exclude?(parsed.scheme) ||
+           !(1..65_535).cover?(parsed.port)
+        raise ArgumentError, "Invalid allowed_origins entry: #{origin.inspect}"
+      end
+
+      [parsed.scheme.downcase, parsed.hostname.downcase, parsed.port]
+    end
+  end
+
+  def origin_allowed?
+    scheme = @uri.scheme.downcase
+    hostname = @uri.hostname.downcase
+    port = @uri.port
+
+    @allowed_origins.include?([scheme, hostname, port]) ||
+      (scheme == "https" && port == 443 && @allowed_origins.include?(["http", hostname, 80]))
+  end
 
   def uri(location)
     URI.parse(location)

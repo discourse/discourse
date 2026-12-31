@@ -53,7 +53,7 @@ module BackupRestore
         tmp_file_name: File.basename(URI.parse(url).path),
         follow_redirect: true,
         skip_rate_limit: true,
-        validate_uri: false,
+        allowed_origins: [url],
         verbose: true,
         total_timeout: 1.hour,
       )
