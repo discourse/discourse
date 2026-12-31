@@ -318,6 +318,7 @@ RSpec.describe Auth::DefaultCurrentUserProvider do
       expect(provider.env[Auth::DefaultCurrentUserProvider::CURRENT_USER_KEY]).to eq(u)
     end
 
+<<<<<<< refs/backport/target
     it "checks API key scopes again when the method or path changes before routing" do
       scope = ApiKeyScope.new(resource: "topics", action: "write")
       api_key = Fabricate(:api_key, user: user, api_key_scopes: [scope])
@@ -346,6 +347,8 @@ RSpec.describe Auth::DefaultCurrentUserProvider do
       expect { provider.current_user }.to raise_error(Discourse::InvalidAccess)
     end
 
+=======
+>>>>>>> refs/backport/source
     context "with the shared session key header" do
       let(:token) { UserAuthToken.generate!(user_id: user.id) }
       let(:key) { described_class.store_shared_session_key(token, user) }

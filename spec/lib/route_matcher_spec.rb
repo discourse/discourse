@@ -230,24 +230,11 @@ RSpec.describe RouteMatcher do
         )
 
       expect(matcher.match?(env: request.env)).to eq(true)
-      expect(request.env[described_class::PATH_PARAMETERS]).to include(
+      expect(request.env[described_class::PATH_PARAMETERS].values.first).to include(
         controller: "topics",
         action: "show",
         id: "3",
       )
-    end
-
-    it "does not recognize the root of a mounted app as the homepage" do
-      SiteSetting.has_login_hint = false
-      request = ActionDispatch::TestRequest.create
-      request.set_header("PATH_INFO", "/")
-      matcher = described_class.new(actions: %w[list#latest])
-
-      expect(matcher.match?(env: request.env.dup)).to eq(true)
-
-      request.set_header("SCRIPT_NAME", "/sidekiq")
-
-      expect(matcher.match?(env: request.env)).to eq(false)
     end
 
     it "recognizes routes after ordinary parameters are loaded when actions are unrestricted" do
@@ -269,7 +256,7 @@ RSpec.describe RouteMatcher do
         )
 
       expect(matcher.match?(env: request.env)).to eq(true)
-      expect(request.env[described_class::PATH_PARAMETERS]).to include(id: "3")
+      expect(request.env[described_class::PATH_PARAMETERS].values.first).to include(id: "3")
     end
 
     it "handles present and missing ordinary category alias values" do
@@ -288,6 +275,13 @@ RSpec.describe RouteMatcher do
 
       expect(matcher.match?(env: env)).to eq(true)
       expect(matcher.match?(env: request_env(path_parameters: {}))).to eq(false)
+    end
+
+    it "does not guess the action from the URL when a mounted app serves the request" do
+      matcher = described_class.new(actions: ["list#latest"])
+      env = request_env(path_parameters: {}).merge("PATH_INFO" => "/latest")
+
+      expect(matcher.match?(env: env.merge("action_dispatch.route" => nil))).to eq(false)
     end
 
     it "ignores empty-named parameters when an ordinary parameter has no alias" do
