@@ -122,4 +122,25 @@ describe Chat::DuplicateMessageValidator do
       message_blocked?(message: "", user:, chat_channel: category_channel, upload_ids: [upload.id]),
     ).to eq(false)
   end
+
+  it "blocks a duplicate reply when the thread original message was trashed" do
+    category_channel.update!(threading_enabled: true)
+    thread = Fabricate(:chat_thread, channel: category_channel)
+    reply =
+      Fabricate(
+        :chat_message,
+        created_at: 1.second.ago,
+        user:,
+        message:,
+        chat_channel: category_channel,
+        thread:,
+      )
+    thread.original_message.trash!
+
+    expect(message_blocked?(message:, user:, chat_channel: category_channel)).to eq(true)
+
+    reply.trash!
+
+    expect(message_blocked?(message:, user:, chat_channel: category_channel)).to eq(false)
+  end
 end

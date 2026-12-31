@@ -361,6 +361,25 @@ describe Chat::Publisher do
     expect(edit_events.first.data["chat_message"]["thread_id"]).to be_nil
   end
 
+  it "skips publication without raising when the channel is trashed before publishing a threaded message" do
+    channel.update!(threading_enabled: true)
+    thread = Fabricate(:chat_thread, channel: channel)
+    message_1.update!(thread: thread)
+    message_1.chat_channel
+    message_1.thread.channel
+
+    channel.trash!
+
+    events =
+      MessageBus.track_publish do
+        described_class.publish_edit!(channel, message_1)
+        described_class.publish_processed!(message_1)
+        described_class.publish_new!(channel, message_1, nil)
+      end
+
+    expect(events).to be_empty
+  end
+
   describe ".publish_new!" do
     let(:staged_id) { 999 }
 

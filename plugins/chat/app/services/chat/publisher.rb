@@ -40,11 +40,7 @@ module Chat
       return false if !message.thread
 
       visible = thread_visible_to_channel_for_thread?(message.thread)
-      if message.thread.channel
-        message.association(:chat_channel).target = message.thread.channel
-      else
-        message.association(:chat_channel).reset
-      end
+      message.association(:chat_channel).target = message.thread.channel if message.thread.channel
       visible
     end
 
@@ -168,6 +164,8 @@ module Chat
 
     def self.publish_message_update!(channel, message, type, targets: nil, **attributes)
       visible_to_channel = thread_visible_to_channel?(message)
+      return if message.thread_id && !message.thread&.channel
+
       publish_channel = message.thread&.channel || channel
       targets ||= calculate_publish_targets(publish_channel, message)
 

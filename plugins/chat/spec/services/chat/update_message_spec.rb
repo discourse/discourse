@@ -1002,6 +1002,48 @@ RSpec.describe Chat::UpdateMessage do
         )
         expect(edit_events.first.data["chat_message"]["thread_id"]).to eq(message.thread_id)
       end
+
+      it "does not raise or publish if the channel is trashed before publishing" do
+        public_chat_channel.update!(threading_enabled: true)
+
+        trashed = false
+        callback =
+          lambda do |*, payload|
+            if !trashed && payload[:sql]&.include?('UPDATE "chat_messages"') &&
+                 payload[:sql].include?("edited before channel trash")
+              trashed = true
+              Chat::TrashChannel.call(
+                guardian: admin1.guardian,
+                params: {
+                  channel_id: public_chat_channel.id,
+                },
+              )
+            end
+          end
+
+        result = nil
+        events =
+          MessageBus.track_publish do
+            ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+              result =
+                described_class.call(
+                  guardian: guardian,
+                  options: {
+                    process_inline: false,
+                  },
+                  params: {
+                    message_id: message.id,
+                    channel_id: message.chat_channel_id,
+                    message: "edited before channel trash",
+                  },
+                )
+            end
+          end
+
+        expect(trashed).to eq(true)
+        expect(result).to be_success
+        expect(events.select { |e| e.data.is_a?(Hash) && e.data["type"] == "edit" }).to be_empty
+      end
     end
 
     describe "watched words" do
