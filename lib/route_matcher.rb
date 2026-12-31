@@ -170,9 +170,11 @@ class RouteMatcher
   end
 
   def path_params_from_request(request)
+    return request.path_parameters if request.env.key?("action_dispatch.route")
     return request.path_parameters if request.path_parameters.present?
 
-    request.env[PATH_PARAMETERS] ||= begin
+    guesses = request.env[PATH_PARAMETERS] ||= {}
+    guesses[[request.request_method, request.path_info]] ||= begin
       Rails.application.routes.recognize_path(request.path_info, method: request.request_method)
     rescue ActionController::RoutingError
       {}
