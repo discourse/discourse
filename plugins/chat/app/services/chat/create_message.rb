@@ -208,7 +208,7 @@ module Chat
     end
 
     def save_message(message_instance:)
-      message_instance.save!
+      message_instance.save!(validate: false)
     end
 
     def delete_drafts(channel:, guardian:)
