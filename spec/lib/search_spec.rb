@@ -3959,6 +3959,122 @@ RSpec.describe Search do
     end
   end
 
+  context "when enough topics to fill the results match in the title" do
+    fab!(:title_matches) do
+      (Search.per_facet + 1).times.map do |index|
+        topic =
+          Fabricate(
+            :topic,
+            title: "Zebra sighting report number #{index}",
+            bumped_at: index.days.ago,
+          )
+        Fabricate(:post, topic:, raw: "Nothing else to say about this one")
+      end
+    end
+
+    fab!(:body_match) do
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Animals seen on the road", bumped_at: 1.day.from_now),
+        raw: "zebra " * 20,
+      )
+    end
+
+    before { SearchIndexer.enable }
+    after { SearchIndexer.disable }
+
+    def index_posts
+      [*title_matches, body_match].each do |post|
+        SearchIndexer.index(post.topic.reload, force: true)
+        SearchIndexer.index(post.reload, force: true)
+      end
+    end
+
+    it "ranks title matches ahead of a body match" do
+      index_posts
+
+      expect(Search.execute("zebra").posts.map(&:id)).to eq(
+        title_matches.first(Search.per_facet).map(&:id),
+      )
+    end
+
+    it "returns the first matching post of a topic whose replies also match" do
+      Fabricate(:post, topic: title_matches.first.topic, raw: "zebra zebra zebra again")
+      index_posts
+
+      expect(Search.execute("zebra").posts.first).to eq(title_matches.first)
+    end
+
+    it "keeps a body match first when its category has a very high search priority" do
+      body_match.topic.update!(
+        category: Fabricate(:category, search_priority: Searchable::PRIORITIES[:very_high]),
+      )
+      index_posts
+
+      expect(Search.execute("zebra").posts.map(&:id)).to eq(
+        [body_match, *title_matches.first(Search.per_facet - 1)].map(&:id),
+      )
+    end
+
+    it "keeps a body match ahead of title matches with a very low search priority" do
+      category = Fabricate(:category, search_priority: Searchable::PRIORITIES[:very_low])
+      title_matches.each { |post| post.topic.update!(category:) }
+      index_posts
+
+      expect(Search.execute("zebra").posts.map(&:id)).to eq(
+        [body_match, *title_matches.first(Search.per_facet - 1)].map(&:id),
+      )
+    end
+
+    it "includes body matches when a filter excludes the title matches" do
+      body_match.topic.update!(closed: true)
+      index_posts
+
+      expect(Search.execute("zebra status:closed").posts.map(&:id)).to eq([body_match.id])
+    end
+  end
+
+  context "when ordering by latest with more posts than the recent candidates" do
+    fab!(:posts) do
+      (Search.per_facet + 3).times.map do |index|
+        Fabricate(
+          :post,
+          topic: Fabricate(:topic, title: "Animal sighting report number #{index}"),
+          raw: "I saw a zebra on the road today",
+          created_at: index.days.ago,
+        )
+      end
+    end
+
+    before do
+      SearchIndexer.enable
+      posts.each { |post| SearchIndexer.index(post, force: true) }
+    end
+
+    after { SearchIndexer.disable }
+
+    def latest_post_ids(candidate_posts:)
+      stub_const(Search, :LATEST_CANDIDATE_POSTS, candidate_posts) do
+        Search.execute("zebra order:latest").posts.map(&:id)
+      end
+    end
+
+    it "returns the latest topics whether or not the candidates fill the results" do
+      expected_ids = posts.first(Search.per_facet).map(&:id)
+
+      expect(latest_post_ids(candidate_posts: 1)).to eq(expected_ids)
+      expect(latest_post_ids(candidate_posts: Search.per_facet + 1)).to eq(expected_ids)
+    end
+
+    it "orders title searches by the topic bump date" do
+      posts.last.topic.update!(bumped_at: 1.day.from_now, closed: true)
+
+      stub_const(Search, :LATEST_CANDIDATE_POSTS, Search.per_facet + 1) do
+        expect(Search.execute("sighting in:title order:latest").posts.first).to eq(posts.last)
+      end
+    end
+  end
+
   context "when plugin introduces a search_rank_sort_priorities modifier" do
     before do
       SearchIndexer.enable
