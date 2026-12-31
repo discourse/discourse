@@ -5,9 +5,9 @@ class UserCreator
     return field_values if field_values.nil? || field_values.empty?
 
     if field.field_type == "dropdown"
-      Array.wrap(field_values).find { |value| field.accepts_value?(value) }
+      field.accepted_values(field_values).first
     elsif field.field_type == "multiselect"
-      Array.wrap(field_values).select { |value| field.accepts_value?(value) }
+      field.accepted_values(field_values)
     else
       field_values
     end

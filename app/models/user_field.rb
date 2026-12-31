@@ -39,13 +39,28 @@ class UserField < ActiveRecord::Base
   end
 
   def accepts_value?(value)
-    return false if !value.is_a?(String) || value.length > self.class.max_length
+    accepted_values([value]).any?
+  end
+
+  def accepted_values(values)
+    candidates =
+      Array
+        .wrap(values)
+        .select { |value| value.is_a?(String) && value.length <= self.class.max_length }
+    return [] if candidates.empty?
 
     case field_type
     when "dropdown", "multiselect"
+<<<<<<< refs/backport/target
       user_field_options.any? { |option| option.value == value }
+=======
+      option_values = user_field_options.map(&:value).to_set
+      candidates.select { |value| option_values.include?(value) }
+    when "number"
+      candidates.select { |value| !self.class.cast_number(value).nil? }
+>>>>>>> refs/backport/source
     else
-      true
+      candidates
     end
   end
 

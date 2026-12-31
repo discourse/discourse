@@ -239,13 +239,14 @@ describe "AddUserToGroupThroughCustomField" do
         "kind" => DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN,
         "user" => user_1,
       )
-      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+      expect(user_1.reload.in_any_groups?([target_group.id])).to eq(false)
+      expect(user_1.in_any_groups?([research_group.id])).to eq(true)
+      expect(user_1.in_any_groups?([contractors_group.id])).to eq(true)
 
-      [user_1, user_2].each do |member|
-        expect(member.reload.in_any_groups?([target_group.id])).to eq(false)
-        expect(member.in_any_groups?([research_group.id])).to eq(true)
-        expect(member.in_any_groups?([contractors_group.id])).to eq(true)
-      end
+      automation.trigger!("kind" => DiscourseAutomation::Triggers::RECURRING)
+      expect(user_2.reload.in_any_groups?([target_group.id])).to eq(false)
+      expect(user_2.in_any_groups?([research_group.id])).to eq(true)
+      expect(user_2.in_any_groups?([contractors_group.id])).to eq(true)
     end
 
     it "does not grant membership when the configured user field has been deleted" do
